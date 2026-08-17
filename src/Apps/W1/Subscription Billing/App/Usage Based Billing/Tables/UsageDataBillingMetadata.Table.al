@@ -102,6 +102,28 @@ table 8021 "Usage Data Billing Metadata"
         Insert(true);
     end;
 
+    /// <summary>
+    /// Finds the first metadata within the filters whose usage data billing is not rejected.
+    /// </summary>
+    /// <remarks>
+    /// Usage data billing in status Error is rejected and is not billed, so its metadata must not determine any billing date.
+    /// </remarks>
+    /// <returns>True if such metadata is found; the record is then positioned on it.</returns>
+    internal procedure FindFirstOfAcceptedUsageData(): Boolean
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+    begin
+        UsageDataBilling.SetLoadFields("Processing Status");
+        if Rec.FindSet() then
+            repeat
+                if not UsageDataBilling.Get(Rec."Usage Data Billing Entry No.") then
+                    exit(true);
+                if UsageDataBilling."Processing Status" <> UsageDataBilling."Processing Status"::Error then
+                    exit(true);
+            until Rec.Next() = 0;
+        exit(false);
+    end;
+
     internal procedure FilterOnServiceCommitment(ServiceCommitmentEntryNo: Integer)
     begin
         Rec.SetRange("Subscription Line Entry No.", ServiceCommitmentEntryNo);
