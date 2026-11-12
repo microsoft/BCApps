@@ -153,7 +153,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         if PurchLine."Deferral Code" <> '' then
             GetAmountsForDeferral(PurchLine, AmtToDefer, AmtToDeferACY, DeferralAccount);
 
-        InvoiceDiscountPosting := PurchSetup."Post Invoice Discount";
+        InvoiceDiscountPosting := PurchSetup.ShouldPostInvoiceDiscount();
         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterSetInvoiceDiscountPosting(PurchHeader, PurchLine, InvoiceDiscountPosting);
         if InvoiceDiscountPosting then begin
             IsHandled := false;
@@ -195,7 +195,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
             end;
         end;
 
-        LineDiscountPosting := PurchSetup."Post Line Discount";
+        LineDiscountPosting := PurchSetup.ShouldPostLineDiscount();
         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterSetLineDiscountPosting(PurchHeader, PurchLine, LineDiscountPosting);
         if LineDiscountPosting then begin
             IsHandled := false;
@@ -235,7 +235,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
             end;
         end;
 
-        if PurchSetup."Post Payment Discount" then begin
+        if PurchSetup.ShouldPostPaymentDiscount() then begin
             CalcPaymentDiscountPosting(PurchHeader, PurchLine, PurchLineACY, InvoicePostingBuffer);
 
             if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Sales Tax" then
@@ -568,7 +568,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         TempJobSourcePurchLine: Record "Purchase Line" temporary;
         JobLineViews: Dictionary of [Integer, List of [Text]];
         JobLineGLEntryNos: Dictionary of [Integer, List of [Integer]];
-        GLEntryNo: BigInteger;
+        GLEntryNo: Integer;
         LineCount: Integer;
     begin
         PurchHeader := DocumentHeaderVar;
@@ -775,14 +775,8 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine."Recipient Bank Account" := PurchHeader."Vendor Bank Acc. Code";
         GenJnlLine."Generate AutoInvoices" := PurchHeader."Generate Autoinvoices" or PurchHeader."Generate Autocredit Memo";
         GenJnlLine."AutoDoc. No." := InvoicePostingParameters."Auto Document No.";
-        GenJnlLine."Purch. Invoice Type" := PurchHeader."Invoice Type";
-        GenJnlLine."Purch. Cr. Memo Type" := PurchHeader."Cr. Memo Type";
-        GenJnlLine."Purch. Special Scheme Code" := PurchHeader."Special Scheme Code";
-        GenJnlLine."Correction Type" := PurchHeader."Correction Type";
-        GenJnlLine."Corrected Invoice No." := PurchHeader."Corrected Invoice No.";
-        GenJnlLine."Succeeded Company Name" := PurchHeader."Succeeded Company Name";
-        GenJnlLine."Succeeded VAT Registration No." := PurchHeader."Succeeded VAT Registration No.";
-        GenJnlLine."ID Type" := PurchHeader."ID Type";
+        OnPostLedgerEntryOnCopyHeaderFields(GenJnlLine, PurchHeader);
+        OnPostLedgerEntryOnAfterCopyToGenJnlLine(GenJnlLine, PurchHeader);
 
         PurchPostInvoiceEvents.RunOnPostLedgerEntryOnBeforeGenJnlPostLine(
             GenJnlLine, PurchHeader, TotalPurchLine, TotalPurchLineLCY, PreviewMode, SuppressCommit, GenJnlPostLine);
@@ -912,7 +906,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         VendorLedgerEntry.FindLast();
     end;
 
-    local procedure RunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"): BigInteger
+    local procedure RunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"): Integer
     begin
         PurchPostInvoiceEvents.RunOnBeforeRunGenJnlPostLine(GenJnlLine, GenJnlPostLine);
         exit(GenJnlPostLine.RunWithCheck(GenJnlLine));
@@ -1462,7 +1456,17 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnPostLedgerEntryOnAfterCopyToGenJnlLine(var GenJnlLine: Record "Gen. Journal Line"; PurchHeader: Record "Purchase Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnSplitFAOnBeforeRunGenJnlPostLine(var GenJournalLine: Record "Gen. Journal Line"; var GenJournalLine2: Record "Gen. Journal Line"; var TotalGenJournalLine: Record "Gen. Journal Line"; IterationCounter: Integer; SplitNo: Integer)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPostLedgerEntryOnCopyHeaderFields(var GenJnlLine: Record "Gen. Journal Line"; PurchHeader: Record "Purchase Header")
     begin
     end;
 }
