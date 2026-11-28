@@ -47,10 +47,10 @@ codeunit 133509 "E-Doc Purch Draft API Tests"
         Assert.AreEqual('INV-100', SavedHeader."Sales Invoice No.", 'Invoice number must be preserved.');
         SavedLines.SetRange("E-Document Entry No.", EDocument."Entry No");
         Assert.AreEqual(2, SavedLines.Count(), 'Both purchase draft lines must be persisted.');
-        Assert.IsTrue(SavedLines.FindFirst(), 'Expected first persisted line.');
+        Assert.IsTrue(SavedLines.Get(EDocument."Entry No", 10000), 'Expected first persisted line.');
         Assert.AreEqual(10000, SavedLines."Line No.", 'First line must use standard numbering.');
         Assert.AreEqual('First line', SavedLines.Description, 'First line must follow temporary key order.');
-        Assert.IsTrue(SavedLines.Next() <> 0, 'Expected second persisted line.');
+        Assert.IsTrue(SavedLines.Get(EDocument."Entry No", 20000), 'Expected second persisted line.');
         Assert.AreEqual(20000, SavedLines."Line No.", 'Second line must use standard numbering.');
         Assert.AreEqual('Third line', SavedLines.Description, 'Second line must follow temporary key order.');
     end;
