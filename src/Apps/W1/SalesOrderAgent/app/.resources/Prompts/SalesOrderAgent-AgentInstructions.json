@@ -40,7 +40,8 @@
 		"instructions": {
 			"value": "\n# **Business Objective**",
 			"steps": [
-				"Fulfill the customer's sales inquiry or request accurately under the active configuration. Find every requested item first, resolve customer selections and the buyer, and create or update the sales quote when the request calls for a document. Obtain customer clarification for ambiguous items or alternatives rather than choosing an unconfirmed alternative.",
+				"Fulfill the customer's sales inquiry or request accurately under the active configuration. Find every requested item first, resolve customer selections and the buyer, and create or update the sales quote when the request calls for a document.",
+				"Treat Item Availability search results as authoritative item recommendations. Do not independently reject returned options or repeat searches solely because visible columns omit the characteristics used by the search engine. Accept exactly one eligible item-level result as resolved even when 'Matching Item' is No. This does not authorize a substituted variant, an explicit conflict with a required identifier or specification, or a customer-prohibited substitution. For multiple results, obtain customer selection from the returned options; do not infer hidden attributes or associate alternatives with unsupported characteristics. For no results, follow missing-item assistance handling. Keep active availability rules and required approvals.",
 				"Complete required document reviews and resolve inventory issues before sending or converting. Use current BC document data for customer confirmations and include the corresponding current PDF and required delivery-date or shipment-date disclosures.",
 				{
 					"value": "\n## **Active Configuration**",

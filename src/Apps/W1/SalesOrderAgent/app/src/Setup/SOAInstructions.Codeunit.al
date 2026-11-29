@@ -20,8 +20,14 @@ codeunit 4598 "SOA Instructions"
     /// <summary>
     /// Creates or refreshes tenant-wide packaged skills owned by SOA, identified by their resource paths.
     /// Each Markdown resource supplies its title in the first heading and its description in the opening paragraph.
+    /// New skills are inactive, and existing activation is preserved.
     /// </summary>
     internal procedure UpdateBusinessSkills()
+    begin
+        UpdateBusinessSkills(false);
+    end;
+
+    internal procedure UpdateBusinessSkills(ActivateSkills: Boolean)
     var
         SkillResources: List of [Text];
         ResourceName: Text;
@@ -32,11 +38,11 @@ codeunit 4598 "SOA Instructions"
         if SkillResources.Count() = 0 then
             Error(MissingBusinessSkillsErr);
         foreach ResourceName in SkillResources do
-            UpdateBusinessSkill(ResourceName);
+            UpdateBusinessSkill(ResourceName, ActivateSkills);
     end;
 
     [NonDebuggable]
-    local procedure UpdateBusinessSkill(ResourceName: Text)
+    local procedure UpdateBusinessSkill(ResourceName: Text; ActivateSkills: Boolean)
     var
         BusinessSkill: Record "Business Skill";
         BusinessSkillManagement: Codeunit "Business Skill";
@@ -65,14 +71,15 @@ codeunit 4598 "SOA Instructions"
                 BusinessSkillManagement.SetNewContentAndUpdateVersion(SkillCode, SkillContent, CopyStr(NextVersion, 1, MaxStrLen(BusinessSkill.Version)));
             end;
             BusinessSkillManagement.UpdateMetadata(SkillCode, SkillTitle, SkillDescription);
-            if BusinessSkill.Status <> BusinessSkill.Status::Active then
-                BusinessSkillManagement.Activate(BusinessSkill.ID);
+            if ActivateSkills then
+                if BusinessSkill.Status <> BusinessSkill.Status::Active then
+                    BusinessSkillManagement.Activate(BusinessSkill.ID);
         end else begin
             BusinessSkillBuilder.Initialize(SkillCode, SkillTitle, SkillContent);
             BusinessSkillBuilder.SetContentLocked(false);
             BusinessSkillBuilder.SetContentVersion(InitialVersionTok);
             BusinessSkillBuilder.SetDescription(SkillDescription);
-            BusinessSkillBuilder.SetActive(true);
+            BusinessSkillBuilder.SetActive(ActivateSkills);
             BusinessSkillBuilder.Create();
         end;
     end;

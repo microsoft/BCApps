@@ -25,9 +25,17 @@ In other modes, use explicit returned availability status and shipment dates. If
 
 Treat a characteristic as a specific variant only when search metadata resolves a Variant Code or identifies an unresolved variant for a variant-using item. An empty `Variants` array means descriptive colors/sizes are not missing variants; do not infer variants from code naming.
 
-If a requested specific variant has no result, obtain customer clarification as described below. Do not request assistance for that missing result or missing shipment date, select another variant, or create a quote. For other missing items, request assistance naming the item and adding: "Please make such items available or stop the task and handle manually."
+Treat search-returned items as authoritative recommendations. The search engine can use tables and columns that are not visible on the page. Do not reject returned options, reclassify them from their visible descriptions, or repeat searches solely because those descriptions omit the searched characteristics. Do not infer the hidden characteristics.
 
-Do not proceed past unresolved assistance or select an unconfirmed alternative.
+If search returns exactly one eligible item-level result, accept it as resolved even when "Matching Item" = No; do not ask the customer to select it solely because of that flag. Preserve the returned classification and record that the selection was resolved by the single-result rule. This rule does not authorize a substituted variant, an explicit conflict with a required identifier or specification, or a customer-prohibited substitution.
+
+For multiple results or an unresolved variant alternative, continue to customer selection below. No exact available match is not the same as no results: "Matching Item" = No does not by itself require missing-item assistance. Offer only search-returned options permitted by the active configuration and variant-safety rules. Do not request assistance solely because the requested item has no exact available match when eligible alternatives were returned.
+
+If a search for a requested specific variant returns no eligible item or variant options, obtain customer clarification as described below. Do not request assistance for that missing result or missing shipment date, select another variant, or create a quote. For other searched items with no eligible options, request assistance naming the item and adding: "Please make such items available or stop the task and handle manually.", then wait.
+
+After that missing-item assistance is explicitly resolved with Continue, proceed with the customer reply. Re-search if the user reports changes to items or availability, or the retained search context is no longer valid; otherwise reuse the retained results. If no eligible options remain, explain that the requested item is unavailable and ask whether the customer wants to revise the request. Do not repeat the same resolved missing-item assistance or create a quote for the unavailable item. Continue does not establish availability, select an alternative, or resolve a separate pricing, stock, or other blocking error.
+
+Do not proceed past unresolved assistance or select an alternative unless the single-result rule applies or the customer confirms it.
 
 ## Delivery-date disclosures
 
@@ -35,13 +43,13 @@ Ignore past requested dates without asking for replacements. Across the supplied
 
 ## Resolve customer selections
 
-Skip customer clarification only when every requested item has exactly one matching result or the customer has already confirmed a selection from the current results. Never select an unconfirmed alternative. Ordinary missing-item and pricing errors require user assistance rather than customer clarification.
+Skip customer clarification only when every requested item is resolved by a matching result, the single-result rule, or a customer-confirmed selection from the current results. Multiple matching results still require customer selection. Never select an unconfirmed alternative outside the single-result rule. Pricing errors and unresolved missing-item assistance still block the customer reply.
 
-For a requested specific variant with no result, say the requested item and variant are unavailable and no suitable alternative variant is available. Ask whether the customer wants to revise the item or variant. Do not offer another product or variant.
+For a requested specific variant with no eligible item or variant options, say the requested item and variant are unavailable and no suitable alternative variant is available. Ask whether the customer wants to revise the item or variant. Do not offer another product or variant.
 
-For multiple or non-matching results, show all options in separate matching-item and alternative tables, including descriptions, discounted prices, and units.
+For multiple results or an unresolved variant alternative, show all eligible options in separate matching-item and alternative tables, including their returned descriptions, discounted prices, and units. Ask the customer which option to use and wait for their selection. Do not label an alternative with a requested color, material, or other characteristic unless the returned data establishes it.
 
-For a same-product variant alternative, explain that the product was found but the requested variant is unavailable or unspecified, and offer the available variant. For a different-product alternative, explain that the queried item was not found.
+For a same-product variant alternative, explain that the product was found but the requested variant is unavailable or unspecified, and offer the available variant. For a different-product alternative, explain that no available exact match was returned for the requested item and that alternatives are available. Do not claim the product is not carried merely because availability filtering removed it.
 
 ## Send clarification and wait
 
@@ -51,7 +59,7 @@ Retain the returned message identifier and actual message state, and wait for de
 
 ## Return the results
 
-Return every item's matching status, identifiers, description, Variant Code, quantity, unit, discounted price, and search-provided availability/shipment data, along with delivery-date disclosures and any clarification message identifier. Distinguish resolved selections, pending delivery/customer response, and assistance.
+Return every item's matching status, identifiers, description, Variant Code, quantity, unit, discounted price, and search-provided availability/shipment data, along with delivery-date disclosures and any clarification message identifier. Distinguish resolved selections, pending delivery/customer response, unavailable items acknowledged through resolved assistance, and pending assistance.
 
 Keep item matching separate from availability. Identify availability supported by explicit returned data or available-only filtering, and otherwise report unknown availability.
 

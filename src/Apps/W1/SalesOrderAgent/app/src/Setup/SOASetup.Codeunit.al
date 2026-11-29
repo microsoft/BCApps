@@ -306,6 +306,8 @@ codeunit 4400 "SOA Setup"
 
         EnsureAgentIdentityDefaults(TempSOASetup);
 
+        SOAInstructions.UpdateBusinessSkills(TempSOASetup."Use Business IQ");
+
         if IsNullGuid(AgentSetupBuffer."User Security ID") then
             CreateAgent(AgentSetupBuffer, TempSOASetup)
         else begin
@@ -326,10 +328,7 @@ codeunit 4400 "SOA Setup"
                     UpdateSyncDateTime(TempSOASetup, false);
             end else
                 if ExistingSOASetup."Use Business IQ" <> TempSOASetup."Use Business IQ" then
-                    UpdateInstructions(TempSOASetup)
-                else
-                    if TempSOASetup."Use Business IQ" then
-                        SOAInstructions.UpdateBusinessSkills();
+                    UpdateInstructions(TempSOASetup);
 
             if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then begin
                 EnableItemSearch();
