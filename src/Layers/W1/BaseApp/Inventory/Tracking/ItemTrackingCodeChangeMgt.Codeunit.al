@@ -195,17 +195,18 @@ codeunit 7047 "Item Tracking Code Change Mgt."
             CollectRecordsExistError(Item, PurchaseLine.TableCaption());
 
         PurchaseLine.SetRange("Return Qty. Shipped Not Invd.");
-        PurchaseLine.SetFilter(
-            "Document Type", '%1|%2',
-            PurchaseLine."Document Type"::Order,
-            PurchaseLine."Document Type"::"Return Order");
-        if PurchaseLine.FindSet() then
-            repeat
-                if PurchaseLine."Outstanding Qty. (Base)" <> PurchaseLine."Quantity (Base)" then begin
-                    CollectRecordsExistError(Item, PurchaseLine.TableCaption());
-                    exit;
-                end;
-            until PurchaseLine.Next() = 0;
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
+        PurchaseLine.SetFilter("Qty. Received (Base)", '<>0');
+        if not PurchaseLine.IsEmpty() then begin
+            CollectRecordsExistError(Item, PurchaseLine.TableCaption());
+            exit;
+        end;
+
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::"Return Order");
+        PurchaseLine.SetRange("Qty. Received (Base)");
+        PurchaseLine.SetFilter("Return Qty. Shipped (Base)", '<>0');
+        if not PurchaseLine.IsEmpty() then
+            CollectRecordsExistError(Item, PurchaseLine.TableCaption());
     end;
 
     local procedure CheckTransferDocuments(Item: Record Item)
@@ -437,6 +438,26 @@ codeunit 7047 "Item Tracking Code Change Mgt."
 
     internal procedure IsLinkedApplicationAcrossTrackingPeriods(ItemNo: Code[20]; ItemLedgerEntryNo: BigInteger): Boolean
     var
+        HistoricalItemTrackingCode: Code[10];
+    begin
+        exit(GetTrackingCodeForLinkedApplication(ItemNo, ItemLedgerEntryNo, HistoricalItemTrackingCode));
+    end;
+
+    internal procedure IsLinkedApplicationAcrossTrackingPeriods(
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        CurrentItemTrackingCode: Code[10]): Boolean
+    var
+        HistoricalItemTrackingCode: Code[10];
+    begin
+        exit(GetTrackingCodeForLinkedApplication(
+            ItemLedgerEntry, CurrentItemTrackingCode, HistoricalItemTrackingCode));
+    end;
+
+    internal procedure GetTrackingCodeForLinkedApplication(
+        ItemNo: Code[20];
+        ItemLedgerEntryNo: BigInteger;
+        var HistoricalItemTrackingCode: Code[10]): Boolean
+    var
         Item: Record Item;
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
@@ -446,8 +467,11 @@ codeunit 7047 "Item Tracking Code Change Mgt."
             exit(false);
         if ItemLedgerEntry."Item No." <> ItemNo then
             exit(false);
+        Item.SetLoadFields("Item Tracking Code");
         Item.Get(ItemNo);
-        exit(GetTrackingCodeAtPosting(ItemLedgerEntry) <> Item."Item Tracking Code");
+
+        exit(GetTrackingCodeForLinkedApplication(
+            ItemLedgerEntry, Item."Item Tracking Code", HistoricalItemTrackingCode));
     end;
 
     internal procedure IsReturnApplicationAcrossTrackingPeriods(
@@ -481,25 +505,33 @@ codeunit 7047 "Item Tracking Code Change Mgt."
             ItemLedgerEntry."Item No.", AppliedItemLedgerEntry."Entry No."));
     end;
 
-    internal procedure GetTrackingCodeForLinkedApplication(ItemNo: Code[20]; ItemLedgerEntryNo: BigInteger; var ItemTrackingCode: Code[10]): Boolean
-    var
+    internal procedure GetTrackingCodeForLinkedApplication(
         ItemLedgerEntry: Record "Item Ledger Entry";
+        CurrentItemTrackingCode: Code[10];
+        var HistoricalItemTrackingCode: Code[10]): Boolean
     begin
-        if not IsLinkedApplicationAcrossTrackingPeriods(ItemNo, ItemLedgerEntryNo) then
-            exit(false);
-
-        ItemLedgerEntry.Get(ItemLedgerEntryNo);
-        ItemTrackingCode := GetTrackingCodeAtPosting(ItemLedgerEntry);
-        exit(true);
+        HistoricalItemTrackingCode :=
+            GetTrackingCodeAtPosting(ItemLedgerEntry, CurrentItemTrackingCode);
+        exit(HistoricalItemTrackingCode <> CurrentItemTrackingCode);
     end;
 
     internal procedure IsCurrentTrackingCodeCompatibleWithEntry(ItemLedgerEntry: Record "Item Ledger Entry"): Boolean
     var
         Item: Record Item;
+    begin
+        Item.SetLoadFields("Item Tracking Code");
+        Item.Get(ItemLedgerEntry."Item No.");
+
+        exit(IsCurrentTrackingCodeCompatibleWithEntry(ItemLedgerEntry, Item."Item Tracking Code"));
+    end;
+
+    internal procedure IsCurrentTrackingCodeCompatibleWithEntry(
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        CurrentItemTrackingCode: Code[10]): Boolean
+    var
         ItemTrackingCode: Record "Item Tracking Code";
     begin
-        Item.Get(ItemLedgerEntry."Item No.");
-        if not ItemTrackingCode.Get(Item."Item Tracking Code") then
+        if not ItemTrackingCode.Get(CurrentItemTrackingCode) then
             Clear(ItemTrackingCode);
 
         exit(
@@ -511,6 +543,16 @@ codeunit 7047 "Item Tracking Code Change Mgt."
     internal procedure GetTrackingCodeAtPosting(ItemLedgerEntry: Record "Item Ledger Entry"): Code[10]
     var
         Item: Record Item;
+    begin
+        Item.SetLoadFields("Item Tracking Code");
+        Item.Get(ItemLedgerEntry."Item No.");
+        exit(GetTrackingCodeAtPosting(ItemLedgerEntry, Item."Item Tracking Code"));
+    end;
+
+    local procedure GetTrackingCodeAtPosting(
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        CurrentItemTrackingCode: Code[10]): Code[10]
+    var
         ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
         CreatedAt: DateTime;
     begin
@@ -518,18 +560,19 @@ codeunit 7047 "Item Tracking Code Change Mgt."
         if CreatedAt = 0DT then
             CreatedAt := CurrentDateTime();
 
-        Item.Get(ItemLedgerEntry."Item No.");
         ItemTrackingCodeChangeLog.SetCurrentKey("Item No.", "Change DateTime");
         ItemTrackingCodeChangeLog.SetRange("Item No.", ItemLedgerEntry."Item No.");
         ItemTrackingCodeChangeLog.SetFilter("Change DateTime", '>=%1', CreatedAt);
 
         if ItemTrackingCodeChangeLog.FindFirst() then begin
             if ItemTrackingCodeChangeLog."Change DateTime" = CreatedAt then
-                Error(TrackingPeriodAmbiguousErr, Item."No.", ItemLedgerEntry."Entry No.", CreatedAt);
+                Error(
+                    TrackingPeriodAmbiguousErr,
+                    ItemLedgerEntry."Item No.", ItemLedgerEntry."Entry No.", CreatedAt);
             exit(ItemTrackingCodeChangeLog."Previous Item Tracking Code");
         end;
 
-        exit(Item."Item Tracking Code");
+        exit(CurrentItemTrackingCode);
     end;
 
     var

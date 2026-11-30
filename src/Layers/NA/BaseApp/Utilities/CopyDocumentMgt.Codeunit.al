@@ -3836,12 +3836,15 @@ codeunit 6620 "Copy Document Mgt."
 
     local procedure HasApplicationAcrossTrackingPeriods(var ItemLedgerEntry: Record "Item Ledger Entry"; ItemNo: Code[20]): Boolean
     var
+        Item: Record Item;
         ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
     begin
+        Item.SetLoadFields("Item Tracking Code");
+        Item.Get(ItemNo);
         if ItemLedgerEntry.FindSet() then
             repeat
                 if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
-                    ItemNo, ItemLedgerEntry."Entry No.")
+                    ItemLedgerEntry, Item."Item Tracking Code")
                 then
                     exit(true);
             until ItemLedgerEntry.Next() = 0;

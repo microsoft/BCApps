@@ -1477,12 +1477,13 @@ codeunit 900 "Assembly-Post"
         ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
         HistoricalItemTrackingCode: Code[10];
     begin
+        Item.SetLoadFields("Item Tracking Code");
         TempItemLedgEntryToCheck.FindSet();
         repeat
             Item.Get(TempItemLedgEntryToCheck."Item No.");
             Clear(HistoricalItemTrackingCode);
             if ItemTrackingCodeChangeMgt.GetTrackingCodeForLinkedApplication(
-                 TempItemLedgEntryToCheck."Item No.", TempItemLedgEntryToCheck."Entry No.", HistoricalItemTrackingCode)
+                 TempItemLedgEntryToCheck, Item."Item Tracking Code", HistoricalItemTrackingCode)
                and (Item."Item Tracking Code" <> '')
             then
                 Error(
@@ -1490,7 +1491,8 @@ codeunit 900 "Assembly-Post"
                     HistoricalItemTrackingCode, Item."Item Tracking Code");
 
             if (Item."Item Tracking Code" <> '') and
-               not ItemTrackingCodeChangeMgt.IsCurrentTrackingCodeCompatibleWithEntry(TempItemLedgEntryToCheck)
+               not ItemTrackingCodeChangeMgt.IsCurrentTrackingCodeCompatibleWithEntry(
+                   TempItemLedgEntryToCheck, Item."Item Tracking Code")
             then
                 Error(
                     ItemTrackingRequirementsChangedForUndoErr, PostedAssemblyOrderNo, Item."Item Tracking Code",

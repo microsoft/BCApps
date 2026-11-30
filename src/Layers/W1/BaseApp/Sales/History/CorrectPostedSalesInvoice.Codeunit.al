@@ -378,6 +378,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
 
     local procedure TestNoApplicationAcrossTrackingPeriods(SalesInvoiceHeader: Record "Sales Invoice Header")
     var
+        Item: Record Item;
         SalesInvoiceLine: Record "Sales Invoice Line";
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
         ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
@@ -386,13 +387,15 @@ codeunit 1303 "Correct Posted Sales Invoice"
         SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::Item);
         if SalesInvoiceLine.FindSet() then
             repeat
+                Item.SetLoadFields("Item Tracking Code");
+                Item.Get(SalesInvoiceLine."No.");
                 TempItemLedgerEntry.Reset();
                 TempItemLedgerEntry.DeleteAll();
                 SalesInvoiceLine.GetItemLedgEntries(TempItemLedgerEntry, false);
                 if TempItemLedgerEntry.FindSet() then
                     repeat
                         if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
-                            SalesInvoiceLine."No.", TempItemLedgerEntry."Entry No.")
+                            TempItemLedgerEntry, Item."Item Tracking Code")
                         then
                             Error(
                                 TrackingCodeChangedCancelCorrectErr,

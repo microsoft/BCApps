@@ -277,6 +277,7 @@ codeunit 1313 "Correct Posted Purch. Invoice"
 
     local procedure TestNoApplicationAcrossTrackingPeriods(PurchInvHeader: Record "Purch. Inv. Header")
     var
+        Item: Record Item;
         PurchInvLine: Record "Purch. Inv. Line";
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
         ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
@@ -285,13 +286,15 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         PurchInvLine.SetRange(Type, PurchInvLine.Type::Item);
         if PurchInvLine.FindSet() then
             repeat
+                Item.SetLoadFields("Item Tracking Code");
+                Item.Get(PurchInvLine."No.");
                 TempItemLedgerEntry.Reset();
                 TempItemLedgerEntry.DeleteAll();
                 PurchInvLine.GetItemLedgEntries(TempItemLedgerEntry, false);
                 if TempItemLedgerEntry.FindSet() then
                     repeat
                         if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
-                            PurchInvLine."No.", TempItemLedgerEntry."Entry No.")
+                            TempItemLedgerEntry, Item."Item Tracking Code")
                         then
                             Error(
                                 TrackingCodeChangedCancelCorrectErr,

@@ -397,14 +397,17 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
         HistoricalItemTrackingCode: Code[10];
     begin
+        Item.SetLoadFields("Item Tracking Code");
         Item.Get(ItemLedgEntry."Item No.");
         if Item."Item Tracking Code" = '' then
             exit;
 
         if not ItemTrackingCodeChangeMgt.GetTrackingCodeForLinkedApplication(
-             ItemLedgEntry."Item No.", ItemLedgEntry."Entry No.", HistoricalItemTrackingCode)
+             ItemLedgEntry, Item."Item Tracking Code", HistoricalItemTrackingCode)
         then begin
-            if ItemTrackingCodeChangeMgt.IsCurrentTrackingCodeCompatibleWithEntry(ItemLedgEntry) then
+            if ItemTrackingCodeChangeMgt.IsCurrentTrackingCodeCompatibleWithEntry(
+                 ItemLedgEntry, Item."Item Tracking Code")
+            then
                 exit;
 
             Error(

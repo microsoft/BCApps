@@ -518,19 +518,22 @@ codeunit 5819 "Undo Service Consumption Line"
         ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
         HistoricalItemTrackingCode: Code[10];
     begin
+        Item.SetLoadFields("Item Tracking Code");
         TempItemLedgEntryToCheck.FindSet();
         repeat
             Item.Get(TempItemLedgEntryToCheck."Item No.");
             if Item."Item Tracking Code" <> '' then begin
                 Clear(HistoricalItemTrackingCode);
                 if ItemTrackingCodeChangeMgt.GetTrackingCodeForLinkedApplication(
-                     TempItemLedgEntryToCheck."Item No.", TempItemLedgEntryToCheck."Entry No.", HistoricalItemTrackingCode)
+                     TempItemLedgEntryToCheck, Item."Item Tracking Code", HistoricalItemTrackingCode)
                 then
                     Error(
                         ItemTrackingCodeChangedForUndoErr, ServiceShipmentNo, Item."No.",
                         HistoricalItemTrackingCode, Item."Item Tracking Code");
 
-                if not ItemTrackingCodeChangeMgt.IsCurrentTrackingCodeCompatibleWithEntry(TempItemLedgEntryToCheck) then
+                if not ItemTrackingCodeChangeMgt.IsCurrentTrackingCodeCompatibleWithEntry(
+                     TempItemLedgEntryToCheck, Item."Item Tracking Code")
+                then
                     Error(
                         ItemTrackingRequirementsChangedForUndoErr, ServiceShipmentNo, Item."Item Tracking Code",
                         Item."No.", TempItemLedgEntryToCheck."Entry No.");

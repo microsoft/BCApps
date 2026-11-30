@@ -3009,17 +3009,18 @@ table 27 Item
             exit;
 
         PurchaseLine.SetCurrentKey("Document Type", Type, "No.");
-        PurchaseLine.SetFilter(
-          "Document Type", '%1|%2',
-          PurchaseLine."Document Type"::Order,
-          PurchaseLine."Document Type"::"Return Order");
         PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
         PurchaseLine.SetRange("No.", "No.");
-        if PurchaseLine.FindSet() then
-            repeat
-                if PurchaseLine."Outstanding Qty. (Base)" <> PurchaseLine."Quantity (Base)" then
-                    Error(Text008, CurrentFieldName, PurchaseLine."Document Type");
-            until PurchaseLine.Next() = 0;
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
+        PurchaseLine.SetFilter("Qty. Received (Base)", '<>0');
+        if not PurchaseLine.IsEmpty() then
+            Error(Text008, CurrentFieldName, PurchaseLine."Document Type");
+
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::"Return Order");
+        PurchaseLine.SetRange("Qty. Received (Base)");
+        PurchaseLine.SetFilter("Return Qty. Shipped (Base)", '<>0');
+        if not PurchaseLine.IsEmpty() then
+            Error(Text008, CurrentFieldName, PurchaseLine."Document Type");
     end;
 
     procedure TestNoWhseEntriesExist(CurrentFieldName: Text)
