@@ -3,10 +3,20 @@ Param(
     [string[]]$AppsToUnpublish = @("All")
 )
 
+$isolation = $env:BC_CONTAINER_ISOLATION
+if ([string]::IsNullOrWhiteSpace($isolation)) {
+    $isolation = 'process'
+}
+elseif ($isolation -cnotin @('process', 'hyperv')) {
+    throw "BC_CONTAINER_ISOLATION must be 'process' or 'hyperv', or unset to use 'process'."
+}
+
+$parameters['isolation'] = $isolation
+Write-Host "Using '$isolation' isolation for test container '$($parameters.ContainerName)'."
+
 $parameters.multitenant = $true
 $parameters.RunSandboxAsOnPrem = $true
 $parameters.memoryLimit = "16G"
-$parameters['isolation'] = 'process'
 if ("$env:GITHUB_RUN_ID" -eq "") {
     $parameters.includeAL = $true
     $parameters.doNotExportObjectsToText = $true

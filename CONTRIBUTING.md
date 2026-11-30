@@ -85,6 +85,21 @@ BCApps spans the whole Business Central application platform, so the right start
 
 **Working on the Base Application, a first-party app, or a developer tool?** Many apps under `src/Apps` and `src/Tools` ship their own `README.md` describing their architecture and test setup — start there. The whole repository is built and tested with [AL-Go for GitHub](https://github.com/microsoft/AL-Go); the AL-Go projects are defined under `build/projects`.
 
+## Test container isolation
+
+Country test projects use process isolation by default. To temporarily use Hyper-V,
+set the repository Actions variable `BC_CONTAINER_ISOLATION` to `hyperv` under
+**Settings > Secrets and variables > Actions > Variables**, then start a fresh build.
+Clear the variable (or set it to `process`) to restore process isolation. Other
+nonblank values fail container setup; there is no automatic fallback or retry.
+Running containers are unaffected. Local invocations of the country test hooks can
+set the environment variable with the same name.
+
+The reusable `_BuildALGoProject.yaml` workflow maps this repository variable into
+the container job's environment for CI, pull requests and merge groups. Retain
+that mapping when reviewing generated AL-Go workflow updates; the focused
+`NewBcContainer.Test.ps1` checks guard this repository customization.
+
 ## More Resources
 * This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
 For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/)

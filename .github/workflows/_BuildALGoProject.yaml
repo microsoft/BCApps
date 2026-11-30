@@ -87,6 +87,7 @@ permissions:
 env:
   ALGoOrgSettings: ${{ vars.ALGoOrgSettings }}
   ALGoRepoSettings: ${{ vars.ALGoRepoSettings }}
+  BC_CONTAINER_ISOLATION: ${{ vars.BC_CONTAINER_ISOLATION }}
 
 jobs:
   BuildALGoProject:
