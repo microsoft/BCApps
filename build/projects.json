@@ -6920,25 +6920,6 @@
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
       "skipInstallOnPrem": true
     },
-    "Sales Order Agent Setup UI Tests": {
-      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\W1\\SalesOrderAgent\\test",
-      "supportedCountries": "W1",
-      "isTest": true,
-      "runStaticCodeAnalysis": true,
-      "logLevel": "warning",
-      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
-      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
-      "assemblyProbingFolders": [
-        "$env:ProgramFiles\\dotnet\\shared\\Microsoft.AspNetCore.App\\$env:dotNetVersion",
-        "$env:ProgramFiles\\dotnet\\shared\\Microsoft.NetCore.App\\$env:dotNetVersion",
-        "$env:ProgramFiles\\dotnet\\shared\\Microsoft.WindowsDesktop.App\\$env:dotNetVersion",
-        "$Env:PkgSystem_Management\\lib\\netstandard2.0",
-        "$Env:PkgMicrosoft_Nav_Platform\\lib\\ServiceTier",
-        "$Env:PkgMicrosoft_Nav_Platform\\lib\\Tools",
-        "$Env:PkgMicrosoft_Nav_Platform\\lib\\Tools\\MockTest"
-      ],
-      "skipInstallOnPrem": true
-    },
     "VAT Audit Reports GB": {
       "projectPath": "$env:INETROOT\\App\\Apps\\GB\\VATReporting\\app",
       "dvdFolder": "Applications\\VATReporting\\Source",

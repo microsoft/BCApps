@@ -9361,23 +9361,6 @@
     ]
   },
   {
-    "name": "Sales Order Agent Setup UI Tests",
-    "groups": [
-      {
-        "name": "AllExtensions",
-        "doNotInstall": true
-      },
-      {
-        "name": "Financials",
-        "doNotInstall": true
-      },
-      {
-        "name": "FinancialsExtensions",
-        "doNotInstall": true
-      }
-    ]
-  },
-  {
     "name": "VAT Audit Reports GB",
     "groups": [
       {
