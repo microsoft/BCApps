@@ -10,7 +10,8 @@ using System.Security.User;
 page 31146 "EET Entry Card CZL"
 {
     Caption = 'EET Entry Card';
-    Editable = false;
+    DeleteAllowed = false;
+    InsertAllowed = false;
     PageType = Card;
     SourceTable = "EET Entry CZL";
     ApplicationArea = Basic, Suite;
@@ -36,15 +37,18 @@ page 31146 "EET Entry Card CZL"
                 }
                 field(Description; Rec.Description)
                 {
+                    Editable = EntryEditable;
                 }
                 field("Document No."; Rec."Document No.")
                 {
                 }
                 field("Applied Document Type"; Rec."Applied Document Type")
                 {
+                    Editable = EntryEditable;
                 }
                 field("Applied Document No."; Rec."Applied Document No.")
                 {
+                    Editable = EntryEditable;
                 }
                 field("Receipt Serial No."; Rec."Receipt Serial No.")
                 {
@@ -72,12 +76,15 @@ page 31146 "EET Entry Card CZL"
                 Caption = 'Taxpayer and Authorization';
                 field("Taxpayer ID"; Rec."Taxpayer ID")
                 {
+                    Editable = EntryEditable;
                 }
                 field("Authorizing Taxpayer ID"; Rec."Authorizing Taxpayer ID")
                 {
+                    Editable = EntryEditable;
                 }
                 field("Multiple Taxpayer Auth."; Rec."Multiple Taxpayer Auth.")
                 {
+                    Editable = EntryEditable;
                 }
             }
             group(Sale)
@@ -262,6 +269,7 @@ page 31146 "EET Entry Card CZL"
                 trigger OnAction()
                 begin
                     Rec.Verify();
+                    CurrPage.Update(false);
                 end;
             }
             action(Cancel)
@@ -273,6 +281,7 @@ page 31146 "EET Entry Card CZL"
                 trigger OnAction()
                 begin
                     Rec.Cancel(true);
+                    CurrPage.Update(false);
                 end;
             }
         }
@@ -313,12 +322,19 @@ page 31146 "EET Entry Card CZL"
     trigger OnAfterGetRecord()
     begin
         SignatureCode := Rec.GetSignatureCode();
+        EntryEditable := Rec.IsEditable();
         SetStatusStyle();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        EntryEditable := Rec.IsEditable();
     end;
 
     var
         SignatureCode: Text;
         StatusStyleExpr: Text;
+        EntryEditable: Boolean;
 
     local procedure SetStatusStyle()
     begin
