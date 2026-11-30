@@ -386,6 +386,7 @@ codeunit 1351 "Telemetry Subscribers"
         OnboardingSignal: Codeunit "Onboarding Signal";
     begin
         Codeunit.Run(Codeunit::"Emit Database Wait Statistics");
+        Codeunit.Run(Codeunit::"Emit Database Missing Indexes");
         OnboardingSignal.CheckAndEmitOnboardingSignals();
     end;
 
