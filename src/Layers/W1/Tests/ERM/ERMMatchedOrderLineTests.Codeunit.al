@@ -29,6 +29,7 @@ codeunit 134468 "ERM Matched Order Line Tests"
         WrongQtyReceivedErr: Label 'Wrong Quantity Received on order line %1.', Comment = '%1 = Line No.';
         WrongQtyInvoicedErr: Label 'Wrong Quantity Invoiced on order line %1.', Comment = '%1 = Line No.';
         ReceiptOnInvoiceLocationErr: Label 'You cannot use %1 with Location %2 on Line %3 because the location requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Location Code, %3 = Line No.';
+        ReceiptOnInvoiceBlankLocationErr: Label 'You cannot use %1 on Line %2 without a location because Warehouse Setup requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Line No.';
 
     // ============================================================================
     // REGION: E2E-1 Standard Invoice Matching Flow (No Receipt on Invoice)
@@ -4901,6 +4902,106 @@ codeunit 134468 "ERM Matched Order Line Tests"
 
     [Test]
     [Scope('OnPrem')]
+    procedure ReceiptOnInvoiceAllowedOnServiceItemLineAtRequireReceiveLocation()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        Location: Record Location;
+        Item: Record Item;
+        Vendor: Record Vendor;
+    begin
+        // [SCENARIO 660778] Receipt on Invoice stays selected on a service item line moved to a location with Require Receive
+        Initialize();
+
+        // [GIVEN] Location "L" with Require Receive
+        LibraryWarehouse.CreateLocationWMS(Location, false, false, false, true, false);
+
+        // [GIVEN] Purchase order line for a service item with Receipt on Invoice
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryInventory.CreateServiceTypeItem(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineOrder, PurchaseHeaderOrder, PurchaseLineOrder.Type::Item, Item."No.", LibraryRandom.RandIntInRange(10, 100));
+        PurchaseLineOrder.Validate("Receipt on Invoice", true);
+        PurchaseLineOrder.Modify(true);
+
+        // [WHEN] Set location "L" on the line
+        PurchaseLineOrder.Validate("Location Code", Location.Code);
+
+        // [THEN] Receipt on Invoice is still selected, because a service item is never received through a warehouse receipt
+        Assert.IsTrue(PurchaseLineOrder."Receipt on Invoice", 'Receipt on Invoice should stay selected on a service item line');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceNonInventoryItemAtRequireReceiveLocation()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        Location: Record Location;
+        Item: Record Item;
+        Vendor: Record Vendor;
+        Quantity: Decimal;
+    begin
+        // [SCENARIO 660778] A matched invoice auto-receives a non-inventory item line at a location with Require Receive
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] Location "L" with Require Receive
+        LibraryWarehouse.CreateLocationWMS(Location, false, false, false, true, false);
+
+        // [GIVEN] Purchase order line for a non-inventory item at location "L" with Receipt on Invoice
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryInventory.CreateNonInventoryTypeItem(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineOrder, PurchaseHeaderOrder, PurchaseLineOrder.Type::Item, Item."No.", Quantity);
+        PurchaseLineOrder.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 100, 2));
+        PurchaseLineOrder.Validate("Location Code", Location.Code);
+        PurchaseLineOrder.Validate("Receipt on Invoice", true);
+        PurchaseLineOrder.Modify(true);
+
+        // [GIVEN] Purchase invoice matched to the order line
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder, Quantity);
+
+        // [WHEN] Post the purchase invoice
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] The order line is received and invoiced
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder, Quantity);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ReceiptOnInvoiceFailsOnLineWithoutLocationWhenWarehouseSetupRequiresReceive()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        WarehouseSetup: Record "Warehouse Setup";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] Receipt on Invoice cannot be used on a line without location when Warehouse Setup requires receive
+        Initialize();
+
+        // [GIVEN] Warehouse Setup with Require Receive
+        WarehouseSetup.Get();
+        WarehouseSetup."Require Receive" := true;
+        WarehouseSetup.Modify();
+
+        // [GIVEN] Purchase order line "L1" without location
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+
+        // [WHEN] Select Receipt on Invoice on line "L1"
+        asserterror PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
+
+        // [THEN] Error: Receipt on Invoice cannot be used on line "L1" without a location
+        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceBlankLocationErr, PurchaseLineOrder[1].FieldCaption("Receipt on Invoice"), PurchaseLineOrder[1]."Line No."));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure ReceiptOnInvoiceOnHeaderFailsForLineAtWarehouseLocation()
     var
         PurchaseHeaderOrder: Record "Purchase Header";
@@ -4988,6 +5089,40 @@ codeunit 134468 "ERM Matched Order Line Tests"
 
         Assert.IsTrue(PurchaseHeader."Receipt on Invoice", 'Vendor policy should enable receipt on invoice on the order');
         Assert.IsTrue(PurchaseLine."Receipt on Invoice", 'Order line should inherit receipt on invoice from the order');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorAutomaticReceiptOnInvoicePolicyNotInheritedByLineAtRequireReceiveLocation()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Location: Record Location;
+        Item: Record Item;
+        Vendor: Record Vendor;
+    begin
+        // [SCENARIO 660778] A new order line at a Require Receive location does not inherit Receipt on Invoice from the order
+        Initialize();
+
+        // [GIVEN] Location "L" with Require Receive
+        LibraryWarehouse.CreateLocationWMS(Location, false, false, false, true, false);
+
+        // [GIVEN] Vendor with Location Code = "L" and Receipt on Invoice Policy = Automatic
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Location Code", Location.Code);
+        Vendor.Validate("Receipt on Invoice Policy", Vendor."Receipt on Invoice Policy"::Automatic);
+        Vendor.Modify(true);
+        LibraryInventory.CreateItem(Item);
+
+        // [GIVEN] Purchase order for the vendor, so the order has Location Code = "L" and Receipt on Invoice selected
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
+
+        // [WHEN] Add an item line to the order
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", LibraryRandom.RandInt(10));
+
+        // [THEN] The line is at location "L" and does not have Receipt on Invoice
+        Assert.AreEqual(Location.Code, PurchaseLine."Location Code", 'Order line should take the location from the order');
+        Assert.IsFalse(PurchaseLine."Receipt on Invoice", 'Order line at a location that requires a warehouse receipt must not inherit Receipt on Invoice');
     end;
 
     [Test]
@@ -5221,6 +5356,7 @@ codeunit 134468 "ERM Matched Order Line Tests"
 
         LibraryERMCountryData.UpdatePurchasesPayablesSetup();
         LibrarySetupStorage.Save(Database::"Purchases & Payables Setup");
+        LibrarySetupStorage.Save(Database::"Warehouse Setup");
 
         IsInitialized := true;
         Commit();

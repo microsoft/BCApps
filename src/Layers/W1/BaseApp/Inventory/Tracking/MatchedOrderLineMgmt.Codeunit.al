@@ -98,8 +98,8 @@ codeunit 5826 "Matched Order Line Mgmt."
                         PurchaseLineOrder.GetBySystemId(MatchedOrderLine."Matched Order Line SystemId");
 
                         PurchaseLineOrder.TestField("Receipt on Invoice");
-                        if not IsReceiptOnInvoiceAllowedForLocation(PurchaseLineOrder."Location Code") then
-                            Error(ReceiptOnInvoiceLocationErr, PurchaseLineOrder.FieldCaption("Receipt on Invoice"), PurchaseLineOrder."Location Code", PurchaseLineOrder."Line No.");
+                        if not IsReceiptOnInvoiceAllowedForLine(PurchaseLineOrder) then
+                            Error(GetReceiptOnInvoiceLocationErrorText(PurchaseLineOrder));
                         PurchaseHeaderOrder.Get(PurchaseLineOrder."Document Type", PurchaseLineOrder."Document No.");
                         TempPurchaseHeader := PurchaseHeaderOrder;
                         if TempPurchaseHeader.Insert() then;
@@ -1096,7 +1096,7 @@ codeunit 5826 "Matched Order Line Mgmt."
     begin
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
         PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
-        PurchaseLine.SetLoadFields(Type, "No.", "Location Code");
+        PurchaseLine.SetLoadFields(Type, "No.", "Location Code", "Drop Shipment");
         if PurchaseLine.FindSet() then
             repeat
                 CheckLineReceiptOnInvoiceAllowed(PurchaseLine);
@@ -1118,8 +1118,8 @@ codeunit 5826 "Matched Order Line Mgmt."
         ReceiptOnInvoiceCaption: Text;
     begin
         ReceiptOnInvoiceCaption := PurchaseLine.FieldCaption("Receipt on Invoice");
-        if not IsReceiptOnInvoiceAllowedForLocation(PurchaseLine."Location Code") then begin
-            ErrorMessage := StrSubstNo(ReceiptOnInvoiceLocationErr, ReceiptOnInvoiceCaption, PurchaseLine."Location Code", PurchaseLine."Line No.");
+        if not IsReceiptOnInvoiceAllowedForLine(PurchaseLine) then begin
+            ErrorMessage := GetReceiptOnInvoiceLocationErrorText(PurchaseLine);
             exit(false);
         end;
         if (PurchaseLine.Type = PurchaseLine.Type::Item) and Item.Get(PurchaseLine."No.") then
@@ -1152,10 +1152,28 @@ codeunit 5826 "Matched Order Line Mgmt."
     var
         Location: Record Location;
     begin
-        if Location.Get(LocationCode) then
-            if Location."Require Receive" then
-                exit(false);
-        exit(true);
+        Location.GetLocationSetup(LocationCode, Location);
+        exit(not Location."Require Receive");
+    end;
+
+    /// <summary>
+    /// Checks whether the location of the purchase line allows Receipt on Invoice.
+    /// Lines that are not inventory items, and drop shipment lines, are never received through a warehouse receipt, so the location is not checked for them.
+    /// </summary>
+    /// <param name="PurchaseLine">The purchase line to check.</param>
+    /// <returns>True if Receipt on Invoice is allowed for the location of the line.</returns>
+    internal procedure IsReceiptOnInvoiceAllowedForLine(PurchaseLine: Record "Purchase Line"): Boolean
+    begin
+        if (not PurchaseLine.IsInventoriableItem()) or PurchaseLine."Drop Shipment" then
+            exit(true);
+        exit(IsReceiptOnInvoiceAllowedForLocation(PurchaseLine."Location Code"));
+    end;
+
+    local procedure GetReceiptOnInvoiceLocationErrorText(PurchaseLine: Record "Purchase Line"): Text
+    begin
+        if PurchaseLine."Location Code" = '' then
+            exit(StrSubstNo(ReceiptOnInvoiceBlankLocationErr, PurchaseLine.FieldCaption("Receipt on Invoice"), PurchaseLine."Line No."));
+        exit(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLine.FieldCaption("Receipt on Invoice"), PurchaseLine."Location Code", PurchaseLine."Line No."));
     end;
 
     internal procedure ApplyPurchaseLineReceiptSettingToMatches(PurchaseLine: Record "Purchase Line")
@@ -1286,6 +1304,7 @@ codeunit 5826 "Matched Order Line Mgmt."
         GreaterThanErr: Label 'The %1 (%2) cannot be greater than the %3 (%4).', Comment = ' %1 = Qty. To Invoice field name, %2 = Qty. To Invoice value, %3 = Qty. Rcd. Not Invoiced field name, %4 = Qty. Rcd. Not Invoiced value';
         MustBeMatchedToReceiptErr: Label 'Line No. %1 must be matched to at least one receipt or shipment line.', Comment = ' %1 = Line No.';
         ReceiptOnInvoiceLocationErr: Label 'You cannot use %1 with Location %2 on Line %3 because the location requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Location Code, %3 = Line No.';
+        ReceiptOnInvoiceBlankLocationErr: Label 'You cannot use %1 on Line %2 without a location because Warehouse Setup requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Line No.';
         ReceiptOnInvoiceItemTrackingErr: Label 'You cannot use %1 because Item %2 on Line %3 requires item tracking.', Comment = '%1 = Receipt on Invoice field name, %2 = Item No., %3 = Line No.';
         ReceiptOnInvoicePostedReceiptErr: Label 'You cannot use %1 because Line %2 already has posted receipts.', Comment = '%1 = Receipt on Invoice field name, %2 = Line No.';
         ReceiptOnInvoicePostFromMatchedInvoiceErr: Label 'Purchase Order with %1 selected can only be posted from matched purchase invoice', Comment = '%1 = Receipt on Invoice field name';
