@@ -52,6 +52,7 @@ codeunit 139912 "Customer Deferrals Test"
         LibraryRandom: Codeunit "Library - Random";
         LibrarySales: Codeunit "Library - Sales";
         LibraryERM: Codeunit "Library - ERM";
+        LibraryUtility: Codeunit "Library - Utility";
         CorrectedDocumentNo: Code[20];
         PostedDocumentNo: Code[20];
         PostingDate: Date;
@@ -86,6 +87,7 @@ codeunit 139912 "Customer Deferrals Test"
         SourceCurrencyAmountsNotBalancedErr: Label 'The released source currency amounts must balance.';
         ReleasedAmountZeroErr: Label 'The released amount must not be zero.';
         SourceCurrencyAmountNotEqualLCYAmountErr: Label 'The source currency amount must equal the LCY amount.';
+        VendorReleaseInheritedSourceCurrencyErr: Label 'The vendor deferral release must not inherit the source currency amount of a customer deferral release.';
     #region Tests
 
     [Test]
@@ -1351,6 +1353,53 @@ codeunit 139912 "Customer Deferrals Test"
             TotalSourceCurrencyAmount += GLEntry."Source Currency Amount";
         until GLEntry.Next() = 0;
         Assert.AreEqual(0, TotalSourceCurrencyAmount, SourceCurrencyAmountsNotBalancedErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure TestReleasingLCYCustomerAndVendorContractDeferralsDoesNotCarrySourceCurrencyAmount()
+    var
+        GLEntry: Record "G/L Entry";
+        VendSubContractDeferral: Record "Vend. Sub. Contract Deferral";
+        ContractDeferralsRelease: Report "Contract Deferrals Release";
+    begin
+        // [SCENARIO 660462] Releasing customer and vendor deferrals in one run does not carry the customer source currency amount over to the vendor release entries.
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] An LCY customer contract invoice with contract deferrals.
+        CreateCustomerContractWithDeferrals('<2M-CM>', true);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        PostSalesDocumentAndFetchDeferrals();
+        PostingDate := CustomerContractDeferral."Posting Date";
+
+        // [GIVEN] An unreleased vendor contract deferral due on the same date.
+        ContractTestLibrary.SetGeneralPostingSetup(CustomerContractDeferral."Gen. Bus. Posting Group", CustomerContractDeferral."Gen. Prod. Posting Group", false, Enum::"Service Partner"::Vendor);
+        VendSubContractDeferral.Init();
+        VendSubContractDeferral."Document Type" := VendSubContractDeferral."Document Type"::Invoice;
+        VendSubContractDeferral."Document No." := LibraryUtility.GenerateGUID();
+        VendSubContractDeferral."Subscription Contract No." := LibraryUtility.GenerateGUID();
+        VendSubContractDeferral."Posting Date" := PostingDate;
+        VendSubContractDeferral."Document Posting Date" := PostingDate;
+        VendSubContractDeferral.Amount := LibraryRandom.RandDecInRange(1000, 2000, 2);
+        VendSubContractDeferral."G/L Account No." := LibraryERM.CreateGLAccountNo();
+        VendSubContractDeferral."Gen. Bus. Posting Group" := CustomerContractDeferral."Gen. Bus. Posting Group";
+        VendSubContractDeferral."Gen. Prod. Posting Group" := CustomerContractDeferral."Gen. Prod. Posting Group";
+        VendSubContractDeferral.Insert(false);
+
+        // [WHEN] Customer and vendor contract deferrals are released in the same run.
+        Commit();
+        ContractDeferralsRelease.Run(); // ContractDeferralsReleaseRequestPageHandler
+
+        // [THEN] The vendor release entries do not contain the source currency amount of the customer release.
+        GLEntry.SetRange("Document No.", VendSubContractDeferral."Document No.");
+        GLEntry.SetRange("Posting Date", PostingDate);
+        Assert.RecordCount(GLEntry, 2);
+        GLEntry.FindSet();
+        repeat
+            GLEntry.TestField("Source Currency Code", '');
+            Assert.AreEqual(0, GLEntry."Source Currency Amount", VendorReleaseInheritedSourceCurrencyErr);
+        until GLEntry.Next() = 0;
     end;
 
     #endregion Tests
