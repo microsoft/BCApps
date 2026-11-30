@@ -631,7 +631,7 @@ table 8068 "Sales Subscription Line"
         if SalesServiceCommitment.FindSet() then
             repeat
                 if not IsSalesLineExcludedFromDocumentTotals(SalesServiceCommitment) then
-                    CreateTempSalesServiceCommitmentBuffForSalesServiceCommitment(SalesServiceCommitment, TempSalesServiceCommitmentBuff, UniqueRhythmDictionary);
+                    CreateTempSalesServiceCommitmentBuffForSalesServiceCommitment(SalesServiceCommitment, TempSalesServiceCommitmentBuff, UniqueRhythmDictionary, BasePeriodCount, RhythmPeriodCount);
             until SalesServiceCommitment.Next() = 0;
 
         if TempSalesServiceCommitmentBuff.Find('-') then

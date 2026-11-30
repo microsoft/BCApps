@@ -88,8 +88,8 @@ codeunit 139915 "Sales Service Commitment Test"
 
         // [GIVEN] Sales Quote with two sales lines with subscription lines that are included in document totals
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Quote, '');
-        SetupSalesLineForTotalAndVatCalculation(Item, true);
-        SetupSalesLineForTotalAndVatCalculation(Item2, true);
+        SetupSalesLineForTotalAndVatCalculation(Item, true, 0);
+        SetupSalesLineForTotalAndVatCalculation(Item2, true, 0);
 
         // [GIVEN] Recurring subtotal and VAT of the two included sales lines
         SalesServiceCommitment.CalcVATAmountLines(SalesHeader, TempSalesServiceCommitmentBuff, UniqueRhythmDictionary);
@@ -99,7 +99,7 @@ codeunit 139915 "Sales Service Commitment Test"
         Assert.AreNotEqual(0, ExpectedLineAmount, 'Setup-Failure: Recurring subtotal of the included sales lines should have a value.');
 
         // [GIVEN] Third sales line with subscription lines that is excluded from document totals
-        SetupSalesLineForTotalAndVatCalculation(Item3, true);
+        SetupSalesLineForTotalAndVatCalculation(Item3, true, 0);
         SalesLineNoExcludedFromDocTotals := SalesLine."Line No.";
 
         // [WHEN] VAT amount lines are calculated for the Sales Quote
@@ -2321,18 +2321,6 @@ codeunit 139915 "Sales Service Commitment Test"
 
         CarryOutActionMessage.UseRequestPage(false);
         CarryOutActionMessage.RunModal();
-    end;
-
-    local procedure ResetSalesPostingNoSeriesDateUsage()
-    var
-        SalesReceivablesSetup: Record "Sales & Receivables Setup";
-        NoSeriesLine: Record "No. Series Line";
-    begin
-        SalesReceivablesSetup.Get();
-        NoSeriesLine.SetFilter(
-            "Series Code", '%1|%2',
-            SalesReceivablesSetup."Posted Shipment Nos.", SalesReceivablesSetup."Posted Invoice Nos.");
-        NoSeriesLine.ModifyAll("Last Date Used", 0D);
     end;
 
     local procedure RunGetSalesOrders(var NewRequisitionLine: Record "Requisition Line"; SourceSalesHeader: Record "Sales Header")
