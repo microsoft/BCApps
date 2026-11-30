@@ -21,6 +21,7 @@ permissionset 6906 "Expense Mgmt. Edit"
         tabledata "Expense Participant" = IMD,
         tabledata "Expense Report Header" = IMD,
         tabledata "Expense Report Line" = IMD,
+        tabledata "Expense Split Line" = IMD,
         tabledata "Expense Report Line Item" = IMD,
         tabledata "Expense Report Line Particip." = IMD,
         tabledata "Expense Report Line Per Diem" = IMD,

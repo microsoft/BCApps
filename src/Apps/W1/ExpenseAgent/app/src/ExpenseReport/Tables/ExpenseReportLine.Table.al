@@ -36,7 +36,8 @@ table 6907 "Expense Report Line"
     DataClassification = CustomerContent;
     DrillDownPageId = "Expense Report Lines";
     LookupPageId = "Expense Report Lines";
-    Permissions = TableData "Expense Policy Evaluation" = d;
+    Permissions = TableData "Expense Policy Evaluation" = d,
+                  TableData "Expense Split Line" = rmd;
     ReplicateData = false;
 
     fields
@@ -1190,6 +1191,18 @@ table 6907 "Expense Report Line"
             DataClassification = EndUserIdentifiableInformation;
             Editable = false;
         }
+        field(208; "Split Expense Report No."; Code[20])
+        {
+            Caption = 'Split Expense Report No.';
+            ToolTip = 'Specifies the number of the expense report that contains the original line this line was split from.';
+            Editable = false;
+        }
+        field(209; "Split Expense Report Line No."; Integer)
+        {
+            Caption = 'Split Expense Report Line No.';
+            ToolTip = 'Specifies the line number of the original expense report line this line was split from.';
+            Editable = false;
+        }
     }
     keys
     {
@@ -1279,6 +1292,29 @@ table 6907 "Expense Report Line"
         ExpenseReportCommentLine.SetRange("No.", "Document No.");
         ExpenseReportCommentLine.SetRange("Document Line No.", "Line No.");
         ExpenseReportCommentLine.DeleteAll();
+
+        DeleteSplitLines();
+    end;
+
+    local procedure DeleteSplitLines()
+    var
+        ExpenseSplitLine: Record "Expense Split Line";
+    begin
+        ExpenseSplitLine.SetRange("Expense Report No.", Rec."Document No.");
+        ExpenseSplitLine.SetRange("Expense Report Line No.", Rec."Line No.");
+        if not ExpenseSplitLine.IsEmpty() then
+            ExpenseSplitLine.DeleteAll();
+
+        ExpenseSplitLine.Reset();
+        ExpenseSplitLine.SetCurrentKey("New Expense Report No.", "New Expense Report Line No.");
+        ExpenseSplitLine.SetRange("New Expense Report No.", Rec."Document No.");
+        ExpenseSplitLine.SetRange("New Expense Report Line No.", Rec."Line No.");
+        if ExpenseSplitLine.FindSet() then
+            repeat
+                ExpenseSplitLine."New Expense Report No." := '';
+                ExpenseSplitLine."New Expense Report Line No." := 0;
+                ExpenseSplitLine.Modify();
+            until ExpenseSplitLine.Next() = 0;
     end;
 
     var
@@ -1599,6 +1635,8 @@ table 6907 "Expense Report Line"
             Rec.FieldNo("Document No."),
             Rec.FieldNo("Line No."),
             Rec.FieldNo("Expense No."),
+            Rec.FieldNo("Split Expense Report No."),
+            Rec.FieldNo("Split Expense Report Line No."),
             Rec.FieldNo("Applied Rule Id"),
             Rec.FieldNo("Created By Exp. User Id"),
             Rec.FieldNo("Modified By Exp. User Id"),

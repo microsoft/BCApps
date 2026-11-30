@@ -40,6 +40,7 @@ permissionset 6907 "Expense Mgmt. Read"
         tabledata "Expense Posting Group" = R,
         tabledata "Expense Report Header" = R,
         tabledata "Expense Report Line" = R,
+        tabledata "Expense Split Line" = R,
         tabledata "Expense Report Line Particip." = R,
         tabledata "Expense Report Line Per Diem" = R,
         tabledata "Expense Subcategory" = R,
