@@ -1256,14 +1256,14 @@ report 10817 "FA-Proj. Value (Derogatory) FR"
             PeriodLengthDays := 365;
     end;
 
-    procedure SetMandatoryFields(DepreciationBookCodeFrom: Code[10]; StartingDateFrom: Date; EndingDateFrom: Date)
+    internal procedure SetMandatoryFields(DepreciationBookCodeFrom: Code[10]; StartingDateFrom: Date; EndingDateFrom: Date)
     begin
         DeprBookCode := DepreciationBookCodeFrom;
         StartingDate := StartingDateFrom;
         EndingDate := EndingDateFrom;
     end;
 
-    procedure SetPeriodFields(PeriodLengthFrom: Integer; DaysInFirstPeriodFrom: Integer; IncludePostedFromFrom: Date; UseAccountingPeriodFrom: Boolean)
+    internal procedure SetPeriodFields(PeriodLengthFrom: Integer; DaysInFirstPeriodFrom: Integer; IncludePostedFromFrom: Date; UseAccountingPeriodFrom: Boolean)
     begin
         PeriodLengthDays := PeriodLengthFrom;
         DaysInFirstPeriodCount := DaysInFirstPeriodFrom;
@@ -1271,13 +1271,13 @@ report 10817 "FA-Proj. Value (Derogatory) FR"
         UseAccountingPeriodFlag := UseAccountingPeriodFrom;
     end;
 
-    procedure SetTotalFields(GroupTotalsFrom: Option; PrintDetailsFrom: Boolean)
+    internal procedure SetTotalFields(GroupTotalsFrom: Option; PrintDetailsFrom: Boolean)
     begin
         GroupTotalsOption := GroupTotalsFrom;
         PrintDetails := PrintDetailsFrom;
     end;
 
-    procedure SetBudgetField(BudgetNameCodeFrom: Code[10]; BalAccountFrom: Boolean; ProjectedDisposalFrom: Boolean; PrintAmountsPerDateFrom: Boolean)
+    internal procedure SetBudgetField(BudgetNameCodeFrom: Code[10]; BalAccountFrom: Boolean; ProjectedDisposalFrom: Boolean; PrintAmountsPerDateFrom: Boolean)
     begin
         BudgetNameCode := BudgetNameCodeFrom;
         BalAccount := BalAccountFrom;
