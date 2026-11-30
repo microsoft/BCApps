@@ -1090,10 +1090,10 @@ codeunit 130050 "Business Skill Test"
         Skill.SetRange(Title, 'named-skill');
         Skill.FindFirst();
         Assert.AreEqual('', Skill.Description, 'Missing batch descriptions remain blank without replacing the supplied name.');
-        AssertContentEquals('Named body', BusinessSkillImpl.GetContent(Skill), 'Partial frontmatter is separated from the instructions.');
+        AssertContentEquals(SecretStrSubstNo('Named body'), BusinessSkillImpl.GetContent(Skill), 'Partial frontmatter is separated from the instructions.');
         Skill.SetRange(Title, 'XML skill');
         Skill.FindFirst();
-        AssertContentEquals('XML body', BusinessSkillImpl.GetContent(Skill), 'The XML importer remains available through the same dispatch.');
+        AssertContentEquals(SecretStrSubstNo('XML body'), BusinessSkillImpl.GetContent(Skill), 'The XML importer remains available through the same dispatch.');
     end;
 
     [Test]
@@ -1115,7 +1115,7 @@ codeunit 130050 "Business Skill Test"
         Assert.AreEqual('Entered name', Skill.Title, 'Use the name entered in the import dialog.');
         Assert.AreEqual('Entered description', Skill.Description, 'Use the description entered in the import dialog.');
         Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'Dialog-assisted imports remain inactive.');
-        AssertContentEquals('# Instructions', BusinessSkillImpl.GetContent(Skill), 'The dialog does not change the body.');
+        AssertContentEquals(SecretStrSubstNo('# Instructions'), BusinessSkillImpl.GetContent(Skill), 'The dialog does not change the body.');
     end;
 
     [Test]
@@ -1139,7 +1139,7 @@ codeunit 130050 "Business Skill Test"
         Skill.FindFirst();
         Assert.AreEqual('supplied-name', Skill.Title, 'Retain the supplied name.');
         Assert.AreEqual('Entered description', Skill.Description, 'Use the supplied missing description.');
-        AssertContentEquals('Instructions', BusinessSkillImpl.GetContent(Skill), 'Frontmatter is not imported into instructions.');
+        AssertContentEquals(SecretStrSubstNo('Instructions'), BusinessSkillImpl.GetContent(Skill), 'Frontmatter is not imported into instructions.');
     end;
 
     [Test]
