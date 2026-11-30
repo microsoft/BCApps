@@ -9560,7 +9560,7 @@ table 39 "Purchase Line"
             CheckPrepmtAmounts();
     end;
 
-    local procedure CalculateOutstandingAmountExclTax(): Decimal
+    procedure CalculateOutstandingAmountExclTax(): Decimal
     var
         OutstandingAmount: Decimal;
         QuantityNotInvoiced: Decimal;
@@ -10344,6 +10344,9 @@ table 39 "Purchase Line"
     local procedure CheckCorrectiveCreditMemoQtyIncrease(xPurchaseLine: Record "Purchase Line")
     begin
         if not ("Copied From Posted Doc." and IsCreditDocType()) then
+            exit;
+
+        if "Return Shipment No." <> '' then
             exit;
 
         if not IsNonInventoriableItem() then
