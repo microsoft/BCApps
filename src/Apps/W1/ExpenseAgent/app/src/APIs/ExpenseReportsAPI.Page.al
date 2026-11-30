@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.ExpenseAgent;
-using System.Text;
 
 page 6928 "Expense Reports API"
 {
@@ -168,6 +167,11 @@ page 6928 "Expense Reports API"
                     Caption = 'Submitter Comment';
                     Editable = false;
                 }
+                field(activeApproverExpenseUserNo; Rec."Approver Expense User No.")
+                {
+                    Caption = 'Approver Expense User No.';
+                    Editable = false;
+                }
                 field(finalApproverNo; Rec."Final Approver No.")
                 {
                     Caption = 'Final Approver No.';
@@ -299,8 +303,8 @@ page 6928 "Expense Reports API"
         CurrencyLCYDisplay: Code[10];
         ReimbursementCurrencyCodeDisplay: Code[10];
         ExpenseUserSystemId: Guid;
-        SubmitterFilter: Text;
         ExpenseReportCreatedLbl: Label 'Expense report created via API.', Locked = true;
+        UnexpectedApprovalStatusErr: Label 'The expense report has an unexpected status after approval: %1.', Comment = '%1 = Expense report status';
 
     trigger OnInit()
     begin
@@ -311,13 +315,6 @@ page 6928 "Expense Reports API"
     begin
         // Avoid JIT load consistency errors by ensuring fields read in OnAfterGetRecord are included in the initial record buffer.
         Rec.AddLoadFields("Reimbursement Currency Code", "Expense User No.");
-    end;
-
-    trigger OnFindRecord(Which: Text): Boolean
-    begin
-        ProcessPendingApprovalByFilter();
-
-        exit(Rec.Find(Which));
     end;
 
     trigger OnAfterGetRecord()
@@ -351,72 +348,6 @@ page 6928 "Expense Reports API"
         Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
         UpdateExpenseUserNoFromSystemId();
         exit(true);
-    end;
-
-    local procedure ProcessPendingApprovalByFilter()
-    var
-        ApproverCode: Code[20];
-        FilterGroup: Integer;
-    begin
-        FilterGroup := Rec.FilterGroup(4);
-        ApproverCode := CopyStr(Rec.GetFilter("Pending Approval By"), 1, MaxStrLen(ApproverCode));
-
-        Rec.SetRange("Pending Approval By");
-
-        if (SubmitterFilter = '') and (ApproverCode <> '') then begin
-            // The next line can be database intensive - limit its use
-            SubmitterFilter := GetSubmitterFilter(ApproverCode);
-
-            if SubmitterFilter <> '' then
-                Rec.SetFilter("Expense User No.", SubmitterFilter)
-            else
-                // If there is an approver filter that can approve for no submitter, we should show an empty list
-                Rec.SetRange(SystemId, CreateGuid());
-        end;
-
-        Rec.FilterGroup(FilterGroup);
-    end;
-
-    local procedure GetSubmitterFilter(ApproverCode: Code[20]) SubmitterFilterString: Text
-    var
-        ExpenseApprovalSetup: Record "Expense Approval Setup";
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-        SelectionFilterManagement: Codeunit SelectionFilterManagement;
-        RecRef: RecordRef;
-    begin
-        ExpenseApprovalSetup.SetCurrentKey("Approver No.");
-        ExpenseApprovalSetup.SetRange("Approver No.", ApproverCode);
-
-        RecRef.GetTable(ExpenseApprovalSetup);
-        SubmitterFilterString := SelectionFilterManagement.GetSelectionFilter(RecRef, ExpenseApprovalSetup.FieldNo("Expense User No."));
-
-        ExpenseAgentSetup.Get();
-        if ExpenseAgentSetup."Default Approver No." <> ApproverCode then
-            exit;
-        AppendDefaultSubmittersForDefaultApprover(SubmitterFilterString);
-        if StrLen(SubmitterFilterString) > 2000 then
-            SubmitterFilterString := '*'; // to avoid failing sql statements
-    end;
-
-    local procedure AppendDefaultSubmittersForDefaultApprover(var SubmitterFilterString: Text)
-    var
-        ExpenseUser: Record "Expense User";
-        DefaultFilter: TextBuilder;
-    begin
-        if SubmitterFilterString <> '' then
-            DefaultFilter.Append(SubmitterFilterString);
-
-        ExpenseUser.SetAutoCalcFields("Approver No.");
-        ExpenseUser.SetFilter("Approver No.", '%1', '');
-        ExpenseUser.SetLoadFields("No.");
-        if ExpenseUser.FindSet() then
-            repeat
-                if DefaultFilter.Length > 0 then
-                    DefaultFilter.Append('|');
-                DefaultFilter.Append(ExpenseUser."No.");
-            until ExpenseUser.Next() = 0;
-
-        SubmitterFilterString := DefaultFilter.ToText();
     end;
 
     local procedure UpdateExpenseUserNoFromSystemId()
@@ -487,6 +418,17 @@ page 6928 "Expense Reports API"
     end;
 
     [ServiceEnabled]
+    procedure SubmitAndAssignInterimApprover(var ActionContext: WebServiceActionContext; SubmitterExpenseUserNo: Code[20]; SubmissionComment: Text; InterimApproverExpenseUserNo: Code[20])
+    begin
+        Rec.SubmitAndAssignInterimApprover(SubmitterExpenseUserNo, SubmissionComment, InterimApproverExpenseUserNo);
+
+        ActionContext.SetObjectType(ObjectType::Page);
+        ActionContext.SetObjectId(Page::"Expense Reports API");
+        ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
+        ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
     procedure ApprovedExpenseReport(var ActionContext: WebServiceActionContext; ApproverExpenseUserNo: Code[20])
     begin
         Rec.PerformManualApproved(ApproverExpenseUserNo);
@@ -506,6 +448,53 @@ page 6928 "Expense Reports API"
         ActionContext.SetObjectId(Page::"Expense Reports API");
         ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
         ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
+    procedure ApprovedExpenseReportWithOutcome(ApproverExpenseUserNo: Code[20]): Text
+    begin
+        exit(ApproveExpenseReportWithOutcome(ApproverExpenseUserNo, false));
+    end;
+
+    [ServiceEnabled]
+    procedure ApprovedExpenseReportWithPolicyOverrideAndOutcome(ApproverExpenseUserNo: Code[20]; SkipPolicyValidation: Boolean): Text
+    begin
+        exit(ApproveExpenseReportWithOutcome(ApproverExpenseUserNo, SkipPolicyValidation));
+    end;
+
+    local procedure ApproveExpenseReportWithOutcome(ApproverExpenseUserNo: Code[20]; SkipPolicyValidation: Boolean): Text
+    var
+        ApprovalOutcome: JsonObject;
+        NextApprover: JsonValue;
+        OutcomeText: Text;
+        UnexpectedApprovalStatusErrorInfo: ErrorInfo;
+    begin
+        Rec.PerformManualApproved(ApproverExpenseUserNo, SkipPolicyValidation);
+
+        ApprovalOutcome.Add('reportId', Rec.SystemId);
+        case Rec.Status of
+            Rec.Status::"Interim Approved":
+                begin
+                    Rec.TestField("Approver Expense User No.");
+                    ApprovalOutcome.Add('bcStatus', 'Interim_x0020_Approved');
+                    NextApprover.SetValue(Rec."Approver Expense User No.");
+                end;
+            Rec.Status::Approved:
+                begin
+                    ApprovalOutcome.Add('bcStatus', 'Approved');
+                    NextApprover.SetValueToNull();
+                end;
+            else begin
+                UnexpectedApprovalStatusErrorInfo.Message := StrSubstNo(UnexpectedApprovalStatusErr, Rec.Status);
+                UnexpectedApprovalStatusErrorInfo.ErrorType := ErrorType::Internal;
+                UnexpectedApprovalStatusErrorInfo.DataClassification := DataClassification::SystemMetadata;
+                Error(UnexpectedApprovalStatusErrorInfo);
+            end;
+        end;
+        ApprovalOutcome.Add('approvalComplete', Rec.Status = Rec.Status::Approved);
+        ApprovalOutcome.Add('nextApproverExpenseUserNo', NextApprover);
+        ApprovalOutcome.WriteTo(OutcomeText);
+        exit(OutcomeText);
     end;
 
     [ServiceEnabled]
@@ -544,6 +533,26 @@ page 6928 "Expense Reports API"
             EAKPITrack.UpdateExpenseReportLineEntry(ExpenseReportLine);
         end else
             Error(ExpenseNotFoundErr, ExpenseId);
+
+        ActionContext.SetObjectType(ObjectType::Page);
+        ActionContext.SetObjectId(Page::"Expense Reports API");
+        ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
+        ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
+    procedure AddCardExpenseToReport(var ActionContext: WebServiceActionContext; ExpenseId: Guid)
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CreateExpenseReport: Codeunit "Create Expense Report";
+        ExpenseNotFoundErr: Label 'Expense with Id %1 not found.', Comment = '%1 = Expense System Id';
+    begin
+        if not Expense.GetBySystemId(ExpenseId) then
+            Error(ExpenseNotFoundErr, ExpenseId);
+
+        ExpenseReportLine := CreateExpenseReport.AddCardExpenseToExpenseReport(Expense, Rec);
+        EAKPITrack.UpdateExpenseReportLineEntry(ExpenseReportLine);
 
         ActionContext.SetObjectType(ObjectType::Page);
         ActionContext.SetObjectId(Page::"Expense Reports API");
