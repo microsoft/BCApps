@@ -6,6 +6,7 @@ Param(
 $parameters.multitenant = $true
 $parameters.RunSandboxAsOnPrem = $true
 $parameters.memoryLimit = "16G"
+$parameters['isolation'] = 'process'
 if ("$env:GITHUB_RUN_ID" -eq "") {
     $parameters.includeAL = $true
     $parameters.doNotExportObjectsToText = $true
