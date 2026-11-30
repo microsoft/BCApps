@@ -20,7 +20,6 @@ using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 #if not CLEAN29
 using System.AI;
-using System.Test.Library;
 using System.TestLibraries.Azure.KeyVault;
 #endif
 
@@ -66,20 +65,27 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
 
     local procedure VerifyLegacyPOModelDeployment(SecretExists: Boolean; OverrideValue: Text; ExpectedDeployment: Text)
     var
-        EDocPOCopilotMatching: Codeunit "E-Doc. PO Copilot Matching";
         AzureKeyVaultTestLibrary: Codeunit "Azure Key Vault Test Library";
-        MockAzureKeyVaultSecretProvider: DotNet MockAzureKeyVaultSecretProvider;
         ActualDeployment: Text;
+        DeploymentError: Text;
     begin
-        MockAzureKeyVaultSecretProvider := MockAzureKeyVaultSecretProvider.MockAzureKeyVaultSecretProvider();
-        if SecretExists then
-            MockAzureKeyVaultSecretProvider.AddSecretMapping('EDocLegacyPOModelDeploymentOverride', OverrideValue);
-        AzureKeyVaultTestLibrary.SetAzureKeyVaultSecretProvider(MockAzureKeyVaultSecretProvider);
+        AzureKeyVaultTestLibrary.SetMockSecret('EDocLegacyPOModelDeploymentOverride', OverrideValue, SecretExists);
 
-        ActualDeployment := EDocPOCopilotMatching.GetChatCompletionsDeployment();
-
+        if not TryGetLegacyPOModelDeployment(ActualDeployment) then begin
+            DeploymentError := GetLastErrorText();
+            AzureKeyVaultTestLibrary.ClearSecrets();
+            Error(DeploymentError);
+        end;
         AzureKeyVaultTestLibrary.ClearSecrets();
         Assert.AreEqual(ExpectedDeployment, ActualDeployment, 'Unexpected deployment for legacy PO matching.');
+    end;
+
+    [TryFunction]
+    local procedure TryGetLegacyPOModelDeployment(var ActualDeployment: Text)
+    var
+        EDocPOCopilotMatching: Codeunit "E-Doc. PO Copilot Matching";
+    begin
+        ActualDeployment := EDocPOCopilotMatching.GetChatCompletionsDeployment();
     end;
 #endif
 

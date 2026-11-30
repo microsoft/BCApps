@@ -16,6 +16,12 @@
       "name": "Azure Key Vault",
       "publisher": "Microsoft",
       "version": "28.1.0.0"
+    },
+    {
+      "id": "815d5c15-02bd-4d58-a010-b66033de6625",
+      "name": "DotNet Aliases Test Library",
+      "publisher": "Microsoft",
+      "version": "28.1.0.0"
     }
   ],
   "screenshots": [],
