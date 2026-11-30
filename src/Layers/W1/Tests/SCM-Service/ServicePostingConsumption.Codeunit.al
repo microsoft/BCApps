@@ -1663,8 +1663,6 @@ codeunit 136109 "Service Posting - Consumption"
 
         ServiceShipmentLine.SetRange("Document No.", FindServiceShipmentHeader(ServiceHeader."No."));
         ServiceShipmentLine.SetRange(Type, ServiceShipmentLine.Type::Item);
-        ServiceShipmentLine.SetRange("No.", Item."No.");
-        ServiceShipmentLine.SetRange(Correction, false);
         ServiceShipmentLine.FindFirst();
         OriginalItemLedgerEntry.SetRange("Item No.", Item."No.");
         OriginalItemLedgerEntry.SetRange("Document No.", ServiceShipmentLine."Document No.");
