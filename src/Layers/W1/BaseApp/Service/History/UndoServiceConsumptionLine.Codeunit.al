@@ -243,11 +243,20 @@ codeunit 5819 "Undo Service Consumption Line"
           DATABASE::"Service Line", ServiceLine."Document Type"::Order.AsInteger(), ServShptHeader."Order No.", ServShptLine."Order Line No.",
           TempWhseJnlLine."Reference Document"::"Posted Shipment".AsInteger(), TempWhseJnlLine, NextLineNo);
 
-        if PostWithoutItemTracking or not TrackingSpecificationExists then begin
+        if PostWithoutItemTracking then begin
+            UndoPostingMgt.PostItemJnlLineAppliedToList(
+                ItemJnlLine, TempTrkgItemLedgEntry, QtyToShip, QtyToShipBase,
+                TempGlobalItemLedgEntry, TempGlobalItemEntryRelation, false, true);
+            if TempGlobalItemEntryRelation.Count() = 1 then begin
+                TempGlobalItemEntryRelation.FindFirst();
+                exit(TempGlobalItemEntryRelation."Item Entry No.");
+            end;
+            exit(0); // "Item Shpt. Entry No."
+        end;
+
+        if not TrackingSpecificationExists then begin
             ItemJnlPostLine.SetServUndoConsumption(true);
-            ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(PostWithoutItemTracking);
             ItemJnlPostLine.RunWithCheck(ItemJnlLine);
-            ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(false);
             OnItemJnlPostLineOnAfteItemJnlPostLineOnBeforeExit(ItemJnlLine, ServShptLine);
             exit(ItemJnlLine."Item Shpt. Entry No.");
         end;

@@ -1084,6 +1084,29 @@ codeunit 137934 "Item Tracking Code Changes"
     end;
 
     [Test]
+    procedure PersistedLegacyEntryWithEmptyCreationDateTimeUsesEarliestTrackingPeriod()
+    var
+        Item: Record Item;
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+    begin
+        // [SCENARIO 435436] A persisted legacy entry without a creation timestamp belongs to the earliest known tracking period.
+        Initialize();
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        LibraryInventory.CreateTrackedItem(Item, '', '', ItemTrackingCode.Code);
+        CreateChangeLog(Item."No.", CurrentDateTime() - 1000, '', ItemTrackingCode.Code);
+        ItemLedgerEntry."Item No." := Item."No.";
+        ItemLedgerEntry."Posting Date" := WorkDate() - 10;
+        ItemLedgerEntry.SystemId := CreateGuid();
+
+        Assert.AreEqual(
+            '', ItemTrackingCodeChangeMgt.GetTrackingCodeAtPosting(ItemLedgerEntry),
+            'A persisted legacy entry must use the tracking code before the earliest recorded change.');
+        ItemLedgerEntry.TestField(SystemCreatedAt, 0DT);
+    end;
+
+    [Test]
     procedure ChangeLogDefaultsToCurrentDateTime()
     var
         Item: Record Item;

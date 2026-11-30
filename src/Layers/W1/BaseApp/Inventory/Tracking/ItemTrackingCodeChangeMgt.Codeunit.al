@@ -556,11 +556,18 @@ codeunit 7047 "Item Tracking Code Change Mgt."
         CreatedAt: DateTime;
     begin
         CreatedAt := ItemLedgerEntry.SystemCreatedAt;
-        if CreatedAt = 0DT then
-            CreatedAt := CurrentDateTime();
-
         ItemTrackingCodeChangeLog.SetCurrentKey("Item No.", "Change DateTime");
         ItemTrackingCodeChangeLog.SetRange("Item No.", ItemLedgerEntry."Item No.");
+
+        if CreatedAt = 0DT then
+            if IsNullGuid(ItemLedgerEntry.SystemId) then
+                CreatedAt := CurrentDateTime()
+            else begin
+                if ItemTrackingCodeChangeLog.FindFirst() then
+                    exit(ItemTrackingCodeChangeLog."Previous Item Tracking Code");
+                exit(CurrentItemTrackingCode);
+            end;
+
         ItemTrackingCodeChangeLog.SetFilter("Change DateTime", '>=%1', CreatedAt);
 
         if ItemTrackingCodeChangeLog.FindFirst() then begin

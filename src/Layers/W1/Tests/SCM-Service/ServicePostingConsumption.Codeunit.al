@@ -1623,6 +1623,74 @@ codeunit 136109 "Service Posting - Consumption"
 
     [Test]
     [HandlerFunctions('ItemTrackingPageHandler,ServiceLinesPageHandler,ItemTrackingSummaryPageHandler,ConfirmYesHandler')]
+    procedure UndoServiceConsumptionPreservesApplicationsWhenTrackingCodeChangedToBlank()
+    var
+        Item: Record Item;
+        OriginalItemLedgerEntry: Record "Item Ledger Entry";
+        ReservationEntry: Record "Reservation Entry";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ServiceHeader: Record "Service Header";
+        ServiceItemLine: Record "Service Item Line";
+        ServiceLine: Record "Service Line";
+        ServiceShipmentLine: Record "Service Shipment Line";
+        LotNo: array[2] of Code[50];
+        PreviousItemTrackingCode: Code[10];
+        i: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 435436] Service consumption undo preserves the original applications when the current tracking code is blank.
+        Initialize();
+
+        // [GIVEN] Lot-tracked item "I" is received and consumed from two lots on one service shipment line.
+        Item.Get(CreateItemWithItemTrackingCode(FindItemTrackingCode(true, false)));
+        CreatePurchaseHeader(PurchaseHeader);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 2);
+        for i := 1 to ArrayLen(LotNo) do begin
+            LotNo[i] := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(LotNo[i]));
+            LibraryItemTracking.CreatePurchOrderItemTracking(ReservationEntry, PurchaseLine, '', LotNo[i], 1);
+        end;
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+
+        CreateServiceHeader(ServiceHeader);
+        LibraryService.CreateServiceItemLine(ServiceItemLine, ServiceHeader, '');
+        CreateServiceLineWithoutLocation(ServiceLine, ServiceHeader, Item."No.");
+        UpdateQtyToShipOnServiceLine(ServiceLine, ServiceItemLine."Line No.", 2, 2);
+
+        TrackingAction := TrackingAction::SelectEntries;
+        OpenServiceLine(ServiceHeader."No.");
+        LibraryService.PostServiceOrder(ServiceHeader, true, true, false);
+
+        ServiceShipmentLine.SetRange("Document No.", FindServiceShipmentHeader(ServiceHeader."No."));
+        ServiceShipmentLine.SetRange(Type, ServiceShipmentLine.Type::Item);
+        ServiceShipmentLine.SetRange("No.", Item."No.");
+        ServiceShipmentLine.SetRange(Correction, false);
+        ServiceShipmentLine.FindFirst();
+        OriginalItemLedgerEntry.SetRange("Item No.", Item."No.");
+        OriginalItemLedgerEntry.SetRange("Document No.", ServiceShipmentLine."Document No.");
+        OriginalItemLedgerEntry.SetRange("Entry Type", OriginalItemLedgerEntry."Entry Type"::"Negative Adjmt.");
+        OriginalItemLedgerEntry.SetRange(Positive, false);
+        Assert.RecordCount(OriginalItemLedgerEntry, ArrayLen(LotNo));
+        OriginalItemLedgerEntry.FindLast();
+
+        // [GIVEN] Item "I" has no current tracking code.
+        PreviousItemTrackingCode := Item."Item Tracking Code";
+        Item."Item Tracking Code" := '';
+        Item.Modify();
+        CreateItemTrackingCodeChangeLog(
+            Item."No.", OriginalItemLedgerEntry.SystemCreatedAt + 1000, PreviousItemTrackingCode, '');
+
+        // [WHEN] Consumption on service shipment "SS" is undone.
+        ServiceShipmentLine.SetRecFilter();
+        CODEUNIT.Run(CODEUNIT::"Undo Service Consumption Line", ServiceShipmentLine);
+
+        // [THEN] One untracked correcting entry is applied to each original consumption entry.
+        VerifyServiceConsumptionUndoApplicationsWithoutTracking(
+            Item."No.", ServiceShipmentLine."Document No.", ArrayLen(LotNo));
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingPageHandler,ServiceLinesPageHandler,ItemTrackingSummaryPageHandler,ConfirmYesHandler')]
     procedure UndoServiceConsumptionIsBlockedWhenTrackingCodeChangedToNonEmpty()
     var
         Item: Record Item;
@@ -2837,6 +2905,39 @@ codeunit 136109 "Service Posting - Consumption"
 
         TrackingSpecification.SetRange("Item Ledger Entry No.", ReversalItemLedgerEntry."Entry No.");
         Assert.RecordIsEmpty(TrackingSpecification);
+    end;
+
+    local procedure VerifyServiceConsumptionUndoApplicationsWithoutTracking(ItemNo: Code[20]; ServiceShipmentNo: Code[20]; ExpectedEntryCount: Integer)
+    var
+        OriginalItemLedgerEntry: Record "Item Ledger Entry";
+        ReversalItemLedgerEntry: Record "Item Ledger Entry";
+        ItemApplicationEntry: Record "Item Application Entry";
+        TrackingSpecification: Record "Tracking Specification";
+    begin
+        ReversalItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ReversalItemLedgerEntry.SetRange("Document No.", ServiceShipmentNo);
+        ReversalItemLedgerEntry.SetRange("Entry Type", ReversalItemLedgerEntry."Entry Type"::"Positive Adjmt.");
+        ReversalItemLedgerEntry.SetRange(Positive, true);
+        Assert.RecordCount(ReversalItemLedgerEntry, ExpectedEntryCount);
+        ReversalItemLedgerEntry.FindSet();
+        repeat
+            ReversalItemLedgerEntry.TestField("Serial No.", '');
+            ReversalItemLedgerEntry.TestField("Lot No.", '');
+            ReversalItemLedgerEntry.TestField("Package No.", '');
+            ReversalItemLedgerEntry.TestField("Warranty Date", 0D);
+            ReversalItemLedgerEntry.TestField("Expiration Date", 0D);
+
+            TrackingSpecification.SetRange("Item Ledger Entry No.", ReversalItemLedgerEntry."Entry No.");
+            Assert.RecordIsEmpty(TrackingSpecification);
+
+            ItemApplicationEntry.SetRange("Inbound Item Entry No.", ReversalItemLedgerEntry."Entry No.");
+            ItemApplicationEntry.SetRange("Cost Application", true);
+            ItemApplicationEntry.FindFirst();
+            OriginalItemLedgerEntry.Get(ItemApplicationEntry."Outbound Item Entry No.");
+            OriginalItemLedgerEntry.TestField("Document No.", ServiceShipmentNo);
+            OriginalItemLedgerEntry.TestField("Entry Type", OriginalItemLedgerEntry."Entry Type"::"Negative Adjmt.");
+            OriginalItemLedgerEntry.TestField(Positive, false);
+        until ReversalItemLedgerEntry.Next() = 0;
     end;
 
     [ConfirmHandler]
