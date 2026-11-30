@@ -29,6 +29,8 @@ codeunit 148374 "EA Card Report Line API Tests"
         LibraryExpense: Codeunit "Library - Expense";
         LibraryGraphMgt: Codeunit "Library - Graph Mgt";
         CreateExpenseReport: Codeunit "Create Expense Report";
+        APITestAuthHelper: Codeunit "Expense API Test Auth Helper";
+        IsInitialized: Boolean;
         ExpenseUsersServiceNameTok: Label 'expenseUsers', Locked = true;
         ExpensesServiceNameTok: Label 'expenses', Locked = true;
         ExpenseReportsServiceNameTok: Label 'expenseReports', Locked = true;
@@ -754,6 +756,10 @@ codeunit 148374 "EA Card Report Line API Tests"
 
     local procedure Initialize()
     begin
+        if not IsInitialized then begin
+            BindSubscription(APITestAuthHelper);
+            IsInitialized := true;
+        end;
         CorpCardTestLib.InitializeCorpCardData();
         LibraryExpense.SetupNumberSeriesInExpenseMgmt();
     end;

@@ -20,6 +20,8 @@ codeunit 148371 "EA Receipt Match API Tests"
         CorpCardTestLib: Codeunit EACorpCardTestLib;
         LibraryExpense: Codeunit "Library - Expense";
         LibraryGraphMgt: Codeunit "Library - Graph Mgt";
+        APITestAuthHelper: Codeunit "Expense API Test Auth Helper";
+        IsInitialized: Boolean;
         ExpenseUsersServiceNameTok: Label 'expenseUsers', Locked = true;
         CardExpenseMatchesServiceNameTok: Label 'cardExpenseMatches', Locked = true;
         ExpensesServiceNameTok: Label 'expenses', Locked = true;
@@ -279,6 +281,10 @@ codeunit 148371 "EA Receipt Match API Tests"
 
     local procedure Initialize()
     begin
+        if not IsInitialized then begin
+            BindSubscription(APITestAuthHelper);
+            IsInitialized := true;
+        end;
         CorpCardTestLib.InitializeCorpCardData();
         LibraryExpense.SetupNumberSeriesInExpenseMgmt();
     end;

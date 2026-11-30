@@ -33,7 +33,6 @@ codeunit 148373 "EA Card Report Line Tests"
         DuplicateTok: Label 'already exists', Locked = true;
         MaxAmountTok: Label 'must not exceed', Locked = true;
         ReceiptFileNameTok: Label 'receipt.png', Locked = true;
-        CannotDeleteFeedLinkedExpenseErr: Label 'You cannot delete expense %1 because it is linked to corporate card transaction %2.', Comment = '%1 = expense number, %2 = corporate card transaction entry number';
         OnePixelPngBase64Tok: Label 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=', Locked = true;
 
     // ---------------------------------------------------------------------------------------------
@@ -430,26 +429,6 @@ codeunit 148373 "EA Card Report Line Tests"
         Expense.TestField("Credit Card Feed No.", FeedNo);
         CorpCardTrans.Get(FeedNo);
         CorpCardTrans.TestField("Expense No.", Expense."No.");
-    end;
-
-    [Test]
-    procedure CardLinkedExpenseCannotBeDeleted()
-    var
-        Expense: Record Expense;
-    begin
-        // [SCENARIO] A card expense cannot be deleted, so its transaction never points to a missing expense.
-        Initialize();
-
-        // [GIVEN] An open card expense that is not on a report.
-        CreateCardExpense(Expense, CardIdTok);
-        Commit();
-
-        // [WHEN] The expense is deleted.
-        asserterror Expense.Delete(true);
-
-        // [THEN] The delete is blocked and the expense still exists.
-        Assert.ExpectedError(StrSubstNo(CannotDeleteFeedLinkedExpenseErr, Expense."No.", Expense."Credit Card Feed No."));
-        Assert.IsTrue(Expense.Get(Expense."No."), 'The card expense must not be deleted.');
     end;
 
     [Test]

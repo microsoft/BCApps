@@ -19,6 +19,8 @@ codeunit 148372 "EA Corporate Cards API Tests"
         CorpCardTestLib: Codeunit EACorpCardTestLib;
         LibraryExpense: Codeunit "Library - Expense";
         LibraryGraphMgt: Codeunit "Library - Graph Mgt";
+        APITestAuthHelper: Codeunit "Expense API Test Auth Helper";
+        IsInitialized: Boolean;
         ExpenseUsersServiceNameTok: Label 'expenseUsers', Locked = true;
         CorporateCardsServiceNameTok: Label 'corporateCards', Locked = true;
         ExpenseUserNumberFilterTok: Label '$filter=expenseUserNumber eq ''%1''', Locked = true, Comment = '%1 = expense user number';
@@ -125,6 +127,10 @@ codeunit 148372 "EA Corporate Cards API Tests"
 
     local procedure Initialize()
     begin
+        if not IsInitialized then begin
+            BindSubscription(APITestAuthHelper);
+            IsInitialized := true;
+        end;
         CorpCardTestLib.InitializeCorpCardData();
     end;
 
