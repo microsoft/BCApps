@@ -1263,7 +1263,6 @@ report 10817 "FA-Proj. Value (Derogatory) FR"
         EndingDate := EndingDateFrom;
     end;
 
-    [Scope('OnPrem')]
     procedure SetPeriodFields(PeriodLengthFrom: Integer; DaysInFirstPeriodFrom: Integer; IncludePostedFromFrom: Date; UseAccountingPeriodFrom: Boolean)
     begin
         PeriodLengthDays := PeriodLengthFrom;
@@ -1278,7 +1277,6 @@ report 10817 "FA-Proj. Value (Derogatory) FR"
         PrintDetails := PrintDetailsFrom;
     end;
 
-    [Scope('OnPrem')]
     procedure SetBudgetField(BudgetNameCodeFrom: Code[10]; BalAccountFrom: Boolean; ProjectedDisposalFrom: Boolean; PrintAmountsPerDateFrom: Boolean)
     begin
         BudgetNameCode := BudgetNameCodeFrom;
