@@ -33,6 +33,8 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         CorrectPostedInvoiceFromMultipleOrderQst: Label 'The invoice was posted from multiple orders. It will now be cancelled, and you can make a correction manually in the original orders.\ \Do you want to continue?';
         CorrectiveCreditMemoQtyIncreaseErr: Label 'must not be greater than %1 because a corrective credit memo can only reverse the original posted invoice, not add quantity.', Comment = '%1 - the quantity copied from the posted purchase invoice';
         ReturnShipmentQtyExceededErr: Label 'The quantity that you are trying to invoice is greater than the quantity in return shipment %1.', Comment = '%1 - the return shipment number';
+        PostingShouldUseDifferentNoSeriesErr: Label 'Posting should use the different number series.';
+        InvoiceShouldBeCancelledErr: Label 'The invoice should be cancelled.';
 
     [Test]
     [HandlerFunctions('ConfirmHandler')]
@@ -1969,6 +1971,91 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         PurchaseLineOrder.TestField("Quantity Invoiced", PartialQty);
 
         LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CorrectInvoiceWithMandatoryExtDocNoAndSameCreditMemoSeries()
+    begin
+        VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(false, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CancelInvoiceWithMandatoryExtDocNoAndSameCreditMemoSeries()
+    begin
+        VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(true, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CorrectInvoiceWithMandatoryExtDocNoAndDifferentCreditMemoSeries()
+    begin
+        VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CancelInvoiceWithMandatoryExtDocNoAndDifferentCreditMemoSeries()
+    begin
+        VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(true, false);
+    end;
+
+    local procedure VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(Cancelling: Boolean; SameCreditMemoSeries: Boolean)
+    var
+        Vendor: Record Vendor;
+        Item: Record Item;
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        PurchaseHeaderCorrection: Record "Purchase Header";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
+    begin
+        // [SCENARIO 659717] Correct and Cancel preserve the external document number when invoice discount calculation reloads the credit memo.
+        Initialize();
+
+        // [GIVEN] A posted purchase invoice and mandatory external document numbers with automatic invoice discount calculation.
+        CreateAndPostPurchaseInvForNewItemAndVendor(Item, Item.Type::Service, Vendor, 10, 1, PurchInvHeader);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Ext. Doc. No. Mandatory", true);
+        PurchasesPayablesSetup.Validate("Calc. Inv. Discount", true);
+        PurchasesPayablesSetup.Validate("Return Shipment on Credit Memo", false);
+        LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
+        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, 'CM00000001', 'CM99999999');
+        PurchasesPayablesSetup.Validate("Credit Memo Nos.", NoSeries.Code);
+        if not SameCreditMemoSeries then begin
+            Clear(NoSeries);
+            LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
+            LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, 'PCM00000001', 'PCM99999999');
+        end;
+        PurchasesPayablesSetup.Validate("Posted Credit Memo Nos.", NoSeries.Code);
+        PurchasesPayablesSetup.Modify(true);
+        Commit();
+
+        // [WHEN] The invoice is corrected or cancelled.
+        if Cancelling then
+            Assert.IsTrue(CorrectPostedPurchInvoice.CancelPostedInvoice(PurchInvHeader), InvoiceShouldBeCancelledErr)
+        else
+            CorrectPostedPurchInvoice.CancelPostedInvoiceStartNewInvoice(PurchInvHeader, PurchaseHeaderCorrection);
+
+        // [THEN] The corrective credit memo posts with its original number preserved as the vendor reference.
+        PurchCrMemoHdr.SetRange("Applies-to Doc. No.", PurchInvHeader."No.");
+        PurchCrMemoHdr.FindFirst();
+        PurchCrMemoHdr.TestField("Vendor Cr. Memo No.", PurchCrMemoHdr."Pre-Assigned No.");
+        PurchCrMemoHdr.TestField("Vendor Cr. Memo No.");
+        if SameCreditMemoSeries then
+            PurchCrMemoHdr.TestField("No.", PurchCrMemoHdr."Pre-Assigned No.")
+        else
+            Assert.AreNotEqual(PurchCrMemoHdr."Pre-Assigned No.", PurchCrMemoHdr."No.", PostingShouldUseDifferentNoSeriesErr);
+        GetPurchaseInvoiceHeaderAndCheckCancelled(PurchInvHeader, PurchInvHeader."No.", true);
+
+        // [THEN] Only Correct creates a replacement purchase invoice.
+        if not Cancelling then begin
+            PurchaseHeaderCorrection.TestField("Document Type", PurchaseHeaderCorrection."Document Type"::Invoice);
+            PurchaseHeaderCorrection.Get(PurchaseHeaderCorrection."Document Type", PurchaseHeaderCorrection."No.");
+        end;
     end;
 
     local procedure Initialize()

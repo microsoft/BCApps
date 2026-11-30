@@ -54,6 +54,7 @@ codeunit 1313 "Correct Posted Purch. Invoice"
 
         UpdateCheckTotal(PurchaseHeader);
         PurchaseHeader."Vendor Cr. Memo No." := PurchaseHeader."No.";
+        PurchaseHeader.Modify();
         OnAfterCreateCorrectivePurchCrMemo(Rec, PurchaseHeader, CancellingOnly);
 
         CODEUNIT.Run(CODEUNIT::"Purch.-Post", PurchaseHeader);
