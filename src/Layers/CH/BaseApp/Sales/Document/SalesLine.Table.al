@@ -9822,7 +9822,7 @@ table 37 "Sales Line"
     /// <returns>True if the line must not be included in the document totals.</returns>
     procedure IsExcludedFromDocumentTotals() Result: Boolean
     begin
-        Result := false;
+        Result := "Quote Variant" = "Quote Variant"::Variant;
         OnAfterIsExcludedFromDocumentTotals(Rec, Result);
     end;
 
