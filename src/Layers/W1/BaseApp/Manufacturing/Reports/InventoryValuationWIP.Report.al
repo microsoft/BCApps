@@ -672,16 +672,10 @@ report 5802 "Inventory Valuation - WIP"
     end;
 
     local procedure IsProductionCost(ValueEntry: Record "Value Entry"): Boolean
-    var
-        ItemLedgerEntry: Record "Item Ledger Entry";
     begin
-        if (ValueEntry."Entry Type" = ValueEntry."Entry Type"::Revaluation) and
-           (ValueEntry."Item Ledger Entry Type" = ValueEntry."Item Ledger Entry Type"::Consumption)
-        then begin
-            ItemLedgerEntry.SetLoadFields(Positive);
-            ItemLedgerEntry.Get(ValueEntry."Item Ledger Entry No.");
-            exit(not ItemLedgerEntry.Positive);
-        end;
+        if (ValueEntry."Entry Type" = ValueEntry."Entry Type"::Revaluation) and (ValueEntry."Item Ledger Entry Type" = ValueEntry."Item Ledger Entry Type"::Consumption)
+            and ("Value Entry"."Item Ledger Entry Quantity" > 0) then
+            exit(false);
 
         exit(true);
     end;
@@ -691,7 +685,7 @@ report 5802 "Inventory Valuation - WIP"
         exit(
             (ValueEntry."Entry Type" = ValueEntry."Entry Type"::Revaluation) and
             (ValueEntry."Item Ledger Entry Type" = ValueEntry."Item Ledger Entry Type"::Consumption) and
-            IsProductionCost(ValueEntry));
+            (ValueEntry."Item Ledger Entry Quantity" <= 0));
     end;
 
     local procedure FinishedProdOrderIsCompletelyInvoiced(): Boolean
