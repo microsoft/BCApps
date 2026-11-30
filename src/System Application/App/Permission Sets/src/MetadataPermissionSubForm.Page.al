@@ -130,6 +130,30 @@ page 9856 "Metadata Permission Subform"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(AboutPermissionSet)
+            {
+                ApplicationArea = All;
+                Caption = 'About this permission set';
+                Image = Info;
+                Scope = Repeater;
+                Enabled = Rec."Role ID" <> '';
+                ToolTip = 'View additional information provided for the selected permission set.';
+
+                trigger OnAction()
+                var
+                    PermissionSetAbout: Codeunit "Permission Set About";
+                    PermissionScope: Option System,Tenant;
+                begin
+                    PermissionSetAbout.Show(PermissionScope::System, Rec."App ID", Rec."Role ID");
+                end;
+            }
+        }
+    }
+
     trigger OnAfterGetCurrRecord()
     var
         MetadataPermission: Record "Metadata Permission";

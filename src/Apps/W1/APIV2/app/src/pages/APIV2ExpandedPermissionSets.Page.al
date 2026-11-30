@@ -91,16 +91,30 @@ page 20766 "APIV2 Expanded Permission Sets"
                 {
                     Caption = 'Scope';
                 }
+                field(aboutTitle; AboutTitle)
+                {
+                    Caption = 'About Title';
+                    Editable = false;
+                }
+                field(aboutText; AboutText)
+                {
+                    Caption = 'About Text';
+                    Editable = false;
+                }
             }
         }
     }
 
     var
         ExtensionManagement: Codeunit "Extension Management";
+        PermissionSetAbout: Codeunit "Permission Set About";
         AppName: Text;
+        AboutTitle: Text;
+        AboutText: Text;
 
     trigger OnAfterGetRecord()
     begin
+        PermissionSetAbout.Read(Rec.Scope, Rec."App ID", Rec."Role ID", AboutTitle, AboutText);
         Clear(AppName);
         if not IsNullGuid(Rec."App ID") then
             AppName := ExtensionManagement.GetAppName(Rec."App ID");

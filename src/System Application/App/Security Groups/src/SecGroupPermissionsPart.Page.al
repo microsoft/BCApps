@@ -42,5 +42,28 @@ page 9867 "Sec. Group Permissions Part"
             }
         }
     }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(AboutPermissionSet)
+            {
+                ApplicationArea = All;
+                Caption = 'About this permission set';
+                Image = Info;
+                Scope = Repeater;
+                Enabled = Rec."Role ID" <> '';
+                ToolTip = 'View additional information provided for the selected permission set.';
+
+                trigger OnAction()
+                var
+                    PermissionSetAbout: Codeunit "Permission Set About";
+                begin
+                    PermissionSetAbout.Show(Rec.Scope, Rec."App ID", Rec."Role ID");
+                end;
+            }
+        }
+    }
 }
 

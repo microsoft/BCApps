@@ -240,6 +240,22 @@ page 9883 "Permissions Overview"
     {
         area(Navigation)
         {
+            action(AboutPermissionSet)
+            {
+                ApplicationArea = All;
+                Caption = 'About this permission set';
+                Enabled = Rec."Role ID" <> '';
+                Image = Info;
+                Scope = Repeater;
+                ToolTip = 'View additional information provided by the publisher of this permission set.';
+
+                trigger OnAction()
+                var
+                    PermissionSetAbout: Codeunit "Permission Set About";
+                begin
+                    PermissionSetAbout.Show(Rec.Scope, Rec."App ID", Rec."Role ID");
+                end;
+            }
             action(PermissionSetPermissions)
             {
                 ApplicationArea = All;
@@ -262,6 +278,7 @@ page 9883 "Permissions Overview"
             group(Category_Process)
             {
                 actionref(PermissionSetPermissions_Promoted; PermissionSetPermissions) { }
+                actionref(AboutPermissionSet_Promoted; AboutPermissionSet) { }
             }
         }
     }
@@ -279,8 +296,8 @@ page 9883 "Permissions Overview"
     trigger OnAfterGetCurrRecord()
     begin
         LoadPermAssignmentBuffer();
-        CurrPage.PermissionSetSecurityGroups.Page.SetSource(PermSetAssignmentBuffer);
-        CurrPage.PermissionSetUsers.Page.SetSource(PermSetAssignmentBuffer);
+        CurrPage.PermissionSetSecurityGroups.Page.SetSource(PermSetAssignmentBuffer, Rec.Scope, Rec."App ID", Rec."Role ID");
+        CurrPage.PermissionSetUsers.Page.SetSource(PermSetAssignmentBuffer, Rec.Scope, Rec."App ID", Rec."Role ID");
     end;
 
     trigger OnOpenPage()

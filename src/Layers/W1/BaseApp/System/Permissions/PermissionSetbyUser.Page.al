@@ -218,6 +218,22 @@ page 9816 "Permission Set by User"
     {
         area(navigation)
         {
+            action(AboutPermissionSet)
+            {
+                ApplicationArea = All;
+                Caption = 'About this permission set';
+                Enabled = Rec."Role ID" <> '';
+                Image = Info;
+                Scope = Repeater;
+                ToolTip = 'View additional information provided by the publisher of this permission set.';
+
+                trigger OnAction()
+                var
+                    PermissionSetAbout: Codeunit "Permission Set About";
+                begin
+                    PermissionSetAbout.Show(Rec.Scope, Rec."App ID", Rec."Role ID");
+                end;
+            }
             action(Permissions)
             {
                 ApplicationArea = Basic, Suite;
@@ -310,6 +326,9 @@ page 9816 "Permission Set by User"
                 Caption = 'Process', Comment = 'Generated from the PromotedActionCategories property index 1.';
 
                 actionref(Permissions_Promoted; Permissions)
+                {
+                }
+                actionref(AboutPermissionSet_Promoted; AboutPermissionSet)
                 {
                 }
                 actionref(CopyPermissionSet_Promoted; CopyPermissionSet)

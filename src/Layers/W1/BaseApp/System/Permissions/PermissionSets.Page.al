@@ -142,6 +142,22 @@ page 9802 "Permission Sets"
                         PermissionSetRelation.OpenPermissionSetPage(Rec.Name, Rec."Role ID", Rec."App ID", Rec.Scope);
                     end;
                 }
+                action(AboutPermissionSet)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'About this permission set';
+                    Enabled = Rec."Role ID" <> '';
+                    Image = Info;
+                    Scope = Repeater;
+                    ToolTip = 'View additional information provided for the selected permission set.';
+
+                    trigger OnAction()
+                    var
+                        PermissionPagesMgt: Codeunit "Permission Pages Mgt.";
+                    begin
+                        PermissionPagesMgt.ShowPermissionSetAbout(Rec);
+                    end;
+                }
                 action("Permission Set by User")
                 {
                     ApplicationArea = Basic, Suite;
@@ -408,6 +424,9 @@ page 9802 "Permission Sets"
                 Caption = 'Process', Comment = 'Generated from the PromotedActionCategories property index 1.';
 
                 actionref(Permissions_Promoted; PermissionSetContent)
+                {
+                }
+                actionref(AboutPermissionSet_Promoted; AboutPermissionSet)
                 {
                 }
                 actionref(CopyPermissionSet_Promoted; CopyPermissionSet)

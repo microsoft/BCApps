@@ -74,17 +74,31 @@ page 20767 "APIV2 - Access Control"
                 {
                     Caption = 'App Name';
                 }
+                field(aboutTitle; AboutTitle)
+                {
+                    Caption = 'About Title';
+                    Editable = false;
+                }
+                field(aboutText; AboutText)
+                {
+                    Caption = 'About Text';
+                    Editable = false;
+                }
             }
         }
     }
 
     var
         User: Record User;
+        PermissionSetAbout: Codeunit "Permission Set About";
         UserFullName: Text;
         UserLicenseType: Text;
+        AboutTitle: Text;
+        AboutText: Text;
 
     trigger OnAfterGetRecord()
     begin
+        PermissionSetAbout.Read(Rec.Scope, Rec."App ID", Rec."Role ID", AboutTitle, AboutText);
         User.SetLoadFields("Full Name", "License Type");
         if User."User Security ID" <> Rec."User Security ID" then
             if User.Get(Rec."User Security ID") then begin
