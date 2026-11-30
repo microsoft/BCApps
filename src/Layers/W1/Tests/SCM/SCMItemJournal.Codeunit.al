@@ -2436,9 +2436,12 @@
         ItemJournalLine.Reset();
 
         // [WHEN] IsOpenedFromBatch is called on the record with no filters.
-        // [THEN] It returns TRUE and the journal template filter is set to "T".
+        // [THEN] It returns TRUE and the journal template filter is set to "T" in filter group 2, so the user cannot remove it.
         Assert.IsTrue(ItemJournalLine.IsOpenedFromBatch(), 'ItemJournalLine.IsOpenedFromBatch must return TRUE');
-        Assert.AreEqual(ItemJournalTemplate.Name, ItemJournalLine.GetFilter("Journal Template Name"), 'Journal Template Name filter is not set.');
+        Assert.AreEqual('', ItemJournalLine.GetFilter("Journal Template Name"), 'Journal Template Name filter must not be set in filter group 0.');
+        ItemJournalLine.FilterGroup(2);
+        Assert.AreEqual(ItemJournalTemplate.Name, ItemJournalLine.GetFilter("Journal Template Name"), 'Journal Template Name filter is not set in filter group 2.');
+        ItemJournalLine.FilterGroup(0);
     end;
 
     [Test]

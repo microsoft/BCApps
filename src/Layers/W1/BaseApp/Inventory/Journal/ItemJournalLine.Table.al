@@ -3587,7 +3587,9 @@ table 83 "Item Journal Line"
         if (BatchFilter <> '') or UseCurrentBatch then begin
             TemplateFilter := GetFilter("Journal Template Name");
             if (TemplateFilter = '') and ("Journal Template Name" <> '') then begin
+                FilterGroup(2);
                 SetRange("Journal Template Name", "Journal Template Name");
+                FilterGroup(0);
                 ItemJournalBatch.SetRange("Journal Template Name", "Journal Template Name");
             end else
                 if TemplateFilter <> '' then
