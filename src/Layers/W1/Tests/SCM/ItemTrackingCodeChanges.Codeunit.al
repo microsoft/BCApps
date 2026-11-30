@@ -13,7 +13,7 @@ using Microsoft.Service.Item;
 using Microsoft.Warehouse.Ledger;
 using System.Utilities;
 
-codeunit 137933 "Item Tracking Code Changes"
+codeunit 137934 "Item Tracking Code Changes"
 {
     Subtype = Test;
     TestPermissions = Disabled;
