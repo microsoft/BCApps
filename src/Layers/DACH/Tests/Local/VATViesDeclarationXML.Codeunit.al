@@ -29,6 +29,7 @@ codeunit 142077 "VAT - Vies Declaration XML"
         Assert: Codeunit Assert;
         XMLErr: Label 'XML file does not contains expected value: %1 %2.';
         LibraryRandom: Codeunit "Library - Random";
+        LibraryERM: Codeunit "Library - ERM";
         XMLDOMManagement: Codeunit "XML DOM Management";
         XmlDoc: DotNet XmlDocument;
         XMLHasElementErr: Label 'XML file contains unexpected value: %1 %2.';
@@ -36,6 +37,7 @@ codeunit 142077 "VAT - Vies Declaration XML"
         ValidCompanyNameTok: Label 'Name - Labe';
         CustomerXmlNodeTok: Label 'KUNDENINFO', Comment = 'KUNDENINFO';
         NormalNoSeriesCodeTok: Label '000000001';
+        ZMCountErr: Label 'Each UID must be exported in exactly one ZM entry.';
 
     [Test]
     [HandlerFunctions('VATVIESDeclarationXMLRequestPageHandler')]
@@ -58,6 +60,44 @@ codeunit 142077 "VAT - Vies Declaration XML"
         Assert.IsTrue(VerifyElementDoesNotExistInXMLDoc('DREIECK', ''), StrSubstNo(XMLHasElementErr, 'DREIECK', ''));
         Assert.IsTrue(VerifyElementInXMLDoc('DREIECK', 'J'), StrSubstNo(XMLErr, 'DREIECK', 'J'));
         Assert.IsTrue(VerifyElementInXMLDoc('SOLEI', 'J'), StrSubstNo(XMLErr, 'SOLEI', 'J'));
+    end;
+
+    [Test]
+    [HandlerFunctions('VATVIESDeclarationXMLRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure ExportConsolidatesUIDPostedWithDifferentCountries()
+    var
+        Customer: Record Customer;
+        VATBusinessPostingGroup: Record "VAT Business Posting Group";
+        ReportingType: Option "Normal transmission","Recall of an earlier report";
+        ExportedFileName: Text;
+        FirstVATRegNo: Text[20];
+        SecondVATRegNo: Text[20];
+        ReportingDate: Date;
+    begin
+        // [SCENARIO 659857] One ZM entry per UID is exported when the UID is posted with countries that are not adjacent in the country sorting
+        Initialize();
+
+        // [GIVEN] VAT entries: UID "X" with country "DE" and base 100, UID "Y" with country "FR" and base 50, UID "X" with country "IT" and base 200
+        FindCustomer(Customer);
+        LibraryERM.CreateVATBusinessPostingGroup(VATBusinessPostingGroup);
+        ReportingDate := LibraryRandom.RandDate(9);
+        FirstVATRegNo := LibraryUtility.GenerateGUID();
+        SecondVATRegNo := LibraryUtility.GenerateGUID();
+        CreateVATEntryWithUID(Customer, ReportingDate, VATBusinessPostingGroup.Code, 'DE', FirstVATRegNo, -100);
+        CreateVATEntryWithUID(Customer, ReportingDate, VATBusinessPostingGroup.Code, 'FR', SecondVATRegNo, -50);
+        CreateVATEntryWithUID(Customer, ReportingDate, VATBusinessPostingGroup.Code, 'IT', FirstVATRegNo, -200);
+
+        // [WHEN] Export VAT - VIES Declaration XML
+        ExportedFileName := FileMgt.ServerTempFileName('xml');
+        RunReportVATVIESDeclarationXML(
+          ReportingType::"Normal transmission", ExportedFileName, ReportingDate, VATBusinessPostingGroup.Code, NormalNoSeriesCodeTok);
+
+        // [THEN] Two ZM entries are exported: "X" with 300 and "Y" with 50
+        XMLDOMManagement.LoadXMLDocumentFromFile(ExportedFileName, XmlDoc);
+        Assert.AreEqual(2, XmlDoc.GetElementsByTagName('ZM').Count(), ZMCountErr);
+        VerifyZMEntry(FirstVATRegNo, '300');
+        VerifyZMEntry(SecondVATRegNo, '50');
     end;
 
     [Test]
@@ -202,6 +242,19 @@ codeunit 142077 "VAT - Vies Declaration XML"
         VATEntry.Insert();
     end;
 
+    local procedure CreateVATEntryWithUID(Customer: Record Customer; PostingDate: Date; VATBusPostingGroup: Code[20]; CountryRegionCode: Code[10]; VATRegistrationNo: Text[20]; BaseAmount: Decimal)
+    var
+        VATEntry: Record "VAT Entry";
+    begin
+        CreateVATEntry(Customer, PostingDate, false, false);
+        VATEntry.FindLast();
+        VATEntry."VAT Bus. Posting Group" := VATBusPostingGroup;
+        VATEntry."Country/Region Code" := CountryRegionCode;
+        VATEntry."VAT Registration No." := VATRegistrationNo;
+        VATEntry.Base := BaseAmount;
+        VATEntry.Modify();
+    end;
+
     local procedure CreateNoSeries(StartingNo: Code[20]): Code[20]
     var
         NoSeries: Record "No. Series";
@@ -254,6 +307,15 @@ codeunit 142077 "VAT - Vies Declaration XML"
         VATReportSetup.Get();
         VATReportSetup.Validate("Company Name", CompanyName);
         VATReportSetup.Modify();
+    end;
+
+    local procedure VerifyZMEntry(VATRegistrationNo: Text; ExpectedAmount: Text)
+    var
+        XmlNode: DotNet XmlNode;
+    begin
+        XmlNode := XmlDoc.SelectSingleNode(StrSubstNo('//ZM[UID_MS=''%1'']/SUM_BGL', VATRegistrationNo));
+        Assert.IsFalse(IsNull(XmlNode), StrSubstNo(XMLErr, 'UID_MS', VATRegistrationNo));
+        Assert.AreEqual(ExpectedAmount, XmlNode.InnerText, StrSubstNo(XMLErr, 'SUM_BGL', ExpectedAmount));
     end;
 
     local procedure VerifyElementInXMLDoc(ElementName: Text; ExpectedValue: Text): Boolean
