@@ -276,6 +276,7 @@ report 99000788 "Prod. Order - Shortage List"
 
     rendering
     {
+#if not CLEAN30
         layout(Word)
         {
             Caption = 'Prod. Order - Shortage List Word';
@@ -286,6 +287,7 @@ report 99000788 "Prod. Order - Shortage List"
             ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
             ObsoleteTag = '30.0';
         }
+#endif
         layout(Excel)
         {
             Caption = 'Prod. Order - Shortage List Excel';

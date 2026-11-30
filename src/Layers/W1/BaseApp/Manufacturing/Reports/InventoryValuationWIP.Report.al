@@ -520,6 +520,7 @@ report 5802 "Inventory Valuation - WIP"
             LayoutFile = '.\Manufacturing\Reports\InventoryValuationWIP.xlsx';
             Summary = 'Built in layout for the Production Order - WIP Excel report.';
         }
+#if not CLEAN30
         layout(Word)
         {
             Caption = 'Production Order - WIP Word';
@@ -531,6 +532,7 @@ report 5802 "Inventory Valuation - WIP"
             ObsoleteTag = '30.0';
 
         }
+#endif
 #if not CLEAN28
         layout(RDLC)
         {
