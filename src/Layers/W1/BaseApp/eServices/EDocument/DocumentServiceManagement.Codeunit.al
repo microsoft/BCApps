@@ -1412,8 +1412,10 @@ codeunit 9510 "Document Service Management"
             TrySaveStreamFromRec(InStr, DocumentSharing.Name, Enum::"Doc. Sharing Conflict Behavior"::Fail, TempDocumentServiceRec, DocumentUri, UploadedFileName)
         else begin
             SaveFailed := not TrySaveStreamFromRec(InStr, DocumentSharing.Name, Enum::"Doc. Sharing Conflict Behavior"::Fail, TempDocumentServiceRec, DocumentUri, UploadedFileName);
-            if SaveFailed and not DocumentService.LastError.IsConflict then
-                CheckError();
+            if SaveFailed then
+                if not IsNull(DocumentService.LastError) then
+                    if not DocumentService.LastError.IsConflict then
+                        CheckError();
 
             if SaveFailed or (DocumentUri = '') then
                 // Use given behavior if not behavior "Ask"
