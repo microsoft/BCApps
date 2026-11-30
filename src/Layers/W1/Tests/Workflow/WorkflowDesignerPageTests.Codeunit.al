@@ -911,7 +911,9 @@ codeunit 134313 "Workflow Designer Page Tests"
 
         // [GIVEN] All steps for the tested approval event have been deleted.
         TempWorkflowStepBuffer.PopulateTable(Workflow.Code);
+#pragma warning disable AA0210 // This temporary buffer contains only the workflow test fixture.
         TempWorkflowStepBuffer.SetRange("Event Description", WorkflowEvent.Description);
+#pragma warning restore AA0210
         Assert.IsFalse(TempWorkflowStepBuffer.IsEmpty(), ApprovalEventNotDeletedErr);
         TempWorkflowStepBuffer.DeleteAll(true);
         WorkflowStep.SetRange("Workflow Code", Workflow.Code);
@@ -934,7 +936,9 @@ codeunit 134313 "Workflow Designer Page Tests"
         TempWorkflowStepBuffer.Reset();
         TempWorkflowStepBuffer.ClearBuffer();
         TempWorkflowStepBuffer.PopulateTable(Workflow.Code);
+#pragma warning disable AA0210 // This temporary buffer contains only the workflow test fixture.
         TempWorkflowStepBuffer.SetRange("Event Step ID", WorkflowStep.ID);
+#pragma warning restore AA0210
         TempWorkflowStepBuffer.FindFirst();
         TempWorkflowStepBuffer.TestField(Indent, 1);
         repeat
