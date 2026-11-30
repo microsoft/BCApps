@@ -1179,6 +1179,8 @@ codeunit 7314 "Warehouse Availability Mgt."
     var
         WarehouseShipmentLine: Record "Warehouse Shipment Line";
         TypeHelper: Codeunit "Type Helper";
+        CheckedSources: List of [Text];
+        SourceKey: Text;
     begin
         WarehouseShipmentLine.ReadIsolation(IsolationLevel::ReadUnCommitted);
         WarehouseShipmentLine.SetLoadFields("Source Type", "Source Subtype", "Source No.", "Source Line No.", "Qty. Picked (Base)", "Qty. Shipped (Base)");
@@ -1191,13 +1193,20 @@ codeunit 7314 "Warehouse Availability Mgt."
                 if (WarehouseShipmentLine."Qty. Picked (Base)" > WarehouseShipmentLine."Qty. Shipped (Base)") and
                    not ((WarehouseShipmentLine."Source Type" = SourceType) and (WarehouseShipmentLine."Source Subtype" = SourceSubType) and
                         (WarehouseShipmentLine."Source No." = SourceID) and (WarehouseShipmentLine."Source Line No." = SourceRefNo))
-                then
-                    QtyInBin +=
-                        TypeHelper.Maximum(
-                            0,
-                            CalcSourceQtyInBin(
-                                LocationCode, BinCode, ItemNo, VariantCode, WhseItemTrackingSetup,
-                                WarehouseShipmentLine."Source Type", WarehouseShipmentLine."Source Subtype", WarehouseShipmentLine."Source No.", WarehouseShipmentLine."Source Line No."));
+                then begin
+                    // CalcSourceQtyInBin totals the whole source line, so a source line split across several shipment lines is counted once.
+                    SourceKey :=
+                        StrSubstNo('%1|%2|%3|%4', WarehouseShipmentLine."Source Type", WarehouseShipmentLine."Source Subtype", WarehouseShipmentLine."Source No.", WarehouseShipmentLine."Source Line No.");
+                    if not CheckedSources.Contains(SourceKey) then begin
+                        CheckedSources.Add(SourceKey);
+                        QtyInBin +=
+                            TypeHelper.Maximum(
+                                0,
+                                CalcSourceQtyInBin(
+                                    LocationCode, BinCode, ItemNo, VariantCode, WhseItemTrackingSetup,
+                                    WarehouseShipmentLine."Source Type", WarehouseShipmentLine."Source Subtype", WarehouseShipmentLine."Source No.", WarehouseShipmentLine."Source Line No."));
+                    end;
+                end;
             until WarehouseShipmentLine.Next() = 0;
     end;
 

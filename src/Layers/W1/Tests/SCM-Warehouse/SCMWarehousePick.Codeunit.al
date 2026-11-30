@@ -3724,6 +3724,65 @@ codeunit 137055 "SCM Warehouse Pick"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure BasicWarehousePickAfterSourceLineSplitAcrossOpenShipmentsInSharedBin()
+    var
+        Location: Record Location;
+        PickBin: Record Bin;
+        SharedShipmentBin: Record Bin;
+        SecondShipmentBin: Record Bin;
+        Item: Record Item;
+        FirstSalesHeader: Record "Sales Header";
+        SplitSalesHeader: Record "Sales Header";
+        CompetingSalesHeader: Record "Sales Header";
+        FirstSalesLine: Record "Sales Line";
+        SplitSalesLine: Record "Sales Line";
+        CompetingSalesLine: Record "Sales Line";
+        FirstWarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        CompetingWarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        TempTrackingSpecification: Record "Tracking Specification" temporary;
+        TempWarehouseActivityLine: Record "Warehouse Activity Line" temporary;
+        WarehouseAvailabilityMgt: Codeunit "Warehouse Availability Mgt.";
+        LotNo: Code[50];
+    begin
+        // [SCENARIO 653921] A source line split across several open warehouse shipments is counted once when crediting the picked stock of other orders in the shared alternate shipment bin.
+        Initialize();
+
+        // [GIVEN] A basic FEFO warehouse with an empty default shipment bin and alternate shipment bins SD1 and SD2; 100 units of a lot in COOL1.
+        CreateBasicLocationWithAlternateShipmentBins(Location, PickBin, SharedShipmentBin, SecondShipmentBin);
+        CreateLotItemWithInventoryInBin(Item, LotNo, Location.Code, PickBin.Code, 100);
+
+        // [GIVEN] Order A for 60 is picked into SD1 and its shipment stays open.
+        CreateSalesOrderAndRegisterPickToBin(
+            FirstSalesHeader, FirstSalesLine, FirstWarehouseShipmentHeader, Item."No.", Location.Code, 60, SharedShipmentBin.Code, LotNo, PickBin);
+
+        // [GIVEN] Order B for 20 is split into two open warehouse shipments of 10 units, both picked into SD1.
+        CreateSalesOrderAndRegisterSplitPicksToBin(
+            SplitSalesHeader, SplitSalesLine, Item."No.", Location.Code, 10, SharedShipmentBin.Code, LotNo, PickBin);
+        VerifyQuantityOnBin(Location.Code, PickBin.Code, Item."No.", LotNo, 20);
+        VerifyQuantityOnBin(Location.Code, SharedShipmentBin.Code, Item."No.", LotNo, 80);
+
+        // [GIVEN] A competing order for the 20 free units into SD2.
+        CreateSalesOrderWithShipmentToBin(
+            CompetingSalesHeader, CompetingSalesLine, CompetingWarehouseShipmentHeader, Item."No.", Location.Code, 20, SecondShipmentBin.Code);
+
+        // [THEN] The 60 units of order A and the 20 units of order B in SD1 are credited as picked.
+        TempTrackingSpecification."Lot No." := LotNo;
+        Assert.AreEqual(
+            80,
+            WarehouseAvailabilityMgt.CalcReservQtyOnPicksShipsWithItemTracking(
+                TempWarehouseActivityLine, TempTrackingSpecification, Location.Code, Item."No.", ''),
+            'The staged stock of a source line split across open shipments must be counted once.');
+
+        // [WHEN] Create Pick is run for the competing order.
+        LibraryWarehouse.CreatePick(CompetingWarehouseShipmentHeader);
+
+        // [THEN] All 20 free units are picked from COOL1 to SD2.
+        VerifyRepickLotLines(CompetingSalesLine, LotNo, PickBin, 20, SecondShipmentBin.Code);
+        VerifyQuantityOnBin(Location.Code, SharedShipmentBin.Code, Item."No.", LotNo, 80);
+    end;
+
     local procedure CreateBasicLocationWithAlternateShipmentBins(var Location: Record Location; var PickBin: Record Bin; var FirstShipmentBin: Record Bin; var SecondShipmentBin: Record Bin)
     var
         WarehouseEmployee: Record "Warehouse Employee";
@@ -3771,6 +3830,45 @@ codeunit 137055 "SCM Warehouse Pick"
         SalesLine.Find();
         SalesLine.CalcFields("Reserved Qty. (Base)");
         SalesLine.TestField("Reserved Qty. (Base)", Quantity);
+    end;
+
+    local procedure CreateSalesOrderAndRegisterSplitPicksToBin(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; ItemNo: Code[20]; LocationCode: Code[10]; ShipmentQty: Decimal; ShipmentBinCode: Code[20]; LotNo: Code[50]; PickBin: Record Bin)
+    var
+        WarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        WarehouseShipmentLine: Record "Warehouse Shipment Line";
+        FirstShipmentNo: Code[20];
+        Index: Integer;
+    begin
+        LibrarySales.CreateSalesDocumentWithItem(
+            SalesHeader, SalesLine, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo(), ItemNo, ShipmentQty * 2, LocationCode, WorkDate());
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+
+        for Index := 1 to 2 do begin
+            LibraryWarehouse.CreateWhseShipmentFromSO(SalesHeader);
+            WarehouseShipmentLine.Reset();
+            FilterWarehouseShipmentLine(WarehouseShipmentLine, SalesHeader."No.");
+            if Index = 2 then
+                WarehouseShipmentLine.SetFilter("No.", '<>%1', FirstShipmentNo);
+            WarehouseShipmentLine.FindFirst();
+            if Index = 1 then begin
+                WarehouseShipmentLine.Validate(Quantity, ShipmentQty);
+                WarehouseShipmentLine.Modify(true);
+                FirstShipmentNo := WarehouseShipmentLine."No.";
+            end;
+            Assert.AreEqual(ShipmentQty, WarehouseShipmentLine.Quantity, 'Each warehouse shipment must cover half of the sales line.');
+            WarehouseShipmentHeader.Get(WarehouseShipmentLine."No.");
+            UpdateShipmentBinOnWhseShipment(WarehouseShipmentHeader, ShipmentBinCode);
+            LibraryWarehouse.CreatePick(WarehouseShipmentHeader);
+            VerifyRepickLotLines(SalesLine, LotNo, PickBin, ShipmentQty, ShipmentBinCode);
+            RegisterWarehouseActivity(SalesHeader."No.", "Warehouse Activity Type"::Pick);
+        end;
+
+        WarehouseShipmentLine.Reset();
+        FilterWarehouseShipmentLine(WarehouseShipmentLine, SalesHeader."No.");
+        Assert.RecordCount(WarehouseShipmentLine, 2);
+        SalesLine.Find();
+        SalesLine.CalcFields("Reserved Qty. (Base)");
+        SalesLine.TestField("Reserved Qty. (Base)", ShipmentQty * 2);
     end;
 
     local procedure DeleteWarehouseShipment(var WarehouseShipmentHeader: Record "Warehouse Shipment Header")
