@@ -6,9 +6,6 @@ namespace Microsoft.eServices.EDocument.Test;
 
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
-#if not CLEAN29
-using Microsoft.eServices.EDocument.OrderMatch.Copilot;
-#endif
 using Microsoft.eServices.EDocument.Processing;
 using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.eServices.EDocument.Processing.Import.Purchase;
@@ -18,10 +15,6 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
-#if not CLEAN29
-using System.AI;
-using System.TestLibraries.Azure.KeyVault;
-#endif
 
 codeunit 133508 "E-Doc. PO Matching Unit Tests"
 {
@@ -40,54 +33,6 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
         LibraryLowerPermission: Codeunit "Library - Lower Permissions";
         EDocPOMatching: Codeunit "E-Doc. PO Matching";
         IsInitialized: Boolean;
-
-#if not CLEAN29
-    [Test]
-    [Scope('OnPrem')]
-    procedure LegacyPOModelDeploymentUsesTrimmedOverride()
-    begin
-        VerifyLegacyPOModelDeployment(true, '  gpt-41-latest  ', 'gpt-41-latest');
-        VerifyLegacyPOModelDeployment(true, ' GPT-41-LATEST ', 'gpt-41-latest');
-        VerifyLegacyPOModelDeployment(true, 'gpt-56-ceres-latest', 'gpt-56-ceres-latest');
-    end;
-
-    [Test]
-    [Scope('OnPrem')]
-    procedure LegacyPOModelDeploymentDefaultsToCeres()
-    var
-        AOAIDeployments: Codeunit "AOAI Deployments";
-    begin
-        VerifyLegacyPOModelDeployment(false, '', AOAIDeployments.GetGPT56CeresLatest());
-        VerifyLegacyPOModelDeployment(true, '', AOAIDeployments.GetGPT56CeresLatest());
-        VerifyLegacyPOModelDeployment(true, '   ', AOAIDeployments.GetGPT56CeresLatest());
-        VerifyLegacyPOModelDeployment(true, 'custom-model-deployment', AOAIDeployments.GetGPT56CeresLatest());
-    end;
-
-    local procedure VerifyLegacyPOModelDeployment(SecretExists: Boolean; OverrideValue: Text; ExpectedDeployment: Text)
-    var
-        AzureKeyVaultTestLibrary: Codeunit "Azure Key Vault Test Library";
-        ActualDeployment: Text;
-        DeploymentError: Text;
-    begin
-        AzureKeyVaultTestLibrary.SetMockSecret('EDocLegacyPOModelDeploymentOverride', OverrideValue, SecretExists);
-
-        if not TryGetLegacyPOModelDeployment(ActualDeployment) then begin
-            DeploymentError := GetLastErrorText();
-            AzureKeyVaultTestLibrary.ClearSecrets();
-            Error(DeploymentError);
-        end;
-        AzureKeyVaultTestLibrary.ClearSecrets();
-        Assert.AreEqual(ExpectedDeployment, ActualDeployment, 'Unexpected deployment for legacy PO matching.');
-    end;
-
-    [TryFunction]
-    local procedure TryGetLegacyPOModelDeployment(var ActualDeployment: Text)
-    var
-        EDocPOCopilotMatching: Codeunit "E-Doc. PO Copilot Matching";
-    begin
-        ActualDeployment := EDocPOCopilotMatching.GetChatCompletionsDeployment();
-    end;
-#endif
 
     [Test]
     procedure LoadAvailablePOLinesForEDocLineWithNoMatchedVendor()
