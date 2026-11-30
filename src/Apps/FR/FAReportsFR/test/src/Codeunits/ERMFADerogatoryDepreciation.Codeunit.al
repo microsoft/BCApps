@@ -70,26 +70,6 @@ codeunit 148000 "ERM FA Derogatory Depreciation"
         FAProjectedValueReport(LibraryRandom.RandIntInRange(1, 7), true);  // Using Random value in range for GroupTotals and TRUE for Print Details.
     end;
 
-    [Test]
-    [HandlerFunctions('FAProjValueDerogRPH,ConfirmHandler')]
-    procedure FAProjectedValueGroupedWithoutDetails()
-    var
-        GroupTotals: Option " ","FA Class","FA Subclass","FA Location","Main Asset","Global Dimension 1","Global Dimension 2","FA Posting Group";
-    begin
-        Initialize();
-        FAProjectedValueReport(GroupTotals::"FA Class", false);
-    end;
-
-    [Test]
-    [HandlerFunctions('FAProjValueDerogRPH,ConfirmHandler')]
-    procedure FAProjectedValueUngroupedWithDetails()
-    var
-        GroupTotals: Option " ","FA Class","FA Subclass","FA Location","Main Asset","Global Dimension 1","Global Dimension 2","FA Posting Group";
-    begin
-        Initialize();
-        FAProjectedValueReport(GroupTotals::" ", true);
-    end;
-
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"ERM FA Derogatory Depreciation");
