@@ -117,9 +117,9 @@ codeunit 5826 "Matched Order Line Mgmt."
                 PurchaseHeaderOrder.Get(TempPurchaseHeader."Document Type", TempPurchaseHeader."No.");
                 PurchaseHeaderOrder.Receive := true;
                 PurchaseHeaderOrder.Invoice := false;
+                ExcludeUnmatchedOrderLinesFromReceipt(PurchaseHeaderOrder);
 
                 PurchPost.SetSuppressCommit(true);
-                PurchPost.SetPostReceiptOnInvoice(true);
                 PurchPost.Run(PurchaseHeaderOrder);
                 Clear(PurchPost);
 
@@ -135,17 +135,23 @@ codeunit 5826 "Matched Order Line Mgmt."
 
     /// <summary>
     /// Sets Qty. to Receive to 0 on the order lines that are not received from the matched invoice being posted.
+    /// The quantity to receive is restored on these lines when the receipt of the order is posted.
     /// </summary>
-    /// <param name="PurchaseLine">The temporary purchase lines of the order being posted.</param>
-    internal procedure ExcludeUnmatchedOrderLinesFromReceipt(var PurchaseLine: Record "Purchase Line")
+    /// <param name="PurchaseHeaderOrder">The purchase order that is auto-received from the matched invoice.</param>
+    local procedure ExcludeUnmatchedOrderLinesFromReceipt(PurchaseHeaderOrder: Record "Purchase Header")
+    var
+        PurchaseLineOrder: Record "Purchase Line";
     begin
-        if PurchaseLine.FindSet() then
+        PurchaseLineOrder.SetRange("Document Type", PurchaseHeaderOrder."Document Type");
+        PurchaseLineOrder.SetRange("Document No.", PurchaseHeaderOrder."No.");
+        PurchaseLineOrder.SetRange("Invoicing From Line SystemId", NullGuid);
+        if PurchaseLineOrder.FindSet() then
             repeat
-                if IsNullGuid(PurchaseLine."Invoicing From Line SystemId") and (PurchaseLine."Qty. to Receive" <> 0) then begin
-                    PurchaseLine.Validate("Qty. to Receive", 0);
-                    PurchaseLine.Modify();
+                if PurchaseLineOrder."Qty. to Receive" <> 0 then begin
+                    PurchaseLineOrder.Validate("Qty. to Receive", 0);
+                    PurchaseLineOrder.Modify(true);
                 end;
-            until PurchaseLine.Next() = 0;
+            until PurchaseLineOrder.Next() = 0;
     end;
 
     internal procedure InsertMatchedOrderLineReceipt(PurchaseLineOrder: Record "Purchase Line"; var PurchRcptLine: Record "Purch. Rcpt. Line")
