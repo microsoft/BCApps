@@ -5,6 +5,8 @@
 
 namespace System.AI.BusinessSkills;
 
+using System.Utilities;
+
 codeunit 4168 "Business Skill Markdown Import"
 {
     Access = Internal;
@@ -16,13 +18,20 @@ codeunit 4168 "Business Skill Markdown Import"
     var
         Builder: Codeunit "Business Skill Builder";
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        TempBlob: Codeunit "Temp Blob";
         ImportDialog: Page "Business Skill Import Dialog";
+        MarkdownInput: InStream;
+        Output: OutStream;
         Name: Text[250];
         Description: Text[2048];
-        Content: Text;
+        Content: SecretText;
     begin
-        Content := BusinessSkillImpl.ReadText(Input).Unwrap();
-        ReadFrontmatter(Content, Name, Description);
+        TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
+        CopyStream(Output, Input);
+        TempBlob.CreateInStream(MarkdownInput, BusinessSkillImpl.GetEncoding());
+        if not ReadFrontmatter(MarkdownInput, Name, Description) then
+            TempBlob.CreateInStream(MarkdownInput, BusinessSkillImpl.GetEncoding());
+        Content := BusinessSkillImpl.ReadText(MarkdownInput);
         if (Name = '') or (Description = '') then
             if PromptForMetadata then begin
                 ImportDialog.SetMetadata(Name, Description);
@@ -31,50 +40,46 @@ codeunit 4168 "Business Skill Markdown Import"
                 ImportDialog.GetMetadata(Name, Description);
             end else
                 if Name = '' then
+#pragma warning disable AA0139
                     Name := CopyStr(FileName, 1, FileName.LastIndexOf('.') - 1);
+#pragma warning restore AA0139
 
         Builder.Initialize('', Name, Content).SetManual(true).SetDescription(Description).SetActive(false).Create();
         exit(true);
     end;
 
     [NonDebuggable]
-    local procedure ReadFrontmatter(var Content: Text; var Name: Text[250]; var Description: Text[2048])
+    local procedure ReadFrontmatter(var Input: InStream; var Name: Text[250]; var Description: Text[2048]): Boolean
     var
         Metadata: JsonObject;
         Header: TextBuilder;
-        LineBreakBuilder: TextBuilder;
-        Lines: List of [Text];
         Line: Text;
-        LineBreak: Text;
-        Position: Integer;
-        BodyPosition: Integer;
+        HeaderClosed: Boolean;
     begin
-        LineBreakBuilder.AppendLine();
-        LineBreak := LineBreakBuilder.ToText();
-        if (Content <> '---') and not Content.StartsWith('---' + LineBreak) then
-            exit;
+        Input.ReadText(Line);
+        if Line <> FrontmatterDelimiterTok then
+            exit(false);
 
-        Lines := Content.Split(LineBreak);
-        Position := 1;
-        foreach Line in Lines do begin
-            if Position > 1 then begin
-                if Line = '---' then begin
-                    BodyPosition := Position + StrLen(Line) + StrLen(LineBreak);
-                    break;
-                end;
-                Header.AppendLine(Line);
+        while not Input.EOS() do begin
+            Input.ReadText(Line);
+            if Line = FrontmatterDelimiterTok then begin
+                HeaderClosed := true;
+                break;
             end;
-            Position += StrLen(Line) + StrLen(LineBreak);
+            Header.AppendLine(Line);
         end;
-        if BodyPosition = 0 then
+        if not HeaderClosed then
             Error(InvalidFrontmatterErr);
         if Header.Length() > 0 then begin
             if not Metadata.ReadFromYaml(Header.ToText()) then
                 Error(InvalidFrontmatterErr);
+
+#pragma warning disable AA0139
             Name := GetMetadataValue(Metadata, 'name');
             Description := GetMetadataValue(Metadata, 'description');
+#pragma warning restore AA0139
         end;
-        Content := CopyStr(Content, BodyPosition);
+        exit(true);
     end;
 
     [NonDebuggable]
@@ -92,5 +97,6 @@ codeunit 4168 "Business Skill Markdown Import"
     end;
 
     var
+        FrontmatterDelimiterTok: Label '---', Locked = true, Comment = 'Standard YAML frontmatter delimiter in Agent Skills Markdown files.';
         InvalidFrontmatterErr: Label 'The Markdown file contains invalid YAML frontmatter.';
 }

@@ -1183,6 +1183,49 @@ codeunit 130050 "Business Skill Test"
         Assert.IsTrue(Skill.IsEmpty(), 'Invalid frontmatter must not create a skill.');
     end;
 
+    [Test]
+    procedure MarkdownFrontmatterAtEndOfFileCreatesInactiveSkill()
+    var
+        Skill: Record "Business Skill";
+        Markdown: Text;
+    begin
+        // [SCENARIO] A closing frontmatter delimiter at end of file does not require a body or trailing newline.
+        // [GIVEN] Complete metadata followed by a closing delimiter and no instructions.
+        Initialize();
+        Markdown := '---' + GetLineBreak() + 'name: metadata-only' + GetLineBreak() +
+            'description: Review before adding instructions.' + GetLineBreak() + '---';
+
+        // [WHEN] The file is imported.
+        Assert.AreEqual(1, ImportFileText(Markdown, 'SKILL.md', true), 'Complete metadata needs no prompt even without a body.');
+
+        // [THEN] The metadata is retained and the empty skill remains inactive.
+        Skill.FindFirst();
+        Assert.AreEqual('metadata-only', Skill.Title, 'Read metadata before the final delimiter.');
+        Assert.AreEqual('Review before adding instructions.', Skill.Description, 'Retain the supplied description.');
+        Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'An empty imported skill remains inactive.');
+        AssertContentEquals(SecretStrSubstNo(''), BusinessSkillImpl.GetContent(Skill), 'The delimiter must not become instructions.');
+    end;
+
+    [Test]
+    procedure MarkdownUnclosedFrontmatterFailsExplicitly()
+    var
+        Skill: Record "Business Skill";
+        Markdown: Text;
+    begin
+        // [SCENARIO] Frontmatter reaching end of file without a closing delimiter is rejected.
+        // [GIVEN] An opening delimiter and metadata without a closing delimiter.
+        Initialize();
+        Markdown := '---' + GetLineBreak() + 'name: unclosed';
+        Commit();
+
+        // [WHEN] The file is imported.
+        asserterror ImportFileText(Markdown, 'SKILL.md', false);
+
+        // [THEN] Import reports the parse error without creating a skill.
+        Assert.ExpectedError('invalid YAML frontmatter');
+        Assert.IsTrue(Skill.IsEmpty(), 'Unclosed metadata must not create a skill.');
+    end;
+
     [ModalPageHandler]
     procedure ProvideImportMetadata(var ImportDialog: TestPage "Business Skill Import Dialog")
     begin

@@ -33,16 +33,16 @@ page 4164 "Business Skill Import Dialog"
         }
     }
 
-    procedure SetMetadata(Name: Text[250]; Description: Text[2048])
+    internal procedure SetMetadata(NewSkillName: Text[250]; NewSkillDescription: Text[2048])
     begin
-        SkillName := Name;
-        SkillDescription := Description;
+        SkillName := NewSkillName;
+        SkillDescription := NewSkillDescription;
     end;
 
-    procedure GetMetadata(var Name: Text[250]; var Description: Text[2048])
+    internal procedure GetMetadata(var NewSkillName: Text[250]; var NewSkillDescription: Text[2048])
     begin
-        Name := SkillName;
-        Description := SkillDescription;
+        NewSkillName := SkillName;
+        NewSkillDescription := SkillDescription;
     end;
 
     var
