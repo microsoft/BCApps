@@ -80,33 +80,33 @@ function Run-TestsInBcContainer {
 
         $lines = @($records | ForEach-Object { "$_" } | Where-Object { $_ -like 'BCAppsTestTiming *' })
         $events = @($lines | ForEach-Object { $_.Substring('BCAppsTestTiming '.Length) | ConvertFrom-Json })
-        ($events.event -join ',') | Should Be 'tenant-wait,dispatch,job-launch,collection-start,worker-start,worker-helper-import,worker-wrapper-imports,worker-setup,transcript-start,helper-call,transcript-diagnostics,tolerance,worker-finish,collected'
-        @($events.dispatchId | Select-Object -Unique).Count | Should Be 1
-        $events[0].dispatchId | Should Match '^[a-f0-9]{32}$'
-        @($events.app | Select-Object -Unique) -join ',' | Should Be 'Timing Tests'
-        @($events.tenant | Select-Object -Unique) -join ',' | Should Be 'tenant2'
-        @($events.dispatchKind | Select-Object -Unique) -join ',' | Should Be 'normal'
-        @($events.itemType | Select-Object -Unique) -join ',' | Should Be 'app'
+        ($events.event -join ',') | Should -Be 'tenant-wait,dispatch,job-launch,collection-start,worker-start,worker-helper-import,worker-wrapper-imports,worker-setup,transcript-start,helper-call,transcript-diagnostics,tolerance,worker-finish,collected'
+        @($events.dispatchId | Select-Object -Unique).Count | Should -Be 1
+        $events[0].dispatchId | Should -Match '^[a-f0-9]{32}$'
+        @($events.app | Select-Object -Unique) -join ',' | Should -Be 'Timing Tests'
+        @($events.tenant | Select-Object -Unique) -join ',' | Should -Be 'tenant2'
+        @($events.dispatchKind | Select-Object -Unique) -join ',' | Should -Be 'normal'
+        @($events.itemType | Select-Object -Unique) -join ',' | Should -Be 'app'
         $workerStart = $events | Where-Object event -eq 'worker-start'
         $helperImport = $events | Where-Object event -eq 'worker-helper-import'
         $jobLaunch = $events | Where-Object event -eq 'job-launch'
         $workerFinish = $events | Where-Object event -eq 'worker-finish'
         $collectionStart = $events | Where-Object event -eq 'collection-start'
         $collected = $events | Where-Object event -eq 'collected'
-        ($workerStart.pid -ne $PID) | Should Be $true
-        $collected.pid | Should Be $PID
-        $jobLaunch.pid | Should Be $PID
-        ($jobLaunch.elapsedMs -ge 0) | Should Be $true
-        ($helperImport.elapsedMs -ge 100) | Should Be $true
+        ($workerStart.pid -ne $PID) | Should -Be $true
+        $collected.pid | Should -Be $PID
+        $jobLaunch.pid | Should -Be $PID
+        ($jobLaunch.elapsedMs -ge 0) | Should -Be $true
+        ($helperImport.elapsedMs -ge 100) | Should -Be $true
         $beforeReceive = $records | Where-Object { $_ -is [DateTime] }
-        ([DateTimeOffset]$workerFinish.utc -le $beforeReceive) | Should Be $true
-        ([DateTimeOffset]$collectionStart.utc -gt $beforeReceive) | Should Be $true
-        ([DateTimeOffset]$collected.utc -ge [DateTimeOffset]$collectionStart.utc) | Should Be $true
-        $workerFinish.outcome | Should Be 'passed'
-        $collected.outcome | Should Be 'passed'
-        $collected.jobState | Should Be 'Completed'
-        @($records | Where-Object { $_ -is [string] -and $_ -eq 'tenant2' }).Count | Should Be 1
-        ($lines -join "`n") | Should Not Match 'sensitive-sentinel'
+        ([DateTimeOffset]$workerFinish.utc -le $beforeReceive) | Should -Be $true
+        ([DateTimeOffset]$collectionStart.utc -gt $beforeReceive) | Should -Be $true
+        ([DateTimeOffset]$collected.utc -ge [DateTimeOffset]$collectionStart.utc) | Should -Be $true
+        $workerFinish.outcome | Should -Be 'passed'
+        $collected.outcome | Should -Be 'passed'
+        $collected.jobState | Should -Be 'Completed'
+        @($records | Where-Object { $_ -is [string] -and $_ -eq 'tenant2' }).Count | Should -Be 1
+        ($lines -join "`n") | Should -Not -Match 'sensitive-sentinel'
     }
 
     It 'keeps the existing test outcome for worker case <Case>' -TestCases @(
@@ -144,14 +144,14 @@ function Run-TestsInBcContainer {
             $env:GITHUB_EVENT_NAME = $previousEvent
         }
 
-        ($records | Where-Object { $_.PSObject.Properties['JobState'] }).Outcome | Should Be $JobOutcome
+        ($records | Where-Object { $_.PSObject.Properties['JobState'] }).Outcome | Should -Be $JobOutcome
         $lines = @($records | ForEach-Object { "$_" } | Where-Object { $_ -like 'BCAppsTestTiming *' })
         $events = @($lines | ForEach-Object { $_.Substring('BCAppsTestTiming '.Length) | ConvertFrom-Json })
-        ($events | Where-Object event -eq 'helper-call').outcome | Should Be $HelperOutcome
-        ($events | Where-Object event -eq 'transcript-diagnostics').outcome | Should Be $DiagnosticOutcome
-        [string]($events | Where-Object event -eq 'unstable-tests-download').outcome | Should Be $DownloadOutcome
-        [string]($events | Where-Object event -eq 'tolerance').outcome | Should Be $ToleranceOutcome
-        ($events | Where-Object event -eq 'worker-finish').outcome | Should Be $WorkerOutcome
-        ($lines -join "`n") | Should Not Match 'sensitive-sentinel'
+        ($events | Where-Object event -eq 'helper-call').outcome | Should -Be $HelperOutcome
+        ($events | Where-Object event -eq 'transcript-diagnostics').outcome | Should -Be $DiagnosticOutcome
+        [string]($events | Where-Object event -eq 'unstable-tests-download').outcome | Should -Be $DownloadOutcome
+        [string]($events | Where-Object event -eq 'tolerance').outcome | Should -Be $ToleranceOutcome
+        ($events | Where-Object event -eq 'worker-finish').outcome | Should -Be $WorkerOutcome
+        ($lines -join "`n") | Should -Not -Match 'sensitive-sentinel'
     }
 }
