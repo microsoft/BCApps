@@ -15,6 +15,9 @@ page 4585 "SOA Billing Overview"
     ObsoleteTag = '29.0';
     PageType = List;
     ApplicationArea = All;
+    // TODO (AB#660001): After AB#649855, follow the shared consumption pages: when the quota result's IsActive is true,
+    // show the agent's "AI Consumption Log Entry" (2000000147) entries instead of legacy data; retain the legacy view otherwise.
+    // Keep access to the new table Microsoft-only (OnPrem scope) and never expose its usage payload to customers.
     SourceTable = "User AI Consumption Data";
     Caption = 'Sales Order Agent - Billing Overview';
     InherentEntitlements = X;

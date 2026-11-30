@@ -67,6 +67,9 @@ codeunit 4586 "SOA Dispatcher"
         if not SOASetupCU.CheckSOASetupStillValid(Setup) then
             exit;
 
+        // TODO (AB#660001): After AB#649856 and AB#660694, use the System App agent quota check with Setup."User Security ID".
+        // Allow retrieval when either legacy quota or Daybreak permits it; Daybreak must check the agent's environment,
+        // not the scheduling user's quota. Keep sending reviewed replies independent of this check.
         QuotaCanConsume := CopilotQuota.CanConsume();
         if QuotaCanConsume then begin
             // Retrieve emails
