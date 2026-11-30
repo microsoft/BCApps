@@ -166,6 +166,15 @@ codeunit 6246 "E-Doc. Item Charge Mapping"
             if ItemCharge."E-Invoice Unit Code" <> '' then
                 exit(ItemCharge."E-Invoice Unit Code");
 
+        exit(GetFallbackUnitOfMeasureCode());
+    end;
+
+    /// <summary>
+    /// Gets the unit code to use when a document line has no unit of measure, or its unit of measure has no International Standard Code.
+    /// </summary>
+    /// <returns>C62, the UN/ECE Recommendation 20 code for 'one'.</returns>
+    procedure GetFallbackUnitOfMeasureCode(): Code[10]
+    begin
         exit(UnitCodeOneTok);
     end;
 
