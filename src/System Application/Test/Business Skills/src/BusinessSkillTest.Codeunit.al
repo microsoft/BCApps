@@ -1281,7 +1281,7 @@ codeunit 130050 "Business Skill Test"
         Selection.SetRange(ID, Original.ID);
         XmlText := Port.BuildExportXml(Selection);
         // [WHEN] The skill is exported and imported through XML.
-        Port.ImportFromXml(XmlText);
+        Assert.AreEqual(1, Port.ImportFromXml(XmlText), 'XML import returns the number of created skills.');
 
         Imported.SetFilter(ID, '>%1', Original.ID);
         // [THEN] Content survives the round trip.
@@ -1325,7 +1325,7 @@ codeunit 130050 "Business Skill Test"
         Selection.SetFilter(ID, '%1|%2|%3', FirstId, SecondId, ThirdId);
         XmlText := Port.BuildExportXml(Selection);
         // [WHEN] They are exported and imported together.
-        Port.ImportFromXml(XmlText);
+        Assert.AreEqual(3, Port.ImportFromXml(XmlText), 'XML import returns the number of skills, not files.');
 
         Imported.SetFilter(ID, '>%1', ExcludedId);
         // [THEN] Each skill retains its own content.

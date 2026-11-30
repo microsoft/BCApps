@@ -67,18 +67,15 @@ codeunit 4167 "Business Skill Port"
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure ImportSkills(Files: List of [FileUpload])
+    procedure ImportSkills(Files: List of [FileUpload]) TotalSkillsCreated: Integer
     var
         InStr: InStream;
         UploadedFile: FileUpload;
-        TotalSkillsCreated: Integer;
     begin
         foreach UploadedFile in Files do begin
             UploadedFile.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
             TotalSkillsCreated += ImportFile(InStr, UploadedFile.FileName, Files.Count() = 1);
         end;
-        if TotalSkillsCreated > 0 then
-            Message(ImportSummaryLbl, TotalSkillsCreated);
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
@@ -91,10 +88,7 @@ codeunit 4167 "Business Skill Port"
             FileExtension := LowerCase(CopyStr(FileName, FileName.LastIndexOf('.')));
         case FileExtension of
             '.xml':
-                begin
-                    ImportFromStream(InStr);
-                    exit(SkillsCreated);
-                end;
+                exit(ImportFromStream(InStr));
             '.md':
                 if MarkdownImport.Import(InStr, FileName, PromptForMetadata) then
                     exit(1);
@@ -104,7 +98,7 @@ codeunit 4167 "Business Skill Port"
         exit(0);
     end;
 
-    procedure ImportFromXml(XmlText: SecretText): Text
+    procedure ImportFromXml(XmlText: SecretText): Integer
     var
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
@@ -117,7 +111,7 @@ codeunit 4167 "Business Skill Port"
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure ImportFromStream(var InStr: InStream): Text
+    procedure ImportFromStream(var InStr: InStream): Integer
     var
         ImportPort: XmlPort "Business Skill Import";
     begin
@@ -126,7 +120,7 @@ codeunit 4167 "Business Skill Port"
         ImportPort.SetSource(InStr);
         ImportPort.SetPort(this);
         ImportPort.Import();
-        exit(StrSubstNo(ImportSummaryLbl, SkillsCreated));
+        exit(SkillsCreated);
     end;
 
     internal procedure ImportSkillElement(var SourceSkill: Record "Business Skill"; SkillContent: SecretText)
@@ -173,6 +167,5 @@ codeunit 4167 "Business Skill Port"
         SkillsCreated: Integer;
         InvalidReferenceErr: Label 'The document contains an invalid or duplicate skill reference.';
         ManualSkillsOnlyErr: Label 'Skill %1 is app-owned. Only manually owned skills can be exported.', Comment = '%1 = skill ID';
-        ImportSummaryLbl: Label 'Import complete. Skills created: %1.', Comment = '%1 = created skill count';
         UnsupportedFileTypeErr: Label 'The file %1 is not supported. Select an XML or Markdown file.', Comment = '%1 = file name';
 }

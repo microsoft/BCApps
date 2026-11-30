@@ -109,9 +109,13 @@ page 4160 "Business Skills"
                 trigger OnAction(Files: List of [FileUpload])
                 var
                     BusinessSkillPort: Codeunit "Business Skill Port";
+                    SkillsCreated: Integer;
                 begin
-                    BusinessSkillPort.ImportSkills(Files);
+                    SkillsCreated := BusinessSkillPort.ImportSkills(Files);
+                    Commit();
                     CurrPage.Update(false);
+                    if SkillsCreated > 0 then
+                        Message(ImportSummaryLbl, SkillsCreated);
                 end;
             }
             action(Export)
@@ -192,4 +196,5 @@ page 4160 "Business Skills"
 
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        ImportSummaryLbl: Label 'Import complete. Skills created: %1.', Comment = '%1 = created skill count';
 }
