@@ -41,7 +41,7 @@ report 20502 "Subc. Create SubCReturnOrder"
                     Error(OrderNoIsNotSubcontractorErr, PurchOrderNo);
 
                 if not CheckTransferToCreate() then begin
-                    CheckOpenReturnTransferOrder();
+                    CheckExistingReturnTransferOrder();
                     Error(NothingToCreateErr);
                 end;
 
@@ -83,7 +83,7 @@ report 20502 "Subc. Create SubCReturnOrder"
         PurchOrderNo: Code[20];
         LineNo: Integer;
         NothingToCreateErr: Label 'Nothing to create. No components or WIP items to return for the specified subcontracting order.';
-        ReturnTransferOrderAlreadyExistsErr: Label 'A return transfer order already exists for subcontracting purchase order %1. Complete or delete the existing return transfer order before creating another return.', Comment = '%1=Subcontracting Purchase Order No.';
+        ReturnTransferOrderAlreadyExistsErr: Label 'Return transfer order %1 already exists for subcontracting purchase order %2. Post or delete the existing return transfer order before creating another return.', Comment = '%1=Transfer Order No., %2=Subcontracting Purchase Order No.';
         OrderNoDoesNotExistInProdOrderErr: Label 'Operation %1 in the subcontracting order %2 does not exist in the routing %3 of the production order %4.', Comment = '%1=Operation No., %2=Purchase Order No., %3=Routing No., %4=Production Order No.';
         OrderNoIsNotSubcontractorErr: Label 'Order %1 is not a Subcontractor work.', Comment = '%1=Purchase Order No.';
         SubcLocationCodeMissingErr: Label 'The Subc. Location Code must be specified on Vendor %1 or the Subcontracting Purchase Order to create return orders.', Comment = '%1=Vendor No.';
@@ -142,20 +142,16 @@ report 20502 "Subc. Create SubCReturnOrder"
         end;
     end;
 
-    local procedure CheckOpenReturnTransferOrder()
+    local procedure CheckExistingReturnTransferOrder()
     var
-        ReturnTransferHeader: Record "Transfer Header";
         ReturnTransferLine: Record "Transfer Line";
     begin
+        ReturnTransferLine.SetLoadFields("Document No.");
         ReturnTransferLine.SetRange("Subc. Purch. Order No.", PurchOrderNo);
         ReturnTransferLine.SetRange("Derived From Line No.", 0);
         ReturnTransferLine.SetRange("Subc. Return Order", true);
-        if ReturnTransferLine.FindSet() then
-            repeat
-                ReturnTransferHeader.Get(ReturnTransferLine."Document No.");
-                if ReturnTransferHeader.Status = ReturnTransferHeader.Status::Open then
-                    Error(ReturnTransferOrderAlreadyExistsErr, PurchOrderNo);
-            until ReturnTransferLine.Next() = 0;
+        if ReturnTransferLine.FindFirst() then
+            Error(ReturnTransferOrderAlreadyExistsErr, ReturnTransferLine."Document No.", PurchOrderNo);
     end;
 
     local procedure CheckTransferToCreate(): Boolean

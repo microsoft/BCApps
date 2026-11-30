@@ -3343,7 +3343,7 @@ codeunit 139989 "Subc. Subcontracting Test"
         asserterror PurchaseHeaderPage.CreateReturnFromSubcontractor.Invoke();
 
         // [THEN] The duplicate is blocked with guidance about the existing open return
-        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, PurchaseLine."Document No."));
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseLine."Document No."));
     end;
 
     [Test]
@@ -3442,7 +3442,7 @@ codeunit 139989 "Subc. Subcontracting Test"
         asserterror PurchaseHeaderPage.CreateReturnFromSubcontractor.Invoke();
 
         // [THEN] The duplicate is blocked with guidance about the existing open return
-        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, PurchaseLine."Document No."));
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseLine."Document No."));
     end;
 
     [Test]
@@ -4729,7 +4729,7 @@ codeunit 139989 "Subc. Subcontracting Test"
         ConfirmDialogCalledCount: Integer;
         AlreadySpecifiedErr: Label 'You cannot open Tracking Specification because this component is already specified in Transfer Order %1.', Comment = '|%1 = Transfer Order No.';
         NothingToCreateErr: Label 'Nothing to create. No components or WIP to transfer for the specified subcontracting order.';
-        ReturnTransferOrderAlreadyExistsErr: Label 'A return transfer order already exists for subcontracting purchase order %1. Complete or delete the existing return transfer order before creating another return.', Locked = true, Comment = '%1=Subcontracting Purchase Order No.';
+        ReturnTransferOrderAlreadyExistsErr: Label 'Return transfer order %1 already exists for subcontracting purchase order %2. Post or delete the existing return transfer order before creating another return.', Locked = true, Comment = '%1=Transfer Order No., %2=Subcontracting Purchase Order No.';
         PurchOrderRoutingErr: Label 'Purchase Order %1 should contain a line tied to Routing Reference No. %2', Comment = '%1 = Purchase Order No., %2 = Routing Reference No.';
 
 }

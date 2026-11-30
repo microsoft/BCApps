@@ -71,7 +71,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         UnchangedComponentDueDateAssertMsg: Label 'An unchanged component due date must not recalculate the purchase dates.';
         ComponentDateInitializedAssertMsg: Label 'The component date baseline must be initialized.';
         ScheduledComponentRequirementAssertMsg: Label 'The scheduled component requirement must differ from the service completion date.';
-        ReturnTransferOrderAlreadyExistsErr: Label 'A return transfer order already exists for subcontracting purchase order %1. Complete or delete the existing return transfer order before creating another return.', Locked = true, Comment = '%1=Subcontracting Purchase Order No.';
+        ReturnTransferOrderAlreadyExistsErr: Label 'Return transfer order %1 already exists for subcontracting purchase order %2. Post or delete the existing return transfer order before creating another return.', Locked = true, Comment = '%1=Transfer Order No., %2=Subcontracting Purchase Order No.';
         NothingToReturnErr: Label 'Nothing to create. No components or WIP items to return for the specified subcontracting order.', Locked = true;
 
     [Test]
@@ -1518,8 +1518,8 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         PurchaseOrderPage.GoToRecord(PurchaseHeader);
         asserterror PurchaseOrderPage.CreateReturnFromSubcontractor.Invoke();
 
-        // [THEN] The error identifies the purchase order and explains how to proceed without changing the open return
-        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, PurchaseHeader."No."));
+        // [THEN] The error identifies both orders and explains how to proceed without changing the open return
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseHeader."No."));
         ReturnTransferLine.SetRange("Item No.");
         Assert.RecordCount(ReturnTransferLine, 1);
         ReturnTransferLine.FindFirst();
@@ -1528,6 +1528,22 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         ReturnTransferLine.TestField("Quantity Shipped", 0);
         ReturnTransferLine.TestField("Quantity Received", 0);
         PurchaseOrderPage.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess,HandleTransferOrder,MessageHandler')]
+    procedure ReleasedReturnExplainsExistingReturnOrder()
+    begin
+        // [SCENARIO 660833] A released return is identified when creating another return for the same purchase order.
+        VerifyExistingReturnAfterReleaseOrShipment(false);
+    end;
+
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess,HandleTransferOrder,MessageHandler')]
+    procedure ShippedReturnExplainsExistingReturnOrder()
+    begin
+        // [SCENARIO 660833] A shipped but not received return is identified when creating another return for the same purchase order.
+        VerifyExistingReturnAfterReleaseOrShipment(true);
     end;
 
     [Test]
@@ -1617,6 +1633,75 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
     begin
         PurchaseHeader.SetRecFilter();
         Report.Run(Report::"Subc. Create Transf. Order", false, false, PurchaseHeader);
+    end;
+
+    local procedure VerifyExistingReturnAfterReleaseOrShipment(ShipReturn: Boolean)
+    var
+        Item: Record Item;
+        HomeLocation: Record Location;
+        InTransitLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReturnTransferHeader: Record "Transfer Header";
+        ReturnTransferLine: Record "Transfer Line";
+        TransferHeader: Record "Transfer Header";
+        TransferRoute: Record "Transfer Route";
+        WorkCenter: array[2] of Record "Work Center";
+        PurchaseOrderPage: TestPage "Purchase Order";
+    begin
+        Initialize();
+
+        // [GIVEN] Components are transferred to the subcontractor, without WIP transfers.
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", 2);
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+        ProdOrderRoutingLine.Get(
+            ProductionOrder.Status, ProductionOrder."No.", PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", PurchaseLine."Operation No.");
+        ProdOrderRoutingLine."Transfer WIP Item" := false;
+        ProdOrderRoutingLine.Modify(true);
+        PurchaseLine."Transfer WIP Item" := false;
+        PurchaseLine.Modify(true);
+        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
+        PostDirectTransferOrder(TransferHeader);
+
+        // [GIVEN] A non-direct return can be shipped separately from receipt.
+        LibraryWarehouse.CreateInTransitLocation(InTransitLocation);
+        LibraryWarehouse.CreateAndUpdateTransferRoute(
+            TransferRoute, TransferHeader."Transfer-to Code", TransferHeader."Transfer-from Code", InTransitLocation.Code, '', '');
+        CreateReturnTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(ReturnTransferHeader, PurchaseLine, true);
+        ReturnTransferHeader.TestField("Direct Transfer", false);
+        if ShipReturn then
+            LibraryWarehouse.PostTransferOrder(ReturnTransferHeader, true, false)
+        else
+            LibraryWarehouse.ReleaseTransferOrder(ReturnTransferHeader);
+        ReturnTransferHeader.Get(ReturnTransferHeader."No.");
+        ReturnTransferHeader.TestField(Status, ReturnTransferHeader.Status::Released);
+        Commit();
+
+        // [WHEN] Creating another return after release or shipment of the existing return.
+        PurchaseOrderPage.OpenView();
+        PurchaseOrderPage.GoToRecord(PurchaseHeader);
+        asserterror PurchaseOrderPage.CreateReturnFromSubcontractor.Invoke();
+
+        // [THEN] The error identifies both orders, and the existing return remains released and unreceived.
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseHeader."No."));
+        ReturnTransferHeader.Get(ReturnTransferHeader."No.");
+        ReturnTransferHeader.TestField(Status, ReturnTransferHeader.Status::Released);
+        ReturnTransferLine.SetRange("Document No.", ReturnTransferHeader."No.");
+        ReturnTransferLine.SetRange("Derived From Line No.", 0);
+        ReturnTransferLine.FindSet();
+        repeat
+            ReturnTransferLine.TestField("Quantity Received", 0);
+            if ShipReturn then
+                ReturnTransferLine.TestField("Quantity Shipped", ReturnTransferLine.Quantity)
+            else
+                ReturnTransferLine.TestField("Quantity Shipped", 0);
+        until ReturnTransferLine.Next() = 0;
+        PurchaseOrderPage.Close();
     end;
 
     local procedure CreateReturnTransferOrderForPurchaseOrder(var PurchaseHeader: Record "Purchase Header")
