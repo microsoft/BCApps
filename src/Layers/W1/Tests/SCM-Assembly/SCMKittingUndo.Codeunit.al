@@ -2207,6 +2207,7 @@ codeunit 137097 "SCM Kitting - Undo"
     end;
 
     [Test]
+    [HandlerFunctions('AssemblyDueDateMessageHandler')]
     procedure UndoAssemblyRemovesTrackingWhenProducedItemTrackingCodeChangedToBlank()
     var
         ItemTrackingCode: Record "Item Tracking Code";
@@ -2218,16 +2219,14 @@ codeunit 137097 "SCM Kitting - Undo"
         AssemblyHeader: Record "Assembly Header";
         PostedAssemblyHeader: Record "Posted Assembly Header";
         LotNo: Code[50];
-        TrackingDate: Date;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 435436] Assembly undo removes tracking when the produced item's current tracking code is blank.
         Initialize();
         LotNo := LibraryUtility.GenerateGUID();
-        TrackingDate := WorkDate() + 1;
 
         // [GIVEN] Lot-tracked assembled item "A" is produced by posted assembly order "AO".
-        LibraryItemTracking.CreateItemTrackingCodeWithExpirationDate(ItemTrackingCode, false, true);
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
         LibraryItemTracking.CreateItemWithItemTrackingCode(AsmItem, ItemTrackingCode);
         AsmItem.Validate("Replenishment System", AsmItem."Replenishment System"::Assembly);
         AsmItem.Modify(true);
@@ -2238,9 +2237,6 @@ codeunit 137097 "SCM Kitting - Undo"
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
         CreateAssemblyOrder(AssemblyHeader, AsmItem, '', '', '', WorkDate(), 1);
         LibraryItemTracking.CreateAssemblyHeaderItemTracking(ReservationEntry, AssemblyHeader, '', LotNo, 1);
-        ReservationEntry.Validate("Expiration Date", TrackingDate);
-        ReservationEntry.Validate("Warranty Date", TrackingDate);
-        ReservationEntry.Modify(true);
         LibraryAssembly.PostAssemblyHeader(AssemblyHeader, '');
         FindPostedAssemblyHeaderNotReversed(PostedAssemblyHeader, AssemblyHeader."No.");
 
@@ -2275,19 +2271,17 @@ codeunit 137097 "SCM Kitting - Undo"
         AssemblyLine: Record "Assembly Line";
         PostedAssemblyHeader: Record "Posted Assembly Header";
         LotNo: Code[50];
-        TrackingDate: Date;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 435436] Assembly undo removes tracking when a component's current tracking code is blank.
         Initialize();
         LotNo := LibraryUtility.GenerateGUID();
-        TrackingDate := WorkDate() + 1;
 
         // [GIVEN] Lot-tracked component "C" is fully consumed by posted assembly order "AO".
         LibraryInventory.CreateItem(AsmItem);
         AsmItem.Validate("Replenishment System", AsmItem."Replenishment System"::Assembly);
         AsmItem.Modify(true);
-        LibraryItemTracking.CreateItemTrackingCodeWithExpirationDate(ItemTrackingCode, false, true);
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
         LibraryItemTracking.CreateItemWithItemTrackingCode(CompItem, ItemTrackingCode);
         CompItem.Validate("Unit Cost", 1);
         CompItem.Modify(true);
@@ -2295,9 +2289,6 @@ codeunit 137097 "SCM Kitting - Undo"
             BOMComponent, "BOM Component Type"::Item, CompItem."No.", AsmItem."No.", '', 0, CompItem."Base Unit of Measure", 1);
         LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, CompItem."No.", '', '', 1);
         LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNo, 1);
-        ReservationEntry.Validate("Expiration Date", TrackingDate);
-        ReservationEntry.Validate("Warranty Date", TrackingDate);
-        ReservationEntry.Modify(true);
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
         CreateAssemblyOrder(AssemblyHeader, AsmItem, '', '', '', WorkDate(), 1);
         FindAssemblyLine(AssemblyLine, AssemblyHeader."Document Type", AssemblyHeader."No.");

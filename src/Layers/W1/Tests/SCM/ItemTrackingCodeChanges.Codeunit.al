@@ -122,7 +122,7 @@ codeunit 137934 "Item Tracking Code Changes"
     end;
 
     [Test]
-    [HandlerFunctions('ConfirmItemTrackingCodeChangeNo')]
+    [HandlerFunctions('ConfirmItemTrackingCodeChangeNo,MessageHandler')]
     procedure ItemCardCancelsAdvancedItemTrackingCodeChange()
     var
         Item: Record Item;
@@ -1977,7 +1977,7 @@ codeunit 137934 "Item Tracking Code Changes"
     local procedure CreateReservationEntry(var ReservationEntry: Record "Reservation Entry"; ItemNo: Code[20]; ItemTracking: Enum "Item Tracking Entry Type")
     begin
         ReservationEntry.Init();
-        ReservationEntry."Entry No." := LibraryUtility.GetNewRecNo(ReservationEntry, ReservationEntry.FieldNo("Entry No."));
+        ReservationEntry."Entry No." := ReservationEntry.GetLastEntryNo() + 1;
         ReservationEntry.Positive := true;
         ReservationEntry."Item No." := ItemNo;
         ReservationEntry.Quantity := 1;

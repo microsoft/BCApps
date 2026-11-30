@@ -228,9 +228,11 @@ codeunit 5819 "Undo Service Consumption Line"
         ItemJnlLine."Invoiced Quantity" := QtyToConsume;
         ItemJnlLine."Invoiced Qty. (Base)" := QtyToConsumeBase;
 
-        ItemJnlLine.Validate(ItemJnlLine."Applies-from Entry", ItemEntryNo);
-
         PostWithoutItemTracking := ShouldPostUndoWithoutItemTracking(ItemJnlLine."Item No.");
+        if PostWithoutItemTracking then
+            ItemJnlLine."Applies-from Entry" := ItemEntryNo
+        else
+            ItemJnlLine.Validate(ItemJnlLine."Applies-from Entry", ItemEntryNo);
         if PostWithoutItemTracking then begin
             ItemJnlLine.ClearTracking();
             ItemJnlLine.ClearDates();
@@ -244,6 +246,7 @@ codeunit 5819 "Undo Service Consumption Line"
           TempWhseJnlLine."Reference Document"::"Posted Shipment".AsInteger(), TempWhseJnlLine, NextLineNo);
 
         if PostWithoutItemTracking then begin
+            ItemJnlLine.Correction := true;
             UndoPostingMgt.PostItemJnlLineAppliedToList(
                 ItemJnlLine, TempTrkgItemLedgEntry, QtyToShip, QtyToShipBase,
                 TempGlobalItemLedgEntry, TempGlobalItemEntryRelation, false, true);

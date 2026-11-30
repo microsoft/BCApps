@@ -155,7 +155,10 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         if ItemLedgerEntry.TrackingExists() and not PostWithoutItemTracking then
             CreateOutputReservationEntry(ItemJnlLine, ItemLedgerEntry)
         else
-            ItemJnlLine.Validate("Applies-to Entry", ItemLedgerEntry."Entry No.");
+            if PostWithoutItemTracking then
+                ItemJnlLine."Applies-to Entry" := ItemLedgerEntry."Entry No."
+            else
+                ItemJnlLine.Validate("Applies-to Entry", ItemLedgerEntry."Entry No.");
 
         OnReverseOutputItemLedgerEntryOnBeforeItemJnlPostLine(ItemJnlLine, ItemLedgerEntry, ProductionOrder);
         ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(PostWithoutItemTracking);
@@ -335,7 +338,10 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         if ItemLedgerEntry.TrackingExists() and not PostWithoutItemTracking then
             CreateConsumptionReservationEntry(ItemJnlLine, ItemLedgerEntry)
         else
-            ItemJnlLine.Validate("Applies-from Entry", ItemLedgerEntry."Entry No.");
+            if PostWithoutItemTracking then
+                ItemJnlLine."Applies-from Entry" := ItemLedgerEntry."Entry No."
+            else
+                ItemJnlLine.Validate("Applies-from Entry", ItemLedgerEntry."Entry No.");
         OnReverseConsumptionItemLedgerEntryOnBeforeItemJnlPostLine(ItemJnlLine, ItemLedgerEntry, ProductionOrder);
         ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(PostWithoutItemTracking);
         ItemJnlPostLine.RunWithCheck(ItemJnlLine);

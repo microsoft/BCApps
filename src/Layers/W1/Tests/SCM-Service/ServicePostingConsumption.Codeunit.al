@@ -1605,6 +1605,7 @@ codeunit 136109 "Service Posting - Consumption"
 
         // [GIVEN] Lot-tracked item "I" is consumed by posted service shipment "SS".
         CreateLotTrackedServiceConsumption(Item, ServiceShipmentLine, OriginalItemLedgerEntry);
+        Item.Get(Item."No.");
         PreviousItemTrackingCode := Item."Item Tracking Code";
 
         // [GIVEN] Item "I" has no current tracking code.
@@ -1672,6 +1673,7 @@ codeunit 136109 "Service Posting - Consumption"
         OriginalItemLedgerEntry.FindLast();
 
         // [GIVEN] Item "I" has no current tracking code.
+        Item.Get(Item."No.");
         PreviousItemTrackingCode := Item."Item Tracking Code";
         Item."Item Tracking Code" := '';
         Item.Modify();
@@ -1703,6 +1705,7 @@ codeunit 136109 "Service Posting - Consumption"
 
         // [GIVEN] Lot-tracked item "I" is consumed by posted service shipment "SS".
         CreateLotTrackedServiceConsumption(Item, ServiceShipmentLine, OriginalItemLedgerEntry);
+        Item.Get(Item."No.");
         PreviousItemTrackingCode := Item."Item Tracking Code";
 
         // [GIVEN] Item "I" has a different non-empty tracking code.
