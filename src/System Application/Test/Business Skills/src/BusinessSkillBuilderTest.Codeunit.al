@@ -983,7 +983,7 @@ codeunit 130051 "Business Skill Builder Test"
         Assert.IsTrue(IsNullGuid(Imported."Owning App ID"), 'Import must not claim exporting-app ownership.');
         Assert.IsFalse(Imported."Read-Only", 'Imported manual content must remain editable.');
         Assert.AreEqual('manual-release', Imported.Version, 'Import is not an instruction edit and must retain Version.');
-        Assert.AreEqual(Imported.Status::Active, Imported.Status, 'Import must retain its existing Active-creation contract.');
+        Assert.AreEqual(Imported.Status::Inactive, Imported.Status, 'Imported skills must remain inactive until reviewed.');
     end;
 
     /// <summary>
