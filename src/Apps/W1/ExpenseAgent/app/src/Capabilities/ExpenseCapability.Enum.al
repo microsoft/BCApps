@@ -123,9 +123,25 @@ enum 6984 "Expense Capability"
     }
 
     /// <summary>
+    /// Interim approvers can be assigned when Allow Interim Approvers is enabled in Expense Agent Setup.
+    /// </summary>
+    value(12; InterimApprover)
+    {
+        Caption = 'Interim Approver', Locked = true;
+    }
+
+    /// <summary>
+    /// Approval actions return an explicit outcome, independently of interim approver setup.
+    /// </summary>
+    value(13; ApprovalsWithOutcome)
+    {
+        Caption = 'Approvals With Outcome', Locked = true;
+    }
+
+    /// <summary>
     /// V2 consumption reporting and principal-aware quota checks are supported.
     /// </summary>
-    value(12; ConsumptionV2)
+    value(14; ConsumptionV2)
     {
         Caption = 'Consumption V2', Locked = true;
     }
