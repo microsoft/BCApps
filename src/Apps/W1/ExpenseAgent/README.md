@@ -1,5 +1,15 @@
 # Todo: Missing documentation of the expense agent module.
 
+# Expense Agent policy itemization capability
+
+The `microsoft/expense/beta` API always returns the `expenseCapabilities` entry
+`ITEMIZATIONFORPOLICIES` with `isEnabled: true`. Capability names use the
+existing uppercase Code field format. It indicates that enabled
+category policies with nonblank policy text require itemization, except for
+mileage and per diem expenses. It doesn't indicate whether a particular
+expense requires itemization and doesn't depend on the **Evaluate Policies**
+setting.
+
 # Expense Agent no-receipt API
 
 The `microsoft/expense/beta` API exposes no-receipt support through the

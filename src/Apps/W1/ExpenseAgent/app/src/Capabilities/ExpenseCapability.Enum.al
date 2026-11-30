@@ -137,4 +137,12 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Approvals With Outcome', Locked = true;
     }
+
+    /// <summary>
+    /// Enabled category policies require itemization except for mileage and per diem expenses.
+    /// </summary>
+    value(14; ItemizationForPolicies)
+    {
+        Caption = 'Itemization For Policies', Locked = true;
+    }
 }
