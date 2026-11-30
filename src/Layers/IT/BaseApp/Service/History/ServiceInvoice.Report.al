@@ -890,8 +890,8 @@ report 5911 "Service - Invoice"
         NoOfLoops: Integer;
         CopyText: Text[30];
         ShowShippingAddr: Boolean;
-        NextEntryNo: Integer;
-        FirstValueEntryNo: Integer;
+        NextEntryNo: BigInteger;
+        FirstValueEntryNo: BigInteger;
         OutputNo: Integer;
         TypeInt: Integer;
         DimText: Text[120];
@@ -1219,8 +1219,7 @@ report 5911 "Service - Invoice"
     local procedure CleanAmountsInVATAmountLine()
     begin
         TempVATAmountLine.SetRange("VAT Calculation Type", TempVATAmountLine."VAT Calculation Type"::"Full VAT");
-        TempVATAmountLine.ModifyAll("Line Amount", 0);
-        TempVATAmountLine.ModifyAll("Inv. Disc. Base Amount", 0);
+        TempVATAmountLine.ModifyAll("Line Amount", 0, "Inv. Disc. Base Amount", 0);
         TempVATAmountLine.SetRange("VAT Calculation Type");
     end;
 
