@@ -2069,10 +2069,14 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         NoSeries: Record "No. Series";
         NoSeriesLine: Record "No. Series Line";
+        GeneralLedgerSetup: Record "General Ledger Setup";
         CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
     begin
         // [SCENARIO 659717] Correct and Cancel preserve the external document number when invoice discount calculation reloads the credit memo.
         Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Journal Templ. Name Mandatory" := false;
+        GeneralLedgerSetup.Modify();
 
         // [GIVEN] A posted purchase invoice and mandatory external document numbers with automatic invoice discount calculation.
         CreateAndPostPurchaseInvForNewItemAndVendor(Item, Item.Type::Service, Vendor, 10, 1, PurchInvHeader);
@@ -2081,12 +2085,12 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         PurchasesPayablesSetup.Validate("Calc. Inv. Discount", true);
         PurchasesPayablesSetup.Validate("Return Shipment on Credit Memo", false);
         LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
-        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, 'CM00000001', 'CM99999999');
+        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, NoSeries.Code + '000', NoSeries.Code + '999');
         PurchasesPayablesSetup.Validate("Credit Memo Nos.", NoSeries.Code);
         if not SameCreditMemoSeries then begin
             Clear(NoSeries);
             LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
-            LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, 'PCM00000001', 'PCM99999999');
+            LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, NoSeries.Code + '000', NoSeries.Code + '999');
         end;
         PurchasesPayablesSetup.Validate("Posted Credit Memo Nos.", NoSeries.Code);
         PurchasesPayablesSetup.Modify(true);
@@ -2150,6 +2154,7 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         LibraryPurchase.SetDiscountPostingSilent(PurchasesPayablesSetup."Discount Posting"::"All Discounts");
 
         LibrarySetupStorage.Save(DATABASE::"Purchases & Payables Setup");
+        LibrarySetupStorage.SaveGeneralLedgerSetup();
 
         IsInitialized := true;
         Commit();
