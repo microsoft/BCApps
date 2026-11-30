@@ -188,6 +188,7 @@
                         "../../../src/Apps/W1/SAF-T/test",
                         "../../../src/Apps/W1/SalesAndInventoryForecast/test",
                         "../../../src/Apps/W1/SalesLinesSuggestions/test",
+                        "../../../src/Apps/W1/SalesOrderAgent/test",
                         "../../../src/Apps/W1/ServiceDeclaration/test",
                         "../../../src/Apps/W1/ServiceManagement/test",
                         "../../../src/Apps/W1/Shopify/Test",
