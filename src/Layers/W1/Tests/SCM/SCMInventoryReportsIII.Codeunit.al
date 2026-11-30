@@ -1742,66 +1742,90 @@ codeunit 137350 "SCM Inventory Reports - III"
     end;
 
     [Test]
-    [HandlerFunctions('InventoryValuationWIPRequestPageHandler')]
+    [HandlerFunctions('InventoryValuationWIPDateRangeRequestPageHandler')]
     [Scope('OnPrem')]
     procedure InvValuationWIPIncludesRevaluationAfterReversedConsumption()
     var
-        Item: Record Item;
         ProductionOrder: Record "Production Order";
-        RevaluationDate: Date;
-        ExpectedRevaluationWIP: Decimal;
+        PurchaseItemLedgerEntry: Record "Item Ledger Entry";
+        ConsumptionItemLedgerEntry: Record "Item Ledger Entry";
+        ReversedConsumptionItemLedgerEntry: Record "Item Ledger Entry";
+        ExpectedWIP: Decimal;
     begin
-        // [SCENARIO 658991] The WIP report includes the production consumption revaluation when the reporting period starts after the revaluation date.
+        // [SCENARIO 658991] Moving Starting Date past a consumption revaluation preserves ending WIP and excludes returned-stock revaluation.
         Initialize();
 
-        // [GIVEN] A released production order with matching original and reversed consumption revaluations.
-        Item.Get(SetupProductionItem(Item."Costing Method"::FIFO, Item."Replenishment System"::"Prod. Order", 0));
-        LibraryManufacturing.CreateProductionOrder(
-          ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, Item."No.", 1);
-        RevaluationDate := CalcDate('<1M>', WorkDate());
-        ExpectedRevaluationWIP := CreateProductionConsumptionRevaluationEntries(
-            Item."No.", ProductionOrder."No.", RevaluationDate);
+        // [GIVEN] Ten components consumed at unit cost 10, of which four are returned to stock.
+        CreateProductionConsumptionEntries(
+          ProductionOrder, PurchaseItemLedgerEntry, ConsumptionItemLedgerEntry, ReversedConsumptionItemLedgerEntry);
 
-        // [WHEN] The report period starts after the revaluation date.
-        RunReleasedInventoryValuationWIPReport(ProductionOrder."No.");
+        // [GIVEN] Revalue the purchase at its posting date and forward the cost to consumption and returned stock.
+        PostItemLedgerEntryRevaluation(PurchaseItemLedgerEntry, WorkDate(), 12);
+        LibraryCosting.AdjustCostItemEntries(PurchaseItemLedgerEntry."Item No.", '');
+        ExpectedWIP := 60 - GetPostedConsumptionRevaluationAmount(ConsumptionItemLedgerEntry."Entry No.");
+        Assert.AreNotEqual(
+          0, GetPostedConsumptionRevaluationAmount(ReversedConsumptionItemLedgerEntry."Entry No."),
+          'Returned stock must have a nonzero posted revaluation to exercise its exclusion.');
 
-        // [THEN] Only the original consumption revaluation is included in opening and ending WIP.
-        VerifyWIPValuesOnGeneratedReport(ProductionOrder."No.", ExpectedRevaluationWIP);
+        // [WHEN] Run the report before and after the revaluation with the same Ending Date.
+        RunInventoryValuationWIPReportForDates(ProductionOrder, WorkDate(), WorkDate() + 4);
+        VerifyWIPValuesOnGeneratedReport(ProductionOrder."No.", 0, ExpectedWIP, ExpectedWIP);
+        RunInventoryValuationWIPReportForDates(ProductionOrder, WorkDate() + 3, WorkDate() + 4);
+
+        // [THEN] Opening WIP replaces period consumption, but ending WIP still excludes returned-stock revaluation.
+        VerifyWIPValuesOnGeneratedReport(ProductionOrder."No.", ExpectedWIP, 0, ExpectedWIP);
     end;
 
     [Test]
-    [HandlerFunctions('InventoryValuationWIPRequestPageHandler')]
+    [HandlerFunctions('InventoryValuationWIPDateRangeRequestPageHandler')]
     [Scope('OnPrem')]
     procedure InvValuationWIPExcludesOutputRevaluationBeforeStartingDate()
     var
-        Item: Record Item;
         ProductionOrder: Record "Production Order";
-        RevaluationDate: Date;
-        ConsumptionRevaluationAmount: Decimal;
+        ProdOrderLine: Record "Prod. Order Line";
+        PurchaseItemLedgerEntry: Record "Item Ledger Entry";
+        ConsumptionItemLedgerEntry: Record "Item Ledger Entry";
+        ReversedConsumptionItemLedgerEntry: Record "Item Ledger Entry";
+        OutputItemLedgerEntry: Record "Item Ledger Entry";
+        ValueEntry: Record "Value Entry";
     begin
-        // [SCENARIO 658991] The WIP report does not include an output revaluation posted before the Starting Date in opening or ending WIP.
+        // [SCENARIO 658991] Output revaluations before and within the reporting period do not create WIP on a fully invoiced order.
         Initialize();
 
-        // [GIVEN] A released production order with an actual-cost output revaluation "O".
-        Item.Get(SetupProductionItem(Item."Costing Method"::FIFO, Item."Replenishment System"::"Prod. Order", 0));
-        LibraryManufacturing.CreateProductionOrder(
-          ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, Item."No.", 1);
-        RevaluationDate := CalcDate('<1M>', WorkDate());
-        MockProductionRevaluationValueEntry(
-          Item."No.", ProductionOrder."No.", RevaluationDate, Enum::"Item Ledger Entry Type"::Output, 1,
-          LibraryRandom.RandDecInRange(1, 10, 2));
+        // [GIVEN] Consume components, return the excess, post output and finish the production order.
+        CreateProductionConsumptionEntries(
+          ProductionOrder, PurchaseItemLedgerEntry, ConsumptionItemLedgerEntry, ReversedConsumptionItemLedgerEntry);
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        LibraryManufacturing.PostOutput(ProdOrderLine, 1, WorkDate() + 3, 60);
+        LibraryManufacturing.ChangeProdOrderStatus(ProductionOrder, ProductionOrder.Status::Finished, WorkDate() + 3, false);
+        LibraryCosting.AdjustCostItemEntries(
+          StrSubstNo('%1|%2', PurchaseItemLedgerEntry."Item No.", ProductionOrder."Source No."), '');
+        OutputItemLedgerEntry.SetRange("Item No.", ProductionOrder."Source No.");
+        OutputItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        OutputItemLedgerEntry.SetRange("Entry Type", OutputItemLedgerEntry."Entry Type"::Output);
+        OutputItemLedgerEntry.FindFirst();
+        OutputItemLedgerEntry.TestField("Completely Invoiced", true);
 
-        // [GIVEN] A consumption revaluation "C" on the same production order and date that belongs to WIP.
-        ConsumptionRevaluationAmount := LibraryRandom.RandDecInRange(11, 20, 2);
-        MockProductionRevaluationValueEntry(
-          Item."No.", ProductionOrder."No.", RevaluationDate, Enum::"Item Ledger Entry Type"::Consumption, -1,
-          -ConsumptionRevaluationAmount);
+        // [GIVEN] Nonzero output revaluations before and within the reporting period.
+        PostItemLedgerEntryRevaluation(OutputItemLedgerEntry, WorkDate() + 4, 65);
+        PostItemLedgerEntryRevaluation(OutputItemLedgerEntry, WorkDate() + 6, 70);
+        LibraryCosting.AdjustCostItemEntries(ProductionOrder."Source No.", '');
+        ValueEntry.SetRange("Item Ledger Entry No.", OutputItemLedgerEntry."Entry No.");
+        ValueEntry.SetRange("Entry Type", ValueEntry."Entry Type"::Revaluation);
+        Assert.AreEqual(2, ValueEntry.Count(), 'Both output revaluations must be posted.');
+        ValueEntry.FindSet();
+        repeat
+            ValueEntry.TestField("Item Ledger Entry Quantity", 0);
+            Assert.AreNotEqual(0, ValueEntry."Cost Amount (Actual)", 'The output revaluation must be nonzero.');
+        until ValueEntry.Next() = 0;
 
-        // [WHEN] The report period starts after the revaluation date.
-        RunReleasedInventoryValuationWIPReport(ProductionOrder."No.");
+        // [WHEN] Starting Date falls between the output revaluations.
+        RunInventoryValuationWIPReportForDates(ProductionOrder, WorkDate() + 5, WorkDate() + 7);
 
-        // [THEN] Opening and ending WIP include only the consumption revaluation "C"; the output revaluation "O" is excluded.
-        VerifyWIPValuesOnGeneratedReport(ProductionOrder."No.", ConsumptionRevaluationAmount);
+        // [THEN] Neither output revaluation creates opening or ending WIP.
+        VerifyWIPValuesOnGeneratedReport(ProductionOrder."No.", 0, 0, 0);
     end;
 
     [Test]
@@ -2490,16 +2514,53 @@ codeunit 137350 "SCM Inventory Reports - III"
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
     end;
 
-    local procedure CreateProductionConsumptionRevaluationEntries(ItemNo: Code[20]; ProductionOrderNo: Code[20]; PostingDate: Date): Decimal
+    local procedure CreateProductionConsumptionEntries(var ProductionOrder: Record "Production Order"; var PurchaseItemLedgerEntry: Record "Item Ledger Entry"; var ConsumptionItemLedgerEntry: Record "Item Ledger Entry"; var ReversedConsumptionItemLedgerEntry: Record "Item Ledger Entry")
     var
-        RevaluationAmount: Decimal;
+        ComponentItem: Record Item;
+        ProductionItem: Record Item;
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProdOrderLine: Record "Prod. Order Line";
+        ItemJournalBatch: Record "Item Journal Batch";
+        ItemJournalLine: Record "Item Journal Line";
     begin
-        RevaluationAmount := LibraryRandom.RandDecInRange(1, 10, 2);
-        MockProductionRevaluationValueEntry(
-          ItemNo, ProductionOrderNo, PostingDate, Enum::"Item Ledger Entry Type"::Consumption, -1, -RevaluationAmount);
-        MockProductionRevaluationValueEntry(
-          ItemNo, ProductionOrderNo, PostingDate, Enum::"Item Ledger Entry Type"::Consumption, 1, RevaluationAmount);
-        exit(RevaluationAmount);
+        LibraryInventory.SetAutomaticCostAdjmtNever();
+        ComponentItem.Get(SetupProductionItem(ComponentItem."Costing Method"::FIFO, ComponentItem."Replenishment System"::Purchase, 0));
+        CreateAndPostPurchaseOrder(ComponentItem."No.", 20, 10);
+        PurchaseItemLedgerEntry.SetRange("Item No.", ComponentItem."No.");
+        PurchaseItemLedgerEntry.SetRange("Entry Type", PurchaseItemLedgerEntry."Entry Type"::Purchase);
+        PurchaseItemLedgerEntry.FindFirst();
+        ProductionItem.Get(
+          SetupProductionItem(ProductionItem."Costing Method"::FIFO, ProductionItem."Replenishment System"::"Prod. Order", 0));
+        ProductionItem.Validate(
+          "Production BOM No.", LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, ComponentItem."No.", 6));
+        ProductionItem.Modify(true);
+        CreateAndRefreshRelProdOrder(ProductionOrder, ProductionItem."No.", '', 1);
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        LibraryManufacturing.PostConsumption(ProdOrderLine, ComponentItem, '', '', 10, WorkDate() + 1, 10);
+        ConsumptionItemLedgerEntry.SetRange("Item No.", ComponentItem."No.");
+        ConsumptionItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        ConsumptionItemLedgerEntry.SetRange("Entry Type", ConsumptionItemLedgerEntry."Entry Type"::Consumption);
+        ConsumptionItemLedgerEntry.FindFirst();
+        ConsumptionItemLedgerEntry.TestField(Positive, false);
+
+        LibraryManufacturing.CreateConsumptionJournalLine(ItemJournalBatch, ProdOrderLine, ComponentItem, WorkDate() + 2, '', '', -4, 10);
+        ItemJournalLine.SetRange("Journal Template Name", ItemJournalBatch."Journal Template Name");
+        ItemJournalLine.SetRange("Journal Batch Name", ItemJournalBatch.Name);
+        ItemJournalLine.FindFirst();
+        ItemJournalLine.Validate("Applies-from Entry", ConsumptionItemLedgerEntry."Entry No.");
+        ItemJournalLine.Modify(true);
+        LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
+        ReversedConsumptionItemLedgerEntry.CopyFilters(ConsumptionItemLedgerEntry);
+        ReversedConsumptionItemLedgerEntry.SetRange(Positive, true);
+        ReversedConsumptionItemLedgerEntry.FindFirst();
+        LibraryCosting.AdjustCostItemEntries(ComponentItem."No.", '');
+        ConsumptionItemLedgerEntry.CalcFields("Cost Amount (Actual)");
+        ReversedConsumptionItemLedgerEntry.CalcFields("Cost Amount (Actual)");
+        Assert.AreEqual(
+          60, -(ConsumptionItemLedgerEntry."Cost Amount (Actual)" + ReversedConsumptionItemLedgerEntry."Cost Amount (Actual)"),
+          'Ordinary reversed consumption must reduce production cost before revaluation.');
     end;
 
     local procedure CreateAndPostPurchaseOrder(ItemNo: Code[20]; Quantity: Decimal; UnitCost: Decimal)
@@ -2962,21 +3023,39 @@ codeunit 137350 "SCM Inventory Reports - III"
         ItemJournalLine.Modify(true);
     end;
 
-    local procedure MockProductionRevaluationValueEntry(ItemNo: Code[20]; ProductionOrderNo: Code[20]; PostingDate: Date; ItemLedgerEntryType: Enum "Item Ledger Entry Type"; ItemLedgerEntryQuantity: Decimal; CostAmount: Decimal)
+    local procedure PostItemLedgerEntryRevaluation(ItemLedgerEntry: Record "Item Ledger Entry"; PostingDate: Date; UnitCost: Decimal)
+    var
+        ItemJournalBatch: Record "Item Journal Batch";
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        CreateRevaluationJournalBatch(ItemJournalBatch);
+        LibraryInventory.CreateItemJnlLineWithNoItem(
+          ItemJournalLine, ItemJournalBatch, ItemJournalBatch."Journal Template Name", ItemJournalBatch.Name,
+          ItemJournalLine."Entry Type"::"Positive Adjmt.");
+        ItemJournalLine.Validate("Value Entry Type", ItemJournalLine."Value Entry Type"::Revaluation);
+        ItemJournalLine.Validate("Item No.", ItemLedgerEntry."Item No.");
+        ItemJournalLine.Validate("Applies-to Entry", ItemLedgerEntry."Entry No.");
+        ItemJournalLine.Validate("Posting Date", PostingDate);
+        ItemJournalLine.Validate("Unit Cost (Revalued)", UnitCost);
+        ItemJournalLine.Modify(true);
+        LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
+    end;
+
+    local procedure GetPostedConsumptionRevaluationAmount(ItemLedgerEntryNo: Integer): Decimal
     var
         ValueEntry: Record "Value Entry";
     begin
-        ValueEntry.Init();
-        ValueEntry."Entry No." := LibraryUtility.GetNewRecNo(ValueEntry, ValueEntry.FieldNo("Entry No."));
-        ValueEntry."Item No." := ItemNo;
-        ValueEntry."Posting Date" := PostingDate;
-        ValueEntry."Item Ledger Entry Type" := ItemLedgerEntryType;
-        ValueEntry."Item Ledger Entry Quantity" := ItemLedgerEntryQuantity;
-        ValueEntry."Entry Type" := ValueEntry."Entry Type"::Revaluation;
-        ValueEntry."Order Type" := ValueEntry."Order Type"::Production;
-        ValueEntry."Order No." := ProductionOrderNo;
-        ValueEntry."Cost Amount (Actual)" := CostAmount;
-        ValueEntry.Insert();
+        ValueEntry.SetRange("Item Ledger Entry No.", ItemLedgerEntryNo);
+        ValueEntry.SetRange("Entry Type", ValueEntry."Entry Type"::Revaluation);
+        Assert.IsTrue(ValueEntry.FindSet(), 'Cost adjustment must create a consumption revaluation.');
+        repeat
+            ValueEntry.TestField("Item Ledger Entry Type", ValueEntry."Item Ledger Entry Type"::Consumption);
+            ValueEntry.TestField("Item Ledger Entry Quantity", 0);
+            ValueEntry.TestField("Expected Cost", false);
+        until ValueEntry.Next() = 0;
+        ValueEntry.CalcSums("Cost Amount (Actual)");
+        Assert.AreNotEqual(0, ValueEntry."Cost Amount (Actual)", 'The consumption revaluation must be nonzero.');
+        exit(ValueEntry."Cost Amount (Actual)");
     end;
 
     local procedure RunCalculateInventoryReport(ItemJournalBatch: Record "Item Journal Batch"; No: Code[20]; LocationCode: Code[10]; PostingDate: Date)
@@ -3194,17 +3273,14 @@ codeunit 137350 "SCM Inventory Reports - III"
         REPORT.Run(REPORT::"Inventory Valuation - WIP", true, false, ProductionOrder);
     end;
 
-    local procedure RunReleasedInventoryValuationWIPReport(ProductionOrderNo: Code[20])
-    var
-        ProductionOrder: Record "Production Order";
-        MonthOffsetFormulaTok: Label '<%1M>', Locked = true;
+    local procedure RunInventoryValuationWIPReportForDates(ProductionOrder: Record "Production Order"; StartingDate: Date; EndingDate: Date)
     begin
-        // Start the period at least one month after the revaluation date, because the request page handler reports whole months.
-        LibraryVariableStorage.Enqueue(CalcDate(StrSubstNo(MonthOffsetFormulaTok, LibraryRandom.RandIntInRange(2, 5)), WorkDate()));
+        LibraryVariableStorage.Enqueue(StartingDate);
+        LibraryVariableStorage.Enqueue(EndingDate);
         Commit();
-        ProductionOrder.SetRange(Status, ProductionOrder.Status::Released);
-        ProductionOrder.SetRange("No.", ProductionOrderNo);
+        ProductionOrder.SetRecFilter();
         REPORT.Run(REPORT::"Inventory Valuation - WIP", true, false, ProductionOrder);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     local procedure SelectAndClearItemJournalBatch(var ItemJournalBatch: Record "Item Journal Batch")
@@ -3498,13 +3574,14 @@ codeunit 137350 "SCM Inventory Reports - III"
         end;
     end;
 
-    local procedure VerifyWIPValuesOnGeneratedReport(ProductionOrderNo: Code[20]; ExpectedWIP: Decimal)
+    local procedure VerifyWIPValuesOnGeneratedReport(ProductionOrderNo: Code[20]; ExpectedOpeningWIP: Decimal; ExpectedConsumption: Decimal; ExpectedEndingWIP: Decimal)
     begin
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.SetRange('No_ProductionOrder', ProductionOrderNo);
         Assert.IsTrue(LibraryReportDataset.GetNextRow(), 'The report must include the production order.');
-        LibraryReportDataset.AssertCurrentRowValueEquals('LastWIP', ExpectedWIP);
-        LibraryReportDataset.AssertCurrentRowValueEquals('AtLastDate', ExpectedWIP);
+        LibraryReportDataset.AssertCurrentRowValueEquals('LastWIP', ExpectedOpeningWIP);
+        LibraryReportDataset.AssertCurrentRowValueEquals('ValueOfMatConsump', ExpectedConsumption);
+        LibraryReportDataset.AssertCurrentRowValueEquals('AtLastDate', ExpectedEndingWIP);
     end;
 
     local procedure VerifyDescriptionOnItemSubstitution(ItemNo: Code[20]; Desc: Text[100])
@@ -3765,6 +3842,16 @@ codeunit 137350 "SCM Inventory Reports - III"
         ItemJournalLine.FindFirst();
         ItemJournalLine.OpenItemTrackingLines(false);
         CODEUNIT.Run(CODEUNIT::"Item Jnl.-Post Batch", ItemJournalLine);
+    end;
+
+    [RequestPageHandler]
+    [Scope('OnPrem')]
+    procedure InventoryValuationWIPDateRangeRequestPageHandler(var InventoryValuationWIP: TestRequestPage "Inventory Valuation - WIP")
+    begin
+        InventoryValuationWIP.StartingDate.SetValue(LibraryVariableStorage.DequeueDate());
+        InventoryValuationWIP.EndingDate.SetValue(LibraryVariableStorage.DequeueDate());
+        InventoryValuationWIP.SkipZero.SetValue(false);
+        InventoryValuationWIP.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 
     [RequestPageHandler]
