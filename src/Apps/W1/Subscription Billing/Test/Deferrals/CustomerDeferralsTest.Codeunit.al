@@ -83,6 +83,9 @@ codeunit 139912 "Customer Deferrals Test"
         DeferralsMissingLineGLAccountErr: Label 'Every deferral entry must carry the G/L account from the contract line.';
         ReleasedAmountNotPostedToLineGLAccountErr: Label 'Releasing the contract deferrals must post to the G/L account selected on the contract line.';
         RevenueNotPostedToLineGLAccountErr: Label 'The revenue must be posted directly to the G/L account selected on the contract line when no contract deferrals are created.';
+        SourceCurrencyAmountsNotBalancedErr: Label 'The released source currency amounts must balance.';
+        ReleasedAmountZeroErr: Label 'The released amount must not be zero.';
+        SourceCurrencyAmountNotEqualLCYAmountErr: Label 'The source currency amount must equal the LCY amount.';
     #region Tests
 
     [Test]
@@ -1310,6 +1313,44 @@ codeunit 139912 "Customer Deferrals Test"
             TotalSourceCurrencyAmount += GLEntry."Source Currency Amount";
         until GLEntry.Next() = 0;
         Assert.AreEqual(0, TotalSourceCurrencyAmount, 'The released source currency amounts must balance.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure TestReleasingLCYCustomerContractDeferralsSetsSourceCurrencyAmount()
+    var
+        GLEntry: Record "G/L Entry";
+        ContractDeferralsRelease: Report "Contract Deferrals Release";
+        TotalSourceCurrencyAmount: Decimal;
+    begin
+        // [SCENARIO 660462] Customer contract deferral release entries for an LCY invoice have Source Currency Amount equal to Amount.
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] An LCY customer contract invoice with contract deferrals.
+        CreateCustomerContractWithDeferrals('<2M-CM>', true);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        PostSalesDocumentAndFetchDeferrals();
+
+        // [WHEN] The first customer contract deferral is released.
+        PostingDate := CustomerContractDeferral."Posting Date";
+        Commit();
+        ContractDeferralsRelease.Run(); // ContractDeferralsReleaseRequestPageHandler
+
+        // [THEN] Both release entries have a blank Source Currency Code, Source Currency Amount equal to Amount, and no source VAT amount.
+        GLEntry.SetRange("Document No.", PostedDocumentNo);
+        GLEntry.SetRange("Posting Date", PostingDate);
+        GLEntry.SetRange("Subscription Contract No.", CustomerContractDeferral."Subscription Contract No.");
+        Assert.RecordCount(GLEntry, 2);
+        GLEntry.FindSet();
+        repeat
+            GLEntry.TestField("Source Currency Code", '');
+            Assert.AreNotEqual(0, GLEntry.Amount, ReleasedAmountZeroErr);
+            Assert.AreEqual(GLEntry.Amount, GLEntry."Source Currency Amount", SourceCurrencyAmountNotEqualLCYAmountErr);
+            GLEntry.TestField("Source Currency VAT Amount", 0);
+            TotalSourceCurrencyAmount += GLEntry."Source Currency Amount";
+        until GLEntry.Next() = 0;
+        Assert.AreEqual(0, TotalSourceCurrencyAmount, SourceCurrencyAmountsNotBalancedErr);
     end;
 
     #endregion Tests

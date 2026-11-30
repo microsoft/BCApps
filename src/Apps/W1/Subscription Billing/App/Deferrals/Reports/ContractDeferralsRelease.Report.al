@@ -346,7 +346,7 @@ report 8051 "Contract Deferrals Release"
         CurrencyFactor: Decimal;
     begin
         InputTempGenJournalLine."Source Currency Code" := '';
-        InputTempGenJournalLine."Source Currency Amount" := 0;
+        InputTempGenJournalLine."Source Currency Amount" := InputTempGenJournalLine.Amount;
         if not CustomerContractDeferral.Get(InputTempGenJournalLine."Deferral Line No.") then
             exit;
         if CustomerContractDeferral."Currency Code" = '' then
