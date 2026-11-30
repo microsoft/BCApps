@@ -6,11 +6,13 @@ using Microsoft.Inventory.Counting.Recording;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
+using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Setup;
 using Microsoft.Purchases.Document;
 using Microsoft.Sales.Document;
 using Microsoft.Service.Item;
 using Microsoft.Warehouse.Ledger;
+using System.TestLibraries.Utilities;
 using System.Utilities;
 
 codeunit 137934 "Item Tracking Code Changes"
