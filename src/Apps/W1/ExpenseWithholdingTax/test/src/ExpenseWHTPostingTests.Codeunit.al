@@ -14,7 +14,7 @@ using Microsoft.Test.ExpenseAgent;
 using Microsoft.WithholdingTax;
 using Microsoft.WithholdingTax.Employee;
 
-codeunit 148370 "Expense WHT Posting Tests"
+codeunit 148378 "Expense WHT Posting Tests"
 {
     Subtype = Test;
     TestType = IntegrationTest;
