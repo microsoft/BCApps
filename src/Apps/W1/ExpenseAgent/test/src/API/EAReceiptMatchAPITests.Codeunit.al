@@ -171,7 +171,7 @@ codeunit 148371 "EA Receipt Match API Tests"
 
         // [WHEN] The expense user's expenses are filtered to those awaiting a report.
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(
-            ResponseText, LibraryGraphMgt.AppendQueryParameterToTargetURL(GetUserScopedURL(PendingExpense, ExpensesServiceNameTok), '$filter=cardExpenseAwaitingReport eq true'), 200);
+            ResponseText, LibraryExpense.AppendQueryParameterToTargetURL(GetUserScopedURL(PendingExpense, ExpensesServiceNameTok), '$filter=cardExpenseAwaitingReport eq true'), 200);
 
         // [THEN] Only the open or released card-origin expenses linked to a transaction are returned.
         GetExpenseIds(ResponseText, 'value', ExpenseIds);
@@ -210,7 +210,7 @@ codeunit 148371 "EA Receipt Match API Tests"
         // [WHEN] Read the two newest expenses that do not await a report.
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(
             ResponseText,
-            LibraryGraphMgt.AppendQueryParameterToTargetURL(
+            LibraryExpense.AppendQueryParameterToTargetURL(
                 LibraryGraphMgt.CreateTargetURL(Format(ExpenseUser.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok),
                 '$expand=expenses($filter=cardExpenseAwaitingReport eq false;$orderby=systemCreatedAt desc;$top=2)'),
             200);
@@ -265,7 +265,7 @@ codeunit 148371 "EA Receipt Match API Tests"
         CardReceiptData.Modify();
         Commit();
         LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(
-            LibraryGraphMgt.AppendPathToTargetURL(TargetURL, '(' + LibraryGraphMgt.StripBrackets(Format(ReceiptDataId)) + ')' + ApplyActionPathTok), '', ResponseText, 200);
+            LibraryExpense.AppendPathToTargetURL(TargetURL, '(' + LibraryGraphMgt.StripBrackets(Format(ReceiptDataId)) + ')' + ApplyActionPathTok), '', ResponseText, 200);
 
         // [THEN] The expense has the receipt, the justification and the participant, and the receipt data is deleted.
         Expense.Get(Expense."No.");

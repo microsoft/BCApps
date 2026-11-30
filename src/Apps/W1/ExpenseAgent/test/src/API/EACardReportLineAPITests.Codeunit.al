@@ -239,7 +239,7 @@ codeunit 148374 "EA Card Report Line API Tests"
         // [WHEN] The expenses of the expense user are filtered on cardExpenseAwaitingReport eq true.
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(
             ResponseText,
-            LibraryGraphMgt.AppendQueryParameterToTargetURL(
+            LibraryExpense.AppendQueryParameterToTargetURL(
                 GetUserScopedURL(AwaitingExpense, ExpensesServiceNameTok), '$filter=' + CardExpenseAwaitingReportFieldTok + ' eq true'),
             200);
 
@@ -955,10 +955,10 @@ codeunit 148374 "EA Card Report Line API Tests"
 
         CreateReceiptImage(ImageFormat, TempBlob);
         LibraryGraphMgt.BinaryUpdateToWebServiceAndCheckResponseCode(
-            LibraryGraphMgt.AppendPathToTargetURL(ReceiptDataURL, AttachmentContentPathTok), TempBlob, 'PATCH', ResponseText, 204);
+            LibraryExpense.AppendPathToTargetURL(ReceiptDataURL, AttachmentContentPathTok), TempBlob, 'PATCH', ResponseText, 204);
 
         LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(
-            LibraryGraphMgt.AppendPathToTargetURL(ReceiptDataURL, ApplyActionPathTok), '', ResponseText, 200);
+            LibraryExpense.AppendPathToTargetURL(ReceiptDataURL, ApplyActionPathTok), '', ResponseText, 200);
     end;
 
     // A line that is not linked to a card expense is sent without an expense.
@@ -1050,7 +1050,7 @@ codeunit 148374 "EA Card Report Line API Tests"
         ExpenseReportHeader.Get(ExpenseReportLine."Document No.");
         TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(ExpenseReportHeader.SystemId), Page::"Expense Reports API", ExpenseReportsServiceNameTok, ExpenseReportLinesServiceNameTok);
-        exit(LibraryGraphMgt.AppendPathToTargetURL(TargetURL, '(' + LibraryGraphMgt.StripBrackets(Format(ExpenseReportLine.SystemId)) + ')'));
+        exit(LibraryExpense.AppendPathToTargetURL(TargetURL, '(' + LibraryGraphMgt.StripBrackets(Format(ExpenseReportLine.SystemId)) + ')'));
     end;
 
     local procedure GetReportActionURL(ExpenseReportHeader: Record "Expense Report Header"; ActionName: Text): Text

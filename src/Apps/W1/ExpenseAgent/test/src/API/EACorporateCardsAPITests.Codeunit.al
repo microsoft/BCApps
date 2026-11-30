@@ -95,7 +95,7 @@ codeunit 148372 "EA Corporate Cards API Tests"
         // [WHEN] The corporate cards are read with a filter on the expense user number.
         asserterror LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(
             ResponseText,
-            LibraryGraphMgt.AppendQueryParameterToTargetURL(
+            LibraryExpense.AppendQueryParameterToTargetURL(
                 LibraryGraphMgt.CreateTargetURL('', Page::"Expense Corporate Cards API", CorporateCardsServiceNameTok),
                 StrSubstNo(ExpenseUserNumberFilterTok, FirstCard."Expense User No.")),
             400);
