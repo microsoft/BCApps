@@ -2012,6 +2012,7 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         NoSeries: Record "No. Series";
         NoSeriesLine: Record "No. Series Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        CancelledDocument: Record "Cancelled Document";
         CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
     begin
         // [SCENARIO 659717] Correct and Cancel preserve the external document number when invoice discount calculation reloads the credit memo.
@@ -2027,12 +2028,18 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         PurchasesPayablesSetup.Validate("Calc. Inv. Discount", true);
         PurchasesPayablesSetup.Validate("Return Shipment on Credit Memo", false);
         LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
-        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, NoSeries.Code + '000', NoSeries.Code + '999');
+        LibraryUtility.CreateNoSeriesLine(
+            NoSeriesLine, NoSeries.Code,
+            CopyStr(NoSeries.Code + '000', 1, MaxStrLen(NoSeriesLine."Starting No.")),
+            CopyStr(NoSeries.Code + '999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
         PurchasesPayablesSetup.Validate("Credit Memo Nos.", NoSeries.Code);
         if not SameCreditMemoSeries then begin
             Clear(NoSeries);
             LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
-            LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, NoSeries.Code + '000', NoSeries.Code + '999');
+            LibraryUtility.CreateNoSeriesLine(
+                NoSeriesLine, NoSeries.Code,
+                CopyStr(NoSeries.Code + '000', 1, MaxStrLen(NoSeriesLine."Starting No.")),
+                CopyStr(NoSeries.Code + '999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
         end;
         PurchasesPayablesSetup.Validate("Posted Credit Memo Nos.", NoSeries.Code);
         PurchasesPayablesSetup.Modify(true);
@@ -2045,8 +2052,9 @@ codeunit 138025 "O365 Correct Purchase Invoice"
             CorrectPostedPurchInvoice.CancelPostedInvoiceStartNewInvoice(PurchInvHeader, PurchaseHeaderCorrection);
 
         // [THEN] The corrective credit memo posts with its original number preserved as the vendor reference.
-        PurchCrMemoHdr.SetRange("Applies-to Doc. No.", PurchInvHeader."No.");
-        PurchCrMemoHdr.FindFirst();
+        CancelledDocument.Get(Database::"Purch. Inv. Header", PurchInvHeader."No.");
+        PurchCrMemoHdr.Get(CancelledDocument."Cancelled By Doc. No.");
+        PurchCrMemoHdr.TestField("Applies-to Doc. No.", PurchInvHeader."No.");
         PurchCrMemoHdr.TestField("Vendor Cr. Memo No.", PurchCrMemoHdr."Pre-Assigned No.");
         PurchCrMemoHdr.TestField("Vendor Cr. Memo No.");
         if SameCreditMemoSeries then
