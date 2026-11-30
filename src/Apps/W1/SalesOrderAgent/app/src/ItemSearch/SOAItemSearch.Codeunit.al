@@ -51,9 +51,6 @@ codeunit 4591 "SOA Item Search"
 
     [TryFunction]
     local procedure GetItemFilters(var ItemFilter: Text; SearchPrimaryKeyWords: List of [Text]; var SearchType: Text)
-    var
-        ErrorCallStack: Text;
-        TelemetryDimensions: Dictionary of [Text, Text];
     begin
         Clear(ItemFilter);
         if ItemSearchFailed then
@@ -63,12 +60,20 @@ codeunit 4591 "SOA Item Search"
         if TryGetItemFilters(ItemFilter, SearchPrimaryKeyWords, SearchType) then
             exit;
 
+        HandleItemSearchFailure(ItemFilter, 'SOAItemSearchFailed');
+    end;
+
+    local procedure HandleItemSearchFailure(var ItemFilter: Text; TelemetryEventId: Text)
+    var
+        ErrorCallStack: Text;
+        TelemetryDimensions: Dictionary of [Text, Text];
+    begin
         ErrorCallStack := GetLastErrorCallStack();
         ItemSearchFailed := true;
         Clear(ItemFilter);
         TelemetryDimensions.Add('AgentTaskId', Format(AgentTaskID));
         TelemetryDimensions.Add('ALCallStack', ErrorCallStack);
-        Session.LogMessage('SOAItemSearchFailed', ItemSearchFailedTelemetryMsg, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, TelemetryDimensions);
+        Session.LogMessage(TelemetryEventId, ItemSearchFailedTelemetryMsg, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, TelemetryDimensions);
         Error(ItemSearchUnavailableErr);
     end;
 
@@ -269,7 +274,9 @@ codeunit 4591 "SOA Item Search"
             Error(ItemSearchUnavailableErr);
 
         if (ItemFilter = '') and (SplitSearchKeywords <> '') then begin
-            BroaderItemSearch.BroaderItemSearch(ItemFilter, SplitSearchKeywords.TrimEnd(','), CandidateArray);
+            ClearLastError();
+            if not BroaderItemSearch.BroaderItemSearch(ItemFilter, SplitSearchKeywords.TrimEnd(','), CandidateArray) then
+                HandleItemSearchFailure(ItemFilter, 'SOABroaderItemSearchFailed');
             MatchingItem := false;
             SearchType := 'broader_item_search';
         end;
