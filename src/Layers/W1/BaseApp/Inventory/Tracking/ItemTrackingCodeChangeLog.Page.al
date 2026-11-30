@@ -60,12 +60,17 @@ page 7047 "Item Tracking Code Change Log"
     var
         User: Record User;
     begin
+        if ChangedByUserNames.Get(Rec.SystemCreatedBy, ChangedByUserName) then
+            exit;
+
         ChangedByUserName := Format(Rec.SystemCreatedBy);
         if User.ReadPermission() then
             if User.Get(Rec.SystemCreatedBy) then
                 ChangedByUserName := User."User Name";
+        ChangedByUserNames.Add(Rec.SystemCreatedBy, ChangedByUserName);
     end;
 
     var
+        ChangedByUserNames: Dictionary of [Guid, Text];
         ChangedByUserName: Text;
 }

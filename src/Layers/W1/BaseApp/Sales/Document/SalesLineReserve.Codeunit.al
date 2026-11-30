@@ -224,7 +224,7 @@ codeunit 99000832 "Sales Line-Reserve"
         exit(ReservationEntry.FindLast());
     end;
 
-    procedure SynchronizeApplFromItemEntry(SalesLine: Record "Sales Line"; PreviousApplFromItemEntry: BigInteger)
+    internal procedure SynchronizeApplFromItemEntry(SalesLine: Record "Sales Line"; PreviousApplFromItemEntry: BigInteger)
     var
         ReservationEntry: Record "Reservation Entry";
     begin

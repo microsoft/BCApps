@@ -308,7 +308,7 @@ codeunit 99000834 "Purch. Line-Reserve"
             ReservationEntry.ModifyAll("Planning Flexibility", PurchaseLine."Planning Flexibility");
     end;
 
-    procedure SynchronizeApplToItemEntry(PurchaseLine: Record "Purchase Line"; PreviousApplToItemEntry: BigInteger)
+    internal procedure SynchronizeApplToItemEntry(PurchaseLine: Record "Purchase Line"; PreviousApplToItemEntry: BigInteger)
     var
         ReservationEntry: Record "Reservation Entry";
     begin
