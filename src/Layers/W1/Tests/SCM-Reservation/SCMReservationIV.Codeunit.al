@@ -2963,7 +2963,7 @@ codeunit 137271 "SCM Reservation IV"
         ProductionOrder: Record "Production Order";
     begin
         // [FEATURE] [Non-Inventory Item] [Purchase Order]
-        // [SCENARIO 660253] A non-inventory item cannot be reserved from a purchase line against a production order component.
+        // [SCENARIO 660861] A non-inventory item cannot be reserved from a purchase line against a production order component.
         Initialize();
 
         // [GIVEN] A purchase order for a non-inventory item and a released production order requiring that item.

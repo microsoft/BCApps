@@ -703,10 +703,10 @@ codeunit 99000834 "Purch. Line-Reserve"
         PurchaseLine.TestField("Job No.", '');
         PurchaseLine.TestField("Drop Shipment", false);
         PurchaseLine.TestField(Type, PurchaseLine.Type::Item);
+        PurchaseLine.TestField("Expected Receipt Date");
         Item.SetLoadFields(Reserve);
         Item.Get(PurchaseLine."No.");
         Item.TestField(Reserve);
-        PurchaseLine.TestField("Expected Receipt Date");
 
         PurchaseLine.SetReservationEntry(ReservationEntry);
 
