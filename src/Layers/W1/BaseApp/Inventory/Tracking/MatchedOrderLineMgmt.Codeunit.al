@@ -1170,10 +1170,13 @@ codeunit 5826 "Matched Order Line Mgmt."
     end;
 
     local procedure GetReceiptOnInvoiceLocationErrorText(PurchaseLine: Record "Purchase Line"): Text
+    var
+        DocumentLine: Text;
     begin
+        DocumentLine := StrSubstNo(DocumentLineLbl, PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
         if PurchaseLine."Location Code" = '' then
-            exit(StrSubstNo(ReceiptOnInvoiceBlankLocationErr, PurchaseLine.FieldCaption("Receipt on Invoice"), PurchaseLine."Line No."));
-        exit(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLine.FieldCaption("Receipt on Invoice"), PurchaseLine."Location Code", PurchaseLine."Line No."));
+            exit(StrSubstNo(ReceiptOnInvoiceBlankLocationErr, PurchaseLine.FieldCaption("Receipt on Invoice"), DocumentLine));
+        exit(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLine.FieldCaption("Receipt on Invoice"), PurchaseLine."Location Code", DocumentLine));
     end;
 
     internal procedure ApplyPurchaseLineReceiptSettingToMatches(PurchaseLine: Record "Purchase Line")
@@ -1303,8 +1306,9 @@ codeunit 5826 "Matched Order Line Mgmt."
         RcptLineLbl: Label 'Receipt %1 Line %2', Comment = '%1 = Document No., %2 = Line No.';
         GreaterThanErr: Label 'The %1 (%2) cannot be greater than the %3 (%4).', Comment = ' %1 = Qty. To Invoice field name, %2 = Qty. To Invoice value, %3 = Qty. Rcd. Not Invoiced field name, %4 = Qty. Rcd. Not Invoiced value';
         MustBeMatchedToReceiptErr: Label 'Line No. %1 must be matched to at least one receipt or shipment line.', Comment = ' %1 = Line No.';
-        ReceiptOnInvoiceLocationErr: Label 'You cannot use %1 with Location %2 on Line %3 because the location requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Location Code, %3 = Line No.';
-        ReceiptOnInvoiceBlankLocationErr: Label 'You cannot use %1 on Line %2 without a location because Warehouse Setup requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Line No.';
+        ReceiptOnInvoiceLocationErr: Label 'You cannot use %1 with Location %2 on %3 because the location requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Location Code, %3 = Document type, document number and line number, e.g. Order 106001, Line 10000';
+        ReceiptOnInvoiceBlankLocationErr: Label 'You cannot use %1 on %2 without a location because Warehouse Setup requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Document type, document number and line number, e.g. Order 106001, Line 10000';
+        DocumentLineLbl: Label '%1 %2, Line %3', Comment = '%1 = Document Type, %2 = Document No., %3 = Line No.';
         ReceiptOnInvoiceItemTrackingErr: Label 'You cannot use %1 because Item %2 on Line %3 requires item tracking.', Comment = '%1 = Receipt on Invoice field name, %2 = Item No., %3 = Line No.';
         ReceiptOnInvoicePostedReceiptErr: Label 'You cannot use %1 because Line %2 already has posted receipts.', Comment = '%1 = Receipt on Invoice field name, %2 = Line No.';
         ReceiptOnInvoicePostFromMatchedInvoiceErr: Label 'Purchase Order with %1 selected can only be posted from matched purchase invoice', Comment = '%1 = Receipt on Invoice field name';

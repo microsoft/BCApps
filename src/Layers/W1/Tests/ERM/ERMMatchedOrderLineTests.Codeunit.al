@@ -28,8 +28,9 @@ codeunit 134468 "ERM Matched Order Line Tests"
         ReceiptOnInvoicePostFromMatchedInvoiceErr: Label 'Purchase Order with %1 selected can only be posted from matched purchase invoice', Comment = '%1 = Receipt on Invoice field name';
         WrongQtyReceivedErr: Label 'Wrong Quantity Received on order line %1.', Comment = '%1 = Line No.';
         WrongQtyInvoicedErr: Label 'Wrong Quantity Invoiced on order line %1.', Comment = '%1 = Line No.';
-        ReceiptOnInvoiceLocationErr: Label 'You cannot use %1 with Location %2 on Line %3 because the location requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Location Code, %3 = Line No.';
-        ReceiptOnInvoiceBlankLocationErr: Label 'You cannot use %1 on Line %2 without a location because Warehouse Setup requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Line No.';
+        ReceiptOnInvoiceLocationErr: Label 'You cannot use %1 with Location %2 on %3 because the location requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Location Code, %3 = Document type, document number and line number, e.g. Order 106001, Line 10000';
+        ReceiptOnInvoiceBlankLocationErr: Label 'You cannot use %1 on %2 without a location because Warehouse Setup requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Document type, document number and line number, e.g. Order 106001, Line 10000';
+        DocumentLineLbl: Label '%1 %2, Line %3', Comment = '%1 = Document Type, %2 = Document No., %3 = Line No.';
 
     // ============================================================================
     // REGION: E2E-1 Standard Invoice Matching Flow (No Receipt on Invoice)
@@ -4997,7 +4998,7 @@ codeunit 134468 "ERM Matched Order Line Tests"
         asserterror PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
 
         // [THEN] Error: Receipt on Invoice cannot be used on line "L1" without a location
-        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceBlankLocationErr, PurchaseLineOrder[1].FieldCaption("Receipt on Invoice"), PurchaseLineOrder[1]."Line No."));
+        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceBlankLocationErr, PurchaseLineOrder[1].FieldCaption("Receipt on Invoice"), GetDocumentLineText(PurchaseLineOrder[1])));
     end;
 
     [Test]
@@ -5026,7 +5027,7 @@ codeunit 134468 "ERM Matched Order Line Tests"
         asserterror PurchaseHeaderOrder.Validate("Receipt on Invoice", true);
 
         // [THEN] Error: Receipt on Invoice cannot be used with location "L" on line "L2"
-        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLineOrder[2].FieldCaption("Receipt on Invoice"), Location.Code, PurchaseLineOrder[2]."Line No."));
+        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLineOrder[2].FieldCaption("Receipt on Invoice"), Location.Code, GetDocumentLineText(PurchaseLineOrder[2])));
     end;
 
     [Test]
@@ -5065,7 +5066,7 @@ codeunit 134468 "ERM Matched Order Line Tests"
         asserterror LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
 
         // [THEN] Error: Receipt on Invoice cannot be used with location "L" on line "L1"
-        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLineOrder[1].FieldCaption("Receipt on Invoice"), Location.Code, PurchaseLineOrder[1]."Line No."));
+        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLineOrder[1].FieldCaption("Receipt on Invoice"), Location.Code, GetDocumentLineText(PurchaseLineOrder[1])));
     end;
 
     [Test]
@@ -5413,6 +5414,11 @@ codeunit 134468 "ERM Matched Order Line Tests"
         PurchaseLine.Find();
         Assert.AreEqual(ExpectedQuantity, PurchaseLine."Quantity Received", StrSubstNo(WrongQtyReceivedErr, PurchaseLine."Line No."));
         Assert.AreEqual(ExpectedQuantity, PurchaseLine."Quantity Invoiced", StrSubstNo(WrongQtyInvoicedErr, PurchaseLine."Line No."));
+    end;
+
+    local procedure GetDocumentLineText(PurchaseLine: Record "Purchase Line"): Text
+    begin
+        exit(StrSubstNo(DocumentLineLbl, PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No."));
     end;
 
     local procedure VerifyReceiptOnInvoiceDisabledByLocation(LocationCode: Code[10])
