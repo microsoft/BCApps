@@ -301,8 +301,6 @@ codeunit 4400 "SOA Setup"
             AgentSetupBuffer."User Security ID" := TempSOASetup."User Security ID";
 
         CheckAgentNotArchived(TempSOASetup."User Security ID");
-        if TempSOASetup."Use Business IQ" then
-            SOAImpl.EnsureBusinessIQPrivacyNoticeApproval();
 
         EnsureAgentIdentityDefaults(TempSOASetup);
 

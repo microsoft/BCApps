@@ -28,6 +28,36 @@ codeunit 4598 "SOA Instructions"
     end;
 
     internal procedure UpdateBusinessSkills(ActivateSkills: Boolean)
+    begin
+        UpdateBusinessSkills(ActivateSkills, ActivateSkills);
+    end;
+
+    internal procedure UpdateBusinessSkillsOnUpgrade()
+    begin
+        UpdateBusinessSkills(false, EnabledBusinessSkillsAgentExists());
+    end;
+
+    local procedure EnabledBusinessSkillsAgentExists(): Boolean
+    var
+        AgentRec: Record Agent;
+        AgentFeatureMgt: Codeunit "SOA Agent Feature Mgt.";
+    begin
+        if not AgentRec.ReadPermission() then
+            exit(false);
+
+        AgentRec.SetRange("Agent Metadata Provider", Enum::"Agent Metadata Provider"::"SO Agent");
+        AgentRec.SetRange(State, AgentRec.State::Enabled);
+        AgentRec.SetFilter(Substate, '<>%1', AgentRec.Substate::Archived);
+        if AgentRec.FindSet() then
+            repeat
+                if AgentFeatureMgt.IsBusinessIQEnabled(AgentRec."User Security ID") then
+                    exit(true);
+            until AgentRec.Next() = 0;
+
+        exit(false);
+    end;
+
+    local procedure UpdateBusinessSkills(ActivateExistingSkills: Boolean; ActivateNewSkills: Boolean)
     var
         SkillResources: List of [Text];
         ResourceName: Text;
@@ -38,11 +68,11 @@ codeunit 4598 "SOA Instructions"
         if SkillResources.Count() = 0 then
             Error(MissingBusinessSkillsErr);
         foreach ResourceName in SkillResources do
-            UpdateBusinessSkill(ResourceName, ActivateSkills);
+            UpdateBusinessSkill(ResourceName, ActivateExistingSkills, ActivateNewSkills);
     end;
 
     [NonDebuggable]
-    local procedure UpdateBusinessSkill(ResourceName: Text; ActivateSkills: Boolean)
+    local procedure UpdateBusinessSkill(ResourceName: Text; ActivateExistingSkills: Boolean; ActivateNewSkills: Boolean)
     var
         BusinessSkill: Record "Business Skill";
         BusinessSkillManagement: Codeunit "Business Skill";
@@ -71,7 +101,7 @@ codeunit 4598 "SOA Instructions"
                 BusinessSkillManagement.SetNewContentAndUpdateVersion(SkillCode, SkillContent, CopyStr(NextVersion, 1, MaxStrLen(BusinessSkill.Version)));
             end;
             BusinessSkillManagement.UpdateMetadata(SkillCode, SkillTitle, SkillDescription);
-            if ActivateSkills then
+            if ActivateExistingSkills then
                 if BusinessSkill.Status <> BusinessSkill.Status::Active then
                     BusinessSkillManagement.Activate(BusinessSkill.ID);
         end else begin
@@ -79,7 +109,7 @@ codeunit 4598 "SOA Instructions"
             BusinessSkillBuilder.SetContentLocked(false);
             BusinessSkillBuilder.SetContentVersion(InitialVersionTok);
             BusinessSkillBuilder.SetDescription(SkillDescription);
-            BusinessSkillBuilder.SetActive(ActivateSkills);
+            BusinessSkillBuilder.SetActive(ActivateNewSkills);
             BusinessSkillBuilder.Create();
         end;
     end;

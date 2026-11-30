@@ -34,7 +34,7 @@ codeunit 4589 "SOA Upgrade"
     begin
         RegisterCapability();
         AddBillingTypeToCapability();
-        SOAInstructions.UpdateBusinessSkills();
+        SOAInstructions.UpdateBusinessSkillsOnUpgrade();
     end;
 
     trigger OnUpgradePerCompany()
