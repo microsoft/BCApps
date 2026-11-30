@@ -6,7 +6,10 @@
       ],
       "settings": {
         "projects": [
-          "build/projects/Apps W1"
+          "build/projects/Apps W1",
+          "build/projects/Apps CZ",
+          "build/projects/Apps IN",
+          "build/projects/Apps US"
         ]
       }
     }
