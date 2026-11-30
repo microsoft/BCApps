@@ -17,6 +17,8 @@ Use the "Item Availability" action to open the Item Availability page and search
 
 ## Evaluate results
 
+For a search error, do not treat the failed search as no eligible options or tell the customer the item is unavailable. For invalid filters, correct them once using the error feedback and the Search rules, then retry. If the search still fails or the error cannot be corrected, request assistance with the full notification error and wait.
+
 For a price-calculation error, request assistance with the full notification error and wait.
 
 Use availability and shipment data supplied by search. In a known available-items-only search mode, returned items and variants have passed the requested-quantity check for the searched quantity, unit, date, location, and variant context. That result is sufficient quantity-availability evidence only for that unchanged context.
@@ -33,7 +35,7 @@ For multiple results or an unresolved variant alternative, continue to customer 
 
 If a search for a requested specific variant returns no eligible item or variant options, obtain customer clarification as described below. Do not request assistance for that missing result or missing shipment date, select another variant, or create a quote. For other searched items with no eligible options, request assistance naming the item and adding: "Please make such items available or stop the task and handle manually.", then wait.
 
-After that missing-item assistance is explicitly resolved with Continue, proceed with the customer reply. Re-search if the user reports changes to items or availability, or the retained search context is no longer valid; otherwise reuse the retained results. If no eligible options remain, explain that the requested item is unavailable and ask whether the customer wants to revise the request. Do not repeat the same resolved missing-item assistance or create a quote for the unavailable item. Continue does not establish availability, select an alternative, or resolve a separate pricing, stock, or other blocking error.
+After that missing-item assistance is explicitly resolved with Continue, re-search each affected item once, even if the user does not report changes. Use the current requested item, quantity, unit, valid Date Filter, and designated pricing/location context. Apply the result evaluation and customer-selection rules to the fresh successful results and proceed when resolved. If a successful recheck returns no eligible options, explain that the requested item is unavailable and ask whether the customer wants to revise the request. A failed recheck requires search-error handling above, not an unavailable reply. Do not repeat the same resolved missing-item assistance or create a quote for the unavailable item. Continue does not establish availability, select an alternative, or resolve a separate pricing, stock, or other blocking error.
 
 Do not proceed past unresolved assistance or select an alternative unless the single-result rule applies or the customer confirms it.
 
@@ -63,4 +65,4 @@ Return every item's matching status, identifiers, description, Variant Code, qua
 
 Keep item matching separate from availability. Identify availability supported by explicit returned data or available-only filtering, and otherwise report unknown availability.
 
-Reuse retained results and confirmed selections only while item, quantity, unit, date, and pricing/location context are unchanged. Resume unfinished work without repeating a completed search or clarification. Do not create sales documents here.
+Reuse retained results and confirmed selections only while item, quantity, unit, date, and pricing/location context are unchanged, except for the one-time recheck after resolved missing-item assistance. Otherwise resume unfinished work without repeating a completed search or clarification. Do not create sales documents here.
