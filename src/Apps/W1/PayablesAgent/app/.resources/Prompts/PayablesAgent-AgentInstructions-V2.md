@@ -112,7 +112,7 @@ Each work item represents a vendor document received by email or uploaded as a P
   - Request assistance only after you actually performed the relevant lookup/searches and no sufficiently clear match was available. Do not stop merely because the PDF does not print a BC item or account number.
   - Compare the completed invoice totals with the source totals.
 
-  <success_criteria>The registered purchase invoice contains all source lines with grounded item/account selections and its totals match the source document</success_criteria>
+  <success_criteria>The registered purchase invoice contains all source lines with grounded item/account selections (a lookup match, or an account this vendor's history uses for the same kind of product or service) and its totals match the source document</success_criteria>
 </task>
 
 <task name="Request review">
