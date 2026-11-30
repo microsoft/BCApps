@@ -20,7 +20,7 @@ Describe 'US container compilation settings' {
 
     BeforeEach {
         $events = [System.Collections.Generic.List[string]]::new()
-        $effective = @{
+        $configured = @{
             ClrRetrieverKind = 'OneApplicationOneAssembly'
             EnableMultithreadedCompilation = 'false'
         }
@@ -30,10 +30,10 @@ Describe 'US container compilation settings' {
         Mock Get-ALGoSetting { 'US' }
         Mock New-BcContainer {}
         Mock Write-Host {}
-        Mock Get-NAVServerInstance { 'BC' }
+        Mock Get-NAVServerInstance { ([xml]'<ServerInstance ServerInstance="MicrosoftDynamicsNavServer$BC" State="Running" />').DocumentElement }
         Mock Get-NAVServerConfiguration {
             $events.Add("Read:$KeyName")
-            [PSCustomObject]@{ Key = $KeyName; Value = $effective[$KeyName] }
+            $configured[$KeyName]
         }
         Mock Invoke-ScriptInBcContainer { & $scriptblock }
         Mock Set-BcContainerServerConfiguration {
@@ -45,13 +45,13 @@ Describe 'US container compilation settings' {
         Mock Restart-BcContainer {
             $events.Add('Restart')
             foreach ($key in $written.Keys) {
-                $effective[$key] = $written[$key]
+                $configured[$key] = $written[$key]
             }
         }
         Mock Get-BcContainerAppInfo { $events.Add('AppInfo') }
     }
 
-    It 'sets only the two US values before restart and verifies effective values before app removal (<Country>)' -ForEach @(
+    It 'sets only the two US values before restart and verifies configured values before app removal (<Country>)' -ForEach @(
         @{ Country = 'US' }
         @{ Country = 'us' }
     ) {
@@ -67,13 +67,13 @@ Describe 'US container compilation settings' {
             $containerName -eq 'test' -and $keyName -eq 'EnableMultithreadedCompilation' -and $keyValue -eq 'true'
         }
         Should -Invoke Get-NAVServerConfiguration -Times 4 -Exactly -ParameterFilter {
-            $InMemory -and $KeyName -in @('ClrRetrieverKind', 'EnableMultithreadedCompilation')
+            -not $InMemory -and $ServerInstance -eq 'BC' -and $KeyName -in @('ClrRetrieverKind', 'EnableMultithreadedCompilation')
         }
         Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
-            $Object -eq 'US compilation settings before change: ClrRetrieverKind=OneApplicationOneAssembly; EnableMultithreadedCompilation=false'
+            $Object -eq 'US configured compilation settings before change: ClrRetrieverKind=OneApplicationOneAssembly; EnableMultithreadedCompilation=false'
         }
         Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
-            $Object -eq 'US compilation settings after restart: ClrRetrieverKind=OneApplicationMultipleAssemblies; EnableMultithreadedCompilation=true'
+            $Object -eq 'US configured compilation settings after restart (not an in-memory read): ClrRetrieverKind=OneApplicationMultipleAssemblies; EnableMultithreadedCompilation=true'
         }
     }
 
@@ -92,13 +92,13 @@ Describe 'US container compilation settings' {
         ($events -join ',') | Should -Be 'Restart,AppInfo,AppInfo'
     }
 
-    It 'stops before app removal when <Key> does not take effect after restart' -ForEach @(
+    It 'stops before app removal when <Key> is not configured after restart' -ForEach @(
         @{ Key = 'ClrRetrieverKind' }
         @{ Key = 'EnableMultithreadedCompilation' }
     ) {
         Mock Restart-BcContainer {
             foreach ($writtenKey in $written.Keys) {
-                if ($writtenKey -ne $Key) { $effective[$writtenKey] = $written[$writtenKey] }
+                if ($writtenKey -ne $Key) { $configured[$writtenKey] = $written[$writtenKey] }
             }
         }
 
@@ -107,7 +107,7 @@ Describe 'US container compilation settings' {
         Should -Invoke Get-BcContainerAppInfo -Times 0
     }
 
-    It 'fails explicitly when the server cannot return a supported effective setting' {
+    It 'fails explicitly when the server cannot return a supported configured setting' {
         Mock Get-NAVServerConfiguration { $null } -ParameterFilter { $KeyName -eq 'ClrRetrieverKind' }
 
         { & $script:containerScript -parameters @{ ContainerName = 'test' } } | Should -Throw '*Could not read*ClrRetrieverKind*'

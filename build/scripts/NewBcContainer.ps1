@@ -30,17 +30,21 @@ Set-BcContainerServerConfiguration -containerName $parameters.ContainerName -key
 Set-BcContainerServerConfiguration -containerName $parameters.ContainerName -keyName "NavHttpClientAntiSSRFEnabled" -keyValue "false"
 $isUS = (Get-ALGoSetting -Key "country") -eq "US"
 if ($isUS) {
-    # Read the running server's values, including defaults, rather than just the configuration file.
+    # Read configured values (including defaults), not the separate in-memory management API.
     $readCompilationSettings = {
         $ErrorActionPreference = "Stop"
-        $serverInstance = Get-NAVServerInstance
+        $serverInstances = @(Get-NAVServerInstance)
+        if ($serverInstances.Count -ne 1 -or [string]::IsNullOrWhiteSpace($serverInstances[0].ServerInstance)) {
+            throw "Could not identify a single server instance for the US compilation settings."
+        }
+        $serverInstance = $serverInstances[0].ServerInstance -replace '^MicrosoftDynamicsNavServer\$', ''
         $settings = [ordered]@{}
         foreach ($key in @("ClrRetrieverKind", "EnableMultithreadedCompilation")) {
-            $setting = @($serverInstance | Get-NAVServerConfiguration -KeyName $key -InMemory)
-            if ($setting.Count -ne 1 -or [string]::IsNullOrWhiteSpace($setting[0].Value)) {
-                throw "Could not read the effective US compilation setting '$key'."
+            $setting = @(Get-NAVServerConfiguration -ServerInstance $serverInstance -KeyName $key)
+            if ($setting.Count -ne 1 -or [string]::IsNullOrWhiteSpace($setting[0])) {
+                throw "Could not read the configured US compilation setting '$key'."
             }
-            $settings[$key] = [string]$setting[0].Value
+            $settings[$key] = [string]$setting[0]
         }
         [PSCustomObject]$settings
     }
@@ -48,9 +52,9 @@ if ($isUS) {
         $ErrorActionPreference = "Stop"
         $before = Invoke-ScriptInBcContainer -containerName $parameters.ContainerName -scriptblock $readCompilationSettings
         if ($null -eq $before) {
-            throw "Could not read the effective US compilation settings before change."
+            throw "Could not read the configured US compilation settings before change."
         }
-        Write-Host "US compilation settings before change: ClrRetrieverKind=$($before.ClrRetrieverKind); EnableMultithreadedCompilation=$($before.EnableMultithreadedCompilation)"
+        Write-Host "US configured compilation settings before change: ClrRetrieverKind=$($before.ClrRetrieverKind); EnableMultithreadedCompilation=$($before.EnableMultithreadedCompilation)"
         Set-BcContainerServerConfiguration -containerName $parameters.ContainerName -keyName ClrRetrieverKind -keyValue OneApplicationMultipleAssemblies
         Set-BcContainerServerConfiguration -containerName $parameters.ContainerName -keyName EnableMultithreadedCompilation -keyValue true
     }
@@ -60,9 +64,9 @@ Restart-BcContainer -containerName $parameters.ContainerName
 if ($isUS) {
     $after = Invoke-ScriptInBcContainer -containerName $parameters.ContainerName -scriptblock $readCompilationSettings
     if ($null -eq $after) {
-        throw "Could not read the effective US compilation settings after restart."
+        throw "Could not read the configured US compilation settings after restart."
     }
-    Write-Host "US compilation settings after restart: ClrRetrieverKind=$($after.ClrRetrieverKind); EnableMultithreadedCompilation=$($after.EnableMultithreadedCompilation)"
+    Write-Host "US configured compilation settings after restart (not an in-memory read): ClrRetrieverKind=$($after.ClrRetrieverKind); EnableMultithreadedCompilation=$($after.EnableMultithreadedCompilation)"
     if ($after.ClrRetrieverKind -ne "OneApplicationMultipleAssemblies" -or $after.EnableMultithreadedCompilation -ne "true") {
         throw "US compilation settings mismatch after restart: expected ClrRetrieverKind=OneApplicationMultipleAssemblies; EnableMultithreadedCompilation=true."
     }
