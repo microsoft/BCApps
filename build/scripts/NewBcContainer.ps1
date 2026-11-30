@@ -3,17 +3,6 @@ Param(
     [string[]]$AppsToUnpublish = @("All")
 )
 
-$isolation = $env:BC_CONTAINER_ISOLATION
-if ([string]::IsNullOrWhiteSpace($isolation)) {
-    $isolation = 'process'
-}
-elseif ($isolation -cnotin @('process', 'hyperv')) {
-    throw "BC_CONTAINER_ISOLATION must be 'process' or 'hyperv', or unset to use 'process'."
-}
-
-$parameters['isolation'] = $isolation
-Write-Host "Using '$isolation' isolation for test container '$($parameters.ContainerName)'."
-
 $parameters.multitenant = $true
 $parameters.RunSandboxAsOnPrem = $true
 $parameters.memoryLimit = "16G"
@@ -25,6 +14,17 @@ if ("$env:GITHUB_RUN_ID" -eq "") {
 
 Import-Module (Join-Path $PSScriptRoot 'PlatformHelper.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'EnlistmentHelperFunctions.psm1') -Force
+
+$isolation = Get-ALGoSetting -Key 'BC_CONTAINER_ISOLATION'
+if ([string]::IsNullOrWhiteSpace($isolation)) {
+    $isolation = 'process'
+}
+elseif ($isolation -cnotin @('process', 'hyperv')) {
+    throw "AL-Go setting BC_CONTAINER_ISOLATION must be 'process' or 'hyperv', or unset to use 'process'."
+}
+
+$parameters['isolation'] = $isolation
+Write-Host "Using '$isolation' isolation for test container '$($parameters.ContainerName)'."
 
 $platformVersion = (Get-ConfigValue -Key "BCPlatform" -ConfigType Packages).Version
 if ($platformVersion) {
