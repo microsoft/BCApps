@@ -118,7 +118,6 @@ codeunit 139988 "Subc. Setup Library"
     begin
         ManufacturingSetup.Get();
 
-        // Configure for NothingPresent scenario
         ManufacturingSetup."Show Rtng BOM Select Nothing" := ShowRtngBOMSelect;
         ManufacturingSetup."Show Prod Comp Select Nothing" := ShowProdRtngCompSelect;
 
@@ -135,7 +134,6 @@ codeunit 139988 "Subc. Setup Library"
     begin
         ManufacturingSetup.Get();
 
-        // Configure for PartiallyPresent scenario
         ManufacturingSetup."Show Rtng BOM Select Partial" := ShowRtngBOMSelect;
         ManufacturingSetup."Show Prod Comp Select Partial" := ShowProdRtngCompSelect;
 
@@ -152,7 +150,6 @@ codeunit 139988 "Subc. Setup Library"
     begin
         ManufacturingSetup.Get();
 
-        // Configure for BothPresent scenario
         ManufacturingSetup."Show Rtng BOM Select Both" := ShowRtngBOMSelect;
         ManufacturingSetup."Show Prod Comp Select Both" := ShowProdRtngCompSelect;
 

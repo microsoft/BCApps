@@ -1295,6 +1295,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
         LibraryPurchase.CreateVendor(Vendor);
         WorkCenter."Subcontractor No." := Vendor."No.";
+        WorkCenter.Validate("Unit Cost Calculation", WorkCenter."Unit Cost Calculation"::Units);
         WorkCenter.Modify();
         SubcontractingMgmtLibrary.CreateSubContractingPrice(SubcontractorPrices, WorkCenter."No.", Vendor."No.", ItemNo, '', '', WorkDate(), '', 0, Vendor."Currency Code");
         SubcontractorPrices."Direct Unit Cost" := 99;
@@ -1377,6 +1378,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
         LibraryPurchase.CreateVendor(Vendor);
         WorkCenter."Subcontractor No." := Vendor."No.";
+        WorkCenter.Validate("Unit Cost Calculation", WorkCenter."Unit Cost Calculation"::Units);
         WorkCenter.Modify();
         SubcontractingMgmtLibrary.CreateSubContractingPrice(SubcontractorPrices2, WorkCenter."No.", Vendor."No.", ItemNo, '', ItemVariant.Code, WorkDate(), '', 0, Vendor."Currency Code");
         SubcontractorPrices2."Direct Unit Cost" := 11;

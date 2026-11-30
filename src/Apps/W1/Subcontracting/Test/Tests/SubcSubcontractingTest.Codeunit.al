@@ -4599,6 +4599,7 @@ codeunit 139989 "Subc. Subcontracting Test"
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         ValueEntry: Record "Value Entry";
+        PostedInvoiceNo: Code[20];
     begin
         // [SCENARIO] When a Purchase Order is created and the item charge is assigned to a subcontracting line, the value entry should be created with the capacity relation, not with item ledger entry relation.
         // The subcontracting purchase (service) line is created and posted. A new purchase line of type item charge is created, with assignment to subcontracting rcpt line. The the second purchase order is posted
@@ -4622,12 +4623,18 @@ codeunit 139989 "Subc. Subcontracting Test"
         ItemChargeAssignmentPurch.Insert(true);
 
         // [WHEN] Post Purchase Order with Item Charge
-        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
 
-        //[THEN] Check Value Entry
+        // [THEN] The item charge links to the capacity entry for the receipt.
+        ValueEntry.SetRange("Document Type", ValueEntry."Document Type"::"Purchase Invoice");
+        ValueEntry.SetRange("Document No.", PostedInvoiceNo);
+        ValueEntry.SetRange("Item Charge No.", ItemCharge."No.");
+        ValueEntry.SetRange("Entry Type", ValueEntry."Entry Type"::"Direct Cost");
+        Assert.RecordCount(ValueEntry, 1);
         ValueEntry.FindLast();
         Assert.AreEqual(0, ValueEntry."Item Ledger Entry No.", 'Item Ledger Entry No. must be zero on value entry.');
         Assert.AreNotEqual(0, ValueEntry."Capacity Ledger Entry No.", 'Capacity Ledger Entry No. must be filled on value entry.');
+        Assert.AreEqual(PurchRcptLine."Item Rcpt. Entry No.", ValueEntry."Capacity Ledger Entry No.", 'The value entry must reference the capacity entry for the assigned receipt.');
         Assert.AreEqual("Inventory Order Type"::Production, ValueEntry."Order Type", 'Order Type must be Production on value entry.');
         Assert.AreEqual(0, ValueEntry."Invoiced Quantity", 'Invoiced Quantity must be zero on value entry.');
     end;

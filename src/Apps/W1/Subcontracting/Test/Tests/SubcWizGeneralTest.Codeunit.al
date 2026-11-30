@@ -5,10 +5,13 @@
 namespace Microsoft.Manufacturing.Subcontracting.Test;
 
 using Microsoft.Manufacturing.Document;
+using Microsoft.Manufacturing.Routing;
 using Microsoft.Manufacturing.Wizard;
+using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using System.TestLibraries.Utilities;
 
+// [FEATURE] Subcontracting Management - Production Order Creation Wizard
 codeunit 140003 "Subc. Wiz. General Test"
 {
     Subtype = Test;
@@ -17,7 +20,6 @@ codeunit 140003 "Subc. Wiz. General Test"
 
     trigger OnRun()
     begin
-        // [FEATURE] Subcontracting Management - Production Order Creation Wizard
         IsInitialized := false;
     end;
 
@@ -147,6 +149,44 @@ codeunit 140003 "Subc. Wiz. General Test"
 
     [Test]
     [HandlerFunctions('HandleProductionDefinitionWizard')]
+    procedure TestWizardPrefersWorkCenterForPurchaseVendor()
+    var
+        RoutingLine: Record "Routing Line";
+        MatchingWorkCenter: Record "Work Center";
+        OtherWorkCenter: Record "Work Center";
+        PurchLine: Record "Purchase Line";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        ItemNo: Code[20];
+        RoutingNo: Code[20];
+    begin
+        // [SCENARIO] The wizard links the purchase line to the operation for its vendor instead of the first subcontracting operation.
+        // [GIVEN] A routing whose first operation belongs to another vendor and whose second belongs to the purchase vendor.
+        Initialize();
+        RoutingNo := SubCreateProdOrdWizLibrary.CreateRoutingWithTwoLines();
+        ItemNo := SubCreateProdOrdWizLibrary.CreateItemWithBOMAndRouting(SubCreateProdOrdWizLibrary.CreateBOMWithTwoLines(), RoutingNo);
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchLine, ItemNo);
+        RoutingLine.Get(RoutingNo, '', '20');
+        MatchingWorkCenter.Get(RoutingLine."No.");
+        RoutingLine.Get(RoutingNo, '', '10');
+        OtherWorkCenter.Get(RoutingLine."No.");
+        OtherWorkCenter.Validate("Subcontractor No.", LibraryPurchase.CreateVendorNo());
+        OtherWorkCenter.Modify(true);
+        MatchingWorkCenter.Validate("Subcontractor No.", PurchLine."Buy-from Vendor No.");
+        MatchingWorkCenter.Modify(true);
+
+        // [WHEN] The wizard creates the production order.
+        WizardFinishedSuccessfully := false;
+        Commit();
+        PurchLine.CreateSubcontractingProductionOrder();
+        LibraryVariableStorage.AssertEmpty();
+
+        // [THEN] The purchase line uses the operation for its own vendor.
+        PurchLine.Get(PurchLine."Document Type", PurchLine."Document No.", PurchLine."Line No.");
+        Assert.AreEqual(MatchingWorkCenter."No.", PurchLine."Work Center No.", 'The work center for the purchase vendor must take precedence.');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleProductionDefinitionWizard')]
     procedure TestCreateProdOrderWizardRoutingPresentBOMFromSetupScenario()
     var
         TempProdOrderComponent: Record "Prod. Order Component" temporary;
@@ -244,9 +284,8 @@ codeunit 140003 "Subc. Wiz. General Test"
         BOMLineDescription2: Text[50];
         RoutingLineDescription2: Text[50];
     begin
-        // [SCENARIO] Description 2 from BOM line and Routing line is preserved end-to-end through
+        // [SCENARIO 620556] Description 2 from BOM line and Routing line is preserved end-to-end through
         // the Production Order Creation Wizard to Prod. Order Components and Routing Lines
-        // [FEATURE] Bug 620556 - Subcontracting Description 2 alignment
 
         // [GIVEN] Proper setup configuration
         Initialize();

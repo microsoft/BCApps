@@ -297,7 +297,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         PurchLine."Qty. to Receive (Base)" := 0;
         PurchLine."Outstanding Qty. (Base)" := 0;
 
-        ProdOrderLine.SetLoadFields("Line No.");
+        ProdOrderLine.SetLoadFields("Routing No.");
         ProdOrderLine.SetRange(Status, ProdOrder.Status);
         ProdOrderLine.SetRange("Prod. Order No.", ProdOrder."No.");
         ProdOrderLine.SetRange("Item No.", PurchLine."No.");
@@ -312,20 +312,15 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     var
         ProdOrderRtngLine: Record "Prod. Order Routing Line";
     begin
-        if not FindRoutingLinesForProdOrderLine(ProdOrderRtngLine, ProdOrderLine) then
-            exit;
-        if FindMatchingWorkCenterForVendor(ProdOrderRtngLine, PurchLine."Buy-from Vendor No.") or
-           FindAnySubcontractorWorkCenter(ProdOrderRtngLine)
-        then begin
+        if FindRoutingLineForPurchaseVendor(ProdOrderRtngLine, ProdOrderLine, PurchLine."Buy-from Vendor No.") then
             UpdatePurchLineFromRoutingLine(PurchLine, ProdOrderRtngLine);
-            exit;
-        end;
-
-        ProdOrderRtngLine.FindFirst();
-        UpdatePurchLineFromRoutingLine(PurchLine, ProdOrderRtngLine);
     end;
 
-    local procedure FindRoutingLinesForProdOrderLine(var ProdOrderRtngLine: Record "Prod. Order Routing Line"; var ProdOrderLine: Record "Prod. Order Line"): Boolean
+    local procedure FindRoutingLineForPurchaseVendor(var ProdOrderRtngLine: Record "Prod. Order Routing Line"; var ProdOrderLine: Record "Prod. Order Line"; VendorNo: Code[20]): Boolean
+    var
+        FallbackRoutingLine: Record "Prod. Order Routing Line";
+        WorkCenter: Record "Work Center";
+        FoundSubcontractor: Boolean;
     begin
         ProdOrderRtngLine.SetLoadFields("Work Center No.", "Operation No.", Description, "Routing No.", "Routing Reference No.", "Ending Date");
         ProdOrderRtngLine.SetRange(Status, ProdOrderLine.Status);
@@ -333,36 +328,24 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         ProdOrderRtngLine.SetRange("Routing No.", ProdOrderLine."Routing No.");
         ProdOrderRtngLine.SetRange("Routing Reference No.", ProdOrderLine."Line No.");
         ProdOrderRtngLine.SetRange(Type, "Capacity Type Routing"::"Work Center");
-        exit(not ProdOrderRtngLine.IsEmpty());
-    end;
-
-    local procedure FindMatchingWorkCenterForVendor(var ProdOrderRtngLine: Record "Prod. Order Routing Line"; VendorNo: Code[20]): Boolean
-    var
-        WorkCenter: Record "Work Center";
-    begin
-        if ProdOrderRtngLine.FindSet() then
-            repeat
-                WorkCenter.SetRange("No.", ProdOrderRtngLine."Work Center No.");
-                WorkCenter.SetRange("Subcontractor No.", VendorNo);
-                if not WorkCenter.IsEmpty() then
-                    exit(true);
-            until ProdOrderRtngLine.Next() = 0;
-        exit(false);
-    end;
-
-    local procedure FindAnySubcontractorWorkCenter(var ProdOrderRtngLine: Record "Prod. Order Routing Line"): Boolean
-    var
-        WorkCenter: Record "Work Center";
-    begin
         if not ProdOrderRtngLine.FindSet() then
             exit(false);
+
+        FallbackRoutingLine := ProdOrderRtngLine;
+        WorkCenter.SetLoadFields("Subcontractor No.");
         repeat
-            WorkCenter.SetRange("No.", ProdOrderRtngLine."Work Center No.");
-            WorkCenter.SetFilter("Subcontractor No.", '<>%1', '');
-            if not WorkCenter.IsEmpty() then
-                exit(true);
+            if WorkCenter.Get(ProdOrderRtngLine."Work Center No.") then begin
+                if WorkCenter."Subcontractor No." = VendorNo then
+                    exit(true);
+                if (WorkCenter."Subcontractor No." <> '') and not FoundSubcontractor then begin
+                    FallbackRoutingLine := ProdOrderRtngLine;
+                    FoundSubcontractor := true;
+                end;
+            end;
         until ProdOrderRtngLine.Next() = 0;
-        exit(false);
+
+        ProdOrderRtngLine := FallbackRoutingLine;
+        exit(true);
     end;
 
     local procedure UpdatePurchLineFromRoutingLine(var PurchLine: Record "Purchase Line"; ProdOrderRtngLine: Record "Prod. Order Routing Line")

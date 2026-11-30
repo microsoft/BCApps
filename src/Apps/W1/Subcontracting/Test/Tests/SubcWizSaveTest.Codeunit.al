@@ -14,6 +14,7 @@ using Microsoft.Manufacturing.Wizard;
 using Microsoft.Purchases.Document;
 using System.TestLibraries.Utilities;
 
+// [FEATURE] Subcontracting Management - Production Order Creation Wizard Save Tests
 codeunit 149929 "Subc. Wiz. Save Test"
 {
     Subtype = Test;
@@ -22,7 +23,6 @@ codeunit 149929 "Subc. Wiz. Save Test"
 
     trigger OnRun()
     begin
-        // [FEATURE] Subcontracting Management - Production Order Creation Wizard Save Tests
         IsInitialized := false;
     end;
 

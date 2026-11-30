@@ -10,6 +10,7 @@ using Microsoft.Manufacturing.Routing;
 using Microsoft.Manufacturing.Wizard;
 using Microsoft.Purchases.Document;
 
+// [FEATURE] Subcontracting Management - Production Order Creation Wizard BOM/Routing Selection Tests
 codeunit 149930 "Subc. Wiz. BOM/Rtng Test"
 {
     Subtype = Test;
@@ -18,7 +19,6 @@ codeunit 149930 "Subc. Wiz. BOM/Rtng Test"
 
     trigger OnRun()
     begin
-        // [FEATURE] Subcontracting Management - Production Order Creation Wizard BOM/Routing Selection Tests
         IsInitialized := false;
     end;
 

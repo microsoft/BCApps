@@ -52,6 +52,7 @@ tableextension 20506 "Subc. ProdOrderRtngLine Ext." extends "Prod. Order Routing
             DataClassification = CustomerContent;
             Editable = false;
             TableRelation = Vendor;
+            ToolTip = 'Specifies the vendor number used to look up the subcontracting price for this routing operation.';
         }
         field(20551; Subcontracting; Boolean)
         {

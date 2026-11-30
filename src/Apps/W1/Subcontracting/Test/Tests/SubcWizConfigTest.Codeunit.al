@@ -8,6 +8,7 @@ using Microsoft.Manufacturing.Wizard;
 using Microsoft.Purchases.Document;
 using System.TestLibraries.Utilities;
 
+// [FEATURE] Subcontracting Management - Production Order Creation Wizard Configuration Tests
 codeunit 140008 "Subc. Wiz. Config Test"
 {
     Subtype = Test;
@@ -16,7 +17,6 @@ codeunit 140008 "Subc. Wiz. Config Test"
 
     trigger OnRun()
     begin
-        // [FEATURE] Subcontracting Management - Production Order Creation Wizard Configuration Tests
         IsInitialized := false;
     end;
 

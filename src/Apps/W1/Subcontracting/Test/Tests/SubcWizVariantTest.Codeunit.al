@@ -13,6 +13,7 @@ using Microsoft.Manufacturing.Wizard;
 using Microsoft.Purchases.Document;
 using System.TestLibraries.Utilities;
 
+// [FEATURE] Subcontracting Management - Production Order Creation Wizard Variant Tests
 codeunit 140004 "Subc. Wiz. Variant Test"
 {
     Subtype = Test;
@@ -21,7 +22,6 @@ codeunit 140004 "Subc. Wiz. Variant Test"
 
     trigger OnRun()
     begin
-        // [FEATURE] Subcontracting Management - Production Order Creation Wizard Variant Tests
         IsInitialized := false;
     end;
 

@@ -10,6 +10,7 @@ using Microsoft.Manufacturing.Wizard;
 using Microsoft.Purchases.Document;
 using System.TestLibraries.Utilities;
 
+// [FEATURE] Subcontracting Management - Production Order Creation Wizard BOM/Routing Source Tests
 codeunit 149928 "Subc. Wiz. Source Test"
 {
     Subtype = Test;
@@ -18,7 +19,6 @@ codeunit 149928 "Subc. Wiz. Source Test"
 
     trigger OnRun()
     begin
-        // [FEATURE] Subcontracting Management - Production Order Creation Wizard BOM/Routing Source Tests
         IsInitialized := false;
     end;
 

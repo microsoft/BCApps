@@ -14,6 +14,7 @@ using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using System.TestLibraries.Utilities;
 
+// [FEATURE] Subcontracting Management - Production Order Creation Wizard Change Tests
 codeunit 140007 "Subc. Wiz. Change Test"
 {
     Subtype = Test;
@@ -22,7 +23,6 @@ codeunit 140007 "Subc. Wiz. Change Test"
 
     trigger OnRun()
     begin
-        // [FEATURE] Subcontracting Management - Production Order Creation Wizard Change Tests
         IsInitialized := false;
     end;
 
