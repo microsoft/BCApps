@@ -289,7 +289,6 @@ table 6907 "Expense Report Line"
             trigger OnValidate()
             begin
                 if xRec."Merchant Name" <> Rec."Merchant Name" then begin
-                    TestStatusOpen();
                     CheckCorporateCardSourceFields();
                     ValidateAgainstRule();
                 end;
