@@ -5411,7 +5411,7 @@ codeunit 134468 "ERM Matched Order Line Tests"
 
     local procedure VerifyOrderLineReceivedAndInvoiced(var PurchaseLine: Record "Purchase Line"; ExpectedQuantity: Decimal)
     begin
-        PurchaseLine.Find();
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
         Assert.AreEqual(ExpectedQuantity, PurchaseLine."Quantity Received", StrSubstNo(WrongQtyReceivedErr, PurchaseLine."Line No."));
         Assert.AreEqual(ExpectedQuantity, PurchaseLine."Quantity Invoiced", StrSubstNo(WrongQtyInvoicedErr, PurchaseLine."Line No."));
     end;
