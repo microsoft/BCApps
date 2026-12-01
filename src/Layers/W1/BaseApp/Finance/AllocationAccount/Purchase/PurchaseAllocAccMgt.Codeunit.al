@@ -36,8 +36,9 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         PurchaseLine.ReadIsolation := IsolationLevel::ReadCommitted;
         PurchaseLine.SetAutoCalcFields("Alloc. Acc. Modified by User");
         PurchaseLine.GetBySystemId(ParentSystemId);
-        if (PurchaseLine.Type = PurchaseLine.Type::"Allocation Account") and
-           PurchaseLine.GetPurchHeader()."Prices Including VAT"
+        if ((PurchaseLine.Type = PurchaseLine.Type::"Allocation Account") and
+            PurchaseLine.GetPurchHeader()."Prices Including VAT") or
+           (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT")
         then
             AmountToAllocate := PurchaseLine.CalcLineAmount()
         else
