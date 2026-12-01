@@ -180,6 +180,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         Vendor: Record Vendor;
     begin
         GetManufacturingSetup();
+        Vendor.SetLoadFields("Subc. Work Center No.");
         if Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No.") and (Vendor."Subc. Work Center No." <> '') then begin
             TempRoutingLine."No." := Vendor."Subc. Work Center No.";
             TempRoutingLine.Validate("No.");
