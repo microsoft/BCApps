@@ -103,7 +103,7 @@ codeunit 20513 "Subc. Req.Line Extension"
            (RequisitionLine.Type <> RequisitionLine.Type::Item) or
            (RequisitionLine."Action Message" <> RequisitionLine."Action Message"::New) or
            (RequisitionLine."Prod. Order No." = '') or (RequisitionLine."Prod. Order Line No." = 0) or
-           (RequisitionLine."Routing No." = '') or (RequisitionLine."Routing Reference No." = 0) or
+           (RequisitionLine."Routing No." = '') or
            (RequisitionLine."Operation No." = '') or (RequisitionLine."Work Center No." = '')
         then
             exit(false);

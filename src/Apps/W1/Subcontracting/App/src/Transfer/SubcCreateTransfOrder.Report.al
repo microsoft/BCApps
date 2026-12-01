@@ -455,9 +455,9 @@ report 20501 "Subc. Create Transf. Order"
         NativeQuantities: Dictionary of [Code[10], Decimal];
         NativePredecessors: Dictionary of [Code[10], Code[10]];
         NetByPredecessor: Dictionary of [Code[10], Decimal];
-        Compatible: Boolean;
-        LocationCode, Destination: Code[10];
-        Demand, DestinationNet, OpenQuantity, Expected, Remaining, Available, SourceQuantity, SourceTotal, MissingDebit, SourceCommitment: Decimal;
+        Compatible, AllPredecessorsCovered: Boolean;
+        LocationCode, Destination : Code[10];
+        Demand, DestinationNet, OpenQuantity, Expected, Remaining, Available, SourceQuantity, SourceTotal, MissingDebit, SourceCommitment : Decimal;
         Planned: Boolean;
     begin
         if not ProductionLine.Get(ProductionLine.Status::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.") then
@@ -485,15 +485,11 @@ report 20501 "Subc. Create Transf. Order"
             GetWIPTransferFromLocations(ProductionLine, Routing, NativeLocations, NativeQuantities, NativePredecessors, Demand);
             foreach LocationCode in NativeLocations do
                 Expected += NativeQuantities.Get(LocationCode);
-        end else
-            Expected := Demand * TempPredecessor.Count();
+            if (Expected > 0) and (DestinationNet + OpenQuantity >= Expected) then begin
+                HasCoveredDemand := true;
+                exit(false);
+            end;
 
-        if (Expected > 0) and (DestinationNet + OpenQuantity >= Expected) then begin
-            HasCoveredDemand := true;
-            exit(false);
-        end;
-
-        if Compatible then begin
             foreach LocationCode in NativeLocations do begin
                 TempSource.Reset();
                 TempSource.SetRange("Transfer-from Code", LocationCode);
@@ -529,11 +525,13 @@ report 20501 "Subc. Create Transf. Order"
         end;
 
         AttributeDestinationNet(ProductionLine, Routing, TempPredecessor, TempSource, Destination, DestinationNet, NetByPredecessor);
+        AllPredecessorsCovered := not TempPredecessor.IsEmpty();
         if TempPredecessor.FindSet() then
             repeat
                 Remaining := Demand - NetByPredecessor.Get(TempPredecessor."Operation No.") -
                     GetOpenWIPForPredecessor(PurchaseLine, ProductionLine, Routing, TempPredecessor."Operation No.");
                 if Remaining > 0 then begin
+                    AllPredecessorsCovered := false;
                     TempSource.Reset();
                     TempSource.SetRange("Prev. Operation No.", TempPredecessor."Operation No.");
                     if not TempSource.FindSet() then
@@ -573,19 +571,21 @@ report 20501 "Subc. Create Transf. Order"
                     end;
                 end;
             until TempPredecessor.Next() = 0;
+        if AllPredecessorsCovered then
+            HasCoveredDemand := true;
         exit(Planned);
     end;
 
     local procedure CollectWIPSources(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; var TempPredecessor: Record "Prod. Order Routing Line" temporary; var TempSource: Record "Transfer Line" temporary; Demand: Decimal): Boolean
     var
         Predecessor: Record "Prod. Order Routing Line";
-        Entry, LocationEntry: Record "Subcontractor WIP Ledger Entry";
+        Entry, LocationEntry : Record "Subcontractor WIP Ledger Entry";
         Locations: List of [Code[10]];
         UsedLocations: List of [Code[10]];
-        LocationCode, PlannedLocation: Code[10];
+        LocationCode, PlannedLocation : Code[10];
         Net: Decimal;
-        SourceNo, SourceCount: Integer;
-        Compatible, HasHistory, FirstPredecessor, TransferWIP: Boolean;
+        SourceNo, SourceCount : Integer;
+        Compatible, HasHistory, FirstPredecessor, TransferWIP : Boolean;
         DifferentWIPFlagsErr: Label 'Field ''''%1'''' must have the same value for all previous operations of the routing.', Comment = '%1 = Transfer WIP Item';
     begin
         Predecessor.ReadIsolation := IsolationLevel::UpdLock;
@@ -754,30 +754,30 @@ report 20501 "Subc. Create Transf. Order"
 
     local procedure GetUnshippedSourceCommitment(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; Source: Record "Transfer Line"; PurchaseLine: Record "Purchase Line"; ExcludeCurrentPurchaseLine: Boolean): Decimal
     var
-        PlannedLine: Record "Transfer Line" temporary;
+        TempPlannedLine: Record "Transfer Line" temporary;
         SubcontractingManagement: Codeunit "Subcontracting Management";
         Total: Decimal;
     begin
         Total := SubcontractingManagement.GetWIPSourceCommitment(ProductionLine, Routing, Source."Prev. Operation No.", Source."Transfer-from Code", PurchaseLine, ExcludeCurrentPurchaseLine);
-        PlannedLine.Copy(TempWIPPlan, true);
-        PlannedLine.Reset();
-        PlannedLine.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
-        PlannedLine.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
-        PlannedLine.SetRange("Subc. Routing No.", Routing."Routing No.");
-        PlannedLine.SetRange("Subc. Routing Reference No.", Routing."Routing Reference No.");
-        PlannedLine.SetRange("Item No.", ProductionLine."Item No.");
-        PlannedLine.SetRange("Variant Code", ProductionLine."Variant Code");
-        PlannedLine.SetRange("Prev. Operation No.", Source."Prev. Operation No.");
-        PlannedLine.SetRange("Transfer-from Code", Source."Transfer-from Code");
-        PlannedLine.CalcSums("Quantity (Base)");
-        Total += PlannedLine."Quantity (Base)";
+        TempPlannedLine.Copy(TempWIPPlan, true);
+        TempPlannedLine.Reset();
+        TempPlannedLine.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
+        TempPlannedLine.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
+        TempPlannedLine.SetRange("Subc. Routing No.", Routing."Routing No.");
+        TempPlannedLine.SetRange("Subc. Routing Reference No.", Routing."Routing Reference No.");
+        TempPlannedLine.SetRange("Item No.", ProductionLine."Item No.");
+        TempPlannedLine.SetRange("Variant Code", ProductionLine."Variant Code");
+        TempPlannedLine.SetRange("Prev. Operation No.", Source."Prev. Operation No.");
+        TempPlannedLine.SetRange("Transfer-from Code", Source."Transfer-from Code");
+        TempPlannedLine.CalcSums("Quantity (Base)");
+        Total += TempPlannedLine."Quantity (Base)";
         exit(Total);
     end;
 
     local procedure AddWIPPlan(PurchaseLine: Record "Purchase Line"; ProductionLine: Record "Prod. Order Line"; LocationCode: Code[10]; Destination: Code[10]; PreviousOperation: Code[10]; QuantityBase: Decimal; PhysicalCap: Decimal): Decimal
     var
         SubcontractingManagement: Codeunit "Subcontracting Management";
-        ActualBase, DocumentQuantity: Decimal;
+        ActualBase, DocumentQuantity : Decimal;
     begin
         DocumentQuantity := SubcontractingManagement.RoundWIPPlanQuantity(ProductionLine, PurchaseLine."Unit of Measure Code", QuantityBase, PhysicalCap, PreviousOperation, LocationCode, ActualBase);
         WIPPlanLineNo += 1;
@@ -823,10 +823,10 @@ report 20501 "Subc. Create Transf. Order"
     var
         Entry: Record "Subcontractor WIP Ledger Entry";
         Known: Dictionary of [Code[10], Boolean];
-        PreviousOperation, UnknownOperation, EvidenceLocation: Code[10];
+        PreviousOperation, UnknownOperation, EvidenceLocation : Code[10];
         Assigned: Decimal;
         UnknownCount: Integer;
-        HasUnknownEntries, HasUnknownNegative: Boolean;
+        HasUnknownEntries, HasUnknownNegative : Boolean;
     begin
         TempPredecessor.FindSet();
         if TempPredecessor.Count() = 1 then begin
@@ -946,7 +946,7 @@ report 20501 "Subc. Create Transf. Order"
             QuantityBase := WIPQuantityBase(ProductionLine, DirectLine."Unit of Measure Code", DirectLine.Quantity);
             exit(ResolvePostedSource(ProductionLine, Routing, DirectLine."Transfer-from Code",
                  DirectLine."Document No.", DirectLine."Line No.", DirectHeader."Transfer Order No.",
-                 DirectLine."Line No.", 0, DirectLine."Operation No.", DirectLine."Subc. Return Order",
+                 DirectLine."Line No.", 0, DirectLine."Operation No.", DirectLine."Return Order",
                  QuantityBase, PreviousOperation, Debited));
         end;
         exit(false);

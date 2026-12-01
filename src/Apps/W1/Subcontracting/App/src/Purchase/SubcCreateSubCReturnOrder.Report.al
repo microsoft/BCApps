@@ -358,16 +358,6 @@ report 20502 "Subc. Create SubCReturnOrder"
         exit(not TransferLine2.IsEmpty());
     end;
 
-    local procedure GetTransferFromLocationCode(var SubcLocationCode: Code[10])
-    begin
-        SubcLocationCode := "Purchase Header"."Subc. Location Code";
-        if SubcLocationCode = '' then begin
-            SubcLocationCode := Vendor."Subc. Location Code";
-            if SubcLocationCode = '' then
-                Error(SubcLocationCodeMissingErr, Vendor."No.");
-        end;
-    end;
-
     local procedure HandleWIPReturnForPurchLine(PurchaseLine: Record "Purchase Line"; InsertLine: Boolean): Boolean
     var
         ProdOrderLine: Record "Prod. Order Line";
@@ -406,12 +396,12 @@ report 20502 "Subc. Create SubCReturnOrder"
         Routing: Record "Prod. Order Routing Line";
         Header: Record "Purchase Header";
         PurchaseVendor: Record Vendor;
-        Entry, LocationEntry: Record "Subcontractor WIP Ledger Entry";
-        PlannedLine: Record "Transfer Line" temporary;
+        Entry, LocationEntry : Record "Subcontractor WIP Ledger Entry";
+        TempPlannedLine: Record "Transfer Line" temporary;
         SubcontractingManagement: Codeunit "Subcontracting Management";
         Locations: List of [Code[10]];
         LocationCode: Code[10];
-        Available, ActualBase, DocumentQuantity: Decimal;
+        Available, ActualBase, DocumentQuantity : Decimal;
         Planned: Boolean;
     begin
         if not ProductionLine.Get(ProductionLine.Status::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.") then
@@ -442,18 +432,18 @@ report 20502 "Subc. Create SubCReturnOrder"
                         Available -= SubcontractingManagement.CheckWIPSourceEvidence(ProductionLine, Routing, Routing."Operation No.", LocationCode);
                         // Return spends current-operation stock and includes every forward writer, including the same order.
                         Available -= SubcontractingManagement.GetWIPSourceCommitment(ProductionLine, Routing, Routing."Operation No.", LocationCode, PurchaseLine, false);
-                        PlannedLine.Copy(TempWIPPlan, true);
-                        PlannedLine.Reset();
-                        PlannedLine.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
-                        PlannedLine.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
-                        PlannedLine.SetRange("Subc. Routing No.", Routing."Routing No.");
-                        PlannedLine.SetRange("Subc. Routing Reference No.", Routing."Routing Reference No.");
-                        PlannedLine.SetRange("Subc. Operation No.", Routing."Operation No.");
-                        PlannedLine.SetRange("Item No.", ProductionLine."Item No.");
-                        PlannedLine.SetRange("Variant Code", ProductionLine."Variant Code");
-                        PlannedLine.SetRange("Transfer-from Code", LocationCode);
-                        PlannedLine.CalcSums("Quantity (Base)");
-                        Available -= PlannedLine."Quantity (Base)";
+                        TempPlannedLine.Copy(TempWIPPlan, true);
+                        TempPlannedLine.Reset();
+                        TempPlannedLine.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
+                        TempPlannedLine.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
+                        TempPlannedLine.SetRange("Subc. Routing No.", Routing."Routing No.");
+                        TempPlannedLine.SetRange("Subc. Routing Reference No.", Routing."Routing Reference No.");
+                        TempPlannedLine.SetRange("Subc. Operation No.", Routing."Operation No.");
+                        TempPlannedLine.SetRange("Item No.", ProductionLine."Item No.");
+                        TempPlannedLine.SetRange("Variant Code", ProductionLine."Variant Code");
+                        TempPlannedLine.SetRange("Transfer-from Code", LocationCode);
+                        TempPlannedLine.CalcSums("Quantity (Base)");
+                        Available -= TempPlannedLine."Quantity (Base)";
                         if Available > 0 then begin
                             DocumentQuantity := SubcontractingManagement.RoundWIPPlanQuantity(ProductionLine, ProductionLine."Unit of Measure Code", Available, Available, Routing."Operation No.", LocationCode, ActualBase);
                             if DocumentQuantity > 0 then begin

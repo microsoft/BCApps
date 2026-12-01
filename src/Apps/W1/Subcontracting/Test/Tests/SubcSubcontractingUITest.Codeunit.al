@@ -13,6 +13,7 @@ using Microsoft.Inventory.Transfer;
 using Microsoft.Foundation.Enums;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
+using Microsoft.Manufacturing.Family;
 using Microsoft.Manufacturing.MachineCenter;
 using Microsoft.Manufacturing.ProductionBOM;
 using Microsoft.Manufacturing.Routing;
@@ -898,6 +899,74 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingCarryOutHandler')]
+    procedure FamilyWorksheetVendorBoundaries()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Worksheet: TestPage "Subc. Subcontracting Worksheet";
+        RoutingRowVersion: BigInteger;
+        ExpectedVendor: Code[20];
+        Variant: Integer;
+    begin
+        // [SCENARIO 654802] Family suggestions retain production location and validate the shared operation even with routing reference zero.
+        for Variant := 1 to 3 do begin
+            // [GIVEN] A native family suggestion, with either its valid shared operation or a stale operation number.
+            CreateVendorRoutingFamilyFixture();
+            RoutingRowVersion := VRRouting[1].SystemRowVersion;
+            if Variant = 3 then begin
+                VRReq."Operation No." := 'MISSING';
+                VRReq.Modify(true);
+            end;
+
+            // [WHEN] The worksheet accepts, declines, or cannot resolve the operation vendor change.
+            ChangeWorksheetVendor(VRVendor[2]."No.", Variant = 1, Variant <> 3);
+
+            // [THEN] Only acceptance changes the shared routing; every vendor-only edit preserves the production location.
+            VerifyWorksheetVendor(VRVendor[2]."No.", VRMain.Code);
+            ExpectedVendor := VRVendor[1]."No.";
+            if Variant = 1 then
+                ExpectedVendor := VRVendor[2]."No.";
+            VerifyEffectiveVendor(VRRouting[1], ExpectedVendor);
+            if Variant <> 1 then
+                Assert.AreEqual(RoutingRowVersion, VRRouting[1].SystemRowVersion, 'Declined or stale family selections must not write the shared operation.');
+            if Variant <> 3 then begin
+                OpenVendorRoutingWorksheet(Worksheet);
+                Worksheet.CarryOutActionMessage.Invoke();
+                Worksheet.Close();
+                FindVendorRoutingPurchase(VRRouting[1], PurchaseHeader, PurchaseLine);
+                VerifyVendorRoutingPurchase(PurchaseHeader, PurchaseLine, VRRouting[1], VRVendor[2]);
+                Assert.AreEqual(1, VRCarryOutCallbackCount, 'Each valid family suggestion must reach the native carry-out request page once.');
+            end;
+            FinishVendorRoutingFixture();
+        end;
+    end;
+
+    [Test]
+    procedure FamilySavedSuggestionRefusesDisabledMaster()
+    var
+        BeforeState: Text;
+    begin
+        // [SCENARIO 654802] A saved family suggestion cannot bypass the live work-center subcontractor check.
+        // [GIVEN] A native family suggestion was calculated before subcontracting was disabled.
+        CreateVendorRoutingFamilyFixture();
+        SetVendorRoutingMaster('');
+        BeforeState := VendorRoutingPurchaseState() + VendorRoutingArtifactState();
+        VRReq.SetRecFilter();
+
+        // [WHEN] Carry Out consumes the saved suggestion without recalculation.
+        asserterror SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
+
+        // [THEN] The master eligibility error precedes purchase creation and preserves the saved suggestion.
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError('Subcontractor No.');
+        Assert.ExpectedError(VRWorkCenter[1]."No.");
+        Assert.AreEqual(BeforeState, VendorRoutingPurchaseState() + VendorRoutingArtifactState(), 'Disabled family carryout must not create or change purchasing or transfer artifacts.');
+        VerifyWorksheetVendor(VRVendor[1]."No.", VRMain.Code);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingCardHandler')]
     procedure WorksheetVendorYesKeepsProductionLocation()
     var
@@ -1534,6 +1603,89 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure ConsumedPredecessorReceiptDoesNotBlockReturn()
+    var
+        PrecursorPurchase: Record "Purchase Header";
+        SuccessorPurchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PrecursorTransfer: Record "Transfer Header";
+        SuccessorTransfer: Record "Transfer Header";
+        ReturnHeader: Record "Transfer Header";
+        Receipt: Record "Transfer Receipt Header";
+    begin
+        // [SCENARIO 654802] Returning verified successor stock does not require the fully consumed predecessor receipt.
+        // [GIVEN] Native MAIN-to-A and A-to-B posting leaves zero predecessor stock and twelve at the successor.
+        PrepareVendorRoutingSerial(12, 12, PrecursorPurchase, SuccessorPurchase, PrecursorTransfer);
+        CreateVendorRoutingForward(SuccessorPurchase);
+        FindVendorRoutingTransfer(SuccessorPurchase, PrecursorPurchase."Subc. Location Code", false, SuccessorTransfer);
+        LibraryWarehouse.PostTransferOrder(SuccessorTransfer, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 0);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 12);
+        Receipt.SetRange("Transfer Order No.", PrecursorTransfer."No.");
+        Assert.AreEqual(1, Receipt.Count(), 'The predecessor must have one genuine posted receipt to delete.');
+        Receipt.FindFirst();
+        Receipt.Delete(true);
+
+        // [WHEN] The successor purchase returns its independently verified WIP after that earlier receipt is deleted.
+        CreateVendorRoutingReturn(SuccessorPurchase);
+
+        // [THEN] Exactly twelve WIP units return from B, without reviving consumed stock at A.
+        FindVendorRoutingPurchase(VRRouting[4], SuccessorPurchase, PurchaseLine);
+        VerifyNativeReturnUOM(PurchaseLine, SuccessorPurchase."Subc. Location Code", VRItem."Base Unit of Measure", 12, 12, 12);
+        FindVendorRoutingTransfer(SuccessorPurchase, SuccessorPurchase."Subc. Location Code", true, ReturnHeader);
+        LibraryWarehouse.PostTransferOrder(ReturnHeader, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 0);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 0);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure MissingLaterEvidenceStillBlocksReturn()
+    var
+        PrecursorPurchase: Record "Purchase Header";
+        SuccessorPurchase: Record "Purchase Header";
+        PrecursorTransfer: Record "Transfer Header";
+        SuccessorTransfer: Record "Transfer Header";
+        Receipt: Record "Transfer Receipt Header";
+        Shipment: Record "Transfer Shipment Header";
+        MissingDocument: Code[20];
+        BeforeState: Text;
+    begin
+        // [SCENARIO 654802] Missing later documents cannot hide an outgoing transfer whose source debit was not posted.
+        // [GIVEN] A moved subcontractor leaves twelve outgoing WIP units unreflected in A's ledger balance.
+        PrepareVendorRoutingSerial(24, 24, PrecursorPurchase, SuccessorPurchase, PrecursorTransfer);
+        MoveVendorRoutingLocation(1, VRVendor[3]."Subc. Location Code");
+        CreateVendorRoutingForward(SuccessorPurchase);
+        FindVendorRoutingTransfer(SuccessorPurchase, PrecursorPurchase."Subc. Location Code", false, SuccessorTransfer);
+        LibraryWarehouse.PostTransferOrder(SuccessorTransfer, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 24);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 12);
+        Receipt.SetRange("Transfer Order No.", SuccessorTransfer."No.");
+        Assert.AreEqual(1, Receipt.Count(), 'The outgoing transfer must have one genuine posted receipt.');
+        Receipt.FindFirst();
+        MissingDocument := Receipt."No.";
+        Receipt.Delete(true);
+        Shipment.SetRange("Transfer Order No.", SuccessorTransfer."No.");
+        Assert.AreEqual(1, Shipment.Count(), 'The outgoing transfer must have one genuine posted shipment.');
+        Shipment.FindFirst();
+        Shipment.Delete(true);
+        BeforeState := VendorRoutingArtifactState() + VendorRoutingPurchaseState();
+
+        // [WHEN] A return would otherwise trust the overstated source balance after both outgoing documents are deleted.
+        asserterror CreateVendorRoutingReturn(PrecursorPurchase);
+
+        // [THEN] The later missing evidence still refuses the return before creating or changing any artifacts.
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.ExpectedError(VROrder."No.");
+        Assert.ExpectedError(PrecursorPurchase."Subc. Location Code");
+        Assert.ExpectedError(MissingDocument);
+        Assert.AreEqual(BeforeState, VendorRoutingArtifactState() + VendorRoutingPurchaseState(), 'Missing later evidence must not permit returning overstated source stock.');
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure WIPNativeCoverageBoundaryFlow()
     var
         Variant: Integer;
@@ -1727,6 +1879,74 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VerifyVendorRoutingOverlapTuple(PurchaseLine, '30', Source30, 12, 12);
         VerifyVendorRoutingWIP(VRRouting[1], Source20, false, 12);
         VerifyVendorRoutingWIP(VRRouting[4], Purchase."Subc. Location Code", false, 0);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure ExpandedCoverageChecksEachPredecessor()
+    var
+        Component: Record "Prod. Order Component";
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        UnusedLine: Record "Purchase Line";
+        Source20, Source30: Code[10];
+        Variant: Integer;
+    begin
+        // [SCENARIO 654802] Expanded discovery cannot spend one predecessor's excess coverage on another predecessor's demand.
+        for Variant := 1 to 2 do begin
+            // [GIVEN] WIP-only demand is 12 per predecessor, with moved physical sources and native open transfer lines.
+            PrepareVendorRoutingOverlap(24, 24, false, false, Purchase, PurchaseLine, UnusedLine, Source20, Source30);
+            FilterVendorRoutingComponents(Component);
+            Component.DeleteAll(true);
+            CreateVendorRoutingForward(Purchase);
+            if Variant = 1 then
+                RetainVendorRoutingOverlapClaim(PurchaseLine, Source20, Source30, 24, 0);
+
+            // [WHEN] Transfers are requested with either 24/0 or 12/12 predecessor coverage.
+            if Variant = 1 then
+                CreateVendorRoutingForward(Purchase)
+            else
+                ExpectVendorRoutingNoCreation(Purchase, '', '', '');
+
+            // [THEN] Only the missing predecessor receives another 12; genuinely balanced coverage creates nothing.
+            if Variant = 1 then
+                VerifyVendorRoutingOverlapTuple(PurchaseLine, '20', Source20, 24, 24)
+            else
+                VerifyVendorRoutingOverlapTuple(PurchaseLine, '20', Source20, 12, 12);
+            VerifyVendorRoutingOverlapTuple(PurchaseLine, '30', Source30, 12, 12);
+            FinishVendorRoutingFixture();
+        end;
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure ExpandedAggregateCoverageRequiresEvidence()
+    var
+        Component: Record "Prod. Order Component";
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        UnusedLine: Record "Purchase Line";
+        Transfer: Record "Transfer Header";
+        Source20, Source30: Code[10];
+    begin
+        // [SCENARIO 654802] Aggregate destination stock cannot bypass ambiguous predecessor evidence.
+        // [GIVEN] Native transfers deliver 12 from each moved source without source debits after those locations are unregistered.
+        PrepareVendorRoutingOverlap(24, 24, false, false, Purchase, PurchaseLine, UnusedLine, Source20, Source30);
+        FilterVendorRoutingComponents(Component);
+        Component.DeleteAll(true);
+        CreateVendorRoutingForward(Purchase);
+        MoveVendorRoutingLocation(2, '');
+        MoveVendorRoutingLocation(3, '');
+        FindVendorRoutingTransfer(Purchase, Source20, false, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+        FindVendorRoutingTransfer(Purchase, Source30, false, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+        VerifyVendorRoutingWIP(VRRouting[4], Purchase."Subc. Location Code", false, 24);
+
+        // [WHEN] Expanded discovery sees aggregate stock equal to the combined demand.
+        // [THEN] Missing lineage still raises the contextual evidence error without changing any artifacts.
+        ExpectVendorRoutingNoCreation(Purchase, '40', Source20, '');
         FinishVendorRoutingFixture();
     end;
 
@@ -3265,6 +3485,32 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VerifyVendorRoutingFixtureQuantities(Quantity);
         VRBusinessBefore := VendorRoutingBusinessState();
         VRMastersBefore := VendorRoutingMasterState();
+    end;
+
+    local procedure CreateVendorRoutingFamilyFixture()
+    var
+        Family: Record Family;
+        FamilyLine: Record "Family Line";
+        OtherItem: Record Item;
+    begin
+        CreateVendorRoutingFixture(0, 12);
+        LibraryManufacturing.CreateFamily(Family);
+        LibraryManufacturing.CreateFamilyLine(FamilyLine, Family."No.", VRItem."No.", 12);
+        LibraryInventory.CreateItem(OtherItem);
+        LibraryManufacturing.CreateFamilyLine(FamilyLine, Family."No.", OtherItem."No.", 12);
+        Family.Validate("Routing No.", VRItem."Routing No.");
+        Family.Modify(true);
+        Clear(VROrder);
+        SubcWarehouseLibrary.CreateAndRefreshProductionOrder(
+            VROrder, VROrder.Status::Released, VROrder."Source Type"::Family, Family."No.", 1, VRMain.Code);
+        FindVendorRoutingOperation(VROrder, '10', VRRouting[1]);
+        VRRouting[1].TestField("Routing Reference No.", 0);
+        VRRouting[4] := VRRouting[1];
+        CalculateVendorRoutingSuggestions('');
+        VRReq.SetRange("No.", VRItem."No.");
+        FindVendorRoutingSuggestion();
+        VRReq.TestField("Routing Reference No.", 0);
+        VRReq.TestField("Action Message", VRReq."Action Message"::New);
     end;
 
     local procedure CreateVendorRoutingWorkCenter(var WorkCenter: Record "Work Center"; Vendor: Record Vendor; Price: Decimal)

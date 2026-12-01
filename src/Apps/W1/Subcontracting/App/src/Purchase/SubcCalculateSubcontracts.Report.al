@@ -48,14 +48,14 @@ report 20505 "Subc. Calculate Subcontracts"
 
                 trigger OnAfterGetRecord()
                 var
-                    FilteredVendor: Record "Work Center" temporary;
+                    TempFilteredVendor: Record "Work Center" temporary;
                 begin
                     if SubcontractorFilter <> '' then begin
-                        FilteredVendor."No." := "Work Center"."No.";
-                        FilteredVendor."Subcontractor No." := "Prod. Order Routing Line".GetEffectiveSubcontractorNo();
-                        FilteredVendor.Insert();
-                        FilteredVendor.SetFilter("Subcontractor No.", SubcontractorFilter);
-                        if FilteredVendor.IsEmpty() then begin
+                        TempFilteredVendor."No." := "Work Center"."No.";
+                        TempFilteredVendor."Subcontractor No." := "Prod. Order Routing Line".GetEffectiveSubcontractorNo();
+                        TempFilteredVendor.Insert();
+                        TempFilteredVendor.SetFilter("Subcontractor No.", SubcontractorFilter);
+                        if TempFilteredVendor.IsEmpty() then begin
                             CurrReport.Skip();
                             exit;
                         end;

@@ -312,7 +312,8 @@ codeunit 20520 "Subc. Prod. Order Rtng. Ext."
         Component: Record "Prod. Order Component";
         SupplierComponent: Record "Prod. Order Component";
         PreviousVendor: Record Vendor;
-        WIPEntry, LocationEntry: Record "Subcontractor WIP Ledger Entry";
+        WIPEntry: Record "Subcontractor WIP Ledger Entry";
+        TempWIPBalance: Record "Subcontractor WIP Ledger Entry" temporary;
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
         SubcontractingManagement: Codeunit "Subcontracting Management";
     begin
@@ -375,18 +376,26 @@ codeunit 20520 "Subc. Prod. Order Rtng. Ext."
                 WIPEntry.ReadIsolation := IsolationLevel::UpdLock;
                 WIPEntry.SetProductionOrderRoutingFilter(ProdOrderRoutingLine, true);
                 WIPEntry.SetRange("Prod. Order Line No.", ProductionLine."Line No.");
+                TempWIPBalance.Reset();
+                TempWIPBalance.DeleteAll();
                 if WIPEntry.FindSet() then
                     repeat
-                        LocationEntry.CopyFilters(WIPEntry);
-                        LocationEntry.ReadIsolation := IsolationLevel::UpdLock;
-                        LocationEntry.SetRange("Location Code", WIPEntry."Location Code");
-                        LocationEntry.SetRange("In Transit", WIPEntry."In Transit");
-                        LocationEntry.SetRange("Item No.", WIPEntry."Item No.");
-                        LocationEntry.SetRange("Variant Code", WIPEntry."Variant Code");
-                        LocationEntry.CalcSums("Quantity (Base)");
-                        if LocationEntry."Quantity (Base)" <> 0 then
-                            Error(CannotModifyRtngLineStockAtSubcErr, ProductionLine."Prod. Order No.", WIPEntry."Document No.");
+                        TempWIPBalance.SetRange("Location Code", WIPEntry."Location Code");
+                        TempWIPBalance.SetRange("In Transit", WIPEntry."In Transit");
+                        TempWIPBalance.SetRange("Item No.", WIPEntry."Item No.");
+                        TempWIPBalance.SetRange("Variant Code", WIPEntry."Variant Code");
+                        if TempWIPBalance.FindFirst() then begin
+                            TempWIPBalance."Quantity (Base)" += WIPEntry."Quantity (Base)";
+                            TempWIPBalance.Modify();
+                        end else begin
+                            TempWIPBalance := WIPEntry;
+                            TempWIPBalance.Insert();
+                        end;
                     until WIPEntry.Next() = 0;
+                TempWIPBalance.Reset();
+                TempWIPBalance.SetFilter("Quantity (Base)", '<>0');
+                if TempWIPBalance.FindFirst() then
+                    Error(CannotModifyRtngLineStockAtSubcErr, ProductionLine."Prod. Order No.", TempWIPBalance."Document No.");
 
                 PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
                 PurchaseLine.SetRange("Prod. Order No.", ProductionLine."Prod. Order No.");

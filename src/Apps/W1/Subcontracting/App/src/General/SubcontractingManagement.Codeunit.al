@@ -279,7 +279,7 @@ codeunit 20505 "Subcontracting Management"
         Item: Record Item;
         ItemUOM: Record "Item Unit of Measure";
         UOMManagement: Codeunit "Unit of Measure Management";
-        Factor, DocumentQuantity: Decimal;
+        Factor, DocumentQuantity : Decimal;
     begin
         Item.Get(ProductionLine."Item No.");
         ItemUOM.ReadIsolation := IsolationLevel::UpdLock;
@@ -298,14 +298,15 @@ codeunit 20505 "Subcontracting Management"
 
     internal procedure CheckWIPSourceEvidence(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; SourceOperation: Code[10]; SourceLocation: Code[10]): Decimal
     var
-        Shipment, ReceiptShipment: Record "Transfer Shipment Line";
+        Shipment, ReceiptShipment : Record "Transfer Shipment Line";
         Receipt: Record "Transfer Receipt Line";
         Evidence: Record "Subcontractor WIP Ledger Entry";
         DirectLine: Record "Direct Trans. Line";
         DirectHeader: Record "Direct Trans. Header";
         PreviousOperation: Code[10];
+        FirstSourceEntryNo: Integer;
         Debited: Boolean;
-        MissingDebit, QuantityBase: Decimal;
+        MissingDebit, QuantityBase : Decimal;
     begin
         Receipt.ReadIsolation := IsolationLevel::ReadCommitted;
         ReceiptShipment.ReadIsolation := IsolationLevel::ReadCommitted;
@@ -343,17 +344,26 @@ codeunit 20505 "Subcontracting Management"
                 end;
             until Receipt.Next() = 0;
         FilterWIPSourceIdentity(Evidence, ProductionLine, Routing);
-        Evidence.SetFilter("Operation No.", '<>%1', SourceOperation);
+        Evidence.SetCurrentKey("Entry No.");
+        Evidence.SetRange("Operation No.", SourceOperation);
+        Evidence.SetRange("Location Code", SourceLocation);
         Evidence.SetRange("In Transit", false);
-        Evidence.SetRange("Document Type", Evidence."Document Type"::"Transfer Order");
         Evidence.SetFilter("Quantity (Base)", '>0');
-        if Evidence.FindSet() then
-            repeat
-                if not Receipt.Get(Evidence."Document No.", Evidence."Document Line No.") and
-                   not DirectLine.Get(Evidence."Document No.", Evidence."Document Line No.")
-                then
-                    Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, Evidence."Document No.");
-            until Evidence.Next() = 0;
+        if Evidence.FindFirst() then begin
+            // Earlier receipts cannot spend stock that has not yet reached this source.
+            FirstSourceEntryNo := Evidence."Entry No.";
+            Evidence.SetFilter("Entry No.", '>%1', FirstSourceEntryNo);
+            Evidence.SetFilter("Operation No.", '<>%1', SourceOperation);
+            Evidence.SetRange("Location Code");
+            Evidence.SetRange("Document Type", Evidence."Document Type"::"Transfer Order");
+            if Evidence.FindSet() then
+                repeat
+                    if not Receipt.Get(Evidence."Document No.", Evidence."Document Line No.") and
+                       not DirectLine.Get(Evidence."Document No.", Evidence."Document Line No.")
+                    then
+                        Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, Evidence."Document No.");
+                until Evidence.Next() = 0;
+        end;
         Shipment.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
         Shipment.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
         Shipment.SetRange("Subc. Routing No.", Routing."Routing No.");
@@ -393,7 +403,7 @@ codeunit 20505 "Subcontracting Management"
                     DirectHeader.Get(DirectLine."Document No.");
                     if not ResolveWIPPostedSource(ProductionLine, Routing, SourceLocation,
                          DirectLine."Document No.", DirectLine."Line No.", DirectHeader."Transfer Order No.",
-                         DirectLine."Line No.", 0, DirectLine."Operation No.", DirectLine."Subc. Return Order",
+                         DirectLine."Line No.", 0, DirectLine."Operation No.", DirectLine."Return Order",
                          QuantityBase, PreviousOperation, Debited)
                     then
                         Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, DirectLine."Document No.");
