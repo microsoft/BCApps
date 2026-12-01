@@ -27,8 +27,7 @@
   {
     "codeunitId": 139730,
     "codeunitName": "APIV1 - GLEntries E2E",
-    "method": "TestGetGLEntries",
-    "country": "AU"
+    "method": "TestGetGLEntries"
   },
   {
     "codeunitId": 139733,
