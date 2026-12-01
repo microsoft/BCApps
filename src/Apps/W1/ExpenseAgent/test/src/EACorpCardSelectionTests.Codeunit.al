@@ -1349,6 +1349,43 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
+    procedure AllowAmountChangesDoesNotUnlockTransactionLinkedReportLine()
+    var
+        Expense: Record Expense;
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseReportLine: Record "Expense Report Line";
+        CorpCardTrans: Record "EA Corp Card Trans";
+    begin
+        // [SCENARIO] Allowing differences from a source expense does not override the corporate card transaction's amount lock.
+        Initialize();
+
+        // [GIVEN] A transaction-linked expense report line with amount changes explicitly enabled.
+        CreateLinkedManualExpenseReportLine(ExpenseReportLine);
+        CorpCardTrans.Get(ExpenseReportLine."Credit Card Feed No.");
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Allow Amount Changes in ER" := true;
+        ExpenseAgentSetup.Modify();
+        Commit();
+
+        // [WHEN] The amount is changed through field validation.
+        // [THEN] The corporate card protection rejects the change.
+        asserterror ExpenseReportLine.Validate(Amount, CorpCardTrans.Amount + 1);
+        Assert.ExpectedError(StrSubstNo(CardLineSourceFieldCannotChangeErr, ExpenseReportLine.FieldCaption(Amount)));
+
+        // [WHEN] Field validation is bypassed and a changed amount is saved with table triggers.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.Amount := CorpCardTrans.Amount + 1;
+        asserterror ExpenseReportLine.Modify(true);
+
+        // [THEN] The same protection rejects the save and both amounts still match the card transaction.
+        Assert.ExpectedError(StrSubstNo(CardLineSourceFieldCannotChangeErr, ExpenseReportLine.FieldCaption(Amount)));
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField(Amount, CorpCardTrans.Amount);
+        Expense.Get(ExpenseReportLine."Expense No.");
+        Expense.TestField(Amount, CorpCardTrans.Amount);
+    end;
+
+    [Test]
     procedure LinkedManualExpenseReportLineRejectsDirectCardFieldChanges()
     var
         ExpenseReportLine: Record "Expense Report Line";
