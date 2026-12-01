@@ -246,6 +246,9 @@ report 11108 "VAT - VIES Declaration XML"
                 WriteXMLHeader();
                 SetRange(Number, 1, XMLVATRegNos.Count());
                 WriteXMLGeneral();
+                // A recall has no ZM entries, so it must not depend on any non-zero total.
+                if Reportingtype = Reportingtype::"Recall of an earlier report" then
+                    WriteXMLRecall();
             end;
         }
     }
@@ -474,12 +477,18 @@ report 11108 "VAT - VIES Declaration XML"
             end;
             XMLFile.Write('</ZM>');
         end else
-            if (Reportingtype = Reportingtype::"Recall of an earlier report") and not GesamtrueckDone then begin
-                XMLFile.Write('<GESAMTRUECKZIEHUNG>');
-                XMLFile.Write('<GESAMTRUECK>J</GESAMTRUECK>');
-                XMLFile.Write('</GESAMTRUECKZIEHUNG>');
-                GesamtrueckDone := true;
-            end;
+            if Reportingtype = Reportingtype::"Recall of an earlier report" then
+                WriteXMLRecall();
+    end;
+
+    local procedure WriteXMLRecall()
+    begin
+        if GesamtrueckDone then
+            exit;
+        XMLFile.Write('<GESAMTRUECKZIEHUNG>');
+        XMLFile.Write('<GESAMTRUECK>J</GESAMTRUECK>');
+        XMLFile.Write('</GESAMTRUECKZIEHUNG>');
+        GesamtrueckDone := true;
     end;
 
     [Scope('OnPrem')]
