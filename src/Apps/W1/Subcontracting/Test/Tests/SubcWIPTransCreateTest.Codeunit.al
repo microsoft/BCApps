@@ -4,8 +4,11 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.Subcontracting.Test;
 
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Transfer;
@@ -18,6 +21,7 @@ using Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
+using System.TestLibraries.Utilities;
 
 codeunit 149911 "Subc. WIP Trans. Create Test"
 {
@@ -72,7 +76,6 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         PurchaseHeader: Record "Purchase Header";
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
-        LibraryWarehouse: Codeunit "Library - Warehouse";
         SubcPurchaseHeaderExt: Codeunit "Subc. Purchase Header Ext";
         PurchaseOrder: TestPage "Purchase Order";
     begin
@@ -482,7 +485,6 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         WorkCenter: array[2] of Record "Work Center";
         CarryOutActionMsgReq: Report "Carry Out Action Msg. - Req.";
         SubcCalculateSubContracts: Report "Subc. Calculate Subcontracts";
-        LibraryWarehouse: Codeunit "Library - Warehouse";
         PurchaseHeaderPage: TestPage "Purchase Order";
     begin
         // [SCENARIO 641284] Creating WIP transfer orders for purchase lines from production orders at different locations opens all transfer orders.
@@ -2084,6 +2086,247 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         ProdOrderRtng.Close();
     end;
 
+    [Test]
+    [HandlerFunctions('CaptureReturnOrderCard,CaptureReturnOrdersList')]
+    procedure MultipleWIPReturnsFromOneProductionOrderOpenExactList()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        UnrelatedPurchaseHeader: Record "Purchase Header";
+        PurchaseOrder: TestPage "Purchase Order";
+    begin
+        // [FEATURE] [AI test 0.3] [Subcontracting] [WIP Return]
+        // [SCENARIO] Two lines of one production order at different locations open exactly their two returns.
+        Initialize();
+        LibraryVariableStorage.Clear();
+
+        // [GIVEN] An unrelated return for "P1" opens its real card.
+        CreateReturnNavigationPurchaseOrder(UnrelatedPurchaseHeader, 1);
+        PurchaseOrder.OpenView();
+        PurchaseOrder.GoToRecord(UnrelatedPurchaseHeader);
+        PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
+        VerifyReturnNavigation(UnrelatedPurchaseHeader, 1, 'Card');
+
+        // [GIVEN] "P2" contains two lines for the same item on one released production order.
+        CreateReturnNavigationPurchaseOrder(PurchaseHeader, 2);
+        CreateOutboundNavigationDecoy(PurchaseHeader);
+
+        // [WHEN] Create Return from Subcontractor is invoked for "P2".
+        PurchaseOrder.GoToRecord(PurchaseHeader);
+        PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
+
+        // [THEN] Exactly the two linked returns, and no unrelated or outbound orders, appear in a list.
+        VerifyReturnNavigation(PurchaseHeader, 2, 'List');
+        PurchaseOrder.Close();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CaptureReturnOrderCard,CaptureReturnOrdersList')]
+    procedure ReusedWIPReturnFromAnotherPurchaseOrderAppearsInList()
+    var
+        OtherPurchaseHeader: Record "Purchase Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        OtherReturnNo: Code[20];
+        PurchaseOrder: TestPage "Purchase Order";
+    begin
+        // [FEATURE] [AI test 0.3] [Subcontracting] [WIP Return]
+        // [SCENARIO 653930] Returns from another purchase order remain excluded from current-order navigation.
+        Initialize();
+        LibraryVariableStorage.Clear();
+
+        // [GIVEN] "P1" has two production lines; "P2" first creates a return for the first line.
+        CreateReturnNavigationPurchaseOrder(PurchaseHeader, 2);
+        LibraryPurchase.CreatePurchHeader(OtherPurchaseHeader, OtherPurchaseHeader."Document Type"::Order, PurchaseHeader."Buy-from Vendor No.");
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
+        PurchaseLine.FindFirst();
+        PurchaseLine."Document No." := OtherPurchaseHeader."No.";
+        PurchaseLine.Insert(true);
+        PurchaseOrder.OpenView();
+        PurchaseOrder.GoToRecord(OtherPurchaseHeader);
+        PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
+        VerifyReturnNavigation(OtherPurchaseHeader, 1, 'Card');
+        TransferLine.SetRange("Subc. Purch. Order No.", OtherPurchaseHeader."No.");
+        TransferLine.SetRange("Subc. Return Order", true);
+        TransferLine.FindFirst();
+        OtherReturnNo := TransferLine."Document No.";
+        CreateOutboundNavigationDecoy(PurchaseHeader);
+
+        // [WHEN] "P1" creates its returns while "P2" has a matching open header.
+        PurchaseOrder.GoToRecord(PurchaseHeader);
+        PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
+
+        // [THEN] "P1" does not reuse the "P2" header.
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
+        TransferLine.SetRange("Subc. Return Order", true);
+        TransferLine.FindSet();
+        repeat
+            Assert.AreNotEqual(OtherReturnNo, TransferLine."Document No.", 'The current purchase order must not reuse another purchase order''s return header.');
+            TransferHeader.Get(TransferLine."Document No.");
+            Assert.AreEqual(PurchaseHeader."No.", TransferHeader."Subcontr. Purch. Order No.", 'The return header must belong to the current purchase order.');
+        until TransferLine.Next() = 0;
+
+        // [THEN] Only the two current-order return numbers appear in the list, excluding outbound and "P2" orders.
+        VerifyReturnNavigation(PurchaseHeader, 2, 'List');
+        PurchaseOrder.Close();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder')]
+    procedure ReturnFromDistinctProductionOrdersKeepsComponentAndWIPIsolation()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProductionOrder: array[2] of Record "Production Order";
+        PurchaseHeader: array[2] of Record "Purchase Header";
+        TransferHeader: array[2] of Record "Transfer Header";
+        ReturnHeader: array[2] of Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        Vendor: Record Vendor;
+        WorkCenter: array[2] of Record "Work Center";
+        ComponentLineCount: array[2] of Integer;
+        ComponentQuantity: array[2] of Decimal;
+        OtherReturnLineCount: Integer;
+        OtherReturnQuantity: Decimal;
+        PurchaseOrder: TestPage "Purchase Order";
+    begin
+        // [FEATURE] [Subcontracting] [WIP Return]
+        // [SCENARIO 653930] Distinct production orders retain their component and WIP return quantities and references.
+        Initialize();
+
+        // [GIVEN] Two distinct production orders use the same subcontractor and transfer locations, with quantities 10 and 15.
+        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, true);
+        SubcWarehouseLibrary.CreateItemForProductionIncludeRoutingAndProdBOM(Item, WorkCenter, MachineCenter);
+        SetTransferWIPItemOnRoutingLine(Item."Routing No.", WorkCenter[2]."No.", true);
+        SubcWarehouseLibrary.UpdateProdBomAndRoutingWithRoutingLink(Item, WorkCenter[2]."No.");
+        SubcontractingMgmtLibrary.UpdateProdBomWithComponentSupplyMethod(Item, "Component Supply Method"::"Transfer to Vendor");
+        SubcontractingMgmtLibrary.UpdateVendorWithSubcontractingLocationCode(WorkCenter[2]);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        Vendor.Get(WorkCenter[2]."Subcontractor No.");
+        CreateAndUpdateTransferRoute(Location.Code, Vendor."Subc. Location Code");
+
+        CreateAndPostReturnTransferSource(
+            Item, WorkCenter[2], Location, 10, ProductionOrder[1], PurchaseHeader[1], TransferHeader[1],
+            ComponentLineCount[1], ComponentQuantity[1]);
+        CreateAndPostReturnTransferSource(
+            Item, WorkCenter[2], Location, 15, ProductionOrder[2], PurchaseHeader[2], TransferHeader[2],
+            ComponentLineCount[2], ComponentQuantity[2]);
+        Assert.AreNotEqual(ProductionOrder[1]."No.", ProductionOrder[2]."No.", 'The regression must use distinct production orders.');
+        Assert.AreNotEqual(PurchaseHeader[1]."No.", PurchaseHeader[2]."No.", 'The regression must use distinct purchase orders.');
+        Assert.IsTrue(ComponentLineCount[2] > 0, 'The selected order must contain transferred components.');
+        Assert.IsTrue(ComponentQuantity[2] > 0, 'The selected order must contain a positive component quantity.');
+
+        // [WHEN] PO-A creates its return while PO-B has not created one yet.
+        PurchaseOrder.OpenView();
+        PurchaseOrder.GoToRecord(PurchaseHeader[1]);
+        PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
+        ReturnHeader[1].SetRange("Subcontr. Purch. Order No.", PurchaseHeader[1]."No.");
+        ReturnHeader[1].SetRange("Subc. Return Order", true);
+        ReturnHeader[1].FindFirst();
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader[1]."No.");
+        TransferLine.SetRange("Subc. Return Order", true);
+        TransferLine.SetRange("Derived From Line No.", 0);
+        Assert.RecordCount(TransferLine, ComponentLineCount[1] + 1);
+        if TransferLine.FindSet() then
+            repeat
+                Assert.AreEqual(ProductionOrder[1]."No.", TransferLine."Subc. Prod. Order No.", 'PO-A return line must reference PO-A''s production order.');
+            until TransferLine.Next() = 0;
+#pragma warning disable AA0210
+        TransferLine.SetRange("Transfer WIP Item", false);
+#pragma warning restore AA0210
+        TransferLine.CalcSums(Quantity);
+        Assert.AreEqual(ComponentQuantity[1], TransferLine.Quantity, 'PO-A component return quantity must match its posted outbound components.');
+#pragma warning disable AA0210
+        TransferLine.SetRange("Transfer WIP Item", true);
+#pragma warning restore AA0210
+        TransferLine.FindFirst();
+        Assert.AreEqual(10, TransferLine.Quantity, 'PO-A WIP return quantity must match PO-A.');
+
+#pragma warning disable AA0210
+        TransferLine.SetRange("Transfer WIP Item");
+#pragma warning restore AA0210
+        OtherReturnLineCount := TransferLine.Count();
+        TransferLine.CalcSums(Quantity);
+        OtherReturnQuantity := TransferLine.Quantity;
+
+        // [WHEN] PO-B creates its return with PO-A's matching open return still available.
+        PurchaseOrder.GoToRecord(PurchaseHeader[2]);
+        PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
+        ReturnHeader[2].SetRange("Subcontr. Purch. Order No.", PurchaseHeader[2]."No.");
+        ReturnHeader[2].SetRange("Subc. Return Order", true);
+        ReturnHeader[2].FindFirst();
+
+        // [THEN] PO-B contains only its own component and WIP lines with the posted quantities.
+        Assert.AreNotEqual(ReturnHeader[1]."No.", ReturnHeader[2]."No.", 'Distinct purchase orders must use distinct return headers.');
+        TransferLine.Reset();
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader[2]."No.");
+        TransferLine.SetRange("Subc. Return Order", true);
+        TransferLine.SetRange("Derived From Line No.", 0);
+        Assert.RecordCount(TransferLine, ComponentLineCount[2] + 1);
+        if TransferLine.FindSet() then
+            repeat
+                Assert.AreEqual(ProductionOrder[2]."No.", TransferLine."Subc. Prod. Order No.", 'Return line must reference PO-B''s production order.');
+                Assert.AreEqual(PurchaseHeader[2]."No.", TransferLine."Subc. Purch. Order No.", 'Return line must reference PO-B.');
+            until TransferLine.Next() = 0;
+
+#pragma warning disable AA0210
+        TransferLine.SetRange("Transfer WIP Item", false);
+#pragma warning restore AA0210
+        Assert.RecordCount(TransferLine, ComponentLineCount[2]);
+        TransferLine.CalcSums(Quantity);
+        Assert.AreEqual(ComponentQuantity[2], TransferLine.Quantity, 'PO-B component return quantity must match its posted outbound components.');
+#pragma warning disable AA0210
+        TransferLine.SetRange("Transfer WIP Item", true);
+#pragma warning restore AA0210
+        Assert.RecordCount(TransferLine, 1);
+        TransferLine.FindFirst();
+        Assert.AreEqual(15, TransferLine.Quantity, 'PO-B WIP return quantity must match PO-B.');
+
+        // [THEN] PO-A's return remains unchanged and contains no PO-B lines.
+        TransferLine.Reset();
+        TransferLine.SetRange("Document No.", ReturnHeader[1]."No.");
+        TransferLine.SetRange("Derived From Line No.", 0);
+        Assert.RecordCount(TransferLine, OtherReturnLineCount);
+        TransferLine.CalcSums(Quantity);
+        Assert.AreEqual(OtherReturnQuantity, TransferLine.Quantity, 'Creating PO-B''s return must not change PO-A''s return quantity.');
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader[2]."No.");
+        Assert.RecordIsEmpty(TransferLine);
+
+        PurchaseOrder.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CaptureReturnOrderCard')]
+    procedure SingleWIPReturnOpensRealTransferOrderCard()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseOrder: TestPage "Purchase Order";
+    begin
+        // [FEATURE] [AI test 0.3] [Subcontracting] [WIP Return]
+        // [SCENARIO] A purchase order with one WIP return opens the real transfer order card.
+        Initialize();
+        LibraryVariableStorage.Clear();
+
+        // [GIVEN] "P" has one production line with WIP at the subcontractor.
+        CreateReturnNavigationPurchaseOrder(PurchaseHeader, 1);
+
+        // [WHEN] Create Return from Subcontractor is invoked for "P".
+        PurchaseOrder.OpenView();
+        PurchaseOrder.GoToRecord(PurchaseHeader);
+        PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
+
+        // [THEN] The card shows the exact persisted return document.
+        VerifyReturnNavigation(PurchaseHeader, 1, 'Card');
+        PurchaseOrder.Close();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     [PageHandler]
     procedure HandleTransferOrder(var TransfOrderPage: TestPage "Transfer Order")
     begin
@@ -2186,7 +2429,6 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
     var
         Location: Record Location;
         TransferRoute: Record "Transfer Route";
-        LibraryWarehouse: Codeunit "Library - Warehouse";
     begin
         LibraryWarehouse.CreateInTransitLocation(Location);
         LibraryWarehouse.CreateAndUpdateTransferRoute(
@@ -2217,14 +2459,253 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         exit(ManufacturingSetup."Components at Location");
     end;
 
+    local procedure CreateAndPostReturnTransferSource(
+        Item: Record Item;
+        WorkCenter: Record "Work Center";
+        Location: Record Location;
+        Quantity: Decimal;
+        var ProductionOrder: Record "Production Order";
+        var PurchaseHeader: Record "Purchase Header";
+        var TransferHeader: Record "Transfer Header";
+        var ComponentLineCount: Integer;
+        var ComponentQuantity: Decimal)
+    var
+        Component: Record "Prod. Order Component";
+        ComponentItem: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+        PurchaseLine: Record "Purchase Line";
+        TransferLine: Record "Transfer Line";
+        PurchaseOrder: TestPage "Purchase Order";
+    begin
+        SubcontractingMgmtLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::Released,
+            ProductionOrder."Source Type"::Item, Item."No.", Quantity, Location.Code);
+
+        Component.SetRange(Status, ProductionOrder.Status);
+        Component.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        Component.SetRange("Component Supply Method", Component."Component Supply Method"::"Transfer to Vendor");
+#pragma warning restore AA0210
+        if Component.FindSet(true) then
+            repeat
+                Component.Validate("Location Code", Location.Code);
+                Component.Modify(true);
+            until Component.Next() = 0;
+
+        SubcWarehouseLibrary.CreateSubcontractingOrderFromProdOrderRouting(
+            Item."Routing No.", WorkCenter."No.", ProductionOrder."No.", PurchaseLine);
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+
+        PurchaseOrder.OpenView();
+        PurchaseOrder.GoToRecord(PurchaseHeader);
+        PurchaseOrder.CreateTransfOrdToSubcontractor.Invoke();
+        PurchaseOrder.Close();
+
+        TransferHeader.SetRange("Subcontr. Purch. Order No.", PurchaseHeader."No.");
+        TransferHeader.SetRange("Subc. Return Order", false);
+        TransferHeader.FindFirst();
+        TransferLine.SetRange("Document No.", TransferHeader."No.");
+        TransferLine.SetRange("Derived From Line No.", 0);
+        TransferLine.FindSet();
+        repeat
+            if not TransferLine."Transfer WIP Item" then begin
+                ComponentItem.Get(TransferLine."Item No.");
+                LibraryInventory.CreateItemJournalLineInItemTemplate(
+                    ItemJournalLine, ComponentItem."No.", Location.Code, '', TransferLine.Quantity);
+                EnsureComponentPostingAccountsExist(ItemJournalLine, ComponentItem, Location);
+                LibraryInventory.PostItemJournalLine(
+                    ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+                ComponentLineCount += 1;
+                ComponentQuantity += TransferLine.Quantity;
+            end;
+        until TransferLine.Next() = 0;
+
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+    end;
+
+    local procedure EnsureComponentPostingAccountsExist(ItemJournalLine: Record "Item Journal Line"; ComponentItem: Record Item; Location: Record Location)
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+        GLAccount: Record "G/L Account";
+        InventoryPostingSetup: Record "Inventory Posting Setup";
+    begin
+        GeneralPostingSetup.Get(ItemJournalLine."Gen. Bus. Posting Group", ItemJournalLine."Gen. Prod. Posting Group");
+        EnsureGLAccountExists(GeneralPostingSetup."Inventory Adjmt. Account", GLAccount);
+        if InventoryPostingSetup.Get(Location.Code, ComponentItem."Inventory Posting Group") then begin
+            EnsureGLAccountExists(InventoryPostingSetup."Inventory Account", GLAccount);
+            EnsureGLAccountExists(InventoryPostingSetup."Inventory Account (Interim)", GLAccount);
+        end;
+    end;
+
+    local procedure EnsureGLAccountExists(AccountNo: Code[20]; var GLAccount: Record "G/L Account")
+    begin
+        if (AccountNo = '') or GLAccount.Get(AccountNo) then
+            exit;
+
+        GLAccount.Init();
+        GLAccount.Validate("No.", AccountNo);
+        GLAccount.Validate(Name, AccountNo);
+        GLAccount.Validate("Account Type", GLAccount."Account Type"::Posting);
+        GLAccount.Insert(true);
+    end;
+
+    local procedure CreateReturnNavigationPurchaseOrder(var PurchaseHeader: Record "Purchase Header"; NumberOfLines: Integer)
+    var
+        Item: Record Item;
+        Location: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseLine: Record "Purchase Line";
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+        RequisitionLine: Record "Requisition Line";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        Vendor: Record Vendor;
+        WIPLedgerEntry: Record "Subcontractor WIP Ledger Entry";
+        WorkCenter: array[2] of Record "Work Center";
+        CarryOutActionMsgReq: Report "Carry Out Action Msg. - Req.";
+        SubcCalculateSubcontracts: Report "Subc. Calculate Subcontracts";
+        LineIndex: Integer;
+    begin
+        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, true);
+        SubcWarehouseLibrary.CreateItemForProductionIncludeRoutingAndProdBOM(Item, WorkCenter, MachineCenter);
+        SetTransferWIPItemOnRoutingLine(Item."Routing No.", WorkCenter[2]."No.", true);
+        SubcontractingMgmtLibrary.UpdateVendorWithSubcontractingLocationCode(WorkCenter[2]);
+        Vendor.Get(WorkCenter[2]."Subcontractor No.");
+        LibraryManufacturing.CreateProductionOrder(
+            ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, Item."No.", 0);
+        for LineIndex := 1 to NumberOfLines do begin
+            LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+            LibraryManufacturing.CreateProdOrderLine(
+                ProdOrderLine, ProductionOrder.Status, ProductionOrder."No.", Item."No.", '', Location.Code, 10);
+            CreateAndUpdateTransferRoute(Vendor."Subc. Location Code", Location.Code);
+        end;
+        LibraryManufacturing.RefreshProdOrder(ProductionOrder, false, false, true, true, false);
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        Assert.RecordCount(ProdOrderLine, NumberOfLines);
+        ProdOrderLine.FindSet();
+        repeat
+            ProdOrderRoutingLine.SetRange(Status, ProductionOrder.Status);
+            ProdOrderRoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+            ProdOrderRoutingLine.SetRange("Routing Reference No.", ProdOrderLine."Routing Reference No.");
+            ProdOrderRoutingLine.SetRange("Work Center No.", WorkCenter[2]."No.");
+            ProdOrderRoutingLine.FindFirst();
+            SubcontractingMgmtLibrary.CreateWIPLedgerEntry(
+                WIPLedgerEntry, Item."No.", Vendor."Subc. Location Code",
+                ProductionOrder, ProdOrderLine, ProdOrderRoutingLine, WorkCenter[2]."No.", 10, false);
+        until ProdOrderLine.Next() = 0;
+
+        SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, RequisitionWkshName);
+        RequisitionLine."Worksheet Template Name" := RequisitionWkshName."Worksheet Template Name";
+        RequisitionLine."Journal Batch Name" := RequisitionWkshName.Name;
+        WorkCenter[2].SetRecFilter();
+        SubcCalculateSubcontracts.SetTableView(WorkCenter[2]);
+        SubcCalculateSubcontracts.SetWkShLine(RequisitionLine);
+        SubcCalculateSubcontracts.UseRequestPage(false);
+        SubcCalculateSubcontracts.RunModal();
+        RequisitionLine.SetRange("Worksheet Template Name", RequisitionWkshName."Worksheet Template Name");
+        RequisitionLine.SetRange("Journal Batch Name", RequisitionWkshName.Name);
+        Assert.RecordCount(RequisitionLine, NumberOfLines);
+        RequisitionLine.FindFirst();
+        CarryOutActionMsgReq.SetReqWkshLine(RequisitionLine);
+        CarryOutActionMsgReq.UseRequestPage(false);
+        CarryOutActionMsgReq.RunModal();
+
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
+        PurchaseLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        PurchaseLine.FindFirst();
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        Assert.RecordCount(PurchaseLine, NumberOfLines);
+    end;
+
+    local procedure CreateOutboundNavigationDecoy(PurchaseHeader: Record "Purchase Header")
+    var
+        PurchaseLine: Record "Purchase Line";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
+        PurchaseLine.FindFirst();
+        LibraryInventory.CreateTransferHeader(TransferHeader);
+        TransferHeader."Subcontr. Purch. Order No." := PurchaseHeader."No.";
+        TransferHeader.Modify(true);
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, PurchaseLine."No.", 1);
+        TransferLine."Subc. Purch. Order No." := PurchaseHeader."No.";
+        TransferLine.Modify(true);
+    end;
+
+    local procedure VerifyReturnNavigation(PurchaseHeader: Record "Purchase Header"; ExpectedCount: Integer; ExpectedPageType: Text)
+    var
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        ExpectedNumbers: List of [Code[20]];
+        ActualNumbers: List of [Text];
+        DocumentNo: Code[20];
+        NumberIndex: Integer;
+    begin
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
+        TransferLine.SetRange("Subc. Return Order", true);
+        TransferLine.SetRange("Derived From Line No.", 0);
+        Assert.RecordCount(TransferLine, ExpectedCount);
+        TransferLine.FindSet();
+        repeat
+            TransferHeader.Get(TransferLine."Document No.");
+            Assert.IsTrue(TransferHeader."Subc. Return Order", 'The linked document must be a real return order.');
+            if not ExpectedNumbers.Contains(TransferHeader."No.") then
+                ExpectedNumbers.Add(TransferHeader."No.");
+        until TransferLine.Next() = 0;
+        Assert.AreEqual(ExpectedCount, ExpectedNumbers.Count(), 'Each source location must have a distinct return header.');
+        Assert.AreEqual(ExpectedPageType, LibraryVariableStorage.DequeueText(), 'Return navigation must choose the correct page type.');
+        Assert.AreEqual(ExpectedCount, LibraryVariableStorage.DequeueInteger(), 'Return navigation must show exactly the linked return orders.');
+        for NumberIndex := 1 to ExpectedCount do
+            ActualNumbers.Add(LibraryVariableStorage.DequeueText());
+        foreach DocumentNo in ExpectedNumbers do
+            Assert.IsTrue(ActualNumbers.Contains(DocumentNo), StrSubstNo(ReturnDocumentMissingErr, DocumentNo));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [PageHandler]
+    procedure CaptureReturnOrderCard(var TransferOrder: TestPage "Transfer Order")
+    begin
+        LibraryVariableStorage.Enqueue('Card');
+        LibraryVariableStorage.Enqueue(1);
+        LibraryVariableStorage.Enqueue(TransferOrder."No.".Value());
+        TransferOrder.OK().Invoke();
+    end;
+
+    [PageHandler]
+    procedure CaptureReturnOrdersList(var TransferOrders: TestPage "Transfer Orders")
+    var
+        DocumentNumbers: List of [Text];
+        DocumentNo: Text;
+    begin
+        if TransferOrders.First() then
+            repeat
+                DocumentNumbers.Add(TransferOrders."No.".Value());
+            until not TransferOrders.Next();
+        LibraryVariableStorage.Enqueue('List');
+        LibraryVariableStorage.Enqueue(DocumentNumbers.Count());
+        foreach DocumentNo in DocumentNumbers do
+            LibraryVariableStorage.Enqueue(DocumentNo);
+        TransferOrders.OK().Invoke();
+    end;
+
     var
         Assert: Codeunit Assert;
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryManufacturing: Codeunit "Library - Manufacturing";
+        LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryMfgManagement: Codeunit "Subc. Library Mfg. Management";
         SubcontractingMgmtLibrary: Codeunit "Subc. Management Library";
         SubSetupLibrary: Codeunit "Subc. Setup Library";
@@ -2232,4 +2713,5 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         IsInitialized: Boolean;
         OpenedTransferOrderNo: Code[20];
         ProdOrderRoutingTransferWIPEnabledErr: Label 'Transfer WIP Item should not be enabled for a Machine Center prod. order routing line.';
+        ReturnDocumentMissingErr: Label 'The return page must include document %1.', Comment = '%1 = Transfer Order No.';
 }

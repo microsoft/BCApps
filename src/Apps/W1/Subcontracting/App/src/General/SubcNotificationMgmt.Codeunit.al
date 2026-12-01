@@ -10,7 +10,7 @@ using System.Environment.Configuration;
 codeunit 20506 "Subc. Notification Mgmt."
 {
     var
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
 #pragma warning restore AL0432
@@ -22,13 +22,31 @@ codeunit 20506 "Subc. Notification Mgmt."
         MissingSubcontractingLocationMsg: Label 'Vendor %1 has no subcontracting location. This location is used to track components and work-in-process (WIP) items at the subcontractor. Choose a Subcontracting Location Code on the vendor before using this work center for subcontracting.', Comment = '%1 = Vendor No.';
         OpenVendorCardLbl: Label 'Open Vendor Card';
         VendorNoTok: Label 'VendorNo', Locked = true;
+        ComponentSynchronizationMsg: Label 'Purchase order %1 was not fully synchronized: %2 vendor-supplied components have no unique purchase-line match, and %3 component purchase lines have no matching production component. Review the component purchase lines.', Comment = '%1 = purchase order number, %2 = skipped component count, %3 = orphaned purchase line count';
+
+    internal procedure ShowComponentSynchronizationNotification(PurchaseDocumentNo: Code[20]; MissingComponentCount: Integer; OrphanedLineCount: Integer)
+    var
+        ComponentSynchronizationNotification: Notification;
+    begin
+        if (MissingComponentCount = 0) and (OrphanedLineCount = 0) then
+            exit;
+
+        ComponentSynchronizationNotification.Id := '{D7794971-B762-44F0-9915-8C30C9760125}';
+        ComponentSynchronizationNotification.Scope := NotificationScope::LocalScope;
+        ComponentSynchronizationNotification.Message :=
+            StrSubstNo(ComponentSynchronizationMsg, PurchaseDocumentNo, MissingComponentCount, OrphanedLineCount);
+        ComponentSynchronizationNotification.SetData('PurchaseDocumentNo', PurchaseDocumentNo);
+        ComponentSynchronizationNotification.SetData('MissingComponentCount', Format(MissingComponentCount, 0, 9));
+        ComponentSynchronizationNotification.SetData('OrphanedLineCount', Format(OrphanedLineCount, 0, 9));
+        ComponentSynchronizationNotification.Send();
+    end;
 
     internal procedure ShowMissingSubcontractingLocationNotification(VendorNo: Code[20])
     var
         Vendor: Record Vendor;
         MissingSubcontractingLocationNotification: Notification;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -58,7 +76,7 @@ codeunit 20506 "Subc. Notification Mgmt."
         Vendor: Record Vendor;
         VendorNo: Code[20];
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -77,7 +95,7 @@ codeunit 20506 "Subc. Notification Mgmt."
 
     procedure ShowCreatedProductionOrderConfirmationMessageCode(): Code[50]
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -88,7 +106,7 @@ codeunit 20506 "Subc. Notification Mgmt."
 
     procedure ShowCreatedSubcontractingOrderConfirmationMessageCode(): Code[50]
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -99,7 +117,7 @@ codeunit 20506 "Subc. Notification Mgmt."
 
     procedure GetShowCreatedProductionOrderCode(): Code[50]
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -110,7 +128,7 @@ codeunit 20506 "Subc. Notification Mgmt."
 
     procedure GetShowCreatedSubContPurchOrderCode(): Code[50]
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -122,7 +140,7 @@ codeunit 20506 "Subc. Notification Mgmt."
     [EventSubscriber(ObjectType::Page, Page::"My Notifications", OnInitializingNotificationWithDefaultState, '', false, false)]
     local procedure InitializeSubcontractingNotifications()
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -151,7 +169,7 @@ codeunit 20506 "Subc. Notification Mgmt."
         MyNotifications: Record "My Notifications";
         PageMyNotifications: Page "My Notifications";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
