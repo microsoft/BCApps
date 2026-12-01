@@ -6675,13 +6675,12 @@ codeunit 148306 "Expense Report Test"
         Assert.AreNearlyEqual(200, ExpenseSplitLine."Original Amount", 0.01, ExpenseSplitLine.FieldCaption("Original Amount"));
         Assert.AreEqual(TargetCategory[1].Code, ExpenseSplitLine."Expense Category", ExpenseSplitLine.FieldCaption("Expense Category"));
         Assert.AreEqual(ExpenseReportHeader."No.", ExpenseSplitLine."New Expense Report No.", ExpenseSplitLine.FieldCaption("New Expense Report No."));
-        NewLine.SetRange("Expense Category", TargetCategory[1].Code);
-        NewLine.FindFirst();
-        Assert.AreEqual(NewLine."Line No.", ExpenseSplitLine."New Expense Report Line No.", ExpenseSplitLine.FieldCaption("New Expense Report Line No."));
+        NewLine.Reset();
+        NewLine.Get(ExpenseSplitLine."New Expense Report No.", ExpenseSplitLine."New Expense Report Line No.");
+        Assert.AreEqual(TargetCategory[1].Code, NewLine."Expense Category", NewLine.FieldCaption("Expense Category"));
         ExpenseSplitLine.Next();
-        NewLine.SetRange("Expense Category", TargetCategory[2].Code);
-        NewLine.FindFirst();
-        Assert.AreEqual(NewLine."Line No.", ExpenseSplitLine."New Expense Report Line No.", ExpenseSplitLine.FieldCaption("New Expense Report Line No."));
+        NewLine.Get(ExpenseSplitLine."New Expense Report No.", ExpenseSplitLine."New Expense Report Line No.");
+        Assert.AreEqual(TargetCategory[2].Code, NewLine."Expense Category", NewLine.FieldCaption("Expense Category"));
     end;
 
     [Test]
