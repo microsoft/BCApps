@@ -565,13 +565,17 @@ table 413 "IC Partner"
             if not IsolatedStorage.Delete(SecretKey, DataScope::Company) then;
 
         NewSecretKey := CreateGuid();
-
-        if (not EncryptionEnabled() or (SecretLength(ClientSecretText) > 215)) then
-            IsolatedStorage.Set(NewSecretKey, ClientSecretText, DataScope::Company)
-        else
-            IsolatedStorage.SetEncrypted(NewSecretKey, ClientSecretText, DataScope::Company);
+        StoreSecret(NewSecretKey, ClientSecretText);
 
         exit(NewSecretKey);
+    end;
+
+    local procedure StoreSecret(SecretKey: Guid; ClientSecretText: SecretText)
+    begin
+        if (not EncryptionEnabled() or (SecretLength(ClientSecretText) > 215)) then
+            IsolatedStorage.Set(SecretKey, ClientSecretText, DataScope::Company)
+        else
+            IsolatedStorage.SetEncrypted(SecretKey, ClientSecretText, DataScope::Company);
     end;
 
     [NonDebuggable]
@@ -582,11 +586,22 @@ table 413 "IC Partner"
 
     internal procedure GetSecret(SecretKey: Guid): SecretText
     var
+#if not CLEAN30
+        ICLegacySecretStorage: Codeunit "IC Legacy Secret Storage";
+#endif
         ClientSecretText: SecretText;
     begin
-        if not IsNullGuid(SecretKey) then
-            if not IsolatedStorage.Get(SecretKey, DataScope::Company, ClientSecretText) then;
+        if IsNullGuid(SecretKey) then
+            exit(ClientSecretText);
+        if IsolatedStorage.Get(SecretKey, DataScope::Company, ClientSecretText) then
+            exit(ClientSecretText);
 
+#if not CLEAN30
+#pragma warning disable AL0432
+        if ICLegacySecretStorage.Get(SecretKey, ClientSecretText) then
+            StoreSecret(SecretKey, ClientSecretText);
+#pragma warning restore AL0432
+#endif
         exit(ClientSecretText);
     end;
 }

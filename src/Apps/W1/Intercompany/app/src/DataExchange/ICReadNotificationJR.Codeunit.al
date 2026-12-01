@@ -99,7 +99,7 @@ codeunit 534 "IC Read Notification JR"
 
     local procedure LogError(var ICIncomingNotification: Record "IC Incoming Notification"; Status: Integer; EventName: Text)
     begin
-        FeatureTelemetry.LogError('0000MV8', ICMapping.GetFeatureTelemetryName(), EventName, GetLastErrorText(), GetLastErrorCallStack());
+        FeatureTelemetry.LogError('0000MV8', ICMapping.GetFeatureTelemetryName(), EventName, GetLastErrorText(true), GetLastErrorCallStack());
         ICIncomingNotification.Status := Status;
         ICIncomingNotification.SetErrorMessage(GetLastErrorText());
         ICIncomingNotification.Modify();

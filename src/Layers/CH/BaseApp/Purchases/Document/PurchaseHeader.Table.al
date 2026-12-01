@@ -9524,4 +9524,17 @@ table 38 "Purchase Header"
     local procedure OnLookupBuyFromContactOnAfterValidateBuyFromContactNo(var PurchaseHeader: Record "Purchase Header"; Contact: Record Contact)
     begin
     end;
+
+#if not CLEAN30
+    internal procedure RunOnBeforeValidateSendICDocument(var PurchaseHeader: Record "Purchase Header"; xPurchaseHeader: Record "Purchase Header"; var IsHandled: Boolean)
+    begin
+        OnBeforeValidateSendICDocument(PurchaseHeader, xPurchaseHeader, IsHandled);
+    end;
+
+    [Obsolete('Moved to table extension 8445 "IC Purchase Header" in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeValidateSendICDocument(var PurchaseHeader: Record "Purchase Header"; xPurchaseHeader: Record "Purchase Header"; var IsHandled: Boolean)
+    begin
+    end;
+#endif
 }

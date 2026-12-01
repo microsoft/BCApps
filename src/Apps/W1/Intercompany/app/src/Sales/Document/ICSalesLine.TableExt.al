@@ -146,12 +146,20 @@ tableextension 8481 ICSalesLine extends "Sales Line"
     begin
         IsHandled := false;
         SalesHeader := GetSalesHeader();
+#if not CLEAN30
+        Rec.RunOnBeforeDoUpdateICPartner(Rec, SalesHeader, IsHandled);
+#else
         OnBeforeDoUpdateICPartner(Rec, SalesHeader, IsHandled);
+#endif
         if not IsHandled then begin
             ShouldUpdateICPartner :=
                 SalesHeader."Send IC Document" and (SalesHeader."IC Direction" = SalesHeader."IC Direction"::Outgoing) and
                 (SalesHeader."Bill-to IC Partner Code" <> '');
+#if not CLEAN30
+            Rec.RunOnBeforeUpdateICPartner(SalesHeader, Rec, ShouldUpdateICPartner);
+#else
             OnBeforeUpdateICPartner(SalesHeader, Rec, ShouldUpdateICPartner);
+#endif
             if ShouldUpdateICPartner then
                 case Type of
                     Type::" ", Type::"Charge (Item)":
@@ -200,7 +208,11 @@ tableextension 8481 ICSalesLine extends "Sales Line"
                 end;
         end;
 
+#if not CLEAN30
+        Rec.RunOnAfterUpdateICPartner(Rec, SalesHeader);
+#else
         OnAfterUpdateICPartner(Rec, SalesHeader);
+#endif
     end;
 
     local procedure SetICPartnerRefType(NewType: Enum "IC Partner Reference Type")
@@ -208,7 +220,11 @@ tableextension 8481 ICSalesLine extends "Sales Line"
         IsHandled: Boolean;
     begin
         IsHandled := false;
+#if not CLEAN30
+        Rec.RunOnBeforeSetICPartnerRefType(Rec, NewType, CurrFieldNo, IsHandled);
+#else
         OnBeforeSetICPartnerRefType(Rec, NewType, CurrFieldNo, IsHandled);
+#endif
         if IsHandled then
             exit;
 
@@ -236,6 +252,7 @@ tableextension 8481 ICSalesLine extends "Sales Line"
             "IC Partner Reference" := "No.";
     end;
 
+#if CLEAN30
     /// <summary>
     /// Raised after updating the IC partner on the sales line.
     /// </summary>
@@ -292,4 +309,5 @@ tableextension 8481 ICSalesLine extends "Sales Line"
     local procedure OnLookUpICPartnerReferenceTypeCaseElse()
     begin
     end;
+#endif
 }

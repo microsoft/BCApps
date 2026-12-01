@@ -204,13 +204,11 @@ xmlport 11 "IC Dimension Import/Export"
         Modified: array[2] of Integer;
 #pragma warning disable AA0074
         Text000: Label 'There were no changes.';
-#pragma warning disable AA0470
-        Text001: Label '%1 record was added.';
-        Text002: Label '%1 records were added.';
-        Text003: Label '%1 record was updated.';
-        Text004: Label '%1 records were updated.';
-        Text005: Label '%1 record was deleted.';
-        Text006: Label '%1 records were deleted.';
-#pragma warning restore AA0470
+        Text001: Label '%1 record was added.', Comment = '%1 = Total number of added intercompany dimensions and dimension values.';
+        Text002: Label '%1 records were added.', Comment = '%1 = Total number of added intercompany dimensions and dimension values.';
+        Text003: Label '%1 record was updated.', Comment = '%1 = Total number of updated intercompany dimensions and dimension values.';
+        Text004: Label '%1 records were updated.', Comment = '%1 = Total number of updated intercompany dimensions and dimension values.';
+        Text005: Label '%1 record was deleted.', Comment = '%1 = Total number of deleted intercompany dimensions and dimension values.';
+        Text006: Label '%1 records were deleted.', Comment = '%1 = Total number of deleted intercompany dimensions and dimension values.';
 #pragma warning restore AA0074
 }

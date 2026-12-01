@@ -252,7 +252,8 @@ codeunit 560 "CrossIntercompany Connector"
         AttributeJsonToken: JsonToken;
     begin
         QueryURL := BuildQueryURL(ICPartner, CrossEnvironmentAPIsPathTok, V1VersionTok, 'jobQueueEntries');
-        PostRequest(QueryURL, Content, HttpResponseBodyText, ICPartner);
+        if not PostRequest(QueryURL, Content, HttpResponseBodyText, ICPartner) then
+            exit(false);
         ResultResponse := ParseObjectData(HttpResponseBodyText);
         ResultResponse.Get(JsonFieldKey, AttributeJsonToken);
         exit(AttributeJsonToken.AsValue().AsText() = JsonFieldExpectedValue);

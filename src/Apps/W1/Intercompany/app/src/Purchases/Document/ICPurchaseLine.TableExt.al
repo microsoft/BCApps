@@ -150,7 +150,11 @@ tableextension 8444 ICPurchaseLine extends "Purchase Line"
     begin
         IsHandled := false;
         PurchHeader := GetPurchHeader();
+#if not CLEAN30
+        Rec.RunOnBeforeUpdateICPartner(Rec, GLAcc, PurchHeader, IsHandled);
+#else
         OnBeforeUpdateICPartner(Rec, GLAcc, PurchHeader, IsHandled);
+#endif
         if not IsHandled then
             if PurchHeader."Send IC Document" and (PurchHeader."IC Direction" = PurchHeader."IC Direction"::Outgoing) then
                 case Type of
@@ -195,7 +199,11 @@ tableextension 8444 ICPurchaseLine extends "Purchase Line"
                         end;
                 end;
 
+#if not CLEAN30
+        Rec.RunOnAfterUpdateICPartner(Rec, PurchHeader);
+#else
         OnAfterUpdateICPartner(Rec, PurchHeader);
+#endif
     end;
 
     local procedure UpdateICPartnerItemReference()
@@ -219,6 +227,7 @@ tableextension 8444 ICPurchaseLine extends "Purchase Line"
             "IC Partner Reference" := "No.";
     end;
 
+#if CLEAN30
     [IntegrationEvent(false, false)]
     local procedure OnAfterUpdateICPartner(var PurchaseLine: Record "Purchase Line"; PurchaseHeader: Record "Purchase Header")
     begin
@@ -228,4 +237,5 @@ tableextension 8444 ICPurchaseLine extends "Purchase Line"
     local procedure OnBeforeUpdateICPartner(var PurchLine: Record "Purchase Line"; GLAcc: Record "G/L Account"; var PurchHeader: Record "Purchase Header"; var IsHandled: Boolean)
     begin
     end;
+#endif
 }

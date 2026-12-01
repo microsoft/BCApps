@@ -127,8 +127,7 @@ page 705 "IC Dimensions Selector"
         ICDimensionValue.LockTable();
         ICDimension.LockTable();
         DimensionsCopied := false;
-        if not Dimension.IsEmpty() then begin
-            Dimension.FindSet();
+        if Dimension.FindSet() then begin
             repeat
                 if not ICDimension.Get(Dimension.Code) then begin
                     DimensionsCopied := true;
@@ -145,8 +144,7 @@ page 705 "IC Dimensions Selector"
                 if not ICDimensionValue.IsEmpty() then
                     ICDimensionValue.DeleteAll(true);
                 ICDimValEmpty := not ICDimensionValue.FindFirst();
-                if not DimensionValue.isEmpty() then begin
-                    DimensionValue.FindSet();
+                if DimensionValue.FindSet() then begin
                     repeat
                         if DimensionValue."Dimension Value Type" = DimensionValue."Dimension Value Type"::"End-Total" then
                             PrevIndentation := PrevIndentation - 1;

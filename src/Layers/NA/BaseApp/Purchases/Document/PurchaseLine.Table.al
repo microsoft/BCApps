@@ -12533,4 +12533,28 @@ table 39 "Purchase Line"
     local procedure OnAfterSetHideValidationDialog(var PurchaseLine: Record "Purchase Line"; NewHideValidationDialog: Boolean)
     begin
     end;
+
+#if not CLEAN30
+    internal procedure RunOnBeforeUpdateICPartner(var PurchLine: Record "Purchase Line"; GLAcc: Record "G/L Account"; var PurchHeader: Record "Purchase Header"; var IsHandled: Boolean)
+    begin
+        OnBeforeUpdateICPartner(PurchLine, GLAcc, PurchHeader, IsHandled);
+    end;
+
+    internal procedure RunOnAfterUpdateICPartner(var PurchaseLine: Record "Purchase Line"; PurchaseHeader: Record "Purchase Header")
+    begin
+        OnAfterUpdateICPartner(PurchaseLine, PurchaseHeader);
+    end;
+
+    [Obsolete('Moved to table extension 8444 ICPurchaseLine in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeUpdateICPartner(var PurchLine: Record "Purchase Line"; GLAcc: Record "G/L Account"; var PurchHeader: Record "Purchase Header"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [Obsolete('Moved to table extension 8444 ICPurchaseLine in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterUpdateICPartner(var PurchaseLine: Record "Purchase Line"; PurchaseHeader: Record "Purchase Header")
+    begin
+    end;
+#endif
 }

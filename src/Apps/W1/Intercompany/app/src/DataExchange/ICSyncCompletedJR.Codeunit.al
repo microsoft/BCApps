@@ -45,7 +45,7 @@ codeunit 535 "IC Sync. Completed JR"
     begin
         OnCleanupTransactionData(ICOutgoingNotification, Success);
         if not Success then begin
-            FeatureTelemetry.LogError('0000MVC', ICMapping.GetFeatureTelemetryName(), CleanSyncronizedDataEventNameTok, GetLastErrorText(), GetLastErrorCallStack());
+            FeatureTelemetry.LogError('0000MVC', ICMapping.GetFeatureTelemetryName(), CleanSyncronizedDataEventNameTok, GetLastErrorText(true), GetLastErrorCallStack());
             ICOutgoingNotification.Status := ICOutgoingNotification.Status::"Scheduled for deletion failed";
             ICOutgoingNotification.SetErrorMessage(GetLastErrorText());
             ICOutgoingNotification.Modify();

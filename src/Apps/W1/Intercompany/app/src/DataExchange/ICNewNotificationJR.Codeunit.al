@@ -60,7 +60,7 @@ codeunit 533 "IC New Notification JR"
             ICOutgoingNotification.Modify();
         end
         else begin
-            FeatureTelemetry.LogError('0000MV6', ICMapping.GetFeatureTelemetryName(), NewNotificationEventNameTok, GetLastErrorText(), GetLastErrorCallStack());
+            FeatureTelemetry.LogError('0000MV6', ICMapping.GetFeatureTelemetryName(), NewNotificationEventNameTok, GetLastErrorText(true), GetLastErrorCallStack());
             ICOutgoingNotification.Status := ICOutgoingNotification.Status::Failed;
             ICOutgoingNotification.SetErrorMessage(GetLastErrorText());
             ICOutgoingNotification.Modify();

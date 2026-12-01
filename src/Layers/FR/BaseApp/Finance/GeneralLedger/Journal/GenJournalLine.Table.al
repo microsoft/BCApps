@@ -12783,4 +12783,41 @@ table 81 "Gen. Journal Line"
     local procedure OnCheckVendorPartner(var GenJournalLine: Record "Gen. Journal Line"; var Vend: Record Vendor; AccountType: Enum "Gen. Journal Account Type"; AccountNo: Code[20])
     begin
     end;
+
+#if not CLEAN30 and not CLEANSCHEMA30
+    internal procedure RunOnAfterAccountNoOnValidateGetICPartnerAccount(var GenJournalLine: Record "Gen. Journal Line"; var ICPartner: Record Microsoft.Intercompany.Partner."IC Partner")
+    begin
+        OnAfterAccountNoOnValidateGetICPartnerAccount(GenJournalLine, ICPartner);
+    end;
+
+    [Obsolete('Moved to table extension 8400 "IC Gen. Journal Line" in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterAccountNoOnValidateGetICPartnerAccount(var GenJournalLine: Record "Gen. Journal Line"; var ICPartner: Record Microsoft.Intercompany.Partner."IC Partner")
+    begin
+    end;
+
+    internal procedure RunOnAfterAccountNoOnValidateGetICPartnerBalAccount(var GenJournalLine: Record "Gen. Journal Line"; var ICPartner: Record Microsoft.Intercompany.Partner."IC Partner")
+    begin
+        OnAfterAccountNoOnValidateGetICPartnerBalAccount(GenJournalLine, ICPartner);
+    end;
+
+    [Obsolete('Moved to table extension 8400 "IC Gen. Journal Line" in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterAccountNoOnValidateGetICPartnerBalAccount(var GenJournalLine: Record "Gen. Journal Line"; var ICPartner: Record Microsoft.Intercompany.Partner."IC Partner")
+    begin
+    end;
+#endif
+
+#if not CLEAN30
+    internal procedure RunOnBeforeIsCustVendICAdded(GenJournalLine: Record "Gen. Journal Line"; var IsHandled: Boolean)
+    begin
+        OnBeforeIsCustVendICAdded(GenJournalLine, IsHandled);
+    end;
+
+    [Obsolete('Moved to table extension 8400 "IC Gen. Journal Line" in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeIsCustVendICAdded(GenJournalLine: Record "Gen. Journal Line"; var IsHandled: Boolean)
+    begin
+    end;
+#endif
 }

@@ -93,12 +93,10 @@ table 411 "IC Dimension"
         DimensionValue: Record "Dimension Value";
     begin
         Dimension.SetRange("Map-to IC Dimension Code", Rec."Code");
-        if not Dimension.IsEmpty() then begin
-            Dimension.FindSet();
+        if Dimension.FindSet() then begin
             repeat
                 DimensionValue.SetRange("Dimension Code", Dimension.Code);
-                if not DimensionValue.IsEmpty() then begin
-                    DimensionValue.FindSet();
+                if DimensionValue.FindSet() then begin
                     repeat
                         if DimensionValue."Map-to IC Dimension Code" <> '' then begin
                             DimensionValue."Map-to IC Dimension Code" := '';

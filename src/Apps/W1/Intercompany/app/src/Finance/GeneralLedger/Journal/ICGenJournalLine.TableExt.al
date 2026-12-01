@@ -19,7 +19,7 @@ tableextension 8400 "IC Gen. Journal Line" extends "Gen. Journal Line"
         }
         modify("Bal. Account No.")
         {
-            TableRelation = if ("Account Type" = const("IC Partner")) "IC Partner";
+            TableRelation = if ("Bal. Account Type" = const("IC Partner")) "IC Partner";
         }
         /// <summary>
         /// Intercompany partner code for IC transactions enabling cross-company business workflows and eliminations.
@@ -131,7 +131,11 @@ tableextension 8400 "IC Gen. Journal Line" extends "Gen. Journal Line"
         ClearPostingGroups();
         "IC Partner Code" := "Account No.";
 
+#if not CLEAN30 and not CLEANSCHEMA30
+        Rec.RunOnAfterAccountNoOnValidateGetICPartnerAccount(Rec, ICPartner);
+#else
         OnAfterAccountNoOnValidateGetICPartnerAccount(Rec, ICPartner);
+#endif
     end;
 
     procedure GetICPartnerBalAccount()
@@ -148,7 +152,11 @@ tableextension 8400 "IC Gen. Journal Line" extends "Gen. Journal Line"
         ClearBalancePostingGroups();
         "IC Partner Code" := "Bal. Account No.";
 
+#if not CLEAN30 and not CLEANSCHEMA30
+        Rec.RunOnAfterAccountNoOnValidateGetICPartnerBalAccount(Rec, ICPartner);
+#else
         OnAfterAccountNoOnValidateGetICPartnerBalAccount(Rec, ICPartner);
+#endif
     end;
 
     internal procedure CustVendICAdded(GenJournalLine: Record "Gen. Journal Line"): Boolean
@@ -156,7 +164,11 @@ tableextension 8400 "IC Gen. Journal Line" extends "Gen. Journal Line"
         IsHandled: Boolean;
     begin
         IsHandled := false;
+#if not CLEAN30
+        Rec.RunOnBeforeIsCustVendICAdded(GenJournalLine, IsHandled);
+#else
         OnBeforeIsCustVendICAdded(GenJournalLine, IsHandled);
+#endif
         if IsHandled then
             exit;
 
@@ -192,6 +204,7 @@ tableextension 8400 "IC Gen. Journal Line" extends "Gen. Journal Line"
         exit(true);
     end;
 
+#if CLEAN30 or CLEANSCHEMA30
     /// <summary>
     /// Event triggered after retrieving an intercompany partner record for the general journal line.
     /// Subscribing to this event allows developers to extend or customize the behavior
@@ -225,7 +238,9 @@ tableextension 8400 "IC Gen. Journal Line" extends "Gen. Journal Line"
     local procedure OnAfterAccountNoOnValidateGetICPartnerBalAccount(var GenJournalLine: Record "Gen. Journal Line"; var ICPartner: Record "IC Partner")
     begin
     end;
+#endif
 
+#if CLEAN30
     /// <summary>
     /// Event triggered before determining if a Customer, Vendor, or IC Partner is added based on the General Journal Line.
     /// This event allows developers to add custom logic or skip the default logic for checking the addition of Customer, Vendor, or IC Partner.
@@ -236,4 +251,5 @@ tableextension 8400 "IC Gen. Journal Line" extends "Gen. Journal Line"
     local procedure OnBeforeIsCustVendICAdded(GenJournalLine: Record "Gen. Journal Line"; var IsHandled: Boolean)
     begin
     end;
+#endif
 }

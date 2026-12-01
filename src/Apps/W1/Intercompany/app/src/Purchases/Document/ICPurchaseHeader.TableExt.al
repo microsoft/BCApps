@@ -23,7 +23,11 @@ tableextension 8445 "IC Purchase Header" extends "Purchase Header"
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
+#if not CLEAN30
+                Rec.RunOnBeforeValidateSendICDocument(Rec, xRec, IsHandled);
+#else
                 OnBeforeValidateSendICDocument(Rec, xRec, IsHandled);
+#endif
                 if IsHandled then
                     exit;
 
@@ -88,8 +92,10 @@ tableextension 8445 "IC Purchase Header" extends "Purchase Header"
             until PurchaseHeader.Next() = 0;
     end;
 
+#if CLEAN30
     [IntegrationEvent(false, false)]
     local procedure OnBeforeValidateSendICDocument(var PurchaseHeader: Record "Purchase Header"; xPurchaseHeader: Record "Purchase Header"; var IsHandled: Boolean)
     begin
     end;
+#endif
 }

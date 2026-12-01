@@ -673,12 +673,10 @@ codeunit 8408 "IC Dimension Management"
         ICDimensionValue: Record "IC Dimension Value";
     begin
         ICDimension.SetRange("Map-to Dimension Code", DimensionCode);
-        if not ICDimension.IsEmpty() then begin
-            ICDimension.FindSet();
+        if ICDimension.FindSet() then begin
             repeat
                 ICDimensionValue.SetRange("Dimension Code", ICDimension.Code);
-                if not ICDimensionValue.IsEmpty() then begin
-                    ICDimensionValue.FindSet();
+                if ICDimensionValue.FindSet() then begin
                     repeat
                         if ICDimensionValue."Map-to Dimension Code" <> '' then begin
                             ICDimensionValue."Map-to Dimension Code" := '';

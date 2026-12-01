@@ -4,12 +4,22 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Upgrade;
 
+#if not CLEANSCHEMA25
 using Microsoft.Finance.GeneralLedger.Journal;
+#endif
+#if not CLEANSCHEMA25 or not CLEANSCHEMA29
 using Microsoft.Intercompany.Inbox;
+#endif
+#if not CLEANSCHEMA25
 using Microsoft.Intercompany.Journal;
+#endif
+#if not CLEANSCHEMA25 or not CLEANSCHEMA29
 using Microsoft.Intercompany.Outbox;
+#endif
 using Microsoft.Intercompany.Setup;
+#if not CLEANSCHEMA25 or not CLEANSCHEMA29
 using System.Upgrade;
+#endif
 
 /// <summary>
 /// Upgrade codeunit for Intercompany-specific data migrations extracted from Upgrade - BaseApp.
@@ -23,10 +33,34 @@ codeunit 8506 "IC Upgrade - BaseApp"
         ICInstall: Codeunit "IC Install";
     begin
         ICInstall.MoveReportLayoutSelections();
+        ICInstall.MovePermissionSetAssignments();
     end;
 
     trigger OnUpgradePerCompany()
     begin
+        UpgradePerCompany();
+    end;
+
+    internal procedure UpgradePerCompany()
+    begin
+#if not CLEANSCHEMA25
+        UpgradeICAccountNos();
+#endif
+#if not CLEANSCHEMA29
+        UpgradeICOutboxTransactionSourceType();
+        UpgradeICTransactionSourceType();
+#endif
+    end;
+
+#if not CLEANSCHEMA25
+    local procedure UpgradeICAccountNos()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag()) then
+            exit;
+
         UpgradeICPartnerGLAccountNo();
         UpgradeICInboxTransactionAccountNo();
         UpgradeHandledICInboxTransactionAccountNo();
@@ -34,20 +68,15 @@ codeunit 8506 "IC Upgrade - BaseApp"
         UpgradeHandledICOutboxTransactionAccountNo();
         UpgradeICGLAccountNoInPostedGenJournalLine();
         UpgradeICGLAccountNoInStandardGeneralJournalLine();
-        UpgradeICOutboxTransactionSourceType();
-        UpgradeICTransactionSourceType();
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag());
     end;
 
     local procedure UpgradeICPartnerGLAccountNo()
     var
         GenJournalLine: Record "Gen. Journal Line";
-        UpgradeTag: Codeunit "Upgrade Tag";
-        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
         GenJournalLineDataTransfer: DataTransfer;
     begin
-        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag()) then
-            exit;
-
         GenJournalLine.SetFilter("IC Partner G/L Acc. No.", '<> ''''');
         if GenJournalLine.IsEmpty() then
             exit;
@@ -58,20 +87,13 @@ codeunit 8506 "IC Upgrade - BaseApp"
         GenJournalLineDataTransfer.AddFieldValue(GenJournalLine.FieldNo("IC Partner G/L Acc. No."), GenJournalLine.FieldNo("IC Account No."));
         GenJournalLineDataTransfer.CopyFields();
         Clear(GenJournalLineDataTransfer);
-
-        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag());
     end;
 
     local procedure UpgradeICInboxTransactionAccountNo()
     var
         ICInboxTransaction: Record "IC Inbox Transaction";
-        UpgradeTag: Codeunit "Upgrade Tag";
-        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
         ICInboxTransactionTransfer: DataTransfer;
     begin
-        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag()) then
-            exit;
-
         ICInboxTransaction.SetFilter("IC Partner G/L Acc. No.", '<> ''''');
         if ICInboxTransaction.IsEmpty() then
             exit;
@@ -82,20 +104,13 @@ codeunit 8506 "IC Upgrade - BaseApp"
         ICInboxTransactionTransfer.AddFieldValue(ICInboxTransaction.FieldNo("IC Partner G/L Acc. No."), ICInboxTransaction.FieldNo("IC Account No."));
         ICInboxTransactionTransfer.CopyFields();
         Clear(ICInboxTransactionTransfer);
-
-        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag());
     end;
 
     local procedure UpgradeHandledICInboxTransactionAccountNo()
     var
         HandledICInboxTrans: Record "Handled IC Inbox Trans.";
-        UpgradeTag: Codeunit "Upgrade Tag";
-        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
         HandledICInboxTransactionTransfer: DataTransfer;
     begin
-        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag()) then
-            exit;
-
         HandledICInboxTrans.SetFilter("IC Partner G/L Acc. No.", '<> ''''');
         if HandledICInboxTrans.IsEmpty() then
             exit;
@@ -106,20 +121,13 @@ codeunit 8506 "IC Upgrade - BaseApp"
         HandledICInboxTransactionTransfer.AddFieldValue(HandledICInboxTrans.FieldNo("IC Partner G/L Acc. No."), HandledICInboxTrans.FieldNo("IC Account No."));
         HandledICInboxTransactionTransfer.CopyFields();
         Clear(HandledICInboxTransactionTransfer);
-
-        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag());
     end;
 
     local procedure UpgradeICOutboxTransactionAccountNo()
     var
         ICOutboxTransaction: Record "IC Outbox Transaction";
-        UpgradeTag: Codeunit "Upgrade Tag";
-        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
         ICOutboxTransactionTransfer: DataTransfer;
     begin
-        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag()) then
-            exit;
-
         ICOutboxTransaction.SetFilter("IC Partner G/L Acc. No.", '<> ''''');
         if ICOutboxTransaction.IsEmpty() then
             exit;
@@ -130,20 +138,13 @@ codeunit 8506 "IC Upgrade - BaseApp"
         ICOutboxTransactionTransfer.AddFieldValue(ICOutboxTransaction.FieldNo("IC Partner G/L Acc. No."), ICOutboxTransaction.FieldNo("IC Account No."));
         ICOutboxTransactionTransfer.CopyFields();
         Clear(ICOutboxTransactionTransfer);
-
-        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag());
     end;
 
     local procedure UpgradeHandledICOutboxTransactionAccountNo()
     var
         HandledICOutboxTrans: Record "Handled IC Outbox Trans.";
-        UpgradeTag: Codeunit "Upgrade Tag";
-        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
         HandledICOutboxTransactionTransfer: DataTransfer;
     begin
-        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag()) then
-            exit;
-
         HandledICOutboxTrans.SetFilter("IC Partner G/L Acc. No.", '<> ''''');
         if HandledICOutboxTrans.IsEmpty() then
             exit;
@@ -154,20 +155,13 @@ codeunit 8506 "IC Upgrade - BaseApp"
         HandledICOutboxTransactionTransfer.AddFieldValue(HandledICOutboxTrans.FieldNo("IC Partner G/L Acc. No."), HandledICOutboxTrans.FieldNo("IC Account No."));
         HandledICOutboxTransactionTransfer.CopyFields();
         Clear(HandledICOutboxTransactionTransfer);
-
-        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag());
     end;
 
     local procedure UpgradeICGLAccountNoInPostedGenJournalLine()
     var
         PostedGenJournalLine: Record "Posted Gen. Journal Line";
-        UpgradeTag: Codeunit "Upgrade Tag";
-        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
         PostedGenJournalLineDataTransfer: DataTransfer;
     begin
-        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag()) then
-            exit;
-
         PostedGenJournalLine.SetFilter("IC Partner G/L Acc. No.", '<> ''''');
         if PostedGenJournalLine.IsEmpty() then
             exit;
@@ -178,20 +172,13 @@ codeunit 8506 "IC Upgrade - BaseApp"
         PostedGenJournalLineDataTransfer.AddFieldValue(PostedGenJournalLine.FieldNo("IC Partner G/L Acc. No."), PostedGenJournalLine.FieldNo("IC Account No."));
         PostedGenJournalLineDataTransfer.CopyFields();
         Clear(PostedGenJournalLineDataTransfer);
-
-        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag());
     end;
 
     local procedure UpgradeICGLAccountNoInStandardGeneralJournalLine()
     var
         StandardGeneralJournalLine: Record "Standard General Journal Line";
-        UpgradeTag: Codeunit "Upgrade Tag";
-        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
         StandardGeneralJournalLineDataTransfer: DataTransfer;
     begin
-        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag()) then
-            exit;
-
         StandardGeneralJournalLine.SetFilter("IC Partner G/L Acc. No.", '<> ''''');
         if StandardGeneralJournalLine.IsEmpty() then
             exit;
@@ -202,10 +189,11 @@ codeunit 8506 "IC Upgrade - BaseApp"
         StandardGeneralJournalLineDataTransfer.AddFieldValue(StandardGeneralJournalLine.FieldNo("IC Partner G/L Acc. No."), StandardGeneralJournalLine.FieldNo("IC Account No."));
         StandardGeneralJournalLineDataTransfer.CopyFields();
         Clear(StandardGeneralJournalLineDataTransfer);
-
-        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICPartnerGLAccountNoUpgradeTag());
     end;
 
+#endif
+
+#if not CLEANSCHEMA29
     local procedure UpgradeICOutboxTransactionSourceType()
     var
         ICOutboxTransaction: Record "IC Outbox Transaction";
@@ -253,4 +241,5 @@ codeunit 8506 "IC Upgrade - BaseApp"
 
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICTransactionSourceTypeUpgradeTag());
     end;
+#endif
 }

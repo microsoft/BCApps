@@ -18,7 +18,7 @@ tableextension 8420 "IC Posted Gen. Journal Line" extends "Posted Gen. Journal L
         }
         modify("Bal. Account No.")
         {
-            TableRelation = if ("Account Type" = const("IC Partner")) "IC Partner";
+            TableRelation = if ("Bal. Account Type" = const("IC Partner")) "IC Partner";
         }
         /// <summary>
         /// Intercompany partner code for intercompany transaction processing.

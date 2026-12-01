@@ -88,7 +88,7 @@ table 612 "IC Outgoing Notification"
     /// Returns empty string if no error message is stored.
     /// </summary>
     /// <param name="value">Variable to receive the error message text</param>
-    procedure GetErrorMessage(value: Text)
+    procedure GetErrorMessage(var value: Text)
     var
         inStr: InStream;
     begin

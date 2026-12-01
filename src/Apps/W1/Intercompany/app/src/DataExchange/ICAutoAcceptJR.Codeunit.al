@@ -42,7 +42,7 @@ codeunit 536 "IC Auto Accept JR"
             if LaunchAutoAccept(ICInboxTransaction) then
                 FeatureTelemetry.LogUsage('0000MV5', ICMapping.GetFeatureTelemetryName(), AutoAcceptEventNameTok)
             else
-                FeatureTelemetry.LogError('0000MV4', ICMapping.GetFeatureTelemetryName(), AutoAcceptEventNameTok, GetLastErrorText(), GetLastErrorCallStack());
+                FeatureTelemetry.LogError('0000MV4', ICMapping.GetFeatureTelemetryName(), AutoAcceptEventNameTok, GetLastErrorText(true), GetLastErrorCallStack());
         until ICInboxTransaction.Next() = 0;
     end;
 

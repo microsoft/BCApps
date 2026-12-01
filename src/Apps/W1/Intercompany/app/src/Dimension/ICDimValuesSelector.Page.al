@@ -137,8 +137,7 @@ page 706 "IC Dim Values Selector"
             CurrPage.SetSelectionFilter(DimensionValue);
 
         ICDimensionValue.LockTable();
-        if not DimensionValue.IsEmpty() then begin
-            DimensionValue.FindSet();
+        if DimensionValue.FindSet() then begin
             ICDimensionValue.SetRange("Dimension Code", DimensionValue."Dimension Code");
             ICDimValEmpty := not ICDimensionValue.FindFirst();
             repeat

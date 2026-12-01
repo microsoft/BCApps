@@ -41,8 +41,7 @@ codeunit 429 "IC Dimension Value-Indent"
         NoOfDimVals := ICDimesionValue.Count();
         if NoOfDimVals = 0 then
             NoOfDimVals := 1;
-        if not ICDimesionValue.IsEmpty() then begin
-            ICDimesionValue.FindSet();
+        if ICDimesionValue.FindSet() then begin
             CurrentIndentLevel := 0;
             repeat
                 Progress := Progress + 1;

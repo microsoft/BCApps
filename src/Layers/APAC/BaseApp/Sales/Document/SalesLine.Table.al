@@ -15978,4 +15978,88 @@ table 37 "Sales Line"
     local procedure OnBeforeVATRoundingAdjustment(var SalesLine: Record "Sales Line"; StatusCheckSuspended: Boolean; var RequiresVATRoundingAdjustment: Boolean)
     begin
     end;
+
+#if not CLEAN30
+    internal procedure RunOnBeforeSetICPartnerRefType(var SalesLine: Record "Sales Line"; NewType: Enum Microsoft.Intercompany.Partner."IC Partner Reference Type"; FieldNo: Integer; var IsHandled: Boolean)
+    begin
+        OnBeforeSetICPartnerRefType(SalesLine, NewType, FieldNo, IsHandled);
+    end;
+
+    internal procedure RunOnLookUpICPartnerReferenceTypeCaseElse()
+    begin
+        OnLookUpICPartnerReferenceTypeCaseElse();
+    end;
+
+    internal procedure RunOnBeforeUpdateICPartner(SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; var ShouldUpdateICPartner: Boolean)
+    begin
+        OnBeforeUpdateICPartner(SalesHeader, SalesLine, ShouldUpdateICPartner);
+    end;
+
+    internal procedure RunOnBeforeDoUpdateICPartner(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; var IsHandled: Boolean)
+    begin
+        OnBeforeDoUpdateICPartner(SalesLine, SalesHeader, IsHandled);
+    end;
+
+    internal procedure RunOnAfterUpdateICPartner(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
+    begin
+        OnAfterUpdateICPartner(SalesLine, SalesHeader);
+    end;
+
+    /// <summary>
+    /// Raised before setting the IC partner reference type.
+    /// </summary>
+    /// <param name="SalesLine">The sales line being processed.</param>
+    /// <param name="NewType">The new IC partner reference type.</param>
+    /// <param name="FieldNo">The field number.</param>
+    /// <param name="IsHandled">Set to true to skip the default processing.</param>
+    [Obsolete('Moved to table extension 8481 ICSalesLine in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeSetICPartnerRefType(var SalesLine: Record "Sales Line"; NewType: Enum Microsoft.Intercompany.Partner."IC Partner Reference Type"; FieldNo: Integer; var IsHandled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised for the else case when looking up IC partner reference type.
+    /// </summary>
+    [Obsolete('Moved to table extension 8481 ICSalesLine in the Intercompany app.', '30.0')]
+    [IntegrationEvent(true, false)]
+    local procedure OnLookUpICPartnerReferenceTypeCaseElse()
+    begin
+    end;
+
+    /// <summary>
+    /// Raised before updating the IC partner.
+    /// </summary>
+    /// <param name="SalesHeader">The parent sales header.</param>
+    /// <param name="SalesLine">The sales line being processed.</param>
+    /// <param name="ShouldUpdateICPartner">Specifies whether to update the IC partner.</param>
+    [Obsolete('Moved to table extension 8481 ICSalesLine in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeUpdateICPartner(SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; var ShouldUpdateICPartner: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised before updating the IC partner on the sales line.
+    /// </summary>
+    /// <param name="SalesLine">The sales line being processed.</param>
+    /// <param name="SalesHeader">The parent sales header.</param>
+    /// <param name="IsHandled">Set to true to skip the default processing.</param>
+    [Obsolete('Moved to table extension 8481 ICSalesLine in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeDoUpdateICPartner(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; var IsHandled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised after updating the IC partner on the sales line.
+    /// </summary>
+    /// <param name="SalesLine">The sales line being processed.</param>
+    /// <param name="SalesHeader">The parent sales header.</param>
+    [Obsolete('Moved to table extension 8481 ICSalesLine in the Intercompany app.', '30.0')]
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterUpdateICPartner(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
+    begin
+    end;
+#endif
 }
