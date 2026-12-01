@@ -11,6 +11,7 @@ namespace Microsoft.Agent.SalesOrderAgent;
 using Microsoft.Inventory.Availability;
 using System.Agents;
 using System.AI;
+using System.AI.BusinessSkills;
 using System.Email;
 using System.Security.AccessControl;
 using System.Telemetry;
@@ -267,6 +268,36 @@ page 4400 "SOA Setup"
                     }
                 }
             }
+            group(BusinessIQCard)
+            {
+                Caption = 'Contextual intelligence (preview)';
+
+                field(UseBusinessIQ; Rec."Use Business IQ")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Use business skills';
+
+                    trigger OnValidate()
+                    begin
+                        ConfigUpdated();
+                        NotifyBusinessSkillsModeChange();
+                    end;
+                }
+                field(ViewBusinessSkills; ViewBusinessSkillsLbl)
+                {
+                    ApplicationArea = All;
+                    ShowCaption = false;
+                    Editable = false;
+                    Style = StandardAccent;
+                    StyleExpr = true;
+                    ToolTip = 'View the business skills available to the agent.';
+
+                    trigger OnDrillDown()
+                    begin
+                        Page.Run(Page::"Business Skills");
+                    end;
+                }
+            }
             group(SOASalesDocConfigCard)
             {
                 Caption = 'Create sales documents';
@@ -455,22 +486,6 @@ page 4400 "SOA Setup"
 
                         }
                     }
-                }
-            }
-            group(BusinessIQCard)
-            {
-                Caption = 'Business Skills';
-                InstructionalText = 'Use relevant business skills to help the agent carry out its workflows.';
-
-                field(UseBusinessIQ; Rec."Use Business IQ")
-                {
-                    ApplicationArea = All;
-
-                    trigger OnValidate()
-                    begin
-                        ConfigUpdated();
-                        NotifyBusinessSkillsModeChange();
-                    end;
                 }
             }
         }
@@ -696,8 +711,7 @@ page 4400 "SOA Setup"
     var
         BusinessSkillsNotification: Notification;
         BusinessSkillsNotificationIdTok: Label '790c9bc8-09c2-42f8-b724-018b5c7d8ac2', Locked = true;
-        BusinessSkillsActivationMsg: Label 'Business Skills will replace standard SOA instructions. Choose Update to apply.';
-        OpenBusinessSkillsLbl: Label 'Open Business Skills';
+        BusinessSkillsActivationMsg: Label 'Business Skills will replace standard SOA instructions. Choose Update to activate Business Skills.';
     begin
         BusinessSkillsNotification.Id(BusinessSkillsNotificationIdTok);
         if BusinessSkillsNotification.Recall() then;
@@ -706,7 +720,7 @@ page 4400 "SOA Setup"
 
         BusinessSkillsNotification.Message(BusinessSkillsActivationMsg);
         BusinessSkillsNotification.Scope(NotificationScope::LocalScope);
-        BusinessSkillsNotification.AddAction(OpenBusinessSkillsLbl, Codeunit::"SOA Setup", 'OpenBusinessSkills');
+        BusinessSkillsNotification.AddAction(ViewBusinessSkillsLbl, Codeunit::"SOA Setup", 'OpenBusinessSkills');
         BusinessSkillsNotification.Send();
     end;
 
@@ -935,6 +949,7 @@ page 4400 "SOA Setup"
         DailyEmailLimit: Integer;
         NoFolderInboxWarningThreshold: Integer;
         LearnMoreTxt: Label 'Learn more';
+        ViewBusinessSkillsLbl: Label 'View available business skills';
         LearnMoreBillingDocumentationLinkTxt: Label 'https://go.microsoft.com/fwlink/?linkid=2333517';
         DailyEmailLimitErr: Label 'The daily email limit must be greater than zero.';
         EmailSignatureModifyLbl: Label 'Edit signature';

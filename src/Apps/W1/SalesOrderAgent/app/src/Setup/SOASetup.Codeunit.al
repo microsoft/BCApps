@@ -304,7 +304,8 @@ codeunit 4400 "SOA Setup"
 
         EnsureAgentIdentityDefaults(TempSOASetup);
 
-        SOAInstructions.UpdateBusinessSkills(TempSOASetup."Use Business IQ");
+        if TempSOASetup."Use Business IQ" then
+            SOAInstructions.UpdateBusinessSkills(true);
 
         if IsNullGuid(AgentSetupBuffer."User Security ID") then
             CreateAgent(AgentSetupBuffer, TempSOASetup)
