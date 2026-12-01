@@ -152,7 +152,7 @@ Describe "PullRequestBuildScope" {
             (Get-Content (Join-Path $root 'build/projects/Apps W1/.AL-Go/settings.json') -Raw | ConvertFrom-Json).ConditionalSettings[0].settings.buildModes | Should -Be @('Clean')
             $projects = @( (Get-Content (Join-Path $root '.github/Pull Request Build.settings.json') -Raw | ConvertFrom-Json).conditionalSettings |
                 Where-Object { $_.triggers -contains 'pull_request' } |
-                ForEach-Object { $_.settings.projects })
+                ForEach-Object { $_.settings.projects | ForEach-Object { $_.Replace('\', '/') } })
             $projects | Should -Contain 'build/projects/Test Apps DE'
         }
 
@@ -165,7 +165,7 @@ Describe "PullRequestBuildScope" {
 
             $projects = @( (Get-Content (Join-Path $root '.github/Pull Request Build.settings.json') -Raw | ConvertFrom-Json).conditionalSettings |
                 Where-Object { $_.triggers -contains 'pull_request' } |
-                ForEach-Object { $_.settings.projects })
+                ForEach-Object { $_.settings.projects | ForEach-Object { $_.Replace('\', '/') } })
             $projects | Should -Contain 'build/projects/Test Apps DE'
         }
     }
