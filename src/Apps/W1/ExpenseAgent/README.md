@@ -73,6 +73,66 @@ If the user can't read `AI Consumption Log Entry`, the billing overview shows
 a message when opened and leaves billing details empty. It doesn't fall back
 to V1 when V2 read permission is missing.
 
+## Companion readback for integration tests
+
+The Expense Agent test app publishes these actions on the existing
+`ExpenseTestHandler` OData service. They don't record consumption or change
+reporting state.
+
+`POST ODataV4/ExpenseTestHandler_GetAIConsumptionV2Recording?company=<companyId>`
+accepts:
+
+```json
+{
+  "expenseUserId": "<expense-user-system-id>",
+  "consumptionSourceSystemId": "<fresh-source-guid>",
+  "consumptionSourceOperationName": "PROCESS"
+}
+```
+
+The identifiers are GUIDs; the operation is `Code[50]`. Source type is fixed to
+Expense. The action resolves the expense user in the routed company, then filters
+the cross-company companion table by source company, expense user number, source
+type, source GUID, and operation.
+
+The OData `value` contains JSON text:
+
+```json
+{
+  "companionFound": true,
+  "companionSystemId": "<companion-system-id>",
+  "consumptionReported": true
+}
+```
+
+An unreported companion returns its ID and `consumptionReported: false`.
+A missing companion returns both flags as `false` and omits `companionSystemId`.
+Empty identifiers or operation, an unknown expense user, duplicate matches,
+permission failures, and database errors remain errors.
+
+Readback reads only the expense user and companion, not either consumption
+ledger or billing-detail helpers. The reporting flag is indirect confirmation
+of handler completion, not independent evidence of V2 quantities or billing.
+Use fresh source IDs, confirmed V2 activation, nonzero model tokens, zero legacy
+usage, and zero autonomous-action usage to exclude legacy-path success.
+
+`POST ODataV4/ExpenseTestHandler_IsAIConsumptionV2Active?company=<companyId>`
+accepts `{}` and returns a Boolean OData `value` from
+`Copilot Quota.IsV2ConsumptionActive()`. This checks the real platform state;
+it doesn't enable V2. Provision activation through the disposable environment's
+platform configuration before asserting it. A supported model identifier must
+also come from that platform revision's configuration; mocked AL test model
+names don't establish support.
+
+The caller needs execute permission on `Expense Test Handler API` and read
+permission on `Expense User` and `Expense Agent Env. Consumption`. Existing
+`Expense Agent - Data` grants cover those table reads. These actions add no
+permissions or platform-ledger access. The activation probe also requires
+no additional execute grants because the quota codeunits have inherent execute
+permissions.
+Use the test app only in disposable infrastructure. Hosted consumption writes
+require separate authorization and can survive the calling transaction.
+
 # Expense Agent no-receipt API
 
 The `microsoft/expense/beta` API exposes no-receipt support through the

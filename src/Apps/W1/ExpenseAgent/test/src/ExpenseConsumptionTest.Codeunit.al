@@ -1297,6 +1297,174 @@ codeunit 148299 "Expense Consumption Test"
         Assert.IsFalse(ExpenseConsumptionHandler.ValidateConsumptionJson(RequestJson), 'Invalid model token counts must be rejected.');
     end;
 
+    [Test]
+    procedure ReadbackReturnsMissingCompanion()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        EmptyId: Guid;
+    begin
+        // [SCENARIO] An unknown source returns explicit not-found flags without creating a companion.
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+
+        VerifyConsumptionReadback(ExpenseUser.SystemId, CreateGuid(), 'PROCESS', false, false, EmptyId);
+
+        Assert.IsTrue(ExpenseAgentEnvConsumption.IsEmpty(), 'Readback must not create consumption companions.');
+    end;
+
+    [Test]
+    procedure ReadbackReturnsUnreportedCompanion()
+    begin
+        // [SCENARIO] An existing companion is not evidence of completed reporting.
+        VerifyCompanionReadback(false);
+    end;
+
+    [Test]
+    procedure ReadbackReturnsReportedCompanion()
+    begin
+        // [SCENARIO] Readback returns the persisted completion flag and companion ID.
+        VerifyCompanionReadback(true);
+    end;
+
+    [Test]
+    procedure ReadbackScopesEveryCompanionDimension()
+    var
+        ExpenseUser: Record "Expense User";
+        OtherExpenseUser: Record "Expense User";
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        SourceId: Guid;
+        EmptyId: Guid;
+        Dimension: Integer;
+    begin
+        // [SCENARIO] Every lookup dimension excludes otherwise matching companions.
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseUser(OtherExpenseUser);
+        SourceId := CreateGuid();
+
+        for Dimension := 1 to 5 do begin
+            CreateReadbackCompanion(ExpenseAgentEnvConsumption, ExpenseUser."No.", SourceId, true);
+            case Dimension of
+                1:
+                    ExpenseAgentEnvConsumption."Source Company Name" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(ExpenseAgentEnvConsumption."Source Company Name"));
+                2:
+                    ExpenseAgentEnvConsumption."Expense User No." := OtherExpenseUser."No.";
+                3:
+                    ExpenseAgentEnvConsumption."Consumption Source Type" := Enum::"Expense Agent Cons. Source"::"Expense Report";
+                4:
+                    ExpenseAgentEnvConsumption."Consumption Source System ID" := CreateGuid();
+                5:
+                    ExpenseAgentEnvConsumption."Consumption Source Operation" := 'OTHER';
+            end;
+            ExpenseAgentEnvConsumption.Modify();
+
+            VerifyConsumptionReadback(ExpenseUser.SystemId, SourceId, 'PROCESS', false, false, EmptyId);
+        end;
+
+        CreateReadbackCompanion(ExpenseAgentEnvConsumption, ExpenseUser."No.", SourceId, true);
+        VerifyConsumptionReadback(ExpenseUser.SystemId, SourceId, 'PROCESS', true, true, ExpenseAgentEnvConsumption.SystemId);
+        Assert.AreEqual(6, ExpenseAgentEnvConsumption.Count(), 'Readback must preserve all companions.');
+    end;
+
+    [Test]
+    procedure ReadbackRejectsDuplicateCompanions()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        SourceId: Guid;
+    begin
+        // [SCENARIO] Ambiguous companions are an error, not an arbitrary match.
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        SourceId := CreateGuid();
+        CreateReadbackCompanion(ExpenseAgentEnvConsumption, ExpenseUser."No.", SourceId, false);
+        CreateReadbackCompanion(ExpenseAgentEnvConsumption, ExpenseUser."No.", SourceId, true);
+
+        asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(ExpenseUser.SystemId, SourceId, 'PROCESS');
+        Assert.ExpectedError('More than one consumption companion matches the specified source.');
+    end;
+
+    [Test]
+    procedure ReadbackRejectsEmptyParametersAndUnknownUser()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        SourceId: Guid;
+        EmptyId: Guid;
+    begin
+        // [SCENARIO] Invalid inputs and unknown expense users remain errors.
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        SourceId := CreateGuid();
+
+        asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(EmptyId, SourceId, 'PROCESS');
+        Assert.ExpectedError('The expenseUserId parameter must not be empty.');
+        asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(ExpenseUser.SystemId, EmptyId, 'PROCESS');
+        Assert.ExpectedError('The consumptionSourceSystemId parameter must not be empty.');
+        asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(ExpenseUser.SystemId, SourceId, '');
+        Assert.ExpectedError('The consumptionSourceOperationName parameter must not be empty.');
+        asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(CreateGuid(), SourceId, 'PROCESS');
+        Assert.ExpectedError('does not exist.');
+    end;
+
+    local procedure VerifyCompanionReadback(Reported: Boolean)
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        SourceId: Guid;
+        ModifiedAt: DateTime;
+    begin
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        SourceId := CreateGuid();
+        CreateReadbackCompanion(ExpenseAgentEnvConsumption, ExpenseUser."No.", SourceId, Reported);
+        ExpenseAgentEnvConsumption.GetBySystemId(ExpenseAgentEnvConsumption.SystemId);
+        ModifiedAt := ExpenseAgentEnvConsumption.SystemModifiedAt;
+
+        VerifyConsumptionReadback(ExpenseUser.SystemId, SourceId, 'PROCESS', true, Reported, ExpenseAgentEnvConsumption.SystemId);
+
+        Assert.AreEqual(1, ExpenseAgentEnvConsumption.Count(), 'Readback must not insert or delete companions.');
+        ExpenseAgentEnvConsumption.GetBySystemId(ExpenseAgentEnvConsumption.SystemId);
+        Assert.AreEqual(Reported, ExpenseAgentEnvConsumption."Consumption Reported", 'Readback must not change the reporting flag.');
+        Assert.AreEqual(Format(ModifiedAt, 0, 9), Format(ExpenseAgentEnvConsumption.SystemModifiedAt, 0, 9), 'Readback must not modify the companion.');
+    end;
+
+    local procedure CreateReadbackCompanion(var ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption"; ExpenseUserNo: Code[20]; SourceId: Guid; Reported: Boolean)
+    begin
+        Clear(ExpenseAgentEnvConsumption);
+        CreateBillingCompanion(ExpenseAgentEnvConsumption);
+        ExpenseAgentEnvConsumption."Expense User No." := ExpenseUserNo;
+        ExpenseAgentEnvConsumption."Consumption Source Type" := Enum::"Expense Agent Cons. Source"::Expense;
+        ExpenseAgentEnvConsumption."Consumption Source System ID" := SourceId;
+        ExpenseAgentEnvConsumption."Consumption Source Operation" := 'PROCESS';
+        ExpenseAgentEnvConsumption."Consumption Reported" := Reported;
+        ExpenseAgentEnvConsumption.Modify();
+    end;
+
+    local procedure VerifyConsumptionReadback(ExpenseUserId: Guid; SourceId: Guid; Operation: Code[50]; ExpectedFound: Boolean; ExpectedReported: Boolean; ExpectedId: Guid)
+    var
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        RecordingJson: JsonObject;
+        PropertyNames: List of [Text];
+        ActualId: Guid;
+    begin
+        RecordingJson.ReadFrom(ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(ExpenseUserId, SourceId, Operation));
+        PropertyNames := RecordingJson.Keys();
+        Assert.AreEqual(ExpectedFound, RecordingJson.GetBoolean('companionFound'), 'The companion lookup result is incorrect.');
+        Assert.AreEqual(ExpectedReported, RecordingJson.GetBoolean('consumptionReported'), 'The persisted reporting flag is incorrect.');
+        if ExpectedFound then begin
+            Assert.AreEqual(3, PropertyNames.Count(), 'A found companion must return exactly three properties.');
+            Evaluate(ActualId, RecordingJson.GetText('companionSystemId'));
+            Assert.AreEqual(ExpectedId, ActualId, 'Readback must return the actual companion SystemId.');
+            Assert.IsFalse(IsNullGuid(ActualId), 'An existing companion must have a nonzero SystemId.');
+        end else begin
+            Assert.AreEqual(2, PropertyNames.Count(), 'A missing companion must return only the two flags.');
+            Assert.IsFalse(RecordingJson.Contains('companionSystemId'), 'A missing companion must not return an ID.');
+        end;
+    end;
+
     local procedure CreateZeroModelConsumptionJson() RequestJson: JsonObject
     var
         ModelJson: JsonObject;
