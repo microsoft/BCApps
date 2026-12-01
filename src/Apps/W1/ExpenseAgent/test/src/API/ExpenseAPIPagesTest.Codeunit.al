@@ -7,6 +7,7 @@ namespace Microsoft.Test.ExpenseAgent;
 using Microsoft.ExpenseAgent;
 using Microsoft.Foundation.Attachment;
 using Microsoft.HumanResources.Employee;
+using Microsoft.HumanResources.Setup;
 using System.Utilities;
 
 codeunit 148377 "Expense API Pages Test"
@@ -1440,6 +1441,7 @@ codeunit 148377 "Expense API Pages Test"
     local procedure CreateAndPostExpenseReport(var PostedExpenseReportHeader: Record "Posted Expense Report Header"; var PostedExpenseReportLine: Record "Posted Expense Report Line"; var PostedExpRepLineItem: Record "Posted Exp. Rep. Line Item"; var PostedDocumentAttachment: Record "Document Attachment"; AttachToLineBeforePosting: Boolean)
     var
         Employee: Record Employee;
+        EmployeePostingGroup: Record "Employee Posting Group";
         ExpenseCategory: Record "Expense Category";
         ExpenseSubcategory: Record "Expense Subcategory";
         ExpensePostingGroup: Record "Expense Posting Group";
@@ -1450,6 +1452,7 @@ codeunit 148377 "Expense API Pages Test"
         ExpenseReportLineItem: Record "Expense Report Line Item";
         DocumentAttachment: Record "Document Attachment";
         ExpensePostMgt: Codeunit "Expense Report-Post";
+        LibraryHumanResource: Codeunit "Library - Human Resource";
         RecRef: RecordRef;
     begin
         LibraryExpense.CreateExpenseUser(ExpenseUser);
@@ -1461,7 +1464,10 @@ codeunit 148377 "Expense API Pages Test"
         ExpensePostingGroup.Modify(true);
 
         Employee.Get(ExpenseUser."Employee No.");
-        LibraryExpense.UpdateExpenseAccountInEmployeePostingGroup(Employee."Employee Posting Group");
+        LibraryHumanResource.CreateEmployeePostingGroup(EmployeePostingGroup);
+        LibraryExpense.UpdateExpenseAccountInEmployeePostingGroup(EmployeePostingGroup.Code);
+        Employee.Validate("Employee Posting Group", EmployeePostingGroup.Code);
+        Employee.Modify(true);
 
         LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Employee Paid");
         LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
