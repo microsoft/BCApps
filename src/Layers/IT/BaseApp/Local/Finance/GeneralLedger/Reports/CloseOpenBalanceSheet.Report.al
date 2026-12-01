@@ -64,7 +64,7 @@ report 12113 "Close/Open Balance Sheet"
 
                         if (Amount <> 0) or ("Additional-Currency Amount" <> 0) then begin
                             if ClosePerGlobalDimOnly then
-                                EntryNo := "Entry No.";
+                                EntryNo := "Entry No."
                             else
                                 EntryNo := "Close Income Statement Dim. ID";
                             GetGLEntryDimensions(EntryNo, "Dimension Set ID", TempDimBuf);
