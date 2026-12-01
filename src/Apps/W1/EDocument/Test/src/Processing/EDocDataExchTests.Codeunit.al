@@ -37,6 +37,7 @@ codeunit 139897 "E-Doc Data Exch Tests"
         LibraryLowerPermission: Codeunit "Library - Lower Permissions";
         IsInitialized: Boolean;
         EDocumentStatusNotUpdatedErr: Label 'The status of the EDocument was not updated to the expected status after the step was executed.';
+        DataExchColumnNotFoundErr: Label 'Data exchange column %1 was not found.', Locked = true, Comment = '%1 = Column name';
 
     [Test]
     procedure VerifyV2FieldMappingsImported()
@@ -480,7 +481,7 @@ codeunit 139897 "E-Doc Data Exch Tests"
     var
         EDocument: Record "E-Document";
         CompanyInformation: Record "Company Information";
-        Parameters: Record "E-Doc. Import Parameters";
+        TempParameters: Record "E-Doc. Import Parameters";
         Import: Codeunit "E-Doc. Import";
         Processing: Codeunit "E-Document Processing";
         ErrorHelper: Codeunit "E-Document Error Helper";
@@ -498,9 +499,9 @@ codeunit 139897 "E-Doc Data Exch Tests"
         EDocumentService.Modify();
         CreateInboundEDocumentFromXML(EDocument, 'data-exchange/data-exchange-invoice.xml');
         Processing.ModifyEDocumentProcessingStatus(EDocument, "Import E-Doc. Proc. Status"::Readable);
-        Parameters."Step to Run" := "Import E-Document Steps"::"Read into Draft";
+        TempParameters."Step to Run" := "Import E-Document Steps"::"Read into Draft";
 
-        Assert.IsFalse(Import.ProcessIncomingEDocument(EDocument, Parameters), 'A receiver conflict must stop automatic processing.');
+        Assert.IsFalse(Import.ProcessIncomingEDocument(EDocument, TempParameters), 'A receiver conflict must stop automatic processing.');
         EDocument.Get(EDocument."Entry No");
         Assert.AreEqual('39937423947', EDocument."Receiving Registration Number", 'The failed receiver identity must remain available for review.');
         EDocument.CalcFields("Import Processing Status");
@@ -519,8 +520,7 @@ codeunit 139897 "E-Doc Data Exch Tests"
         Initialize();
         ColumnDef.SetRange("Data Exch. Def Code", 'EDOCPEPINVPURCHDRAFT');
         ColumnDef.SetRange("Data Exch. Line Def Code", 'PEPPOLINVHEADER');
-        ColumnDef.SetRange(Name, 'InboundSupplierRegistrationNo');
-        ColumnDef.FindFirst();
+        FindDataExchColumnByName(ColumnDef, 'InboundSupplierRegistrationNo');
         ColumnDef.Delete(true);
         ColumnDef.Reset();
         ColumnDef.Get('EDOCPEPINVPURCHDRAFT', 'PEPPOLINVHEADER', 8);
@@ -540,10 +540,19 @@ codeunit 139897 "E-Doc Data Exch Tests"
         ColumnCount := ColumnDef.Count();
         Install.AddIncomingLegalIdentityMappings();
         Assert.AreEqual(ColumnCount, ColumnDef.Count(), 'Repeating the upgrade must not duplicate columns.');
-        ColumnDef.SetRange(Name, 'InboundSupplierRegistrationNo');
-        ColumnDef.FindFirst();
+        FindDataExchColumnByName(ColumnDef, 'InboundSupplierRegistrationNo');
         Mapping.Get('EDOCPEPINVPURCHDRAFT', 'PEPPOLINVHEADER', Database::"Intermediate Data Import", ColumnDef."Column No.", 0);
         Assert.AreEqual(Database::"E-Document Purchase Header", Mapping."Target Table ID", 'The new mapping must target incoming document storage, not a master table.');
+    end;
+
+    local procedure FindDataExchColumnByName(var ColumnDef: Record "Data Exch. Column Def"; ColumnName: Text)
+    begin
+        if ColumnDef.FindSet() then
+            repeat
+                if ColumnDef.Name = ColumnName then
+                    exit;
+            until ColumnDef.Next() = 0;
+        Assert.Fail(StrSubstNo(DataExchColumnNotFoundErr, ColumnName));
     end;
 
     local procedure Initialize()

@@ -337,16 +337,16 @@ codeunit 7402 "Registration No. Mgt."
     procedure ShowDuplicates(DuplicateNotification: Notification)
     var
         TempDuplicate: Record "Registration No. Duplicate" temporary;
-        Duplicates: List of [RecordId];
         CandidateRecordId: RecordId;
         SourceRecordRef: RecordRef;
         CandidateRecordRef: RecordRef;
+        Duplicates: List of [RecordId];
         RegistrationNo: Text[50];
         CountryCode: Code[10];
         SourceTableNo: Integer;
     begin
-        RegistrationNo := DuplicateNotification.GetData('RegistrationNo');
-        CountryCode := DuplicateNotification.GetData('CountryCode');
+        RegistrationNo := CopyStr(DuplicateNotification.GetData('RegistrationNo'), 1, MaxStrLen(RegistrationNo));
+        CountryCode := CopyStr(DuplicateNotification.GetData('CountryCode'), 1, MaxStrLen(CountryCode));
         Evaluate(SourceTableNo, DuplicateNotification.GetData('SourceTableNo'));
         SourceRecordRef.Open(SourceTableNo);
         SourceRecordRef.SetPosition(DuplicateNotification.GetData('SourcePosition'));

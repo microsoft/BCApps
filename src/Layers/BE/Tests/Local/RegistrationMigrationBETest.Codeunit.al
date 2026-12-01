@@ -2,10 +2,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
-using Microsoft.Foundation.Registration;
-using Microsoft.Sales.Customer;
-using System.Environment.Configuration;
-
 codeunit 139936 "Registration Migration BE Test"
 {
     Subtype = Test;

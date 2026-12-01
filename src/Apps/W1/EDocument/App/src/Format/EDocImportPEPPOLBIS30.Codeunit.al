@@ -783,10 +783,10 @@ codeunit 6166 "EDoc Import PEPPOL BIS 3.0"
     end;
 
     var
+        TempPartyHeader: Record "E-Document Purchase Header" temporary;
         EDocumentAttachmentGen: Codeunit "E-Doc. Attachment Processor";
         EDocumentImportHelper: Codeunit "E-Document Import Helper";
         RegistrationNoFeature: Codeunit "Registration No. Feature";
-        TempPartyHeader: Record "E-Document Purchase Header" temporary;
         InvoiceTok: Label 'INVOICE', Locked = true;
         CreditNoteTok: Label 'CREDITNOTE', Locked = true;
         AggregateNamespaceUriLbl: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2', Locked = true;

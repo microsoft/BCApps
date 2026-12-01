@@ -30,6 +30,7 @@ codeunit 139799 "E-Doc. Helper Test"
         LibraryEDoc: Codeunit "Library - E-Document";
         LibraryLowerPermission: Codeunit "Library - Lower Permissions";
         MultipleVendorsWithRegistrationNoErr: Label 'Multiple vendors match the registration number on the electronic document.';
+        LegalPartyXMLTok: Label '<%1 xmlns="urn:oasis:names:specification:ubl:schema:xsd:%1-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">%2</%1>', Locked = true, Comment = '%1 = UBL document type, %2 = UBL document content';
 
     trigger OnRun()
     begin
@@ -471,7 +472,7 @@ codeunit 139799 "E-Doc. Helper Test"
         EDocument.Insert(true);
         Participant.Service := Service.Code;
         Participant."Participant Type" := Participant."Participant Type"::Company;
-        Participant."Participant Identifier" := EDocument."Receiving Company Id";
+        Participant."Participant Identifier" := CopyStr(EDocument."Receiving Company Id", 1, MaxStrLen(Participant."Participant Identifier"));
         Participant.Insert();
 
         Helper.ValidateReceivingCompanyInfo(EDocument, Service);
@@ -566,18 +567,18 @@ codeunit 139799 "E-Doc. Helper Test"
         if CreditNote then
             RootName := 'CreditNote';
         exit(StrSubstNo(
-            '<%1 xmlns="urn:oasis:names:specification:ubl:schema:xsd:%1-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">' +
+            LegalPartyXMLTok, RootName,
             '<cbc:ID>LEGAL-INVOICE</cbc:ID><cbc:IssueDate>2026-11-26</cbc:IssueDate>' +
             '<cac:AccountingSupplierParty><cac:Party><cbc:EndpointID schemeID="0208">SUPPLIER-ENDPOINT</cbc:EndpointID><cac:PartyName><cbc:Name>Supplier</cbc:Name></cac:PartyName>' +
             '<cac:PostalAddress><cac:Country><cbc:IdentificationCode>NL</cbc:IdentificationCode></cac:Country></cac:PostalAddress>' +
             '<cac:PartyTaxScheme><cbc:CompanyID>NL123456789B01</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>' +
-            '<cac:PartyLegalEntity><cbc:CompanyID schemeID="0208">%2</cbc:CompanyID></cac:PartyLegalEntity></cac:Party></cac:AccountingSupplierParty>' +
+            '<cac:PartyLegalEntity><cbc:CompanyID schemeID="0208">' + RegistrationNo + '</cbc:CompanyID></cac:PartyLegalEntity></cac:Party></cac:AccountingSupplierParty>' +
             '<cac:AccountingCustomerParty><cac:Party><cbc:EndpointID schemeID="0208">CUSTOMER-ENDPOINT</cbc:EndpointID>' +
             '<cac:PostalAddress><cac:Country><cbc:IdentificationCode>NL</cbc:IdentificationCode></cac:Country></cac:PostalAddress>' +
             '<cac:PartyTaxScheme><cbc:CompanyID>NL987654321B01</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>' +
             '<cac:PartyLegalEntity><cbc:CompanyID schemeID="0208">Customer legal 0012-/ </cbc:CompanyID></cac:PartyLegalEntity></cac:Party></cac:AccountingCustomerParty>' +
             '<cac:PayeeParty><cac:PartyName><cbc:Name>Different payee</cbc:Name></cac:PartyName><cac:PartyLegalEntity><cbc:CompanyID>PAYEE-LEGAL-NOT-VAT</cbc:CompanyID></cac:PartyLegalEntity></cac:PayeeParty>' +
-            '<cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount>0</cbc:TaxExclusiveAmount><cbc:PayableAmount>0</cbc:PayableAmount></cac:LegalMonetaryTotal></%1>', RootName, RegistrationNo));
+            '<cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount>0</cbc:TaxExclusiveAmount><cbc:PayableAmount>0</cbc:PayableAmount></cac:LegalMonetaryTotal>'));
     end;
 
     local procedure CreateLegalVendor(var Vendor: Record Vendor; CountryCode: Code[10])
