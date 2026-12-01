@@ -34,7 +34,7 @@ codeunit 12243 "WHT Vendor Bill List - Post"
         end;
     end;
 
-    local procedure PostTax(VendorBillHeader: Record "Vendor Bill Header"; VendorBillLine: Record "Vendor Bill Line"; VendorBillWithholdingTax: Record "Vendor Bill Withholding Tax"; VendLedgEntry: Record "Vendor Ledger Entry"; Bill: Record Bill; TaxType: Option " ",Withhold,"Free Lance",Company; var sender: Codeunit "Gen. Jnl.-Post Line")
+    procedure PostTax(VendorBillHeader: Record "Vendor Bill Header"; VendorBillLine: Record "Vendor Bill Line"; VendorBillWithholdingTax: Record "Vendor Bill Withholding Tax"; VendLedgEntry: Record "Vendor Ledger Entry"; Bill: Record Bill; TaxType: Option " ",Withhold,"Free Lance",Company; var sender: Codeunit "Gen. Jnl.-Post Line")
     var
         GenJnlLine: Record "Gen. Journal Line";
         WithholdCode: Record "Withhold Code";
@@ -93,6 +93,9 @@ codeunit 12243 "WHT Vendor Bill List - Post"
         else
             GenJnlLine."Dimension Set ID" := VendorBillLine."Dimension Set ID";
 
+#if not CLEAN30
+        VendorBillListPost.RunOnBeforePostWithholdingTax(GenJnlLine, VendorBillHeader, VendorBillLine, VendLedgEntry, VendorBillWithholdingTax);
+#endif
         OnBeforePostWithholdingTax(GenJnlLine, VendorBillHeader, VendorBillLine, VendLedgEntry, VendorBillWithholdingTax);
         sender.RunWithCheck(GenJnlLine);
     end;

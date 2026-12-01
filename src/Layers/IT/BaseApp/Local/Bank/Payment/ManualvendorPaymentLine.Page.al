@@ -223,7 +223,7 @@ page 12188 "Manual vendor Payment Line"
         PostingDate := Date;
     end;
 
-    [IntegrationEvent(false, false)]
+    [IntegrationEvent(true, false)]
     local procedure OnInsertLineActionOnBeforeVendorBillLineInsert(var VendorBillLine: Record "Vendor Bill Line"; VendorBillNo: Code[20]; PostingDate: Date; VendorNo: Code[20]; TotalAmount: Decimal; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; DocumentDate: Date)
     begin
     end;

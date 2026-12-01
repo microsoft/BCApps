@@ -61,7 +61,7 @@ codeunit 12113 "WHT Gen. Journal Line IT"
         GenJournalLine."Last Name" := PurchaseHeader."Last Name";
         GenJournalLine."Date of Birth" := PurchaseHeader."Date of Birth";
         GenJournalLine."Place of Birth" := PurchaseHeader."Birth City";
-        GenJournalLine."Tax Representative Type" := GenJournalLine.ConvertSalesTaxRepresentativeTypeToGenJnlLine(PurchaseHeader."Tax Representative Type");
+        GenJournalLine."Tax Representative Type" := GenJournalLine.ConvertPurchTaxRepresentativeTypeToGenJnlLine(PurchaseHeader."Tax Representative Type");
         GenJournalLine."Tax Representative No." := PurchaseHeader."Tax Representative No.";
     end;
 

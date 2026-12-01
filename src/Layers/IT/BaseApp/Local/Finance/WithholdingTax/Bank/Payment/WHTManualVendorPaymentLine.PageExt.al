@@ -11,6 +11,13 @@ pageextension 12188 "WHT Manual Vendor Payment Line" extends "Manual vendor Paym
 {
     layout
     {
+        modify(VendorNo)
+        {
+            trigger OnAfterValidate()
+            begin
+                SetVendorTaxCodes();
+            end;
+        }
         addafter(VendorName)
         {
             field(WithholdingTaxCode; WithholdingTaxCode)
@@ -31,16 +38,29 @@ pageextension 12188 "WHT Manual Vendor Payment Line" extends "Manual vendor Paym
     }
 
     trigger OnOpenPage()
-    var
-        Vend: Record Vendor;
     begin
-        if Vend.Get(VendorNo) then begin
-            WithholdingTaxCode := Vend."Withholding Tax Code";
-            SocialSecurityCode := Vend."Social Security Code";
-        end;
+        SetVendorTaxCodes();
     end;
 
     var
         WithholdingTaxCode: Code[20];
         SocialSecurityCode: Code[20];
+
+    procedure ApplyWithholdingCodes(var VendorBillLine: Record "Vendor Bill Line")
+    begin
+        VendorBillLine.SetWithholdCode(WithholdingTaxCode);
+        VendorBillLine.SetSocialSecurityCode(SocialSecurityCode);
+    end;
+
+    local procedure SetVendorTaxCodes()
+    var
+        Vend: Record Vendor;
+    begin
+        Clear(WithholdingTaxCode);
+        Clear(SocialSecurityCode);
+        if Vend.Get(VendorNo) then begin
+            WithholdingTaxCode := Vend."Withholding Tax Code";
+            SocialSecurityCode := Vend."Social Security Code";
+        end;
+    end;
 }

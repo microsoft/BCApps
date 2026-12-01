@@ -103,6 +103,9 @@ codeunit 12173 "Vendor Bill List - Post"
 
                 OnAfterPostVendorBillLine(VendorBillHeader, VendorBillLine, VendLedgEntry, GenJnlLine, BillCode, TaxType, GenJnlPostLine);
 
+                if not VendBillWithhTax.Get(VendorBillLine."Vendor Bill List No.", VendorBillLine."Line No.") then
+                    Clear(VendBillWithhTax);
+
                 IsHandled := false;
                 OnBeforeInsertPostedBillLine(VendorBillHeader, VendorBillLine, VendBillWithhTax, VendLedgEntry, BillCode, TaxType, PostedVendorBillHeader, BalanceAmountLCY, IsHandled);
                 if not IsHandled then
@@ -269,7 +272,10 @@ codeunit 12173 "Vendor Bill List - Post"
 #if not CLEAN30
     [Obsolete('Moved to codeunit WHTVendorBillListPost', '30.0')]
     procedure PostTax(VendorBillHeader: Record "Vendor Bill Header"; VendorBillLine: Record "Vendor Bill Line"; VendorBillWithholdingTax: Record "Vendor Bill Withholding Tax"; VendLedgEntry: Record "Vendor Ledger Entry"; Bill: Record Bill; Tax: Option " ",Withhold,"Free Lance",Company)
+    var
+        WHTVendorBillListPost: Codeunit "WHT Vendor Bill List - Post";
     begin
+        WHTVendorBillListPost.PostTax(VendorBillHeader, VendorBillLine, VendorBillWithholdingTax, VendLedgEntry, Bill, Tax, GenJnlPostLine);
     end;
 #endif
 

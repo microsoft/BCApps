@@ -19,9 +19,15 @@ codeunit 12138 "WHT Gen. Jnl.-Post Line IT"
     var
         ComputedWithholdTax: Record "Computed Withholding Tax";
         TmpWithholdingContribution: Record "Tmp Withholding Contribution";
+#if not CLEAN30
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+#endif
         IsHandled: Boolean;
     begin
         IsHandled := false;
+#if not CLEAN30
+        GenJnlPostLine.RunOnBeforeCheckWithholdTax(DocType, DocNo, GenJnlLine, ApplyInGenJnlLine, IsHandled);
+#endif
         OnBeforeCheckWithholdTax(DocType, DocNo, GenJnlLine, ApplyInGenJnlLine, IsHandled);
         if IsHandled then
             exit;

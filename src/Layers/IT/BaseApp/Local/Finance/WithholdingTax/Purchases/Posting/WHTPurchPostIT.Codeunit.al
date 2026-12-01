@@ -28,8 +28,12 @@ codeunit 12110 "WHT Purch.-Post IT"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnAfterDeleteAfterPosting', '', true, false)]
     local procedure OnAfterDeleteAfterPosting(PurchHeader: Record "Purchase Header"; PurchInvHeader: Record "Purch. Inv. Header"; PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."; CommitIsSupressed: Boolean)
     begin
-        if WithhSocSec.Get(PurchHeader."Document Type", PurchHeader."No.") then
-            PostWithhSocSec(PurchHeader, PurchInvHeader."No.");
+        if WithhSocSec.Get(PurchHeader."Document Type", PurchHeader."No.") then begin
+            if PurchHeader.IsCreditDocType() then
+                PostWithhSocSec(PurchHeader, PurchCrMemoHdr."No.")
+            else
+                PostWithhSocSec(PurchHeader, PurchInvHeader."No.");
+        end;
 
         WithhSocSec.SetRange("Document Type", PurchHeader."Document Type");
         WithhSocSec.SetRange("No.", PurchHeader."No.");
@@ -90,6 +94,10 @@ codeunit 12110 "WHT Purch.-Post IT"
 
 
     local procedure CheckWithholdingTaxTotalAmount(var PurchHeader: Record "Purchase Header")
+#if not CLEAN30
+    var
+        PurchPost: Codeunit "Purch.-Post";
+#endif
     begin
         if PurchHeader.Invoice then
             if WithhSocSec.Get(PurchHeader."Document Type", PurchHeader."No.") and
@@ -100,6 +108,9 @@ codeunit 12110 "WHT Purch.-Post IT"
                 Error(ValueMustBeHigherhanZeroErr,
                   WithhSocSec.FieldCaption("Total Amount"), WithhSocSec.FieldCaption("Withholding Tax Code"));
 
+#if not CLEAN30
+        PurchPost.RunOnAfterCheckWithholdingTaxTotalAmount(WithhSocSec, PurchHeader);
+#endif
         OnAfterCheckWithholdingTaxTotalAmount(WithhSocSec, PurchHeader);
     end;
 
