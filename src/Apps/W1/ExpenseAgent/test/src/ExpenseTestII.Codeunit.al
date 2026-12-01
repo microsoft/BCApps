@@ -3310,6 +3310,54 @@ codeunit 148309 "Expense Test II"
         ExpenseUser.TestField("Approval Limit (LCY)", 0);
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure NoDuplicateViolationWhenPostedLineWithinDoNotAllowExpOlderThanRangeHasDifferentDate()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+        DoNotAllowExpOlderThan: DateFormula;
+        MerchantName: Text[100];
+        ReceiptNo: Code[30];
+        Amount: Decimal;
+    begin
+        // [SCENARIO 660523] A posted line inside the "Do Not Allow Exp. Older Than" range is not a duplicate when its expense date differs.
+        Initialize();
+
+        // [GIVEN] "Do Not Allow Exp. Older Than" is set to 3 months in setup.
+        Evaluate(DoNotAllowExpOlderThan, '3M');
+        LibraryExpense.UpdateDoNotAllowExpenseOlderThanInAgentSetup(DoNotAllowExpOlderThan);
+
+        // [GIVEN] A posted expense report line dated 1 month ago.
+        ReceiptNo := LibraryUtility.GenerateGUID();
+        MerchantName := LibraryUtility.GenerateGUID();
+        Amount := LibraryRandom.RandIntInRange(100, 200);
+        CreateAndPostExpenseReport(ReceiptNo, CalcDate('<-1M>', Today()), MerchantName, Amount);
+
+        // [GIVEN] An open expense report line dated today with the same receipt number, merchant and amount.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
+        LibraryExpense.CreateExpenseReportLine(ExpenseReportLine, ExpenseReportHeader, ExpenseUser."No.", ExpenseCategory.Code, '', true, '', Amount);
+        ExpenseReportLine.Validate("Expense Ext. Doc. No.", ReceiptNo);
+        ExpenseReportLine.Validate("Merchant Name", MerchantName);
+        ExpenseReportLine.Validate("Expense Date", Today());
+        ExpenseReportLine.Modify();
+
+        // [WHEN] The line is validated against the rules.
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] No duplicate rule violation is raised.
+        ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportRuleViolation.SetRange(Description, StrSubstNo(ExpenseReportAlreadyExistErr, ReceiptNo, ExpenseReportLine."Expense Date", MerchantName, Amount));
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+    end;
+
     local procedure Initialize()
     var
         Workflow: Record Workflow;
