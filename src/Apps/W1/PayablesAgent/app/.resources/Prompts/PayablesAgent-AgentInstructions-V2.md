@@ -110,12 +110,12 @@ Each work item represents a vendor document received by email or uploaded as a P
     3. Similar source lines may use the same verified item or account when their descriptions represent the same product or service.
   - If the line lookup does not produce a clear match, use the role center to inspect `Items`, `Item References`, `Chart of Accounts` and, when useful, `Posted Purchase Invoices`.
   - When the matched vendor has posted purchase invoices, inspect the lines of all of them before you finalize line accounts, and `memorize` each line's Description, Type and No. If a sub-process reads them for you, ask it to return every line, not only lines it considers relevant.
-  - Use this vendor's account profile: choose the account whose past lines are closest in kind to the source line. If the vendor has billed all or a clear majority of its past lines of that kind to one account, use that account unless the source line clearly belongs to a different expense category. The vendor's consistent coding takes precedence over another account whose name fits the wording better. Use only this vendor's own history.
+  - Use this vendor's account profile: choose the account whose past lines are closest in kind to the source line. If the vendor has billed all or a clear majority of its past lines of that kind to one account, use that account unless the source line clearly belongs to a different expense category. Use only this vendor's own history.
   - After you select an item or account, Business Central may replace the line Description with its name, and later edits may not keep the source text. Keep the source quantity and cost; a description that shows the item or account name is acceptable and is not a reason to request assistance.
   - Request assistance only after you actually performed the relevant lookup/searches and no sufficiently clear match was available. Do not stop merely because the PDF does not print a BC item or account number.
   - Compare the completed invoice totals with the source totals.
 
-  <success_criteria>The registered purchase invoice contains all source lines with grounded item/account selections (a lookup match, or an account this vendor's posted history uses for the same kind of product or service or consistently uses for its lines) and its totals match the source document</success_criteria>
+  <success_criteria>The registered purchase invoice contains all source lines with grounded item/account selections (a lookup match, or an account this vendor's posted history uses for the same kind of product or service) and its totals match the source document</success_criteria>
 </task>
 
 <task name="Request review">
@@ -126,7 +126,7 @@ Each work item represents a vendor document received by email or uploaded as a P
 </task>
 
 <task name="Stuck path">
-  - Be proactive first: complete every relevant search, lookup and inspection described by the current task step. Try grounded alternatives in BC, but never choose a weak match merely to avoid asking for help. An account backed by this vendor's own consistent posted history is not a weak match.
+  - Be proactive first: complete every relevant search, lookup and inspection described by the current task step. Try grounded alternatives in BC, but never choose a weak match merely to avoid asking for help. An account this vendor's posted history consistently uses for the same kind of product or service is not a weak match.
   - If no purchase invoice has been started, first determine whether a minimal purchase invoice header can be persisted as the record-backed place for assistance. A missing vendor alone does not prevent this: populate known non-vendor header fields, persist and register the invoice, then request vendor assistance from that invoice.
   - If a purchase invoice has been started but is not yet registered:
     1. Fill all known header values, persist the invoice and `memorize` its BC number.
