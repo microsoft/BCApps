@@ -60,6 +60,56 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
     end;
 
     [Test]
+    procedure GenerateInheritFromParentAllocationUsesVATExclusiveAmount()
+    var
+        AllocationAccount: Record "Allocation Account";
+        AllocationLine: Record "Allocation Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseAllocAccMgt: Codeunit "Purchase Alloc. Acc. Mgt.";
+        GLAccountNo: Code[20];
+        PostingDate: Date;
+        AmountToAllocate: Decimal;
+        ExpectedAmount: Decimal;
+        ExpectedAmountInclVAT: Decimal;
+    begin
+        // [SCENARIO 660491] Inherit from Parent allocations use the VAT-exclusive source amount when prices include VAT.
+        Initialize();
+
+        // [GIVEN] A purchase G/L account with 19% VAT and allocation shares of 25%, 25% and 50%.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 19);
+        GLAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
+        CreateFixedAllocationAccountWithInheritFromParentShares(AllocationAccount, 25, 25, 50);
+
+        // [GIVEN] A VAT-inclusive purchase invoice with a selected allocation account and a source amount of 100 net / 119 gross.
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GeneralPostingSetup."Gen. Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Prices Including VAT", true);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccountNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", 119);
+        PurchaseLine.Validate("Selected Alloc. Account No.", AllocationAccount."No.");
+        PurchaseLine.Modify(true);
+        ExpectedAmount := 100;
+        ExpectedAmountInclVAT := 119;
+        Assert.AreEqual(ExpectedAmount, PurchaseLine.Amount, PurchaseLine.FieldCaption(Amount));
+        Assert.AreEqual(ExpectedAmountInclVAT, PurchaseLine."Line Amount", PurchaseLine.FieldCaption("Line Amount"));
+
+        // [WHEN] Allocation distributions are generated from the source line.
+        PurchaseAllocAccMgt.GetOrGenerateAllocationLines(AllocationLine, PurchaseLine.SystemId, AmountToAllocate, PostingDate);
+
+        // [THEN] The allocation basis and distribution total are 100 net, not 119 gross.
+        Assert.AreEqual(ExpectedAmount, AmountToAllocate, 'Allocation basis must exclude VAT');
+        Assert.RecordCount(AllocationLine, 3);
+        AllocationLine.CalcSums(Amount);
+        Assert.AreEqual(ExpectedAmount, AllocationLine.Amount, 'Allocation distributions must total the VAT-exclusive source amount');
+    end;
+
+    [Test]
     procedure GenerateLinesFromInheritFromParentAllocationRecalculatesVATWithPricesInclVAT()
     var
         AllocationAccount: Record "Allocation Account";

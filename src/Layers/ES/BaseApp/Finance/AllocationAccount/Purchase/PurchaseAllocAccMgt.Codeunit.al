@@ -41,7 +41,7 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         then
             AmountToAllocate := PurchaseLine.CalcLineAmount()
         else
-            AmountToAllocate := PurchaseLine."Line Amount";
+            AmountToAllocate := PurchaseLine.Amount;
 
         PostingDate := PurchaseLine.GetPurchHeader()."Posting Date";
 
