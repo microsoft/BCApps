@@ -1112,6 +1112,92 @@ codeunit 134335 "ERM Purch. Doc. Reports"
     end;
 
     [Test]
+    [HandlerFunctions('ReportHandlerVendorBalanceToDate')]
+    [Scope('OnPrem')]
+    procedure VendorBalanceToDateShowZeroBalanceEntriesClosedBySamePaymentInPeriod()
+    var
+        InvoiceVendorLedgerEntry: array[2] of Record "Vendor Ledger Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorNo: Code[20];
+        InvoiceAmount: array[2] of Decimal;
+    begin
+        // [SCENARIO 661534] Vendor Balance To Date with Show Entries with Zero Balance prints all entries closed within the period by the same payment
+        Initialize();
+        VendorNo := LibraryPurchase.CreateVendorNo();
+
+        // [GIVEN] Invoices "I1" and "I2" posted on WorkDate() - 2
+        InvoiceAmount[1] := -LibraryRandom.RandDec(100, 2);
+        InvoiceAmount[2] := -LibraryRandom.RandDec(100, 2);
+        MockVendorLedgerEntry(InvoiceVendorLedgerEntry[1], VendorNo, InvoiceAmount[1], WorkDate() - 2);
+        MockVendorLedgerEntry(InvoiceVendorLedgerEntry[2], VendorNo, InvoiceAmount[2], WorkDate() - 2);
+
+        // [GIVEN] Payment "P" posted on WorkDate() - 1 and applied to both invoices on WorkDate() - 1
+        MockVendorLedgerEntry(PaymentVendorLedgerEntry, VendorNo, -(InvoiceAmount[1] + InvoiceAmount[2]), WorkDate() - 1);
+        MockDtldVendLedgEntry(VendorNo, InvoiceVendorLedgerEntry[1]."Entry No.", -InvoiceAmount[1], false, WorkDate() - 1);
+        MockDtldVendLedgEntry(VendorNo, InvoiceVendorLedgerEntry[2]."Entry No.", -InvoiceAmount[2], false, WorkDate() - 1);
+        MockDtldVendLedgEntry(VendorNo, PaymentVendorLedgerEntry."Entry No.", InvoiceAmount[1] + InvoiceAmount[2], false, WorkDate() - 1);
+
+        // [GIVEN] "I1" and "I2" are closed by "P", and "P" is closed by "I2"
+        MockCloseVendorLedgerEntry(InvoiceVendorLedgerEntry[1]."Entry No.", PaymentVendorLedgerEntry."Entry No.");
+        MockCloseVendorLedgerEntry(InvoiceVendorLedgerEntry[2]."Entry No.", PaymentVendorLedgerEntry."Entry No.");
+        MockCloseVendorLedgerEntry(PaymentVendorLedgerEntry."Entry No.", InvoiceVendorLedgerEntry[2]."Entry No.");
+
+        // [WHEN] Run Vendor Balance To Date for WorkDate() - 2..WorkDate() with Show Entries with Zero Balance = Yes
+        RunVendorBalanceToDateShowEntriesWithZeroBalance(VendorNo, WorkDate() - 2, WorkDate());
+
+        // [THEN] "I1", "I2" and "P" are printed, Total Amount = 0
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.SetRange('No_Vendor', VendorNo);
+        LibraryReportDataset.AssertElementWithValueExists('EntryNo_VendLedgEntry3', InvoiceVendorLedgerEntry[1]."Entry No.");
+        LibraryReportDataset.AssertElementWithValueExists('EntryNo_VendLedgEntry3', InvoiceVendorLedgerEntry[2]."Entry No.");
+        LibraryReportDataset.AssertElementWithValueExists('EntryNo_VendLedgEntry3', PaymentVendorLedgerEntry."Entry No.");
+        LibraryReportDataset.AssertElementWithValueExists('CurrTotalBufferTotalAmt', 0);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ReportHandlerVendorBalanceToDate')]
+    [Scope('OnPrem')]
+    procedure VendorBalanceToDateShowZeroBalanceEntryClosedBeforePeriod()
+    var
+        ClosedInvoiceVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        OpenInvoiceVendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorNo: Code[20];
+        ClosedInvoiceAmount: Decimal;
+        OpenInvoiceAmount: Decimal;
+    begin
+        // [SCENARIO 661534] Vendor Balance To Date with Show Entries with Zero Balance does not print entries closed before the period
+        Initialize();
+        VendorNo := LibraryPurchase.CreateVendorNo();
+
+        // [GIVEN] Invoice "I1" posted on WorkDate() - 3, closed by payment "P" posted and applied on WorkDate() - 2
+        ClosedInvoiceAmount := -LibraryRandom.RandDec(100, 2);
+        MockVendorLedgerEntry(ClosedInvoiceVendorLedgerEntry, VendorNo, ClosedInvoiceAmount, WorkDate() - 3);
+        MockVendorLedgerEntry(PaymentVendorLedgerEntry, VendorNo, -ClosedInvoiceAmount, WorkDate() - 2);
+        MockDtldVendLedgEntry(VendorNo, ClosedInvoiceVendorLedgerEntry."Entry No.", -ClosedInvoiceAmount, false, WorkDate() - 2);
+        MockDtldVendLedgEntry(VendorNo, PaymentVendorLedgerEntry."Entry No.", ClosedInvoiceAmount, false, WorkDate() - 2);
+        MockCloseVendorLedgerEntry(ClosedInvoiceVendorLedgerEntry."Entry No.", PaymentVendorLedgerEntry."Entry No.");
+        MockCloseVendorLedgerEntry(PaymentVendorLedgerEntry."Entry No.", ClosedInvoiceVendorLedgerEntry."Entry No.");
+
+        // [GIVEN] Open invoice "I2" posted on WorkDate()
+        OpenInvoiceAmount := -LibraryRandom.RandDec(100, 2);
+        MockVendorLedgerEntry(OpenInvoiceVendorLedgerEntry, VendorNo, OpenInvoiceAmount, WorkDate());
+
+        // [WHEN] Run Vendor Balance To Date for WorkDate() - 1..WorkDate() with Show Entries with Zero Balance = Yes
+        RunVendorBalanceToDateShowEntriesWithZeroBalance(VendorNo, WorkDate() - 1, WorkDate());
+
+        // [THEN] "I2" is printed, "I1" and "P" are not printed, Total Amount = amount of "I2"
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.SetRange('No_Vendor', VendorNo);
+        LibraryReportDataset.AssertElementWithValueExists('EntryNo_VendLedgEntry3', OpenInvoiceVendorLedgerEntry."Entry No.");
+        LibraryReportDataset.AssertElementWithValueNotExist('EntryNo_VendLedgEntry3', ClosedInvoiceVendorLedgerEntry."Entry No.");
+        LibraryReportDataset.AssertElementWithValueNotExist('EntryNo_VendLedgEntry3', PaymentVendorLedgerEntry."Entry No.");
+        LibraryReportDataset.AssertElementWithValueExists('CurrTotalBufferTotalAmt', OpenInvoiceAmount);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('ReportHandlerVendorDetailTrialBalance')]
     [Scope('OnPrem')]
     procedure VendorDetailTrialBalance_EntryNoCaption()
@@ -2493,6 +2579,29 @@ codeunit 134335 "ERM Purch. Doc. Reports"
         VendorLedgerEntry.CalcFields(Amount);
         VendorLedgerEntry.Open := VendorLedgerEntry.Amount <> 0;
         VendorLedgerEntry.Modify();
+    end;
+
+    local procedure MockCloseVendorLedgerEntry(EntryNo: Integer; ClosedByEntryNo: Integer)
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        VendorLedgerEntry.Get(EntryNo);
+        VendorLedgerEntry.Open := false;
+        VendorLedgerEntry."Closed by Entry No." := ClosedByEntryNo;
+        VendorLedgerEntry.Modify();
+    end;
+
+    local procedure RunVendorBalanceToDateShowEntriesWithZeroBalance(VendorNo: Code[20]; StartingDate: Date; EndingDate: Date)
+    var
+        Vendor: Record Vendor;
+    begin
+        LibraryVariableStorage.Enqueue(false); // Show Amounts in LCY
+        LibraryVariableStorage.Enqueue(false); // Include Unapplied Entries
+        LibraryVariableStorage.Enqueue(true); // Show Entries with Zero Balance
+        Commit();
+        Vendor.SetRange("No.", VendorNo);
+        Vendor.SetRange("Date Filter", StartingDate, EndingDate);
+        Report.Run(Report::"Vendor - Balance to Date", true, false, Vendor);
     end;
 
     local procedure VendorPurchaseList(HideAddress: Boolean)
