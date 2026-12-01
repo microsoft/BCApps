@@ -19,7 +19,9 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.Receivables;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 table 846 "Cash Flow Worksheet Line"
 {

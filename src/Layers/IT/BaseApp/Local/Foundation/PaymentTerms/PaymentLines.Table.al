@@ -7,7 +7,9 @@ namespace Microsoft.Foundation.PaymentTerms;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
+#if not CLEAN30
 using Microsoft.Sales.Document;
+#endif
 
 table 12170 "Payment Lines"
 {

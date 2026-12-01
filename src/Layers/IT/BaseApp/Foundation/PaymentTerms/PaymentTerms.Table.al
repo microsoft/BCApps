@@ -6,7 +6,9 @@ namespace Microsoft.Foundation.PaymentTerms;
 
 using Microsoft.EServices.EDocument;
 using Microsoft.Integration.Dataverse;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 using System.Globalization;
 
 table 3 "Payment Terms"

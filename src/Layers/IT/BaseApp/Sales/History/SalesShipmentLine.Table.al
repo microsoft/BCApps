@@ -37,7 +37,9 @@ using Microsoft.Sales.Document;
 using Microsoft.Sales.Pricing;
 using Microsoft.Utilities;
 using Microsoft.Warehouse.Structure;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 using System.IO;
 using System.Reflection;
 using System.Security.User;
