@@ -86,6 +86,18 @@ page 427 "Payment Methods"
                 {
                     ApplicationArea = Basic, Suite;
                 }
+                field("Allow Customer Payments"; Rec."Allow Customer Payments")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field("Allow Vendor Payments"; Rec."Allow Vendor Payments")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field("Allow Employee Payments"; Rec."Allow Employee Payments")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
             }
         }
         area(factboxes)

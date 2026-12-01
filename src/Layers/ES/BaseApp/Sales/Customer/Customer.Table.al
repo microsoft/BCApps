@@ -646,11 +646,16 @@ table 18 Customer
             ToolTip = 'Specifies how the customer usually submits payment, such as bank transfer or check.';
 
             trigger OnValidate()
+            var
+                PaymentMethod: Record "Payment Method";
             begin
                 UpdatePaymentMethodId();
 
                 if "Payment Method Code" = '' then
                     exit;
+
+                if PaymentMethod.Get("Payment Method Code") then
+                    PaymentMethod.CheckAllowCustomerPayments();
 
                 UpdateDirectDebitPmtTermsCode();
             end;
@@ -5117,4 +5122,5 @@ table 18 Customer
     local procedure OnAfterGetVATRegistrationNo(var Customer: Record Customer; var VATRegNo: Text[20]);
     begin
     end;
+
 }

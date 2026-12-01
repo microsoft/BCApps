@@ -263,6 +263,23 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeDepreciationBooksGLIntegration();
         UpgradePurchaseLineReceiptOnInvoice();
         UpgradeWarehouseActivitySourceTypeForJobPlanningLine();
+        UpgradePaymentMethodPayeeTypes();
+    end;
+
+    local procedure UpgradePaymentMethodPayeeTypes()
+    var
+        PaymentMethod: Record "Payment Method";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetPaymentMethodPayeeTypesUpgradeTag()) then
+            exit;
+
+        PaymentMethod.ModifyAll("Allow Customer Payments", true);
+        PaymentMethod.ModifyAll("Allow Vendor Payments", true);
+        PaymentMethod.ModifyAll("Allow Employee Payments", true);
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetPaymentMethodPayeeTypesUpgradeTag());
     end;
 
     local procedure ClearTemporaryTables()

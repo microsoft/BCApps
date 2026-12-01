@@ -66,6 +66,18 @@ page 427 "Payment Methods"
                     ApplicationArea = BasicMX;
                     ToolTip = 'Specifies the payment method for paying to the Mexican tax authorities (SAT)';
                 }
+                field("Allow Customer Payments"; Rec."Allow Customer Payments")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field("Allow Vendor Payments"; Rec."Allow Vendor Payments")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field("Allow Employee Payments"; Rec."Allow Employee Payments")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
             }
         }
         area(factboxes)

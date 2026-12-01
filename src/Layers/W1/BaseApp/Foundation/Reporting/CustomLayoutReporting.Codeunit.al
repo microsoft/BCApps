@@ -6,6 +6,7 @@ namespace Microsoft.Foundation.Reporting;
 
 using Microsoft.EServices.EDocument;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.HumanResources.Employee;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Utilities;
@@ -1377,6 +1378,7 @@ codeunit 8800 "Custom Layout Reporting"
     var
         Vendor: Record Vendor;
         Customer: Record Customer;
+        Employee: Record Employee;
         GenJournalLine: Record "Gen. Journal Line";
         IteratorTableFieldName: Text;
         i: Integer;
@@ -1402,6 +1404,11 @@ codeunit 8800 "Custom Layout Reporting"
                     DataRecordJoinTable := DATABASE::Customer;
                     IteratorTableFieldName := Customer.FieldName("No.");
                 end;
+            Format(GenJournalLine."Bal. Account Type"::Employee):
+                begin
+                    DataRecordJoinTable := DATABASE::Employee;
+                    IteratorTableFieldName := Employee.FieldName("No.");
+                end;
             Format(GenJournalLine."Bal. Account Type"::"Bank Account"):
                 case Format(AcctTypeFieldRef.Value) of
                     Format(GenJournalLine."Account Type"::Customer):
@@ -1413,6 +1420,11 @@ codeunit 8800 "Custom Layout Reporting"
                         begin
                             DataRecordJoinTable := DATABASE::Vendor;
                             IteratorTableFieldName := Vendor.FieldName("No.");
+                        end;
+                    Format(GenJournalLine."Account Type"::Employee):
+                        begin
+                            DataRecordJoinTable := DATABASE::Employee;
+                            IteratorTableFieldName := Employee.FieldName("No.");
                         end;
                 end;
         end;

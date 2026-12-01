@@ -722,6 +722,7 @@ permissionset 6121 "INTELLIGENT CLOUD"
                   tabledata "Email Parameter" = R,
                   tabledata Employee = R,
                   tabledata "Employee Absence" = R,
+                  tabledata "Employee Bank Account" = R,
                   tabledata "Employee Ledger Entry" = R,
                   tabledata "Employee Payment Buffer" = R,
                   tabledata "Employee Posting Group" = R,

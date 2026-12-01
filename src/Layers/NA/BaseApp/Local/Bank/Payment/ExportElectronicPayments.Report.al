@@ -11,6 +11,8 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Reporting;
+using Microsoft.HumanResources.Employee;
+using Microsoft.HumanResources.Payables;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Remittance;
 using Microsoft.Purchases.Vendor;
@@ -164,6 +166,18 @@ report 10083 "Export Electronic Payments"
                     {
                     }
                     column(CustLedgEntry__Document_Type_; Format(CustLedgEntry."Document Type"))
+                    {
+                    }
+                    column(EmplLedgEntry__Remaining_Amt___LCY__; -EmplLedgEntry."Remaining Amt. (LCY)")
+                    {
+                    }
+                    column(EmplLedgEntry__Posting_Date_; EmplLedgEntry."Posting Date")
+                    {
+                    }
+                    column(EmplLedgEntry__Document_No__; EmplLedgEntry."Document No.")
+                    {
+                    }
+                    column(EmplLedgEntry__Document_Type_; Format(EmplLedgEntry."Document Type"))
                     {
                     }
                     column(PageLoop_Number; Number)
@@ -360,6 +374,58 @@ report 10083 "Export Electronic Payments"
                             end;
                         end;
                     }
+                    dataitem("Employee Ledger Entry"; "Employee Ledger Entry")
+                    {
+                        DataItemLink = "Applies-to ID" = field("Applies-to ID");
+                        DataItemLinkReference = "Gen. Journal Line";
+                        DataItemTableView = sorting("Employee No.", "Applies-to ID", Open, Positive) where(Open = const(true));
+                        column(Employee_Ledger_Entry__Document_Type_; "Document Type")
+                        {
+                        }
+                        column(Employee_Ledger_Entry__Document_No__; "Document No.")
+                        {
+                        }
+                        column(Employee_Ledger_Entry__Posting_Date_; "Posting Date")
+                        {
+                        }
+                        column(Employee_Ledger_Entry__Remaining_Amt___LCY__; -"Remaining Amt. (LCY)")
+                        {
+                        }
+                        column(AmountPaid_Employee; AmountPaid)
+                        {
+                        }
+                        column(Employee_Ledger_Entry_Entry_No_; "Entry No.")
+                        {
+                        }
+
+                        trigger OnAfterGetRecord()
+                        begin
+                            CalcFields("Remaining Amt. (LCY)");
+                            DiscountTaken := 0;
+                            if (-ExportAmount - TotalAmountPaid) > -"Amount to Apply" then
+                                AmountPaid := -"Amount to Apply"
+                            else
+                                AmountPaid := -ExportAmount - TotalAmountPaid;
+
+                            TotalAmountPaid := TotalAmountPaid + AmountPaid;
+                        end;
+
+                        trigger OnPreDataItem()
+                        begin
+                            if "Gen. Journal Line"."Applies-to ID" = '' then
+                                CurrReport.Break();
+
+                            if BankAccountIs = BankAccountIs::Acnt then begin
+                                if "Gen. Journal Line"."Bal. Account Type" <> "Gen. Journal Line"."Bal. Account Type"::Employee then
+                                    CurrReport.Break();
+                                SetRange("Employee No.", "Gen. Journal Line"."Bal. Account No.");
+                            end else begin
+                                if "Gen. Journal Line"."Account Type" <> "Gen. Journal Line"."Account Type"::Employee then
+                                    CurrReport.Break();
+                                SetRange("Employee No.", "Gen. Journal Line"."Account No.");
+                            end;
+                        end;
+                    }
                     dataitem(Unapplied; "Integer")
                     {
                         DataItemTableView = sorting(Number) where(Number = const(1));
@@ -426,37 +492,61 @@ report 10083 "Export Electronic Payments"
                         CurrReport.Skip();
                 if BankAccountIs = BankAccountIs::Acnt then begin
                     ExportAmount := "Amount (LCY)";
-                    if "Bal. Account Type" = "Bal. Account Type"::Vendor then begin
-                        PayeeType := PayeeType::Vendor;
-                        Vendor.Get("Bal. Account No.");
-                    end else
-                        if "Bal. Account Type" = "Bal. Account Type"::Customer then begin
-                            PayeeType := PayeeType::Customer;
-                            Customer.Get("Bal. Account No.");
-                        end else
+                    case "Bal. Account Type" of
+                        "Bal. Account Type"::Vendor:
+                            begin
+                                PayeeType := PayeeType::Vendor;
+                                Vendor.Get("Bal. Account No.");
+                            end;
+                        "Bal. Account Type"::Customer:
+                            begin
+                                PayeeType := PayeeType::Customer;
+                                Customer.Get("Bal. Account No.");
+                            end;
+                        "Bal. Account Type"::Employee:
+                            begin
+                                PayeeType := PayeeType::Employee;
+                                Employee.Get("Bal. Account No.");
+                            end;
+                        else
                             Error(AccountTypeErr,
-                              FieldCaption("Bal. Account Type"), Customer.TableCaption(), Vendor.TableCaption());
+                              FieldCaption("Bal. Account Type"), Customer.TableCaption(), Vendor.TableCaption(), Employee.TableCaption());
+                    end;
                 end else begin
                     ExportAmount := -"Amount (LCY)";
-                    if "Account Type" = "Account Type"::Vendor then begin
-                        PayeeType := PayeeType::Vendor;
-                        Vendor.Get("Account No.");
-                    end else
-                        if "Account Type" = "Account Type"::Customer then begin
-                            PayeeType := PayeeType::Customer;
-                            Customer.Get("Account No.");
-                        end else
+                    case "Account Type" of
+                        "Account Type"::Vendor:
+                            begin
+                                PayeeType := PayeeType::Vendor;
+                                Vendor.Get("Account No.");
+                            end;
+                        "Account Type"::Customer:
+                            begin
+                                PayeeType := PayeeType::Customer;
+                                Customer.Get("Account No.");
+                            end;
+                        "Account Type"::Employee:
+                            begin
+                                PayeeType := PayeeType::Employee;
+                                Employee.Get("Account No.");
+                            end;
+                        else
                             Error(AccountTypeErr,
-                              FieldCaption("Account Type"), Customer.TableCaption(), Vendor.TableCaption());
+                              FieldCaption("Account Type"), Customer.TableCaption(), Vendor.TableCaption(), Employee.TableCaption());
+                    end;
                 end;
 
                 DiscountTaken := 0;
                 AmountPaid := 0;
                 TotalAmountPaid := 0;
-                if PayeeType = PayeeType::Vendor then
-                    ProcessVendor("Gen. Journal Line")
-                else
-                    ProcessCustomer("Gen. Journal Line");
+                case PayeeType of
+                    PayeeType::Vendor:
+                        ProcessVendor("Gen. Journal Line");
+                    PayeeType::Customer:
+                        ProcessCustomer("Gen. Journal Line");
+                    PayeeType::Employee:
+                        ProcessEmployee("Gen. Journal Line");
+                end;
 
                 TotalAmountPaid := AmountPaid;
             end;
@@ -605,6 +695,8 @@ report 10083 "Export Electronic Payments"
         Vendor: Record Vendor;
         VendBankAccount: Record "Vendor Bank Account";
         VendLedgEntry: Record "Vendor Ledger Entry";
+        Employee: Record Employee;
+        EmplLedgEntry: Record "Employee Ledger Entry";
         FormatAddress: Codeunit "Format Address";
         FeatureTelemetry: Codeunit "Feature Telemetry";
         ExportAmount: Decimal;
@@ -614,14 +706,14 @@ report 10083 "Export Electronic Payments"
         PrintCompany: Boolean;
         CompanyAddress: array[8] of Text[100];
         PayeeAddress: array[8] of Text[100];
-        PayeeType: Option Vendor,Customer;
+        PayeeType: Option Vendor,Customer,Employee;
         PayeeBankTransitNo: Text[30];
         PayeeBankAccountNo: Text[30];
         DiscountTaken: Decimal;
         AmountPaid: Decimal;
         TotalAmountPaid: Decimal;
         MXElecPaymentTok: Label 'MX Export Electronic Payment', Locked = true;
-        AccountTypeErr: Label 'For Electronic Payments, the %1 must be %2 or %3.', Comment = '%1=Balance account type,%2=Customer table caption,%3=Vendor table caption';
+        AccountTypeErr: Label 'For Electronic Payments, the %1 must be %2, %3, or %4.', Comment = '%1=Balance account type,%2=Customer table caption,%3=Vendor table caption,%4=Employee table caption';
         CopyLoopLbl: Label 'COPY', Comment = 'This is the word ''copy'' in all capital letters. It is used for extra copies of a report and indicates that the specific version is not the original, and is a copy.';
         CannotVoidQst: Label 'Warning:  Transactions cannot be financially voided when Force Doc. Balance is set to No in the Journal Template.  Do you want to continue anyway?';
         UserCancelledErr: Label 'Process cancelled at user request.';
@@ -735,6 +827,33 @@ report 10083 "Export Electronic Payments"
                     AmountPaid := -CustLedgEntry."Amount to Apply"
                 else
                     AmountPaid := -ExportAmount;
+        end;
+    end;
+
+    local procedure ProcessEmployee(var GenJnlLine: Record "Gen. Journal Line")
+    var
+        EmployeeBankAccount: Record "Employee Bank Account";
+        EFTRecipientBankAccountMgt: codeunit "EFT Recipient Bank Account Mgt";
+    begin
+        FormatAddress.Employee(PayeeAddress, Employee);
+
+        EFTRecipientBankAccountMgt.GetRecipientEmployee(Employee, EmployeeBankAccount, GenJnlLine, Employee."No.");
+
+        PayeeBankTransitNo := EmployeeBankAccount."Transit No.";
+        PayeeBankAccountNo := EmployeeBankAccount."Bank Account No.";
+        Clear(EmplLedgEntry);
+        if GenJnlLine."Applies-to Doc. No." <> '' then begin
+            EmplLedgEntry.SetCurrentKey("Document No.", "Document Type", "Posting Date");
+            EmplLedgEntry.SetRange("Document Type", GenJnlLine."Applies-to Doc. Type");
+            EmplLedgEntry.SetRange("Document No.", GenJnlLine."Applies-to Doc. No.");
+            EmplLedgEntry.SetRange("Employee No.", Employee."No.");
+            EmplLedgEntry.SetRange(Open, true);
+            EmplLedgEntry.FindFirst();
+            EmplLedgEntry.CalcFields("Remaining Amt. (LCY)");
+            if -ExportAmount > -EmplLedgEntry."Amount to Apply" then
+                AmountPaid := -EmplLedgEntry."Amount to Apply"
+            else
+                AmountPaid := -ExportAmount;
         end;
     end;
 }

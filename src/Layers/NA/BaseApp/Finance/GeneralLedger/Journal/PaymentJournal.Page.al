@@ -19,6 +19,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Reporting;
+using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Payables;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Remittance;
@@ -186,6 +187,11 @@ page 256 "Payment Journal"
                 {
                     ApplicationArea = Basic, Suite;
                     ShowMandatory = RecipientBankAccountMandatory;
+                }
+                field("Employee Bank Account Code"; Rec."Employee Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ShowMandatory = EmployeeBankAccountMandatory;
                 }
                 field("Message to Recipient"; Rec."Message to Recipient")
                 {
@@ -1955,6 +1961,8 @@ page 256 "Payment Journal"
         HasPmtFileErr := Rec.HasPaymentFileErrors();
         RecipientBankAccountMandatory := IsAllowPaymentExport and
           ((Rec."Bal. Account Type" = Rec."Bal. Account Type"::Vendor) or (Rec."Bal. Account Type" = Rec."Bal. Account Type"::Customer));
+        EmployeeBankAccountMandatory := IsAllowPaymentExport and
+          ((Rec."Account Type" = Rec."Account Type"::Employee) or (Rec."Bal. Account Type" = Rec."Bal. Account Type"::Employee));
         SetAMCAppearance();
         CurrPage.IncomingDocAttachFactBox.PAGE.SetCurrentRecordID(Rec.RecordId);
         ApprovalMgmt.GetGenJnlLineApprovalStatus(Rec, GenJnlLineApprovalStatus, EnabledGenJnlLineWorkflowsExist);
@@ -2086,6 +2094,7 @@ page 256 "Payment Journal"
         IsAllowPaymentExport: Boolean;
         IsSaaSExcelAddinEnabled: Boolean;
         RecipientBankAccountMandatory: Boolean;
+        EmployeeBankAccountMandatory: Boolean;
         CanRequestFlowApprovalForBatch: Boolean;
         CanRequestFlowApprovalForBatchAndAllLines: Boolean;
         CanRequestFlowApprovalForBatchAndCurrentLine: Boolean;
@@ -2116,6 +2125,9 @@ page 256 "Payment Journal"
         UseForElecPaymentCheckedErr: Label 'The Use for Electronic Payments check box must be selected on the vendor or customer bank account card.';
         NoExportDiffCurrencyErr: Label 'You cannot export journal entries if Currency Code is different in Gen. Journal Line and Bank Account.';
         RecipientBankAccountEmptyErr: Label 'Recipient Bank Account must be filled.';
+        EmplBankAccountMissingErr: Label 'Specify an employee bank account on the line or set up a preferred bank account for the employee.';
+        EmplRecipientBankAccountMismatchErr: Label 'The Recipient Bank Account must be the employee number for employee payments.';
+        EmplUseForElecPaymentCheckedErr: Label 'The Use for Electronic Payments check box must be selected on the employee bank account card.';
         ElectronicPaymentTok: Label 'NA Electronic Payments', Locked = true;
         AmountToApplyMissMatchMsg: Label 'Amount assigned on Apply Entries (%1) is bigger then the amount on the line (%2). System will remove all related Applies-to ID. Do you want to proceed?', Comment = '%1 - Amount to apply, %2 - Amount on the line';
         RemittanceAdviceTxt: Label 'Remittance Advice';
@@ -2350,8 +2362,11 @@ page 256 "Payment Journal"
         if GenJnlLine."Recipient Bank Account" = '' then
             GenJnlLine.InsertPaymentFileError(RecipientBankAccountEmptyErr)
         else
-            if not UseForElecPaymentChecked(GenJnlLine) then
-                GenJnlLine.InsertPaymentFileError(UseForElecPaymentCheckedErr);
+            if IsEmployeePaymentLine(GenJnlLine) then
+                CheckEmployeeBankAccountBeforeExport(GenJnlLine)
+            else
+                if not UseForElecPaymentChecked(GenJnlLine) then
+                    GenJnlLine.InsertPaymentFileError(UseForElecPaymentCheckedErr);
 
         OnAfterCheckPaymentLineBeforeExport(GenJnlLine);
     end;
@@ -2381,6 +2396,36 @@ page 256 "Payment Journal"
         end;
         GenJnlLine3.SetRange("Check Transmitted", false);
         exit(GenJnlLine3.FindFirst())
+    end;
+
+    local procedure IsEmployeePaymentLine(GenJnlLine3: Record "Gen. Journal Line"): Boolean
+    begin
+        exit(
+          (GenJnlLine3."Account Type" = GenJnlLine3."Account Type"::Employee) or
+          (GenJnlLine3."Bal. Account Type" = GenJnlLine3."Bal. Account Type"::Employee));
+    end;
+
+    local procedure CheckEmployeeBankAccountBeforeExport(GenJnlLine3: Record "Gen. Journal Line")
+    var
+        EmployeeBankAccount: Record "Employee Bank Account";
+        EmployeeNo: Code[20];
+    begin
+        if GenJnlLine3."Account Type" = GenJnlLine3."Account Type"::Employee then
+            EmployeeNo := GenJnlLine3."Account No."
+        else
+            EmployeeNo := GenJnlLine3."Bal. Account No.";
+
+        // The recipient bank account of an employee line is the employee itself
+        if GenJnlLine3."Recipient Bank Account" <> EmployeeNo then begin
+            GenJnlLine3.InsertPaymentFileError(EmplRecipientBankAccountMismatchErr);
+            exit;
+        end;
+        if not EmployeeBankAccount.GetEmployeeBankAccount(EmployeeNo, GenJnlLine3."Employee Bank Account Code") then begin
+            GenJnlLine3.InsertPaymentFileError(EmplBankAccountMissingErr);
+            exit;
+        end;
+        if not EmployeeBankAccount."Use for Electronic Payments" then
+            GenJnlLine3.InsertPaymentFileError(EmplUseForElecPaymentCheckedErr);
     end;
 
     local procedure UseForElecPaymentChecked(GenJnlLine3: Record "Gen. Journal Line"): Boolean

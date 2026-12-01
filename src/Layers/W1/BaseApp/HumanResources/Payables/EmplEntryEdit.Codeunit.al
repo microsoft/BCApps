@@ -18,6 +18,7 @@ codeunit 114 "Empl. Entry-Edit"
         if EmplLedgEntry.Open then begin
             EmplLedgEntry."Applies-to ID" := Rec."Applies-to ID";
             EmplLedgEntry.Validate("Payment Method Code", Rec."Payment Method Code");
+            EmplLedgEntry.Validate("Employee Bank Account Code", Rec."Employee Bank Account Code");
             EmplLedgEntry.Validate("Amount to Apply", Rec."Amount to Apply");
             EmplLedgEntry.Validate("Applying Entry", Rec."Applying Entry");
             EmplLedgEntry.Validate("Message to Recipient", Rec."Message to Recipient");
