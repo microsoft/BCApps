@@ -640,26 +640,27 @@ codeunit 31116 "EET Service Management CZL"
         exit(CopyStr(POKControlCode, 1, 39));
     end;
 
-    procedure MustResendWithoutChanges(): Boolean
+    procedure IsCorrectableError(): Boolean
     var
         ServiceError: Enum "EET Service Error CZL";
     begin
         // Call only after Send has returned false. This describes the last attempt, not the entry's complete history.
+        // Correctable means that the error allows editing selected entry data, not that the error can generally be resolved.
         // Verification never registers a sale, and local failures before submission are safe to correct.
         if VerificationMode or not SubmissionStarted then
-            exit(false);
+            exit(true);
 
         ServiceError := GetResponseServiceError();
         // Do not use IsRetryableFailure: subscribers may disable automatic retries without
         // making changes to a potentially registered sale safe.
         if CommunicationFailed or (ServiceError in [ServiceError::"Temporary Technical Error", ServiceError::"Technical or Data Error"]) then
-            exit(true);
+            exit(false);
 
         // Only documented critical rejections with a matching (or legitimately omitted) UUID
         // establish that this attempt did not register the sale. Unknown codes remain uncertain.
-        exit(not (ResponseHeaderValid and
+        exit(ResponseHeaderValid and
             (ServiceError in [ServiceError::"Invalid XML Encoding", ServiceError::"XML Schema Validation Failed",
-                ServiceError::"Invalid SOAP Signature", ServiceError::"Invalid Taxpayer ID Structure", ServiceError::"Message Too Large"])));
+            ServiceError::"Invalid SOAP Signature", ServiceError::"Invalid Taxpayer ID Structure", ServiceError::"Message Too Large"]));
     end;
 
     procedure IsRetryableFailure() RetryableFailure: Boolean
