@@ -7,7 +7,6 @@ namespace Microsoft.Test.ExpenseAgent;
 using Microsoft.ExpenseAgent;
 using Microsoft.Foundation.Attachment;
 using Microsoft.HumanResources.Employee;
-using Microsoft.HumanResources.Setup;
 using System.Utilities;
 
 codeunit 148377 "Expense API Pages Test"
