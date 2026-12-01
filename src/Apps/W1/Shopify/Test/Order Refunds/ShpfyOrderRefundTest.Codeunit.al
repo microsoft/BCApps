@@ -36,6 +36,7 @@ codeunit 139611 "Shpfy Order Refund Test"
         HttpResponses: Codeunit "Library - Variable Storage";
         ShopifyIds: Dictionary of [Text, List of [BigInteger]];
         IsInitialized: Boolean;
+        ReturnsResponseTok: Label '{"nodes":[{"id":"gid://shopify/Return/%1"}],"pageInfo":{"hasNextPage":false}}', Locked = true, Comment = '%1 = Return Id';
         ReturnHeaderResponseTok: Label '{"data":{"return":{"order":{"legacyResourceId":%1},"name":"#R1","status":"CLOSED","totalQuantity":2,"returnShippingFees":%2}}}', Locked = true, Comment = '%1 = Order Id, %2 = Return shipping fees';
         ReturnLineResponseTok: Label '{"data":{"return":{"returnLineItems":{"nodes":[{"id":"gid://shopify/ReturnLineItem/%1","__typename":"ReturnLineItem","quantity":1,"refundableQuantity":0,"refundedQuantity":1,"fulfillmentLineItem":{"id":"gid://shopify/FulfillmentLineItem/%1","lineItem":{"id":"gid://shopify/LineItem/%2"}},"restockingFee":%3}],"pageInfo":{"hasNextPage":%4,"endCursor":"cursor"}}}}}', Locked = true, Comment = '%1 = Return line Id, %2 = Order line Id, %3 = Restocking fee, %4 = Has next page';
 
@@ -1743,7 +1744,7 @@ codeunit 139611 "Shpfy Order Refund Test"
         OrderId := ShopifyIds.Get('Order').Get(1);
         ReturnId := Any.IntegerInRange(10000000, 99999999);
         ReturnLineId := Any.IntegerInRange(10000000, 99999998);
-        JReturns.ReadFrom(StrSubstNo('{"nodes":[{"id":"gid://shopify/Return/%1"}],"pageInfo":{"hasNextPage":false}}', ReturnId));
+        JReturns.ReadFrom(StrSubstNo(ReturnsResponseTok, ReturnId));
 
         for ImportNo := 1 to 3 do begin
             QueueReturnFeeResponses(OrderId, ReturnLineId, ShopifyIds.Get('OrderLine').Get(1), ImportNo < 3);
