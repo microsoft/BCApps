@@ -49,10 +49,25 @@ codeunit 130618 "Library - Graph Mgt"
         AuthenticationProviderResolved := true;
     end;
 
-    /// <summary>Sets the work date to November 15 in the current year to stay within test-license date limits.</summary>
+    /// <summary>
+    /// Sets the work date to November 15 in the current year to stay within test-license date limits.
+    /// Also turns off Date Order on all number series. API sessions always use today's date, so once today is later
+    /// than this work date, a number series can already have a last date used that is later than the work date, and
+    /// posting with the work date would then fail on date-ordered number series (IT).
+    /// </summary>
     procedure SetLicenseSafeWorkDate()
     begin
         WorkDate := DMY2Date(15, 11, Date2DMY(Today, 3));
+        DisableNoSeriesDateOrder();
+    end;
+
+    local procedure DisableNoSeriesDateOrder()
+    var
+        NoSeries: Record "No. Series";
+    begin
+        NoSeries.SetRange("Date Order", true);
+        if not NoSeries.IsEmpty() then
+            NoSeries.ModifyAll("Date Order", false);
     end;
 
     /// <summary>
