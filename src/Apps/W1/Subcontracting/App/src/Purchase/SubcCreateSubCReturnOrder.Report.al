@@ -28,8 +28,8 @@ report 20502 "Subc. Create SubCReturnOrder"
                 DataItemTableView = sorting("Document Type", "Document No.", "Line No.") order(ascending) where("Prod. Order No." = filter(<> ''));
                 trigger OnAfterGetRecord()
                 var
-                    QtyToPost: Decimal;
                     SubcontractingManagement: Codeunit "Subcontracting Management";
+                    QtyToPost: Decimal;
                 begin
                     if not TempSelectedPurchaseLine.Get("Document Type", "Document No.", "Line No.") then begin
                         CurrReport.Skip();
