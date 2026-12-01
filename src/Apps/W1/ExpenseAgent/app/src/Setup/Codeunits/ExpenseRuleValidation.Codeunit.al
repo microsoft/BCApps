@@ -620,7 +620,7 @@ codeunit 6902 "Expense Rule Validation"
         end;
 
         ExpenseItemization.SetRange("Expense No.", Expense."No.");
-        if ExpenseItemization.IsEmpty() then
+        if not EnforcedItemization and ExpenseItemization.IsEmpty() then
             ExpenseRuleViolation.AddRuleViolation(Expense."No.", ItemizationRequiredErr);
 
         ValidateExpenseItemizationCurrency(Expense);
@@ -990,7 +990,7 @@ codeunit 6902 "Expense Rule Validation"
 
         ExpReportLineItemization.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
         ExpReportLineItemization.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
-        if ExpReportLineItemization.IsEmpty() then
+        if not EnforcedItemization and ExpReportLineItemization.IsEmpty() then
             ExpenseReportRuleViolation.AddRuleViolation(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.", ItemizationRequiredErr);
 
         ValidateExpenseReportItemizationCurrency(ExpenseReportLine);

@@ -103,6 +103,65 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
+    procedure SupportsItemizationReflectsDetailAndPoliciesThroughAPI()
+    var
+        Expense: Record Expense;
+        ExpenseUser: Record "Expense User";
+        ExpenseCategories: array[5] of Record "Expense Category";
+        ExpensePolicy: Record "Expense Policy";
+        ExpenseDetail: Enum "Expense Detail Needed";
+        Response: JsonObject;
+        ExpenseObject: JsonObject;
+        Expenses: JsonArray;
+        Row: JsonToken;
+        Token: JsonToken;
+        ResponseText: Text;
+        TargetURL: Text;
+        ExpenseId: Guid;
+        Index: Integer;
+        ExpectedSupport: Boolean;
+    begin
+        // [SCENARIO] The API advertises itemization support for Itemize and policy-only expenses, but not mileage or per diem.
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        for Index := 1 to ArrayLen(ExpenseCategories) do begin
+            ExpenseDetail := ExpenseDetail::" ";
+            case Index of
+                3:
+                    ExpenseDetail := ExpenseDetail::Itemize;
+                4:
+                    ExpenseDetail := ExpenseDetail::Mileage;
+                5:
+                    ExpenseDetail := ExpenseDetail::"Per Diem";
+            end;
+            LibraryExpense.CreateExpenseCategory(
+                ExpenseCategories[Index], ExpenseCategories[Index]."Reimbursement Type"::"Employee Paid", ExpenseDetail);
+            if Index in [2, 4, 5] then
+                LibraryExpense.CreateExpensePolicy(ExpensePolicy, ExpenseCategories[Index].Code, 'Itemize expenses for this category.');
+            Clear(Expense);
+            LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategories[Index].Code, '', '', true, '', 100);
+        end;
+        Commit();
+
+        TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
+            Format(ExpenseUser.SystemId), Page::"Expense Users API", 'expenseUsers', ExpensesServiceNameTok);
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
+        Response.ReadFrom(ResponseText);
+        Response.Get('value', Token);
+        Expenses := Token.AsArray();
+        Assert.AreEqual(5, Expenses.Count(), 'The response must include each test expense.');
+        foreach Row in Expenses do begin
+            ExpenseObject := Row.AsObject();
+            ExpenseObject.Get('id', Token);
+            Evaluate(ExpenseId, Token.AsValue().AsText());
+            Expense.GetBySystemId(ExpenseId);
+            ExpectedSupport := Expense."Expense Category" in [ExpenseCategories[2].Code, ExpenseCategories[3].Code];
+            Assert.IsTrue(ExpenseObject.Get('supportsItemization', Token), 'The response must expose supportsItemization.');
+            Assert.AreEqual(ExpectedSupport, Token.AsValue().AsBoolean(), 'Itemization support must match the expense detail and category policies.');
+        end;
+    end;
+
+    [Test]
     procedure NoReceiptFieldsAndEnumsAreExposedThroughAPI()
     var
         Expense: Record Expense;

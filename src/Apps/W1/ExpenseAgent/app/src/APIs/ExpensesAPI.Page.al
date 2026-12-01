@@ -246,6 +246,11 @@ page 6927 "Expenses API"
                 {
                     Caption = 'Expense Detail Required';
                 }
+                field(supportsItemization; Rec.IsItemizationRequired())
+                {
+                    Caption = 'Supports Itemization';
+                    Editable = false;
+                }
                 field(applyRuleId; Rec."Applied Rule Id")
                 {
                     Caption = 'Applied Rule Id';
@@ -411,7 +416,7 @@ page 6927 "Expenses API"
     trigger OnOpenPage()
     begin
         // Avoid JIT load consistency errors by ensuring fields read in OnAfterGetRecord are included in the initial record buffer.
-        Rec.AddLoadFields("Currency Code", "Expense User No.", Mileage, "Round Trip");
+        Rec.AddLoadFields("Currency Code", "Expense User No.", Mileage, "Round Trip", "Expense Category", "Expense Detail Required");
     end;
 
     trigger OnAfterGetRecord()
