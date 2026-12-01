@@ -488,8 +488,10 @@ table 81 "Gen. Journal Line"
                     UpdateSource();
                     Clear("Balance Account Id");
                     CreateDimFromDefaultDim(FieldNo("Bal. Account No."));
-                    if not ("Account Type" in ["Account Type"::Customer, "Account Type"::Vendor]) then
+                    if not ("Account Type" in ["Account Type"::Customer, "Account Type"::Vendor, "Account Type"::Employee]) then
                         "Recipient Bank Account" := '';
+                    if ("Account Type" <> "Account Type"::Employee) and ("Bal. Account Type" <> "Bal. Account Type"::Employee) then
+                        "Employee Bank Account Code" := '';
                     if xRec."Bal. Account No." <> '' then begin
                         ClearBalancePostingGroups();
                         "Bal. Tax Area Code" := '';
@@ -2737,6 +2739,7 @@ table 81 "Gen. Journal Line"
             trigger OnValidate()
             begin
                 UpdatePaymentMethodId();
+                CheckPaymentMethodAllowsPayee();
             end;
         }
         /// <summary>
@@ -2819,6 +2822,22 @@ table 81 "Gen. Journal Line"
             ToolTip = 'Specifies that an error occurred when you used the Export Payments to File function in the Payment Journal window.';
             Editable = false;
             FieldClass = FlowField;
+        }
+        /// <summary>
+        /// Code of the employee bank account that an employee payment is transferred to.
+        /// </summary>
+        field(292; "Employee Bank Account Code"; Code[20])
+        {
+            Caption = 'Employee Bank Account Code';
+            ToolTip = 'Specifies the employee bank account that the amount will be transferred to. By default, this is the preferred bank account of the employee.';
+            TableRelation = if ("Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Account No."))
+            else
+            if ("Bal. Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Bal. Account No."));
+
+            trigger OnValidate()
+            begin
+                UpdatePaymentMethodFromEmployeeBankAccount();
+            end;
         }
         /// <summary>
         /// Dimension set identifier linking to dimension value combinations for analytical reporting and cost center tracking.
@@ -7752,8 +7771,10 @@ table 81 "Gen. Journal Line"
         UpdateLineBalance();
         UpdateSource();
         CreateDimFromDefaultDim(0);
-        if not ("Bal. Account Type" in ["Bal. Account Type"::Customer, "Bal. Account Type"::Vendor]) then
+        if not ("Bal. Account Type" in ["Bal. Account Type"::Customer, "Bal. Account Type"::Vendor, "Bal. Account Type"::Employee]) then
             "Recipient Bank Account" := '';
+        if ("Account Type" <> "Account Type"::Employee) and ("Bal. Account Type" <> "Bal. Account Type"::Employee) then
+            "Employee Bank Account Code" := '';
         if xRec."Account No." <> '' then begin
             ClearPostingGroups();
             "Tax Area Code" := '';
@@ -9149,13 +9170,57 @@ table 81 "Gen. Journal Line"
                 Error('');
     end;
 
+    local procedure GetEmployeeNoForBankAccount(): Code[20]
+    begin
+        if "Account Type" = "Account Type"::Employee then
+            exit("Account No.");
+        if "Bal. Account Type" = "Bal. Account Type"::Employee then
+            exit("Bal. Account No.");
+        exit('');
+    end;
+
+    local procedure UpdatePaymentMethodFromEmployeeBankAccount()
+    var
+        EmployeeBankAccount: Record "Employee Bank Account";
+    begin
+        if "Employee Bank Account Code" = '' then
+            exit;
+        EmployeeBankAccount.Get(GetEmployeeNoForBankAccount(), "Employee Bank Account Code");
+        if EmployeeBankAccount."Payment Method Code" <> '' then
+            Validate("Payment Method Code", EmployeeBankAccount."Payment Method Code");
+    end;
+
+    local procedure CheckPaymentMethodAllowsPayee()
+    var
+        PaymentMethod: Record "Payment Method";
+    begin
+        if "Payment Method Code" = '' then
+            exit;
+        PaymentMethod.Get("Payment Method Code");
+        if ("Account Type" = "Account Type"::Customer) or ("Bal. Account Type" = "Bal. Account Type"::Customer) then
+            PaymentMethod.CheckAllowCustomerPayments();
+        if ("Account Type" = "Account Type"::Vendor) or ("Bal. Account Type" = "Bal. Account Type"::Vendor) then
+            PaymentMethod.CheckAllowVendorPayments();
+        if ("Account Type" = "Account Type"::Employee) or ("Bal. Account Type" = "Bal. Account Type"::Employee) then
+            PaymentMethod.CheckAllowEmployeePayments();
+    end;
+
     local procedure GetEmployeeAccount()
     var
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
+        PaymentMethod: Record "Payment Method";
     begin
         Employee.Get("Account No.");
         Employee.CheckBlockedEmployeeOnJnls(false);
         UpdateDescriptionWithEmployeeName(Employee);
+        "Employee Bank Account Code" := EmployeeBankAccount.GetPreferredBankAccountCode(Employee."No.");
+        "Payment Method Code" := EmployeeBankAccount.GetPreferredPaymentMethodCode(Employee."No.");
+        if "Payment Method Code" <> '' then begin
+            PaymentMethod.Get("Payment Method Code");
+            PaymentMethod.CheckAllowEmployeePayments();
+        end;
+        Validate("Recipient Bank Account", Employee."No.");
         "Posting Group" := Employee."Employee Posting Group";
         SetSalespersonPurchaserCode(Employee."Salespers./Purch. Code", "Salespers./Purch. Code");
         if not SetCurrencyCode("Bal. Account Type", "Bal. Account No.") then
@@ -9207,9 +9272,18 @@ table 81 "Gen. Journal Line"
     local procedure GetEmployeeBalAccount()
     var
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
+        PaymentMethod: Record "Payment Method";
     begin
         Employee.Get("Bal. Account No.");
         Employee.CheckBlockedEmployeeOnJnls(false);
+        "Employee Bank Account Code" := EmployeeBankAccount.GetPreferredBankAccountCode(Employee."No.");
+        "Payment Method Code" := EmployeeBankAccount.GetPreferredPaymentMethodCode(Employee."No.");
+        if "Payment Method Code" <> '' then begin
+            PaymentMethod.Get("Payment Method Code");
+            PaymentMethod.CheckAllowEmployeePayments();
+        end;
+        Validate("Recipient Bank Account", Employee."No.");
         if "Account No." = '' then
             UpdateDescriptionWithEmployeeName(Employee);
         "Posting Group" := Employee."Employee Posting Group";

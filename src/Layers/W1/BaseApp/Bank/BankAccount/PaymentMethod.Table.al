@@ -154,6 +154,24 @@ table 289 "Payment Method"
             Caption = 'Payment Means Code';
             ToolTip = 'Specifies the payment means in connection with electronic document sending. For example, when you send sales documents as electronic documents, the value in this field is used to populate the PaymentMeansCode element in the Payment Means group. The number is based on the UNCL4461 standard.';
         }
+        field(30; "Allow Customer Payments"; Boolean)
+        {
+            Caption = 'Allow Customer Payments';
+            ToolTip = 'Specifies if the payment method can be used for customer payments.';
+            InitValue = true;
+        }
+        field(31; "Allow Vendor Payments"; Boolean)
+        {
+            Caption = 'Allow Vendor Payments';
+            ToolTip = 'Specifies if the payment method can be used for vendor payments.';
+            InitValue = true;
+        }
+        field(32; "Allow Employee Payments"; Boolean)
+        {
+            Caption = 'Allow Employee Payments';
+            ToolTip = 'Specifies if the payment method can be used for employee payments, for example to reimburse expenses.';
+            InitValue = true;
+        }
     }
 
     keys
@@ -197,6 +215,9 @@ table 289 "Payment Method"
         "Last Modified Date Time" := CurrentDateTime;
     end;
 
+    var
+        PaymentMethodNotAllowedErr: Label 'You cannot use payment method %1 because %2 is not selected for it.', Comment = '%1 = Payment Method Code, %2 = field caption, e.g. Allow Employee Payments';
+
     local procedure CheckGLAcc(AccNo: Code[20])
     var
         GLAcc: Record "G/L Account";
@@ -239,6 +260,24 @@ table 289 "Payment Method"
             exit(PaymentMethodTranslation.Description);
 
         exit(Description);
+    end;
+
+    procedure CheckAllowCustomerPayments()
+    begin
+        if not "Allow Customer Payments" then
+            Error(PaymentMethodNotAllowedErr, Code, FieldCaption("Allow Customer Payments"));
+    end;
+
+    procedure CheckAllowVendorPayments()
+    begin
+        if not "Allow Vendor Payments" then
+            Error(PaymentMethodNotAllowedErr, Code, FieldCaption("Allow Vendor Payments"));
+    end;
+
+    procedure CheckAllowEmployeePayments()
+    begin
+        if not "Allow Employee Payments" then
+            Error(PaymentMethodNotAllowedErr, Code, FieldCaption("Allow Employee Payments"));
     end;
 
     /// <summary>

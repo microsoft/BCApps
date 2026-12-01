@@ -18,6 +18,7 @@ permissionset 3242 "D365 HR, EDIT"
                   tabledata "Confidential Information" = RD,
                   tabledata Employee = IMD,
                   tabledata "Employee Absence" = RID,
+                  tabledata "Employee Bank Account" = IMD,
                   tabledata "Employee Ledger Entry" = m,
                   tabledata "Employee Posting Group" = RIMD,
                   tabledata "Employee Qualification" = RMD,
