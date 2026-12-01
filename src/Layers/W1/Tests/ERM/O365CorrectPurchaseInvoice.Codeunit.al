@@ -2015,6 +2015,7 @@ codeunit 138025 "O365 Correct Purchase Invoice"
     begin
         // [SCENARIO 659717] Correct and Cancel preserve the external document number when invoice discount calculation reloads the credit memo.
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
         GeneralLedgerSetup.Get();
         GeneralLedgerSetup."Journal Templ. Name Mandatory" := false;
         GeneralLedgerSetup.Modify();

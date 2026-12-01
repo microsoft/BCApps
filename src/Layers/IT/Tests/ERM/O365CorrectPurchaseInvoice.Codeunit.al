@@ -2015,6 +2015,7 @@ codeunit 138025 "O365 Correct Purchase Invoice"
     begin
         // [SCENARIO 659717] Correct and Cancel preserve the external document number when invoice discount calculation reloads the credit memo.
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
         GeneralLedgerSetup.Get();
         GeneralLedgerSetup."Journal Templ. Name Mandatory" := false;
         GeneralLedgerSetup.Modify();
@@ -2025,21 +2026,22 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         PurchasesPayablesSetup.Validate("Ext. Doc. No. Mandatory", true);
         PurchasesPayablesSetup.Validate("Calc. Inv. Discount", true);
         PurchasesPayablesSetup.Validate("Return Shipment on Credit Memo", false);
-        LibraryUtility.CreateNoSeries(NoSeries, true, false, true);
-        LibraryUtility.CreateNoSeriesLine(
-            NoSeriesLine, NoSeries.Code,
-            CopyStr(NoSeries.Code + '000', 1, MaxStrLen(NoSeriesLine."Starting No.")),
-            CopyStr(NoSeries.Code + '999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
-        PurchasesPayablesSetup.Validate("Credit Memo Nos.", NoSeries.Code);
+        // Copying the invoice restores its operation type as the posting series in Italy.
+        PurchInvHeader.TestField("Operation Type");
+        NoSeries.Get(PurchInvHeader."Operation Type");
+        NoSeries.TestField("Date Order", true);
+        PurchasesPayablesSetup.Validate("Posted Credit Memo Nos.", NoSeries.Code);
         if not SameCreditMemoSeries then begin
             Clear(NoSeries);
             LibraryUtility.CreateNoSeries(NoSeries, true, false, true);
+            NoSeries.Validate("Date Order", true);
+            NoSeries.Modify(true);
             LibraryUtility.CreateNoSeriesLine(
                 NoSeriesLine, NoSeries.Code,
                 CopyStr(NoSeries.Code + '000', 1, MaxStrLen(NoSeriesLine."Starting No.")),
                 CopyStr(NoSeries.Code + '999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
         end;
-        PurchasesPayablesSetup.Validate("Posted Credit Memo Nos.", NoSeries.Code);
+        PurchasesPayablesSetup.Validate("Credit Memo Nos.", NoSeries.Code);
         PurchasesPayablesSetup.Modify(true);
         Commit();
 
