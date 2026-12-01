@@ -1791,6 +1791,81 @@ codeunit 139611 "Shpfy Order Refund Test"
     end;
 
     [Test]
+    procedure MissingReturnHeaderBlocksDocumentAndCanRetry()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnHeader: Record "Shpfy Return Header";
+        ReturnLine: Record "Shpfy Return Line";
+        SalesHeader: Record "Sales Header";
+        ReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+    begin
+        // [SCENARIO] An incomplete return cannot create an exchange credit memo without its fees.
+        Initialize();
+
+        // [GIVEN] A refund whose linked return header is missing.
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, true);
+        ReturnHeader.Get(RefundHeader."Return Id");
+        ReturnHeader.Delete(false);
+
+        // [WHEN] The refund is processed.
+        ReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+        SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, RefundHeader."Refund Id");
+
+        // [THEN] No document is linked and the missing return is reported.
+        LibraryAssert.AreEqual('', SalesHeader."No.", 'A missing return header must prevent document creation.');
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.TestField("Has Processing Error", true);
+        LibraryAssert.IsTrue(
+            RefundHeader.GetLastErrorDescription().Contains(ReturnHeader.TableCaption()),
+            'The processing error must identify the missing return header.');
+        LibraryAssert.IsTrue(RefundHeader.CheckCanCreateDocument(), 'The failed refund must remain unprocessed.');
+
+        // [WHEN] The return header is restored and the refund is retried.
+        ReturnHeader.Insert(false);
+        SalesHeader := CreateReturnFeeDocument(RefundHeader."Refund Id");
+
+        // [THEN] Both fees are included and the processing error is cleared.
+        VerifyReturnFeeLine(SalesHeader, 'Restocking Fee', -29.73);
+        VerifyReturnFeeLine(SalesHeader, 'Return Shipping Fee', -15);
+        SalesHeader.CalcFields("Amount Including VAT");
+        SalesHeader.TestField("Amount Including VAT", 304.74);
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.TestField("Has Processing Error", false);
+    end;
+
+    [Test]
+    procedure ProcessedRefundSkipsMissingReturnHeader()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnHeader: Record "Shpfy Return Header";
+        ReturnLine: Record "Shpfy Return Line";
+        SalesHeader: Record "Sales Header";
+        DocLink: Record "Shpfy Doc. Link To Doc.";
+        ReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+    begin
+        // [SCENARIO] An already processed refund remains a no-op if its return header is removed.
+        Initialize();
+
+        // [GIVEN] A processed refund whose linked return header is now missing.
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, false);
+        CreateReturnFeeDocument(RefundHeader."Refund Id");
+        ReturnHeader.Get(RefundHeader."Return Id");
+        ReturnHeader.Delete(false);
+
+        // [WHEN] The refund is processed again.
+        ReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+        SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, RefundHeader."Refund Id");
+
+        // [THEN] No additional document or processing error is created.
+        LibraryAssert.AreEqual('', SalesHeader."No.", 'An already processed refund must not create another document.');
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.TestField("Has Processing Error", false);
+        DocLink.SetRange("Shopify Document Type", "Shpfy Shop Document Type"::"Shopify Shop Refund");
+        DocLink.SetRange("Shopify Document Id", RefundHeader."Refund Id");
+        LibraryAssert.RecordCount(DocLink, 1);
+    end;
+
+    [Test]
     procedure ReturnFeesUseProcessedShopCurrency()
     begin
         VerifyReturnFeeCurrency("Shpfy Currency Handling"::"Shop Currency");
@@ -2487,6 +2562,7 @@ codeunit 139611 "Shpfy Order Refund Test"
         OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
     begin
         Any.SetDefaultSeed();
+        HttpResponses.Clear();
 
         if IsInitialized then
             exit;

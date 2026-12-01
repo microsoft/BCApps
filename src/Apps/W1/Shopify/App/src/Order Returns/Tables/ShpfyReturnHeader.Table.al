@@ -88,7 +88,7 @@ table 30147 "Shpfy Return Header"
         {
             Caption = 'Return Shipping Fee Amount';
             ToolTip = 'Specifies the total return shipping fee imported from Shopify in shop currency.';
-            DataClassification = SystemMetadata;
+            DataClassification = CustomerContent;
             Editable = false;
             AutoFormatType = 1;
             AutoFormatExpression = OrderCurrencyCode();
@@ -97,7 +97,7 @@ table 30147 "Shpfy Return Header"
         {
             Caption = 'Presentment Return Shipping Fee Amount';
             ToolTip = 'Specifies the total return shipping fee imported from Shopify in presentment currency.';
-            DataClassification = SystemMetadata;
+            DataClassification = CustomerContent;
             Editable = false;
             AutoFormatType = 1;
             AutoFormatExpression = OrderPresentmentCurrencyCode();

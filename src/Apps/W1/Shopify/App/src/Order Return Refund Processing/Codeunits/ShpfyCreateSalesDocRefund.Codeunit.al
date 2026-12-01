@@ -50,11 +50,10 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
     begin
         if RefundHeader.Get(RefundId) then begin
             Shop.Get(RefundHeader."Shop Code");
-            if RefundHeader."Return Id" <> 0 then begin
+            if (RefundHeader."Return Id" <> 0) and RefundHeader.CheckCanCreateDocument() then begin
                 // Serialize refunds for the same return before creating document links.
                 ReturnHeader.LockTable();
-                if not ReturnHeader.Get(RefundHeader."Return Id") then
-                    Clear(ReturnHeader);
+                ReturnHeader.Get(RefundHeader."Return Id");
             end;
             if DoCreateSalesHeader(RefundHeader, SalesDocumentType, OrderSalesHeader) then begin
                 CreateSalesLines(RefundHeader, ReturnHeader, OrderSalesHeader);
