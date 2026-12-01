@@ -1465,6 +1465,7 @@ codeunit 137934 "Item Tracking Code Changes"
         LibraryInventory.CreateItem(Item);
         LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
         CreateUntouchedPurchaseLine(Item."No.", "Purchase Document Type"::Order);
+        Commit();
 
         // [WHEN] Lot tracking is enabled for item "I".
         asserterror ChangeItemTrackingCode(Item, ItemTrackingCode.Code);
@@ -1488,6 +1489,7 @@ codeunit 137934 "Item Tracking Code Changes"
         LibraryInventory.CreateItem(Item);
         LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
         CreateUntouchedPurchaseLine(Item."No.", "Purchase Document Type"::"Return Order");
+        Commit();
 
         // [WHEN] Lot tracking is enabled for item "I".
         asserterror ChangeItemTrackingCode(Item, ItemTrackingCode.Code);

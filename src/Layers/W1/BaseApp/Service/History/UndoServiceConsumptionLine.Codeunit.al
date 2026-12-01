@@ -519,7 +519,7 @@ codeunit 5819 "Undo Service Consumption Line"
     begin
         Item.SetLoadFields("Item Tracking Code");
         Item.Get(ItemNo);
-        exit(Item."Item Tracking Code" = '');
+        exit((Item."Item Tracking Code" = '') and TrackingSpecificationExists);
     end;
 
     local procedure TestItemTrackingCodeNotChangedForUndo(var TempItemLedgEntryToCheck: Record "Item Ledger Entry" temporary; ServiceShipmentNo: Code[20])

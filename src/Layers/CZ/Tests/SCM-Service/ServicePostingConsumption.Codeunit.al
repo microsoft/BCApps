@@ -1619,7 +1619,7 @@ codeunit 136109 "Service Posting - Consumption"
         CODEUNIT.Run(CODEUNIT::"Undo Service Consumption Line", ServiceShipmentLine);
 
         // [THEN] An untracked correcting entry is posted without a tracking specification.
-        VerifyServiceConsumptionUndoWithoutTracking(Item."No.", ServiceShipmentLine."Document No.");
+        VerifyServiceConsumptionUndoWithoutTracking(OriginalItemLedgerEntry);
     end;
 
     [Test]
@@ -2828,17 +2828,23 @@ codeunit 136109 "Service Posting - Consumption"
         GeneralPostingSetup.Modify(true);
     end;
 
-    local procedure VerifyServiceConsumptionUndoWithoutTracking(ItemNo: Code[20]; ServiceShipmentNo: Code[20])
+    local procedure VerifyServiceConsumptionUndoWithoutTracking(OriginalItemLedgerEntry: Record "Item Ledger Entry")
     var
+        ItemApplicationEntry: Record "Item Application Entry";
         ReversalItemLedgerEntry: Record "Item Ledger Entry";
         TrackingSpecification: Record "Tracking Specification";
     begin
-        ReversalItemLedgerEntry.SetRange("Item No.", ItemNo);
-        ReversalItemLedgerEntry.SetRange("Document No.", ServiceShipmentNo);
-        ReversalItemLedgerEntry.SetRange("Entry Type", ReversalItemLedgerEntry."Entry Type"::"Positive Adjmt.");
-        ReversalItemLedgerEntry.SetRange(Positive, true);
-        ReversalItemLedgerEntry.FindLast();
+        ItemApplicationEntry.SetRange("Outbound Item Entry No.", OriginalItemLedgerEntry."Entry No.");
+        ItemApplicationEntry.SetFilter("Inbound Item Entry No.", '>%1', OriginalItemLedgerEntry."Entry No.");
+        ItemApplicationEntry.SetRange("Cost Application", true);
+        Assert.RecordCount(ItemApplicationEntry, 1);
+        ItemApplicationEntry.FindFirst();
+        ReversalItemLedgerEntry.Get(ItemApplicationEntry."Inbound Item Entry No.");
 
+        ReversalItemLedgerEntry.TestField("Item No.", OriginalItemLedgerEntry."Item No.");
+        ReversalItemLedgerEntry.TestField("Document No.", OriginalItemLedgerEntry."Document No.");
+        ReversalItemLedgerEntry.TestField("Entry Type", ReversalItemLedgerEntry."Entry Type"::"Positive Adjmt.");
+        ReversalItemLedgerEntry.TestField(Positive, true);
         Assert.AreEqual('', ReversalItemLedgerEntry."Serial No.", 'Serial number should be removed from the undo entry.');
         Assert.AreEqual('', ReversalItemLedgerEntry."Lot No.", 'Lot number should be removed from the undo entry.');
         Assert.AreEqual('', ReversalItemLedgerEntry."Package No.", 'Package number should be removed from the undo entry.');

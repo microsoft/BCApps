@@ -7949,6 +7949,11 @@ codeunit 22 "Item Jnl.-Post Line"
         SkipTrackingCodeForLinkedApplication := NewSkipTrackingCodeForLinkedApplication;
     end;
 
+    internal procedure GetSkipTrackingCodeForLinkedApplication(): Boolean
+    begin
+        exit(SkipTrackingCodeForLinkedApplication);
+    end;
+
     internal procedure SetGlobalItemTrackingCode(ItemTrackingCode: Record "Item Tracking Code")
     begin
         GlobalItemTrackingCode := ItemTrackingCode;
