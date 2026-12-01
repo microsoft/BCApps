@@ -361,13 +361,11 @@ codeunit 4400 "SOA Setup"
         if SOASetup.GetBasedOnAgentUserSecurityID(TempSOASetup."User Security ID", false) then begin
             SOASetup."Incoming Monitoring" := TempSOASetup."Incoming Monitoring";
             SOASetup."Email Monitoring" := TempSOASetup."Email Monitoring";
-            if SOASetup."Email Monitoring" then begin
-                SOASetup."Email Account ID" := TempSOASetup."Email Account ID";
-                SOASetup."Email Connector" := TempSOASetup."Email Connector";
-                SOASetup."Email Address" := TempSOASetup."Email Address";
-                SOASetup."Email Folder" := TempSOASetup."Email Folder";
-                SOASetup."Email Folder Id" := TempSOASetup."Email Folder Id";
-            end;
+            SOASetup."Email Account ID" := TempSOASetup."Email Account ID";
+            SOASetup."Email Connector" := TempSOASetup."Email Connector";
+            SOASetup."Email Address" := TempSOASetup."Email Address";
+            SOASetup."Email Folder" := TempSOASetup."Email Folder";
+            SOASetup."Email Folder Id" := TempSOASetup."Email Folder Id";
             SOASetup."Analyze Attachments" := TempSOASetup."Analyze Attachments";
             SOASetup."Activated At" := TempSOASetup."Activated At";
             SOASetup."Earliest Sync At" := TempSOASetup."Earliest Sync At";
@@ -523,8 +521,8 @@ codeunit 4400 "SOA Setup"
         if not CurrentSOASetup.Get(SOASetup.RecordId) then
             exit;
 
-        CurrentSOASetup."Instructions Last Sync At" := SOASetup."Instructions Last Sync At";
-        CurrentSOASetup.Modify();
+        // Keep the caller's row version current for the later scheduling update.
+        SOASetup.Modify();
     end;
 
     local procedure GetSOAInstructionsSyncPeriod(): Integer
