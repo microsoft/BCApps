@@ -1612,21 +1612,21 @@ codeunit 139595 "Report Layouts Test"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"File Management", 'OnBeforeBlobExport', '', false, false)]
-    local procedure CaptureLayoutExport(var TempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; var IsHandled: Boolean; var Result: Text)
+    local procedure CaptureLayoutExport(var LayoutTempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; var IsHandled: Boolean; var Result: Text)
     begin
         if (not CaptureExport) or IsHandled then
             exit;
-        StoreLayoutExport(TempBlob, Name, false);
+        StoreLayoutExport(LayoutTempBlob, Name, false);
         Result := Name;
         IsHandled := true;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"File Management", 'OnBeforeBlobExportWithEncoding', '', false, false)]
-    local procedure CaptureLayoutExportWithEncoding(var TempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; Encoding: TextEncoding; var Result: Text; var IsHandled: Boolean)
+    local procedure CaptureLayoutExportWithEncoding(var LayoutTempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; Encoding: TextEncoding; var Result: Text; var IsHandled: Boolean)
     begin
         if (not CaptureExport) or IsHandled then
             exit;
-        StoreLayoutExport(TempBlob, Name, true);
+        StoreLayoutExport(LayoutTempBlob, Name, true);
         Result := Name;
         IsHandled := true;
     end;
