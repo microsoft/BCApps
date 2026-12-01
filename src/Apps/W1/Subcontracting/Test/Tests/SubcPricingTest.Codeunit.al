@@ -2549,6 +2549,7 @@ codeunit 139982 "Subc. Pricing Test"
         ReqWkshTemplate: Record "Req. Wksh. Template";
         RequisitionLine: Record "Requisition Line";
         RequisitionWkshName: Record "Requisition Wksh. Name";
+        ReqJnlManagement: Codeunit ReqJnlManagement;
         SubcSubcontractingWorksheet: TestPage "Subc. Subcontracting Worksheet";
         BaselineDueDate: Date;
         ExpectedOrderDate: Date;
@@ -2565,8 +2566,8 @@ codeunit 139982 "Subc. Pricing Test"
         NewVendor.Get(LibraryMfgManagement.CreateSubcontractorWithCurrency(''));
 
         // [WHEN] Only Vendor No. is changed on the Subcontracting Worksheet page.
-        SubcSubcontractingWorksheet.OpenEdit();
-        SubcSubcontractingWorksheet.CurrentJnlBatchName.SetValue(RequisitionLine."Journal Batch Name");
+        SubcSubcontractingWorksheet.Trap();
+        ReqJnlManagement.TemplateSelectionFromBatch(RequisitionWkshName);
         SubcSubcontractingWorksheet.GoToRecord(RequisitionLine);
         SubcSubcontractingWorksheet."Vendor No.".SetValue(NewVendor."No.");
         SubcSubcontractingWorksheet.Close();
