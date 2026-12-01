@@ -60,8 +60,6 @@ codeunit 31116 "EET Service Management CZL"
         Initialize();
 
         FindValidCertificate(EETEntryCZL.GetTaxpayerCertificateCode(), IsolatedCertificate);
-        if not CheckEETEntry(EETEntryCZL, IsolatedCertificate) then
-            Error('');
 
         CreateXmlDocument(EETEntryCZL, RequestXmlDocument);
         CreateSoapRequest(RequestXmlDocument, IsolatedCertificate, SoapXmlDocument);
@@ -80,8 +78,9 @@ codeunit 31116 "EET Service Management CZL"
             Error('');
     end;
 
-    local procedure CheckEETEntry(EETEntryCZL: Record "EET Entry CZL"; IsolatedCertificate: Record "Isolated Certificate"): Boolean
+    internal procedure CheckEETEntry(EETEntryCZL: Record "EET Entry CZL"): Boolean
     var
+        IsolatedCertificate: Record "Isolated Certificate";
         CertificateManagement: Codeunit "Certificate Management";
         CertificateSimpleName: Text;
         CertificateIssueErrorTxt: Label 'The certificate was issued to %1 but the Taxpayer ID of the EET entry is %2.', Comment = '%1=Taxpayer ID the certificate was issued to, %2=Taxpayer ID of EET Entry';
@@ -91,6 +90,7 @@ codeunit 31116 "EET Service Management CZL"
         EmptyReceiptSerialNoTxt: Label 'Receipt Serial No. must not be empty.';
         ReceiptSerialNoTooLongErr: Label 'Receipt Serial No. must not be longer than %1 characters. The EET service does not accept longer values.', Comment = '%1 = maximum number of characters';
     begin
+        FindValidCertificate(EETEntryCZL.GetTaxpayerCertificateCode(), IsolatedCertificate);
         CertificateSimpleName := CertificateManagement.GetCertSimpleName(IsolatedCertificate);
         if EETEntryCZL."Taxpayer ID" <> CertificateSimpleName then
             LogMessage(TempErrorMessage."Message Type"::Error, '',
@@ -640,7 +640,7 @@ codeunit 31116 "EET Service Management CZL"
         exit(CopyStr(POKControlCode, 1, 39));
     end;
 
-    procedure IsCorrectableError(): Boolean
+    procedure IsCorrectableFailure(): Boolean
     var
         ServiceError: Enum "EET Service Error CZL";
     begin
