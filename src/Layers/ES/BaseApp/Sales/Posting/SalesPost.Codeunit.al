@@ -5389,7 +5389,6 @@ codeunit 80 "Sales-Post"
                         TempPrepmtSalesLine."Shortcut Dimension 1 Code" := TempSalesLine."Shortcut Dimension 1 Code";
                         TempPrepmtSalesLine."Shortcut Dimension 2 Code" := TempSalesLine."Shortcut Dimension 2 Code";
                         TempPrepmtSalesLine."Gen. Bus. Posting Group" := TempSalesLine."Gen. Bus. Posting Group";
-                        TempPrepmtSalesLine."Gen. Prod. Posting Group" := TempSalesLine."Gen. Prod. Posting Group";
                         TempPrepmtSalesLine."Dimension Set ID" := TempSalesLine."Dimension Set ID";
                         TempPrepmtSalesLine."Line No." := NextLineNo;
                         NextLineNo := NextLineNo + 10000;
@@ -12026,9 +12025,13 @@ codeunit 80 "Sales-Post"
             else begin
                 if SalesHeader."Correction Type" in [SalesHeader."Correction Type"::Replacement, SalesHeader."Correction Type"::Removal] then
                     SalesHeader.TestField("Corrected Invoice No.");
-                if SalesHeader."Corrected Invoice No." = '' then
-                    if not ConfirmManagement.GetResponseOrDefault(Text1100000, true) then
-                        Error(Text1100011);
+                if SalesHeader."Corrected Invoice No." = '' then begin
+                    IsHandled := false;
+                    OnCheckCorrectedInvoiceOnBeforeConfirmEmptyCorrectedInvoiceNo(SalesHeader, IsHandled);
+                    if not IsHandled then
+                        if not ConfirmManagement.GetResponseOrDefault(Text1100000, true) then
+                            Error(Text1100011);
+                end;
             end;
             if (SalesHeader."Corrected Invoice No." <> '') and (SalesHeader."Posting Description" = '') then
                 SalesHeader."Posting Description" := Format(Text1100104) + ' ' + SalesHeader."No."
@@ -12040,7 +12043,6 @@ codeunit 80 "Sales-Post"
         GLAccount: Record "G/L Account";
         SalesLine: Record "Sales Line";
         SalesInvoiceLine: Record "Sales Invoice Line";
-        GeneralPostingSetup: Record "General Posting Setup";
         TempPrepmtSalesLine: Record "Sales Line" temporary;
         TempExtendedTextLine: Record "Extended Text Line" temporary;
         TransferExtendedText: Codeunit "Transfer Extended Text";
@@ -12060,13 +12062,14 @@ codeunit 80 "Sales-Post"
         TempPrepmtSalesLine.SetHasBeenShown();
         SalesInvoiceLine.SetRange("Document No.", SalesHeader."Applies-to Doc. No.");
         SalesInvoiceLine.SetRange("Prepayment Line", true);
+        OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader, SalesInvoiceLine);
         if SalesInvoiceLine.FindSet() then
             repeat
                 IsHandled := false;
-                GeneralPostingSetup.Get(SalesInvoiceLine."Gen. Bus. Posting Group", SalesInvoiceLine."Gen. Prod. Posting Group");
                 OnCreatePrepaymentLineForCreditMemoOnBeforeGetSalesPrepmtAccount(GLAccount, SalesInvoiceLine, IsHandled);
+                // Reverse to the account posted on the invoice; its posting groups need not map back to the same Sales Prepayments Account.
                 if not IsHandled then
-                    GLAccount.Get(GeneralPostingSetup.GetSalesPrepmtAccount());
+                    GLAccount.Get(SalesInvoiceLine."No.");
 
                 TempPrepmtSalesLine.Init();
                 TempPrepmtSalesLine."Document Type" := SalesHeader."Document Type";
@@ -13474,6 +13477,11 @@ codeunit 80 "Sales-Post"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnCheckCorrectedInvoiceOnBeforeConfirmEmptyCorrectedInvoiceNo(var SalesHeader: Record "Sales Header"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnAfterPostItemChargeLine(var SalesLine: Record "Sales Line"; SalesLineACY: Record "Sales Line")
     begin
     end;
@@ -14142,6 +14150,11 @@ codeunit 80 "Sales-Post"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeUpdateRemainingQtyToBeInvoiced(SalesShptLine: Record "Sales Shipment Line"; var RemQtyToInvoiceCurrLine: Decimal; var RemQtyToInvoiceCurrLineBase: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader: Record "Sales Header"; var SalesInvoiceLine: Record "Sales Invoice Line")
     begin
     end;
 
