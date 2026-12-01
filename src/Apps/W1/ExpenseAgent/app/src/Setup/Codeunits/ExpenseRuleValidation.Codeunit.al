@@ -398,6 +398,9 @@ codeunit 6902 "Expense Rule Validation"
         DuplicateExpense: Record Expense;
         ExpenseRuleViolation: Record "Expense Rule Violation";
     begin
+        if Expense."Expense Ext. Doc. No." = '' then
+            exit;
+
         DuplicateExpense.SetRange("Expense Ext. Doc. No.", Expense."Expense Ext. Doc. No.");
         DuplicateExpense.SetRange("Expense Date", Expense."Expense Date");
         DuplicateExpense.SetRange("Merchant Name", Expense."Merchant Name");
@@ -405,8 +408,6 @@ codeunit 6902 "Expense Rule Validation"
         DuplicateExpense.SetFilter("No.", '<>%1', Expense."No.");
         if Expense."Credit Card Feed No." <> 0 then
             DuplicateExpense.SetFilter("Credit Card Feed No.", CardDuplicateFilterTok, 0, Expense."Credit Card Feed No.");
-        if IsBlankReceiptManualExpense(Expense."Expense Ext. Doc. No.", Expense."Credit Card Feed No.", Expense."Expense Detail Required") then
-            DuplicateExpense.SetFilter("Credit Card Feed No.", '<>0');
         if not DuplicateExpense.IsEmpty() then
             ExpenseRuleViolation.AddRuleViolation(Expense."No.", StrSubstNo(ExpenseAlreadyExistErr, Expense."Expense Ext. Doc. No.", Expense."Expense Date", Expense."Merchant Name", Expense.Amount));
     end;
@@ -426,6 +427,9 @@ codeunit 6902 "Expense Rule Validation"
         ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
         DuplicateFound: Boolean;
     begin
+        if ExpenseReportLine."Expense Ext. Doc. No." = '' then
+            exit;
+
         DuplicateFound := ExistDuplicateInExpenseReportLine(ExpenseReportLine);
         if not DuplicateFound then
             DuplicateFound := ExistDuplicateInPostedExpenseReportLine(ExpenseReportLine);
@@ -446,8 +450,6 @@ codeunit 6902 "Expense Rule Validation"
         DuplicateExpenseReportLine.SetFilter(SystemId, '<>%1', ExpenseReportLine.SystemId); // Exclude current record to not consider it as duplicate of itself.
         if ExpenseReportLine."Credit Card Feed No." <> 0 then
             DuplicateExpenseReportLine.SetFilter("Credit Card Feed No.", CardDuplicateFilterTok, 0, ExpenseReportLine."Credit Card Feed No.");
-        if IsBlankReceiptManualExpense(ExpenseReportLine."Expense Ext. Doc. No.", ExpenseReportLine."Credit Card Feed No.", ExpenseReportLine."Expense Detail Required") then
-            DuplicateExpenseReportLine.SetFilter("Credit Card Feed No.", '<>0');
         TravelRequestNo := GetPerDiemTravelRequestNo(ExpenseReportLine);
         if TravelRequestNo = '' then
             exit(not DuplicateExpenseReportLine.IsEmpty());
@@ -550,8 +552,6 @@ codeunit 6902 "Expense Rule Validation"
         PostedExpenseReportLine.SetRange(Amount, ExpenseReportLine.Amount);
         if ExpenseReportLine."Credit Card Feed No." <> 0 then
             PostedExpenseReportLine.SetFilter("Credit Card Feed No.", CardDuplicateFilterTok, 0, ExpenseReportLine."Credit Card Feed No.");
-        if IsBlankReceiptManualExpense(ExpenseReportLine."Expense Ext. Doc. No.", ExpenseReportLine."Credit Card Feed No.", ExpenseReportLine."Expense Detail Required") then
-            PostedExpenseReportLine.SetFilter("Credit Card Feed No.", '<>0');
         TravelRequestNo := GetPerDiemTravelRequestNo(ExpenseReportLine);
         if TravelRequestNo = '' then
             exit(not PostedExpenseReportLine.IsEmpty());
@@ -565,16 +565,6 @@ codeunit 6902 "Expense Rule Validation"
                 exit(true);
         until PostedExpenseReportLine.Next() = 0;
         exit(false);
-    end;
-
-    /// <summary>
-    /// A blank receipt number is unknown, so manually entered expenses without one are not matched against each other on date, merchant and amount alone.
-    /// They are still matched against card lines, because the same purchase may have been entered twice.
-    /// Card lines and per diem lines never have a receipt number, so they keep the full duplicate check.
-    /// </summary>
-    local procedure IsBlankReceiptManualExpense(ReceiptNo: Code[30]; CreditCardFeedNo: Integer; ExpenseDetailRequired: Enum "Expense Detail Needed"): Boolean
-    begin
-        exit((ReceiptNo = '') and (CreditCardFeedNo = 0) and (ExpenseDetailRequired <> ExpenseDetailRequired::"Per Diem"));
     end;
 
     local procedure TryGetNegativeExpenseDateFormula(var NegativeExpenseAgeFormula: DateFormula): Boolean
