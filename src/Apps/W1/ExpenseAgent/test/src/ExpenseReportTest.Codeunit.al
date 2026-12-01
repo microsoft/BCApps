@@ -6830,7 +6830,7 @@ codeunit 148306 "Expense Report Test"
     local procedure CreateSourceExpenseReportLine(var Expense: Record Expense; var ExpenseReportHeader: Record "Expense Report Header"; var ExpenseReportLine: Record "Expense Report Line")
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
-        CreateExpenseReport: Codeunit "Create Expense Report";
+        CreateExpenseReportCU: Codeunit "Create Expense Report";
         ReleaseExpenseDocument: Codeunit "Release Expense Document";
     begin
         ExpenseAgentSetup.Get();
@@ -6840,7 +6840,7 @@ codeunit 148306 "Expense Report Test"
         CreateExpense(Expense, true, '', 20);
         ReleaseExpenseDocument.PerformManualCheckAndRelease(Expense);
         LibraryExpense.CreateExpenseReport(ExpenseReportHeader, Expense."Expense User No.", '', Expense."VAT Bus. Posting Group");
-        ExpenseReportLine := CreateExpenseReport.AddSingleExpenseToExpenseReport(Expense, ExpenseReportHeader);
+        ExpenseReportLine := CreateExpenseReportCU.AddSingleExpenseToExpenseReport(Expense, ExpenseReportHeader);
     end;
 
     local procedure CreateExpense(var Expense: Record Expense; Refundable: Boolean; CurrencyCode: Code[10]; Amount: Decimal)
