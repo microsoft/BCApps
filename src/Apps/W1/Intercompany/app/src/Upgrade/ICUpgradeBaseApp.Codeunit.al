@@ -8,6 +8,7 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Intercompany.Inbox;
 using Microsoft.Intercompany.Journal;
 using Microsoft.Intercompany.Outbox;
+using Microsoft.Intercompany.Setup;
 using System.Upgrade;
 
 /// <summary>
@@ -16,6 +17,13 @@ using System.Upgrade;
 codeunit 8506 "IC Upgrade - BaseApp"
 {
     Subtype = Upgrade;
+
+    trigger OnUpgradePerDatabase()
+    var
+        ICInstall: Codeunit "IC Install";
+    begin
+        ICInstall.MoveReportLayoutSelections();
+    end;
 
     trigger OnUpgradePerCompany()
     begin
