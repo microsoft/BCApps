@@ -19,13 +19,9 @@ using System.Utilities;
 report 1320 "Notification Email"
 {
     Caption = 'Notification Email';
-#if not CLEAN30
     DefaultRenderingLayout = "NotificationEmail.docx";
-#else
-    DefaultRenderingLayout = "NotificationEmailBody.docx";
-#endif
 
-dataset
+    dataset
     {
         dataitem("Integer"; "Integer")
         {
@@ -135,17 +131,11 @@ dataset
 
     rendering
     {
-#if not CLEAN30
         layout("NotificationEmail.docx")
         {
             Type = Word;
             LayoutFile = './System/Notifications/NotificationEmail.docx';
-            ObsoleteState = Pending;
-            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
-            ObsoleteTag = '30.0';
-
         }
-#endif
         layout("NotificationEmailBody.docx")
         {
             Type = Word;
@@ -154,6 +144,7 @@ dataset
             Caption = 'Body-only: Notification Email (Word)';
             Summary = 'Portrait orientated. Email body with four text lines, a document type, number, and action link, up to three labeled fields with values, a details section, and links to settings. Use it as a generic template.';
         }
+
     }
 
     labels
