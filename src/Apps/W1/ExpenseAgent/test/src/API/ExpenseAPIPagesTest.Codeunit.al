@@ -12,6 +12,7 @@ using System.Utilities;
 codeunit 148377 "Expense API Pages Test"
 {
     Subtype = Test;
+    TestHttpRequestPolicy = AllowAllOutboundRequests;
     TestType = IntegrationTest;
     RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
