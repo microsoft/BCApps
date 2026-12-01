@@ -39,7 +39,7 @@ table 1665 "MS Ceridian Payroll Setup"
     {
     }
 
-    procedure SavePassword(var PasswordKey: Guid; PasswordText: SecretText);
+    internal procedure SavePassword(var PasswordKey: Guid; PasswordText: SecretText);
     begin
         if ISNULLGUID(PasswordKey) or not IsolatedStorage.Contains(PasswordKey, Datascope::Company) then
             PasswordKey := FORMAT(CreateGuid());

@@ -12,6 +12,13 @@
   "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?LinkId=829784",
   "logo": "ExtensionLogo.png",
   "dependencies": [],
+  "internalsVisibleTo": [
+    {
+      "id": "282fd427-770a-4ab9-be03-df6eaf8a9b96",
+      "name": "Ceridian Payroll Tests",
+      "publisher": "Microsoft"
+    }
+  ],
   "screenshots": [],
   "platform": "30.0.0.0",
   "target": "Cloud",
