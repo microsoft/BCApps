@@ -41,3 +41,4 @@ The document should be as complete as possible (e.g. orders matched, other invoi
 
 - Dates on a source follow the convention of the vendor's country, which can differ from the date format of BC fields.
 
+%1
