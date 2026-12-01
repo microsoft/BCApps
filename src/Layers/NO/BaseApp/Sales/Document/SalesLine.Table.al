@@ -5318,6 +5318,7 @@ table 37 "Sales Line"
         OnBeforeBlanketOrderIsRelated(Rec, BlanketOrderSalesLine, IsHandled, Result);
         if IsHandled then
             exit(Result);
+
         if "Blanket Order Line No." = 0 then
             exit;
         BlanketOrderSalesLine.SetLoadFields("Unit Price", "Line Discount %");
@@ -9341,6 +9342,16 @@ table 37 "Sales Line"
     procedure ExcludeDefaultItemQuantity(DefaultItemQuantity: Boolean)
     begin
         SkipDefaultItemQuantity := DefaultItemQuantity;
+    end;
+
+    /// <summary>
+    /// Determines whether the sales line is excluded from the document totals.
+    /// </summary>
+    /// <returns>True if the line must not be included in the document totals.</returns>
+    procedure IsExcludedFromDocumentTotals() Result: Boolean
+    begin
+        Result := false;
+        OnAfterIsExcludedFromDocumentTotals(Rec, Result);
     end;
 
     local procedure ReduceInvoiceDiscValueOnHeader(InvDiscountAmount: Decimal)
@@ -15029,6 +15040,11 @@ table 37 "Sales Line"
     /// <param name="IsHandled">Set to true to skip the default processing.</param>
     [IntegrationEvent(false, false)]
     local procedure OnValidateVariantCodeBeforeCheckBlocked(var SalesLine: Record "Sales Line"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterIsExcludedFromDocumentTotals(SalesLine: Record "Sales Line"; var Result: Boolean)
     begin
     end;
 
