@@ -1392,7 +1392,7 @@ codeunit 139598 "AAC Auto. Acc. Group Posting"
         VerifyGLEntriesBalance(AutoGroupGLAccountNo, DocumentAmount, DeferralTemplate."No. of Periods" * AccGroupLineNo);
     end;
 
-    procedure VerifyGLEntriesBalance(GLAccountNo: Code[20]; ExpectedBalanceAmount: Decimal; ExpectedRecordNo: Integer)
+    local procedure VerifyGLEntriesBalance(GLAccountNo: Code[20]; ExpectedBalanceAmount: Decimal; ExpectedRecordNo: Integer)
     var
         GLEntry: Record "G/L Entry";
     begin
