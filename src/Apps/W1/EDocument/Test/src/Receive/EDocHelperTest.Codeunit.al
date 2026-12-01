@@ -500,7 +500,7 @@ codeunit 139799 "E-Doc. Helper Test"
         Header: Record "E-Document Purchase Header";
         Utility: Codeunit "E-Document PEPPOL Utility";
         Helper: Codeunit "E-Document Import Helper";
-        XMLDocument: XmlDocument;
+        ParsedXmlDocument: XmlDocument;
         Namespaces: XmlNamespaceManager;
     begin
         SetRegistrationFeatureEnabled(true);
@@ -508,9 +508,9 @@ codeunit 139799 "E-Doc. Helper Test"
         asserterror Helper.FindVendorByLegalRegistrationNo(PadStr(Vendor."Registration Number", 51, 'x'), 'NL');
         Assert.ExpectedError('exceeds the maximum length of 50');
 
-        XmlDocument.ReadFrom(LegalPartyXML(false, PadStr(Vendor."Registration Number", 51, 'x')), XMLDocument);
+        XmlDocument.ReadFrom(LegalPartyXML(false, PadStr(Vendor."Registration Number", 51, 'x')), ParsedXmlDocument);
         Utility.InitializePEPPOL3Namespaces(Namespaces);
-        asserterror Utility.PopulateSupplierInfo(XMLDocument, Namespaces, '/inv:Invoice', Header);
+        asserterror Utility.PopulateSupplierInfo(ParsedXmlDocument, Namespaces, '/inv:Invoice', Header);
         Assert.ExpectedError('exceeds the maximum length of 50');
     end;
 

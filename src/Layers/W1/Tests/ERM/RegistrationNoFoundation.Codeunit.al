@@ -2,22 +2,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
-using Microsoft.CRM.BusinessRelation;
-using Microsoft.CRM.Contact;
-using Microsoft.Foundation.Address;
-using Microsoft.Foundation.Company;
-using Microsoft.Foundation.Registration;
-using Microsoft.Purchases.Archive;
-using Microsoft.Purchases.Document;
-using Microsoft.Purchases.History;
-using Microsoft.Purchases.Vendor;
-using Microsoft.Sales.Archive;
-using Microsoft.Sales.Customer;
-using Microsoft.Sales.Document;
-using Microsoft.Sales.History;
-using Microsoft.Utilities;
-using System.Environment.Configuration;
-
 codeunit 139935 "Registration No. Foundation"
 {
     Subtype = Test;

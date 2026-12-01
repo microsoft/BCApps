@@ -1,7 +1,3 @@
-using Microsoft.Foundation.Company;
-using Microsoft.Foundation.Registration;
-using System.Environment.Configuration;
-
 codeunit 132557 "Data Exch. Exp. Latin Char UT"
 {
     Permissions = TableData "Data Exch." = i;
