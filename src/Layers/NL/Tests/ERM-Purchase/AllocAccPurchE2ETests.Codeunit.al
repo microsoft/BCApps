@@ -63,7 +63,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
     procedure GenerateInheritFromParentAllocationUsesVATExclusiveAmount()
     var
         AllocationAccount: Record "Allocation Account";
-        AllocationLine: Record "Allocation Line";
+        TempAllocationLine: Record "Allocation Line";
         VATPostingSetup: Record "VAT Posting Setup";
         GeneralPostingSetup: Record "General Posting Setup";
         PurchaseHeader: Record "Purchase Header";
@@ -100,13 +100,13 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         Assert.AreEqual(ExpectedAmountInclVAT, PurchaseLine."Line Amount", PurchaseLine.FieldCaption("Line Amount"));
 
         // [WHEN] Allocation distributions are generated from the source line.
-        PurchaseAllocAccMgt.GetOrGenerateAllocationLines(AllocationLine, PurchaseLine.SystemId, AmountToAllocate, PostingDate);
+        PurchaseAllocAccMgt.GetOrGenerateAllocationLines(TempAllocationLine, PurchaseLine.SystemId, AmountToAllocate, PostingDate);
 
         // [THEN] The allocation basis and distribution total are 100 net, not 119 gross.
         Assert.AreEqual(ExpectedAmount, AmountToAllocate, 'Allocation basis must exclude VAT');
-        Assert.RecordCount(AllocationLine, 3);
-        AllocationLine.CalcSums(Amount);
-        Assert.AreEqual(ExpectedAmount, AllocationLine.Amount, 'Allocation distributions must total the VAT-exclusive source amount');
+        Assert.RecordCount(TempAllocationLine, 3);
+        TempAllocationLine.CalcSums(Amount);
+        Assert.AreEqual(ExpectedAmount, TempAllocationLine.Amount, 'Allocation distributions must total the VAT-exclusive source amount');
     end;
 
     [Test]
