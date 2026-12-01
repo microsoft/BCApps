@@ -398,7 +398,7 @@ codeunit 6902 "Expense Rule Validation"
         DuplicateExpense: Record Expense;
         ExpenseRuleViolation: Record "Expense Rule Violation";
     begin
-        if Expense."Expense Ext. Doc. No." = '' then
+        if (Expense."Expense Ext. Doc. No." = '') and (Expense."Credit Card Feed No." = 0) then
             exit;
 
         DuplicateExpense.SetRange("Expense Ext. Doc. No.", Expense."Expense Ext. Doc. No.");
@@ -427,7 +427,7 @@ codeunit 6902 "Expense Rule Validation"
         ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
         DuplicateFound: Boolean;
     begin
-        if ExpenseReportLine."Expense Ext. Doc. No." = '' then
+        if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (ExpenseReportLine."Credit Card Feed No." = 0) then
             exit;
 
         DuplicateFound := ExistDuplicateInExpenseReportLine(ExpenseReportLine);
@@ -538,16 +538,11 @@ codeunit 6902 "Expense Rule Validation"
     local procedure ExistDuplicateInPostedExpenseReportLine(ExpenseReportLine: Record "Expense Report Line"): Boolean
     var
         PostedExpenseReportLine: Record "Posted Expense Report Line";
-        NegativeExpenseDateFormula: DateFormula;
         TravelRequestReportNos: List of [Code[20]];
         TravelRequestNo: Code[20];
     begin
         PostedExpenseReportLine.SetRange("Expense Ext. Doc. No.", ExpenseReportLine."Expense Ext. Doc. No.");
-        if TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
-            PostedExpenseReportLine.SetRange("Expense Date", CalcDate(NegativeExpenseDateFormula, Today()), Today())
-        else
-            PostedExpenseReportLine.SetRange("Expense Date", ExpenseReportLine."Expense Date");
-
+        PostedExpenseReportLine.SetRange("Expense Date", ExpenseReportLine."Expense Date");
         PostedExpenseReportLine.SetRange("Merchant Name", ExpenseReportLine."Merchant Name");
         PostedExpenseReportLine.SetRange(Amount, ExpenseReportLine.Amount);
         if ExpenseReportLine."Credit Card Feed No." <> 0 then
@@ -565,19 +560,6 @@ codeunit 6902 "Expense Rule Validation"
                 exit(true);
         until PostedExpenseReportLine.Next() = 0;
         exit(false);
-    end;
-
-    local procedure TryGetNegativeExpenseDateFormula(var NegativeExpenseAgeFormula: DateFormula): Boolean
-    var
-        DateFormulaText: Text;
-    begin
-        DateFormulaText := DelChr(Format(ExpenseAgentSetup."Do Not Allow Exp. Older Than", 0, 9), '=', '<>');
-        if DateFormulaText = '' then
-            exit(false);
-        if not DateFormulaText.StartsWith('-') then
-            DateFormulaText := '-' + DateFormulaText;
-
-        exit(Evaluate(NegativeExpenseAgeFormula, '<' + DateFormulaText + '>', 9));
     end;
 
     local procedure ShowMissingAttachmentNotification(ExpenseReportLine: Record "Expense Report Line")
