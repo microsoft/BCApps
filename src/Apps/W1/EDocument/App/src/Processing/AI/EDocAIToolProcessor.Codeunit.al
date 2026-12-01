@@ -251,6 +251,7 @@ codeunit 6195 "E-Doc. AI Tool Processor"
         if not AzureKeyVault.GetAzureKeyVaultSecret(ModelSwitchSecretNameTok, ModelSwitchValue) then
             ModelSwitchValue := '';
         UseGPT56 := UpperCase(ModelSwitchValue.Trim()) = UpperCase(GPT56CeresTok);
+        UseGPT56 := true; // Eval only: always use GPT-5.6 Ceres for PDF extraction and AI matching.
 
         case UseCase of
             UseCase::"Matching Assistance":
