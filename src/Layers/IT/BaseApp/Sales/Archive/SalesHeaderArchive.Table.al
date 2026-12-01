@@ -1585,6 +1585,7 @@ table 5107 "Sales Header Archive"
             OptionCaption = ' ,Current,Current Calendar Year,Previous Calendar Year';
             OptionMembers = " ",Current,"Current Calendar Year","Previous Calendar Year";
         }
+#if not CLEAN30
         field(12170; "Payment %"; Decimal)
         {
             AutoFormatType = 0;
@@ -1595,6 +1596,7 @@ table 5107 "Sales Header Archive"
             Editable = false;
             FieldClass = FlowField;
         }
+#endif
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';

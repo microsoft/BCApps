@@ -1009,6 +1009,7 @@ table 5109 "Purchase Header Archive"
         {
             Caption = 'Fiscal Code';
         }
+#if not CLEAN30
         field(12170; "Payment %"; Decimal)
         {
             AutoFormatType = 0;
@@ -1019,6 +1020,7 @@ table 5109 "Purchase Header Archive"
             Editable = false;
             FieldClass = FlowField;
         }
+#endif
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';

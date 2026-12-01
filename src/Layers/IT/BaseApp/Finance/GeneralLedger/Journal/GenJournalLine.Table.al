@@ -4205,6 +4205,7 @@ table 81 "Gen. Journal Line"
         {
             Caption = 'Contract No.';
         }
+#if not CLEAN30
         field(12170; "Payment %"; Decimal)
         {
             AutoFormatType = 0;
@@ -4217,6 +4218,7 @@ table 81 "Gen. Journal Line"
             Editable = false;
             FieldClass = FlowField;
         }
+#endif
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';

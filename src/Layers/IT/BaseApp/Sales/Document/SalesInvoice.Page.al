@@ -593,6 +593,7 @@ page 43 "Sales Invoice"
                     ApplicationArea = Basic, Suite;
                     Importance = Additional;
                     Editable = not HasInstallmentPlan;
+                    ToolTip = 'Specifies the value to export in TipoDocument XML node of the Fattura document.';
                 }
                 field("Fattura Project Code"; Rec."Fattura Project Code")
                 {

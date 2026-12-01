@@ -3980,6 +3980,7 @@ table 36 "Sales Header"
                     MessageIfSalesLinesExist(FieldCaption("Prepmt. CM Refers to Period"));
             end;
         }
+#if not CLEAN30
         field(12170; "Payment %"; Decimal)
         {
             AutoFormatType = 0;
@@ -3990,6 +3991,7 @@ table 36 "Sales Header"
             Editable = false;
             FieldClass = FlowField;
         }
+#endif
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';

@@ -150,6 +150,7 @@ tableextension 12152 "Service Header IT" extends "Service Header"
             DataClassification = CustomerContent;
             OptimizeForTextSearch = true;
         }
+#if not CLEAN30
 #pragma warning disable AA0232
         field(12170; "Payment %"; Decimal)
         {
@@ -162,6 +163,7 @@ tableextension 12152 "Service Header IT" extends "Service Header"
             FieldClass = FlowField;
         }
 #pragma warning restore AA0232
+#endif
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';

@@ -3265,6 +3265,7 @@ table 38 "Purchase Header"
                     LocalAppMgt.CheckDigit("Fiscal Code");
             end;
         }
+#if not CLEAN30
         field(12170; "Payment %"; Decimal)
         {
             AutoFormatType = 0;
@@ -3275,6 +3276,7 @@ table 38 "Purchase Header"
             Editable = false;
             FieldClass = FlowField;
         }
+#endif
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';
