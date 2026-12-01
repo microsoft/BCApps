@@ -686,15 +686,14 @@ codeunit 148373 "EA Card Report Line Tests"
     end;
 
     [Test]
-    procedure CardLineAndManualLineWithSameValuesAreDuplicates()
+    procedure CardLineAndManualLineWithBlankReceiptsAreNotDuplicates()
     var
         Expense: Record Expense;
         ExpenseReportLine: Record "Expense Report Line";
         ManualLine: Record "Expense Report Line";
         ExpenseReportHeader: Record "Expense Report Header";
     begin
-        // [SCENARIO] Rules kept: a manual line with the same date, merchant and amount as a card line is still a duplicate,
-        // because the same purchase was probably entered twice.
+        // [SCENARIO 660523] A card line and a manual line with blank receipts are not duplicates on date, merchant and amount alone.
         Initialize();
         LibraryExpense.UpdateUseRulesInAgentSetup(true);
 
@@ -711,8 +710,8 @@ codeunit 148373 "EA Card Report Line Tests"
         // [WHEN] The card line is validated against the rules.
         ValidateLineAgainstRules(ExpenseReportLine);
 
-        // [THEN] It is flagged as a possible duplicate.
-        Assert.IsTrue(HasLineViolation(ExpenseReportLine, DuplicateTok), 'A manual line with the same values must be a duplicate.');
+        // [THEN] A blank receipt number does not identify a duplicate.
+        Assert.IsFalse(HasLineViolation(ExpenseReportLine, DuplicateTok), 'Lines with blank receipt numbers must not be flagged as duplicates.');
     end;
 
     [Test]
