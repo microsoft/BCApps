@@ -10,8 +10,8 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Ledger;
 using Microsoft.Finance.VAT.Setup;
-using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Address;
+using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Purchases.Vendor;
@@ -97,6 +97,7 @@ codeunit 12184 "Fattura Doc. Helper"
         FixedAssetTransferTxt: Label 'Fixed assed transfer or internal  transfer  (ex art.36 DPR 633/72)';
         SelfConsumingInvoiceTxt: Label 'Invoice for self-consuming or free gift without VAT Compensation';
         FatturaDocTypeDiffQst: Label 'There are one or more different values of Fattura document type coming from the VAT posting setup of lines. As it''''s not possible to identify the value, %1 from the header will be used.\\Do you want to continue?', Comment = '%1 = the value of Fattura Document type from the header';
+        InvalidCAPErr: Label 'The Post Code must contain exactly five numeric characters for FatturaPA.';
         InvalidISOCountryCodeErr: Label 'The Country/Region must have a two-character ISO Code for FatturaPA.';
 
     [Scope('OnPrem')]
@@ -419,6 +420,8 @@ codeunit 12184 "Fattura Doc. Helper"
         TaxRepresentativeVendor: Record Vendor;
         TransmissionIntermediaryVendor: Record Vendor;
         PaymentTermsAndPaymentMethodExists: Boolean;
+        CompanyCountryIsValid: Boolean;
+        CustomerCountryIsValid: Boolean;
     begin
         Initialize();
         Customer.Get(Format(HeaderRecRef.Field(CustomerNoFieldNo).Value()));
@@ -426,12 +429,18 @@ codeunit 12184 "Fattura Doc. Helper"
           PaymentMethod.Get(Format(HeaderRecRef.Field(PaymentMethodCodeFieldNo).Value())) and
           PaymentTerms.Get(Format(HeaderRecRef.Field(PaymentTermsCodeFieldNo).Value()));
 
-        CheckCompanyInformationFields(ErrorMessage);
+        CompanyCountryIsValid := CheckCompanyInformationFields(ErrorMessage);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo("PA Code"), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo("Country/Region Code"), ErrorMessage."Message Type"::Error);
-        CheckFatturaPAISOCountryCode(Customer."Country/Region Code", Customer, Customer.FieldNo("Country/Region Code"), ErrorMessage);
+        CustomerCountryIsValid := CheckFatturaPAISOCountryCode(
+          Customer."Country/Region Code", Customer, Customer.FieldNo("Country/Region Code"), ErrorMessage);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo(Address), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo("Post Code"), ErrorMessage."Message Type"::Error);
+        if CompanyCountryIsValid and CustomerCountryIsValid and (Customer."Post Code" <> '') then
+            if IsSameISOCountry(Customer."Country/Region Code", CompanyInformation."Country/Region Code") and
+               (not IsValidFatturaPACAP(Customer."Post Code"))
+            then
+                ErrorMessage.LogMessage(Customer, Customer.FieldNo("Post Code"), ErrorMessage."Message Type"::Error, InvalidCAPErr);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo(City), ErrorMessage."Message Type"::Error);
         if Customer."Individual Person" then begin
             ErrorMessage.LogIfEmpty(
@@ -474,13 +483,15 @@ codeunit 12184 "Fattura Doc. Helper"
         OnAfterCheckMandatoryFields(HeaderRecRef, ErrorMessage);
     end;
 
-    local procedure CheckCompanyInformationFields(var ErrorMessage: Record "Error Message")
+    local procedure CheckCompanyInformationFields(var ErrorMessage: Record "Error Message"): Boolean
+    var
+        CompanyCountryIsValid: Boolean;
     begin
         ErrorMessage.LogIfLengthExceeded(
           CompanyInformation, CompanyInformation.FieldNo("Fiscal Code"), ErrorMessage."Message Type"::Error, 16);
         ErrorMessage.LogIfEmpty(
           CompanyInformation, CompanyInformation.FieldNo("Country/Region Code"), ErrorMessage."Message Type"::Error);
-        CheckFatturaPAISOCountryCode(
+        CompanyCountryIsValid := CheckFatturaPAISOCountryCode(
           CompanyInformation."Country/Region Code", CompanyInformation,
           CompanyInformation.FieldNo("Country/Region Code"), ErrorMessage);
         ErrorMessage.LogIfEmpty(
@@ -489,10 +500,22 @@ codeunit 12184 "Fattura Doc. Helper"
           CompanyInformation, CompanyInformation.FieldNo("Company Type"), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo(Address), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo("Post Code"), ErrorMessage."Message Type"::Error);
+        if CompanyInformation."Post Code" <> '' then
+            if not IsValidFatturaPACAP(CompanyInformation."Post Code") then
+                ErrorMessage.LogMessage(CompanyInformation, CompanyInformation.FieldNo("Post Code"), ErrorMessage."Message Type"::Error, InvalidCAPErr);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo(City), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo("REA No."), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(
           CompanyInformation, CompanyInformation.FieldNo("Registry Office Province"), ErrorMessage."Message Type"::Error);
+        exit(CompanyCountryIsValid);
+    end;
+
+    local procedure IsValidFatturaPACAP(PostCode: Code[20]): Boolean
+    begin
+        if StrLen(PostCode) <> 5 then
+            exit(false);
+
+        exit(DelChr(PostCode, '=', '0123456789') = '');
     end;
 
     internal procedure GetISOCountryCode(CountryRegionCode: Code[10]): Code[2]
@@ -510,20 +533,23 @@ codeunit 12184 "Fattura Doc. Helper"
         exit(GetISOCountryCode(FirstCountryRegionCode) = GetISOCountryCode(SecondCountryRegionCode));
     end;
 
-    local procedure CheckFatturaPAISOCountryCode(CountryRegionCode: Code[10]; SourceRecord: Variant; SourceFieldNo: Integer; var ErrorMessage: Record "Error Message")
+    local procedure CheckFatturaPAISOCountryCode(CountryRegionCode: Code[10]; SourceRecord: Variant; SourceFieldNo: Integer; var ErrorMessage: Record "Error Message"): Boolean
     var
         CountryRegion: Record "Country/Region";
     begin
         if CountryRegionCode = '' then
-            exit;
+            exit(false);
 
         if not CountryRegion.Get(CountryRegionCode) then begin
             ErrorMessage.LogMessage(SourceRecord, SourceFieldNo, ErrorMessage."Message Type"::Error, InvalidISOCountryCodeErr);
-            exit;
+            exit(false);
         end;
 
-        if StrLen(CountryRegion."ISO Code") <> 2 then
+        if StrLen(CountryRegion."ISO Code") <> 2 then begin
             ErrorMessage.LogMessage(SourceRecord, SourceFieldNo, ErrorMessage."Message Type"::Error, InvalidISOCountryCodeErr);
+            exit(false);
+        end;
+        exit(true);
     end;
 
     local procedure CheckFatturaPANos(var ErrorMessage: Record "Error Message")
