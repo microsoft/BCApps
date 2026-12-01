@@ -22,7 +22,9 @@ using Microsoft.Service.Setup;
 using Microsoft.Utilities;
 using Microsoft.Warehouse.Document;
 using Microsoft.Warehouse.History;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 5980 "Service-Post"
 {

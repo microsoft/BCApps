@@ -15,7 +15,9 @@ using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Purchases.Vendor;
 using System.Environment;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 using System.Utilities;
 
 report 393 "Suggest Vendor Payments"

@@ -10,7 +10,9 @@ using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Sales.Receivables;
 using Microsoft.Utilities;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 12172 "Customer Bill - Post + Print"
 {

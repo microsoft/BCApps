@@ -7,7 +7,9 @@ namespace Microsoft.Bank.Payment;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 report 12117 "Customer Bills List"
 {

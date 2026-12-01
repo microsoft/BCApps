@@ -13,7 +13,9 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Foundation.Reporting;
 using Microsoft.Projects.Resources.Resource;
 using Microsoft.Sales.Comment;
@@ -25,7 +27,9 @@ using Microsoft.Sales.Setup;
 using Microsoft.Utilities;
 using System.Automation;
 using System.Environment;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 using System.Privacy;
 using System.Security.User;
 using System.Threading;

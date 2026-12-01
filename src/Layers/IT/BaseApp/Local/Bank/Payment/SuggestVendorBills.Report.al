@@ -8,7 +8,9 @@ using Microsoft.Bank.BankAccount;
 using Microsoft.Finance.Dimension;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 report 12177 "Suggest Vendor Bills"
 {

@@ -12,7 +12,9 @@ using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Finance.VAT.Calculation;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Foundation.Reporting;
 using Microsoft.Purchases.Setup;
 using Microsoft.Utilities;

@@ -4,8 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.Document;
 
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
 using System.Environment.Configuration;
+#endif
 
 pageextension 12451 "Service Order IT" extends "Service Order"
 {

@@ -40,7 +40,9 @@ using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 using System.IO;
 using System.Utilities;
 

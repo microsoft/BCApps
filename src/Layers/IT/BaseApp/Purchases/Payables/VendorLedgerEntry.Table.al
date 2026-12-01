@@ -17,14 +17,18 @@ using Microsoft.FixedAssets.FixedAsset;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.NoSeries;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Intercompany.Partner;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Remittance;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Utilities;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 using System.Security.AccessControl;
 using System.Utilities;
 

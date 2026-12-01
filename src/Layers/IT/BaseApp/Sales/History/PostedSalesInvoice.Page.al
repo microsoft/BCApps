@@ -13,7 +13,9 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Integration.Dataverse;
 using Microsoft.Inventory.Location;
 using Microsoft.Sales.Comment;

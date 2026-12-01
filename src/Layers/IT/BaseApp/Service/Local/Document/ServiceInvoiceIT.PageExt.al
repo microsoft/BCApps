@@ -6,8 +6,8 @@ namespace Microsoft.Service.Document;
 
 #if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
-#endif
 using System.Environment.Configuration;
+#endif
 
 pageextension 12446 "Service Invoice IT" extends "Service Invoice"
 {

@@ -12,11 +12,15 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Purchases.Comment;
 using Microsoft.Purchases.Vendor;
 using System.Automation;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 page 140 "Posted Purchase Credit Memo"
 {

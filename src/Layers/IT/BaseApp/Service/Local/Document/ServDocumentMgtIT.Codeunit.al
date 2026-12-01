@@ -8,14 +8,20 @@ using Microsoft.EServices.EDocument;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Foundation.Shipping;
 using Microsoft.Sales.Customer;
+#if not CLEAN30
 using Microsoft.Sales.Receivables;
+#endif
 using Microsoft.Service.Contract;
 using Microsoft.Service.History;
 using Microsoft.Utilities;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 12140 "Serv. Document Mgt. IT"
 {

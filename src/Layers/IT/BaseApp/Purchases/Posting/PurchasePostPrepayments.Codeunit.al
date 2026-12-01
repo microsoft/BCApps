@@ -29,7 +29,9 @@ using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 using System.Telemetry;
 using System.Utilities;
 

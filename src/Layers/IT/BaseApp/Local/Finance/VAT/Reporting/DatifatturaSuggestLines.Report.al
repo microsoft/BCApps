@@ -7,7 +7,9 @@ namespace Microsoft.Finance.VAT.Reporting;
 using Microsoft.Finance.VAT.Ledger;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Purchases.Payables;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 report 12195 "Datifattura Suggest Lines"
 {

@@ -12,7 +12,9 @@ using Microsoft.Finance.WithholdingTax;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
 using Microsoft.Utilities;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 12173 "Vendor Bill List - Post"
 {

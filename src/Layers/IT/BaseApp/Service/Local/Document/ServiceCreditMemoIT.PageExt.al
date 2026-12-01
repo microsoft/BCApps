@@ -6,8 +6,8 @@ namespace Microsoft.Service.Document;
 
 #if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
-#endif
 using System.Environment.Configuration;
+#endif
 
 pageextension 12444 "Service Credit Memo IT" extends "Service Credit Memo"
 {

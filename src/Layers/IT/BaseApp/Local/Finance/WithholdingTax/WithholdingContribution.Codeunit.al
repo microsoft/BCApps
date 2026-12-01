@@ -10,7 +10,9 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 12101 "Withholding - Contribution"
 {

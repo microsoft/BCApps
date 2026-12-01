@@ -19,7 +19,9 @@ using Microsoft.Projects.Project.Posting;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 /// <summary>
 /// Implements the invoice posting interface to create general ledger entries, customer ledger entries, and deferral schedules for sales invoices.

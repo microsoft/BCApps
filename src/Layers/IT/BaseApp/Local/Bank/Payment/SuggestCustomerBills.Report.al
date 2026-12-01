@@ -9,7 +9,9 @@ using Microsoft.Bank.DirectDebit;
 using Microsoft.Foundation.Enums;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 report 12176 "Suggest Customer Bills"
 {

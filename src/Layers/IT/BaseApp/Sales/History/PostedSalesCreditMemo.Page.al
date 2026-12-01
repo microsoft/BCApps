@@ -12,11 +12,15 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Sales.Comment;
 using Microsoft.Sales.Customer;
 using System.Automation;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 /// <summary>
 /// Displays a single posted sales credit memo document with header and line details.

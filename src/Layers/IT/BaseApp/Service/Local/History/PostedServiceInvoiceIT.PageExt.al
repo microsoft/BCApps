@@ -4,8 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.History;
 
-using Microsoft.Foundation.PaymentTerms;
 #if not CLEAN30
+using Microsoft.Foundation.PaymentTerms;
 using System.Environment.Configuration;
 #endif
 

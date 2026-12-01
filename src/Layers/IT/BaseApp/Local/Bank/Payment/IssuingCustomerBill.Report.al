@@ -9,7 +9,9 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Sales.Receivables;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 report 12180 "Issuing Customer Bill"
 {

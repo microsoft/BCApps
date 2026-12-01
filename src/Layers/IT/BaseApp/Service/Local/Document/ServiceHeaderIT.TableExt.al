@@ -9,7 +9,9 @@ using Microsoft.EServices.EDocument;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.NoSeries;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Foundation.Shipping;
 using Microsoft.Inventory.Intrastat;
 using Microsoft.Purchases.Vendor;

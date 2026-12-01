@@ -29,7 +29,9 @@ using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.BatchProcessing;
 using Microsoft.Foundation.ExtendedText;
 using Microsoft.Foundation.NoSeries;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Foundation.UOM;
 using Microsoft.Intercompany;
 using Microsoft.Intercompany.GLAccount;

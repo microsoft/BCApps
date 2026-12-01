@@ -4,8 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.History;
 
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
 using System.Environment.Configuration;
+#endif
 
 pageextension 12454 "Posted Service Credit Memo IT" extends "Posted Service Credit Memo"
 {

@@ -13,7 +13,9 @@ using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 using System.Utilities;
 
 /// <summary>

@@ -22,7 +22,9 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
 {

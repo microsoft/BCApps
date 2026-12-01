@@ -17,7 +17,9 @@ using Microsoft.Sales.Setup;
 using Microsoft.Service.Document;
 using Microsoft.Service.Pricing;
 using Microsoft.Service.Setup;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 817 "Service Post Invoice" implements "Invoice Posting"
 {
