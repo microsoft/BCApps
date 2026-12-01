@@ -295,18 +295,6 @@ report 99000788 "Prod. Order - Shortage List"
             LayoutFile = './Manufacturing/Reports/ProdOrderShortageList.xlsx';
             Summary = 'Report layout primarily made for data analysis. Use an Excel editor to modify the layout.';
         }
-#if not CLEAN27
-        layout(RDLC)
-        {
-            Caption = 'Prod. Order - Shortage List RDLC';
-            Type = RDLC;
-            LayoutFile = './Manufacturing/Reports/ProdOrderShortageList.rdlc';
-            ObsoleteState = Pending;
-            ObsoleteReason = 'The RDLC layout has been replaced by the Excel layout and will be removed in a future release.';
-            ObsoleteTag = '27.0';
-            Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
-        }
-#endif
         layout(WordBody)
         {
             Type = Word;

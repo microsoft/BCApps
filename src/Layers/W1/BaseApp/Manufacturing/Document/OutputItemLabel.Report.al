@@ -14,7 +14,11 @@ report 99000769 "Output Item Label"
     UsageCategory = Tasks;
     ApplicationArea = Manufacturing;
     WordMergeDataItem = ItemLedgerEntry;
+#if CLEAN30
     DefaultRenderingLayout = WordBody;
+#else
+    DefaultRenderingLayout = Word;
+#endif
     Caption = 'Production Output Item Label';
 
     dataset
