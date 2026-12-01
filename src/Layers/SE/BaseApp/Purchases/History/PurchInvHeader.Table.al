@@ -746,6 +746,7 @@ table 122 "Purch. Inv. Header"
         {
             Caption = 'Registration Number';
         }
+#if not CLEANSCHEMA26
         field(11200; "EU 3-Party Trade"; Boolean)
         {
             Caption = 'EU 3-Party Trade';

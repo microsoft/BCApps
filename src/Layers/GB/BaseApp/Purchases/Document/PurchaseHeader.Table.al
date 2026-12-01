@@ -2884,6 +2884,7 @@ table 38 "Purchase Header"
         {
             Caption = 'Registration Number';
         }
+#if not CLEANSCHEMA26
         field(10502; "Invoice Receipt Date"; Date)
         {
             ObsoleteReason = 'Replaced by W1 field "Invoice Received Date".';
