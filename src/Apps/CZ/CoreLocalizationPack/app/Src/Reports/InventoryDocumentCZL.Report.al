@@ -45,7 +45,9 @@ report 11752 "Inventory Document CZL"
             }
             column(RegistrationNo_CompanyInformation; "Company Information".GetRegistrationNumber())
             {
-                IncludeCaption = true;
+            }
+            column(RegistrationNo_CompanyInformationCaption; "Company Information".GetRegistrationNumberLbl())
+            {
             }
             column(VATRegistrationNo_CompanyInformation; "VAT Registration No.")
             {
