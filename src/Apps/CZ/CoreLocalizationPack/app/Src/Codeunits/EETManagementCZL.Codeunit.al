@@ -74,9 +74,8 @@ codeunit 31118 "EET Management CZL"
         end else begin
             EETEntryCZL."Status" := EETEntryCZL."Status"::Failure;
             EETEntryCZL."Failed Send Attempts" += 1;
-            // A later local failure must not unlock an earlier uncertain registration attempt.
-            if EETServiceManagementCZL.MustResendWithoutChanges() then
-                EETEntryCZL."Resend Without Changes" := true;
+            // Correction permission is based on the latest failed registration attempt.
+            EETEntryCZL."Correction Allowed" := EETServiceManagementCZL.IsCorrectableError();
             NewDescription := EETServiceManagementCZL.GetResponseText();
         end;
 

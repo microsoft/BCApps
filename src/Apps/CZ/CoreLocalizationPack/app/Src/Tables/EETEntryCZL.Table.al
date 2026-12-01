@@ -308,11 +308,11 @@ table 31128 "EET Entry CZL"
             Editable = false;
             ToolTip = 'Specifies how many times the sending of the entry to the EET service failed. The first sending is counted as well. The value is informative, it is not reset after the entry is successfully sent or sent manually. The job queue entry sends the entry again only until the maximum number of retries set up in the EET service setup is reached.';
         }
-        field(220; "Resend Without Changes"; Boolean)
+        field(220; "Correction Allowed"; Boolean)
         {
-            Caption = 'Resend Without Changes';
+            Caption = 'Correction Allowed';
             Editable = false;
-            ToolTip = 'Specifies that the sale data must remain unchanged when the entry is sent again because a registration attempt had a technical error or an uncertain result.';
+            ToolTip = 'Specifies whether selected sale data can be corrected when the entry status permits editing. After a failed registration attempt, permission is based on that attempt and is denied for technical errors or uncertain results. Existing entries default to not allowing corrections until a new registration attempt is evaluated.';
         }
     }
 
@@ -365,6 +365,7 @@ table 31128 "EET Entry CZL"
         "Created By" := CopyStr(UserId(), 1, MaxStrLen("Created By"));
         "Created At" := CurrentDateTime();
         "Sales Regime" := "Sales Regime"::Regular;
+        "Correction Allowed" := true;
         if "Receipt Serial No." = '' then begin
             TestReceiptSerialNoSeries();
             "Receipt Serial No." := NoSeries.GetNextNo(GetReceiptSerialNoSeriesCode(), Today());
@@ -897,7 +898,7 @@ table 31128 "EET Entry CZL"
     internal procedure IsEditable(): Boolean
     begin
         exit(("Status" in ["Status"::Created, Status::Failure]) and
-            not "Resend Without Changes" and ("Acknowledgement Code" = '') and ("Fiscal Identification Code" = ''));
+            "Correction Allowed" and ("Acknowledgement Code" = '') and ("Fiscal Identification Code" = ''));
     end;
 
     [IntegrationEvent(false, false)]
