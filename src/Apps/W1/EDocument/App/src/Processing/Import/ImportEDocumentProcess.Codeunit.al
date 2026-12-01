@@ -8,8 +8,8 @@ using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Processing.Import.Purchase;
 using Microsoft.eServices.EDocument.Processing.Interfaces;
 using Microsoft.eServices.EDocument.Processing.Message;
-using Microsoft.Purchases.Vendor;
 using Microsoft.Foundation.Registration;
+using Microsoft.Purchases.Vendor;
 using System.IO;
 using System.Utilities;
 

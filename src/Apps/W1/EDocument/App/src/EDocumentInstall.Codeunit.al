@@ -5,10 +5,10 @@
 namespace Microsoft.eServices.EDocument.IO;
 
 using Microsoft.eServices.EDocument;
-using Microsoft.eServices.EDocument.Processing.Import.Purchase;
 #if not CLEAN29
 using Microsoft.eServices.EDocument.OrderMatch.Copilot;
 #endif
+using Microsoft.eServices.EDocument.Processing.Import.Purchase;
 using System.IO;
 using System.Reflection;
 using System.Upgrade;
