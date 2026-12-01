@@ -229,9 +229,7 @@ codeunit 5819 "Undo Service Consumption Line"
         ItemJnlLine."Invoiced Qty. (Base)" := QtyToConsumeBase;
 
         PostWithoutItemTracking := ShouldPostUndoWithoutItemTracking(ItemJnlLine."Item No.");
-        if PostWithoutItemTracking then
-            ItemJnlLine."Applies-from Entry" := ItemEntryNo
-        else
+        if not PostWithoutItemTracking then
             ItemJnlLine.Validate(ItemJnlLine."Applies-from Entry", ItemEntryNo);
         if PostWithoutItemTracking then begin
             ItemJnlLine.ClearTracking();

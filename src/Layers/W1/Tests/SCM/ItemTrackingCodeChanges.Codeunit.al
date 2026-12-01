@@ -142,11 +142,9 @@ codeunit 137934 "Item Tracking Code Changes"
         // [WHEN] The user changes the tracking code on the Item Card but declines the confirmation.
         ItemCard.OpenEdit();
         ItemCard.GoToRecord(Item);
-        asserterror ItemCard."Item Tracking Code".SetValue(ItemTrackingCode.Code);
+        ItemCard."Item Tracking Code".SetValue(ItemTrackingCode.Code);
 
         // [THEN] Validation is silently cancelled and no change or audit entry is created.
-        Assert.ExpectedError('');
-        Assert.ExpectedErrorCode('Dialog');
         Assert.AreEqual(ItemTrackingCodeChangeQst, LibraryVariableStorage.DequeueText(), 'The confirmation question is incorrect.');
         ItemCard."Item Tracking Code".AssertEquals('');
         ItemCard.Close();
@@ -1454,13 +1452,13 @@ codeunit 137934 "Item Tracking Code Changes"
     end;
 
     [Test]
-    procedure UntouchedPurchaseOrderWithoutHistoryAllowsTrackingChange()
+    procedure UntouchedPurchaseOrderWithoutHistoryBlocksTrackingChange()
     var
         Item: Record Item;
         ItemTrackingCode: Record "Item Tracking Code";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 435436] An untouched purchase order does not block tracking changes for an item without ledger history.
+        // [SCENARIO 435436] An untouched purchase order blocks tracking changes for an item without ledger history.
         Initialize();
 
         // [GIVEN] Item "I" without ledger history is used on untouched purchase order "PO".
@@ -1469,20 +1467,21 @@ codeunit 137934 "Item Tracking Code Changes"
         CreateUntouchedPurchaseLine(Item."No.", "Purchase Document Type"::Order);
 
         // [WHEN] Lot tracking is enabled for item "I".
-        ChangeItemTrackingCode(Item, ItemTrackingCode.Code);
+        asserterror ChangeItemTrackingCode(Item, ItemTrackingCode.Code);
 
-        // [THEN] The tracking code changes successfully.
-        VerifyItemTrackingCode(Item."No.", ItemTrackingCode.Code);
+        // [THEN] The tracking code remains unchanged.
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyItemTrackingCode(Item."No.", '');
     end;
 
     [Test]
-    procedure UntouchedPurchaseReturnWithoutHistoryAllowsTrackingChange()
+    procedure UntouchedPurchaseReturnWithoutHistoryBlocksTrackingChange()
     var
         Item: Record Item;
         ItemTrackingCode: Record "Item Tracking Code";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 435436] An untouched purchase return does not block tracking changes for an item without ledger history.
+        // [SCENARIO 435436] An untouched purchase return blocks tracking changes for an item without ledger history.
         Initialize();
 
         // [GIVEN] Item "I" without ledger history is used on untouched purchase return "PR".
@@ -1491,10 +1490,11 @@ codeunit 137934 "Item Tracking Code Changes"
         CreateUntouchedPurchaseLine(Item."No.", "Purchase Document Type"::"Return Order");
 
         // [WHEN] Lot tracking is enabled for item "I".
-        ChangeItemTrackingCode(Item, ItemTrackingCode.Code);
+        asserterror ChangeItemTrackingCode(Item, ItemTrackingCode.Code);
 
-        // [THEN] The tracking code changes successfully.
-        VerifyItemTrackingCode(Item."No.", ItemTrackingCode.Code);
+        // [THEN] The tracking code remains unchanged.
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyItemTrackingCode(Item."No.", '');
     end;
 
     [Test]

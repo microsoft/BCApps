@@ -1828,14 +1828,16 @@ codeunit 22 "Item Jnl.-Post Line"
     begin
         OnBeforeTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry, OldItemLedgEntry, ItemTrackingCode);
 
-        if ItemLedgEntry.Positive then
-            SkipTrackingValidation :=
-                ItemTrackingCodeChangeMgt.IsReturnApplicationAcrossTrackingPeriods(
-                    ItemLedgEntry, OldItemLedgEntry, ItemJnlLine."Applies-from Entry")
-        else
-            SkipTrackingValidation :=
-                ItemTrackingCodeChangeMgt.IsReturnApplicationAcrossTrackingPeriods(
-                    ItemLedgEntry, OldItemLedgEntry, ItemLedgEntry."Applies-to Entry");
+        SkipTrackingValidation := SkipTrackingCodeForLinkedApplication;
+        if not SkipTrackingValidation then
+            if ItemLedgEntry.Positive then
+                SkipTrackingValidation :=
+                    ItemTrackingCodeChangeMgt.IsReturnApplicationAcrossTrackingPeriods(
+                        ItemLedgEntry, OldItemLedgEntry, ItemJnlLine."Applies-from Entry")
+            else
+                SkipTrackingValidation :=
+                    ItemTrackingCodeChangeMgt.IsReturnApplicationAcrossTrackingPeriods(
+                        ItemLedgEntry, OldItemLedgEntry, ItemLedgEntry."Applies-to Entry");
 
         if not SkipTrackingValidation then begin
             if ItemTrackingCode."SN Specific Tracking" then

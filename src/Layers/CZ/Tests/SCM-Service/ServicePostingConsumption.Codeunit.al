@@ -1936,7 +1936,7 @@ codeunit 136109 "Service Posting - Consumption"
     begin
         Item.Get(CreateItemWithItemTrackingCode(FindItemTrackingCode(true, false)));
         CreatePurchaseHeader(PurchaseHeader);
-        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 1);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 2);
 
         TrackingAction := TrackingAction::AssignLotNo;
         CreateLotNo := false;
@@ -1946,7 +1946,7 @@ codeunit 136109 "Service Posting - Consumption"
         CreateServiceHeader(ServiceHeader);
         LibraryService.CreateServiceItemLine(ServiceItemLine, ServiceHeader, '');
         CreateServiceLineWithoutLocation(ServiceLine, ServiceHeader, Item."No.");
-        UpdateQtyToShipOnServiceLine(ServiceLine, ServiceItemLine."Line No.", 1, 1);
+        UpdateQtyToShipOnServiceLine(ServiceLine, ServiceItemLine."Line No.", 2, 1);
 
         TrackingAction := TrackingAction::SelectEntries;
         OpenServiceLine(ServiceHeader."No.");
