@@ -380,7 +380,8 @@ page 8704 "Indexes List Part"
                 IndexEnabledEditable := false;
             VSIFTFields := KeyRec.SumIndexFields;
             MaintainVSIFT := EnabledSIFTIndexes.ContainsKey(GetSIFTIndexLookupKey(Rec."Source App ID", GetKeyIndexName(KeyRec, true)));
-            SIFTEditable := Rec.Enabled and Rec."Metadata Defined" and (VSIFTFields <> '');
+            // Keys that don't maintain a SQL index have no enabled index row, but their SIFT index can still be managed.
+            SIFTEditable := Rec."Metadata Defined" and (VSIFTFields <> '') and (Rec.Enabled or (KeyRec.Enabled and not KeyRec.MaintainSQLIndex));
         end else begin
             MaintainVSIFT := false;
             VSIFTFields := '';
