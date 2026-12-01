@@ -127,10 +127,10 @@ codeunit 139595 "Report Layouts Test"
         // Assert - Layout exists and contains new contents
         ReportLayoutList.Get(139595, NewLayoutNameTxt, EmptyGuid);
 
-        TempBlob.CreateOutStream(ReplacedLayoutOutStream);
+        GlobalTempBlob.CreateOutStream(ReplacedLayoutOutStream);
         ReportLayoutList.Layout.ExportStream(ReplacedLayoutOutStream);
 
-        TempBlob.CreateInStream().ReadText(ReplacedLayoutText, StrLen(AlternateLayoutTextTxt));
+        GlobalTempBlob.CreateInStream().ReadText(ReplacedLayoutText, StrLen(AlternateLayoutTextTxt));
         Assert.AreEqual(AlternateLayoutTextTxt, ReplacedLayoutText, 'The contents of the layout were not replaced.');
     end;
 
@@ -520,10 +520,10 @@ codeunit 139595 "Report Layouts Test"
             exit;
         end;
 
-        TempBlob.CreateOutStream(TempOutStream);
+        GlobalTempBlob.CreateOutStream(TempOutStream);
         TempOutStream.WriteText(InsertedLayoutContextTxt, StrLen(InsertedLayoutContextTxt));
 
-        TempBlob.CreateInStream(FileInStream);
+        GlobalTempBlob.CreateInStream(FileInStream);
 
         UploadFileName := 'TestLayout';
         AlreadyUploaded := true;
@@ -1435,13 +1435,12 @@ codeunit 139595 "Report Layouts Test"
         RoundTripLayoutName: Text[250];
         ReturnReportID: Integer;
         ReturnLayoutName: Text;
+        ImportErrorText: Text;
         EmptyGuid: Guid;
     begin
         // [GIVEN] A Word layout shipped with report Standard Sales - Quote, exported without changes
         FindShippedLayout(ShippedReportLayoutList, Report::"Standard Sales - Quote", ShippedLayoutName);
         ExportShippedLayout(ShippedReportLayoutList, ExportedBlob);
-        if HasKnownInvalidDataBinding(Report::"Standard Sales - Quote", ExportedBlob) then
-            exit;
 
         RoundTripLayoutName := CopyStr(RoundTripLayoutPrefixTxt + ShippedLayoutName, 1, MaxStrLen(RoundTripLayoutName));
         if TenantReportLayout.Get(Report::"Standard Sales - Quote", RoundTripLayoutName, EmptyGuid) then
@@ -1451,6 +1450,20 @@ codeunit 139595 "Report Layouts Test"
             ReportLayoutsImpl.InsertNewLayout(
                 Report::"Standard Sales - Quote", RoundTripLayoutName, RoundTripLayoutName, ShippedReportLayoutList."Layout Format"::Word,
                 true, true, Enum::"Excel Sheet Configuration"::Default, ReturnReportID, ReturnLayoutName);
+
+        if HasKnownInvalidDataBinding(Report::"Standard Sales - Quote", ExportedBlob) then begin
+            // [WHEN] A layout with the known invalid CompanyABNNumber binding is uploaded
+            asserterror UploadShippedLayoutExport(RoundTripLayoutName, ExportedBlob, ShippedLayoutName, ReplaceExisting);
+            ImportErrorText := GetLastErrorText();
+
+            // [THEN] Import is rejected only because of that binding, not because of an external template reference
+            Assert.ExpectedError(CompanyABNNumberBindingPathTok);
+            Assert.IsFalse(ImportErrorText.ToLower().Contains(TemplateTok), StrSubstNo(UnexpectedTemplateImportErr, ShippedLayoutName, ImportErrorText));
+
+            if TenantReportLayout.Get(Report::"Standard Sales - Quote", RoundTripLayoutName, EmptyGuid) then
+                TenantReportLayout.Delete(true);
+            exit;
+        end;
 
         // [WHEN] The unchanged export is uploaded as a new layout or as a replacement of the user-defined layout
         UploadShippedLayoutExport(RoundTripLayoutName, ExportedBlob, ShippedLayoutName, ReplaceExisting);
@@ -1612,21 +1625,21 @@ codeunit 139595 "Report Layouts Test"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"File Management", 'OnBeforeBlobExport', '', false, false)]
-    local procedure CaptureLayoutExport(var LayoutTempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; var IsHandled: Boolean; var Result: Text)
+    local procedure CaptureLayoutExport(var TempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; var IsHandled: Boolean; var Result: Text)
     begin
         if (not CaptureExport) or IsHandled then
             exit;
-        StoreLayoutExport(LayoutTempBlob, Name, false);
+        StoreLayoutExport(TempBlob, Name, false);
         Result := Name;
         IsHandled := true;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"File Management", 'OnBeforeBlobExportWithEncoding', '', false, false)]
-    local procedure CaptureLayoutExportWithEncoding(var LayoutTempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; Encoding: TextEncoding; var Result: Text; var IsHandled: Boolean)
+    local procedure CaptureLayoutExportWithEncoding(var TempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; Encoding: TextEncoding; var Result: Text; var IsHandled: Boolean)
     begin
         if (not CaptureExport) or IsHandled then
             exit;
-        StoreLayoutExport(LayoutTempBlob, Name, true);
+        StoreLayoutExport(TempBlob, Name, true);
         Result := Name;
         IsHandled := true;
     end;
@@ -1642,7 +1655,7 @@ codeunit 139595 "Report Layouts Test"
 
     var
         Assert: Codeunit Assert;
-        TempBlob: Codeunit "Temp Blob";
+        GlobalTempBlob: Codeunit "Temp Blob";
         UploadedLayoutBlob: Codeunit "Temp Blob";
         ExportedLayoutBlob: Codeunit "Temp Blob";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
@@ -1655,6 +1668,9 @@ codeunit 139595 "Report Layouts Test"
         GlobalOverrideRetiredErr: Label 'The global override for %1 should carry the Retired status.', Comment = '%1 = layout name';
         CompanyOverrideUnexpectedErr: Label 'No company-specific override should exist for layout %1.', Comment = '%1 = layout name';
         CompanyABNNumberTok: Label 'CompanyABNNumber', Locked = true;
+        CompanyABNNumberBindingPathTok: Label '/NavWordReportXmlPart/Header/CompanyABNNumber', Locked = true;
+        TemplateTok: Label 'template', Locked = true;
+        UnexpectedTemplateImportErr: Label 'Import of %1 must not fail because of a template reference. Actual error: %2', Comment = '%1 = layout name, %2 = error text';
         UnsupportedTestLayoutFormatErr: Label 'Unsupported test layout format: %1.', Comment = '%1 = layout format';
         LayoutCouldNotBePreparedErr: Label 'The layout could not be prepared. %1', Comment = '%1 = layout validation error';
         ShippedLayoutMustExistErr: Label 'The shipped Word layout %1 must exist.', Comment = '%1 = layout name';
