@@ -22,6 +22,7 @@ codeunit 20520 "Subc. Prod. Order Rtng. Ext."
         CannotModifyRtngLineTransferExistsErr: Label 'You cannot change this routing line because transfer orders exist for the linked production order %1, purchase order %2.', Comment = '%1=Production Order No., %2=Purchase Order No.';
         CannotModifyRtngLineStockAtSubcErr: Label 'You cannot change this routing line because there are remaining components or WIP items transferred to the subcontractor for production order %1, purchase order %2.', Comment = '%1=Production Order No., %2=Purchase Order No.';
         VendorSuppliedComponentLocationErr: Label 'Cannot change the subcontractor on operation %1 of production order %2 because vendor-supplied component %3 is associated with the previous subcontractor location %4.', Comment = '%1 = operation number, %2 = production order number, %3 = component item number, %4 = previous subcontractor location';
+        ConsignmentComponentLocationErr: Label 'Cannot change the subcontractor on operation %1 of production order %2 because consignment component %3 is at location %4 instead of the new subcontractor location %5.', Comment = '%1 = operation number, %2 = production order number, %3 = component item number, %4 = current component location, %5 = new subcontractor location';
 
     [EventSubscriber(ObjectType::Table, Database::"Prod. Order Routing Line", OnBeforeDeleteEvent, '', false, false)]
     local procedure OnBeforeDeleteProdOrderRtngLine(var Rec: Record "Prod. Order Routing Line"; RunTrigger: Boolean)
@@ -311,6 +312,7 @@ codeunit 20520 "Subc. Prod. Order Rtng. Ext."
         OperationTransferLine: Record "Transfer Line";
         Component: Record "Prod. Order Component";
         SupplierComponent: Record "Prod. Order Component";
+        ConsignmentComponent: Record "Prod. Order Component";
         PreviousVendor: Record Vendor;
         WIPEntry: Record "Subcontractor WIP Ledger Entry";
         TempWIPBalance: Record "Subcontractor WIP Ledger Entry" temporary;
@@ -329,6 +331,18 @@ codeunit 20520 "Subc. Prod. Order Rtng. Ext."
         ProductionLine.SetRange("Routing No.", ProdOrderRoutingLine."Routing No.");
         if ProductionLine.FindSet() then
             repeat
+                if ProdOrderRoutingLine."Routing Link Code" <> '' then begin
+                    ConsignmentComponent.ReadIsolation := IsolationLevel::UpdLock;
+                    ConsignmentComponent.SetRange(Status, ProductionLine.Status);
+                    ConsignmentComponent.SetRange("Prod. Order No.", ProductionLine."Prod. Order No.");
+                    ConsignmentComponent.SetRange("Prod. Order Line No.", ProductionLine."Line No.");
+                    ConsignmentComponent.SetRange("Routing Link Code", ProdOrderRoutingLine."Routing Link Code");
+                    ConsignmentComponent.SetRange("Component Supply Method", ConsignmentComponent."Component Supply Method"::"Consignment at Vendor");
+                    ConsignmentComponent.SetFilter("Location Code", '<>%1', NewVendor."Subc. Location Code");
+                    if ConsignmentComponent.FindFirst() then
+                        Error(ConsignmentComponentLocationErr, ProdOrderRoutingLine."Operation No.", ProductionLine."Prod. Order No.", ConsignmentComponent."Item No.", ConsignmentComponent."Location Code", NewVendor."Subc. Location Code");
+                end;
+
                 if (ProdOrderRoutingLine."Routing Link Code" <> '') and
                    (PreviousVendor."Subc. Location Code" <> '') and
                    (PreviousVendor."Subc. Location Code" <> NewVendor."Subc. Location Code") and

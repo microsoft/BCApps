@@ -41,7 +41,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler')]
-    procedure AcceptedVendorUpdatesPreconfiguredConsignment()
+    procedure AcceptedVendorRejectsConflictingConsignment()
     var
         Component: Record "Prod. Order Component";
         BeforeComponent: Record "Prod. Order Component";
@@ -50,9 +50,11 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         OtherComponent: Record "Prod. Order Component";
         BeforeOtherComponent: Record "Prod. Order Component";
         BeforeArtifacts: Text;
+        BeforeBusiness: Text;
+        BeforeVersions: Text;
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 654802] Accepting V2 updates existing consignment without changing ordinary or independent components.
+        // [SCENARIO 654802] Accepting V2 rejects conflicting consignment without relocating any component.
         Initialize();
 
         // [GIVEN] C is already at V1, and an ordinary sibling remains at MAIN.
@@ -71,19 +73,82 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         OtherComponent.Get(OtherComponent.Status, OtherComponent."Prod. Order No.", OtherComponent."Prod. Order Line No.", OtherComponent."Line No.");
         BeforeOtherComponent := OtherComponent;
         BeforeArtifacts := VendorRoutingPurchaseState() + VendorRoutingArtifactState();
+        BeforeBusiness := VendorRoutingBusinessState();
+        BeforeVersions := VendorRoutingRowVersions();
+        Commit();
 
         // [WHEN] The worksheet accepts V2 for the selected operation.
-        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
+        QueueVendorRoutingChoice(VRVendor[2]."No.", true);
+        asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
 
-        // [THEN] Only C follows V2; its original location, demand and flushing remain intact.
-        VerifyPreconfiguredConsignmentComponent(Component, BeforeComponent, VRVendor[2]."Subc. Location Code");
+        // [THEN] The contextual refusal rolls back the worksheet edit and preserves routing and all components.
+        Assert.ExpectedErrorCode('TestValidation');
+        Assert.ExpectedError(VRProdOrder."No.");
+        Assert.ExpectedError(VRRouting[1]."Operation No.");
+        Assert.ExpectedError(Component."Item No.");
+        Assert.ExpectedError(VRVendor[1]."Subc. Location Code");
+        Assert.ExpectedError(VRVendor[2]."Subc. Location Code");
+        Assert.AreEqual(1, VRVendorQuestionCount, 'The accepted confirmation must reach the conflict guard.');
+        VerifyPreconfiguredConsignmentComponent(Component, BeforeComponent, VRVendor[1]."Subc. Location Code");
         OrdinaryComponent.Get(BeforeOrdinaryComponent.Status, BeforeOrdinaryComponent."Prod. Order No.", BeforeOrdinaryComponent."Prod. Order Line No.", BeforeOrdinaryComponent."Line No.");
         OtherComponent.Get(BeforeOtherComponent.Status, BeforeOtherComponent."Prod. Order No.", BeforeOtherComponent."Prod. Order Line No.", BeforeOtherComponent."Line No.");
         Assert.AreEqual(BeforeOrdinaryComponent.SystemRowVersion, OrdinaryComponent.SystemRowVersion, 'The ordinary sibling must not be written.');
         Assert.AreEqual(BeforeOtherComponent.SystemRowVersion, OtherComponent.SystemRowVersion, 'Another order sharing the work center and routing link must not be written.');
-        Assert.AreEqual(BeforeArtifacts, VendorRoutingPurchaseState() + VendorRoutingArtifactState(), 'Accepting a vendor must not create purchases, transfer documents or posted stock.');
+        Assert.AreEqual(BeforeArtifacts, VendorRoutingPurchaseState() + VendorRoutingArtifactState(), 'Rejected acceptance must not create purchases, transfer documents or posted stock.');
+        Assert.AreEqual(BeforeBusiness, VendorRoutingBusinessState(), 'Rejected acceptance must preserve production and component business state.');
+        Assert.AreEqual(BeforeVersions, VendorRoutingRowVersions(), 'Rejected acceptance must not write routing or components on either order.');
+        VerifyWorksheetVendor(VRVendor[1]."No.", VRMain.Code);
+        VerifyEffectiveVendor(VRRouting[1], VRVendor[1]."No.");
+        VerifyVendorRoutingMasters();
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler')]
+    procedure AcceptedVendorKeepsSharedLocationConsignment()
+    var
+        Component: Record "Prod. Order Component";
+        BeforeComponent: Record "Prod. Order Component";
+        BeforeComponents: Text;
+    begin
+        // [SCENARIO 654802] A replacement using the existing consignment location is allowed without component writes.
+        CreateVendorRoutingFixture(0, 12);
+        CreatePreconfiguredConsignmentComponent(Component);
+        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
+        BeforeComponent := Component;
+        BeforeComponents := VendorRoutingComponentState();
+
+        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
+
         VerifyWorksheetVendor(VRVendor[2]."No.", VRMain.Code);
         VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
+        VerifyPreconfiguredConsignmentComponent(Component, BeforeComponent, VRVendor[1]."Subc. Location Code");
+        Assert.AreEqual(BeforeComponents, VendorRoutingComponentState(), 'A shared consignment location must not cause component changes.');
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler')]
+    procedure OtherOrderConsignmentDoesNotBlockVendorChange()
+    var
+        OtherComponent: Record "Prod. Order Component";
+        BeforeOtherComponent: Record "Prod. Order Component";
+    begin
+        // [SCENARIO 654802] Consignment linked to another order cannot block or be relocated by this operation's vendor choice.
+        CreateVendorRoutingFixture(0, 12);
+        OtherComponent.SetRange(Status, VROtherOrder.Status);
+        OtherComponent.SetRange("Prod. Order No.", VROtherOrder."No.");
+        OtherComponent.FindFirst();
+        OtherComponent.Validate("Component Supply Method", OtherComponent."Component Supply Method"::"Consignment at Vendor");
+        OtherComponent.Modify(true);
+        OtherComponent.Get(OtherComponent.Status, OtherComponent."Prod. Order No.", OtherComponent."Prod. Order Line No.", OtherComponent."Line No.");
+        BeforeOtherComponent := OtherComponent;
+
+        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
+
+        VerifyWorksheetVendor(VRVendor[2]."No.", VRMain.Code);
+        VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
+        VerifyPreconfiguredConsignmentComponent(OtherComponent, BeforeOtherComponent, VRVendor[1]."Subc. Location Code");
         VerifyVendorRoutingMasters();
         FinishVendorRoutingFixture();
     end;
@@ -147,7 +212,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         asserterror ChooseReplacementAndCarryOutVendorSupply();
 
         // [THEN] A contextual association refusal, not a generic purchase failure, leaves no purchase/transfer/component/history artifacts.
-        Assert.ExpectedErrorCode('Dialog');
+        Assert.ExpectedErrorCode('TestValidation');
         Assert.ExpectedError(VRProdOrder."No.");
         Assert.ExpectedError(VRRouting[1]."Operation No.");
         Assert.ExpectedError(Component."Item No.");
@@ -1516,7 +1581,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
             asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
             // [THEN] It is a contextual business guard, not a fixture/handler error, and all persisted state rolled back.
             Assert.ExpectedError(VRProdOrder."No.");
-            Assert.ExpectedErrorCode('Dialog');
+            Assert.ExpectedErrorCode('TestValidation');
             Assert.AreEqual(1, VRVendorQuestionCount, 'The accepted question must be the action that reached the guard.');
             VerifyWorksheetVendor(VRVendor[1]."No.", VRMain.Code);
             VerifyEffectiveVendor(VRRouting[1], VRVendor[1]."No.");
@@ -2081,6 +2146,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VRVendor[2].Validate(Blocked, VRVendor[2].Blocked::All);
         VRVendor[2].Modify(true);
         BeforeState := VendorRoutingPurchaseState() + VendorRoutingArtifactState() + VendorRoutingRowVersions();
+        Commit();
 
         // [WHEN] The actual vendor control is replaced.
         asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
@@ -2088,7 +2154,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [THEN] Native vendor eligibility rejects before any routing question and rolls back the saved suggestion.
         Assert.ExpectedError('blocked');
         Assert.ExpectedError(VRVendor[2]."No.");
-        Assert.ExpectedErrorCode('Dialog');
+        Assert.ExpectedErrorCode('TestValidation');
         VerifyVendorRoutingRejectedChoice(BeforeState);
         FinishVendorRoutingFixture();
     end;
@@ -2107,6 +2173,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VRVendor[2].Validate("Privacy Blocked", true);
         VRVendor[2].Modify(true);
         BeforeState := VendorRoutingPurchaseState() + VendorRoutingArtifactState() + VendorRoutingRowVersions();
+        Commit();
 
         // [WHEN] The actual worksheet vendor control is replaced.
         asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
@@ -2114,7 +2181,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [THEN] The privacy-specific native error precedes the question and leaves all business rows unchanged.
         Assert.ExpectedError('blocked for privacy');
         Assert.ExpectedError(VRVendor[2]."No.");
-        Assert.ExpectedErrorCode('Dialog');
+        Assert.ExpectedErrorCode('TestValidation');
         VerifyVendorRoutingRejectedChoice(BeforeState);
         FinishVendorRoutingFixture();
     end;
@@ -2430,7 +2497,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
         // [THEN] The operation guard rejects and atomically preserves worksheet, stock, documents and public identity.
         Assert.ExpectedError(VRProdOrder."No.");
-        Assert.ExpectedErrorCode('Dialog');
+        Assert.ExpectedErrorCode('TestValidation');
         Assert.AreEqual(2, VRVendorQuestionCount, 'The later accepted question must actually reach the commitment guard.');
         VerifyWorksheetVendor(VRVendor[2]."No.", VRMain.Code);
         VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
@@ -3639,10 +3706,15 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     local procedure OpenVendorRoutingWorksheet(var Worksheet: TestPage "Subc. Subcontracting Worksheet")
+    var
+        Batch: Record "Requisition Wksh. Name";
+        ReqJnlManagement: Codeunit ReqJnlManagement;
     begin
         ReloadVendorRoutingSuggestion();
-        Worksheet.OpenEdit();
-        Worksheet.CurrentJnlBatchName.SetValue(VRReq."Journal Batch Name");
+        Batch.Get(VRReq."Worksheet Template Name", VRReq."Journal Batch Name");
+        Worksheet.Trap();
+        ReqJnlManagement.TemplateSelectionFromBatch(Batch);
+        Worksheet.CurrentJnlBatchName.AssertEquals(VRReq."Journal Batch Name");
         Worksheet.GoToRecord(VRReq);
         Worksheet.Filter.SetFilter("Line No.", Format(VRReq."Line No."));
     end;
@@ -3745,7 +3817,8 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     local procedure VerifyPreconfiguredConsignmentComponent(var Component: Record "Prod. Order Component"; BeforeComponent: Record "Prod. Order Component"; ExpectedLocation: Code[10])
     begin
         Component.Get(BeforeComponent.Status, BeforeComponent."Prod. Order No.", BeforeComponent."Prod. Order Line No.", BeforeComponent."Line No.");
-        Assert.AreEqual(ExpectedLocation, Component."Location Code", 'Consignment location must follow the accepted operation vendor only.');
+        Assert.AreEqual(ExpectedLocation, Component."Location Code", 'A vendor choice must not relocate existing consignment.');
+        Assert.AreEqual(BeforeComponent.SystemRowVersion, Component.SystemRowVersion, 'A vendor choice must not write an existing consignment component.');
         Assert.AreEqual(BeforeComponent."Subc. Original Location Code", Component."Subc. Original Location Code", 'Changing subcontractor must retain the shop-floor origin.');
         Assert.AreEqual(BeforeComponent."Subc. Orig. Bin Code", Component."Subc. Orig. Bin Code", 'Changing subcontractor must retain the original bin.');
         Assert.AreEqual(BeforeComponent."Flushing Method", Component."Flushing Method", 'Changing subcontractor must preserve flushing.');
