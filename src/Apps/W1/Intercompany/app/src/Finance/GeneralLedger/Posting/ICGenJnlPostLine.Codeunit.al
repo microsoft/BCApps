@@ -45,7 +45,7 @@ codeunit 8411 "IC Gen. Jnl.-Post Line"
         end;
 
         IsHandled := false;
-        OnPostICPartnerOnBeforeCreateGLEntryBalAcc(this, GenJnlLine, GenJnlPostLine, IsHandled);
+        OnPostICPartnerOnBeforeCreateGLEntryBalAcc(GenJnlLine, GenJnlPostLine, IsHandled);
 #if not CLEAN30
         GenJnlPostLine.RunOnPostICPartnerOnBeforeCreateGLEntryBalAcc(GenJnlLine, GenJnlPostLine.GetNextEntryNo(), IsHandled);
 #endif
@@ -60,8 +60,8 @@ codeunit 8411 "IC Gen. Jnl.-Post Line"
     begin
     end;
 
-    [IntegrationEvent(false, false)]
-    local procedure OnPostICPartnerOnBeforeCreateGLEntryBalAcc(var Sender: Codeunit "IC Gen. Jnl.-Post Line"; var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var IsHandled: Boolean)
+    [IntegrationEvent(true, false)]
+    local procedure OnPostICPartnerOnBeforeCreateGLEntryBalAcc(var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var IsHandled: Boolean)
     begin
     end;
 }
