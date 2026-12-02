@@ -2,11 +2,13 @@
   {
     "codeunitId": 148086,
     "codeunitName": "ERM G/L Account Where-Used CZF",
-    "method": "CheckFAExtendedPostingGroup"
+    "method": "CheckFAExtendedPostingGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148086,
     "codeunitName": "ERM G/L Account Where-Used CZF",
-    "method": "ShowDetailsWhereUsedFAExtendedPostingGroup"
+    "method": "ShowDetailsWhereUsedFAExtendedPostingGroup",
+    "scope": "BCApps"
   }
 ]

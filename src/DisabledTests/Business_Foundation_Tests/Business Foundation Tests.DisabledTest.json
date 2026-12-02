@@ -2,416 +2,499 @@
   {
     "codeunitId": 133689,
     "codeunitName": "No. Series Copilot Accu. Tests",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "ChangeIncrementWithGaps"
+    "method": "ChangeIncrementWithGaps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "NoSeriesPage_DrillDown"
+    "method": "NoSeriesPage_DrillDown",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "NoSeriesPage_FieldsValues_WithGoodLines"
+    "method": "NoSeriesPage_FieldsValues_WithGoodLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "NoSeriesPage_FieldsValues_WithoutGoodLines"
+    "method": "NoSeriesPage_FieldsValues_WithoutGoodLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "NoSeriesPage_FieldsValues_WithoutLines"
+    "method": "NoSeriesPage_FieldsValues_WithoutLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "NoSeriesThatCanGenerateNextNoSucceedsValidation"
+    "method": "NoSeriesThatCanGenerateNextNoSucceedsValidation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "NoSeriesValidationDoesNotChangeTheNextNoGenerated"
+    "method": "NoSeriesValidationDoesNotChangeTheNextNoGenerated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "NoSeriesWithNoSeriesLineOnLaterStartingDateFailsValidation"
+    "method": "NoSeriesWithNoSeriesLineOnLaterStartingDateFailsValidation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "NoSeriesWithoutNoSeriesLineFailsValidation"
+    "method": "NoSeriesWithoutNoSeriesLineFailsValidation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "PageNoSeriesChangeImplementationFalseMultiple"
+    "method": "PageNoSeriesChangeImplementationFalseMultiple",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "PageNoSeriesChangeImplementationFalseOne"
+    "method": "PageNoSeriesChangeImplementationFalseOne",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "PageNoSeriesChangeImplementationTrueMultiple"
+    "method": "PageNoSeriesChangeImplementationTrueMultiple",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "PageNoSeriesChangeImplementationTrueOne"
+    "method": "PageNoSeriesChangeImplementationTrueOne",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "SettingDefaultNosFalseWhenManualNosIsFalseForcesManualNosToTrue"
+    "method": "SettingDefaultNosFalseWhenManualNosIsFalseForcesManualNosToTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "SettingManualNosFalseWhenDefaultNosIsFalseForcesDefaultNosToTrue"
+    "method": "SettingManualNosFalseWhenDefaultNosIsFalseForcesDefaultNosToTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestChangingStartNoAfterUsingNoSeriesTooLongWithSequence"
+    "method": "TestChangingStartNoAfterUsingNoSeriesTooLongWithSequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestChangingStartNoAfterUsingSequenceNoSeries"
+    "method": "TestChangingStartNoAfterUsingSequenceNoSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestChangingToSequence"
+    "method": "TestChangingToSequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestChangingToSequenceDateOrder"
+    "method": "TestChangingToSequenceDateOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestCurrentAndNextDifferWithGaps"
+    "method": "TestCurrentAndNextDifferWithGaps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestCurrentAndNextDifferWithOutGaps"
+    "method": "TestCurrentAndNextDifferWithOutGaps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestInsertFromExternalWithSequence"
+    "method": "TestInsertFromExternalWithSequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestLookupNoSeries"
+    "method": "TestLookupNoSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestModifyNoGetNextWithGaps"
+    "method": "TestModifyNoGetNextWithGaps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestModifyNoGetNextWithoutGaps"
+    "method": "TestModifyNoGetNextWithoutGaps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestSaveNoSeriesWithGaps"
+    "method": "TestSaveNoSeriesWithGaps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestSaveNoSeriesWithOutGaps"
+    "method": "TestSaveNoSeriesWithOutGaps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestStartingNoNoGaps"
+    "method": "TestStartingNoNoGaps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TestStartingNoWithGaps"
+    "method": "TestStartingNoWithGaps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TheLastNoUsedCanBeUpdatedWhenImplementationSequenceIsUsed"
+    "method": "TheLastNoUsedCanBeUpdatedWhenImplementationSequenceIsUsed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134370,
     "codeunitName": "ERM No. Series Tests",
-    "method": "TheLastNoUsedDidNotChangeAfterUsingSequenceImplementationInNos"
+    "method": "TheLastNoUsedDidNotChangeAfterUsingSequenceImplementationInNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestCreateNewNoSeriesFromUI"
+    "method": "TestCreateNewNoSeriesFromUI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetLastNoUsedCodeRunOut"
+    "method": "TestGetLastNoUsedCodeRunOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetLastNoUsedCodeRunOut_Sequence"
+    "method": "TestGetLastNoUsedCodeRunOut_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetLastNoUsedRecordRunOut"
+    "method": "TestGetLastNoUsedRecordRunOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetLastNoUsedRecordRunOut_Sequence"
+    "method": "TestGetLastNoUsedRecordRunOut_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNo"
+    "method": "TestGetNextNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNo_Sequence"
+    "method": "TestGetNextNo_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoAdvancedOverFlow"
+    "method": "TestGetNextNoAdvancedOverFlow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoAdvancedOverFlow_Sequence"
+    "method": "TestGetNextNoAdvancedOverFlow_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoDefaultOverFlow"
+    "method": "TestGetNextNoDefaultOverFlow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoDefaultOverFlow_Sequence"
+    "method": "TestGetNextNoDefaultOverFlow_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoDefaultRunOut"
+    "method": "TestGetNextNoDefaultRunOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoDefaultRunOut_Sequence"
+    "method": "TestGetNextNoDefaultRunOut_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoOverflowOutsideDate"
+    "method": "TestGetNextNoOverflowOutsideDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoOverflowOutsideDate_Sequence"
+    "method": "TestGetNextNoOverflowOutsideDate_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoWithIncompleteLine"
+    "method": "TestGetNextNoWithIncompleteLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoWithLastNoUsed"
+    "method": "TestGetNextNoWithLastNoUsed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoWithLastNoUsed_Sequence"
+    "method": "TestGetNextNoWithLastNoUsed_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoWithLine"
+    "method": "TestGetNextNoWithLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoWithLine_Sequence"
+    "method": "TestGetNextNoWithLine_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoWithMultipleLinesExhaustClosedLine"
+    "method": "TestGetNextNoWithMultipleLinesExhaustClosedLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestGetNextNoWithMultipleLinesExhaustClosedLine_Sequence"
+    "method": "TestGetNextNoWithMultipleLinesExhaustClosedLine_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestNoSeriesEmptyCodeInLine"
+    "method": "TestNoSeriesEmptyCodeInLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestOpenNoSeriesPageWithFilterCharacters"
+    "method": "TestOpenNoSeriesPageWithFilterCharacters",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestPeekNextNoDefaultRunOut"
+    "method": "TestPeekNextNoDefaultRunOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestPeekNextNoDefaultRunOut_Sequence"
+    "method": "TestPeekNextNoDefaultRunOut_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134530,
     "codeunitName": "No. Series Tests",
-    "method": "TestSequenceTempCurrentSequenceNoField"
+    "method": "TestSequenceTempCurrentSequenceNoField",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetLastNoUsedCodeRunOut"
+    "method": "TestGetLastNoUsedCodeRunOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetLastNoUsedCodeRunOut_Sequence"
+    "method": "TestGetLastNoUsedCodeRunOut_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetLastNoUsedRecordRunOut"
+    "method": "TestGetLastNoUsedRecordRunOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetLastNoUsedRecordRunOut_Sequence"
+    "method": "TestGetLastNoUsedRecordRunOut_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNo"
+    "method": "TestGetNextNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNo_Sequence"
+    "method": "TestGetNextNo_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoAdvancedOverFlow"
+    "method": "TestGetNextNoAdvancedOverFlow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoAdvancedOverFlow_Sequence"
+    "method": "TestGetNextNoAdvancedOverFlow_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoDefaultOverFlow"
+    "method": "TestGetNextNoDefaultOverFlow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoDefaultOverFlow_Sequence"
+    "method": "TestGetNextNoDefaultOverFlow_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoDefaultRunOut"
+    "method": "TestGetNextNoDefaultRunOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoDefaultRunOut_Sequence"
+    "method": "TestGetNextNoDefaultRunOut_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoOverflowOutsideDate"
+    "method": "TestGetNextNoOverflowOutsideDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoOverflowOutsideDate_Sequence"
+    "method": "TestGetNextNoOverflowOutsideDate_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoWithIncompleteLine"
+    "method": "TestGetNextNoWithIncompleteLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoWithLastNoUsed"
+    "method": "TestGetNextNoWithLastNoUsed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoWithLastNoUsed_Sequence"
+    "method": "TestGetNextNoWithLastNoUsed_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoWithLine"
+    "method": "TestGetNextNoWithLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestGetNextNoWithLine_Sequence"
+    "method": "TestGetNextNoWithLine_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestPeekNextNoDefaultRunOut"
+    "method": "TestPeekNextNoDefaultRunOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestPeekNextNoDefaultRunOut_Sequence"
+    "method": "TestPeekNextNoDefaultRunOut_Sequence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestSequenceTempCurrentSequenceNoField"
+    "method": "TestSequenceTempCurrentSequenceNoField",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestSimulateGetNextNoNormalDatabaseNotUpdated"
+    "method": "TestSimulateGetNextNoNormalDatabaseNotUpdated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134531,
     "codeunitName": "No. Series Batch Tests",
-    "method": "TestSimulateGetNextNoSequenceDatabaseNotUpdated"
+    "method": "TestSimulateGetNextNoSequenceDatabaseNotUpdated",
+    "scope": "BCApps"
   }
 ]

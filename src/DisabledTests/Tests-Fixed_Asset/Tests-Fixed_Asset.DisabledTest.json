@@ -2,361 +2,433 @@
   {
     "codeunitId": 134049,
     "codeunitName": "ERM Date Compression FA",
-    "method": "DateCompressClosedFiscalYear"
+    "method": "DateCompressClosedFiscalYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134049,
     "codeunitName": "ERM Date Compression FA",
-    "method": "DateCompressFixedAssetLedger"
+    "method": "DateCompressFixedAssetLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134049,
     "codeunitName": "ERM Date Compression FA",
-    "method": "DateCompressMaintenanceLedger"
+    "method": "DateCompressMaintenanceLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134049,
     "codeunitName": "ERM Date Compression FA",
-    "method": "DateCompressOpenFiscalYear"
+    "method": "DateCompressOpenFiscalYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134049,
     "codeunitName": "ERM Date Compression FA",
-    "method": "DeleteEmptyFARegisters"
+    "method": "DeleteEmptyFARegisters",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134049,
     "codeunitName": "ERM Date Compression FA",
-    "method": "EmptyFARegistersMaintenance"
+    "method": "EmptyFARegistersMaintenance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "AcquireFixedAssetUsingAcquisitionWizardAutoPostBankAccount"
+    "method": "AcquireFixedAssetUsingAcquisitionWizardAutoPostBankAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "AcquireFixedAssetUsingAcquisitionWizardAutoPostGLAccount"
+    "method": "AcquireFixedAssetUsingAcquisitionWizardAutoPostGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "AcquireFixedAssetUsingAcquisitionWizardAutoPostVendorAccount"
+    "method": "AcquireFixedAssetUsingAcquisitionWizardAutoPostVendorAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "FixedAssetPurchaseInvoice"
+    "method": "FixedAssetPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "FAAcquisitionWizardHandleCurrency"
+    "method": "FAAcquisitionWizardHandleCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "FAAcquisitionWizardUseJournalNameFromFAJOurnalNameByDepBookCode"
+    "method": "FAAcquisitionWizardUseJournalNameFromFAJOurnalNameByDepBookCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "FAAcquisitionWizardUseJournalNameFromFAJOurnalNameByDepBookCodeAndUserId"
+    "method": "FAAcquisitionWizardUseJournalNameFromFAJOurnalNameByDepBookCodeAndUserId",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "GetGenJournalBatchNameReturnsAutogenName"
+    "method": "GetGenJournalBatchNameReturnsAutogenName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "IndexFixedAssets"
+    "method": "IndexFixedAssets",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "OpenFAGLJournalOptionWhenGenJnlLineWithSameBatchAndTemplate"
+    "method": "OpenFAGLJournalOptionWhenGenJnlLineWithSameBatchAndTemplate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "OpenFAGLJournalOptionWhenGenJnlLineWithSameBatchDifferentTemplate"
+    "method": "OpenFAGLJournalOptionWhenGenJnlLineWithSameBatchDifferentTemplate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "OpenFAGLJournalOptionWhenNoGenJnlLinesWithSameBatch"
+    "method": "OpenFAGLJournalOptionWhenNoGenJnlLinesWithSameBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "PartialDisposalOfFA"
+    "method": "PartialDisposalOfFA",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "PostAcquisitionWithInsurance"
+    "method": "PostAcquisitionWithInsurance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "RunAcquireWizardForBankAccountWhenAcquisitionAllocationExists"
+    "method": "RunAcquireWizardForBankAccountWhenAcquisitionAllocationExists",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "RunAcquireWizardForGLAccountWhenAcquisitionAllocationExists"
+    "method": "RunAcquireWizardForGLAccountWhenAcquisitionAllocationExists",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134450,
     "codeunitName": "ERM Fixed Assets Journal",
-    "method": "RunAcquireWizardForVendorWhenAcquisitionAllocationExists"
+    "method": "RunAcquireWizardForVendorWhenAcquisitionAllocationExists",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "BlankDepreciationBookCodeOnPurchDocPostErr"
+    "method": "BlankDepreciationBookCodeOnPurchDocPostErr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "CalculateDepreciationWithErrorMessages"
+    "method": "CalculateDepreciationWithErrorMessages",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "CreateMultipleFACards"
+    "method": "CreateMultipleFACards",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "CreateMultipleFACardsWithDimensions"
+    "method": "CreateMultipleFACardsWithDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "CreateSingleFACard"
+    "method": "CreateSingleFACard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "CreateZeroFACard"
+    "method": "CreateZeroFACard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "GLEntryVATEntryLinkForFASalesAccOnDispLoss"
+    "method": "GLEntryVATEntryLinkForFASalesAccOnDispLoss",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "GLEntryVATEntryLinkForVATNetDisposal"
+    "method": "GLEntryVATEntryLinkForVATNetDisposal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "InPurchaseLineValidateDepreciationBookCodeIfOnlyOne"
+    "method": "InPurchaseLineValidateDepreciationBookCodeIfOnlyOne",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "InSalesLineValidateDepreciationBookCodeIfOnlyOne"
+    "method": "InSalesLineValidateDepreciationBookCodeIfOnlyOne",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "MaintenanceVendorNoIsPreserved"
+    "method": "MaintenanceVendorNoIsPreserved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PostPurchCrMemoFixedAssetAppreciation"
+    "method": "PostPurchCrMemoFixedAssetAppreciation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PostPurchInvFixedAssetAppreciationAsFirstEntry"
+    "method": "PostPurchInvFixedAssetAppreciationAsFirstEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PostPurchInvFixedAssetAppreciationAsSecondEntry"
+    "method": "PostPurchInvFixedAssetAppreciationAsSecondEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PostPurchInvWithUseDuplicationList"
+    "method": "PostPurchInvWithUseDuplicationList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PostSalesInvIntegrationError"
+    "method": "PostSalesInvIntegrationError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PostSalesInvoiceWithFixedAsset"
+    "method": "PostSalesInvoiceWithFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PostSalesOrderAllowCorrError"
+    "method": "PostSalesOrderAllowCorrError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PreviewPostingDoesNotConsumeNumberSeries"
+    "method": "PreviewPostingDoesNotConsumeNumberSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "ProceedsOnDisposalAndGainLoss"
+    "method": "ProceedsOnDisposalAndGainLoss",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "ProceedsOnDisposalWithGainLossAfterDepreciation"
+    "method": "ProceedsOnDisposalWithGainLossAfterDepreciation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PurchaseInvoiceWithDifferentDeprUntilFAPostingDate"
+    "method": "PurchaseInvoiceWithDifferentDeprUntilFAPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PurchaseInvoiceWithMixedFAAndNonFALinesMultipleFACards"
+    "method": "PurchaseInvoiceWithMixedFAAndNonFALinesMultipleFACards",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "PurchaseInvoiceWithSameDeprUntilFAPostingDate"
+    "method": "PurchaseInvoiceWithSameDeprUntilFAPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "UndoPurchaseReceiptLineFixedAsset"
+    "method": "UndoPurchaseReceiptLineFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "UndoPurchaseReturnShipmentLineFixedAsset"
+    "method": "UndoPurchaseReturnShipmentLineFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "UndoSalesReturnReceiptLineFixedAsset"
+    "method": "UndoSalesReturnReceiptLineFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "UndoSalesShipmentLineFixedAsset"
+    "method": "UndoSalesShipmentLineFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134451,
     "codeunitName": "ERM Fixed Assets",
-    "method": "WriteDownDepreciationTypeDisabled"
+    "method": "WriteDownDepreciationTypeDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134452,
     "codeunitName": "ERM Fixed Assets Insurance",
-    "method": "DateCompressInsuranceLedgerBatch"
+    "method": "DateCompressInsuranceLedgerBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134452,
     "codeunitName": "ERM Fixed Assets Insurance",
-    "method": "IndexInsurance"
+    "method": "IndexInsurance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134453,
     "codeunitName": "ERM Fixed Assets GL Journal",
-    "method": "CopyFAEntriesGLBudgetInactive"
+    "method": "CopyFAEntriesGLBudgetInactive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134453,
     "codeunitName": "ERM Fixed Assets GL Journal",
-    "method": "CopyFAEntriesToGLBudgetActive"
+    "method": "CopyFAEntriesToGLBudgetActive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134453,
     "codeunitName": "ERM Fixed Assets GL Journal",
-    "method": "ReverseErrorOnFALedgerEntry"
+    "method": "ReverseErrorOnFALedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134456,
     "codeunitName": "ERM Fixed Asset Card",
-    "method": "TestFACardSaveSimpleBookOnClose"
+    "method": "TestFACardSaveSimpleBookOnClose",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134478,
     "codeunitName": "ERM Dimension Fixed Assets",
-    "method": "DimensionErrorOnFixedAssetAllocation"
+    "method": "DimensionErrorOnFixedAssetAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134913,
     "codeunitName": "ERM Purch Inv Disc With FA",
-    "method": "PurchaseInvoiceDiscountFA"
+    "method": "PurchaseInvoiceDiscountFA",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134981,
     "codeunitName": "ERM Fixed Assets Reports - II",
-    "method": "AcquisitionWithDisposalPeriod"
+    "method": "AcquisitionWithDisposalPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134981,
     "codeunitName": "ERM Fixed Assets Reports - II",
-    "method": "Custom2WithBlankPeriod"
+    "method": "Custom2WithBlankPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134981,
     "codeunitName": "ERM Fixed Assets Reports - II",
-    "method": "FAGLAnalysisWithSalesReport"
+    "method": "FAGLAnalysisWithSalesReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134981,
     "codeunitName": "ERM Fixed Assets Reports - II",
-    "method": "GainLossWithDisposalPeriod"
+    "method": "GainLossWithDisposalPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134990,
     "codeunitName": "ERM Fixed Assets Reports - III",
-    "method": "FABookValue02WithCustomSections"
+    "method": "FABookValue02WithCustomSections",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134990,
     "codeunitName": "ERM Fixed Assets Reports - III",
-    "method": "FixedAssetJournalTestWarning"
+    "method": "FixedAssetJournalTestWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135401,
     "codeunitName": "Fixed Assets Plan-based E2E",
-    "method": "FixedAssetJourneyAsBusinessManager"
+    "method": "FixedAssetJourneyAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135401,
     "codeunitName": "Fixed Assets Plan-based E2E",
-    "method": "FixedAssetJourneyAsDeviceISVEmbUser"
+    "method": "FixedAssetJourneyAsDeviceISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135401,
     "codeunitName": "Fixed Assets Plan-based E2E",
-    "method": "FixedAssetJourneyAsEssentialISVEmbUser"
+    "method": "FixedAssetJourneyAsEssentialISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135401,
     "codeunitName": "Fixed Assets Plan-based E2E",
-    "method": "FixedAssetJourneyAsExternalAccountant"
+    "method": "FixedAssetJourneyAsExternalAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135401,
     "codeunitName": "Fixed Assets Plan-based E2E",
-    "method": "FixedAssetJourneyAsTeamMember"
+    "method": "FixedAssetJourneyAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135401,
     "codeunitName": "Fixed Assets Plan-based E2E",
-    "method": "FixedAssetJourneyAsTeamMemberISVEmb"
+    "method": "FixedAssetJourneyAsTeamMemberISVEmb",
+    "scope": "BCApps"
   }
 ]

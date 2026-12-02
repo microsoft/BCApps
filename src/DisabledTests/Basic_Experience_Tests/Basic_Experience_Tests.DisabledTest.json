@@ -2,16 +2,19 @@
   {
     "codeunitId": 139502,
     "codeunitName": "Test Basic BF",
-    "method": "TestBasicApplicationAreaAfterInstall"
+    "method": "TestBasicApplicationAreaAfterInstall",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139502,
     "codeunitName": "Test Basic BF",
-    "method": "TestBasicExperienceTierAfterInstall"
+    "method": "TestBasicExperienceTierAfterInstall",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139502,
     "codeunitName": "Test Basic BF",
-    "method": "TestSetExperienceTierToBasicExt"
+    "method": "TestSetExperienceTierToBasicExt",
+    "scope": "BCApps"
   }
 ]

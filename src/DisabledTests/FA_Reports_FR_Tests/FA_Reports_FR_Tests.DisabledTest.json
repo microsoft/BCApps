@@ -1,5 +1,8 @@
-{
-  "codeunitId": 148001,
-  "codeunitName": "ERM Fixed Assets - Local",
-  "method": "CheckDerogAmountReportProjectedValue"
-}
+[
+  {
+    "codeunitId": 148001,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "CheckDerogAmountReportProjectedValue",
+    "scope": "BCApps"
+  }
+]

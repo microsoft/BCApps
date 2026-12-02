@@ -2,11 +2,13 @@
   {
     "codeunitId": 148045,
     "codeunitName": "Test Payroll Imp. Gen. Jnl. Ln",
-    "method": "TestDatalonSampleImport"
+    "method": "TestDatalonSampleImport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148045,
     "codeunitName": "Test Payroll Imp. Gen. Jnl. Ln",
-    "method": "TestMultilonSampleImport"
+    "method": "TestMultilonSampleImport",
+    "scope": "BCApps"
   }
 ]

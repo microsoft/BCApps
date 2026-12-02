@@ -2,1811 +2,2173 @@
   {
     "codeunitId": 137016,
     "codeunitName": "SCM Create Pick Data Driven",
-    "method": "Inventory"
+    "method": "Inventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137016,
     "codeunitName": "SCM Create Pick Data Driven",
-    "method": "InventoryBin"
+    "method": "InventoryBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137016,
     "codeunitName": "SCM Create Pick Data Driven",
-    "method": "NonWMS"
+    "method": "NonWMS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137016,
     "codeunitName": "SCM Create Pick Data Driven",
-    "method": "NonWMSBin"
+    "method": "NonWMSBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137016,
     "codeunitName": "SCM Create Pick Data Driven",
-    "method": "WMSMultipleReservations"
+    "method": "WMSMultipleReservations",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137016,
     "codeunitName": "SCM Create Pick Data Driven",
-    "method": "WMSSingleReservations"
+    "method": "WMSSingleReservations",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "ChangeUOMOnProdOrderLineDoesNotConvertOverheadRate"
+    "method": "ChangeUOMOnProdOrderLineDoesNotConvertOverheadRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "TFS360360_CreateSalesCreditMemoUsingCopyForLocationWithDirectedPutAwayPick"
+    "method": "TFS360360_CreateSalesCreditMemoUsingCopyForLocationWithDirectedPutAwayPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137151,
     "codeunitName": "SCM Warehouse - Shipping",
-    "method": "CreatePickFromReleasedProductionOrderFromFirmPlannedProductionOrder"
+    "method": "CreatePickFromReleasedProductionOrderFromFirmPlannedProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137151,
     "codeunitName": "SCM Warehouse - Shipping",
-    "method": "ReservationWithoutItemTrackingUsingPlanningWorksheet"
+    "method": "ReservationWithoutItemTrackingUsingPlanningWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "CreateMovementFromMovementWorksheetWithExpirationDateOfFEFOItem"
+    "method": "CreateMovementFromMovementWorksheetWithExpirationDateOfFEFOItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "ErrorOnPostNegOutputOnprodJnlAfterReserveSalesOrd"
+    "method": "ErrorOnPostNegOutputOnprodJnlAfterReserveSalesOrd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "PostNegOutputOnProdJnlAfterCancelReservOnSalesOrd"
+    "method": "PostNegOutputOnProdJnlAfterCancelReservOnSalesOrd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "FinishedProductionOrderWithComponentFlushingMethodAsPickBackwardUsingPick"
+    "method": "FinishedProductionOrderWithComponentFlushingMethodAsPickBackwardUsingPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "FinishedProductionOrderWithComponentFlushingMethodAsPickBackwardUsingPickWorksheet"
+    "method": "FinishedProductionOrderWithComponentFlushingMethodAsPickBackwardUsingPickWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "FinishedProductionOrderWithComponentFlushingMethodAsPickForwardUsingPick"
+    "method": "FinishedProductionOrderWithComponentFlushingMethodAsPickForwardUsingPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "FinishedProductionOrderWithComponentFlushingMethodAsPickForwardUsingPickWorksheet"
+    "method": "FinishedProductionOrderWithComponentFlushingMethodAsPickForwardUsingPickWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "PageSourceDocFilterCardReceiptNegative"
+    "method": "PageSourceDocFilterCardReceiptNegative",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "CalcRegenPlanWithLocationHasBinCodeAndDefaultBin"
+    "method": "CalcRegenPlanWithLocationHasBinCodeAndDefaultBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "CalcRegenPlanWithWorkCenterAndLocationHaveBinCode"
+    "method": "CalcRegenPlanWithWorkCenterAndLocationHaveBinCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "ExpirationDateShouldNotBeRemovedFromProdOrderLineTracking"
+    "method": "ExpirationDateShouldNotBeRemovedFromProdOrderLineTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137161,
     "codeunitName": "SCM Warehouse Orders",
-    "method": "RunDateCompressWhseEntriesAfterPostProductionJournalWithLotNo"
+    "method": "RunDateCompressWhseEntriesAfterPostProductionJournalWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "DirectTransferOrderWithInventoryPickDirectTransferPosting"
+    "method": "DirectTransferOrderWithInventoryPickDirectTransferPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithMaxQtyAndWgtViolationsTest"
+    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithMaxQtyAndWgtViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithMaxQtyViolationTest"
+    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithMaxQtyViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithMaxWgtViolationTest"
+    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithMaxWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithNoMaxQtySetAndWgtViolationTest"
+    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithNoMaxQtySetAndWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithNoViolationsTest"
+    "method": "AllowCheckBinPolicyOnAdvancedWarehouseWithNoViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnBasicWarehouseWithMaxQtyAndWgtViolationsTest"
+    "method": "AllowCheckBinPolicyOnBasicWarehouseWithMaxQtyAndWgtViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnBasicWarehouseWithMaxQtyViolationTest"
+    "method": "AllowCheckBinPolicyOnBasicWarehouseWithMaxQtyViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnBasicWarehouseWithMaxWgtViolationTest"
+    "method": "AllowCheckBinPolicyOnBasicWarehouseWithMaxWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnBasicWarehouseWithNoMaxQtySetAndWgtViolationTest"
+    "method": "AllowCheckBinPolicyOnBasicWarehouseWithNoMaxQtySetAndWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowCheckBinPolicyOnBasicWarehouseWithNoViolationsTest"
+    "method": "AllowCheckBinPolicyOnBasicWarehouseWithNoViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "AllowPolicyOnBinCapacityIsCheckedOnPurchasePost"
+    "method": "AllowPolicyOnBinCapacityIsCheckedOnPurchasePost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "BinCapacityViolationErrorThrownWhenPutAwayIsPostedWithPolicyAsAllow"
+    "method": "BinCapacityViolationErrorThrownWhenPutAwayIsPostedWithPolicyAsAllow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "BinCapacityViolationErrorThrownWhenPutAwayIsPostedWithPolicyAsProhibit"
+    "method": "BinCapacityViolationErrorThrownWhenPutAwayIsPostedWithPolicyAsProhibit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "BinContentFromBinContentCreationWorksheet"
+    "method": "BinContentFromBinContentCreationWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CalculateBinWithBlankRackNo"
+    "method": "CalculateBinWithBlankRackNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CalculateBinWithFieldSeparator"
+    "method": "CalculateBinWithFieldSeparator",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CalculateBinWithMaximumLevel"
+    "method": "CalculateBinWithMaximumLevel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CalculateBinWithOutTemplateCode"
+    "method": "CalculateBinWithOutTemplateCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CalculateBinWithTemplateCode"
+    "method": "CalculateBinWithTemplateCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CreatePutAwayFromPutAwayWorksheet"
+    "method": "CreatePutAwayFromPutAwayWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CreatePutAwayWorksheet"
+    "method": "CreatePutAwayWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CreateStockKeepingUnitBatchJobWithLocationAndReplaceFalse"
+    "method": "CreateStockKeepingUnitBatchJobWithLocationAndReplaceFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CreateStockKeepingUnitBatchJobWithLocationVariantAndReplaceTrue"
+    "method": "CreateStockKeepingUnitBatchJobWithLocationVariantAndReplaceTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CreateStockKeepingUnitBatchJobWithVariantAndReplaceFalse"
+    "method": "CreateStockKeepingUnitBatchJobWithVariantAndReplaceFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "CreateStockkeepingUnitSaveReplacePreviousSKUSetup"
+    "method": "CreateStockkeepingUnitSaveReplacePreviousSKUSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "DeleteEmptyWarehouseRegistersReport"
+    "method": "DeleteEmptyWarehouseRegistersReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "DeleteRegisteredWarehouseDocumentReport"
+    "method": "DeleteRegisteredWarehouseDocumentReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ErrorWhenWrongWarehouseClassSetOnPurchaseLine"
+    "method": "ErrorWhenWrongWarehouseClassSetOnPurchaseLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "FullInventoryPickWithMultipleItemAfterPartialInventoryPick"
+    "method": "FullInventoryPickWithMultipleItemAfterPartialInventoryPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "GetBinContentDoesNotInsertItemTrackingWhenAvailableSerialNoCannotBeDefined"
+    "method": "GetBinContentDoesNotInsertItemTrackingWhenAvailableSerialNoCannotBeDefined",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ItemTrackingPurchaseLineLotNo"
+    "method": "ItemTrackingPurchaseLineLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ItemTrackingPurchaseLineSerialNo"
+    "method": "ItemTrackingPurchaseLineSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "LocationByPage"
+    "method": "LocationByPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "MultiplePurchaseOrders"
+    "method": "MultiplePurchaseOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithMaxQtyAndWgtViolationsTest"
+    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithMaxQtyAndWgtViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithMaxQtyViolationTest"
+    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithMaxQtyViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithMaxWgtViolationTest"
+    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithMaxWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithNoMaxQtySetAndWgtViolationTest"
+    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithNoMaxQtySetAndWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithNoViolationsTest"
+    "method": "NeverCheckBinPolicyOnAdvancedWarehouseWithNoViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnBasicWarehouseWithMaxQtyAndWgtViolationsTest"
+    "method": "NeverCheckBinPolicyOnBasicWarehouseWithMaxQtyAndWgtViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnBasicWarehouseWithMaxQtyViolationTest"
+    "method": "NeverCheckBinPolicyOnBasicWarehouseWithMaxQtyViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnBasicWarehouseWithMaxWgtViolationTest"
+    "method": "NeverCheckBinPolicyOnBasicWarehouseWithMaxWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnBasicWarehouseWithNoMaxQtySetAndWgtViolationTest"
+    "method": "NeverCheckBinPolicyOnBasicWarehouseWithNoMaxQtySetAndWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverCheckBinPolicyOnBasicWarehouseWithNoViolationsTest"
+    "method": "NeverCheckBinPolicyOnBasicWarehouseWithNoViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NeverPolicyOnBinCapacityIsCheckedOnPurchasePost"
+    "method": "NeverPolicyOnBinCapacityIsCheckedOnPurchasePost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "NoErrorWhenCorrectWarehouseClassSetOnPurchaseLine"
+    "method": "NoErrorWhenCorrectWarehouseClassSetOnPurchaseLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "OnCreatingStockkeepingUnitValidatePhysInvtCountingPeriodCode"
+    "method": "OnCreatingStockkeepingUnitValidatePhysInvtCountingPeriodCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "OnCreatingStockkeepingUnitValidatePhysInvtCountingPeriodCodeWhenBlank"
+    "method": "OnCreatingStockkeepingUnitValidatePhysInvtCountingPeriodCodeWhenBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "OnlyFirstBinIsFixedAndDefaultWhenCreateStockNonWMS"
+    "method": "OnlyFirstBinIsFixedAndDefaultWhenCreateStockNonWMS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PartialInventoryPickWithMultipleItems"
+    "method": "PartialInventoryPickWithMultipleItems",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PartialWarehouseReceipt"
+    "method": "PartialWarehouseReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PickFromPickWorksheet"
+    "method": "PickFromPickWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PickWorksheet"
+    "method": "PickWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostedInvtPickCanBeDeletedWhenBinNotMandatoryOnLocation"
+    "method": "PostedInvtPickCanBeDeletedWhenBinNotMandatoryOnLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostedInvtPickCannotBeDeletedWhenBinMandatoryOnLocation"
+    "method": "PostedInvtPickCannotBeDeletedWhenBinMandatoryOnLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostedInvtPutAwayCanBeDeletedWhenBinNotMandatoryOnLocation"
+    "method": "PostedInvtPutAwayCanBeDeletedWhenBinNotMandatoryOnLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostedInvtPutAwayCannotBeDeletedWhenBinMandatoryOnLocation"
+    "method": "PostedInvtPutAwayCannotBeDeletedWhenBinMandatoryOnLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostMultipleItemJournalLinesForWarehouse"
+    "method": "PostMultipleItemJournalLinesForWarehouse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostPurchaseOrderFromActivityHeaderLotNo"
+    "method": "PostPurchaseOrderFromActivityHeaderLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostPurchaseOrderFromActivityHeaderSerialNo"
+    "method": "PostPurchaseOrderFromActivityHeaderSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostPurchaseOrderFromActivityHeaderWithTrackingLineLot"
+    "method": "PostPurchaseOrderFromActivityHeaderWithTrackingLineLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostPurchaseOrderFromActivityHeaderWithTrackingLineSerialNo"
+    "method": "PostPurchaseOrderFromActivityHeaderWithTrackingLineSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostSalesOrderFromActivityHeaderLotNo"
+    "method": "PostSalesOrderFromActivityHeaderLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostSalesOrderFromActivityHeaderSerialNo"
+    "method": "PostSalesOrderFromActivityHeaderSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostSalesOrderFromActivityHeaderWithTrackingLineLot"
+    "method": "PostSalesOrderFromActivityHeaderWithTrackingLineLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PostSalesOrderFromActivityHeaderWithTrackingLineSerialNo"
+    "method": "PostSalesOrderFromActivityHeaderWithTrackingLineSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithMaxQtyAndWgtViolationsTest"
+    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithMaxQtyAndWgtViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithMaxQtyViolationTest"
+    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithMaxQtyViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithMaxWgtViolationTest"
+    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithMaxWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithNoMaxQtySetAndWgtViolationTest"
+    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithNoMaxQtySetAndWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithNoViolationsTest"
+    "method": "ProhibitCheckBinPolicyOnAdvancedWarehouseWithNoViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithMaxQtyAndWgtViolationsTest"
+    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithMaxQtyAndWgtViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithMaxQtyViolationTest"
+    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithMaxQtyViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithMaxWgtViolationTest"
+    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithMaxWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithNoMaxQtySetAndWgtViolationTest"
+    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithNoMaxQtySetAndWgtViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithNoViolationsTest"
+    "method": "ProhibitCheckBinPolicyOnBasicWarehouseWithNoViolationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ProhibitPolicyOnBinCapacityIsCheckedOnPurchasePost"
+    "method": "ProhibitPolicyOnBinCapacityIsCheckedOnPurchasePost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "PutAwayIsPostedWithWhseClassCodeBinPolicyIsAllow"
+    "method": "PutAwayIsPostedWithWhseClassCodeBinPolicyIsAllow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "RegisteredPick"
+    "method": "RegisteredPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "RegisterPartialWarehouseActivity"
+    "method": "RegisterPartialWarehouseActivity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SalesOrderWithVATCorrectionWhenInventoryPickIsPosted"
+    "method": "SalesOrderWithVATCorrectionWhenInventoryPickIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SameExpirationDateForSameLot"
+    "method": "SameExpirationDateForSameLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SKUCardHasReorderPlanningAndWarehouseFastTabVisble"
+    "method": "SKUCardHasReorderPlanningAndWarehouseFastTabVisble",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SortingAllPicksCreatedFromPickWorksheet"
+    "method": "SortingAllPicksCreatedFromPickWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SourceCodeOnWarehouseRegisterAfterCalculateAndPostWarehouseAdjustment"
+    "method": "SourceCodeOnWarehouseRegisterAfterCalculateAndPostWarehouseAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SourceCodeOnWarehouseRegisterAfterDateCompressWarehouseEntries"
+    "method": "SourceCodeOnWarehouseRegisterAfterDateCompressWarehouseEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SourceCodeOnWarehouseRegisterAfterRegisterWarehouseJournalLine"
+    "method": "SourceCodeOnWarehouseRegisterAfterRegisterWarehouseJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeFromBinOnInvPutAwayLinesWhenLocSetToBin"
+    "method": "SpclEquipCodeFromBinOnInvPutAwayLinesWhenLocSetToBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeFromBinOnInvPutAwayLinesWhenLocSetToSKUItem"
+    "method": "SpclEquipCodeFromBinOnInvPutAwayLinesWhenLocSetToSKUItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeFromItemOnInvPutAwayLinesWhenLocSetToBin"
+    "method": "SpclEquipCodeFromItemOnInvPutAwayLinesWhenLocSetToBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeFromItemOnInvPutAwayLinesWhenLocSetToSKUItem"
+    "method": "SpclEquipCodeFromItemOnInvPutAwayLinesWhenLocSetToSKUItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeFromSKUOnInvPutAwayLinesWhenLocSetToBin"
+    "method": "SpclEquipCodeFromSKUOnInvPutAwayLinesWhenLocSetToBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeFromSKUOnInvPutAwayLinesWhenLocSetToSKUItem"
+    "method": "SpclEquipCodeFromSKUOnInvPutAwayLinesWhenLocSetToSKUItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeIsUpdatedOnValidateBinOnWhseActivityLine"
+    "method": "SpclEquipCodeIsUpdatedOnValidateBinOnWhseActivityLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeOnPickLinesWhenLocSetToSKUItem"
+    "method": "SpclEquipCodeOnPickLinesWhenLocSetToSKUItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeOnPutawayLinesWhenLocSetToBin"
+    "method": "SpclEquipCodeOnPutawayLinesWhenLocSetToBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "SpclEquipCodeOnPutawayLinesWhenLocSetToSKUItem"
+    "method": "SpclEquipCodeOnPutawayLinesWhenLocSetToSKUItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "TestInvPickPostWithProhibitBinCapacityPolicy"
+    "method": "TestInvPickPostWithProhibitBinCapacityPolicy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "TestItemJnlPostWithAllowBinCapacityPolicy"
+    "method": "TestItemJnlPostWithAllowBinCapacityPolicy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "TestItemJnlPostWithNeverCheckBinCapacityPolicy"
+    "method": "TestItemJnlPostWithNeverCheckBinCapacityPolicy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "TestItemJnlPostWithProhibitBinCapacityPolicy"
+    "method": "TestItemJnlPostWithProhibitBinCapacityPolicy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "TestWhseClassCodeOnWhseReceiptLine"
+    "method": "TestWhseClassCodeOnWhseReceiptLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "TestWhseReceiptPostWithAllowBinCapacityPolicy"
+    "method": "TestWhseReceiptPostWithAllowBinCapacityPolicy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "TestWhseReceiptPostWithNeverCheckBinCapacityPolicy"
+    "method": "TestWhseReceiptPostWithNeverCheckBinCapacityPolicy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "TestWhseReceiptPostWithProhibitBinCapacityPolicy"
+    "method": "TestWhseReceiptPostWithProhibitBinCapacityPolicy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ValidateServiceItemHavingCorrectWarrantyDateAfterUndoShipment"
+    "method": "ValidateServiceItemHavingCorrectWarrantyDateAfterUndoShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "ValidateWarrantyIsCorrectOnServiceItemCreatedFromSalesOrder"
+    "method": "ValidateWarrantyIsCorrectOnServiceItemCreatedFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "VerifyWarrantyDateOnSeriallyTrackedSalesOrder"
+    "method": "VerifyWarrantyDateOnSeriallyTrackedSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "VerifyWarrantyDateOnSeriallyTrackedWarehouseShipment"
+    "method": "VerifyWarrantyDateOnSeriallyTrackedWarehouseShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "VerifyWhsePutAwayIsCreatedFromPostedWhseReceiptIfWhsePutAwayIsRegisteredPartially"
+    "method": "VerifyWhsePutAwayIsCreatedFromPostedWhseReceiptIfWhsePutAwayIsRegisteredPartially",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WarehouseGetBinContentReportFromItemJournalLine"
+    "method": "WarehouseGetBinContentReportFromItemJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WarehouseGetBinContentReportFromTransferOrder"
+    "method": "WarehouseGetBinContentReportFromTransferOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WarehouseItemJournal"
+    "method": "WarehouseItemJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WarehouseItemJournalBatchPost"
+    "method": "WarehouseItemJournalBatchPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WarehouseItemJournalBatchWithoutIncrement"
+    "method": "WarehouseItemJournalBatchWithoutIncrement",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WarehouseItemJournalPost"
+    "method": "WarehouseItemJournalPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WarehousePick"
+    "method": "WarehousePick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WarrantyDateDefinedInDropShipPurchCopiedToServiceItem"
+    "method": "WarrantyDateDefinedInDropShipPurchCopiedToServiceItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WarrantyDateDefinedInReservationEntryCopiedToServiceItem"
+    "method": "WarrantyDateDefinedInReservationEntryCopiedToServiceItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WhseCalssViolationErrorThrownWhenPutAwayIsPostedWithWrongWhseClassCodeAnBinPolicyIsProhibit"
+    "method": "WhseCalssViolationErrorThrownWhenPutAwayIsPostedWithWrongWhseClassCodeAnBinPolicyIsProhibit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WhseCalssViolationErrorThrownWhenPutAwayIsPostedWithWrongWhseClassCodeBinPolicyIsAllow"
+    "method": "WhseCalssViolationErrorThrownWhenPutAwayIsPostedWithWrongWhseClassCodeBinPolicyIsAllow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137407,
     "codeunitName": "SCM Warehouse IV",
-    "method": "WhseCalssViolationErrorThrownWhenPutAwayIsPostedWithWrongWhseClassCodeBinPolicyIsNeverCheck"
+    "method": "WhseCalssViolationErrorThrownWhenPutAwayIsPostedWithWrongWhseClassCodeBinPolicyIsNeverCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137504,
     "codeunitName": "SCM Warehouse Unit Tests",
-    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringInvtMvmtFromAssembly"
+    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringInvtMvmtFromAssembly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137504,
     "codeunitName": "SCM Warehouse Unit Tests",
-    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringInvtMvmtFromProduction"
+    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringInvtMvmtFromProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137504,
     "codeunitName": "SCM Warehouse Unit Tests",
-    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringInvtPickFromProduction"
+    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringInvtPickFromProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137504,
     "codeunitName": "SCM Warehouse Unit Tests",
-    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringInvtPickFromSales"
+    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringInvtPickFromSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137504,
     "codeunitName": "SCM Warehouse Unit Tests",
-    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringPickFromAssembly"
+    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringPickFromAssembly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137504,
     "codeunitName": "SCM Warehouse Unit Tests",
-    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringPickFromProduction"
+    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringPickFromProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137504,
     "codeunitName": "SCM Warehouse Unit Tests",
-    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringPickFromWhseShipment"
+    "method": "ItemTrackingLineHasCorrectShipmentDateWhenRegisteringPickFromWhseShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137504,
     "codeunitName": "SCM Warehouse Unit Tests",
-    "method": "ItemTrackingLineWithSpecificUOMWhenRegisteringWhseActivityFromTransferOrder"
+    "method": "ItemTrackingLineWithSpecificUOMWhenRegisteringWhseActivityFromTransferOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWPickCreatedForLaterExpiryLotIfFirstExpiryLotIsReservedSecondSalesQtyLess"
+    "method": "BWPickCreatedForLaterExpiryLotIfFirstExpiryLotIsReservedSecondSalesQtyLess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWPickCreatedForLaterExpiryLotIfFirstExpiryLotIsReservedSecondSalesQtyMore"
+    "method": "BWPickCreatedForLaterExpiryLotIfFirstExpiryLotIsReservedSecondSalesQtyMore",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWTestFullPickCreatedWithSalesLotParialAvailableOtherLotAvailable"
+    "method": "BWTestFullPickCreatedWithSalesLotParialAvailableOtherLotAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWTestNoPickCreatedWithSalesLotNotAvailableOtherLotAvailable"
+    "method": "BWTestNoPickCreatedWithSalesLotNotAvailableOtherLotAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWTestPartialPickCreatedWithSalesLotAvailablePartialReservedOnInventory"
+    "method": "BWTestPartialPickCreatedWithSalesLotAvailablePartialReservedOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWTestPartialPickCreatedWithSalesLotNotAvailableOtherLotAvailable"
+    "method": "BWTestPartialPickCreatedWithSalesLotNotAvailableOtherLotAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWTestPartialPickCreatedWithSalesLotPartialAvailableOtherLotPartialAvailable"
+    "method": "BWTestPartialPickCreatedWithSalesLotPartialAvailableOtherLotPartialAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWTestPartialPickCreatedWithSalesLotPartialAvailablePartialReservedOnInventory"
+    "method": "BWTestPartialPickCreatedWithSalesLotPartialAvailablePartialReservedOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWTestPartialPickCreatedWithSalesLotPartialAvailablePartialReservedTwiceOnInventory"
+    "method": "BWTestPartialPickCreatedWithSalesLotPartialAvailablePartialReservedTwiceOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "BWTestPartialPickCreatedWithSalesLotsPartialAvailablePartialReservedTwiceOnInventory"
+    "method": "BWTestPartialPickCreatedWithSalesLotsPartialAvailablePartialReservedTwiceOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "ReservedItemShowsErrorWhenRegisterPickForSameItem"
+    "method": "ReservedItemShowsErrorWhenRegisterPickForSameItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSPickCreatedForLaterExpiryLotIfFirstExpiryLotIsReservedSecondSalesQtyLess"
+    "method": "WMSPickCreatedForLaterExpiryLotIfFirstExpiryLotIsReservedSecondSalesQtyLess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSPickCreatedForLaterExpiryLotIfFirstExpiryLotIsReservedSecondSalesQtyMore"
+    "method": "WMSPickCreatedForLaterExpiryLotIfFirstExpiryLotIsReservedSecondSalesQtyMore",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSTestFullPickCreatedWithSalesLotParialAvailableOtherLotAvailable"
+    "method": "WMSTestFullPickCreatedWithSalesLotParialAvailableOtherLotAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSTestNoPickCreatedWithSalesLotNotAvailableOtherLotAvailable"
+    "method": "WMSTestNoPickCreatedWithSalesLotNotAvailableOtherLotAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSTestPartialPickCreatedWithSalesLotAvailablePartialReservedOnInventory"
+    "method": "WMSTestPartialPickCreatedWithSalesLotAvailablePartialReservedOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSTestPartialPickCreatedWithSalesLotNotAvailableOtherLotAvailable"
+    "method": "WMSTestPartialPickCreatedWithSalesLotNotAvailableOtherLotAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSTestPartialPickCreatedWithSalesLotPartialAvailableOtherLotPartialAvailable"
+    "method": "WMSTestPartialPickCreatedWithSalesLotPartialAvailableOtherLotPartialAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSTestPartialPickCreatedWithSalesLotPartialAvailablePartialReservedOnInventory"
+    "method": "WMSTestPartialPickCreatedWithSalesLotPartialAvailablePartialReservedOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSTestPartialPickCreatedWithSalesLotPartialAvailablePartialReservedTwiceOnInventory"
+    "method": "WMSTestPartialPickCreatedWithSalesLotPartialAvailablePartialReservedTwiceOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137831,
     "codeunitName": "SCM - Warehouse UT",
-    "method": "WMSTestPartialPickCreatedWithSalesLotsPartialAvailablePartialReservedTwiceOnInventory"
+    "method": "WMSTestPartialPickCreatedWithSalesLotsPartialAvailablePartialReservedTwiceOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "FailedAttemptToReallocateReservEntriesLocatesIssue"
+    "method": "FailedAttemptToReallocateReservEntriesLocatesIssue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "GetBinContent"
+    "method": "GetBinContent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "LotTrackedAndNonTrackedItemsPickedInOneWarehousePick"
+    "method": "LotTrackedAndNonTrackedItemsPickedInOneWarehousePick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "NoAvailabilityWarningsAppearWhenRefreshingAvailability"
+    "method": "NoAvailabilityWarningsAppearWhenRefreshingAvailability",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "OrderToOrderBindingIsRemovedWhenRegisterPickFromInventory"
+    "method": "OrderToOrderBindingIsRemovedWhenRegisterPickFromInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "OrderToOrderReservFromInventoryNotDeletedOnRegisterPick"
+    "method": "OrderToOrderReservFromInventoryNotDeletedOnRegisterPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "PutAwayFromPostedWhseRcptTakesLotNoFromUnhandledTrackingLine"
+    "method": "PutAwayFromPostedWhseRcptTakesLotNoFromUnhandledTrackingLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "ReallocateNonSpecificReservEntriesToAvailableItemLedgEntries"
+    "method": "ReallocateNonSpecificReservEntriesToAvailableItemLedgEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "ReallocationReservAccordingToItemTrackingDefinedInPick"
+    "method": "ReallocationReservAccordingToItemTrackingDefinedInPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "RegisteringPickInterruptedWhenRemovingBindingIsNotConfirmed"
+    "method": "RegisteringPickInterruptedWhenRemovingBindingIsNotConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "SNTrackedAndNonTrackedItemsPickedInOneWarehousePick"
+    "method": "SNTrackedAndNonTrackedItemsPickedInOneWarehousePick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "ScanningSetsNextUnfulfilledAsTheCurrentRecordAfterASuccessfulScan"
+    "method": "ScanningSetsNextUnfulfilledAsTheCurrentRecordAfterASuccessfulScan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "ValidateGTINAsBarcodeOnWarehousePick"
+    "method": "ValidateGTINAsBarcodeOnWarehousePick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "ValidateLotNoAsBarcodeOnWarehousePick"
+    "method": "ValidateLotNoAsBarcodeOnWarehousePick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137047,
     "codeunitName": "SCM Warehouse I",
-    "method": "ValidateSerialNoAsBarcodeOnWarehousePick"
+    "method": "ValidateSerialNoAsBarcodeOnWarehousePick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "AvailableQtyToPickWithBlockedBinAndQtyReservedByThisOrder"
+    "method": "AvailableQtyToPickWithBlockedBinAndQtyReservedByThisOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "AvailableQtyToPickWithBlockedLotAndQtyReservedByOtherOrder"
+    "method": "AvailableQtyToPickWithBlockedLotAndQtyReservedByOtherOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "AvailableQtyToPickWithBlockedLotAndQtyReservedByThisOrder"
+    "method": "AvailableQtyToPickWithBlockedLotAndQtyReservedByThisOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "AvailableQtyToPickWithOneBlockedBinAndQtyReservedByOtherOrder"
+    "method": "AvailableQtyToPickWithOneBlockedBinAndQtyReservedByOtherOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "AvailableQtyToPickWithTwoBlockedBinsAndQtyReservedByOtherOrder"
+    "method": "AvailableQtyToPickWithTwoBlockedBinsAndQtyReservedByOtherOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "CreatePickFunctionPicksAllAvailableInventoryWhenFEFOEnabledAtLocation"
+    "method": "CreatePickFunctionPicksAllAvailableInventoryWhenFEFOEnabledAtLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "CreatePutAwayFromPostedWhseReceiptDoesNotCombineLotNo"
+    "method": "CreatePutAwayFromPostedWhseReceiptDoesNotCombineLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "LotNoAndExpirationDateFilledInWhseActivityLineAfterPartialPost"
+    "method": "LotNoAndExpirationDateFilledInWhseActivityLineAfterPartialPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "PickItemWithBlockedLotAndBlockedBin"
+    "method": "PickItemWithBlockedLotAndBlockedBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "PickItemWithReservedAndBlockedLot"
+    "method": "PickItemWithReservedAndBlockedLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "PickItemWithReservedAndBlockedLotAndBlockedBin"
+    "method": "PickItemWithReservedAndBlockedLotAndBlockedBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "PickItemWithReservedLotAndBlockedBin"
+    "method": "PickItemWithReservedLotAndBlockedBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "QuantityOnInventoryActivityLinesWhenPickAccordingToFEFOTrue"
+    "method": "QuantityOnInventoryActivityLinesWhenPickAccordingToFEFOTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "QuantityOnItemLedgerEntriesWhenPickAccordingToFEFOTrue"
+    "method": "QuantityOnItemLedgerEntriesWhenPickAccordingToFEFOTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "WarningOfExcludedExpiredItemsNotShownWhenExpiredLotBlocked"
+    "method": "WarningOfExcludedExpiredItemsNotShownWhenExpiredLotBlocked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "WarningOfExcludedExpiredItemsNotShownWhenExpiredLotNotInInventory"
+    "method": "WarningOfExcludedExpiredItemsNotShownWhenExpiredLotNotInInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137051,
     "codeunitName": "SCM Warehouse - III",
-    "method": "WarningOfExcludedExpiredItemsShownWhenExpiredLotInStockAndNotBlocked"
+    "method": "WarningOfExcludedExpiredItemsShownWhenExpiredLotInStockAndNotBlocked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "BinContentWithLotNo"
+    "method": "BinContentWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "BinContentWithSerialNo"
+    "method": "BinContentWithSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "CalcRegenPlanWithPartialWarehousePick"
+    "method": "CalcRegenPlanWithPartialWarehousePick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "GetBinContentOnMovementWorksheetFromPutAwayWithSerialNo"
+    "method": "GetBinContentOnMovementWorksheetFromPutAwayWithSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "InventoryPutAwayWithErrorChangedExpirationDate"
+    "method": "InventoryPutAwayWithErrorChangedExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "InventoryPutAwayWithExpirationDate"
+    "method": "InventoryPutAwayWithExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "MultiplePartialPickFromWhseShipment"
+    "method": "MultiplePartialPickFromWhseShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "PostedInventoryPickWithExpirationDateAndLot"
+    "method": "PostedInventoryPickWithExpirationDateAndLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "PostedInventoryPickWithSerialAndLotNoAndExpirationDate"
+    "method": "PostedInventoryPickWithSerialAndLotNoAndExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "PostedInventoryPutAwayWithExpirationDateAndLot"
+    "method": "PostedInventoryPutAwayWithExpirationDateAndLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "PostedInventoryPutAwayWithSerialAndLotNoAndExpirationDate"
+    "method": "PostedInventoryPutAwayWithSerialAndLotNoAndExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "PurchaseReceiptWithLotNo"
+    "method": "PurchaseReceiptWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "WhsePickChangeExpirationDateWithWhseReclassificationJournal"
+    "method": "WhsePickChangeExpirationDateWithWhseReclassificationJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137056,
     "codeunitName": "SCM Warehouse-V",
-    "method": "WhsePutAwayChangeExpirationDateWithWhseReclassificationJournal"
+    "method": "WhsePutAwayChangeExpirationDateWithWhseReclassificationJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "FullWarehouseShipmentFromSalesOrderUsingLotItemTracking"
+    "method": "FullWarehouseShipmentFromSalesOrderUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PartialWarehouseShipmentFromSalesOrderUsingLotItemTracking"
+    "method": "PartialWarehouseShipmentFromSalesOrderUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PickFromWarehouseShipmentAfterPostingTransferOrderUsingLotItemTracking"
+    "method": "PickFromWarehouseShipmentAfterPostingTransferOrderUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PickFromWarehouseShipmentAfterReleasingTransferOrderUsingLotWarehouseTracking"
+    "method": "PickFromWarehouseShipmentAfterReleasingTransferOrderUsingLotWarehouseTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PickFromWarehouseShipmentWithReservationUsingLotItemTracking"
+    "method": "PickFromWarehouseShipmentWithReservationUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PostInventoryPickUsingLotAndSerialItemTracking"
+    "method": "PostInventoryPickUsingLotAndSerialItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PostPartialWarehouseShipmentWithPartialPickFromTransferOrderUsingLotItemTracking"
+    "method": "PostPartialWarehouseShipmentWithPartialPickFromTransferOrderUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PostPartialWarehouseShipmentWithPartialPickFromTransferOrderUsingSerialItemTracking"
+    "method": "PostPartialWarehouseShipmentWithPartialPickFromTransferOrderUsingSerialItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PostWarehouseShipmentWithDifferentPickCreatedByWarehouseShipmentAndPickWorksheetUsingLotItemTracking"
+    "method": "PostWarehouseShipmentWithDifferentPickCreatedByWarehouseShipmentAndPickWorksheetUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PutAwayUOMConversionOnBinContentAfterRegisterPutAwayWithItemTracking"
+    "method": "PutAwayUOMConversionOnBinContentAfterRegisterPutAwayWithItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PutAwayUOMConversionOnItemLedgerEntryAfterPostWarehouseAdjustmentWithItemTracking"
+    "method": "PutAwayUOMConversionOnItemLedgerEntryAfterPostWarehouseAdjustmentWithItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "PutAwayUOMConversionOnPickLine"
+    "method": "PutAwayUOMConversionOnPickLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "RegisterPickFromWarehouseShipmentCreatedBeforeMoveLotTrackedItemFromProdcutionBinToPickBin"
+    "method": "RegisterPickFromWarehouseShipmentCreatedBeforeMoveLotTrackedItemFromProdcutionBinToPickBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "RegisterPickFromWarehouseShipmentCreatedBeforeMoveSerialTrackedItemFromProdcutionBinToPickBin"
+    "method": "RegisterPickFromWarehouseShipmentCreatedBeforeMoveSerialTrackedItemFromProdcutionBinToPickBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "ReservationEntryAfterPostingPartialWarehouseShipmentWithPartialPickUsingLotItemTracking"
+    "method": "ReservationEntryAfterPostingPartialWarehouseShipmentWithPartialPickUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "TFS360360_CreatePurcahseCreditMemoUsingCopyForLocationWithDirectedPutAwayPick"
+    "method": "TFS360360_CreatePurcahseCreditMemoUsingCopyForLocationWithDirectedPutAwayPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "UOMConversionOnMovementUsingLotItemTracking"
+    "method": "UOMConversionOnMovementUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "UOMConversionOnMovementWorksheetUsingLotItemTracking"
+    "method": "UOMConversionOnMovementWorksheetUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "UpdateDifferentExpirationDatesOnInventoryPutAwayErrorUsingLotAndSerialItemTracking"
+    "method": "UpdateDifferentExpirationDatesOnInventoryPutAwayErrorUsingLotAndSerialItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "WarehousePickFromSalesOrderUsingLotItemTrackingWithMultipleUOM"
+    "method": "WarehousePickFromSalesOrderUsingLotItemTrackingWithMultipleUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "WarehousePutAwayFromPurchaseOrderUsingLotItemTrackingWithPutAwayUOM"
+    "method": "WarehousePutAwayFromPurchaseOrderUsingLotItemTrackingWithPutAwayUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "WarehouseShipmentFromSalesOrderUsingLotItemTrackingWithMultipleUOM"
+    "method": "WarehouseShipmentFromSalesOrderUsingLotItemTrackingWithMultipleUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "WarehouseShipmentFromSalesOrderUsingLotItemTrackingWithPutAwayUOM"
+    "method": "WarehouseShipmentFromSalesOrderUsingLotItemTrackingWithPutAwayUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137150,
     "codeunitName": "SCM Warehouse UOM",
-    "method": "WarehouseShipmentFromSalesOrderUsingMultipleLotNoWithMultipleUOM"
+    "method": "WarehouseShipmentFromSalesOrderUsingMultipleLotNoWithMultipleUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137151,
     "codeunitName": "SCM Warehouse - Shipping",
-    "method": "CheckAllocationLotInPick"
+    "method": "CheckAllocationLotInPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137151,
     "codeunitName": "SCM Warehouse - Shipping",
-    "method": "CreatePickFromPurchaseReturnOrderWithLotNo"
+    "method": "CreatePickFromPurchaseReturnOrderWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137151,
     "codeunitName": "SCM Warehouse - Shipping",
-    "method": "PostShipmentAfterDeletingRemainingPickFromPurchaseReturnOrderWithLotNo"
+    "method": "PostShipmentAfterDeletingRemainingPickFromPurchaseReturnOrderWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137151,
     "codeunitName": "SCM Warehouse - Shipping",
-    "method": "PostWarehouseShipmentFromPurchaseReturnOrderWithLotNo"
+    "method": "PostWarehouseShipmentFromPurchaseReturnOrderWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137151,
     "codeunitName": "SCM Warehouse - Shipping",
-    "method": "PostWarehouseShipmentWithManualExpirationDateEntryRequired"
+    "method": "PostWarehouseShipmentWithManualExpirationDateEntryRequired",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137151,
     "codeunitName": "SCM Warehouse - Shipping",
-    "method": "PostWarehouseShipmentWithoutManualExpirationDateEntryRequired"
+    "method": "PostWarehouseShipmentWithoutManualExpirationDateEntryRequired",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137151,
     "codeunitName": "SCM Warehouse - Shipping",
-    "method": "WarehouseShipmentFromPurchaseReturnOrderWithLotNo"
+    "method": "WarehouseShipmentFromPurchaseReturnOrderWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "AllowCheckBinPolicyOnPutAwayWithMaxQtyViolationTest"
+    "method": "AllowCheckBinPolicyOnPutAwayWithMaxQtyViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "ExpirationDateOnPickAfterCreateWarehouseShipment"
+    "method": "ExpirationDateOnPickAfterCreateWarehouseShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "ExpirationDateOnPutAwayAfterPostWarehouseReceipt"
+    "method": "ExpirationDateOnPutAwayAfterPostWarehouseReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "ExpirationDateOnRegisteredPick"
+    "method": "ExpirationDateOnRegisteredPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "ExpirationDateOnRegisteredPutAway"
+    "method": "ExpirationDateOnRegisteredPutAway",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "PartialPostInventoryPickWithLotNo"
+    "method": "PartialPostInventoryPickWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "PartialPostInventoryPutAwayWithLotAndBin"
+    "method": "PartialPostInventoryPutAwayWithLotAndBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "PostInventoryPutAwayAndPickWithSerialLotAndExpirationDateModifiedOnInventoryPutAway"
+    "method": "PostInventoryPutAwayAndPickWithSerialLotAndExpirationDateModifiedOnInventoryPutAway",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "PostInventoryPutAwayAndPickWithSerialLotAndExpirationDateOnPurchaseOrder"
+    "method": "PostInventoryPutAwayAndPickWithSerialLotAndExpirationDateOnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "PostPurchaseOrderWithSerialLotAndExpirationCalculation"
+    "method": "PostPurchaseOrderWithSerialLotAndExpirationCalculation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "ProhibitCheckBinPolicyOnPutAwayWithMaxQtyViolationTest"
+    "method": "ProhibitCheckBinPolicyOnPutAwayWithMaxQtyViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "ProhibitCheckBinPolicyWithNoMaxQtySetAndCubViolationTest"
+    "method": "ProhibitCheckBinPolicyWithNoMaxQtySetAndCubViolationTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "QuantityBaseErrorOnPostInventoryPickWithLotItemTracking"
+    "method": "QuantityBaseErrorOnPostInventoryPickWithLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "RegisterPutAwayFromPurchaseOrderWithMultipleLotNo"
+    "method": "RegisterPutAwayFromPurchaseOrderWithMultipleLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "RegisterPutAwayWithBreakBulkFilterShouldRegisterAllLines"
+    "method": "RegisterPutAwayWithBreakBulkFilterShouldRegisterAllLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "RegisterPutAwayWithPartialQuantityFromPutAwayWorksheetWithMultipleLotNoOnPurchaseOrder"
+    "method": "RegisterPutAwayWithPartialQuantityFromPutAwayWorksheetWithMultipleLotNoOnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137152,
     "codeunitName": "SCM Warehouse - Receiving",
-    "method": "RegisterPutAwayWithRemainingQuantityFromPutAwayWorksheetWithMultipleLotNoOnPurchaseOrder"
+    "method": "RegisterPutAwayWithRemainingQuantityFromPutAwayWorksheetWithMultipleLotNoOnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "AvailabilityIssuesAfterUndoShipmentonAssemblytoOrderitemswithWarehouse"
+    "method": "AvailabilityIssuesAfterUndoShipmentonAssemblytoOrderitemswithWarehouse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "CalculateAndPostPhysicalInventoryAfterChangingQuantityOnWarehousePhysicalInventory"
+    "method": "CalculateAndPostPhysicalInventoryAfterChangingQuantityOnWarehousePhysicalInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "CalculateAndPostWarehouseAdjustmentAfterChangingQuantityOnWarehousePhysicalInventory"
+    "method": "CalculateAndPostWarehouseAdjustmentAfterChangingQuantityOnWarehousePhysicalInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "ErrorChangingItemTrackingLineOnItemJournal"
+    "method": "ErrorChangingItemTrackingLineOnItemJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "ErrorChangingItemTrackingLineOnPhysicalInventoryJournal"
+    "method": "ErrorChangingItemTrackingLineOnPhysicalInventoryJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "ErrorChangingLocationCodeOnPhysicalInventoryJournal"
+    "method": "ErrorChangingLocationCodeOnPhysicalInventoryJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "ErrorChangingNewLotNoOnItemReclassificationJournal"
+    "method": "ErrorChangingNewLotNoOnItemReclassificationJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "ErrorChangingNewSerialNoOnItemReclassificationJournal"
+    "method": "ErrorChangingNewSerialNoOnItemReclassificationJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "ItemReclassificationWithDifferentExpirationDate"
+    "method": "ItemReclassificationWithDifferentExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "ItemReclassificationWithLocationAsRequireReceiveAndBasicLocation"
+    "method": "ItemReclassificationWithLocationAsRequireReceiveAndBasicLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "PostPartialPurchaseOrderWithItemTrackingLine"
+    "method": "PostPartialPurchaseOrderWithItemTrackingLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "RegisterReclassificationAfterRemovingExpirationDate"
+    "method": "RegisterReclassificationAfterRemovingExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "RegisterReclassificationChangingItemTrackingLineWithLot"
+    "method": "RegisterReclassificationChangingItemTrackingLineWithLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "RegisterReclassificationWithExpirationDate"
+    "method": "RegisterReclassificationWithExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "RegisterReclassificationWithMultipleExpirationDate"
+    "method": "RegisterReclassificationWithMultipleExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "RegisterReclassificationWithMultipleLotNoAndDifferentExpirationDate"
+    "method": "RegisterReclassificationWithMultipleLotNoAndDifferentExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "RegisterReclassificationWithSerialAndLotNo"
+    "method": "RegisterReclassificationWithSerialAndLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137153,
     "codeunitName": "SCM Warehouse - Journal",
-    "method": "RegisterReclassificationWithoutChangingItemTrackingLineWithLot"
+    "method": "RegisterReclassificationWithoutChangingItemTrackingLineWithLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "PickFromPickWorksheetWithExpiredItem"
+    "method": "PickFromPickWorksheetWithExpiredItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "PostRemainingInventoryPickAfterPostingPartialInventoryPickFromSalesOrderWithLotItemTracking"
+    "method": "PostRemainingInventoryPickAfterPostingPartialInventoryPickFromSalesOrderWithLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "PostWarehouseShipmentAfterRegisterPickWithLotInformationItemTracking"
+    "method": "PostWarehouseShipmentAfterRegisterPickWithLotInformationItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "PutAwayFromWarehouseReceiptWithItemPurchaseUOMUsingMultipleLots"
+    "method": "PutAwayFromWarehouseReceiptWithItemPurchaseUOMUsingMultipleLots",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "RegisterPickFromWarehouseShipmentWithItemPurchaseUOMUsingMultipleLots"
+    "method": "RegisterPickFromWarehouseShipmentWithItemPurchaseUOMUsingMultipleLots",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "RegisterPutAwayFromWarehouseReceiptWithItemPurchaseUOMUsingMultipleLots"
+    "method": "RegisterPutAwayFromWarehouseReceiptWithItemPurchaseUOMUsingMultipleLots",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "RegisterPutAwayWithLotInformationItemTracking"
+    "method": "RegisterPutAwayWithLotInformationItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "UndoTransferShipmentWhseShipment_FullWMS_LotTracking"
+    "method": "UndoTransferShipmentWhseShipment_FullWMS_LotTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137154,
     "codeunitName": "SCM Warehouse Management II",
-    "method": "UndoTransferShipmentWhseShipment_FullWMS_SNTracking"
+    "method": "UndoTransferShipmentWhseShipment_FullWMS_SNTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "AvailableQtyToTakeInPickWorksheetForBreakBulk"
+    "method": "AvailableQtyToTakeInPickWorksheetForBreakBulk",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "PickFromWarehouseShipmentWithSerialNoAndItemTrackingNotEnabledOnItem"
+    "method": "PickFromWarehouseShipmentWithSerialNoAndItemTrackingNotEnabledOnItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "PostSalesCreditMemoAgainstSalesInvoiceUsingLotItemTracking"
+    "method": "PostSalesCreditMemoAgainstSalesInvoiceUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "PostShipmentFromSalesOrderWithSerialNoReservation"
+    "method": "PostShipmentFromSalesOrderWithSerialNoReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "PostWarehouseShipmentAsInvoiceWithDifferentPurchaseUnitOfMeasureAndLotNo"
+    "method": "PostWarehouseShipmentAsInvoiceWithDifferentPurchaseUnitOfMeasureAndLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "RegisterPickWithMutipleLotItemTracking"
+    "method": "RegisterPickWithMutipleLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "RegisterPickWithMutipleLotItemTrackingAndDifferentBins"
+    "method": "RegisterPickWithMutipleLotItemTrackingAndDifferentBins",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137155,
     "codeunitName": "SCM Warehouse - Shipping II",
-    "method": "SplitLineOnWarehousePickWithMultipleUOMAndLotTracking"
+    "method": "SplitLineOnWarehousePickWithMultipleUOMAndLotTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "JobLedgerEntryWithManExpirDateEntryReqdFalse"
+    "method": "JobLedgerEntryWithManExpirDateEntryReqdFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "JobLedgerEntryWithManExpirDateEntryReqdTrue"
+    "method": "JobLedgerEntryWithManExpirDateEntryReqdTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "PostPurchaseOrderWithLot"
+    "method": "PostPurchaseOrderWithLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "PostSalesOrderWithLot"
+    "method": "PostSalesOrderWithLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "PostSalesReturnOrderAfterUndoReturnReceiptWithLot"
+    "method": "PostSalesReturnOrderAfterUndoReturnReceiptWithLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "PostSalesReturnOrderAsReceiveWithLot"
+    "method": "PostSalesReturnOrderAsReceiveWithLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "ReducingQuantityInTrackingLinesDoesNotClearLedgerEntryRelations4Purch"
+    "method": "ReducingQuantityInTrackingLinesDoesNotClearLedgerEntryRelations4Purch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "UndoPostedPurchaseReceiptWithLocationAndSerial"
+    "method": "UndoPostedPurchaseReceiptWithLocationAndSerial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
-    "method": "VerifyWhseItemTrackingLineIsDeletedWhenWarehousePickCreatedFromJobIsDeleted"
+    "method": "VerifyWhseItemTrackingLineIsDeletedWhenWarehousePickCreatedFromJobIsDeleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137161,
     "codeunitName": "SCM Warehouse Orders",
-    "method": "CalculatePlanOnRequisitionWorksheetWithMultiplePurchaseOrders"
+    "method": "CalculatePlanOnRequisitionWorksheetWithMultiplePurchaseOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137161,
     "codeunitName": "SCM Warehouse Orders",
-    "method": "RegisterWarehousePickAndPostWarehouseShipmentAfterCalculatePlanWithMultiplePurchaseOrders"
+    "method": "RegisterWarehousePickAndPostWarehouseShipmentAfterCalculatePlanWithMultiplePurchaseOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137161,
     "codeunitName": "SCM Warehouse Orders",
-    "method": "RegisterWarehousePickAndPostWarehouseShipmentOfRemainingQuantity"
+    "method": "RegisterWarehousePickAndPostWarehouseShipmentOfRemainingQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137161,
     "codeunitName": "SCM Warehouse Orders",
-    "method": "RegisterWarehousePutAwayAfterCalculatePlanWithMultiplePurchaseOrders"
+    "method": "RegisterWarehousePutAwayAfterCalculatePlanWithMultiplePurchaseOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137161,
     "codeunitName": "SCM Warehouse Orders",
-    "method": "TrackingDeletedAfterPostingInvntoryPickTrackingEntryPointsToInventory"
+    "method": "TrackingDeletedAfterPostingInvntoryPickTrackingEntryPointsToInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "CorrectionQuantityForLotInReportItemTrackingAppendix"
+    "method": "CorrectionQuantityForLotInReportItemTrackingAppendix",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "CorrectionQuantityForLotInReportSalesShipment"
+    "method": "CorrectionQuantityForLotInReportSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "CorrectionQuantityForLotInReportServiceShipmentWithUndoConsumption"
+    "method": "CorrectionQuantityForLotInReportServiceShipmentWithUndoConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "CorrectionQuantityForLotInReportServiceShipmentWithUndoShipment"
+    "method": "CorrectionQuantityForLotInReportServiceShipmentWithUndoShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "FEFOPickLotsWhenNoStockAvailable"
+    "method": "FEFOPickLotsWhenNoStockAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "FEFOPickSerialsWhenNoStockAvailable"
+    "method": "FEFOPickSerialsWhenNoStockAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "FEFOPickWithMultipleUOMs"
+    "method": "FEFOPickWithMultipleUOMs",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "MovementAccordingToFEFOWithLotAndSerialItemTrackingUsingDifferentExpirationDate"
+    "method": "MovementAccordingToFEFOWithLotAndSerialItemTrackingUsingDifferentExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "MovementAccordingToFEFOWithLotAndSerialItemTrackingUsingSameExpirationDate"
+    "method": "MovementAccordingToFEFOWithLotAndSerialItemTrackingUsingSameExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "MovementAccordingToFEFOWithLotItemTrackingUsingDifferentExpirationDate"
+    "method": "MovementAccordingToFEFOWithLotItemTrackingUsingDifferentExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "MovementAccordingToFEFOWithLotItemTrackingUsingSameExpirationDate"
+    "method": "MovementAccordingToFEFOWithLotItemTrackingUsingSameExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "MovementAccordingToFEFOWithSerialItemTrackingUsingDifferentExpirationDate"
+    "method": "MovementAccordingToFEFOWithSerialItemTrackingUsingDifferentExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "MovementAccordingToFEFOWithSerialItemTrackingUsingSameExpirationDate"
+    "method": "MovementAccordingToFEFOWithSerialItemTrackingUsingSameExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "WarehousePickAccordingToFEFOWithLotAndSerialItemTrackingUsingDifferentExpirationDate"
+    "method": "WarehousePickAccordingToFEFOWithLotAndSerialItemTrackingUsingDifferentExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "WarehousePickAccordingToFEFOWithLotAndSerialItemTrackingUsingSameExpirationDate"
+    "method": "WarehousePickAccordingToFEFOWithLotAndSerialItemTrackingUsingSameExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "WarehousePickAccordingToFEFOWithSerialItemTrackingUsingDifferentExpirationDate"
+    "method": "WarehousePickAccordingToFEFOWithSerialItemTrackingUsingDifferentExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137162,
     "codeunitName": "SCM Warehouse - Shipping III",
-    "method": "WarehousePickAccordingToFEFOWithSerialItemTrackingUsingSameExpirationDate"
+    "method": "WarehousePickAccordingToFEFOWithSerialItemTrackingUsingSameExpirationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137165,
     "codeunitName": "SCM Lot Nos By Bin",
-    "method": "NotPostedInvtPick"
+    "method": "NotPostedInvtPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137165,
     "codeunitName": "SCM Lot Nos By Bin",
-    "method": "NotPostedInvtPutAway"
+    "method": "NotPostedInvtPutAway",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137165,
     "codeunitName": "SCM Lot Nos By Bin",
-    "method": "NotRegisteredPick"
+    "method": "NotRegisteredPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137165,
     "codeunitName": "SCM Lot Nos By Bin",
-    "method": "NotRegisteredPutAway"
+    "method": "NotRegisteredPutAway",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137165,
     "codeunitName": "SCM Lot Nos By Bin",
-    "method": "PartialInvtPickPost"
+    "method": "PartialInvtPickPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137165,
     "codeunitName": "SCM Lot Nos By Bin",
-    "method": "PartialInvtPutAwayPost"
+    "method": "PartialInvtPutAwayPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137165,
     "codeunitName": "SCM Lot Nos By Bin",
-    "method": "PartialPickRegister"
+    "method": "PartialPickRegister",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137165,
     "codeunitName": "SCM Lot Nos By Bin",
-    "method": "PartialPutAwayRegister"
+    "method": "PartialPutAwayRegister",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137408,
     "codeunitName": "SCM Warehouse VI",
-    "method": "CheckWhsReclassificationJournalWithItemTrackingLine"
+    "method": "CheckWhsReclassificationJournalWithItemTrackingLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137408,
     "codeunitName": "SCM Warehouse VI",
-    "method": "CreateMovementFromWorksheetInAdditionalUoM"
+    "method": "CreateMovementFromWorksheetInAdditionalUoM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137408,
     "codeunitName": "SCM Warehouse VI",
-    "method": "RegisterReclassificationJournalWithItemTrackingLine"
+    "method": "RegisterReclassificationJournalWithItemTrackingLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137408,
     "codeunitName": "SCM Warehouse VI",
-    "method": "TransferLotTrackedItem"
+    "method": "TransferLotTrackedItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B27378"
+    "method": "B27378",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B27689"
+    "method": "B27689",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B29180"
+    "method": "B29180",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B29363"
+    "method": "B29363",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B29379"
+    "method": "B29379",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B31141"
+    "method": "B31141",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B327742"
+    "method": "B327742",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B41438"
+    "method": "B41438",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B42422"
+    "method": "B42422",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B47195"
+    "method": "B47195",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B47530_1"
+    "method": "B47530_1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137423,
     "codeunitName": "SCM WMS Item Unit of Measure",
-    "method": "B47530_2"
+    "method": "B47530_2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137501,
     "codeunitName": "SCM Available to Pick UT",
-    "method": "DirectedPutAwayPickNoPicksForMultiItemDifferentReasonsCreatedSummaryPage"
+    "method": "DirectedPutAwayPickNoPicksForMultiItemDifferentReasonsCreatedSummaryPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137504,
     "codeunitName": "SCM Warehouse Unit Tests",
-    "method": "NotificationWhenItemTrackingIsHandledByWhse"
+    "method": "NotificationWhenItemTrackingIsHandledByWhse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137931,
     "codeunitName": "SCM - Movement",
-    "method": "CreateMovementFromWkshWhenMultipleSimilarWkshLinesFEFO"
+    "method": "CreateMovementFromWkshWhenMultipleSimilarWkshLinesFEFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137931,
     "codeunitName": "SCM - Movement",
-    "method": "ValidateBinCodeForActionTypePlaceShouldNotUpdateWhenBinTypeRecieve"
+    "method": "ValidateBinCodeForActionTypePlaceShouldNotUpdateWhenBinTypeRecieve",
+    "scope": "BCApps"
   }
 ]

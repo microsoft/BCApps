@@ -2,46 +2,55 @@
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "SIE_Export_TRANS_Format"
+    "method": "SIE_Export_TRANS_Format",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "SIEDimensionLookupShowsCurrentSelectionsWithoutModifyingMainTable"
+    "method": "SIEDimensionLookupShowsCurrentSelectionsWithoutModifyingMainTable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "SIEExportAccPeriodLessThanYear"
+    "method": "SIEExportAccPeriodLessThanYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "SIEExportPrevAccPeriodLessThanYear"
+    "method": "SIEExportPrevAccPeriodLessThanYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "SIEExportStartingDateAfterAccountingPeriod"
+    "method": "SIEExportStartingDateAfterAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "SIEExportStartingDateBeforeAccountingPeriod"
+    "method": "SIEExportStartingDateBeforeAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "SIEImportEmptyGLAccountNo"
+    "method": "SIEImportEmptyGLAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "SIEImportGLAccountFieldsValidateInGJLine"
+    "method": "SIEImportGLAccountFieldsValidateInGJLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "VATDateWhenRunSIEImport"
+    "method": "VATDateWhenRunSIEImport",
+    "scope": "BCApps"
   }
 ]

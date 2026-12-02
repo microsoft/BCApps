@@ -2,46 +2,55 @@
   {
     "codeunitId": 135205,
     "codeunitName": "Azure AI Usage Test",
-    "method": "IncrementTotalProcessingTimeDifferentService"
+    "method": "IncrementTotalProcessingTimeDifferentService",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135205,
     "codeunitName": "Azure AI Usage Test",
-    "method": "IncrementTotalProcessingTimeInvalidTime"
+    "method": "IncrementTotalProcessingTimeInvalidTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135205,
     "codeunitName": "Azure AI Usage Test",
-    "method": "IncrementTotalProcessingTimeNonExistingService"
+    "method": "IncrementTotalProcessingTimeNonExistingService",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135205,
     "codeunitName": "Azure AI Usage Test",
-    "method": "IsLimitReachedNonExistingService"
+    "method": "IsLimitReachedNonExistingService",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135205,
     "codeunitName": "Azure AI Usage Test",
-    "method": "IsLimitReachedReturnsFalse"
+    "method": "IsLimitReachedReturnsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135205,
     "codeunitName": "Azure AI Usage Test",
-    "method": "IsLimitReachedReturnsTrue"
+    "method": "IsLimitReachedReturnsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135205,
     "codeunitName": "Azure AI Usage Test",
-    "method": "ProcessingTimeIsResetIfChangedDay"
+    "method": "ProcessingTimeIsResetIfChangedDay",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135205,
     "codeunitName": "Azure AI Usage Test",
-    "method": "ProcessingTimeIsResetIfChangedMonth"
+    "method": "ProcessingTimeIsResetIfChangedMonth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135205,
     "codeunitName": "Azure AI Usage Test",
-    "method": "ProcessingTimeIsResetIfChangedYear"
+    "method": "ProcessingTimeIsResetIfChangedYear",
+    "scope": "BCApps"
   }
 ]

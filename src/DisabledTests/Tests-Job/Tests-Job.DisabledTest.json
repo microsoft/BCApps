@@ -2,757 +2,908 @@
   {
     "codeunitId": 132521,
     "codeunitName": "JOBs-60SP1-Scripts",
-    "method": "TC73013"
+    "method": "TC73013",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132521,
     "codeunitName": "JOBs-60SP1-Scripts",
-    "method": "TC73021"
+    "method": "TC73021",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132521,
     "codeunitName": "JOBs-60SP1-Scripts",
-    "method": "TC73022"
+    "method": "TC73022",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132521,
     "codeunitName": "JOBs-60SP1-Scripts",
-    "method": "TC73024"
+    "method": "TC73024",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136134,
     "codeunitName": "Jobs Stockout",
-    "method": "JobChangeDate"
+    "method": "JobChangeDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "PurchInvoiceWIthNegativeAmountAssignsActualCostToJobUsageEntry"
+    "method": "PurchInvoiceWIthNegativeAmountAssignsActualCostToJobUsageEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestJobGLJournalUpdateVATAmount"
+    "method": "TestJobGLJournalUpdateVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchInvJobGLAccBlank"
+    "method": "TestPurchInvJobGLAccBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchInvJobGLAccBoth"
+    "method": "TestPurchInvJobGLAccBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchInvJobGLAccContract"
+    "method": "TestPurchInvJobGLAccContract",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchInvJobGLAccSchedule"
+    "method": "TestPurchInvJobGLAccSchedule",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchInvJobItemBlank"
+    "method": "TestPurchInvJobItemBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchInvJobItemBoth"
+    "method": "TestPurchInvJobItemBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchInvJobItemContract"
+    "method": "TestPurchInvJobItemContract",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchInvJobItemSchedule"
+    "method": "TestPurchInvJobItemSchedule",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchOrderJobGLAccBlank"
+    "method": "TestPurchOrderJobGLAccBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchOrderJobGLAccBoth"
+    "method": "TestPurchOrderJobGLAccBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchOrderJobGLAccContract"
+    "method": "TestPurchOrderJobGLAccContract",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchOrderJobGLAccSchedule"
+    "method": "TestPurchOrderJobGLAccSchedule",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchOrderJobItemBlank"
+    "method": "TestPurchOrderJobItemBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchOrderJobItemBoth"
+    "method": "TestPurchOrderJobItemBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchOrderJobItemContract"
+    "method": "TestPurchOrderJobItemContract",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TestPurchOrderJobItemSchedule"
+    "method": "TestPurchOrderJobItemSchedule",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136300,
     "codeunitName": "Job Consumption Basic",
-    "method": "TotalCostInProjectLedgerEntryHavingCurrencyCodeIsCalculatedWithUnitOfMeasureCode"
+    "method": "TotalCostInProjectLedgerEntryHavingCurrencyCodeIsCalculatedWithUnitOfMeasureCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136302,
     "codeunitName": "Job Consumption Purchase",
-    "method": "DimensionCodeMandatoryError"
+    "method": "DimensionCodeMandatoryError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136302,
     "codeunitName": "Job Consumption Purchase",
-    "method": "DimensionNoCodeError"
+    "method": "DimensionNoCodeError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136302,
     "codeunitName": "Job Consumption Purchase",
-    "method": "DimensionSameCodeError"
+    "method": "DimensionSameCodeError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136302,
     "codeunitName": "Job Consumption Purchase",
-    "method": "FCYJobLedgerEntryPopulatesTotalCostFromDirectUnitCost"
+    "method": "FCYJobLedgerEntryPopulatesTotalCostFromDirectUnitCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136302,
     "codeunitName": "Job Consumption Purchase",
-    "method": "LCYJobLedgerEntryPopulatesTotalCostFromDirectUnitCost"
+    "method": "LCYJobLedgerEntryPopulatesTotalCostFromDirectUnitCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136302,
     "codeunitName": "Job Consumption Purchase",
-    "method": "PurchaseCreditMemoWithItemReserveAsAlways"
+    "method": "PurchaseCreditMemoWithItemReserveAsAlways",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136302,
     "codeunitName": "Job Consumption Purchase",
-    "method": "PurchaseOrderWithItemReserveAsAlways"
+    "method": "PurchaseOrderWithItemReserveAsAlways",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136302,
     "codeunitName": "Job Consumption Purchase",
-    "method": "UndoPostedReturnShipmentWithJobAndItemTracking"
+    "method": "UndoPostedReturnShipmentWithJobAndItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136302,
     "codeunitName": "Job Consumption Purchase",
-    "method": "UndoPurchReceiptWithJobAndSNTrackingReversesCostAmount"
+    "method": "UndoPurchReceiptWithJobAndSNTrackingReversesCostAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136303,
     "codeunitName": "Job Consumption - Usage Link",
-    "method": "GLAccountLineViaPurchOrderSeveralLines"
+    "method": "GLAccountLineViaPurchOrderSeveralLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136303,
     "codeunitName": "Job Consumption - Usage Link",
-    "method": "LinkBothPurchaseGL"
+    "method": "LinkBothPurchaseGL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136303,
     "codeunitName": "Job Consumption - Usage Link",
-    "method": "LinkBothPurchaseItem"
+    "method": "LinkBothPurchaseItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136303,
     "codeunitName": "Job Consumption - Usage Link",
-    "method": "LinkScheduledPurchaseGL"
+    "method": "LinkScheduledPurchaseGL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136303,
     "codeunitName": "Job Consumption - Usage Link",
-    "method": "LinkScheduledPurchaseItem"
+    "method": "LinkScheduledPurchaseItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136304,
     "codeunitName": "Job Performance WIP",
-    "method": "CalculateAndPostWIPTwiceWithPerJobLedgerEntryForSalesInvoice"
+    "method": "CalculateAndPostWIPTwiceWithPerJobLedgerEntryForSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136304,
     "codeunitName": "Job Performance WIP",
-    "method": "CalculateWIPWithErrorMessage"
+    "method": "CalculateWIPWithErrorMessage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136304,
     "codeunitName": "Job Performance WIP",
-    "method": "CopyPostedInvoiceInSalesCreditMemoWithJob"
+    "method": "CopyPostedInvoiceInSalesCreditMemoWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136304,
     "codeunitName": "Job Performance WIP",
-    "method": "GLEntryAfterJobPostWIPToGLForPurchaseInvoicePost"
+    "method": "GLEntryAfterJobPostWIPToGLForPurchaseInvoicePost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136304,
     "codeunitName": "Job Performance WIP",
-    "method": "JobCalculateWIPWithoutGUIDialog"
+    "method": "JobCalculateWIPWithoutGUIDialog",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136304,
     "codeunitName": "Job Performance WIP",
-    "method": "PostWIPToGLWithoutCalculateWIP"
+    "method": "PostWIPToGLWithoutCalculateWIP",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "CheckSalesInvoicePostingWithTypeText"
+    "method": "CheckSalesInvoicePostingWithTypeText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "CreatingJobJournalForTrackedItemAndResource"
+    "method": "CreatingJobJournalForTrackedItemAndResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "DiscountAfterPostingSalesCreditMemo"
+    "method": "DiscountAfterPostingSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "GLEntryToJobLedgerEntryMatchingForPostedPurchaseInvoiceForJobGLAccount"
+    "method": "GLEntryToJobLedgerEntryMatchingForPostedPurchaseInvoiceForJobGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "GLEntryToJobLedgerEntryMatchingForPostedSalesInvoiceForJobGLAccount"
+    "method": "GLEntryToJobLedgerEntryMatchingForPostedSalesInvoiceForJobGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "JobJournalAppliesFromEntryExpectedCostOnly"
+    "method": "JobJournalAppliesFromEntryExpectedCostOnly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "JobJournalAppliesFromEntryPartiallyInvoiced"
+    "method": "JobJournalAppliesFromEntryPartiallyInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "PostedSalesInvoiceForJobGLAccountPrice"
+    "method": "PostedSalesInvoiceForJobGLAccountPrice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "PostingGroupOnJobLedgerEntry"
+    "method": "PostingGroupOnJobLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "PostingSalesInvoiceThroughJobPlanningLines"
+    "method": "PostingSalesInvoiceThroughJobPlanningLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "SalesInvoiceFCYTotalUnitPriceRounding"
+    "method": "SalesInvoiceFCYTotalUnitPriceRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136305,
     "codeunitName": "Job Journal",
-    "method": "SalesInvoiceForGLAccountOnJobLedgerEntry"
+    "method": "SalesInvoiceForGLAccountOnJobLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "AllowCreatingSalesInvoiceLineOutsideOfProject"
+    "method": "AllowCreatingSalesInvoiceLineOutsideOfProject",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "AllowCreatingSalesInvoiceLinesOutsideForMultipleProjects"
+    "method": "AllowCreatingSalesInvoiceLinesOutsideForMultipleProjects",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CalcWIPToGLUpdatesJobLedgerWhenUsageQuantityIsReturned"
+    "method": "CalcWIPToGLUpdatesJobLedgerWhenUsageQuantityIsReturned",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CalcWIPToGLUpdatesJobLedgerWhenUsageQuantityIsReturnedPartially"
+    "method": "CalcWIPToGLUpdatesJobLedgerWhenUsageQuantityIsReturnedPartially",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CalcWIPUpdatesJobLedgerWhenUsageQuantityIsReturned"
+    "method": "CalcWIPUpdatesJobLedgerWhenUsageQuantityIsReturned",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancellingSalesCreditMemoCreatesCorrectingJobPlanningLine"
+    "method": "CancellingSalesCreditMemoCreatesCorrectingJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancelPostedSalesInvoiceBillableFullyInvoiced"
+    "method": "CancelPostedSalesInvoiceBillableFullyInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancelPostedSalesInvoiceBothBudgetAndBillableFull"
+    "method": "CancelPostedSalesInvoiceBothBudgetAndBillableFull",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancelPostedSalesInvoicePartlyInvoicedFromJobPlanningLine"
+    "method": "CancelPostedSalesInvoicePartlyInvoicedFromJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancelPostedSalesInvoicePartlyTransferredFromJobPlanningLine"
+    "method": "CancelPostedSalesInvoicePartlyTransferredFromJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancelPostedSalesInvoiceResourceWithChangedUnitCost"
+    "method": "CancelPostedSalesInvoiceResourceWithChangedUnitCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancelPostedSalesInvoiceWithBlockedJob"
+    "method": "CancelPostedSalesInvoiceWithBlockedJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancelPostedSalesInvoiceWithJobConfirmationMessage"
+    "method": "CancelPostedSalesInvoiceWithJobConfirmationMessage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancelPostedSalesInvoiceWithTextType"
+    "method": "CancelPostedSalesInvoiceWithTextType",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CancelSecondPostedSalesInvoiceFromPartlyInvoicedJobPlanningLine"
+    "method": "CancelSecondPostedSalesInvoiceFromPartlyInvoicedJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CheckInvoicedQtyOnJobPlanningLinesAfterSalesInvoiceCreatedFromJobPlanningLineIsPosted"
+    "method": "CheckInvoicedQtyOnJobPlanningLinesAfterSalesInvoiceCreatedFromJobPlanningLineIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CheckInvoicedQtyOnJobPlanningLinesAfterSalesInvoiceCreatedFromMultipleJobPlanningLinesIsPosted"
+    "method": "CheckInvoicedQtyOnJobPlanningLinesAfterSalesInvoiceCreatedFromMultipleJobPlanningLinesIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CopyTransferedAndPostingDateFromPostedInvoice"
+    "method": "CopyTransferedAndPostingDateFromPostedInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CorrectPostedSalesInvoiceBillableFullyInvoiced"
+    "method": "CorrectPostedSalesInvoiceBillableFullyInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CorrectPostedSalesInvoicePostWithoutErrorWhenLineDiscountPctExist"
+    "method": "CorrectPostedSalesInvoicePostWithoutErrorWhenLineDiscountPctExist",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CorrectPostedSalesInvoiceWithJobConfirmationMessage"
+    "method": "CorrectPostedSalesInvoiceWithJobConfirmationMessage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CostAmountWhenPostCrMemoLinesToReverseFromInvWithJob"
+    "method": "CostAmountWhenPostCrMemoLinesToReverseFromInvWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CostAmountWhenUndoReceiptOnLaterDateWithJob"
+    "method": "CostAmountWhenUndoReceiptOnLaterDateWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CostAmountWhenUndoReceiptWithJob"
+    "method": "CostAmountWhenUndoReceiptWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CostAmountWhenUndoReceiptWithJobAndLotTracking"
+    "method": "CostAmountWhenUndoReceiptWithJobAndLotTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CostAmountWhenUndoReceiptWithJobAndSerialNoTracking"
+    "method": "CostAmountWhenUndoReceiptWithJobAndSerialNoTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CreditGLLine"
+    "method": "CreditGLLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CreditItemLine"
+    "method": "CreditItemLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "CreditResourceLine"
+    "method": "CreditResourceLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "ECreditGLLine"
+    "method": "ECreditGLLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "ECreditItemLine"
+    "method": "ECreditItemLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "ECreditResourceLine"
+    "method": "ECreditResourceLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "InvoicedAmountOnJobPlanningLineEqualToSalesInvoiceInFCY"
+    "method": "InvoicedAmountOnJobPlanningLineEqualToSalesInvoiceInFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "InvoicedAmountOnJobPlanningLineEqualToSalesInvoiceInLCY"
+    "method": "InvoicedAmountOnJobPlanningLineEqualToSalesInvoiceInLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "InvoiceGLLine"
+    "method": "InvoiceGLLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "InvoiceItemLine"
+    "method": "InvoiceItemLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "InvoiceResourceLine"
+    "method": "InvoiceResourceLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "ItemLedgerEntriesAfterUndoReceiptAreReopenForAdjustment"
+    "method": "ItemLedgerEntriesAfterUndoReceiptAreReopenForAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "ItemRegisterWhenUndoReceiptWithJob"
+    "method": "ItemRegisterWhenUndoReceiptWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "JobItemCostUpdatedOnAutomaticCostAdjustment"
+    "method": "JobItemCostUpdatedOnAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "JobLedgerEntryNoWhenPostSalesCrMemoForMultJobPlanLinesWithGLAccount"
+    "method": "JobLedgerEntryNoWhenPostSalesCrMemoForMultJobPlanLinesWithGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "JobLedgerEntryNoWhenPostSalesCrMemoForMultJobPlanLinesWithResource"
+    "method": "JobLedgerEntryNoWhenPostSalesCrMemoForMultJobPlanLinesWithResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "JobLedgerEntryNoWhenPostSalesInvoiceForMultJobPlanLinesWithGLAccount"
+    "method": "JobLedgerEntryNoWhenPostSalesInvoiceForMultJobPlanLinesWithGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "JobLedgerEntryNoWhenPostSalesInvoiceForMultJobPlanLinesWithResource"
+    "method": "JobLedgerEntryNoWhenPostSalesInvoiceForMultJobPlanLinesWithResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "JobToSalesInvPriceInclVATDiff"
+    "method": "JobToSalesInvPriceInclVATDiff",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "PCreditGLLine"
+    "method": "PCreditGLLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "PCreditItemLine"
+    "method": "PCreditItemLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "PCreditResourceLine"
+    "method": "PCreditResourceLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "PInvoiceGLLine"
+    "method": "PInvoiceGLLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "PInvoiceItemLine"
+    "method": "PInvoiceItemLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "PInvoiceResourceLine"
+    "method": "PInvoiceResourceLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "PostPurchaseCreditMemoWithNonInventoryItemLinkedToProject"
+    "method": "PostPurchaseCreditMemoWithNonInventoryItemLinkedToProject",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "PostSalesInvoiceWithJobAndVATGroups"
+    "method": "PostSalesInvoiceWithJobAndVATGroups",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "RetrieveUnitCostFromPostedInvoiceForFullyInvoicedJobPlanningLine"
+    "method": "RetrieveUnitCostFromPostedInvoiceForFullyInvoicedJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesArchiveJobTaskNo"
+    "method": "SalesArchiveJobTaskNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesCrMemoForTwoJobPlanningLinesWithGLAccHasCorrectJobLedgerEntryNo"
+    "method": "SalesCrMemoForTwoJobPlanningLinesWithGLAccHasCorrectJobLedgerEntryNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesInvoiceDocumentDateOnJobLedgEntry"
+    "method": "SalesInvoiceDocumentDateOnJobLedgEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesInvoiceFCYFromJobPlanningPricesInclVAT"
+    "method": "SalesInvoiceFCYFromJobPlanningPricesInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesInvoiceForTwoJobPlanningLinesWithGLAccHasCorrectJobLedgerEntryNo"
+    "method": "SalesInvoiceForTwoJobPlanningLinesWithGLAccHasCorrectJobLedgerEntryNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesInvoiceFromJobPlanningAndVerifyGLEntry"
+    "method": "SalesInvoiceFromJobPlanningAndVerifyGLEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesInvoiceFromJobPlanningAndVerifyLineTypeInJobLedger"
+    "method": "SalesInvoiceFromJobPlanningAndVerifyLineTypeInJobLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesInvoiceFromJobPlanningWithInvoiceCurrencyCode"
+    "method": "SalesInvoiceFromJobPlanningWithInvoiceCurrencyCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesInvoiceLCYFromJobPlanningPricesInclVAT"
+    "method": "SalesInvoiceLCYFromJobPlanningPricesInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "SalesInvoiceWithTextLineAndPricesIncludingVAT"
+    "method": "SalesInvoiceWithTextLineAndPricesIncludingVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "TryPostSalesInvoiceFromJobPlanningLineAfterDescriptionChanged"
+    "method": "TryPostSalesInvoiceFromJobPlanningLineAfterDescriptionChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "TryPostSalesInvoiceFromJobPlanningLineStdCostChanged"
+    "method": "TryPostSalesInvoiceFromJobPlanningLineStdCostChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "TryPostSalesInvoiceFromJobPlanningLineStdCostDiffUOM"
+    "method": "TryPostSalesInvoiceFromJobPlanningLineStdCostDiffUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "UndoPartialInvoiceOrderWithJob"
+    "method": "UndoPartialInvoiceOrderWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "UpdateJobItemCostItemCharge"
+    "method": "UpdateJobItemCostItemCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "UpdateJobItemCostServiceItemPurchaseOrder"
+    "method": "UpdateJobItemCostServiceItemPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "UpdateJobItemCostServiceItemReceiveAndInvoicePurchOrder"
+    "method": "UpdateJobItemCostServiceItemReceiveAndInvoicePurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "VerifyPostedSalesInvoiceCreatedFromJobPlanningLineIsCanceled"
+    "method": "VerifyPostedSalesInvoiceCreatedFromJobPlanningLineIsCanceled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136306,
     "codeunitName": "Job Invoicing",
-    "method": "VerifyReversedJobPlanningLineForCorrectiveCreditMemoCreatedFromPostedSalesInvoice"
+    "method": "VerifyReversedJobPlanningLineForCorrectiveCreditMemoCreatedFromPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136307,
     "codeunitName": "Job Consumption - Planning",
-    "method": "CheckCalcRecogCostAmount"
+    "method": "CheckCalcRecogCostAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136307,
     "codeunitName": "Job Consumption - Planning",
-    "method": "ReservationForJobWithSalesReturnOrder"
+    "method": "ReservationForJobWithSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136308,
     "codeunitName": "Job Order Tracking",
-    "method": "AcceptOnJobPlanningLine"
+    "method": "AcceptOnJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136308,
     "codeunitName": "Job Order Tracking",
-    "method": "AcceptOnPlanningLineWithPurchaseOrder"
+    "method": "AcceptOnPlanningLineWithPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136308,
     "codeunitName": "Job Order Tracking",
-    "method": "AcceptOnPlanningLineWithSupply"
+    "method": "AcceptOnPlanningLineWithSupply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136308,
     "codeunitName": "Job Order Tracking",
-    "method": "AvailableToPromiseOnJobPlanningLine"
+    "method": "AvailableToPromiseOnJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136308,
     "codeunitName": "Job Order Tracking",
-    "method": "AvailableToPromiseOnPlanningLineWithPurchaseOrder"
+    "method": "AvailableToPromiseOnPlanningLineWithPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136308,
     "codeunitName": "Job Order Tracking",
-    "method": "AvailableToPromiseOnPlanningLineWithSupply"
+    "method": "AvailableToPromiseOnPlanningLineWithSupply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136308,
     "codeunitName": "Job Order Tracking",
-    "method": "CapableToPromiseOnJobPlanningLine"
+    "method": "CapableToPromiseOnJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136308,
     "codeunitName": "Job Order Tracking",
-    "method": "OrderPlanningCreatesProjectPlanningLineForRecivedItemOnPurchaseOrder"
+    "method": "OrderPlanningCreatesProjectPlanningLineForRecivedItemOnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "AutomaticCostPostingAdjustmentAlways"
+    "method": "AutomaticCostPostingAdjustmentAlways",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "GLEntriesOnPostedPurchaseOrderWithJob"
+    "method": "GLEntriesOnPostedPurchaseOrderWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "GLEntriesOnPostedPurchaseReturnOrderWithJob"
+    "method": "GLEntriesOnPostedPurchaseReturnOrderWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "InvoicePurchaseOrderWithJob"
+    "method": "InvoicePurchaseOrderWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "ItemTrackingLineOnPurchaseCreditMemoHasCorrectApplToItemEntry"
+    "method": "ItemTrackingLineOnPurchaseCreditMemoHasCorrectApplToItemEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "JobStatisticsContractInvoicedFCY"
+    "method": "JobStatisticsContractInvoicedFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "JobStatisticsContractInvoicedLCY"
+    "method": "JobStatisticsContractInvoicedLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "JobTaskStatisticsContractInvoicedFCY"
+    "method": "JobTaskStatisticsContractInvoicedFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "JobTaskStatisticsContractInvoicedLCY"
+    "method": "JobTaskStatisticsContractInvoicedLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "LotNoAssignedToJobPlanningLineFromJobLedgEntryAfterPurchOrderWithTrackingAndStrictLinkToJob"
+    "method": "LotNoAssignedToJobPlanningLineFromJobLedgEntryAfterPurchOrderWithTrackingAndStrictLinkToJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostingJobJournalWithItemTracking"
+    "method": "PostingJobJournalWithItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostingJobJournalWithItemTrackingAndNegativeQuantity"
+    "method": "PostingJobJournalWithItemTrackingAndNegativeQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
@@ -762,42 +913,50 @@
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostingPurchaseOrderWithAlternateUoMAndJob"
+    "method": "PostingPurchaseOrderWithAlternateUoMAndJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostingPurchaseOrderWithItemTracking"
+    "method": "PostingPurchaseOrderWithItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostInvtCostToGLPerEntryPopulatesJobNo"
+    "method": "PostInvtCostToGLPerEntryPopulatesJobNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostInvtCostToGLPerPostingGroupLeavesJobNoBlank"
+    "method": "PostInvtCostToGLPerPostingGroupLeavesJobNoBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostJobJournalLineWithoutJobPlanningLineNo"
+    "method": "PostJobJournalLineWithoutJobPlanningLineNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostJobWithAutomaticCostPostingAdjustmentAlways"
+    "method": "PostJobWithAutomaticCostPostingAdjustmentAlways",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostPurchaseOrderWithJobAndChargeItem"
+    "method": "PostPurchaseOrderWithJobAndChargeItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostPurchaseRetunOrderWithJob"
+    "method": "PostPurchaseRetunOrderWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
@@ -807,431 +966,517 @@
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PurchaseOrderFCYWithJob"
+    "method": "PurchaseOrderFCYWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PurchInvWithJobAndDiffUnitOfMeasureCode"
+    "method": "PurchInvWithJobAndDiffUnitOfMeasureCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PurchOrderPostLinkedJobPlanningLineDiffUOM1"
+    "method": "PurchOrderPostLinkedJobPlanningLineDiffUOM1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PurchOrderPostLinkedJobPlanningLineDiffUOM2"
+    "method": "PurchOrderPostLinkedJobPlanningLineDiffUOM2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "QtyPerUnitOfMeasureOnJobLedgerEntry"
+    "method": "QtyPerUnitOfMeasureOnJobLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "QtyPerUnitOfMeasureOnPurchaseLineWithJob"
+    "method": "QtyPerUnitOfMeasureOnPurchaseLineWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "ReceivePurchaseOrderWithJob"
+    "method": "ReceivePurchaseOrderWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "SerialNoAssignedToJobPlanningLineFromJobLedgEntryAfterPurchOrderWithTrackingAndStrictLinkToJob"
+    "method": "SerialNoAssignedToJobPlanningLineFromJobLedgEntryAfterPurchOrderWithTrackingAndStrictLinkToJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "TFS358363_UndoReiceptDeletesBinContent"
+    "method": "TFS358363_UndoReiceptDeletesBinContent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "UndoPostedReturnShipmentOnPostedReturnOrder"
+    "method": "UndoPostedReturnShipmentOnPostedReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "UndoPurchaseReceiptOnPostedPostedOrder"
+    "method": "UndoPurchaseReceiptOnPostedPostedOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136310,
     "codeunitName": "Job Batch Jobs",
-    "method": "CreatePlanningLineFromPurchaseInvoice"
+    "method": "CreatePlanningLineFromPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136310,
     "codeunitName": "Job Batch Jobs",
-    "method": "CreateSalesInvoiceFromJobPlanningLine"
+    "method": "CreateSalesInvoiceFromJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136310,
     "codeunitName": "Job Batch Jobs",
-    "method": "CurrencyFactorOnJobPlanningLine"
+    "method": "CurrencyFactorOnJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136310,
     "codeunitName": "Job Batch Jobs",
-    "method": "JobPostWIPToGLForSales"
+    "method": "JobPostWIPToGLForSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136310,
     "codeunitName": "Job Batch Jobs",
-    "method": "JobUnitCostAfterAdjustCostItemEntries"
+    "method": "JobUnitCostAfterAdjustCostItemEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136310,
     "codeunitName": "Job Batch Jobs",
-    "method": "PostSalesInvoiceCreatedFromJobPlanningLine"
+    "method": "PostSalesInvoiceCreatedFromJobPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136310,
     "codeunitName": "Job Batch Jobs",
-    "method": "RunAdjustCostItemEntriesForJob"
+    "method": "RunAdjustCostItemEntriesForJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136310,
     "codeunitName": "Job Batch Jobs",
-    "method": "RunCreateSalesInvoiceJobPlanningLineWithBin"
+    "method": "RunCreateSalesInvoiceJobPlanningLineWithBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136310,
     "codeunitName": "Job Batch Jobs",
-    "method": "SalesInvoiceLineWithExchangeRatesConfirmFalse"
+    "method": "SalesInvoiceLineWithExchangeRatesConfirmFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136311,
     "codeunitName": "Job Reports II",
-    "method": "JobAnalysisReportForInvoiceWithFCY"
+    "method": "JobAnalysisReportForInvoiceWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136311,
     "codeunitName": "Job Reports II",
-    "method": "JobAnalysisReportForInvoiceWithLCY"
+    "method": "JobAnalysisReportForInvoiceWithLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "CalculatePlanInRequisitionWorksheetAndVerifyVendorItemNo"
+    "method": "CalculatePlanInRequisitionWorksheetAndVerifyVendorItemNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "ChangePurchaseLineExpectedReceiptDateAfterReserve"
+    "method": "ChangePurchaseLineExpectedReceiptDateAfterReserve",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "JobPlanningLineBelongsToJobOfOpenTypeIsAutoReserved"
+    "method": "JobPlanningLineBelongsToJobOfOpenTypeIsAutoReserved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "JobPlanningLineBelongsToJobOfPlanningTypeIsNotAutoReserved"
+    "method": "JobPlanningLineBelongsToJobOfPlanningTypeIsNotAutoReserved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "JobStatusChangedToOpenAutoReserveAvailableQty"
+    "method": "JobStatusChangedToOpenAutoReserveAvailableQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "JobStatusChangedToOpenAutoReserveFullQty"
+    "method": "JobStatusChangedToOpenAutoReserveFullQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "JobStatusChangedToOpenAutoReserveMultipleLines"
+    "method": "JobStatusChangedToOpenAutoReserveMultipleLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "JobStatusChangedToPlanningWhenJobPlanningLineWithReservationExistsConfirmed"
+    "method": "JobStatusChangedToPlanningWhenJobPlanningLineWithReservationExistsConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "JobStatusChangedToPlanningWhenJobPlanningLineWithReservationExistsNotConfirmed"
+    "method": "JobStatusChangedToPlanningWhenJobPlanningLineWithReservationExistsNotConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "LocationCodeNotUpdateWhenUpdateVendorNoForReservedEntry"
+    "method": "LocationCodeNotUpdateWhenUpdateVendorNoForReservedEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "ModifyFactorsFromJobOrderToItemLedgerEntry"
+    "method": "ModifyFactorsFromJobOrderToItemLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "ModifyFactorsFromTransferOrderReceiptToJobOrder"
+    "method": "ModifyFactorsFromTransferOrderReceiptToJobOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "ReservedStockFullStatusStatisticsJobOnInventoryItem"
+    "method": "ReservedStockFullStatusStatisticsJobOnInventoryItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136312,
     "codeunitName": "Job Reservation",
-    "method": "ValidateItemNoOnReservedPurchaseLine"
+    "method": "ValidateItemNoOnReservedPurchaseLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136317,
     "codeunitName": "Inv. Pick On Job Planning",
-    "method": "GetBinContentInItemReclassificationForSerialSameLot"
+    "method": "GetBinContentInItemReclassificationForSerialSameLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CannotChangeStatusOrDeleteJobWhenWhseWorksheetLinesExist_DirectedPutAwayAndPick"
+    "method": "CannotChangeStatusOrDeleteJobWhenWhseWorksheetLinesExist_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CannotDeleteOrCompleteJobWithWhseActivityLines_DirectedPutAwayAndPick"
+    "method": "CannotDeleteOrCompleteJobWithWhseActivityLines_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CreateAndRegisterPickForReservedJobPlanningLine_DirectedPutAwayAndPick"
+    "method": "CreateAndRegisterPickForReservedJobPlanningLine_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CreateAndRegisterWhsePicksUsingPickWorksheet_DirectedPutAwayAndPick"
+    "method": "CreateAndRegisterWhsePicksUsingPickWorksheet_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CreateAndRegisterWhsePicksWithItemTrackingUsingPickWorksheet_DirectedPutAwayAndPick"
+    "method": "CreateAndRegisterWhsePicksWithItemTrackingUsingPickWorksheet_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CreateAnotherPickForPartialJobJournalLine_DirectedPutAwayAndPick"
+    "method": "CreateAnotherPickForPartialJobJournalLine_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CreatePickAgainAfterAddingAnotherJobTask_DirectedPutAwayAndPick"
+    "method": "CreatePickAgainAfterAddingAnotherJobTask_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CreatePickAgainAfterPostingFirstPick_DirectedPutAwayAndPick"
+    "method": "CreatePickAgainAfterPostingFirstPick_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CreatePickErrWhenThereIsNoQtyToPick_DirectedPutAwayAndPick"
+    "method": "CreatePickErrWhenThereIsNoQtyToPick_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CreatePickForMultipleJobPlanningLines_DirectedPutAwayAndPick"
+    "method": "CreatePickForMultipleJobPlanningLines_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "CreateWhsePickForMultipleJobTasks_DirectedPutAwayAndPick"
+    "method": "CreateWhsePickForMultipleJobTasks_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "JobJnlQuantityNotGreaterThanQtyPickedWithBins_DirectedPutAwayAndPick"
+    "method": "JobJnlQuantityNotGreaterThanQtyPickedWithBins_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "ModifyNotAllowedJobPlanningLineWithWarehousePick_DirectedPutAwayAndPick"
+    "method": "ModifyNotAllowedJobPlanningLineWithWarehousePick_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "PicksCreatedIrrespectiveOfJobPlanningStatus_DirectedPutAwayAndPick"
+    "method": "PicksCreatedIrrespectiveOfJobPlanningStatus_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "PostJobAfterRegisteringWarehousePicks_DirectedPutAwayAndPick"
+    "method": "PostJobAfterRegisteringWarehousePicks_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "WarehousePicksCanBeRegisteredForAJob_DirectedPutAwayAndPick"
+    "method": "WarehousePicksCanBeRegisteredForAJob_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "WarehouseRequestRestoredWhenReopeningJob_DirectedPutAwayAndPick"
+    "method": "WarehouseRequestRestoredWhenReopeningJob_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "WhsePickRequestIsDeletedOnJobCompletion_DirectedPutAwayAndPick"
+    "method": "WhsePickRequestIsDeletedOnJobCompletion_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "WhsePickRequestIsDeletedOnJobDeletion_DirectedPutAwayAndPick"
+    "method": "WhsePickRequestIsDeletedOnJobDeletion_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "WhsePicksCanBeRegisteredForJobWithItemTrackingWithBin_DirectedPutAwayAndPick"
+    "method": "WhsePicksCanBeRegisteredForJobWithItemTrackingWithBin_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "WhsePicksCreatedForJobWithItemTrackingWithBin_DirectedPutAwayAndPick"
+    "method": "WhsePicksCreatedForJobWithItemTrackingWithBin_DirectedPutAwayAndPick",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136319,
     "codeunitName": "Job Item Tracking",
-    "method": "S455935_PostJobJournalPartiallyForSerialItemTracking"
+    "method": "S455935_PostJobJournalPartiallyForSerialItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136321,
     "codeunitName": "Job Archiving",
-    "method": "VerifyRestoreJobIsNotPossibleIfJobHasJobLedgerEntry"
+    "method": "VerifyRestoreJobIsNotPossibleIfJobHasJobLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136322,
     "codeunitName": "Jobs - Assemble-to Order",
-    "method": "PostJobJournalLinesForTwoPlanningLinesWithSameAssemblyItem"
+    "method": "PostJobJournalLinesForTwoPlanningLinesWithSameAssemblyItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136323,
     "codeunitName": "Jobs - Multiple Customers",
-    "method": "AllowCreatingSalesInvoiceLineOutsideOfProjectForMultipleCustomersBillingMethod"
+    "method": "AllowCreatingSalesInvoiceLineOutsideOfProjectForMultipleCustomersBillingMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136323,
     "codeunitName": "Jobs - Multiple Customers",
-    "method": "CheckInvoicedQtyOnJobPlanningLinesAfterSalesInvoiceCreatedFromJobPlanningLineIsPostedForMultipleCustomersBillingMethod"
+    "method": "CheckInvoicedQtyOnJobPlanningLinesAfterSalesInvoiceCreatedFromJobPlanningLineIsPostedForMultipleCustomersBillingMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136323,
     "codeunitName": "Jobs - Multiple Customers",
-    "method": "CreateMultipleSalesInvoicesFromJobPlanningLinesForMultipleCustomersBillingMethod"
+    "method": "CreateMultipleSalesInvoicesFromJobPlanningLinesForMultipleCustomersBillingMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136323,
     "codeunitName": "Jobs - Multiple Customers",
-    "method": "CreateMultipleSalesInvoicesFromJobPlanningLinesForMultipleCustomersBillingMethodAndCurrencyJobTask"
+    "method": "CreateMultipleSalesInvoicesFromJobPlanningLinesForMultipleCustomersBillingMethodAndCurrencyJobTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136323,
     "codeunitName": "Jobs - Multiple Customers",
-    "method": "CreateSalesInvoiceAttachJobPlanningLineToExistingSalesInvoice"
+    "method": "CreateSalesInvoiceAttachJobPlanningLineToExistingSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136323,
     "codeunitName": "Jobs - Multiple Customers",
-    "method": "CreateSalesInvoiceSecondTimeFromProjectCardWithoutJobTaskFilter"
+    "method": "CreateSalesInvoiceSecondTimeFromProjectCardWithoutJobTaskFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136323,
     "codeunitName": "Jobs - Multiple Customers",
-    "method": "CustomerUpdateIsNotAllowedForJobTaskWithPostedSalesInvoice"
+    "method": "CustomerUpdateIsNotAllowedForJobTaskWithPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136323,
     "codeunitName": "Jobs - Multiple Customers",
-    "method": "CustomerUpdateIsNotAllowedForJobWithPostedSalesInvoice"
+    "method": "CustomerUpdateIsNotAllowedForJobWithPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136323,
     "codeunitName": "Jobs - Multiple Customers",
-    "method": "SalesInvoiceLineIsCreatedIfCurrencyIsMatchingOnSalesInvoiceAndJobTaskForMultipleCustomersBillingMethod"
+    "method": "SalesInvoiceLineIsCreatedIfCurrencyIsMatchingOnSalesInvoiceAndJobTaskForMultipleCustomersBillingMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136350,
     "codeunitName": "UT T Job",
-    "method": "CreateAndPostPurchaseOrderFromJobPlanningLineWhenExistAnotherPOWithReservation"
+    "method": "CreateAndPostPurchaseOrderFromJobPlanningLineWhenExistAnotherPOWithReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136350,
     "codeunitName": "UT T Job",
-    "method": "CreateAndPostPurchaseOrderFromJobPlanningLineWhenExistReservationOnILE"
+    "method": "CreateAndPostPurchaseOrderFromJobPlanningLineWhenExistReservationOnILE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136350,
     "codeunitName": "UT T Job",
-    "method": "JobPlanningLineLinkedWithNegativeQtyPurchaseLine"
+    "method": "JobPlanningLineLinkedWithNegativeQtyPurchaseLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136350,
     "codeunitName": "UT T Job",
-    "method": "MyJobAfterModifyJobProjectManager"
+    "method": "MyJobAfterModifyJobProjectManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136350,
     "codeunitName": "UT T Job",
-    "method": "PostJobUsageWithPurchaseOrderCreatedFromJob"
+    "method": "PostJobUsageWithPurchaseOrderCreatedFromJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136350,
     "codeunitName": "UT T Job",
-    "method": "PreventDeletionOfProjectPlanningLineLinkedToPurchaseReceipt"
+    "method": "PreventDeletionOfProjectPlanningLineLinkedToPurchaseReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136353,
     "codeunitName": "UT T Job Planning Line",
-    "method": "CreateOrderPromisingFromJobPlanningLineWithLocationMandatory"
+    "method": "CreateOrderPromisingFromJobPlanningLineWithLocationMandatory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136353,
     "codeunitName": "UT T Job Planning Line",
-    "method": "CreateOrderPromisingFromJobPlanningLineWithoutLocationMandatoryWhileNeeded"
+    "method": "CreateOrderPromisingFromJobPlanningLineWithoutLocationMandatoryWhileNeeded",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136353,
     "codeunitName": "UT T Job Planning Line",
-    "method": "TheFieldTypeIsEditableForJobPlanningLineWithPostedSalesInvoiceAndTypeTextWithoutLinesInJobPlanningLineInvoice"
+    "method": "TheFieldTypeIsEditableForJobPlanningLineWithPostedSalesInvoiceAndTypeTextWithoutLinesInJobPlanningLineInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136353,
     "codeunitName": "UT T Job Planning Line",
-    "method": "TheFieldTypeIsNotEditableForJobPlanningLineWithPostedSalesInvoiceAndTypeText"
+    "method": "TheFieldTypeIsNotEditableForJobPlanningLineWithPostedSalesInvoiceAndTypeText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136357,
     "codeunitName": "UT T Job WIP Total",
-    "method": "TestSalesAmountForWIPRecognizedSalesPOC"
+    "method": "TestSalesAmountForWIPRecognizedSalesPOC",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136357,
     "codeunitName": "UT T Job WIP Total",
-    "method": "TotalWIPCostGLAmountIsCalculatedCorrectlyForJobWithPerJobLedgerEntryWIPPostingMethod"
+    "method": "TotalWIPCostGLAmountIsCalculatedCorrectlyForJobWithPerJobLedgerEntryWIPPostingMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136357,
     "codeunitName": "UT T Job WIP Total",
-    "method": "TotalWIPCostGLAmountIsCalculatedCorrectlyForJobWithPerJobWIPPostingMethod"
+    "method": "TotalWIPCostGLAmountIsCalculatedCorrectlyForJobWithPerJobWIPPostingMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136357,
     "codeunitName": "UT T Job WIP Total",
-    "method": "VerifyAmountsForJobWithPerJobLedgerEntryWithMultipleJobJournalAndSalesInvoice"
+    "method": "VerifyAmountsForJobWithPerJobLedgerEntryWithMultipleJobJournalAndSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136357,
     "codeunitName": "UT T Job WIP Total",
-    "method": "VerifyTotalWIPSalesAmountForJobWithPerJobLedgerEntry"
+    "method": "VerifyTotalWIPSalesAmountForJobWithPerJobLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136318,
     "codeunitName": "Whse. Pick On Job Planning",
-    "method": "ProjectJournalPostingBlockedIfNotFullyPicked"
+    "method": "ProjectJournalPostingBlockedIfNotFullyPicked",
+    "scope": "BCApps"
   }
 ]

@@ -2,136 +2,163 @@
   {
     "codeunitId": 148080,
     "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "JobJournalineChangeGenProdPostingGroupNotUseGPPGfromSKU"
+    "method": "JobJournalineChangeGenProdPostingGroupNotUseGPPGfromSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148080,
     "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "JobJournalLineChangeGenProdPostingGroupUseGPPGfromSKU"
+    "method": "JobJournalLineChangeGenProdPostingGroupUseGPPGfromSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148080,
     "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "PurchaseLineChangeGenProdPostingGroupNotUseGPPGfromSKU"
+    "method": "PurchaseLineChangeGenProdPostingGroupNotUseGPPGfromSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148080,
     "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "PurchaseLineChangeGenProdPostingGroupUseGPPGfromSKU"
+    "method": "PurchaseLineChangeGenProdPostingGroupUseGPPGfromSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148080,
     "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "SalesLineChangeGenProdPostingGroupNotUseGPPGfromSKU"
+    "method": "SalesLineChangeGenProdPostingGroupNotUseGPPGfromSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148080,
     "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "SalesLineChangeGenProdPostingGroupUseGPPGfromSKU"
+    "method": "SalesLineChangeGenProdPostingGroupUseGPPGfromSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148080,
     "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "ServiceLineChangeGenProdPostingGroupNotUseGPPGfromSKU"
+    "method": "ServiceLineChangeGenProdPostingGroupNotUseGPPGfromSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148080,
     "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "ServiceLineChangeGenProdPostingGroupUseGPPGfromSKU"
+    "method": "ServiceLineChangeGenProdPostingGroupUseGPPGfromSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingGLEntriesAutomatically"
+    "method": "ApplyingGLEntriesAutomatically",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingGLEntriesFromGeneralJournal"
+    "method": "ApplyingGLEntriesFromGeneralJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingGLEntriesPartially"
+    "method": "ApplyingGLEntriesPartially",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingGLEntriesWithDifferentPostingDateToZero"
+    "method": "ApplyingGLEntriesWithDifferentPostingDateToZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingGLEntriesWithNegativeBalance"
+    "method": "ApplyingGLEntriesWithNegativeBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingGLEntriesWithPositiveBalance"
+    "method": "ApplyingGLEntriesWithPositiveBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingGLEntriesWithSamePostingDateToZero"
+    "method": "ApplyingGLEntriesWithSamePostingDateToZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingNegativeGLEntryToGLEntryWithHigherAmount"
+    "method": "ApplyingNegativeGLEntryToGLEntryWithHigherAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingNegativeGLEntryToMultiplePositiveGLEntries"
+    "method": "ApplyingNegativeGLEntryToMultiplePositiveGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingNegativeGLEntryToMultiplePositiveGLEntriesWithNegativeBalance"
+    "method": "ApplyingNegativeGLEntryToMultiplePositiveGLEntriesWithNegativeBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingPositiveGLEntryToGLEntryWithHigherAmount"
+    "method": "ApplyingPositiveGLEntryToGLEntryWithHigherAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingPositiveGLEntryToMultipleNegativeGLEntries"
+    "method": "ApplyingPositiveGLEntryToMultipleNegativeGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingPositiveGLEntryToMultipleNegativeGLEntriesAndDiffPostingDateWithPositiveBalance"
+    "method": "ApplyingPositiveGLEntryToMultipleNegativeGLEntriesAndDiffPostingDateWithPositiveBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "ApplyingPositiveGLEntryToMultipleNegativeGLEntriesWithPositiveBalance"
+    "method": "ApplyingPositiveGLEntryToMultipleNegativeGLEntriesWithPositiveBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "DoubleApplyingGLEntriesWithNegativeBalance"
+    "method": "DoubleApplyingGLEntriesWithNegativeBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148081,
     "codeunitName": "Applying G/L Entries CZA",
-    "method": "DoubleApplyingGLEntriesWithPositiveBalance"
+    "method": "DoubleApplyingGLEntriesWithPositiveBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148094,
     "codeunitName": "Posting Groups CZA",
-    "method": "AddingDefGenBusPostGroupsForTransferOrder"
+    "method": "AddingDefGenBusPostGroupsForTransferOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148094,
     "codeunitName": "Posting Groups CZA",
-    "method": "ChangePostingGroupOnVendorWithOpenEntries"
+    "method": "ChangePostingGroupOnVendorWithOpenEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148094,
     "codeunitName": "Posting Groups CZA",
-    "method": "ChangePostingGroupOnCustomerWithOpenEntries"
+    "method": "ChangePostingGroupOnCustomerWithOpenEntries",
+    "scope": "BCApps"
   }
 ]

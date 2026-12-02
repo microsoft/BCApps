@@ -1,5 +1,8 @@
-{
-  "codeunitId": 144080,
-  "codeunitName": "Serv. Decl. FR Export Tests",
-  "method": "BasicXMLFileStructure"
-}
+[
+  {
+    "codeunitId": 144080,
+    "codeunitName": "Serv. Decl. FR Export Tests",
+    "method": "BasicXMLFileStructure",
+    "scope": "BCApps"
+  }
+]

@@ -2,37 +2,44 @@
   {
     "codeunitId": 135400,
     "codeunitName": "Basic HR Plan-based E2E",
-    "method": "E2EBasicHREmployeeAsTeamMember"
+    "method": "E2EBasicHREmployeeAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135400,
     "codeunitName": "Basic HR Plan-based E2E",
-    "method": "E2EBasicHREmployeeAsTeamMemberISVEmb"
+    "method": "E2EBasicHREmployeeAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136400,
     "codeunitName": "Resource Employee",
-    "method": "EmployeeCardPaymentsTab"
+    "method": "EmployeeCardPaymentsTab",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136402,
     "codeunitName": "Resource Batch Jobs",
-    "method": "DateCompressWithStartEndDate"
+    "method": "DateCompressWithStartEndDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136402,
     "codeunitName": "Resource Batch Jobs",
-    "method": "DeleteEmptyResourceRegisters"
+    "method": "DeleteEmptyResourceRegisters",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136404,
     "codeunitName": "Resource Matrix Management",
-    "method": "ResourceAllocatedPerServiceOrder"
+    "method": "ResourceAllocatedPerServiceOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136404,
     "codeunitName": "Resource Matrix Management",
-    "method": "ResourceGroupAllocatedPerServiceOrder"
+    "method": "ResourceGroupAllocatedPerServiceOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136503,
@@ -42,161 +49,193 @@
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "AdjustCostItemEntriesWithDiffUOMAndAverageCosting"
+    "method": "AdjustCostItemEntriesWithDiffUOMAndAverageCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "AdjustCostItemEntriesWithDiffUOMAndFIFOCosting"
+    "method": "AdjustCostItemEntriesWithDiffUOMAndFIFOCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "AdjustCostItemEntriesWithDiffUOMAndLIFOCosting"
+    "method": "AdjustCostItemEntriesWithDiffUOMAndLIFOCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "AdjustCostItemEntriesWithDiffUOMAndSpecificCosting"
+    "method": "AdjustCostItemEntriesWithDiffUOMAndSpecificCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "AdjustCostItemEntriesWithDiffUOMAndStandardCosting"
+    "method": "AdjustCostItemEntriesWithDiffUOMAndStandardCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "ErrorOnRenamingResourceBaseUnitOfMeasure"
+    "method": "ErrorOnRenamingResourceBaseUnitOfMeasure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "ErrorOnRenamingResourceBaseUnitOfMeasureAfterPurchase"
+    "method": "ErrorOnRenamingResourceBaseUnitOfMeasureAfterPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "GetReceiptLinesOnPurchaseInvoiceWithJob"
+    "method": "GetReceiptLinesOnPurchaseInvoiceWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "GetSourceDocumentsOnWhseShipmentWithMultipleItems"
+    "method": "GetSourceDocumentsOnWhseShipmentWithMultipleItems",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "JobPlngLinesAfterInvoicingPurchaseOrder"
+    "method": "JobPlngLinesAfterInvoicingPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "JobPlngLinesAfterInvoicingPurchOrdWithPartialQty"
+    "method": "JobPlngLinesAfterInvoicingPurchOrdWithPartialQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "JobPlngLinesAfterShippingPurchOrdWithPartialQty"
+    "method": "JobPlngLinesAfterShippingPurchOrdWithPartialQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "PostPurchaseReturnOrderUsingCopyDocumentWithJob"
+    "method": "PostPurchaseReturnOrderUsingCopyDocumentWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "PurchaseReturnOrderUsingCopyDocumentWithJob"
+    "method": "PurchaseReturnOrderUsingCopyDocumentWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "SelectContractLinesOnServiceContract"
+    "method": "SelectContractLinesOnServiceContract",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "TaskForContactWithSalesPerson"
+    "method": "TaskForContactWithSalesPerson",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "TaskForContactWithSalesPersonAndTeamCode"
+    "method": "TaskForContactWithSalesPersonAndTeamCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UndoConsumptionAfterPostServiceOrder"
+    "method": "UndoConsumptionAfterPostServiceOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UnitPriceResLedgerEntryAfterPostSalesInvoiceSalesLineQuantityNegative"
+    "method": "UnitPriceResLedgerEntryAfterPostSalesInvoiceSalesLineQuantityNegative",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UnitPriceResLedgerEntryAfterPostSalesInvoiceSalesLineQuantityPositive"
+    "method": "UnitPriceResLedgerEntryAfterPostSalesInvoiceSalesLineQuantityPositive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UnitPriceResLedgerEntryAfterPostSalesInvoiceSalesLineUnitPriceNegative"
+    "method": "UnitPriceResLedgerEntryAfterPostSalesInvoiceSalesLineUnitPriceNegative",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateItemAnalysisViewAfterPostSalesOrder"
+    "method": "UpdateItemAnalysisViewAfterPostSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateJobItemCostReportAfterPostPurchaseOrder"
+    "method": "UpdateJobItemCostReportAfterPostPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateJobItemCostWithMultiplePOAndLIFOCosting"
+    "method": "UpdateJobItemCostWithMultiplePOAndLIFOCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateJobItemCostWithPartialPOAndSpecificCosting"
+    "method": "UpdateJobItemCostWithPartialPOAndSpecificCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateJobItemCostWithPOAndAverageCosting"
+    "method": "UpdateJobItemCostWithPOAndAverageCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateJobItemCostWithPOAndFIFOCosting"
+    "method": "UpdateJobItemCostWithPOAndFIFOCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateJobItemCostWithPOAndLIFOCosting"
+    "method": "UpdateJobItemCostWithPOAndLIFOCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateJobItemCostWithPOAndSpecificCosting"
+    "method": "UpdateJobItemCostWithPOAndSpecificCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateJobItemCostWithPOAndStandardCosting"
+    "method": "UpdateJobItemCostWithPOAndStandardCosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "VerifyManualSalesPriceNotResetWhenQuantityChanged"
+    "method": "VerifyManualSalesPriceNotResetWhenQuantityChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136907,
     "codeunitName": "Resource",
-    "method": "UpdateItemAnalysisViewAfterPostJobJournal"
+    "method": "UpdateItemAnalysisViewAfterPostJobJournal",
+    "scope": "BCApps"
   }
 ]

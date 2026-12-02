@@ -2,62 +2,74 @@
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "ApplyingSalesInvoice"
+    "method": "ApplyingSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "CreateCashDocumentWithoutPermissions"
+    "method": "CreateCashDocumentWithoutPermissions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "PaymentToleranceInCashDocument"
+    "method": "PaymentToleranceInCashDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "PostingReceiptCashDocument"
+    "method": "PostingReceiptCashDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "PostingWithdrawalCashDocument"
+    "method": "PostingWithdrawalCashDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "PostingWithdrawalCashDocumentWithFixedAsset"
+    "method": "PostingWithdrawalCashDocumentWithFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseReceiptCashDocument"
+    "method": "ReleaseReceiptCashDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseReceiptCashDocumentWithGreatAmount"
+    "method": "ReleaseReceiptCashDocumentWithGreatAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseReceiptCashDocumentWithNegativeAmount"
+    "method": "ReleaseReceiptCashDocumentWithNegativeAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseWithdrawalCashDocument"
+    "method": "ReleaseWithdrawalCashDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseWithdrawalCashDocumentWithNegativeAmount"
+    "method": "ReleaseWithdrawalCashDocumentWithNegativeAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseWithdrawalCashDocumentWithRounding"
+    "method": "ReleaseWithdrawalCashDocumentWithRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148070,
@@ -67,141 +79,169 @@
   {
     "codeunitId": 148071,
     "codeunitName": "Cash Desk Sales CZP",
-    "method": "CreatingReceiptCashDocumentFromSalesInvoice"
+    "method": "CreatingReceiptCashDocumentFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148071,
     "codeunitName": "Cash Desk Sales CZP",
-    "method": "CreatingWithdrawalCashDocumentFromSalesCrMemo"
+    "method": "CreatingWithdrawalCashDocumentFromSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148071,
     "codeunitName": "Cash Desk Sales CZP",
-    "method": "PostingReceiptCashDocumentFromSalesInvoice"
+    "method": "PostingReceiptCashDocumentFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148071,
     "codeunitName": "Cash Desk Sales CZP",
-    "method": "PostingWithdrawalCashDocumentFromSalesCrMemo"
+    "method": "PostingWithdrawalCashDocumentFromSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148071,
     "codeunitName": "Cash Desk Sales CZP",
-    "method": "ReleasingReceiptCashDocumentFromSalesInvoice"
+    "method": "ReleasingReceiptCashDocumentFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148071,
     "codeunitName": "Cash Desk Sales CZP",
-    "method": "ReleasingWithdrawalCashDocumentFromSalesCrMemo"
+    "method": "ReleasingWithdrawalCashDocumentFromSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148072,
     "codeunitName": "Cash Desk Purchase CZP",
-    "method": "CreatingReceiptCashDocumentFromPurchaseCrMemo"
+    "method": "CreatingReceiptCashDocumentFromPurchaseCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148072,
     "codeunitName": "Cash Desk Purchase CZP",
-    "method": "CreatingWithdrawalCashDocumentFromPurchaseInvoice"
+    "method": "CreatingWithdrawalCashDocumentFromPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148072,
     "codeunitName": "Cash Desk Purchase CZP",
-    "method": "PostingReceiptCashDocumentFromPurchaseCrMemo"
+    "method": "PostingReceiptCashDocumentFromPurchaseCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148072,
     "codeunitName": "Cash Desk Purchase CZP",
-    "method": "PostingWithdrawalCashDocumentFromPurchaseInvoice"
+    "method": "PostingWithdrawalCashDocumentFromPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148072,
     "codeunitName": "Cash Desk Purchase CZP",
-    "method": "ReleasingReceiptCashDocumentFromPurchaseCrMemo"
+    "method": "ReleasingReceiptCashDocumentFromPurchaseCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148072,
     "codeunitName": "Cash Desk Purchase CZP",
-    "method": "ReleasingWithdrawalCashDocumentFromPurchaseInvoice"
+    "method": "ReleasingWithdrawalCashDocumentFromPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148073,
     "codeunitName": "Cash Desk Service CZP",
-    "method": "CreatingReceiptCashDocumentFromServiceInvoice"
+    "method": "CreatingReceiptCashDocumentFromServiceInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148073,
     "codeunitName": "Cash Desk Service CZP",
-    "method": "CreatingWithdrawalCashDocumentFromServiceCrMemo"
+    "method": "CreatingWithdrawalCashDocumentFromServiceCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148073,
     "codeunitName": "Cash Desk Service CZP",
-    "method": "PostingReceiptCashDocumentFromServiceInvoice"
+    "method": "PostingReceiptCashDocumentFromServiceInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148073,
     "codeunitName": "Cash Desk Service CZP",
-    "method": "PostingWithdrawalCashDocumentFromServiceCrMemo"
+    "method": "PostingWithdrawalCashDocumentFromServiceCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148073,
     "codeunitName": "Cash Desk Service CZP",
-    "method": "ReleasingReceiptCashDocumentFromServiceInvoice"
+    "method": "ReleasingReceiptCashDocumentFromServiceInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148073,
     "codeunitName": "Cash Desk Service CZP",
-    "method": "ReleasingWithdrawalCashDocumentFromServiceCrMemo"
+    "method": "ReleasingWithdrawalCashDocumentFromServiceCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148074,
     "codeunitName": "Cash Desk Reports CZP",
-    "method": "PrintingCashDeskBook"
+    "method": "PrintingCashDeskBook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148074,
     "codeunitName": "Cash Desk Reports CZP",
-    "method": "PrintingPostedReceiptCashDocument"
+    "method": "PrintingPostedReceiptCashDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148074,
     "codeunitName": "Cash Desk Reports CZP",
-    "method": "PrintingPostedWithdrawalCashDocument"
+    "method": "PrintingPostedWithdrawalCashDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148074,
     "codeunitName": "Cash Desk Reports CZP",
-    "method": "PrintingReceiptCashDocument"
+    "method": "PrintingReceiptCashDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148074,
     "codeunitName": "Cash Desk Reports CZP",
-    "method": "PrintingWithdrawalCashDocument"
+    "method": "PrintingWithdrawalCashDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148076,
     "codeunitName": "Cash Document Attachments CZP",
-    "method": "CashDocumentAttachDocument"
+    "method": "CashDocumentAttachDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148076,
     "codeunitName": "Cash Document Attachments CZP",
-    "method": "CashDocumentAttachDocumentIsDeleted"
+    "method": "CashDocumentAttachDocumentIsDeleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148076,
     "codeunitName": "Cash Document Attachments CZP",
-    "method": "CashDocumentPrintToAttachDocument"
+    "method": "CashDocumentPrintToAttachDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148076,
     "codeunitName": "Cash Document Attachments CZP",
-    "method": "PostCashDocumentAttachDocument"
+    "method": "PostCashDocumentAttachDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148076,
     "codeunitName": "Cash Document Attachments CZP",
-    "method": "PostedCashDocumentPrintToAttachDocument"
+    "method": "PostedCashDocumentPrintToAttachDocument",
+    "scope": "BCApps"
   }
 ]

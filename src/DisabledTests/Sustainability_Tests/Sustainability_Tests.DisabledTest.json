@@ -2,456 +2,547 @@
   {
     "codeunitId": 148183,
     "codeunitName": "Sustainability Check Test",
-    "method": "TestCheckJournalLine"
+    "method": "TestCheckJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148183,
     "codeunitName": "Sustainability Check Test",
-    "method": "TestCheckJournalLineWithErrorCollection"
+    "method": "TestCheckJournalLineWithErrorCollection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148183,
     "codeunitName": "Sustainability Check Test",
-    "method": "TestCheckMultipleJournalLinesWithErrorCollection"
+    "method": "TestCheckMultipleJournalLinesWithErrorCollection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148184,
     "codeunitName": "Sustainability Posting Test",
-    "method": "VerifyCO2PerUnitInItemWhenSaleIsPostedFromItemJournal"
+    "method": "VerifyCO2PerUnitInItemWhenSaleIsPostedFromItemJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148184,
     "codeunitName": "Sustainability Posting Test",
-    "method": "VerifySustainabilityFieldsInPurchaseCrMemoStatistics"
+    "method": "VerifySustainabilityFieldsInPurchaseCrMemoStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148184,
     "codeunitName": "Sustainability Posting Test",
-    "method": "VerifySustainabilityFieldsInPurchaseCrMemoSubFormPage"
+    "method": "VerifySustainabilityFieldsInPurchaseCrMemoSubFormPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148184,
     "codeunitName": "Sustainability Posting Test",
-    "method": "VerifySustainabilityFieldsInPurchaseInvoiceStatistics"
+    "method": "VerifySustainabilityFieldsInPurchaseInvoiceStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148184,
     "codeunitName": "Sustainability Posting Test",
-    "method": "VerifySustainabilityFieldsInPurchaseOrderStatistics"
+    "method": "VerifySustainabilityFieldsInPurchaseOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148187,
     "codeunitName": "Sust. Certificate Test",
-    "method": "VerifySustFieldsAreNotVisibleOnProdJnlAndCapLedgerEntriesAndSustEntriesAreNotCreatedIfEnableValueChainTrackingIsFalse"
+    "method": "VerifySustFieldsAreNotVisibleOnProdJnlAndCapLedgerEntriesAndSustEntriesAreNotCreatedIfEnableValueChainTrackingIsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148187,
     "codeunitName": "Sust. Certificate Test",
-    "method": "VerifySustFieldsAreVisibleOnProductionJournalAndCapacityLedgerEntriesIfEnableValueTrackingIsTrue"
+    "method": "VerifySustFieldsAreVisibleOnProductionJournalAndCapacityLedgerEntriesIfEnableValueTrackingIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148188,
     "codeunitName": "Sust. General Journal Test",
-    "method": "VerifyMultipleSustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithInvoice"
+    "method": "VerifyMultipleSustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148188,
     "codeunitName": "Sust. General Journal Test",
-    "method": "VerifyPostedGenJournalLineShouldBeCreatedWhenGenJournalLineIsPostedWithCreditMemo"
+    "method": "VerifyPostedGenJournalLineShouldBeCreatedWhenGenJournalLineIsPostedWithCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148188,
     "codeunitName": "Sust. General Journal Test",
-    "method": "VerifyPostedGenJournalLineShouldBeCreatedWhenGenJournalLineIsPostedWithInvoice"
+    "method": "VerifyPostedGenJournalLineShouldBeCreatedWhenGenJournalLineIsPostedWithInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148188,
     "codeunitName": "Sust. General Journal Test",
-    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedDuringPreviewPostingOfGenJournal"
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedDuringPreviewPostingOfGenJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148188,
     "codeunitName": "Sust. General Journal Test",
-    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithBalancingForCreditMemo"
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithBalancingForCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148188,
     "codeunitName": "Sust. General Journal Test",
-    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithBalancingForInvoice"
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithBalancingForInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148188,
     "codeunitName": "Sust. General Journal Test",
-    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithCreditMemo"
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148188,
     "codeunitName": "Sust. General Journal Test",
-    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithInvoice"
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148188,
     "codeunitName": "Sust. General Journal Test",
-    "method": "VerifySustainabilityLedgerEntryShouldBeShownWhenNavigating"
+    "method": "VerifySustainabilityLedgerEntryShouldBeShownWhenNavigating",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "TestSustValueEntryIsCreatedForItemJournalWhenEntryTypeIsPurchase"
+    "method": "TestSustValueEntryIsCreatedForItemJournalWhenEntryTypeIsPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "TestSustValueEntryIsCreatedForItemJournalWhenEntryTypeIsSale"
+    "method": "TestSustValueEntryIsCreatedForItemJournalWhenEntryTypeIsSale",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "TestSustValueEntryIsCreatedForItemReclassJournal"
+    "method": "TestSustValueEntryIsCreatedForItemReclassJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "TestSystemMustThrowAnErrorIfTotalCO2eIsZeroWhenItemReclassJournalIsPosted"
+    "method": "TestSystemMustThrowAnErrorIfTotalCO2eIsZeroWhenItemReclassJournalIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "TestTotalCO2eMustNotBeUpdatedFromItemInItemReclassJournal"
+    "method": "TestTotalCO2eMustNotBeUpdatedFromItemInItemReclassJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "VerifySustainabilityFieldsInPurchaseOrderStatistics"
+    "method": "VerifySustainabilityFieldsInPurchaseOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "VerifyTypeAndNoFieldInSustValueEntryForWorkAndMachineCenterInProductionOrder"
+    "method": "VerifyTypeAndNoFieldInSustValueEntryForWorkAndMachineCenterInProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPartiallyPosted"
+    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPartiallyPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPosted"
+    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPostedWithUnitCostCalculation"
+    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPostedWithUnitCostCalculation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPostedWithUnitCostCalculationAsTime"
+    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPostedWithUnitCostCalculationAsTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148207,
     "codeunitName": "WF Sustainability Jnl. Batch",
-    "method": "RequestorCancelsFilteredRequestToDirectApproverForSustainabilityJournalBatch"
+    "method": "RequestorCancelsFilteredRequestToDirectApproverForSustainabilityJournalBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148207,
     "codeunitName": "WF Sustainability Jnl. Batch",
-    "method": "RequestorCancelsRequestToDirectApproverForSustainabilityJournalBatch"
+    "method": "RequestorCancelsRequestToDirectApproverForSustainabilityJournalBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148209,
     "codeunitName": "Sust. Caption Class Test",
-    "method": "VerifyCaptionWhenUnitOfMeasureIsNotBlank"
+    "method": "VerifyCaptionWhenUnitOfMeasureIsNotBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148211,
     "codeunitName": "Sust. Job Journal Test",
-    "method": "VerifyCO2eValueInJobStatistics"
+    "method": "VerifyCO2eValueInJobStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148211,
     "codeunitName": "Sust. Job Journal Test",
-    "method": "VerifyCO2eValueInJobTaskStatistics"
+    "method": "VerifyCO2eValueInJobTaskStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148211,
     "codeunitName": "Sust. Job Journal Test",
-    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithNegativeEmission"
+    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithNegativeEmission",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148211,
     "codeunitName": "Sust. Job Journal Test",
-    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithNegativeQuantityAndEmission"
+    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithNegativeQuantityAndEmission",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148211,
     "codeunitName": "Sust. Job Journal Test",
-    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithTypeItem"
+    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithTypeItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148211,
     "codeunitName": "Sust. Job Journal Test",
-    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithTypeItemAndNegativeQuantity"
+    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithTypeItemAndNegativeQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148212,
     "codeunitName": "Sust. Item Of Concern Test",
-    "method": "VerifyEmissionDataForItemOfConcernReport"
+    "method": "VerifyEmissionDataForItemOfConcernReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148213,
     "codeunitName": "Sust. ESG Integration Test",
-    "method": "TestReportingNameListCRMControlsVisibility"
+    "method": "TestReportingNameListCRMControlsVisibility",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148215,
     "codeunitName": "PowerBI Sustainability Test",
-    "method": "TestEmployeeLedgerEntry"
+    "method": "TestEmployeeLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148215,
     "codeunitName": "PowerBI Sustainability Test",
-    "method": "TestSustainabilityGoal"
+    "method": "TestSustainabilityGoal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148215,
     "codeunitName": "PowerBI Sustainability Test",
-    "method": "TestSustainLedgerEntry"
+    "method": "TestSustainLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "PostedServiceCrMemoIsPostedWithSustainabilityAccount"
+    "method": "PostedServiceCrMemoIsPostedWithSustainabilityAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "PostedServiceCrMemoIsPostedWithSustainabilityAccountForResource"
+    "method": "PostedServiceCrMemoIsPostedWithSustainabilityAccountForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "ReverseServiceShipmentLineIsCreatedWhenUndoConsumptionIsPosted"
+    "method": "ReverseServiceShipmentLineIsCreatedWhenUndoConsumptionIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "ReverseServiceShipmentLineIsCreatedWhenUndoConsumptionIsPostedForResource"
+    "method": "ReverseServiceShipmentLineIsCreatedWhenUndoConsumptionIsPostedForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "ReverseServiceShipmentLineIsCreatedWhenUndoShipmentIsPosted"
+    "method": "ReverseServiceShipmentLineIsCreatedWhenUndoShipmentIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "ReverseServiceShipmentLineIsCreatedWhenUndoShipmentIsPostedForResource"
+    "method": "ReverseServiceShipmentLineIsCreatedWhenUndoShipmentIsPostedForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "ServiceShipmentHeaderAndServiceInvoiceHeaderIsCreatedWithSustainabilityAccount"
+    "method": "ServiceShipmentHeaderAndServiceInvoiceHeaderIsCreatedWithSustainabilityAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "ServiceShipmentHeaderAndServiceInvoiceHeaderIsCreatedWithSustainabilityAccountForResource"
+    "method": "ServiceShipmentHeaderAndServiceInvoiceHeaderIsCreatedWithSustainabilityAccountForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "ServiceShipmentHeaderIsCreatedWithSustainabilityAccountForConsumption"
+    "method": "ServiceShipmentHeaderIsCreatedWithSustainabilityAccountForConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "ServiceShipmentHeaderIsCreatedWithSustainabilityAccountForConsumptionForResource"
+    "method": "ServiceShipmentHeaderIsCreatedWithSustainabilityAccountForConsumptionForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceCreditMemoIsPosted"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceCreditMemoIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceCreditMemoIsPostedForResource"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceCreditMemoIsPostedForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShip"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndConsume"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndConsume",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndConsumeForResource"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndConsumeForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndInvoice"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndInvoiceForResource"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndInvoiceForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndConsume"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndConsume",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndConsumeForJob"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndConsumeForJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndConsumeForResource"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndConsumeForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndConsumeForResourceForJob"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndConsumeForResourceForJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndInvoiceForItem"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndInvoiceForItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndInvoiceForResource"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndInvoiceForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceInvoiceIsPosted"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceInvoiceIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceInvoiceIsPostedForResource"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceInvoiceIsPostedForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenUndoConsumptionIsPosted"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenUndoConsumptionIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenUndoConsumptionIsPostedForResource"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenUndoConsumptionIsPostedForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldBeCreatedWhenUndoShipmentIsPosted"
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenUndoShipmentIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldNotBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipForResource"
+    "method": "SustainabilityValueEntryShouldNotBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "SustainabilityValueEntryShouldNotBeCreatedWhenUndoShipmentIsPostedForResource"
+    "method": "SustainabilityValueEntryShouldNotBeCreatedWhenUndoShipmentIsPostedForResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "TotalCO2eEmissionMustBeAutoFlowFromItem"
+    "method": "TotalCO2eEmissionMustBeAutoFlowFromItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "VerifySustValueEntryForServiceOrderWithLotTrackedItemAndSpecificCarbon"
+    "method": "VerifySustValueEntryForServiceOrderWithLotTrackedItemAndSpecificCarbon",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "VerifySystemMustThrowAnErrorIfTotalCO2eIsZero"
+    "method": "VerifySystemMustThrowAnErrorIfTotalCO2eIsZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "VerifyTotalCO2eAndPostedTotalCO2eInServiceOrderStatistics"
+    "method": "VerifyTotalCO2eAndPostedTotalCO2eInServiceOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "VerifyTotalCO2eInPostedServiceCreditMemoStatistics"
+    "method": "VerifyTotalCO2eInPostedServiceCreditMemoStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "VerifyTotalCO2eInPostedServiceInvoiceStatistics"
+    "method": "VerifyTotalCO2eInPostedServiceInvoiceStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
-    "method": "VerifyTotalCO2eInServiceInvoiceStatistics"
+    "method": "VerifyTotalCO2eInServiceInvoiceStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148219,
     "codeunitName": "Sust. Value Chain Fixed Asset",
-    "method": "TestFAReclassJournalLineWithFAGLJournalLine"
+    "method": "TestFAReclassJournalLineWithFAGLJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148219,
     "codeunitName": "Sust. Value Chain Fixed Asset",
-    "method": "TestFAReclassJournalLineWithFAJournalLine"
+    "method": "TestFAReclassJournalLineWithFAJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "VerifySustainabilityFieldsShouldBeUpdatedFromItemAndWorkCenter"
+    "method": "VerifySustainabilityFieldsShouldBeUpdatedFromItemAndWorkCenter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148190,
     "codeunitName": "Sust. Value Entry Test",
-    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenPurchDocumentIsPosted"
+    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenPurchDocumentIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148219,
     "codeunitName": "Sust. Value Chain Fixed Asset",
-    "method": "TestSustValueChainFixedAssetForFAGLJournalLineInvoicePosting"
+    "method": "TestSustValueChainFixedAssetForFAGLJournalLineInvoicePosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTEntryOnPostedPurchaseInvoiceJournalWithWHT"
+    "method": "WHTEntryOnPostedPurchaseInvoiceJournalWithWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "LessThanRuleNegativeAmountAboveMinCalculatesWHTOnGenJnlInvoice"
+    "method": "LessThanRuleNegativeAmountAboveMinCalculatesWHTOnGenJnlInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "WithholdingTaxProductPostingGroupIsCopiedToWithholdingTaxEntry"
+    "method": "WithholdingTaxProductPostingGroupIsCopiedToWithholdingTaxEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "PostingWHTPaymentWithoutPurchaseJournalTemplateErr"
+    "method": "PostingWHTPaymentWithoutPurchaseJournalTemplateErr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148326,
     "codeunitName": "ERM Withholding VAT For SEA",
-    "method": "VerifyErrorOnWHTCertificateNoSeries"
+    "method": "VerifyErrorOnWHTCertificateNoSeries",
+    "scope": "BCApps"
   }
 ]

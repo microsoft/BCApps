@@ -2,56 +2,67 @@
   {
     "codeunitId": 148079,
     "codeunitName": "Banking Documents CZB",
-    "method": "ApplyingBankStatementWithSalesInvoice"
+    "method": "ApplyingBankStatementWithSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148079,
     "codeunitName": "Banking Documents CZB",
-    "method": "BlockingEntriesToPaymentOrder"
+    "method": "BlockingEntriesToPaymentOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148079,
     "codeunitName": "Banking Documents CZB",
-    "method": "CheckIssuePaymentOrder"
+    "method": "CheckIssuePaymentOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148079,
     "codeunitName": "Banking Documents CZB",
-    "method": "CopyingPaymentOrderToBankStatement"
+    "method": "CopyingPaymentOrderToBankStatement",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148079,
     "codeunitName": "Banking Documents CZB",
-    "method": "InvalidFormatBankAccountNoDuringIssuing"
+    "method": "InvalidFormatBankAccountNoDuringIssuing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148079,
     "codeunitName": "Banking Documents CZB",
-    "method": "PaymentOrderCreation"
+    "method": "PaymentOrderCreation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148079,
     "codeunitName": "Banking Documents CZB",
-    "method": "PaymentsSuggestionFromPostedPurchInvoice"
+    "method": "PaymentsSuggestionFromPostedPurchInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148079,
     "codeunitName": "Banking Documents CZB",
-    "method": "PrintingIssuedPaymentOrder"
+    "method": "PrintingIssuedPaymentOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148079,
     "codeunitName": "Banking Documents CZB",
-    "method": "SuggestPaymentsWithPaymentPartialSuggestion"
+    "method": "SuggestPaymentsWithPaymentPartialSuggestion",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148084,
     "codeunitName": "ERM G/L Account Where-Used CZB",
-    "method": "CheckBankAccount"
+    "method": "CheckBankAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148084,
     "codeunitName": "ERM G/L Account Where-Used CZB",
-    "method": "ShowDetailsWhereUsedBankAccount"
+    "method": "ShowDetailsWhereUsedBankAccount",
+    "scope": "BCApps"
   }
 ]

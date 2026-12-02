@@ -2,221 +2,265 @@
   {
     "codeunitId": 135200,
     "codeunitName": "Time Series Tests",
-    "method": "TestDataPreparation"
+    "method": "TestDataPreparation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135200,
     "codeunitName": "Time Series Tests",
-    "method": "TestForecastingOnFlowfields"
+    "method": "TestForecastingOnFlowfields",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135200,
     "codeunitName": "Time Series Tests",
-    "method": "TestForecastingOnManuallyEnteredData"
+    "method": "TestForecastingOnManuallyEnteredData",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135200,
     "codeunitName": "Time Series Tests",
-    "method": "TestForecastingOnNormalFields"
+    "method": "TestForecastingOnNormalFields",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135200,
     "codeunitName": "Time Series Tests",
-    "method": "TestHasMinimumHistoricalData"
+    "method": "TestHasMinimumHistoricalData",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135200,
     "codeunitName": "Time Series Tests",
-    "method": "TestInputPreparation"
+    "method": "TestInputPreparation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135200,
     "codeunitName": "Time Series Tests",
-    "method": "TestParametersCreation"
+    "method": "TestParametersCreation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135200,
     "codeunitName": "Time Series Tests",
-    "method": "TestPeriodStartDateOnTimeSeries"
+    "method": "TestPeriodStartDateOnTimeSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135200,
     "codeunitName": "Time Series Tests",
-    "method": "TestResultsConversionFromCSVtoRecords"
+    "method": "TestResultsConversionFromCSVtoRecords",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestAnalyzeColors"
+    "method": "TestAnalyzeColors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestAnalyzeTags"
+    "method": "TestAnalyzeTags",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestAnalyzeTagsForCustomVision"
+    "method": "TestAnalyzeTagsForCustomVision",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestAnalyzeTagsForCustomVisionV2"
+    "method": "TestAnalyzeTagsForCustomVisionV2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestHandleGenericError"
+    "method": "TestHandleGenericError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestHandleHttpError"
+    "method": "TestHandleHttpError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestHandleHttpErrorForCustomVision"
+    "method": "TestHandleHttpErrorForCustomVision",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestHandleTooManyCallsError"
+    "method": "TestHandleTooManyCallsError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestOAuth2SecretsNotConfiguredFallsBackToApiKey"
+    "method": "TestOAuth2SecretsNotConfiguredFallsBackToApiKey",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135206,
     "codeunitName": "Image Analysis Management Test",
-    "method": "TestOAuth2PartialConfigFallsBackToApiKey"
+    "method": "TestOAuth2PartialConfigFallsBackToApiKey",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135208,
     "codeunitName": "ML Prediction Management Test",
-    "method": "TestDetailedError"
+    "method": "TestDetailedError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135208,
     "codeunitName": "ML Prediction Management Test",
-    "method": "TestEvaluation"
+    "method": "TestEvaluation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135208,
     "codeunitName": "ML Prediction Management Test",
-    "method": "TestFlowFieldsInData"
+    "method": "TestFlowFieldsInData",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135208,
     "codeunitName": "ML Prediction Management Test",
-    "method": "TestModelPlot"
+    "method": "TestModelPlot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135208,
     "codeunitName": "ML Prediction Management Test",
-    "method": "TestPrediction"
+    "method": "TestPrediction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135208,
     "codeunitName": "ML Prediction Management Test",
-    "method": "TestSendToAzureMLCallIncrementsProcessingTime"
+    "method": "TestSendToAzureMLCallIncrementsProcessingTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135208,
     "codeunitName": "ML Prediction Management Test",
-    "method": "TestTraining"
+    "method": "TestTraining",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135208,
     "codeunitName": "ML Prediction Management Test",
-    "method": "TestTrainingDataWritten"
+    "method": "TestTrainingDataWritten",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135208,
     "codeunitName": "ML Prediction Management Test",
-    "method": "TestTypesInAMLCall"
+    "method": "TestTypesInAMLCall",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139013,
     "codeunitName": "Mail Tests",
-    "method": "CollectAddressesTest"
+    "method": "CollectAddressesTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139013,
     "codeunitName": "Mail Tests",
-    "method": "CollectAddressesWithAlternativeAddressTest"
+    "method": "CollectAddressesWithAlternativeAddressTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139013,
     "codeunitName": "Mail Tests",
-    "method": "CollectAddressesWithCompanyTest"
+    "method": "CollectAddressesWithCompanyTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "FinChargeMemoAndSendEmail"
+    "method": "FinChargeMemoAndSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "JobSendEmail"
+    "method": "JobSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "PostedServiceCrMemoSendEmail"
+    "method": "PostedServiceCrMemoSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "PostedServiceInvoiceSendEmail"
+    "method": "PostedServiceInvoiceSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "PostSalesOrderAndSendEmail"
+    "method": "PostSalesOrderAndSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "PurchaseOrderSendEmail"
+    "method": "PurchaseOrderSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "PurchaseQuoteSendEmail"
+    "method": "PurchaseQuoteSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "RemindersAndSendEmail"
+    "method": "RemindersAndSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "ReturnReceiptSendEmail"
+    "method": "ReturnReceiptSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "SalesInvoiceSendEmail"
+    "method": "SalesInvoiceSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "SalesQuoteSendEmail"
+    "method": "SalesQuoteSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "SendIssuedRemindersWithDialog"
+    "method": "SendIssuedRemindersWithDialog",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139134,
     "codeunitName": "Mail Management Test",
-    "method": "ServMailManagementRunWithoutAnyEmailAccount"
+    "method": "ServMailManagementRunWithoutAnyEmailAccount",
+    "scope": "BCApps"
   }
 ]

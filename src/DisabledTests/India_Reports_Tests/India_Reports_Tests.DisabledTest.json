@@ -2,71 +2,85 @@
   {
     "codeunitId": 18044,
     "codeunitName": "GST Purchase Report Tests",
-    "method": "TestPrintVoucherReportWithIntraStateTrans"
+    "method": "TestPrintVoucherReportWithIntraStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18044,
     "codeunitName": "GST Purchase Report Tests",
-    "method": "TestPurchaseInvReportForInterstateTrans"
+    "method": "TestPurchaseInvReportForInterstateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18044,
     "codeunitName": "GST Purchase Report Tests",
-    "method": "TestPurchaseInvReportForIntraStateTrans"
+    "method": "TestPurchaseInvReportForIntraStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18044,
     "codeunitName": "GST Purchase Report Tests",
-    "method": "TestPurchaseOrderReport"
+    "method": "TestPurchaseOrderReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18044,
     "codeunitName": "GST Purchase Report Tests",
-    "method": "TestPurchaseReturnOrderReport"
+    "method": "TestPurchaseReturnOrderReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18045,
     "codeunitName": "GST Sales Return Report Tests",
-    "method": "TestPostedSalesCrMemoReportForInterStateTrans"
+    "method": "TestPostedSalesCrMemoReportForInterStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18045,
     "codeunitName": "GST Sales Return Report Tests",
-    "method": "TestPostedSalesCrMemoReportForIntraStateTrans"
+    "method": "TestPostedSalesCrMemoReportForIntraStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18046,
     "codeunitName": "GST Sales Report Tests",
-    "method": "TestPrintVoucherReportWithIntraStateTrans"
+    "method": "TestPrintVoucherReportWithIntraStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18046,
     "codeunitName": "GST Sales Report Tests",
-    "method": "TestReturnOrderReportForInterStateTrans"
+    "method": "TestReturnOrderReportForInterStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18046,
     "codeunitName": "GST Sales Report Tests",
-    "method": "TestSalesInvoiceReportForInterStateTrans"
+    "method": "TestSalesInvoiceReportForInterStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18046,
     "codeunitName": "GST Sales Report Tests",
-    "method": "TestSalesInvoiceReportForIntraStateTrans"
+    "method": "TestSalesInvoiceReportForIntraStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18046,
     "codeunitName": "GST Sales Report Tests",
-    "method": "TestSalesOrderReportForInterStateTrans"
+    "method": "TestSalesOrderReportForInterStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18047,
     "codeunitName": "GST Purch Return Report Tests",
-    "method": "TestPurchaseCreditMemoReportForInterStateTrans"
+    "method": "TestPurchaseCreditMemoReportForInterStateTrans",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18047,
     "codeunitName": "GST Purch Return Report Tests",
-    "method": "TestPurchaseCreditMemoReportForIntraStateTrans"
+    "method": "TestPurchaseCreditMemoReportForIntraStateTrans",
+    "scope": "BCApps"
   }
 ]
