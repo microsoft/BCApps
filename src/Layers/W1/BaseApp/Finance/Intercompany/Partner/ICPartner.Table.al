@@ -324,11 +324,16 @@ table 413 "IC Partner"
     }
 
     trigger OnInsert()
+    var
+        OtherICPartner: Record "IC Partner";
     begin
         if Rec.IsTemporary() then
             exit;
 
-        EnableICPartnerCodeIndexes();
+        // Only the first IC partner can find the indexes turned off. Later partners skip the more expensive index check.
+        OtherICPartner.SetFilter(Code, '<>%1', Rec.Code);
+        if OtherICPartner.IsEmpty() then
+            EnableICPartnerCodeIndexes();
     end;
 
     trigger OnDelete()
@@ -625,6 +630,7 @@ table 413 "IC Partner"
             exit;
 
         CurrentCompanyName := CopyStr(CompanyName(), 1, MaxStrLen(CurrentCompanyName));
+        // EnableKey isn't a no-op for an index that already exists: the maintenance job drops and recreates it.
         if IsIndexEnabled(TableKey, CurrentCompanyName) = Enable then
             exit;
 
