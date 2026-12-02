@@ -130,7 +130,10 @@ page 393 "Item Reclass. Journal"
                 field("Bin Code"; Rec."Bin Code")
                 {
                     ApplicationArea = Warehouse;
-                    Visible = false;
+                }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
                 }
                 field("New Location Code"; Rec."New Location Code")
                 {
@@ -147,7 +150,10 @@ page 393 "Item Reclass. Journal"
                 field("New Bin Code"; Rec."New Bin Code")
                 {
                     ApplicationArea = Warehouse;
-                    Visible = false;
+                }
+                field("New Zone Code"; Rec."New Zone Code")
+                {
+                    ApplicationArea = Warehouse;
                 }
                 field("Salespers./Purch. Code"; Rec."Salespers./Purch. Code")
                 {
@@ -1026,4 +1032,3 @@ page 393 "Item Reclass. Journal"
     begin
     end;
 }
-

@@ -215,6 +215,13 @@ table 5853 "Invt. Receipt Line"
                                             "Item Filter" = field("Item No."),
                                             "Variant Filter" = field("Variant Code"));
         }
+        field(5408; "Zone Code"; Code[10])
+        {
+            Caption = 'Zone Code';
+            ToolTip = 'Specifies the warehouse zone that contained the bin when the line was posted.';
+            TableRelation = Zone.Code where("Location Code" = field("Location Code"));
+            Editable = false;
+        }
         field(5404; "Qty. per Unit of Measure"; Decimal)
         {
             AutoFormatType = 0;

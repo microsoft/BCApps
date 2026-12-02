@@ -81,7 +81,10 @@ page 5881 "Phys. Invt. Recording Subform"
                 field("Bin Code"; Rec."Bin Code")
                 {
                     ApplicationArea = Warehouse;
-                    Visible = false;
+                }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
                 }
                 field("Use Item Tracking"; Rec."Use Item Tracking")
                 {

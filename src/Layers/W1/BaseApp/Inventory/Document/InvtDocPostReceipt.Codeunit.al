@@ -65,6 +65,7 @@ codeunit 5850 "Invt. Doc.-Post Receipt"
         SetInvtDocumentLineFiltersFromDocument(InvtDocLine, InvtDocHeader);
         if not InvtDocLine.Find('-') then
             Error(DocumentErrorsMgt.GetNothingToPostErrorMsg());
+        CheckDirectedLocationBins(InvtDocLine);
 
         OnRunOnAfterCheckLocation(Rec);
 
@@ -197,6 +198,7 @@ codeunit 5850 "Invt. Doc.-Post Receipt"
                 InvtRcptLine."Document Date" := InvtDocLine."Document Date";
                 InvtRcptLine."Location Code" := InvtDocLine."Location Code";
                 InvtRcptLine."Bin Code" := InvtDocLine."Bin Code";
+                InvtRcptLine."Zone Code" := InvtDocLine."Zone Code";
                 InvtRcptLine."Item Category Code" := InvtDocLine."Item Category Code";
                 InvtRcptLine."Applies-to Entry" := InvtDocLine."Applies-to Entry";
                 InvtRcptLine."Applies-from Entry" := InvtDocLine."Applies-from Entry";
@@ -434,6 +436,17 @@ codeunit 5850 "Invt. Doc.-Post Receipt"
     internal procedure SetPreviewMode(NewPreviewMode: Boolean)
     begin
         PreviewMode := NewPreviewMode;
+    end;
+
+    local procedure CheckDirectedLocationBins(var InvtDocumentLine: Record "Invt. Document Line")
+    var
+        InvtDocumentLine2: Record "Invt. Document Line";
+    begin
+        InvtDocumentLine2.CopyFilters(InvtDocumentLine);
+        if InvtDocumentLine2.FindSet() then
+            repeat
+                InvtDocumentLine2.CheckDirectedLocationBin();
+            until InvtDocumentLine2.Next() = 0;
     end;
 
     local procedure InsertValueEntryRelation()

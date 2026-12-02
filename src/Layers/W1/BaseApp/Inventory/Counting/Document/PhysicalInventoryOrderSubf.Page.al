@@ -80,7 +80,10 @@ page 5877 "Physical Inventory Order Subf."
                 field("Bin Code"; Rec."Bin Code")
                 {
                     ApplicationArea = Warehouse;
-                    Visible = false;
+                }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
                 }
                 field("Unit of Measure"; Rec."Unit of Measure")
                 {

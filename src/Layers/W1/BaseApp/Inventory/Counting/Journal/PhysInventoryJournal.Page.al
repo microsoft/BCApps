@@ -159,7 +159,10 @@ page 392 "Phys. Inventory Journal"
                 field("Bin Code"; Rec."Bin Code")
                 {
                     ApplicationArea = Warehouse;
-                    Visible = false;
+                }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
                 }
                 field("Salespers./Purch. Code"; Rec."Salespers./Purch. Code")
                 {
