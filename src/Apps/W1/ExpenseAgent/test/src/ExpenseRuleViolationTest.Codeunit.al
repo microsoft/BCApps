@@ -420,6 +420,7 @@ codeunit 148312 "Expense Rule Violation Test"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandler')]
     procedure ExpenseValidationAllowsMissingReceiptNoBelowCategoryLimit()
     var
         Expense: Record Expense;
@@ -918,5 +919,11 @@ codeunit 148312 "Expense Rule Violation Test"
         ExpenseReportRuleViolation.SetRange("Expense Report No.", ReportNo);
         ExpenseReportRuleViolation.SetRange("Report Line No.", ReportLineNo);
         Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := true;
     end;
 }
