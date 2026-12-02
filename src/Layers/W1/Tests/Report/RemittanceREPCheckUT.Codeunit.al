@@ -233,6 +233,134 @@ codeunit 133771 "Remittance REP Check UT"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('RemittanceAdviceEntriesRequestPageHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure LCYRefundConvertedToFCYPaymentCurrencyInRemittanceAdviceEntriesTotal()
+    var
+        Currency: Record Currency;
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        RefundVendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 651788] An LCY refund is converted into the payment currency before it reduces the total of a foreign-currency payment
+
+        Initialize();
+
+        // [GIVEN] Payment "P" of 1021.08 in currency "C" posted with currency factor 1.5412500154125002 (662.50 in LCY)
+        LibraryERM.CreateCurrency(Currency);
+        CreatePaymentAndRefundWithDocumentNo(PaymentVendorLedgerEntry, RefundVendorLedgerEntry, CreateVendor(), LibraryUTUtility.GetNewCode());
+        PaymentVendorLedgerEntry."Currency Code" := Currency.Code;
+        PaymentVendorLedgerEntry."Original Currency Factor" := 1.5412500154125002;
+        PaymentVendorLedgerEntry.Modify();
+        CreateDetailedVendorLedgerEntryWithAmounts(
+          PaymentVendorLedgerEntry, DetailedVendorLedgEntry."Entry Type"::"Initial Entry",
+          DetailedVendorLedgEntry."Document Type"::Payment, 1021.08, 662.5);
+
+        // [GIVEN] Refund "R" of 500.00 in LCY shares the document number of payment "P"
+        CreateDetailedVendorLedgerEntryWithAmounts(
+          RefundVendorLedgerEntry, DetailedVendorLedgEntry."Entry Type"::Application,
+          DetailedVendorLedgEntry."Document Type"::Refund, 500, 500);
+
+        // [WHEN] Run report Remittance Advice - Entries for payment "P"
+        LibraryVariableStorage.Enqueue(PaymentVendorLedgerEntry."Entry No.");
+        REPORT.Run(REPORT::"Remittance Advice - Entries");
+
+        // [THEN] The total is 1021.08 - 770.63 = 250.45 in currency "C"
+        VerifyRemittanceAdviceEntriesTotal(250.45);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('RemittanceAdviceEntriesRequestPageHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure FCYRefundConvertedToLCYPaymentCurrencyInRemittanceAdviceEntriesTotal()
+    var
+        Currency: Record Currency;
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        RefundVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PaymentAmount: Decimal;
+        RefundAmount: Decimal;
+        RefundAmountLCY: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 651788] A foreign-currency refund reduces the total of an LCY payment by its posted LCY amount
+
+        Initialize();
+
+        // [GIVEN] Payment "P" of amount "PA" in LCY
+        PaymentAmount := LibraryRandom.RandDecInRange(10000, 20000, 2);
+        CreatePaymentAndRefundWithDocumentNo(PaymentVendorLedgerEntry, RefundVendorLedgerEntry, CreateVendor(), LibraryUTUtility.GetNewCode());
+        CreateDetailedVendorLedgerEntryWithAmounts(
+          PaymentVendorLedgerEntry, DetailedVendorLedgEntry."Entry Type"::"Initial Entry",
+          DetailedVendorLedgEntry."Document Type"::Payment, PaymentAmount, PaymentAmount);
+
+        // [GIVEN] Refund "R" of amount "RA" in currency "C", posted as "RL" in LCY, shares the document number of payment "P"
+        RefundAmount := LibraryRandom.RandDecInRange(100, 1000, 2);
+        RefundAmountLCY := LibraryRandom.RandDecInRange(1001, 2000, 2);
+        LibraryERM.CreateCurrency(Currency);
+        RefundVendorLedgerEntry."Currency Code" := Currency.Code;
+        RefundVendorLedgerEntry.Modify();
+        CreateDetailedVendorLedgerEntryWithAmounts(
+          RefundVendorLedgerEntry, DetailedVendorLedgEntry."Entry Type"::Application,
+          DetailedVendorLedgEntry."Document Type"::Refund, RefundAmount, RefundAmountLCY);
+
+        // [WHEN] Run report Remittance Advice - Entries for payment "P"
+        LibraryVariableStorage.Enqueue(PaymentVendorLedgerEntry."Entry No.");
+        REPORT.Run(REPORT::"Remittance Advice - Entries");
+
+        // [THEN] The total is "PA" - "RL"
+        VerifyRemittanceAdviceEntriesTotal(PaymentAmount - RefundAmountLCY);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('RemittanceAdviceEntriesRequestPageHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure SameFCYRefundSubtractedWithoutConversionInRemittanceAdviceEntriesTotal()
+    var
+        Currency: Record Currency;
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        RefundVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PaymentAmount: Decimal;
+        RefundAmount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 651788] A refund in the payment currency reduces the total by its own amount, regardless of its LCY amount
+
+        Initialize();
+
+        // [GIVEN] Payment "P" of amount "PA" in currency "C" with currency factor 1.5
+        PaymentAmount := LibraryRandom.RandDecInRange(10000, 20000, 2);
+        LibraryERM.CreateCurrency(Currency);
+        CreatePaymentAndRefundWithDocumentNo(PaymentVendorLedgerEntry, RefundVendorLedgerEntry, CreateVendor(), LibraryUTUtility.GetNewCode());
+        PaymentVendorLedgerEntry."Currency Code" := Currency.Code;
+        PaymentVendorLedgerEntry."Original Currency Factor" := 1.5;
+        PaymentVendorLedgerEntry.Modify();
+        CreateDetailedVendorLedgerEntryWithAmounts(
+          PaymentVendorLedgerEntry, DetailedVendorLedgEntry."Entry Type"::"Initial Entry",
+          DetailedVendorLedgEntry."Document Type"::Payment, PaymentAmount, Round(PaymentAmount / 1.5));
+
+        // [GIVEN] Refund "R" of amount "RA" in currency "C" posted at a different rate shares the document number of payment "P"
+        RefundAmount := LibraryRandom.RandDecInRange(100, 1000, 2);
+        RefundVendorLedgerEntry."Currency Code" := Currency.Code;
+        RefundVendorLedgerEntry.Modify();
+        CreateDetailedVendorLedgerEntryWithAmounts(
+          RefundVendorLedgerEntry, DetailedVendorLedgEntry."Entry Type"::Application,
+          DetailedVendorLedgEntry."Document Type"::Refund, RefundAmount, Round(RefundAmount / 2));
+
+        // [WHEN] Run report Remittance Advice - Entries for payment "P"
+        LibraryVariableStorage.Enqueue(PaymentVendorLedgerEntry."Entry No.");
+        REPORT.Run(REPORT::"Remittance Advice - Entries");
+
+        // [THEN] The total is "PA" - "RA"
+        VerifyRemittanceAdviceEntriesTotal(PaymentAmount - RefundAmount);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     begin
         LibraryVariableStorage.Clear();
@@ -396,6 +524,29 @@ codeunit 133771 "Remittance REP Check UT"
         CreateVendorLedgerEntry(RefundVendorLedgerEntry, '', VendorNo, RefundVendorLedgerEntry."Document Type"::Refund);  // Blank value for Applies To ID.
         RefundVendorLedgerEntry."Document No." := DocumentNo;
         RefundVendorLedgerEntry.Modify();
+    end;
+
+    local procedure CreateDetailedVendorLedgerEntryWithAmounts(VendorLedgerEntry: Record "Vendor Ledger Entry"; EntryType: Enum "Detailed CV Ledger Entry Type"; DocumentType: Enum "Gen. Journal Document Type"; EntryAmount: Decimal; EntryAmountLCY: Decimal)
+    var
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+    begin
+        DetailedVendorLedgEntry."Entry No." := SelectDetailedVendorLedgerEntryNo();
+        DetailedVendorLedgEntry."Vendor Ledger Entry No." := VendorLedgerEntry."Entry No.";
+        DetailedVendorLedgEntry."Entry Type" := EntryType;
+        DetailedVendorLedgEntry."Document Type" := DocumentType;
+        DetailedVendorLedgEntry."Document No." := VendorLedgerEntry."Document No.";
+        DetailedVendorLedgEntry."Currency Code" := VendorLedgerEntry."Currency Code";
+        DetailedVendorLedgEntry.Amount := EntryAmount;
+        DetailedVendorLedgEntry."Amount (LCY)" := EntryAmountLCY;
+        DetailedVendorLedgEntry."Initial Document Type" := VendorLedgerEntry."Document Type";
+        DetailedVendorLedgEntry.Insert(true);
+    end;
+
+    local procedure VerifyRemittanceAdviceEntriesTotal(ExpectedTotal: Decimal)
+    begin
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.GetLastRow();
+        LibraryReportDataset.AssertCurrentRowValueEquals(TotalAmountElementTok, ExpectedTotal);
     end;
 
     [RequestPageHandler]
