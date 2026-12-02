@@ -353,7 +353,7 @@ codeunit 148012 "Nemhandel Tests"
         MockHttpClientNemhandel: Codeunit "Mock Http Client Nemhandel";
         CompanyStatus: Enum "Nemhandel Company Status";
         CurrCVRNumber: Text[50];
-        NewCVRNumber: Text[20];
+        NewCVRNumber: Text[50];
     begin
         // [SCENARIO 464206] Run NemhandelStatusPageBckgrnd.GetCompanyStatus() function when http request returns different CVR number.
         Initialize();
