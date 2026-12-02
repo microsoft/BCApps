@@ -411,9 +411,6 @@ table 413 "IC Partner"
         CantFindCompanyErr: Label 'The selected company cannot be found.';
         CompanyNotICConfiguredErr: Label 'The selected company has not been configured for using intercompany.';
         PartnerCompanySameICSetupCodeErr: Label 'The partner company has been configured with the same Intercompany code as this company. This can cause issues when using intercompany features.';
-        ICPartnerCodeIndexesCategoryTok: Label 'IC Partner Code Indexes', Locked = true;
-        ICPartnerCodeIndexDisabledTxt: Label 'Index %1 on table %2 was turned off because the company has no IC partners.', Locked = true;
-        ICPartnerCodeIndexEnabledTxt: Label 'Index %1 on table %2 was queued to be turned on because an IC partner was created.', Locked = true;
 
     /// <summary>
     /// Validates that the intercompany partner is not blocked for transactions.
@@ -631,14 +628,11 @@ table 413 "IC Partner"
         if IsIndexEnabled(TableKey, CurrentCompanyName) = Enable then
             exit;
 
-        if Enable then begin
+        if Enable then
             // Enabling is queued by the platform and the index is created in the next maintenance window.
-            IndexManagement.EnableKey(TableKey, CurrentCompanyName);
-            Session.LogMessage('0000VQ1', StrSubstNo(ICPartnerCodeIndexEnabledTxt, TableKey."Key name", TableId), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', ICPartnerCodeIndexesCategoryTok);
-        end else begin
+            IndexManagement.EnableKey(TableKey, CurrentCompanyName)
+        else
             IndexManagement.DisableKey(TableKey, CurrentCompanyName);
-            Session.LogMessage('0000VQ0', StrSubstNo(ICPartnerCodeIndexDisabledTxt, TableKey."Key name", TableId), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', ICPartnerCodeIndexesCategoryTok);
-        end;
     end;
 
     local procedure FindSingleFieldKey(TableId: Integer; FieldId: Integer; var TableKey: Record "Key"): Boolean
