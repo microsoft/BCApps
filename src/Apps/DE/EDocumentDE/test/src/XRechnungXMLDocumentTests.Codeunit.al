@@ -18,6 +18,7 @@ using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Foundation.Reporting;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -4233,6 +4234,87 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] EndpointID is the customer GLN with schemeID 0088
         VerifyBuyerEndpoint(TempXMLBuffer, CustomerGLN(), '0088');
     end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatBuyerEndpointFromSubscriber()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        EDocDEBuyerAddressHandler: Codeunit "E-Doc. DE Buyer Addr. Handler";
+    begin
+        // [SCENARIO] The export passes the posted service invoice, not a copied sales invoice, to OnAfterGetBuyerElectronicAddress.
+        Initialize();
+
+        // [GIVEN] A subscriber that sets the buyer electronic address (BT-49) only for service documents
+        BindSubscription(EDocDEBuyerAddressHandler);
+
+        // [GIVEN] Posted service invoice
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(EDocDEBuyerAddressHandler);
+
+        // [THEN] EndpointID is the address and scheme from the subscriber
+        VerifyBuyerEndpoint(TempXMLBuffer, EDocDEBuyerAddressHandler.GetServiceEndpointID(), EDocDEBuyerAddressHandler.GetServiceSchemeID());
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatBuyerEndpointFromSubscriber()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        EDocDEBuyerAddressHandler: Codeunit "E-Doc. DE Buyer Addr. Handler";
+        CrMemoBuyerEndpointIDTok: Label '/ns0:CreditNote/cac:AccountingCustomerParty/cac:Party/cbc:EndpointID', Locked = true;
+    begin
+        // [SCENARIO] The export passes the posted service credit memo, not a copied sales credit memo, to OnAfterGetBuyerElectronicAddress.
+        Initialize();
+
+        // [GIVEN] A subscriber that sets the buyer electronic address (BT-49) only for service documents
+        BindSubscription(EDocDEBuyerAddressHandler);
+
+        // [GIVEN] Posted service credit memo
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+        UnbindSubscription(EDocDEBuyerAddressHandler);
+
+        // [THEN] EndpointID is the address and scheme from the subscriber
+        Assert.AreEqual(EDocDEBuyerAddressHandler.GetServiceEndpointID(), GetNodeByPathWithError(TempXMLBuffer, CrMemoBuyerEndpointIDTok), StrSubstNo(IncorrectValueErr, CrMemoBuyerEndpointIDTok));
+        Assert.AreEqual(EDocDEBuyerAddressHandler.GetServiceSchemeID(), GetAttributeByPathWithError(TempXMLBuffer, CrMemoBuyerEndpointIDTok, 'schemeID'), StrSubstNo(IncorrectValueErr, CrMemoBuyerEndpointIDTok + '/@schemeID'));
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatBuyerEMailFromServiceDocumentLayout()
+    var
+        Customer: Record Customer;
+        ServiceHeader: Record "Service Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ServiceInvoiceEMail: Text[200];
+    begin
+        // [SCENARIO] For service documents the buyer e-mail comes from the "Service Invoice" document layout (usage SM.Invoice),
+        // the same setup Business Central uses when it e-mails the service invoice.
+        Initialize();
+
+        // [GIVEN] Customer with an e-mail address and a document layout for "Service Invoice" with its own "Send To Email"
+        Customer.Get(CreateCustomerWithBuyerAddresses(true, false));
+        ServiceInvoiceEMail := CopyStr(LibraryUtility.GenerateRandomEmail(), 1, MaxStrLen(ServiceInvoiceEMail));
+        CreateCustomReportSelectionWithSendToEmail(Customer."No.", "Report Selection Usage"::"SM.Invoice", 5911, ServiceInvoiceEMail); // 5911 = report "Service - Invoice"
+
+        // [GIVEN] Posted service invoice for this customer
+        CreateServiceHeader(ServiceHeader, Customer."No.");
+        CreateServiceLine(ServiceHeader);
+        ServiceInvoiceHeader.Get(PostServiceDocument(ServiceHeader));
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] EndpointID and contact e-mail are the "Send To Email" of the service invoice layout, not the customer e-mail
+        VerifyBuyerEndpoint(TempXMLBuffer, ServiceInvoiceEMail, 'EM');
+        Assert.AreEqual(ServiceInvoiceEMail, GetNodeByPathWithError(TempXMLBuffer, BuyerContactEMailTok), StrSubstNo(IncorrectValueErr, BuyerContactEMailTok));
+    end;
     #endregion
 
     local procedure CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
@@ -6527,6 +6609,22 @@ codeunit 13918 "XRechnung XML Document Tests"
             Customer."E-Invoice Routing No." := '';
         Customer.Modify(true);
         exit(Customer."No.");
+    end;
+
+    local procedure CreateCustomReportSelectionWithSendToEmail(CustomerNo: Code[20]; ReportUsage: Enum "Report Selection Usage"; ReportID: Integer; SendToEmail: Text[200])
+    var
+        CustomReportSelection: Record "Custom Report Selection";
+    begin
+        CustomReportSelection.Init();
+        CustomReportSelection."Source Type" := Database::Customer;
+        CustomReportSelection."Source No." := CustomerNo;
+        CustomReportSelection.Usage := ReportUsage;
+        CustomReportSelection.Sequence := 1;
+        CustomReportSelection."Report ID" := ReportID;
+        CustomReportSelection."Use for Email Attachment" := true;
+        CustomReportSelection."Use for Email Body" := true;
+        CustomReportSelection."Send To Email" := SendToEmail;
+        CustomReportSelection.Insert();
     end;
 
     local procedure VerifyBuyerEndpoint(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedEndpointID: Text; ExpectedSchemeID: Text)

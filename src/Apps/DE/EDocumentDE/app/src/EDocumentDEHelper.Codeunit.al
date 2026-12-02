@@ -130,13 +130,30 @@ codeunit 11038 "E-Document DE Helper"
     /// <returns>True if a buyer electronic address was found; otherwise, false.</returns>
     internal procedure GetBuyerElectronicAddress(RecordVariant: Variant; EDocumentService: Record "E-Document Service"; var EndpointID: Text; var SchemeID: Text): Boolean
     var
+        BuyerEMail: Text[250];
+    begin
+        exit(GetBuyerElectronicAddress(RecordVariant, EDocumentService, BuyerEMail, EndpointID, SchemeID));
+    end;
+
+    /// <summary>
+    /// Gets the buyer electronic address (BT-49) with its scheme identifier (BT-49-1) and the buyer e-mail (BT-58)
+    /// in one call, so the e-mail is resolved only once per document.
+    /// </summary>
+    /// <param name="RecordVariant">A supported document header record, or a RecordRef pointing to one.</param>
+    /// <param name="EDocumentService">The E-Document Service that is used for the export. Passed on to OnAfterGetBuyerElectronicAddress.</param>
+    /// <param name="BuyerEMail">Returns the buyer e-mail, resolved like GetBuyerEMail. Empty if none was found.</param>
+    /// <param name="EndpointID">Returns the buyer electronic address.</param>
+    /// <param name="SchemeID">Returns the scheme identifier of the buyer electronic address.</param>
+    /// <returns>True if a buyer electronic address was found; otherwise, false.</returns>
+    internal procedure GetBuyerElectronicAddress(RecordVariant: Variant; EDocumentService: Record "E-Document Service"; var BuyerEMail: Text[250]; var EndpointID: Text; var SchemeID: Text): Boolean
+    var
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
         DataTypeManagement: Codeunit "Data Type Management";
         SourceDocumentHeader: RecordRef;
-        BuyerEMail: Text;
         RoutingNo: Text;
     begin
+        Clear(BuyerEMail);
         Clear(EndpointID);
         Clear(SchemeID);
         if not DataTypeManagement.GetRecordRef(RecordVariant, SourceDocumentHeader) then
@@ -196,26 +213,38 @@ codeunit 11038 "E-Document DE Helper"
         exit(true);
     end;
 
+    /// <summary>
+    /// Gets the report selection usage that Business Central uses when it e-mails the document,
+    /// so the buyer e-mail comes from the same setup: S.Invoice / S.Cr.Memo for sales documents,
+    /// SM.Invoice / SM.Credit Memo for service documents.
+    /// </summary>
     local procedure GetBuyerEMailReportUsage(SourceDocumentHeader: RecordRef): Enum "Report Selection Usage"
     var
         SalesHeader: Record "Sales Header";
         ServiceHeader: Record "Service Header";
     begin
         case SourceDocumentHeader.Number() of
-            Database::"Sales Cr.Memo Header",
-            Database::"Service Cr.Memo Header":
+            Database::"Sales Invoice Header":
+                exit("Report Selection Usage"::"S.Invoice");
+            Database::"Sales Cr.Memo Header":
                 exit("Report Selection Usage"::"S.Cr.Memo");
+            Database::"Service Invoice Header":
+                exit("Report Selection Usage"::"SM.Invoice");
+            Database::"Service Cr.Memo Header":
+                exit("Report Selection Usage"::"SM.Credit Memo");
             Database::"Sales Header":
                 begin
                     SourceDocumentHeader.SetTable(SalesHeader);
                     if SalesHeader."Document Type" in [SalesHeader."Document Type"::"Credit Memo", SalesHeader."Document Type"::"Return Order"] then
                         exit("Report Selection Usage"::"S.Cr.Memo");
+                    exit("Report Selection Usage"::"S.Invoice");
                 end;
             Database::"Service Header":
                 begin
                     SourceDocumentHeader.SetTable(ServiceHeader);
                     if ServiceHeader."Document Type" = ServiceHeader."Document Type"::"Credit Memo" then
-                        exit("Report Selection Usage"::"S.Cr.Memo");
+                        exit("Report Selection Usage"::"SM.Credit Memo");
+                    exit("Report Selection Usage"::"SM.Invoice");
                 end;
         end;
         exit("Report Selection Usage"::"S.Invoice");

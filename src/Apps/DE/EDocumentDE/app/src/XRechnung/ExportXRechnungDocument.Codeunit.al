@@ -1483,6 +1483,7 @@ codeunit 13916 "Export XRechnung Document"
         CustomerGLN: Text[13];
         CustomerRegistrationNo: Text[50];
         AccountingCustomerParty: XmlElement;
+        BuyerEMail: Text[250];
         BuyerEndpointID: Text;
         BuyerEndpointSchemeID: Text;
     begin
@@ -1498,11 +1499,11 @@ codeunit 13916 "Export XRechnung Document"
             CustomerGLN := Customer.GLN;
         if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
             CustomerRegistrationNo := Customer."Registration Number";
-        EDocumentDEHelper.GetBuyerElectronicAddress(SalesInvoiceHeader, EDocumentService, BuyerEndpointID, BuyerEndpointSchemeID);
+        EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(SalesInvoiceHeader), EDocumentService, BuyerEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         InsertCustomerParty(
               AccountingCustomerParty, Customer."VAT Registration No.", CustomerGLN, CustomerRegistrationNo,
               SalesInvoiceHeader."Bill-to Name", BillToAddress, SalesInvoiceHeader."Sell-to Customer Name",
-              SalesInvoiceHeader."Sell-to Contact", EDocumentDEHelper.GetBuyerEMail(SalesInvoiceHeader), BuyerEndpointID, BuyerEndpointSchemeID);
+              SalesInvoiceHeader."Sell-to Contact", BuyerEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
@@ -1513,6 +1514,7 @@ codeunit 13916 "Export XRechnung Document"
         CustomerGLN: Text[13];
         CustomerRegistrationNo: Text[50];
         AccountingCustomerParty: XmlElement;
+        BuyerEMail: Text[250];
         BuyerEndpointID: Text;
         BuyerEndpointSchemeID: Text;
     begin
@@ -1528,12 +1530,24 @@ codeunit 13916 "Export XRechnung Document"
             CustomerGLN := Customer.GLN;
         if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
             CustomerRegistrationNo := Customer."Registration Number";
-        EDocumentDEHelper.GetBuyerElectronicAddress(SalesCrMemoHeader, EDocumentService, BuyerEndpointID, BuyerEndpointSchemeID);
+        EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(SalesCrMemoHeader), EDocumentService, BuyerEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         InsertCustomerParty(
               AccountingCustomerParty, Customer."VAT Registration No.", CustomerGLN, CustomerRegistrationNo,
               SalesCrMemoHeader."Bill-to Name", BillToAddress, SalesCrMemoHeader."Sell-to Customer Name",
-              SalesCrMemoHeader."Sell-to Contact", EDocumentDEHelper.GetBuyerEMail(SalesCrMemoHeader), BuyerEndpointID, BuyerEndpointSchemeID);
+              SalesCrMemoHeader."Sell-to Contact", BuyerEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         RootXMLNode.Add(AccountingCustomerParty);
+    end;
+
+    /// <summary>
+    /// Returns the document the buyer e-mail and buyer electronic address are resolved for: the source document
+    /// of the export (for example the posted service invoice), so the report selection usage and the subscribers of
+    /// OnAfterGetBuyerElectronicAddress see the same document as in the check. Falls back to the given header.
+    /// </summary>
+    local procedure GetBuyerSourceDocument(DocumentHeader: Variant): Variant
+    begin
+        if SourceDocumentRecordRef.Number() <> 0 then
+            exit(SourceDocumentRecordRef);
+        exit(DocumentHeader);
     end;
 
     local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]; BuyerEndpointID: Text; BuyerEndpointSchemeID: Text);

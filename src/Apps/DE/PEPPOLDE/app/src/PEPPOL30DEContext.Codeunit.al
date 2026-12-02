@@ -35,9 +35,15 @@ namespace Microsoft.Peppol.DE;
 /// A caller creates a local instance, calls <see cref="Start"/> which runs <c>BindSubscription(this)</c>
 /// to register that specific instance as the live subscriber for the current call stack. State
 /// (BuyerReferenceValue, SkipCustomerVATRegNoCheckValue) lives on the instance, not on a singleton.
-/// Calls to the public Set/Get/Has methods publish internal IntegrationEvents that the bound
-/// instance answers via its own subscribers. <see cref="Stop"/> calls <c>UnbindSubscription(this)</c>
-/// and clears the captured state.
+/// Calls to the public Set/Get/Has methods publish events that the bound instance answers via its
+/// own subscribers. <see cref="Stop"/> calls <c>UnbindSubscription(this)</c> and clears the captured state.
+/// </para>
+///
+/// <para>
+/// <b>Event visibility.</b> The events for the Sell-to E-Mail skip flag are InternalEvents, so only
+/// this codeunit can subscribe to them and no other extension can change whether the check runs.
+/// The older events (buyer reference, customer VAT/GLN skip flag, HasContext) were shipped as
+/// IntegrationEvents and stay that way for compatibility.
 /// </para>
 ///
 /// <para>
@@ -244,12 +250,12 @@ codeunit 37404 "PEPPOL30 DE Context"
     begin
     end;
 
-    [IntegrationEvent(false, false)]
+    [InternalEvent(false, false)]
     local procedure OnSetSkipSellToEMailCheck(NewValue: Boolean)
     begin
     end;
 
-    [IntegrationEvent(false, false)]
+    [InternalEvent(false, false)]
     local procedure OnGetSkipSellToEMailCheck(var Result: Boolean)
     begin
     end;
