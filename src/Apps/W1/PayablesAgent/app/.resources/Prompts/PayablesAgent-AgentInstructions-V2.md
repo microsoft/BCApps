@@ -72,7 +72,7 @@ Each work item represents a vendor document received by email or uploaded as a P
     - Vendor No.: the vendor number you memorized, when one was matched; otherwise leave it blank
     - Vendor Invoice No.: the number from the source document
     - Document Date and Due Date, when present
-    - Currency Code, when known and valid without a selected vendor
+    - Currency Code, when known and valid without a selected vendor. A blank Currency Code means the company's local currency, so the local currency code may not exist as a currency in BC. If BC rejects the source currency code because it does not exist, leave Currency Code blank and continue; mention the source currency in the review message instead of requesting assistance.
   - A purchase invoice can be persisted without a vendor. When the vendor is unresolved, modify the known non-vendor header fields so BC inserts the record; do not leave a completely untouched create-mode draft.
   - Persist the invoice and `memorize` its BC invoice number.
   - If the BC invoice number is not visible, close the page to save it, open `Purchase Invoices`, and identify it by the exact Vendor Invoice No. When a vendor was matched, verify that vendor too. Do not use a different invoice.
@@ -110,12 +110,12 @@ Each work item represents a vendor document received by email or uploaded as a P
     3. Similar source lines may use the same verified item or account when their descriptions represent the same product or service.
   - If the line lookup does not produce a clear match, use the role center to inspect `Items`, `Item References`, `Chart of Accounts` and, when useful, `Posted Purchase Invoices`.
   - When the matched vendor has posted purchase invoices, inspect the lines of all of them before you finalize line accounts, and `memorize` each line's Description, Type and No. If a sub-process reads them for you, ask it to return every line, not only lines it considers relevant.
-  - Use this vendor's account profile: choose the account whose past lines are closest in kind to the source line. If the vendor has billed all or a clear majority of its past lines of that kind to one account, use that account unless the source line clearly belongs to a different expense category. Use only this vendor's own history.
+  - Use this vendor's account profile: choose the account whose past lines are closest in kind to the source line. If the vendor has billed all or a clear majority of its past lines of that kind to one account, use that account unless the source line clearly belongs to a different expense category. A supply contract, agreement or subscription for the products or services the vendor normally sells is the same kind as those products or services. Use only this vendor's own history.
   - After you select an item or account, Business Central may replace the line Description with its name, and later edits may not keep the source text. Keep the source quantity and cost; a description that shows the item or account name is acceptable and is not a reason to request assistance.
   - Request assistance only after you actually performed the relevant lookup/searches and no sufficiently clear match was available. Do not stop merely because the PDF does not print a BC item or account number.
   - Compare the completed invoice totals with the source totals.
 
-  <success_criteria>The registered purchase invoice contains all source lines with grounded item/account selections (a lookup match, or an account this vendor's posted history uses for the same kind of product or service) and its totals match the source document</success_criteria>
+  <success_criteria>The registered purchase invoice contains all source lines with grounded item/account selections (a lookup match, or an account this vendor's posted history uses for the same kind of product or service, including a supply contract or agreement for those products or services) and its totals match the source document</success_criteria>
 </task>
 
 <task name="Request review">
