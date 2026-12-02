@@ -1088,6 +1088,92 @@ codeunit 139187 "CRM Full Synchronization"
         IntegrationTableMapping.TestField("Synch. Modified On Filter", CRMIntegrationRecord."Last Synch. CRM Modified On");
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure T171_CoupleRecordsLineWithoutCriteriaDoesNotScheduleCoupling()
+    var
+        CRMFullSynchReviewLine: Record "CRM Full Synch. Review Line";
+    begin
+        // [FEATURE] [AI test 1.0] [Match-Based Coupling]
+        // [SCENARIO 637739] Starting the full synchronization review does not schedule match-based coupling for a mapping without matching criteria
+        Initialize();
+
+        // [GIVEN] Integration table mapping 'CUSTOMER' has no fields marked "Use For Match-Based Coupling"
+        SetMatchBasedCouplingCriteria('CUSTOMER', false);
+        DeleteCouplingJobQueueEntries();
+        LibraryLowerPermissions.SetO365Full();
+
+        // [GIVEN] 'CUSTOMER' line with "Initial Synch Recommendation" = "Couple Records" and blank "Job Queue Entry Status"
+        CreateCoupleRecordsReviewLine(CRMFullSynchReviewLine, 'CUSTOMER');
+
+        // [WHEN] Start the full synchronization twice, as it is restarted when another full synchronization job finishes
+        CRMFullSynchReviewLine.Start();
+        CRMFullSynchReviewLine.Start();
+
+        // [THEN] No coupling job queue entry and no temporary coupling mapping is created for 'CUSTOMER'
+        Assert.AreEqual(0, CountCouplingJobQueueEntries(), 'A coupling job must not be scheduled for a mapping without matching criteria.');
+        Assert.AreEqual(0, CountTemporaryChildMappings('CUSTOMER'), 'A temporary coupling mapping must not be created for a mapping without matching criteria.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure T172_CoupleRecordsLineWithCriteriaSchedulesCoupling()
+    var
+        CRMFullSynchReviewLine: Record "CRM Full Synch. Review Line";
+    begin
+        // [FEATURE] [AI test 1.0] [Match-Based Coupling]
+        // [SCENARIO 637739] Starting the full synchronization review schedules match-based coupling for a mapping with matching criteria
+        Initialize();
+
+        // [GIVEN] Integration table mapping 'CUSTOMER' has one field marked "Use For Match-Based Coupling"
+        SetMatchBasedCouplingCriteria('CUSTOMER', false);
+        SetFirstFieldAsMatchBasedCouplingCriteria('CUSTOMER');
+        DeleteCouplingJobQueueEntries();
+        LibraryLowerPermissions.SetO365Full();
+
+        // [GIVEN] 'CUSTOMER' line with "Initial Synch Recommendation" = "Couple Records" and blank "Job Queue Entry Status"
+        CreateCoupleRecordsReviewLine(CRMFullSynchReviewLine, 'CUSTOMER');
+
+        // [WHEN] Start the full synchronization
+        CRMFullSynchReviewLine.Start();
+
+        // [THEN] One coupling job queue entry and one temporary coupling mapping are created for 'CUSTOMER'
+        Assert.AreEqual(1, CountCouplingJobQueueEntries(), 'One coupling job must be scheduled for a mapping with matching criteria.');
+        Assert.AreEqual(1, CountTemporaryChildMappings('CUSTOMER'), 'One temporary coupling mapping must be created for a mapping with matching criteria.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure T173_CoupleRecordsLineForSecondMappingOfTableDoesNotScheduleCoupling()
+    var
+        CRMFullSynchReviewLine: Record "CRM Full Synch. Review Line";
+        CopyMapName: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0] [Match-Based Coupling]
+        // [SCENARIO 637739] Starting the full synchronization review does not schedule match-based coupling for a mapping that is not the coupling mapping of its table
+        Initialize();
+
+        // [GIVEN] Integration table mapping 'CUSTOMER' without matching criteria, and its copy 'CUSTOMER-COPY' for the same tables with one field marked "Use For Match-Based Coupling"
+        CopyMapName := 'CUSTOMER-COPY';
+        CreateIntegrationTableMappingCopy('CUSTOMER', CopyMapName);
+        SetMatchBasedCouplingCriteria('CUSTOMER', false);
+        SetMatchBasedCouplingCriteria(CopyMapName, false);
+        SetFirstFieldAsMatchBasedCouplingCriteria(CopyMapName);
+        DeleteCouplingJobQueueEntries();
+        LibraryLowerPermissions.SetO365Full();
+
+        // [GIVEN] 'CUSTOMER-COPY' line with "Initial Synch Recommendation" = "Couple Records" and blank "Job Queue Entry Status"
+        CreateCoupleRecordsReviewLine(CRMFullSynchReviewLine, CopyMapName);
+
+        // [WHEN] Start the full synchronization twice, as it is restarted when another full synchronization job finishes
+        CRMFullSynchReviewLine.Start();
+        CRMFullSynchReviewLine.Start();
+
+        // [THEN] No coupling job queue entry and no temporary coupling mapping is created
+        Assert.AreEqual(0, CountCouplingJobQueueEntries(), 'A coupling job must not be scheduled for a mapping that is not the coupling mapping of its table.');
+        Assert.AreEqual(0, CountTemporaryChildMappings('CUSTOMER'), 'A temporary coupling mapping must not be created for the coupling mapping of the table.');
+    end;
+
     local procedure Initialize()
     begin
         Initialize(false, false);
@@ -1167,6 +1253,70 @@ codeunit 139187 "CRM Full Synchronization"
         IntegrationTableMapping.Get(MapName);
         JobQueueEntry.SetRange("Record ID to Process", IntegrationTableMapping.RecordId);
         exit(JobQueueEntry.FindFirst())
+    end;
+
+    local procedure SetMatchBasedCouplingCriteria(MapName: Code[20]; UseForMatchBasedCoupling: Boolean)
+    var
+        IntegrationFieldMapping: Record "Integration Field Mapping";
+    begin
+        IntegrationFieldMapping.SetRange("Integration Table Mapping Name", MapName);
+        IntegrationFieldMapping.ModifyAll("Use For Match-Based Coupling", UseForMatchBasedCoupling);
+    end;
+
+    local procedure SetFirstFieldAsMatchBasedCouplingCriteria(MapName: Code[20])
+    var
+        IntegrationFieldMapping: Record "Integration Field Mapping";
+    begin
+        IntegrationFieldMapping.SetRange("Integration Table Mapping Name", MapName);
+        IntegrationFieldMapping.FindFirst();
+        IntegrationFieldMapping."Use For Match-Based Coupling" := true;
+        IntegrationFieldMapping.Modify();
+    end;
+
+    local procedure CreateIntegrationTableMappingCopy(SourceMapName: Code[20]; CopyMapName: Code[20])
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        CRMIntegrationManagement: Codeunit "CRM Integration Management";
+    begin
+        IntegrationTableMapping.Get(SourceMapName);
+        IntegrationTableMapping.Name := CopyMapName;
+        IntegrationTableMapping.Insert();
+        CRMIntegrationManagement.CloneIntegrationFieldMapping(SourceMapName, CopyMapName);
+    end;
+
+    local procedure DeleteCouplingJobQueueEntries()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Int. Coupling Job Runner");
+        JobQueueEntry.DeleteAll();
+    end;
+
+    local procedure CreateCoupleRecordsReviewLine(var CRMFullSynchReviewLine: Record "CRM Full Synch. Review Line"; MapName: Code[20])
+    begin
+        CRMFullSynchReviewLine.Init();
+        CRMFullSynchReviewLine.Name := MapName;
+        CRMFullSynchReviewLine."Initial Synch Recommendation" := CRMFullSynchReviewLine."Initial Synch Recommendation"::"Couple Records";
+        CRMFullSynchReviewLine.Insert(true);
+    end;
+
+    local procedure CountCouplingJobQueueEntries(): Integer
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Int. Coupling Job Runner");
+        exit(JobQueueEntry.Count());
+    end;
+
+    local procedure CountTemporaryChildMappings(MapName: Code[20]): Integer
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+    begin
+        IntegrationTableMapping.SetRange("Parent Name", MapName);
+        IntegrationTableMapping.SetRange("Delete After Synchronization", true);
+        exit(IntegrationTableMapping.Count());
     end;
 
     local procedure MockIntegrationSynchJobs(ExpectedNo: Integer) ID: Guid
