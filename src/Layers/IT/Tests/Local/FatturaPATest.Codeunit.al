@@ -1458,6 +1458,69 @@ codeunit 144200 "FatturaPA Test"
 
     [Test]
     [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithContactLengthBoundaries()
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] valid minimum and maximum length contact numbers are preserved.
+        VerifyExportedCompanyContacts('12345', '123456789012', 'contact@example.com', '12345', '123456789012');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithShortPhoneAndLongFax()
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] a four-character phone and thirteen-character fax are omitted.
+        VerifyExportedCompanyContacts('1234', '1234567890123', 'contact@example.com', '', '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithLongPhoneAndShortFax()
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] a thirteen-character phone and four-character fax are omitted.
+        VerifyExportedCompanyContacts('1234567890123', '1234', 'contact@example.com', '', '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithNormalizedContactNumbers()
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] hyphens are removed before checking the length.
+        VerifyExportedCompanyContacts('123-456-789-012', '12-345', 'contact@example.com', '123456789012', '12345');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithBlankPhoneAndValidFax()
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] a blank phone does not suppress a valid fax or email.
+        VerifyExportedCompanyContacts('', '12345', 'contact@example.com', '', '12345');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithNonBasicLatinContactNumbers()
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] non-Basic-Latin characters are rejected by TelFaxType.
+        VerifyExportedCompanyContacts('1234é', '12345é', 'contact@example.com', '', '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithEmptyContactGroup()
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] an empty contact group remains valid when hyphen removal leaves no phone number.
+        VerifyExportedCompanyContacts('-----', '', '', '', '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure ExportSalesInvoiceForLocalCustomer()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -3326,6 +3389,65 @@ codeunit 144200 "FatturaPA Test"
           TransmissionIntermediaryVendor.FieldNo("Country/Region Code"), ErrorMessage."Message Type"::Error);
         LibraryErrorMessage.AssertLogIfMessageExists(TransmissionIntermediaryVendor,
           TransmissionIntermediaryVendor.FieldNo("Fiscal Code"), ErrorMessage."Message Type"::Error);
+    end;
+
+    local procedure VerifyExportedCompanyContacts(PhoneNo: Text[30]; FaxNo: Text[30]; Email: Text[80]; ExpectedPhoneNo: Text; ExpectedFaxNo: Text)
+    var
+        CompanyInformation: Record "Company Information";
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        DocumentRecRef: RecordRef;
+        ClientFileName: Text[250];
+        ContactsPath: Text;
+    begin
+        Initialize();
+
+        // [GIVEN] Company contact data and a posted sales invoice with a recipient administration reference.
+        CompanyInformation.Get();
+        CompanyInformation."Phone No." := PhoneNo;
+        CompanyInformation."Fax No." := FaxNo;
+        CompanyInformation."E-Mail" := Email;
+        CompanyInformation.Modify();
+        Customer.Get(CreateCustomer());
+        Customer."Our Account No." := 'CONTACT-TEST';
+        Customer.Modify();
+        SalesInvoiceHeader.SetRange(
+          "No.", CreateAndPostSalesInvoice(DocumentRecRef, CreatePaymentMethod(), CreatePaymentTerms(), Customer."No."));
+
+        // [WHEN] Export the invoice to FatturaPA.
+        ElectronicDocumentFormat.SendElectronically(
+          TempBlob, ClientFileName, SalesInvoiceHeader, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+        LibraryITLocalization.LoadTempXMLBufferFromTempBlob(TempXMLBuffer, TempBlob);
+
+        // [THEN] Only valid contact values are emitted and the following seller element remains in the correct group.
+        ContactsPath := '/p:FatturaElettronica/FatturaElettronicaHeader/CedentePrestatore/Contatti';
+        if ExpectedPhoneNo = '' then
+            AssertElementDoesNotExist(TempXMLBuffer, ContactsPath + '/Telefono')
+        else
+            AssertCurrentElementValue(TempXMLBuffer, ContactsPath + '/Telefono', ExpectedPhoneNo);
+        if ExpectedFaxNo = '' then
+            AssertElementDoesNotExist(TempXMLBuffer, ContactsPath + '/Fax')
+        else
+            AssertCurrentElementValue(TempXMLBuffer, ContactsPath + '/Fax', ExpectedFaxNo);
+        if Email = '' then
+            AssertElementDoesNotExist(TempXMLBuffer, ContactsPath + '/Email')
+        else
+            AssertCurrentElementValue(TempXMLBuffer, ContactsPath + '/Email', Email);
+        AssertCurrentElementValue(
+          TempXMLBuffer, '/p:FatturaElettronica/FatturaElettronicaHeader/CedentePrestatore/RiferimentoAmministrazione', 'CONTACT-TEST');
+
+        // [THEN] The entire XML document complies with the FatturaPA XSD.
+        TempBlob.CreateInStream(InStr);
+        VerifyXSDSchemaForStream(InStr);
+
+        // [THEN] Export does not change the stored company contact data.
+        CompanyInformation.Get();
+        Assert.AreEqual(PhoneNo, CompanyInformation."Phone No.", CompanyInformation.FieldCaption("Phone No."));
+        Assert.AreEqual(FaxNo, CompanyInformation."Fax No.", CompanyInformation.FieldCaption("Fax No."));
+        Assert.AreEqual(Email, CompanyInformation."E-Mail", CompanyInformation.FieldCaption("E-Mail"));
     end;
 
     local procedure AssertCurrentElementValue(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text; ExpectedValue: Text)
