@@ -191,7 +191,6 @@ codeunit 9998 "Upgrade Tag Definitions"
         PerCompanyUpgradeTags.Add(GetRemittanceAdviceReportSelectionUpgradeTag());
         PerCompanyUpgradeTags.Add(GetProdDefinitionDisplaySetupUpgradeTag());
         PerCompanyUpgradeTags.Add(GetQtyReadyToStartUpgradeTag());
-        PerCompanyUpgradeTags.Add(GetDisableICPartnerCodeIndexesUpgradeTag());
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerDatabaseUpgradeTags', '', false, false)]
@@ -1339,6 +1338,7 @@ codeunit 9998 "Upgrade Tag Definitions"
 
     internal procedure GetDisableICPartnerCodeIndexesUpgradeTag(): Code[250]
     begin
+        // Not registered as a per-company tag, so that new companies where the background task from company initialization didn't run are handled at the next upgrade.
         exit('MS-661822-DisableICPartnerCodeIndexes-20261202');
     end;
 }
