@@ -1062,13 +1062,15 @@ codeunit 139752 "Outlook API Helper Tests"
     var
         Recipients: List of [Text];
         Recipient: Text;
+        UnexpectedRecipientCountErr: Label 'Unexpected persisted %1 recipient count.', Comment = '%1 = recipient type';
+        UnexpectedRecipientErr: Label 'Unexpected persisted %1 recipient: %2.', Comment = '%1 = recipient type, %2 = email address';
     begin
         EmailMessage.GetRecipients(RecipientType, Recipients);
-        LibraryAssert.AreEqual(ExpectedCount, Recipients.Count(), StrSubstNo('Unexpected persisted %1 recipient count.', RecipientType));
+        LibraryAssert.AreEqual(ExpectedCount, Recipients.Count(), StrSubstNo(UnexpectedRecipientCountErr, RecipientType));
         foreach Recipient in Recipients do
             LibraryAssert.IsTrue(
                 StrPos(';' + ExpectedAddresses + ';', ';' + Recipient + ';') > 0,
-                StrSubstNo('Unexpected persisted %1 recipient: %2.', RecipientType, Recipient));
+                StrSubstNo(UnexpectedRecipientErr, RecipientType, Recipient));
     end;
 
     local procedure VerifyRepeatedMessageRecipients(AccountId: Guid; OriginalMessageId: Guid)
