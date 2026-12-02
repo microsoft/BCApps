@@ -79,6 +79,7 @@ codeunit 10673 "Generate SAF-T File"
         ExportingVATPostingSetupTxt: Label 'Exporting VAT Posting Setup...';
         ExportingDimensionsTxt: Label 'Exporting Dimensions...';
         ExportingGLEntriesTxt: Label 'Exporting G/L entries...';
+        LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
         SkatteetatenMsg: Label 'Skatteetaten', Locked = true;
         BlankTxt: Label 'Blank';
         NATxt: Label 'NA', Comment = 'Stands for Not Applicable';
@@ -114,7 +115,10 @@ codeunit 10673 "Generate SAF-T File"
         SAFTXMLHelper.AppendXMLNode('SoftwareVersion', '14.0');
         ExportCompanyInfo('Company');
         GeneralLedgerSetup.Get();
-        SAFTXMLHelper.AppendXMLNode('DefaultCurrencyCode', GeneralLedgerSetup."LCY Code");
+        if GeneralLedgerSetup."LCY Code" <> '' then
+            if GeneralLedgerSetup."LCY Code" <> 'NOK' then
+                Error(LocalCurrencyMustBeNOKErr);
+        SAFTXMLHelper.AppendXMLNode('DefaultCurrencyCode', SAFTExportMgt.GetISOCurrencyCode(GeneralLedgerSetup."LCY Code"));
 
         SAFTXMLHelper.AddNewXMLNode('SelectionCriteria', '');
         SAFTXMLHelper.AppendXMLNode('PeriodStart', Format(Date2DMY(SAFTExportHeader."Starting Date", 2)));
@@ -822,7 +826,7 @@ codeunit 10673 "Generate SAF-T File"
         SAFTXMLHelper.AddNewXMLNode(ParentNodeName, '');
         GetCurrencyAmounts(CurrentAmount, CurrentAmountLCY, CurrencyCode, ExchangeRate, Amount, EntryAmount, EntryAmountLCY);
         SAFTXMLHelper.AppendXMLNode('Amount', FormatAmount(CurrentAmountLCY));
-        SAFTXMLHelper.AppendXMLNode('CurrencyCode', CurrencyCode);
+        SAFTXMLHelper.AppendXMLNode('CurrencyCode', SAFTExportMgt.GetISOCurrencyCode(CurrencyCode));
         SAFTXMLHelper.AppendXMLNode('CurrencyAmount', FormatAmount(CurrentAmount));
         SAFTXMLHelper.AppendXMLNode('ExchangeRate', FormatAmount(Round(ExchangeRate, 0.00001)));
         SAFTXMLHelper.FinalizeXMLNode();
