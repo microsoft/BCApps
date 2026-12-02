@@ -37,6 +37,13 @@ page 7446 "EA Corp Card Statement Trans"
                 field("Card Last 4"; Rec."Card Last 4")
                 {
                     ApplicationArea = Basic, Suite;
+                    Visible = false;
+                }
+                field("Card Identification Digits"; Rec.GetIdentificationDigits())
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Card Identification Digits';
+                    ToolTip = 'Specifies the last card-number digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
                 }
                 field("Trans Date"; Rec."Trans Date")
                 {

@@ -36,6 +36,8 @@ codeunit 148362 EACorpCardResolutionTests
         CorpCardTrans."Provider Trans Id" := 'RESOLVE-1';
         CorpCardTrans."Trans Date" := WorkDate();
         CorpCardTrans."Card Last 4" := '0001';
+        Assert.AreEqual('', CorpCardTrans."Card Identification Digits", 'Historical transactions only have the legacy field populated.');
+        Assert.AreEqual('0001', CorpCardTrans.GetIdentificationDigits(), 'Historical transactions must display their legacy suffix.');
 
         Assert.IsTrue(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), ValidationReason);
 
@@ -593,13 +595,15 @@ codeunit 148362 EACorpCardResolutionTests
         CorpCard."Masked Card No." := '****00001';
         CorpCard.Modify();
         CorpCardTestLib.CreateAdditionalCard(CorpCard, '****10001');
+        SetSuffixFieldMapping(CsvProviderCodeTok, CorpCardTrans.FieldNo("Card Last 4"));
         SetCsvPayload('00001', false);
 
         RunImport(CsvProviderCodeTok, CorpCardStatement);
 
         CorpCardTestLib.FindTransInStatementByProviderTransId(CorpCardStatement."Statement Entry No.", CsvProviderCodeTok, 'RESOLVE-1', CorpCardTrans);
         Assert.AreEqual('CORPCARD-0001', CorpCardTrans."Card Id", 'All five configured digits must identify the card.');
-        Assert.AreEqual('00001', CorpCardTrans."Card Last 4", 'CSV staging must preserve all five digits, including leading zeroes.');
+        Assert.AreEqual('00001', CorpCardTrans."Card Identification Digits", 'Legacy CSV mappings must preserve all five digits, including leading zeroes.');
+        Assert.AreEqual('0001', CorpCardTrans."Card Last 4", 'The legacy field must retain only the last four digits.');
         Assert.AreEqual(CorpCardTrans.Status::DraftCreated, CorpCardTrans.Status, 'A five-digit suffix must support draft creation.');
     end;
 
@@ -620,14 +624,38 @@ codeunit 148362 EACorpCardResolutionTests
         CorpCard."Masked Card No." := '****009001';
         CorpCard.Modify();
         CorpCardTestLib.CreateAdditionalCard(CorpCard, '****109001');
+        SetSuffixFieldMapping(XmlProviderCodeTok, CorpCardTrans.FieldNo("Card Identification Digits"));
         SetXmlPayload('009001', false);
 
         RunImport(XmlProviderCodeTok, CorpCardStatement);
 
         CorpCardTestLib.FindTransInStatementByProviderTransId(CorpCardStatement."Statement Entry No.", XmlProviderCodeTok, 'RESOLVE-1', CorpCardTrans);
         Assert.AreEqual('XML-CARD-SAMPLE', CorpCardTrans."Card Id", 'All six configured digits must identify the card.');
-        Assert.AreEqual('009001', CorpCardTrans."Card Last 4", 'Mapped XML must not truncate six-digit suffixes.');
+        Assert.AreEqual('009001', CorpCardTrans."Card Identification Digits", 'Mapped XML must not truncate six-digit suffixes.');
+        Assert.AreEqual('9001', CorpCardTrans."Card Last 4", 'The legacy field must retain only the last four digits.');
         Assert.AreEqual(CorpCardTrans.Status::DraftCreated, CorpCardTrans.Status, 'A six-digit suffix must support draft creation.');
+    end;
+
+    [Test]
+    procedure LegacyFourDigitsCannotResolveSixDigitProvider()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt";
+        ValidationReason: Text[250];
+    begin
+        Initialize();
+        CorpCardProvider.Get(CsvProviderCodeTok);
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCardTrans."Provider Code" := CsvProviderCodeTok;
+        CorpCardTrans."Provider Trans Id" := 'LEGACY-4';
+        CorpCardTrans."Trans Date" := WorkDate();
+        CorpCardTrans."Card Last 4" := '0001';
+
+        Assert.IsFalse(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), 'A legacy four-digit suffix must not bypass the configured six-digit length.');
+        Assert.IsTrue(StrPos(ValidationReason, 'exactly 6 digits') > 0, 'The diagnostic must require all configured digits.');
+        Assert.AreEqual('', CorpCardTrans."Card Id", 'Insufficient identification digits must not resolve a card.');
     end;
 
     [Test]
@@ -653,6 +681,7 @@ codeunit 148362 EACorpCardResolutionTests
             Assert.IsFalse(CorpCardValidateMgt.TrySetCardLast4(CardSuffix, CorpCardTrans, ValidationReason), 'Only exactly five numeric digits may be accepted.');
             Assert.IsTrue(StrPos(ValidationReason, 'exactly 5 digits') > 0, 'The diagnostic must state the configured length.');
             Assert.AreEqual('', CorpCardTrans."Card Last 4", 'An invalid suffix must not be copied into staging.');
+            Assert.AreEqual('', CorpCardTrans."Card Identification Digits", 'An invalid suffix must not be copied into the new field.');
         end;
     end;
 
@@ -674,10 +703,18 @@ codeunit 148362 EACorpCardResolutionTests
 
         CorpCardTrans."Provider Code" := CsvProviderCodeTok;
         Assert.IsTrue(CorpCardValidateMgt.TrySetCardLast4('00001', CorpCardTrans, ValidationReason), 'The CSV provider must accept five digits.');
+        Assert.AreEqual('00001', CorpCardTrans.GetIdentificationDigits(), 'Full identification must take precedence over the legacy trailing four digits.');
+        Assert.AreEqual('0001', CorpCardTrans."Card Last 4", 'The legacy field must contain the trailing four digits.');
         Assert.IsFalse(CorpCardValidateMgt.TrySetCardLast4('000001', CorpCardTrans, ValidationReason), 'Another provider using six digits must not change CSV validation.');
         CorpCardTrans."Provider Code" := XmlProviderCodeTok;
         Assert.IsTrue(CorpCardValidateMgt.TrySetCardLast4('000001', CorpCardTrans, ValidationReason), 'The XML provider must accept six digits.');
+        Assert.AreEqual('000001', CorpCardTrans."Card Identification Digits", 'The new field must retain all six digits.');
+        Assert.AreEqual('0001', CorpCardTrans."Card Last 4", 'The legacy field must not widen to hold the full identification.');
         Assert.IsFalse(CorpCardValidateMgt.TrySetCardLast4('00001', CorpCardTrans, ValidationReason), 'Another provider using five digits must not change XML validation.');
+        Assert.AreEqual('000001', CorpCardTrans.GetIdentificationDigits(), 'Invalid input must not overwrite previously accepted identification digits.');
+        Assert.IsTrue(CorpCardValidateMgt.TrySetCardLast4('', CorpCardTrans, ValidationReason), 'Empty identification must still support expense-based resolution.');
+        Assert.AreEqual('', CorpCardTrans."Card Identification Digits", 'Clearing identification must clear the new field.');
+        Assert.AreEqual('', CorpCardTrans."Card Last 4", 'Clearing identification must not leave a stale legacy suffix.');
     end;
 
     [Test]
@@ -700,7 +737,7 @@ codeunit 148362 EACorpCardResolutionTests
         CorpCardTrans."Provider Code" := CsvProviderCodeTok;
         CorpCardTrans."Provider Trans Id" := 'AMBIGUOUS-6';
         CorpCardTrans."Trans Date" := WorkDate();
-        CorpCardTrans."Card Last 4" := '000001';
+        CorpCardTrans."Card Identification Digits" := '000001';
 
         Assert.IsFalse(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), 'Duplicate six-digit suffixes must not select a card.');
         Assert.IsTrue(StrPos(ValidationReason, 'More than one corporate card matches') > 0, 'The diagnostic must identify ambiguity.');
@@ -730,6 +767,26 @@ codeunit 148362 EACorpCardResolutionTests
         Expense.Validate("Payment Method Code", ExpensePaymentMethod.Code);
         Expense.Validate("Corporate Card Id", '');
         Expense.Modify(true);
+    end;
+
+    local procedure SetSuffixFieldMapping(ProviderCode: Code[20]; FieldId: Integer)
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        DataExchFieldMapping: Record "Data Exch. Field Mapping";
+    begin
+        CorpCardProvider.Get(ProviderCode);
+        DataExchFieldMapping.SetRange("Data Exch. Def Code", CorpCardProvider."Data Exch Def Code");
+        DataExchFieldMapping.SetRange("Data Exch. Line Def Code", CorpCardProvider."Data Exch Map Code");
+        DataExchFieldMapping.SetRange("Table ID", Database::"EA Corp Card Trans");
+        DataExchFieldMapping.SetRange("Column No.", 2);
+        DataExchFieldMapping.FindFirst();
+        if DataExchFieldMapping."Field ID" <> FieldId then
+            DataExchFieldMapping.Rename(
+                DataExchFieldMapping."Data Exch. Def Code",
+                DataExchFieldMapping."Data Exch. Line Def Code",
+                DataExchFieldMapping."Table ID",
+                DataExchFieldMapping."Column No.",
+                FieldId);
     end;
 
     local procedure SetCsvPayload(CardLast4: Text; IncludeValidRow: Boolean)
@@ -815,6 +872,7 @@ codeunit 148362 EACorpCardResolutionTests
         repeat
             Assert.AreEqual(0, StrPos(CorpCardTrans."Card Id", '4111111111111111'), 'Imported internal card identifiers must not contain the supplied full number.');
             Assert.AreEqual(4, StrLen(CorpCardTrans."Card Last 4"), 'Only the accepted four-digit suffix may be staged.');
+            Assert.AreEqual(CorpCardTrans."Card Last 4", CorpCardTrans.GetIdentificationDigits(), 'The new field must not retain an invalid full card number.');
         until CorpCardTrans.Next() = 0;
         CorpCardTestLib.AssertNoSourceFile(CorpCardStatement);
     end;

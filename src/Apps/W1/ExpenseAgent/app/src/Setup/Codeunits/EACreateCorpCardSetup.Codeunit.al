@@ -533,7 +533,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         CsvPayloadBuilder.AppendLine(
             StrSubstNo(
                 CorpCardSampleCsvLineTok,
-                TempCorpCardTrans."Provider Trans Id", TempCorpCardTrans."Card Last 4", FormatDateForSamplePayload(TempCorpCardTrans."Trans Date"),
+                TempCorpCardTrans."Provider Trans Id", TempCorpCardTrans.GetIdentificationDigits(), FormatDateForSamplePayload(TempCorpCardTrans."Trans Date"),
                 Format(TempCorpCardTrans.Amount, 0, 9), TempCorpCardTrans."Merchant Raw", TempCorpCardTrans.MCC, TransactionNo));
     end;
 
@@ -553,7 +553,7 @@ codeunit 7442 "EA Create Corp Card Setup"
             InitializeSampleTransaction(TempCorpCardTrans, ProviderCode, TransactionNo, PeriodStartDate, PeriodEndDate);
             TransactionElement := XmlElement.Create('Transaction');
             TransactionElement.Add(XmlElement.Create('ProviderTransId', '', TempCorpCardTrans."Provider Trans Id"));
-            TransactionElement.Add(XmlElement.Create('CardLast4', '', TempCorpCardTrans."Card Last 4"));
+            TransactionElement.Add(XmlElement.Create('CardLast4', '', TempCorpCardTrans.GetIdentificationDigits()));
             TransactionElement.Add(XmlElement.Create('TransDate', '', FormatDateForSamplePayload(TempCorpCardTrans."Trans Date")));
             TransactionElement.Add(XmlElement.Create('PostingDate', '', FormatDateForSamplePayload(TempCorpCardTrans."Posting Date")));
             TransactionElement.Add(XmlElement.Create('Amount', '', Format(TempCorpCardTrans.Amount, 0, 9)));
@@ -579,7 +579,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         TempCorpCardTrans.Init();
         TempCorpCardTrans."Provider Trans Id" := CopyStr('TXN' + PadNumberLeft(TransactionNo, 5), 1, MaxStrLen(TempCorpCardTrans."Provider Trans Id"));
         CardSequenceNo := ((TransactionNo - 1) mod 6) + 1;
-        TempCorpCardTrans."Card Last 4" := GetCorpCardSampleSuffix(CardSequenceNo, ProviderCode);
+        TempCorpCardTrans.Validate("Card Identification Digits", GetCorpCardSampleSuffix(CardSequenceNo, ProviderCode));
         TempCorpCardTrans."Trans Date" := PeriodStartDate + ((TransactionNo - 1) mod (PeriodEndDate - PeriodStartDate + 1));
         TempCorpCardTrans."Posting Date" := TempCorpCardTrans."Trans Date";
         if TransactionNo <= 54 then
@@ -1335,7 +1335,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         DataExchFieldMapping.SetRange("Field ID", CorpCardTrans.FieldNo("Card Id"));
         DataExchFieldMapping.DeleteAll(true);
         EnsureFieldMapping(DataExchDefCode, LineDefCode, 1, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Provider Trans Id"));
-        EnsureFieldMapping(DataExchDefCode, LineDefCode, 2, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Card Last 4"));
+        EnsureFieldMapping(DataExchDefCode, LineDefCode, 2, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Card Identification Digits"));
         EnsureFieldMapping(DataExchDefCode, LineDefCode, 3, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Trans Date"));
         EnsureFieldMapping(DataExchDefCode, LineDefCode, 4, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Posting Date"));
         EnsureFieldMapping(DataExchDefCode, LineDefCode, 5, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo(Amount));

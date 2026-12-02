@@ -2413,16 +2413,17 @@ codeunit 148364 EACorpCardSelectionTests
                 Assert.AreEqual('XML-AUTO-', CopyStr(CorpCard."Card Id", 1, 9), 'XML samples must use their configured card number series.')
             else
                 Assert.AreEqual('CSV-AUTO-', CopyStr(CorpCard."Card Id", 1, 9), 'CSV samples must use their configured card number series.');
-            Assert.AreEqual(CorpCard.GetIdentificationDigits(), CorpCardTrans."Card Last 4", 'Every sample transaction must resolve its own provider card.');
+            Assert.AreEqual(CorpCard.GetIdentificationDigits(), CorpCardTrans."Card Identification Digits", 'Every sample transaction must resolve its own provider card.');
+            Assert.AreEqual(CorpCard.GetLastFourDigits(), CorpCardTrans."Card Last 4", 'Sample transactions must preserve the legacy last-four value.');
             Assert.AreEqual(CorpCardProvider.GetIdentificationLength(), StrLen(CorpCard."Masked Card No."), 'Sample cards must contain the configured number of digits without masking symbols.');
         until CorpCardTrans.Next() = 0;
         CorpCardTrans.SetRange("Provider Trans Id", 'TXN00001');
         CorpCardTrans.FindFirst();
         Assert.AreEqual(19.63, CorpCardTrans.Amount, 'Both sample formats must preserve transaction amounts.');
         if CorpCardProvider."Feed Type" = CorpCardProvider."Feed Type"::XML then
-            Assert.AreEqual('004827', CorpCardTrans."Card Last 4", 'XML samples must use their provider identification length.')
+            Assert.AreEqual('004827', CorpCardTrans."Card Identification Digits", 'XML samples must use their provider identification length.')
         else
-            Assert.AreEqual('04827', CorpCardTrans."Card Last 4", 'CSV samples must use their provider identification length.');
+            Assert.AreEqual('04827', CorpCardTrans."Card Identification Digits", 'CSV samples must use their provider identification length.');
     end;
 
     local procedure InitializeDefaultBankAccount()

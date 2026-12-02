@@ -50,7 +50,7 @@ codeunit 7435 "EA Corp Card Validate Mgt"
         end;
 
         if CorpCardTrans."Card Id" = '' then begin
-            if CorpCardTrans."Card Last 4" <> '' then begin
+            if CorpCardTrans.GetIdentificationDigits() <> '' then begin
                 if not ResolveCardFromLast4(CorpCardTrans, CorpCard, ValidationReason) then
                     exit(false);
             end else
@@ -89,16 +89,16 @@ codeunit 7435 "EA Corp Card Validate Mgt"
                 exit(false);
             end;
         end;
-        CorpCardTrans."Card Last 4" := CopyStr(CardLast4, 1, MaxStrLen(CorpCardTrans."Card Last 4"));
+        CorpCardTrans.Validate("Card Identification Digits", CardLast4);
         exit(true);
     end;
 
-    local procedure ResolveCardFromLast4(CorpCardTrans: Record "EA Corp Card Trans"; var CorpCard: Record "EA Corp Card"; var ValidationReason: Text[250]): Boolean
+    local procedure ResolveCardFromLast4(var CorpCardTrans: Record "EA Corp Card Trans"; var CorpCard: Record "EA Corp Card"; var ValidationReason: Text[250]): Boolean
     begin
-        if not TrySetCardLast4(CorpCardTrans."Card Last 4", CorpCardTrans, ValidationReason) then
+        if not TrySetCardLast4(CorpCardTrans.GetIdentificationDigits(), CorpCardTrans, ValidationReason) then
             exit(false);
         CorpCard.SetRange("Provider Code", CorpCardTrans."Provider Code");
-        CorpCard.SetFilter("Masked Card No.", '%1', '*' + CorpCardTrans."Card Last 4");
+        CorpCard.SetFilter("Masked Card No.", '%1', '*' + CorpCardTrans.GetIdentificationDigits());
         CorpCard.SetRange(Blocked, false);
         if not CorpCard.FindFirst() then begin
             CorpCard.SetRange(Blocked);

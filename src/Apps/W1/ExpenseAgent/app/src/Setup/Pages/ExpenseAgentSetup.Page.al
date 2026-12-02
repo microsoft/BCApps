@@ -570,7 +570,7 @@ page 6996 "Expense Agent Setup"
                         CreateCorpCardSetup.CreateDefaults();
                     end;
                 }
-                action("Create Corp Card Samples")
+                action("Create Corp Card CSV Sample Scenario")
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Create corp card samples';

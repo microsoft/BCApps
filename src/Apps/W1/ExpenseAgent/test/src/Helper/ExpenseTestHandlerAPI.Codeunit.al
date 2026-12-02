@@ -251,11 +251,8 @@ codeunit 148307 "Expense Test Handler API"
         TransactionJson.Add('status', Format(CorpCardTrans.Status));
         TransactionJson.Add('matchType', Format(CorpCardTrans."Match Type"));
         TransactionJson.Add('cardId', CorpCardTrans."Card Id");
-        if StrLen(CorpCardTrans."Card Last 4") > 4 then
-            TransactionJson.Add('lastFourDigits', CopyStr(CorpCardTrans."Card Last 4", StrLen(CorpCardTrans."Card Last 4") - 3))
-        else
-            TransactionJson.Add('lastFourDigits', CorpCardTrans."Card Last 4");
-        TransactionJson.Add('identificationDigits', CorpCardTrans."Card Last 4");
+        TransactionJson.Add('lastFourDigits', CorpCardTrans."Card Last 4");
+        TransactionJson.Add('identificationDigits', CorpCardTrans.GetIdentificationDigits());
         TransactionJson.Add('expenseNo', CorpCardTrans."Expense No.");
         TransactionJson.Add('expenseId', ExpenseId);
         TransactionJson.Add('exceptionMessage', ExceptionMessage);
