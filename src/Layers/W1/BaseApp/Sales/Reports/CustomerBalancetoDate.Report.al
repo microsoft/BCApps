@@ -386,7 +386,7 @@ report 121 "Customer - Balance to Date"
         DtldCustLedgEntryNum: Integer;
         OK: Boolean;
         DateFilterTxt: Text;
-        ClosingEntryPostingDates: Dictionary of [Integer, Date];
+        ClosingEntryPostingDates: Dictionary of [BigInteger, Date];
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -498,7 +498,7 @@ report 121 "Customer - Balance to Date"
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        CheckedEntries: Dictionary of [Integer, Boolean];
+        CheckedEntries: Dictionary of [BigInteger, Boolean];
     begin
         DetailedCustLedgEntry.SetCurrentKey("Customer No.", "Entry Type", "Posting Date");
         DetailedCustLedgEntry.SetRange("Customer No.", Customer."No.");
@@ -534,7 +534,7 @@ report 121 "Customer - Balance to Date"
             until CustLedgerEntry.Next() = 0;
     end;
 
-    local procedure MarkCustLedgerEntry(EntryNo: Integer)
+    local procedure MarkCustLedgerEntry(EntryNo: BigInteger)
     begin
         CustLedgEntry3."Entry No." := EntryNo;
         CustLedgEntry3.Mark(true);
@@ -594,7 +594,7 @@ report 121 "Customer - Balance to Date"
         exit(false);
     end;
 
-    local procedure GetClosingEntryPostingDate(ClosingEntryNo: Integer; var PostingDate: Date): Boolean
+    local procedure GetClosingEntryPostingDate(ClosingEntryNo: BigInteger; var PostingDate: Date): Boolean
     var
         ClosingCustLedgerEntry: Record "Cust. Ledger Entry";
     begin

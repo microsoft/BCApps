@@ -1105,6 +1105,7 @@ codeunit 134984 "ERM Sales Report III"
         InvoiceAmount: Decimal;
         FirstPaymentAmount: Decimal;
     begin
+        // [FEATURE] [Customer - Balance to Date]
         // [SCENARIO 661535] Customer Balance To Date prints an entry closed after the ending date once with its full balance, and does not print entries closed before the ending date
         Initialize();
         CustomerNo := LibrarySales.CreateCustomerNo();
@@ -1145,12 +1146,25 @@ codeunit 134984 "ERM Sales Report III"
     var
         InvoiceCustLedgerEntry: array[2] of Record "Cust. Ledger Entry";
         PaymentCustLedgerEntry: Record "Cust. Ledger Entry";
+        OldInvoiceCustLedgerEntry: Record "Cust. Ledger Entry";
+        OldPaymentCustLedgerEntry: Record "Cust. Ledger Entry";
         CustomerNo: Code[20];
         InvoiceAmount: array[2] of Decimal;
+        OldInvoiceAmount: Decimal;
     begin
-        // [SCENARIO 661535] Customer Balance To Date with Show Entries with Zero Balance and a date filter prints all entries closed by the same payment
+        // [FEATURE] [Customer - Balance to Date]
+        // [SCENARIO 661535] Customer Balance To Date with Show Entries with Zero Balance and a date filter prints all entries closed by the same payment within the filter, and no entries closed before it
         Initialize();
         CustomerNo := LibrarySales.CreateCustomerNo();
+
+        // [GIVEN] Invoice "I0" posted on WorkDate() - 4, closed by payment "P0" posted and applied on WorkDate() - 3
+        OldInvoiceAmount := LibraryRandom.RandDec(100, 2);
+        MockCustLedgerEntry(OldInvoiceCustLedgerEntry, CustomerNo, OldInvoiceAmount, WorkDate() - 4);
+        MockCustLedgerEntry(OldPaymentCustLedgerEntry, CustomerNo, -OldInvoiceAmount, WorkDate() - 3);
+        MockDtldCustLedgEntry(CustomerNo, OldInvoiceCustLedgerEntry."Entry No.", -OldInvoiceAmount, false, WorkDate() - 3);
+        MockDtldCustLedgEntry(CustomerNo, OldPaymentCustLedgerEntry."Entry No.", OldInvoiceAmount, false, WorkDate() - 3);
+        MockCloseCustLedgerEntry(OldInvoiceCustLedgerEntry."Entry No.", OldPaymentCustLedgerEntry."Entry No.");
+        MockCloseCustLedgerEntry(OldPaymentCustLedgerEntry."Entry No.", OldInvoiceCustLedgerEntry."Entry No.");
 
         // [GIVEN] Invoices "I1" and "I2" posted on WorkDate() - 2
         InvoiceAmount[1] := LibraryRandom.RandDec(100, 2);
@@ -1169,15 +1183,17 @@ codeunit 134984 "ERM Sales Report III"
         MockCloseCustLedgerEntry(InvoiceCustLedgerEntry[2]."Entry No.", PaymentCustLedgerEntry."Entry No.");
         MockCloseCustLedgerEntry(PaymentCustLedgerEntry."Entry No.", InvoiceCustLedgerEntry[2]."Entry No.");
 
-        // [WHEN] Run Customer Balance To Date with Date Filter = WorkDate() - 2..WorkDate(), Ending Date = WorkDate() and Show Entries with Zero Balance = Yes
-        RunCustomerBalanceToDateWithDateFilter(CustomerNo, WorkDate() - 2, WorkDate());
+        // [WHEN] Run Customer Balance To Date with Date Filter = WorkDate() - 2.., Ending Date = WorkDate() and Show Entries with Zero Balance = Yes
+        RunCustomerBalanceToDateWithDateFilter(CustomerNo, StrSubstNo('%1..', WorkDate() - 2), WorkDate());
 
-        // [THEN] "I1", "I2" and "P" are printed, Total Amount = 0
+        // [THEN] "I1", "I2" and "P" are printed, "I0" and "P0" are not printed, Total Amount = 0
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.SetRange('No_Customer', CustomerNo);
         LibraryReportDataset.AssertElementWithValueExists('EntryNo_CustLedgEntry', InvoiceCustLedgerEntry[1]."Entry No.");
         LibraryReportDataset.AssertElementWithValueExists('EntryNo_CustLedgEntry', InvoiceCustLedgerEntry[2]."Entry No.");
         LibraryReportDataset.AssertElementWithValueExists('EntryNo_CustLedgEntry', PaymentCustLedgerEntry."Entry No.");
+        LibraryReportDataset.AssertElementWithValueNotExist('EntryNo_CustLedgEntry', OldInvoiceCustLedgerEntry."Entry No.");
+        LibraryReportDataset.AssertElementWithValueNotExist('EntryNo_CustLedgEntry', OldPaymentCustLedgerEntry."Entry No.");
         LibraryReportDataset.AssertElementWithValueExists('TtlAmtCurrencyTtlBuff', 0);
     end;
 
@@ -3284,7 +3300,7 @@ codeunit 134984 "ERM Sales Report III"
         CustLedgerEntry.Modify();
     end;
 
-    local procedure RunCustomerBalanceToDateWithDateFilter(CustomerNo: Code[20]; StartingDate: Date; EndingDate: Date)
+    local procedure RunCustomerBalanceToDateWithDateFilter(CustomerNo: Code[20]; DateFilter: Text; EndingDate: Date)
     var
         Customer: Record Customer;
         CustomerBalanceToDate: Report "Customer - Balance to Date";
@@ -3292,7 +3308,7 @@ codeunit 134984 "ERM Sales Report III"
         Commit();
         Clear(CustomerBalanceToDate);
         Customer.SetRange("No.", CustomerNo);
-        Customer.SetRange("Date Filter", StartingDate, EndingDate);
+        Customer.SetFilter("Date Filter", DateFilter);
         CustomerBalanceToDate.SetTableView(Customer);
         CustomerBalanceToDate.InitializeRequest(false, false, false, EndingDate);
         CustomerBalanceToDate.Run();
