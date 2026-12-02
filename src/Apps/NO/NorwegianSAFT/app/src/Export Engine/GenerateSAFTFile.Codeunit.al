@@ -79,7 +79,6 @@ codeunit 10673 "Generate SAF-T File"
         ExportingVATPostingSetupTxt: Label 'Exporting VAT Posting Setup...';
         ExportingDimensionsTxt: Label 'Exporting Dimensions...';
         ExportingGLEntriesTxt: Label 'Exporting G/L entries...';
-        LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
         SkatteetatenMsg: Label 'Skatteetaten', Locked = true;
         BlankTxt: Label 'Blank';
         NATxt: Label 'NA', Comment = 'Stands for Not Applicable';
@@ -95,6 +94,7 @@ codeunit 10673 "Generate SAF-T File"
         GeneralLedgerSetup: Record "General Ledger Setup";
         CompanyInformation: Record "Company Information";
         CountryRegion: Record "Country/Region";
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
     begin
         SAFTXMLHelper.Initialize();
         if GuiAllowed() then
@@ -808,6 +808,7 @@ codeunit 10673 "Generate SAF-T File"
 
     local procedure ExportAmountWithCurrencyInfo(ParentNodeName: Text; GLAccNo: Code[20]; CurrencyCode: Code[10]; ExchangeRate: Decimal; Amount: Decimal; EntryAmount: Decimal; EntryAmountLCY: Decimal)
     var
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
         ExportAmountWithNoCurrency: Boolean;
         CurrentAmount: Decimal;
         CurrentAmountLCY: Decimal;

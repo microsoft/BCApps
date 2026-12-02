@@ -817,6 +817,7 @@ codeunit 10695 "Generate SAF-T 1.4 File"
         VATPostingSetup: Record "VAT Posting Setup";
         GLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link";
         GLEntry: Record "G/L Entry";
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
         IsDebitVATAmount: Boolean;
         IsHandled: Boolean;
         TaxAmountNode: Text;
@@ -886,6 +887,7 @@ codeunit 10695 "Generate SAF-T 1.4 File"
 
     local procedure ExportAmountWithCurrencyInfo(ParentNodeName: Text; GLAccNo: Code[20]; CurrencyCode: Code[10]; ExchangeRate: Decimal; Amount: Decimal; EntryAmount: Decimal; EntryAmountLCY: Decimal)
     var
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
         ExportAmountWithNoCurrency: Boolean;
         CurrentAmount: Decimal;
         CurrentAmountLCY: Decimal;
