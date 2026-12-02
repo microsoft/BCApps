@@ -83,6 +83,7 @@ codeunit 10695 "Generate SAF-T 1.4 File"
         ExportingGLEntriesTxt: Label 'Exporting G/L entries...';
         SkatteetatenMsg: Label 'Skatteetaten', Locked = true;
         BlankTxt: Label 'Blank';
+        LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
         NATxt: Label 'NA', Comment = 'Stands for Not Applicable';
 
     local procedure ExportHeaderWithMasterFiles(SAFTExportHeader: Record "SAF-T Export Header")
@@ -115,6 +116,10 @@ codeunit 10695 "Generate SAF-T 1.4 File"
         SAFTXMLHelper.AppendXMLNode('SoftwareVersion', GetSoftwareVersion());
 
         ExportCompanyInfo('Company');
+        GeneralLedgerSetup.Get();
+        if GeneralLedgerSetup."LCY Code" <> '' then
+            if GeneralLedgerSetup."LCY Code" <> 'NOK' then
+                Error(LocalCurrencyMustBeNOKErr);
         SAFTXMLHelper.AppendXMLNode('DefaultCurrencyCode', GeneralLedgerSetup."LCY Code");
 
         SAFTXMLHelper.AddNewXMLNode('SelectionCriteria', '');

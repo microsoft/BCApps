@@ -115,9 +115,7 @@ codeunit 10673 "Generate SAF-T File"
         SAFTXMLHelper.AppendXMLNode('SoftwareVersion', '14.0');
         ExportCompanyInfo('Company');
         GeneralLedgerSetup.Get();
-        if GeneralLedgerSetup."LCY Code" <> '' then
-            if GeneralLedgerSetup."LCY Code" <> 'NOK' then
-                Error(LocalCurrencyMustBeNOKErr);
+
         SAFTXMLHelper.AppendXMLNode('DefaultCurrencyCode', SAFTExportMgt.GetISOCurrencyCode(GeneralLedgerSetup."LCY Code"));
 
         SAFTXMLHelper.AddNewXMLNode('SelectionCriteria', '');
