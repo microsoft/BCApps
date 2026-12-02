@@ -760,7 +760,7 @@ codeunit 99000893 "Mfg. Create Put-away"
             exit;
 
         repeat
-            if BinContentAndProdOrderLineHaveDiffBin(CurrBinContent."Bin Code", ProdOrderLine."Bin Code") then
+            if BinContentAndProdOrderLineHaveDiffBin(CurrBin.Code, ProdOrderLine."Bin Code") then
                 CalcQtyFromBin(ProdOrderLine, TempProdOrdLineTrackingBuff, BinContentQtyBase);
         until not NextBin();
     end;

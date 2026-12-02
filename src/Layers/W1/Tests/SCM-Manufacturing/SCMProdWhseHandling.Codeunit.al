@@ -1901,6 +1901,77 @@ codeunit 137298 "SCM Prod. Whse. Handling"
 
     [Test]
     [Scope('OnPrem')]
+    procedure ProdOutputWhsePutAwayFromFixedThenFloatingBinTemplateLinesUsesHighestRankedFloatingBin()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        LowerRankedBin: Record Bin;
+        HigherRankedBin: Record Bin;
+        OutputBin: Record Bin;
+        ProductionOrder: Record "Production Order";
+        ProdOrderLine: Record "Prod. Order Line";
+        PutAwayTemplateHeader: Record "Put-away Template Header";
+        PutAwayTemplateLine: Record "Put-away Template Line";
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+    begin
+        // [FEATURE] [Put-away Template]
+        // [SCENARIO 13485] Warehouse put-away for production output, from a template with a fixed-bin line followed by a floating-bin line,
+        // places the output in the highest-ranked floating bin, after the fixed-bin line has skipped the output bin.
+        Initialize();
+
+        // [GIVEN] Put-away template: line 1 finds a fixed bin with the same item, line 2 finds a floating bin.
+        LibraryWarehouse.CreatePutAwayTemplateHeader(PutAwayTemplateHeader);
+        LibraryWarehouse.CreatePutAwayTemplateLine(PutAwayTemplateHeader, PutAwayTemplateLine, true, false, true, false, false, false);
+        LibraryWarehouse.CreatePutAwayTemplateLine(PutAwayTemplateHeader, PutAwayTemplateLine, false, true, false, false, false, false);
+
+        // [GIVEN] Location with bins "B1", "B2" and "B3" ranked 200, 100 and 300, without directed put-away and pick.
+        CreateLocationSetupWithBins(Location, false, false, false, false, true, 3, false);
+        LibraryWarehouse.FindBin(HigherRankedBin, Location.Code, '', 1);
+        HigherRankedBin.Validate("Bin Ranking", 200);
+        HigherRankedBin.Modify(true);
+        LibraryWarehouse.FindBin(LowerRankedBin, Location.Code, '', 2);
+        LowerRankedBin.Validate("Bin Ranking", 100);
+        LowerRankedBin.Modify(true);
+        LibraryWarehouse.FindBin(OutputBin, Location.Code, '', 3);
+        OutputBin.Validate("Bin Ranking", 300);
+        OutputBin.Modify(true);
+
+        // [GIVEN] "B3" is the from-production bin, and output is put away by warehouse put-away with the template, always creating a put-away line.
+        Location.Validate("From-Production Bin Code", OutputBin.Code);
+        Location.Validate("Prod. Output Whse. Handling", Location."Prod. Output Whse. Handling"::"Warehouse Put-away");
+        Location.Validate("Put-away Bin Policy", Location."Put-away Bin Policy"::"Put-away Template");
+        Location.Validate("Put-away Template Code", PutAwayTemplateHeader.Code);
+        Location.Validate("Always Create Put-away Line", true);
+        Location.Modify(true);
+
+        // [GIVEN] Released production order for a new item at the location, with its output in "B3".
+        LibraryInventory.CreateItem(Item);
+        CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::Released, "Prod. Order Source Type"::Item, Item."No.", LibraryRandom.RandInt(100), Location.Code);
+        FindFirstProdOrderLine(ProdOrderLine, ProductionOrder);
+        ProdOrderLine.TestField("Bin Code", OutputBin.Code);
+
+        // [WHEN] Post the output from the output journal. The item's first output makes its bin content in "B3" the fixed default bin.
+        LibraryManufacturing.OutputJournalExplodeRouting(ProductionOrder);
+        LibraryManufacturing.PostOutputJournal();
+
+        // [THEN] The put-away takes the output from "B3".
+        FindWarehouseActivityLine(
+            WarehouseActivityLine, ProductionOrder."No.", WarehouseActivityLine."Activity Type"::"Put-away",
+            Location.Code, WarehouseActivityLine."Action Type"::Take);
+        WarehouseActivityLine.TestField("Bin Code", OutputBin.Code);
+
+        // [THEN] The put-away places the whole output in "B1", the highest-ranked floating bin.
+        FindWarehouseActivityLine(
+            WarehouseActivityLine, ProductionOrder."No.", WarehouseActivityLine."Activity Type"::"Put-away",
+            Location.Code, WarehouseActivityLine."Action Type"::Place);
+        Assert.RecordCount(WarehouseActivityLine, 1);
+        WarehouseActivityLine.TestField("Bin Code", HigherRankedBin.Code);
+        WarehouseActivityLine.TestField("Qty. (Base)", ProductionOrder.Quantity);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     [HandlerFunctions('SimpleMessageHandler')]
     procedure AlwaysCreatePickLineCreatesShortageWhenBinStockInsufficient()
     var
