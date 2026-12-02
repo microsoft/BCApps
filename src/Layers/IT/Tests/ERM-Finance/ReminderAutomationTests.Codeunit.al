@@ -830,7 +830,7 @@ codeunit 134979 "Reminder Automation Tests"
         DocumentNo: Code[20];
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 659632] Removing one Overdue Entries filter keeps the other filters and allows further editing
+        // [SCENARIO 659632] Removing one Overdue Entries filter keeps the other filters
         Initialize();
 
         // [GIVEN] Create Reminders Setup with Overdue Entries filters "Customer No." = "C" and "Document No." = "D"
@@ -848,6 +848,34 @@ codeunit 134979 "Reminder Automation Tests"
 
         // [THEN] The "Customer No." filter is kept and the "Document No." filter is removed
         VerifyOverdueEntriesFilters(CreateRemindersSetup, CustomerNo, '');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateReminderFilterPageHandler')]
+    procedure AddingOverdueEntriesFilterAfterRemovalKeepsAllFilters()
+    var
+        CreateRemindersSetup: Record "Create Reminders Setup";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        CustomerNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659632] A filter can be added again after one Overdue Entries filter was removed
+        Initialize();
+
+        // [GIVEN] Create Reminders Setup with Overdue Entries filters "Customer No." = "C" and "Document No." = "D"
+        CreateRemindersSetupRecord(CreateRemindersSetup);
+        CustomerNo := LibraryUtility.GenerateGUID();
+        DocumentNo := LibraryUtility.GenerateGUID();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Customer No."), CustomerNo, true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
+
+        // [GIVEN] The "Document No." filter was removed
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), '', true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
 
         // [WHEN] The "Document No." filter is added again
         EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
@@ -868,7 +896,7 @@ codeunit 134979 "Reminder Automation Tests"
         DocumentNo: Code[20];
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 659632] Removing one Apply Fee Entries filter keeps the other filters and allows further editing
+        // [SCENARIO 659632] Removing one Apply Fee Entries filter keeps the other filters
         Initialize();
 
         // [GIVEN] Create Reminders Setup with Apply Fee Entries filters "Customer No." = "C" and "Document No." = "D"
@@ -886,6 +914,34 @@ codeunit 134979 "Reminder Automation Tests"
 
         // [THEN] The "Customer No." filter is kept and the "Document No." filter is removed
         VerifyApplyFeeEntriesFilters(CreateRemindersSetup, CustomerNo, '');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateReminderFilterPageHandler')]
+    procedure AddingApplyFeeEntriesFilterAfterRemovalKeepsAllFilters()
+    var
+        CreateRemindersSetup: Record "Create Reminders Setup";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        CustomerNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659632] A filter can be added again after one Apply Fee Entries filter was removed
+        Initialize();
+
+        // [GIVEN] Create Reminders Setup with Apply Fee Entries filters "Customer No." = "C" and "Document No." = "D"
+        CreateRemindersSetupRecord(CreateRemindersSetup);
+        CustomerNo := LibraryUtility.GenerateGUID();
+        DocumentNo := LibraryUtility.GenerateGUID();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Customer No."), CustomerNo, true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
+
+        // [GIVEN] The "Document No." filter was removed
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), '', true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
 
         // [WHEN] The "Document No." filter is added again
         EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
