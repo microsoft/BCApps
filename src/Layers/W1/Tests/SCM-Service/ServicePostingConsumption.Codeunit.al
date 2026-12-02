@@ -2902,8 +2902,9 @@ codeunit 136109 "Service Posting - Consumption"
 
         ReversalItemLedgerEntry.TestField("Item No.", OriginalItemLedgerEntry."Item No.");
         ReversalItemLedgerEntry.TestField("Document No.", OriginalItemLedgerEntry."Document No.");
-        ReversalItemLedgerEntry.TestField("Entry Type", ReversalItemLedgerEntry."Entry Type"::"Positive Adjmt.");
+        ReversalItemLedgerEntry.TestField("Entry Type", ReversalItemLedgerEntry."Entry Type"::"Negative Adjmt.");
         ReversalItemLedgerEntry.TestField(Positive, true);
+        ReversalItemLedgerEntry.TestField(Correction, true);
         Assert.AreEqual('', ReversalItemLedgerEntry."Serial No.", 'Serial number should be removed from the undo entry.');
         Assert.AreEqual('', ReversalItemLedgerEntry."Lot No.", 'Lot number should be removed from the undo entry.');
         Assert.AreEqual('', ReversalItemLedgerEntry."Package No.", 'Package number should be removed from the undo entry.');
@@ -2936,8 +2937,9 @@ codeunit 136109 "Service Posting - Consumption"
             ReversalItemLedgerEntry.Get(ItemApplicationEntry."Inbound Item Entry No.");
             ReversalItemLedgerEntry.TestField("Item No.", OriginalItemLedgerEntry."Item No.");
             ReversalItemLedgerEntry.TestField("Document No.", OriginalItemLedgerEntry."Document No.");
-            ReversalItemLedgerEntry.TestField("Entry Type", ReversalItemLedgerEntry."Entry Type"::"Positive Adjmt.");
+            ReversalItemLedgerEntry.TestField("Entry Type", ReversalItemLedgerEntry."Entry Type"::"Negative Adjmt.");
             ReversalItemLedgerEntry.TestField(Positive, true);
+            ReversalItemLedgerEntry.TestField(Correction, true);
             ReversalItemLedgerEntry.TestField("Serial No.", '');
             ReversalItemLedgerEntry.TestField("Lot No.", '');
             ReversalItemLedgerEntry.TestField("Package No.", '');
