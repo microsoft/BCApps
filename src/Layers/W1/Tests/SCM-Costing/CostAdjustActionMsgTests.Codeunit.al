@@ -14,6 +14,8 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         LibraryRandom: Codeunit "Library - Random";
         LibrarySales: Codeunit "Library - Sales";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryUtility: Codeunit "Library - Utility";
+        ItemNoNotInCustomDimensionsErr: Label 'Custom Dimensions must contain item %1. Custom Dimensions: %2', Comment = '%1 = item number, %2 = custom dimensions';
 
     [Test]
     [Scope('OnPrem')]
@@ -185,6 +187,95 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         Assert.RecordCount(CostAdjmtActionMessage, 1);
     end;
 
+    [Test]
+    procedure DataDiscrepancyLoggedForMultipleItemsWithResidualActualCost()
+    var
+        FirstItem: Record Item;
+        SecondItem: Record Item;
+        CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
+        CostAdjmtSignals: Codeunit "Cost Adjmt. Signals";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 640844] Run Checks logs one data discrepancy signal when several items with zero inventory have residual actual cost
+        Initialize();
+
+        // [GIVEN] Automatic cost adjustment is disabled
+        DisableAutomaticCostPosting();
+
+        // [GIVEN] Two items with zero inventory and residual actual cost
+        CreateItemWithResidualCost(FirstItem, LibraryRandom.RandDec(100, 2), 0);
+        CreateItemWithResidualCost(SecondItem, LibraryRandom.RandDec(100, 2), 0);
+
+        // [WHEN] Run all checks
+        CostAdjmtSignals.RunAllTests();
+
+        // [THEN] One "Data Discrepancy" signal is logged and it lists both items
+        CostAdjmtActionMessage.SetRange(Type, CostAdjmtActionMessage.Type::"Data Discrepancy");
+        Assert.RecordCount(CostAdjmtActionMessage, 1);
+        CostAdjmtActionMessage.FindFirst();
+        VerifyItemInCustomDimensions(CostAdjmtActionMessage, FirstItem."No.");
+        VerifyItemInCustomDimensions(CostAdjmtActionMessage, SecondItem."No.");
+    end;
+
+    [Test]
+    procedure DataDiscrepancyLoggedForItemsWithResidualActualAndExpectedCost()
+    var
+        ActualCostItem: Record Item;
+        ExpectedCostItem: Record Item;
+        CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
+        CostAdjmtSignals: Codeunit "Cost Adjmt. Signals";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 640844] Run Checks logs one data discrepancy signal when items with zero inventory have residual actual and expected cost
+        Initialize();
+
+        // [GIVEN] Automatic cost adjustment is disabled
+        DisableAutomaticCostPosting();
+
+        // [GIVEN] An item with zero inventory and residual actual cost
+        CreateItemWithResidualCost(ActualCostItem, LibraryRandom.RandDec(100, 2), 0);
+
+        // [GIVEN] An item with zero inventory and residual expected cost
+        CreateItemWithResidualCost(ExpectedCostItem, 0, LibraryRandom.RandDec(100, 2));
+
+        // [WHEN] Run all checks
+        CostAdjmtSignals.RunAllTests();
+
+        // [THEN] One "Data Discrepancy" signal is logged and it lists both items
+        CostAdjmtActionMessage.SetRange(Type, CostAdjmtActionMessage.Type::"Data Discrepancy");
+        Assert.RecordCount(CostAdjmtActionMessage, 1);
+        CostAdjmtActionMessage.FindFirst();
+        VerifyItemInCustomDimensions(CostAdjmtActionMessage, ActualCostItem."No.");
+        VerifyItemInCustomDimensions(CostAdjmtActionMessage, ExpectedCostItem."No.");
+    end;
+
+    [Test]
+    procedure DataDiscrepancyLoggedForItemWithResidualActualAndExpectedCost()
+    var
+        Item: Record Item;
+        CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
+        CostAdjmtSignals: Codeunit "Cost Adjmt. Signals";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 640844] Run Checks logs one data discrepancy signal when an item with zero inventory has both residual actual and expected cost
+        Initialize();
+
+        // [GIVEN] Automatic cost adjustment is disabled
+        DisableAutomaticCostPosting();
+
+        // [GIVEN] An item with zero inventory and both residual actual and expected cost
+        CreateItemWithResidualCost(Item, LibraryRandom.RandDec(100, 2), LibraryRandom.RandDec(100, 2));
+
+        // [WHEN] Run all checks
+        CostAdjmtSignals.RunAllTests();
+
+        // [THEN] One "Data Discrepancy" signal is logged and it lists the item
+        CostAdjmtActionMessage.SetRange(Type, CostAdjmtActionMessage.Type::"Data Discrepancy");
+        Assert.RecordCount(CostAdjmtActionMessage, 1);
+        CostAdjmtActionMessage.FindFirst();
+        VerifyItemInCustomDimensions(CostAdjmtActionMessage, Item."No.");
+    end;
+
     local procedure Initialize()
     var
         CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
@@ -265,6 +356,26 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         LibraryInventory.CreateItem(Item);
         Item.Validate("Unit Price", LibraryRandom.RandDec(100, 2));  // Use random Unit Price.
         Item.Modify(true);
+    end;
+
+    local procedure CreateItemWithResidualCost(var Item: Record Item; CostAmountActual: Decimal; CostAmountExpected: Decimal)
+    var
+        ValueEntry: Record "Value Entry";
+    begin
+        CreateItem(Item);
+        ValueEntry.Init();
+        ValueEntry."Entry No." := LibraryUtility.GetNewRecNo(ValueEntry, ValueEntry.FieldNo("Entry No."));
+        ValueEntry."Item No." := Item."No.";
+        ValueEntry."Cost Amount (Actual)" := CostAmountActual;
+        ValueEntry."Cost Amount (Expected)" := CostAmountExpected;
+        ValueEntry.Insert();
+    end;
+
+    local procedure VerifyItemInCustomDimensions(CostAdjmtActionMessage: Record "Cost Adjmt. Action Message"; ItemNo: Code[20])
+    begin
+        Assert.IsTrue(
+          CostAdjmtActionMessage."Custom Dimensions".Contains('"' + ItemNo + '"'),
+          StrSubstNo(ItemNoNotInCustomDimensionsErr, ItemNo, CostAdjmtActionMessage."Custom Dimensions"));
     end;
 
     local procedure CreateSalesLine(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; Type: Enum "Sales Line Type"; ItemNo: Code[20]; Quantity: Decimal): Code[20]
