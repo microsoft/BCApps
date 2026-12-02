@@ -138,8 +138,9 @@ codeunit 4586 "SOA Dispatcher"
         TelemetryDimensions: Dictionary of [Text, Text];
     begin
         // The outcome only changes over days, so skip the queries on most runs.
-        if (Setup."Last Unattended Check At" <> 0DT) and (CurrentDateTime() - Setup."Last Unattended Check At" < 24 * 60 * 60 * 1000) then
-            exit;
+        if Setup."Last Unattended Check At" <> 0DT then
+            if CurrentDateTime() - Setup."Last Unattended Check At" < 24 * 60 * 60 * 1000 then
+                exit;
         if not Setup.Get(Setup.ID) then
             exit;
         Setup."Last Unattended Check At" := CurrentDateTime();
