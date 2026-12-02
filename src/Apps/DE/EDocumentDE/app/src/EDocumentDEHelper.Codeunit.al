@@ -179,7 +179,7 @@ codeunit 11038 "E-Document DE Helper"
 
     /// <summary>
     /// Checks that a buyer electronic address (BT-49) can be resolved for the given document and raises an error if not.
-    /// XRechnung requires the buyer electronic address (PEPPOL-EN16931-R010). Uses GetBuyerElectronicAddress,
+    /// XRechnung, and ZUGFeRD as it declares the XRechnung guideline, require the buyer electronic address (PEPPOL-EN16931-R010). Uses GetBuyerElectronicAddress,
     /// so the check resolves the address the same way as the export.
     /// </summary>
     /// <param name="EDocumentService">The E-Document Service that is used for the export.</param>
