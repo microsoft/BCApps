@@ -174,6 +174,13 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         PurchaseLine.SetRange(Type, PurchaseLine.Type::"G/L Account");
         PurchaseLine.SetRange("No.", GLAccountNo);
         Assert.RecordCount(PurchaseLine, 3);
+        PurchaseLine.FindSet();
+        repeat
+            PurchaseLine.TestField("VAT Calculation Type", PurchaseLine."VAT Calculation Type"::"Full VAT");
+            PurchaseLine.TestField(Amount, 0);
+            PurchaseLine.TestField("VAT Base Amount", 0);
+            PurchaseLine.TestField("Amount Including VAT", PurchaseLine."Line Amount");
+        until PurchaseLine.Next() = 0;
         PurchaseLine.CalcSums("Line Amount", Amount, "Amount Including VAT");
         PurchaseLine.TestField("Line Amount", ExpectedVATAmount);
         PurchaseLine.TestField(Amount, 0);
