@@ -170,6 +170,83 @@ codeunit 148362 EACorpCardResolutionTests
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
+    procedure CsvSuffixSelectsUnblockedCardWhenBlockedCardSharesDigits()
+    var
+        BlockedCard: Record "EA Corp Card";
+        ActiveCard: Record "EA Corp Card";
+        CorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardTrans: Record "EA Corp Card Trans";
+    begin
+        Initialize();
+        BlockedCard.Get('CORPCARD-0001');
+        BlockedCard.Blocked := true;
+        BlockedCard.Modify(true);
+        ActiveCard.Get('CORPCARD-0003');
+        ActiveCard."Expense User No." := BlockedCard."Expense User No.";
+        ActiveCard."Masked Card No." := BlockedCard."Masked Card No.";
+        ActiveCard.Modify(true);
+        SetCsvPayload('0001', false);
+
+        RunImport(CsvProviderCodeTok, CorpCardStatement);
+
+        Assert.AreEqual(1, CorpCardStatement.Imported, 'A blocked card sharing the suffix must not prevent CSV import.');
+        Assert.AreEqual(0, CorpCardStatement.Rejected, 'The unique unblocked match must not be rejected as ambiguous.');
+        CorpCardTestLib.FindTransInStatementByProviderTransId(CorpCardStatement."Statement Entry No.", CsvProviderCodeTok, 'RESOLVE-1', CorpCardTrans);
+        Assert.AreEqual(ActiveCard."Card Id", CorpCardTrans."Card Id", 'Resolution must skip the blocked card even when it sorts before the unblocked card.');
+        Assert.AreEqual(CorpCardTrans.Status::DraftCreated, CorpCardTrans.Status, 'The unblocked match must support draft creation.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure XmlSuffixSelectsUnblockedCardWhenBlockedCardSharesDigits()
+    var
+        CorpCard: Record "EA Corp Card";
+        BlockedCard: Record "EA Corp Card";
+        CorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardTrans: Record "EA Corp Card Trans";
+    begin
+        Initialize();
+        CorpCard.Get('XML-CARD-SAMPLE');
+        BlockedCard.Get(CorpCardTestLib.CreateAdditionalCard(CorpCard, CorpCard."Masked Card No."));
+        BlockedCard.Blocked := true;
+        BlockedCard.Modify(true);
+        SetXmlPayload('9001', false);
+
+        RunImport(XmlProviderCodeTok, CorpCardStatement);
+
+        Assert.AreEqual(1, CorpCardStatement.Imported, 'A blocked card sharing the suffix must not prevent mapped XML import.');
+        Assert.AreEqual(0, CorpCardStatement.Rejected, 'The unique unblocked match must not be rejected as ambiguous.');
+        CorpCardTestLib.FindTransInStatementByProviderTransId(CorpCardStatement."Statement Entry No.", XmlProviderCodeTok, 'RESOLVE-1', CorpCardTrans);
+        Assert.AreEqual('XML-CARD-SAMPLE', CorpCardTrans."Card Id", 'Mapped XML must resolve the unblocked card, not the blocked duplicate.');
+        Assert.AreEqual(CorpCardTrans.Status::DraftCreated, CorpCardTrans.Status, 'The unblocked match must support draft creation.');
+    end;
+
+    [Test]
+    procedure SuffixWithOnlyBlockedMatchesReportsBlockedWithoutSelectingCard()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt";
+        ValidationReason: Text[250];
+    begin
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Blocked := true;
+        CorpCard.Modify(true);
+        CorpCardTestLib.CreateAdditionalCard(CorpCard, CorpCard."Masked Card No.");
+        CorpCardTrans."Provider Code" := CsvProviderCodeTok;
+        CorpCardTrans."Provider Trans Id" := 'BLOCKED-DUPLICATES';
+        CorpCardTrans."Trans Date" := WorkDate();
+        CorpCardTrans."Card Last 4" := '0001';
+
+        Assert.IsFalse(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), 'Blocked matches must never resolve a card.');
+
+        Assert.AreEqual('The corporate card is blocked.', ValidationReason, 'Only blocked matches must produce the blocked-card diagnostic, not ambiguity or no match.');
+        Assert.AreEqual('', CorpCardTrans."Card Id", 'Rejected blocked matches must not populate the internal card identifier.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure AmbiguousSuffixNeverSelectsFirstCard()
     var
         CorpCard: Record "EA Corp Card";

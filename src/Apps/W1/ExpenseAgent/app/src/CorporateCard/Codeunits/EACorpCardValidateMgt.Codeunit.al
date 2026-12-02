@@ -99,8 +99,13 @@ codeunit 7435 "EA Corp Card Validate Mgt"
             exit(false);
         CorpCard.SetRange("Provider Code", CorpCardTrans."Provider Code");
         CorpCard.SetFilter("Masked Card No.", '%1', '*' + CorpCardTrans."Card Last 4");
+        CorpCard.SetRange(Blocked, false);
         if not CorpCard.FindFirst() then begin
-            ValidationReason := NoCardMatchErr;
+            CorpCard.SetRange(Blocked);
+            if CorpCard.IsEmpty() then
+                ValidationReason := NoCardMatchErr
+            else
+                ValidationReason := BlockedCardErr;
             exit(false);
         end;
         if CorpCard.Next() <> 0 then begin
