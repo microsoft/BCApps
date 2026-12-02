@@ -161,7 +161,7 @@ codeunit 6902 "Expense Rule Validation"
         CheckForDuplicateExpense(Expense);
         CheckEmployeePostingGroupOnExpense(Expense);
         if ExpenseAgentSetup."Receipt No. Mandatory" and not WaitingForReceipt then
-            if (Expense."Expense Ext. Doc. No." = '') and IsMerchantReceiptRequirementApplicable(Expense."Expense Detail Required") then
+            if (Expense."Expense Ext. Doc. No." = '') and (Expense."No Receipt Type" = Expense."No Receipt Type"::" ") and IsMerchantReceiptRequirementApplicable(Expense."Expense Detail Required") then
                 ExpenseRuleViolation.AddRuleViolation(Expense."No.", StrSubstNo(ReceiptNoMandatoryOnExpenseErr, Expense."No."));
         if ExpenseAgentSetup."Merchant Name Mandatory" then
             if (Expense."Merchant Name" = '') and IsMerchantReceiptRequirementApplicable(Expense."Expense Detail Required") then
