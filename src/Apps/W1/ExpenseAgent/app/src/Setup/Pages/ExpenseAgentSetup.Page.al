@@ -74,6 +74,7 @@ page 6996 "Expense Agent Setup"
                 }
                 field("Allow VAT Reclaim"; Rec."Allow VAT Reclaim")
                 {
+                    ApplicationArea = VAT;
                 }
                 field("Expense Report Grouping"; Rec."Expense Report Grouping")
                 {
@@ -98,6 +99,7 @@ page 6996 "Expense Agent Setup"
                 }
                 field("Default VAT Bus. Posting Group"; Rec."Default VAT Bus. Posting Group")
                 {
+                    ApplicationArea = VAT;
                 }
                 field("Payment Methods Applied"; Rec."Payment Methods Applied")
                 {
@@ -527,7 +529,7 @@ page 6996 "Expense Agent Setup"
                 }
                 action("Expense VAT Posting Setup")
                 {
-                    ApplicationArea = Basic, Suite;
+                    ApplicationArea = VAT;
                     Caption = 'Expense VAT Posting Setup';
                     Image = VATPostingSetup;
                     RunObject = Page "VAT Posting Setup";

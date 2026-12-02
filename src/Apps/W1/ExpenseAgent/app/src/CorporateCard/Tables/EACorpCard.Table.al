@@ -55,7 +55,7 @@ table 7421 "EA Corp Card"
         }
         field(4; "Masked Card No."; Text[30])
         {
-            Caption = 'Masked Card No.';
+            Caption = 'Card Identification Digits';
             DataClassification = AccountData;
             ToolTip = 'Specifies the card identification digits. Enter only digits, up to the number configured on the provider, without masking symbols, spaces, or other characters.';
 
