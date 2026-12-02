@@ -1891,15 +1891,15 @@ codeunit 134902 "ERM Account Schedule"
         // [GIVEN] Formula column "P" = "N%D" with Rounding Factor 1000
         CreatePercentFormulaColumnLayout(ColumnLayout, ColumnLayout."Rounding Factor"::"1000");
 
-        // [GIVEN] Ratio value 77.59
-        Value := LibraryRandom.RandDecInRange(10, 99, 2);
+        // [GIVEN] Ratio value 77.59, which scaling by 1000 turns into "0.1%"
+        Value := 77.59;
 
         // [WHEN] The cell is formatted as text
         ActualText := AccSchedManagement.FormatCellAsText(ColumnLayout, Value, false);
 
-        // [THEN] The cell shows the unscaled ratio with amount decimals and the % suffix, e.g. "77.59%"
+        // [THEN] The cell shows the unscaled ratio with amount decimals and the % suffix: "77.59%"
         Assert.AreEqual(
-          Format(Value, 0, LibraryAccSchedule.GetAutoFormatString()) + '%', ActualText,
+          Format(77.59, 0, LibraryAccSchedule.GetAutoFormatString()) + '%', ActualText,
           StrSubstNo(FormattedCellTextErr, ColumnLayout."Rounding Factor", ActualText));
     end;
 
@@ -1918,15 +1918,15 @@ codeunit 134902 "ERM Account Schedule"
         // [GIVEN] Formula column "P" = "N%D" with Rounding Factor 1000000
         CreatePercentFormulaColumnLayout(ColumnLayout, ColumnLayout."Rounding Factor"::"1000000");
 
-        // [GIVEN] Ratio value 77.59
-        Value := LibraryRandom.RandDecInRange(10, 99, 2);
+        // [GIVEN] Ratio value 77.59, which scaling by 1000000 turns into a blank cell
+        Value := 77.59;
 
         // [WHEN] The cell is formatted as text
         ActualText := AccSchedManagement.FormatCellAsText(ColumnLayout, Value, false);
 
-        // [THEN] The cell shows the unscaled ratio with amount decimals and the % suffix, e.g. "77.59%"
+        // [THEN] The cell shows the unscaled ratio with amount decimals and the % suffix: "77.59%"
         Assert.AreEqual(
-          Format(Value, 0, LibraryAccSchedule.GetAutoFormatString()) + '%', ActualText,
+          Format(77.59, 0, LibraryAccSchedule.GetAutoFormatString()) + '%', ActualText,
           StrSubstNo(FormattedCellTextErr, ColumnLayout."Rounding Factor", ActualText));
     end;
 
@@ -1945,15 +1945,15 @@ codeunit 134902 "ERM Account Schedule"
         // [GIVEN] Formula column "P" = "N%D" with Rounding Factor 1
         CreatePercentFormulaColumnLayout(ColumnLayout, ColumnLayout."Rounding Factor"::"1");
 
-        // [GIVEN] Ratio value 77.59
-        Value := LibraryRandom.RandDecInRange(10, 99, 2);
+        // [GIVEN] Ratio value 77.5 on the rounding boundary
+        Value := 77.5;
 
         // [WHEN] The cell is formatted as text
         ActualText := AccSchedManagement.FormatCellAsText(ColumnLayout, Value, false);
 
-        // [THEN] The cell shows the ratio rounded to an integer with the % suffix, e.g. "78%"
+        // [THEN] The cell shows the ratio rounded up to an integer with the % suffix: "78%"
         Assert.AreEqual(
-          Format(Round(Value, 1), 0, LibraryAccSchedule.GetCustomFormatString('0')) + '%', ActualText,
+          Format(78, 0, LibraryAccSchedule.GetCustomFormatString('0')) + '%', ActualText,
           StrSubstNo(FormattedCellTextErr, ColumnLayout."Rounding Factor", ActualText));
     end;
 
@@ -1974,15 +1974,15 @@ codeunit 134902 "ERM Account Schedule"
         ColumnLayout."Column Type" := ColumnLayout."Column Type"::"Net Change";
         ColumnLayout."Rounding Factor" := ColumnLayout."Rounding Factor"::"1000";
 
-        // [GIVEN] Amount 456,789.12
-        Value := LibraryRandom.RandDecInRange(100000, 999999, 2);
+        // [GIVEN] Amount 456,750 on the rounding boundary of the thousands
+        Value := 456750;
 
         // [WHEN] The cell is formatted as text
         ActualText := AccSchedManagement.FormatCellAsText(ColumnLayout, Value, false);
 
-        // [THEN] The cell shows the amount in thousands with one decimal, e.g. "456.8"
+        // [THEN] The cell shows the amount in thousands rounded up to one decimal: "456.8"
         Assert.AreEqual(
-          Format(Round(Value / 1000, 0.1), 0, LibraryAccSchedule.GetCustomFormatString('1')), ActualText,
+          Format(456.8, 0, LibraryAccSchedule.GetCustomFormatString('1')), ActualText,
           StrSubstNo(FormattedCellTextErr, ColumnLayout."Rounding Factor", ActualText));
     end;
 
