@@ -398,8 +398,8 @@ report 321 "Vendor - Balance to Date"
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         TempCurrencyTotalBuffer: Record "Currency Total Buffer" temporary;
         TempCurrencyTotalBuffer2: Record "Currency Total Buffer" temporary;
-        VendorLedgerEntriesIncluded: Dictionary of [Integer, Boolean];
-        ClosingEntryPostingDates: Dictionary of [Integer, Date];
+        VendorLedgerEntriesIncluded: Dictionary of [BigInteger, Boolean];
+        ClosingEntryPostingDates: Dictionary of [BigInteger, Date];
         AutoFormat: Codeunit "Auto Format";
         PrintAmountInLCY: Boolean;
         PrintOnePrPage: Boolean;
@@ -574,7 +574,7 @@ report 321 "Vendor - Balance to Date"
         exit(false);
     end;
 
-    local procedure GetClosingEntryPostingDate(ClosingEntryNo: Integer; var PostingDate: Date): Boolean
+    local procedure GetClosingEntryPostingDate(ClosingEntryNo: BigInteger; var PostingDate: Date): Boolean
     var
         ClosingVendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
