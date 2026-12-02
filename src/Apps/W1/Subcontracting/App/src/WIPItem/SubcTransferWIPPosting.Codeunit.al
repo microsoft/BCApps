@@ -42,6 +42,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
         if TempTransferLine."Transfer WIP Item" then begin
             if not TransferLine."Transfer WIP Item" then
                 TransferLine.Validate("Transfer WIP Item", TempTransferLine."Transfer WIP Item");
+            TransferLine."Prev. Operation No." := TempTransferLine."Prev. Operation No.";
             TransferLine.UpdateDescriptions();
         end;
     end;

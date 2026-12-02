@@ -1093,6 +1093,8 @@ codeunit 149908 "Subc. Warehouse Library"
         PurchaseLine: Record "Purchase Line";
         RequisitionLine: Record "Requisition Line";
         ManufacturingSetup: Record "Manufacturing Setup";
+        OrderRouting: Record "Prod. Order Routing Line";
+        WorkCenter: Record "Work Center";
         SubcCalculateSubContract: Report "Subc. Calculate Subcontracts";
         CarryOutActionMsgReq: Report "Carry Out Action Msg. - Req.";
     begin
@@ -1105,6 +1107,10 @@ codeunit 149908 "Subc. Warehouse Library"
 
         // Calculate subcontracting lines to fill the worksheet
         SubcCalculateSubContract.SetWkShLine(RequisitionLine);
+        OrderRouting.SetRange("Prod. Order No.", ProductionOrderNo);
+        SubcCalculateSubContract.SetTableView(OrderRouting);
+        WorkCenter.SetFilter("No.", '<>%1', '');
+        SubcCalculateSubContract.SetTableView(WorkCenter);
         SubcCalculateSubContract.UseRequestPage(false);
         SubcCalculateSubContract.RunModal();
 
