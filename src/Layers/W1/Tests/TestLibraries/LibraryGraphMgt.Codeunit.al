@@ -55,6 +55,32 @@ codeunit 130618 "Library - Graph Mgt"
         WorkDate := DMY2Date(15, 11, Date2DMY(Today, 3));
     end;
 
+    procedure SetTestSalesInvoicePostingDate(var SalesHeader: Record "Sales Header"; PostingDate: Date)
+    var
+        SalesSetup: Record "Sales & Receivables Setup";
+        ShippingNoSeries: Record "No. Series";
+        ShippingNoSeriesLine: Record "No. Series Line";
+        NoSeriesRelationship: Record "No. Series Relationship";
+        NoSeries: Codeunit "No. Series";
+        LibraryUtility: Codeunit "Library - Utility";
+    begin
+        SalesHeader.Validate("Posting Date", PostingDate);
+        SalesSetup.Get();
+        if SalesSetup."Shipment on Invoice" and NoSeries.IsNoSeriesInDateOrder(SalesSetup."Posted Shipment Nos.") then begin
+            // A fresh series preserves date-order validation without relying on when demo shipments were posted.
+            LibraryUtility.CreateNoSeries(ShippingNoSeries, true, false, true);
+            LibraryUtility.CreateNoSeriesLine(ShippingNoSeriesLine, ShippingNoSeries.Code, ShippingNoSeries.Code + '000001', ShippingNoSeries.Code + '999999');
+            ShippingNoSeriesLine.Validate("Starting Date", PostingDate);
+            ShippingNoSeriesLine.Modify(true);
+
+            NoSeriesRelationship.Validate(Code, SalesSetup."Posted Shipment Nos.");
+            NoSeriesRelationship.Validate("Series Code", ShippingNoSeries.Code);
+            NoSeriesRelationship.Insert(true);
+            SalesHeader.Validate("Shipping No. Series", ShippingNoSeries.Code);
+        end;
+        SalesHeader.Modify(true);
+    end;
+
     /// <summary>
     /// Sets the work date of the test session to the one API sessions always start with: today in the current user's time zone.
     /// The API session's work date can't be changed from the test. Use it in tests that compare a document created through the API
