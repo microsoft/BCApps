@@ -5,6 +5,7 @@
 namespace Microsoft.Manufacturing.Test;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Inventory.Costing;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
@@ -1779,6 +1780,84 @@ codeunit 137034 "SCM Production Journal"
 
         // [VERIFY] Verify Output Journal cannot be post if "Production Blocked" is Output on "Item Variant".
         Assert.ExpectedError(StrSubstNo(ProductionBlockedOutputItemVariantErr, ItemVariant.Code, Item.TableCaption(), ItemVariant."Item No."));
+    end;
+
+    [Test]
+    procedure RoundingAdjustmentAllowedForProductionBlockedItem()
+    begin
+        // [SCENARIO 661199] Production blocking does not prevent preparing a rounding adjustment for existing output.
+        Initialize();
+        VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(false, Enum::"Cost Entry Type"::Rounding);
+    end;
+
+    [Test]
+    procedure RoundingAdjustmentAllowedForProductionBlockedVariant()
+    begin
+        // [SCENARIO 661199] Variant production blocking does not prevent preparing a rounding adjustment for existing output.
+        Initialize();
+        VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(true, Enum::"Cost Entry Type"::Rounding);
+    end;
+
+    [Test]
+    procedure DirectCostAdjustmentAllowedForProductionBlockedItem()
+    begin
+        // [SCENARIO 661199] Production blocking does not prevent preparing a direct cost adjustment for existing output.
+        Initialize();
+        VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(false, Enum::"Cost Entry Type"::"Direct Cost");
+    end;
+
+    [Test]
+    procedure DirectCostAdjustmentAllowedForProductionBlockedVariant()
+    begin
+        // [SCENARIO 661199] Variant production blocking does not prevent preparing a direct cost adjustment for existing output.
+        Initialize();
+        VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(true, Enum::"Cost Entry Type"::"Direct Cost");
+    end;
+
+    local procedure VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(BlockVariant: Boolean; ValueEntryType: Enum "Cost Entry Type")
+    var
+        Item: Record Item;
+        ItemVariant: Record "Item Variant";
+        ItemJournalLine: Record "Item Journal Line";
+        ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
+        AdjustmentAmount: Decimal;
+    begin
+        // [GIVEN] An item or item variant is blocked for production output.
+        LibraryInventory.CreateItem(Item);
+        if BlockVariant then begin
+            LibraryInventory.CreateItemVariant(ItemVariant, Item."No.");
+            ItemVariant.Validate("Production Blocked", ItemVariant."Production Blocked"::Output);
+            ItemVariant.Modify(true);
+            ItemJournalLine."Variant Code" := ItemVariant.Code;
+        end else begin
+            Item.Validate("Production Blocked", Item."Production Blocked"::Output);
+            Item.Modify(true);
+        end;
+
+        // [GIVEN] An output cost adjustment line with Adjustment = false and a nonzero amount.
+        AdjustmentAmount := LibraryRandom.RandDec(100, 2);
+        ItemJournalLine."Item No." := Item."No.";
+        ItemJournalLine."Entry Type" := ItemJournalLine."Entry Type"::Output;
+        ItemJournalLine."Value Entry Type" := ValueEntryType;
+        ItemJournalLine.Adjustment := false;
+        ItemJournalLine.Amount := AdjustmentAmount;
+        ItemJnlPostLine.SetCalledFromAdjustment(true, false);
+
+        // [WHEN] The journal line is prepared in the cost adjustment posting context.
+        ItemJnlPostLine.PrepareItem(ItemJournalLine);
+
+        // [THEN] Preparation succeeds without clearing the production block or changing the adjustment line.
+        if BlockVariant then begin
+            ItemVariant.Get(Item."No.", ItemVariant.Code);
+            ItemVariant.TestField("Production Blocked", ItemVariant."Production Blocked"::Output);
+        end else begin
+            Item.Get(Item."No.");
+            Item.TestField("Production Blocked", Item."Production Blocked"::Output);
+        end;
+        ItemJournalLine.TestField("Entry Type", ItemJournalLine."Entry Type"::Output);
+        ItemJournalLine.TestField("Value Entry Type", ValueEntryType);
+        ItemJournalLine.TestField(Adjustment, false);
+        ItemJournalLine.TestField(Amount, AdjustmentAmount);
     end;
 
     [Test]
