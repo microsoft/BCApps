@@ -2100,6 +2100,90 @@ codeunit 137082 "SCM Manufacturing - Routings"
         Assert.IsTrue(ProdOrderRoutingLine[1]."Starting Date-Time" < ProdOrderRoutingLine[2]."Starting Date-Time", StartingDateTimeMustBeLessErr);
     end;
 
+    [Test]
+    procedure WorkCenterQueueTimePreservesManualRoutingWindows()
+    var
+        ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line";
+        StartingDateTime: DateTime;
+    begin
+        // [SCENARIO 660431] Moving an automatic work-center operation preserves manual operations with 37-hour queues.
+        Initialize();
+
+        // [GIVEN] Three work-center operations with 37-hour queues and the last two scheduled manually.
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, false, 37);
+        StartingDateTime := CreateDateTime(DMY2Date(9, 10, 2026), 080000T);
+
+        // [WHEN] The automatic operation is moved to an earlier working day.
+        ProdOrderRoutingLine[1].Validate("Starting Date-Time", StartingDateTime);
+        ProdOrderRoutingLine[1].Modify(true);
+
+        // [THEN] The automatic operation moves without changing its duration or either manual operation's window.
+        VerifyQueuedRoutingWindows(ProdOrderRoutingLine, StartingDateTime);
+    end;
+
+    [Test]
+    procedure MachineCenterQueueTimePreservesManualRoutingWindows()
+    var
+        ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line";
+        StartingDateTime: DateTime;
+    begin
+        // [SCENARIO 660431] Moving an automatic operation preserves manual work- and machine-center operations with queue time.
+        Initialize();
+
+        // [GIVEN] A work/machine/work/machine routing with a 37-hour machine-center queue and three manual operations.
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, true, 37);
+        StartingDateTime := CreateDateTime(DMY2Date(9, 10, 2026), 080000T);
+
+        // [WHEN] The automatic operation is moved to an earlier working day.
+        ProdOrderRoutingLine[1].Validate("Starting Date-Time", StartingDateTime);
+        ProdOrderRoutingLine[1].Modify(true);
+
+        // [THEN] The automatic operation moves without changing its duration or any manual operation's window.
+        VerifyQueuedRoutingWindows(ProdOrderRoutingLine, StartingDateTime);
+    end;
+
+    [Test]
+    procedure WorkCenterWithoutQueuePreservesManualRoutingWindows()
+    var
+        ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line";
+        StartingDateTime: DateTime;
+    begin
+        // [SCENARIO 660431] Manual work-center scheduling without queue time remains unchanged.
+        Initialize();
+
+        // [GIVEN] Three work-center operations without queues and the last two scheduled manually.
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, false, 0);
+        StartingDateTime := CreateDateTime(DMY2Date(9, 10, 2026), 080000T);
+
+        // [WHEN] The automatic operation is moved to an earlier working day.
+        ProdOrderRoutingLine[1].Validate("Starting Date-Time", StartingDateTime);
+        ProdOrderRoutingLine[1].Modify(true);
+
+        // [THEN] The automatic operation moves and the manual operations retain their windows and run times.
+        VerifyQueuedRoutingWindows(ProdOrderRoutingLine, StartingDateTime);
+    end;
+
+    [Test]
+    procedure MachineCenterWithoutQueuePreservesManualRoutingWindows()
+    var
+        ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line";
+        StartingDateTime: DateTime;
+    begin
+        // [SCENARIO 660431] Manual mixed-center scheduling without queue time remains unchanged.
+        Initialize();
+
+        // [GIVEN] A work/machine/work/machine routing without queues and three manual operations.
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, true, 0);
+        StartingDateTime := CreateDateTime(DMY2Date(9, 10, 2026), 080000T);
+
+        // [WHEN] The automatic operation is moved to an earlier working day.
+        ProdOrderRoutingLine[1].Validate("Starting Date-Time", StartingDateTime);
+        ProdOrderRoutingLine[1].Modify(true);
+
+        // [THEN] The automatic operation moves and the manual operations retain their windows and run times.
+        VerifyQueuedRoutingWindows(ProdOrderRoutingLine, StartingDateTime);
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"SCM Manufacturing - Routings");
@@ -2378,6 +2462,123 @@ codeunit 137082 "SCM Manufacturing - Routings"
         WorkCenter.Modify(true);
 
         LibraryManufacturing.CalculateWorkCenterCalendar(WorkCenter, DMY2Date(1, 1, Date2DMY(Today(), 3)), DMY2Date(31, 12, Date2DMY(Today(), 3)));
+    end;
+
+    local procedure CreateQueuedProdOrderRouting(var ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line"; UseMachineCenters: Boolean; QueueTime: Decimal)
+    var
+        CapacityUnitOfMeasure: array[2] of Record "Capacity Unit of Measure";
+        Item: Record Item;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProductionOrder: Record "Production Order";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+        WorkCenter: array[3] of Record "Work Center";
+        ShopCalendarCode: Code[10];
+        CalendarStartingDate: Date;
+        CalendarEndingDate: Date;
+        CenterIndex: Integer;
+        OperationCount: Integer;
+        OperationIndex: Integer;
+        WorkCenterCount: Integer;
+    begin
+        CalendarStartingDate := DMY2Date(1, 9, 2026);
+        CalendarEndingDate := DMY2Date(30, 11, 2026);
+        ShopCalendarCode := LibraryManufacturing.UpdateShopCalendarWorkingDaysCustomTime(080000T, 160000T);
+        LibraryManufacturing.CreateCapacityUnitOfMeasure(CapacityUnitOfMeasure[1], CapacityUnitOfMeasure[1].Type::Minutes);
+        LibraryManufacturing.CreateCapacityUnitOfMeasure(CapacityUnitOfMeasure[2], CapacityUnitOfMeasure[2].Type::Hours);
+
+        WorkCenterCount := 3;
+        OperationCount := 3;
+        if UseMachineCenters then begin
+            WorkCenterCount := 2;
+            OperationCount := 4;
+        end;
+        for CenterIndex := 1 to WorkCenterCount do begin
+            LibraryManufacturing.CreateWorkCenter(WorkCenter[CenterIndex]);
+            WorkCenter[CenterIndex].Validate("Unit of Measure Code", CapacityUnitOfMeasure[1].Code);
+            WorkCenter[CenterIndex].Validate(Capacity, 1);
+            WorkCenter[CenterIndex].Validate(Efficiency, 100);
+            WorkCenter[CenterIndex].Validate("Shop Calendar Code", ShopCalendarCode);
+            WorkCenter[CenterIndex].Validate("Queue Time Unit of Meas. Code", CapacityUnitOfMeasure[2].Code);
+            if not UseMachineCenters then
+                WorkCenter[CenterIndex].Validate("Queue Time", QueueTime);
+            WorkCenter[CenterIndex].Modify(true);
+            LibraryManufacturing.CalculateWorkCenterCalendar(WorkCenter[CenterIndex], CalendarStartingDate, CalendarEndingDate);
+        end;
+
+        if UseMachineCenters then
+            for CenterIndex := 1 to ArrayLen(MachineCenter) do begin
+                LibraryManufacturing.CreateMachineCenter(MachineCenter[CenterIndex], WorkCenter[CenterIndex]."No.", 1);
+                MachineCenter[CenterIndex].Validate(Efficiency, 100);
+                MachineCenter[CenterIndex].Validate("Queue Time Unit of Meas. Code", CapacityUnitOfMeasure[2].Code);
+                if CenterIndex = 1 then
+                    MachineCenter[CenterIndex].Validate("Queue Time", QueueTime);
+                MachineCenter[CenterIndex].Modify(true);
+                LibraryManufacturing.CalculateMachCenterCalendar(MachineCenter[CenterIndex], CalendarStartingDate, CalendarEndingDate);
+            end;
+
+        LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
+        for OperationIndex := 1 to OperationCount do begin
+            if UseMachineCenters then begin
+                if OperationIndex mod 2 = 0 then
+                    LibraryManufacturing.CreateRoutingLine(
+                        RoutingHeader, RoutingLine, '', Format(OperationIndex * 10), RoutingLine.Type::"Machine Center", MachineCenter[OperationIndex div 2]."No.")
+                else
+                    LibraryManufacturing.CreateRoutingLine(
+                        RoutingHeader, RoutingLine, '', Format(OperationIndex * 10), RoutingLine.Type::"Work Center", WorkCenter[1]."No.");
+            end else
+                LibraryManufacturing.CreateRoutingLine(
+                    RoutingHeader, RoutingLine, '', Format(OperationIndex * 10), RoutingLine.Type::"Work Center", WorkCenter[OperationIndex]."No.");
+            RoutingLine.Validate("Setup Time", 15);
+            RoutingLine.Validate("Run Time", 15);
+            RoutingLine.Validate("Wait Time", 0);
+            RoutingLine.Validate("Move Time", 0);
+            RoutingLine.Modify(true);
+        end;
+        ChangeRoutingStatus(RoutingHeader, RoutingHeader.Status::Certified);
+        CreateItemWithRouting(Item, RoutingHeader."No.");
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Modify(true);
+        LibraryManufacturing.CreateProductionOrder(
+            ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, Item."No.", 1);
+        ProductionOrder.Validate("Due Date", DMY2Date(30, 10, 2026));
+        ProductionOrder.Modify(true);
+        LibraryManufacturing.RefreshProdOrder(ProductionOrder, false, true, true, true, false);
+
+        for OperationIndex := 1 to OperationCount do begin
+            ProdOrderRoutingLine[OperationIndex].SetRange(Status, ProductionOrder.Status);
+            ProdOrderRoutingLine[OperationIndex].SetRange("Prod. Order No.", ProductionOrder."No.");
+            ProdOrderRoutingLine[OperationIndex].SetRange("Operation No.", Format(OperationIndex * 10));
+            ProdOrderRoutingLine[OperationIndex].FindFirst();
+            ProdOrderRoutingLine[OperationIndex].Validate("Schedule Manually", OperationIndex > 1);
+            ProdOrderRoutingLine[OperationIndex].Modify(true);
+        end;
+    end;
+
+    local procedure VerifyQueuedRoutingWindows(var ExpectedRoutingLine: array[4] of Record "Prod. Order Routing Line"; StartingDateTime: DateTime)
+    var
+        ActualRoutingLine: Record "Prod. Order Routing Line";
+        OperationIndex: Integer;
+    begin
+        ActualRoutingLine := ExpectedRoutingLine[1];
+        ActualRoutingLine.Find();
+        Assert.AreEqual(StartingDateTime, ActualRoutingLine."Starting Date-Time", ActualRoutingLine.FieldCaption("Starting Date-Time"));
+        Assert.AreEqual(
+            StartingDateTime + 30 * 60 * 1000, ActualRoutingLine."Ending Date-Time", ActualRoutingLine.FieldCaption("Ending Date-Time"));
+        for OperationIndex := 2 to ArrayLen(ExpectedRoutingLine) do
+            if ExpectedRoutingLine[OperationIndex]."Prod. Order No." <> '' then begin
+                ActualRoutingLine := ExpectedRoutingLine[OperationIndex];
+                ActualRoutingLine.Find();
+                Assert.AreEqual(
+                    ExpectedRoutingLine[OperationIndex]."Starting Date-Time", ActualRoutingLine."Starting Date-Time",
+                    ActualRoutingLine.FieldCaption("Starting Date-Time"));
+                Assert.AreEqual(
+                    ExpectedRoutingLine[OperationIndex]."Ending Date-Time", ActualRoutingLine."Ending Date-Time",
+                    ActualRoutingLine.FieldCaption("Ending Date-Time"));
+                Assert.AreEqual(
+                    ExpectedRoutingLine[OperationIndex]."Run Time", ActualRoutingLine."Run Time", ActualRoutingLine.FieldCaption("Run Time"));
+                Assert.IsTrue(ActualRoutingLine."Schedule Manually", ActualRoutingLine.FieldCaption("Schedule Manually"));
+            end;
     end;
 
     [ModalPageHandler]
