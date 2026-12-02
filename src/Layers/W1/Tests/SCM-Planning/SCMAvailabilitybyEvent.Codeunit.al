@@ -643,8 +643,8 @@ codeunit 137009 "SCM Availability by Event"
         // [FEATURE] [Item Availability] [Location]
         // [SCENARIO 13752] Item Availability by Event shows inventory for a location when another location has both negative and positive open item ledger entries.
         Initialize();
-        Qty := LibraryRandom.RandIntInRange(10, 100);
-        OffsetQty := LibraryRandom.RandIntInRange(200, 300);
+        Qty := 50;
+        OffsetQty := 250;
 
         // [GIVEN] Item "I" and locations "A" and "B", where "A" sorts before "B".
         LibraryInventory.CreateItem(Item);
