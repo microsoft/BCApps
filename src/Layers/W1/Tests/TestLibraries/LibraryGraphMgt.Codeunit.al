@@ -69,7 +69,10 @@ codeunit 130618 "Library - Graph Mgt"
         if SalesSetup."Shipment on Invoice" and NoSeries.IsNoSeriesInDateOrder(SalesSetup."Posted Shipment Nos.") then begin
             // A fresh series preserves date-order validation without relying on when demo shipments were posted.
             LibraryUtility.CreateNoSeries(ShippingNoSeries, true, false, true);
-            LibraryUtility.CreateNoSeriesLine(ShippingNoSeriesLine, ShippingNoSeries.Code, ShippingNoSeries.Code + '000001', ShippingNoSeries.Code + '999999');
+            LibraryUtility.CreateNoSeriesLine(
+                ShippingNoSeriesLine, ShippingNoSeries.Code,
+                CopyStr(ShippingNoSeries.Code + '000001', 1, MaxStrLen(ShippingNoSeriesLine."Starting No.")),
+                CopyStr(ShippingNoSeries.Code + '999999', 1, MaxStrLen(ShippingNoSeriesLine."Ending No.")));
             ShippingNoSeriesLine.Validate("Starting Date", PostingDate);
             ShippingNoSeriesLine.Modify(true);
 
