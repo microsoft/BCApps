@@ -312,8 +312,8 @@ codeunit 7402 "Registration No. Mgt."
     procedure NotifyDuplicates(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId)
     var
         DuplicateNotification: Notification;
-        Duplicates: List of [RecordId];
         SourceRecordRef: RecordRef;
+        Duplicates: List of [RecordId];
     begin
         if not RegistrationNoFeature.IsEnabled() or not GuiAllowed() then
             exit;

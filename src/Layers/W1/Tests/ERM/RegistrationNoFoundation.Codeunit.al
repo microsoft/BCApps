@@ -23,51 +23,51 @@ codeunit 139935 "Registration No. Foundation"
     [Test]
     procedure MastersPreserveFiftyCharacters()
     var
-        Customer: Record Customer temporary;
-        Vendor: Record Vendor temporary;
-        Contact: Record Contact temporary;
-        CompanyInformation: Record "Company Information" temporary;
+        TempCustomer: Record Customer temporary;
+        TempVendor: Record Vendor temporary;
+        TempContact: Record Contact temporary;
+        TempCompanyInformation: Record "Company Information" temporary;
         RegistrationNo: Text[50];
     begin
         SetFeatureEnabled(true);
         RegistrationNo := PadStr('Ab 0012-/ ', 50, 'x');
 
-        Customer.Validate("Registration Number", RegistrationNo);
-        Vendor.Validate("Registration Number", RegistrationNo);
-        Contact.Validate("Registration Number", RegistrationNo);
-        CompanyInformation.Validate("Registration Number", RegistrationNo);
+        TempCustomer.Validate("Registration Number", RegistrationNo);
+        TempVendor.Validate("Registration Number", RegistrationNo);
+        TempContact.Validate("Registration Number", RegistrationNo);
+        TempCompanyInformation.Validate("Registration Number", RegistrationNo);
 
-        Assert.AreEqual(RegistrationNo, Customer."Registration Number", 'Customer registration number was changed.');
-        Assert.AreEqual(RegistrationNo, Vendor."Registration Number", 'Vendor registration number was changed.');
-        Assert.AreEqual(RegistrationNo, Contact."Registration Number", 'Contact registration number was changed.');
-        Assert.AreEqual(RegistrationNo, CompanyInformation."Registration Number", 'Company registration number was changed.');
-        Assert.AreEqual(RegistrationNo, Customer.GetRegistrationNumber(), 'The customer getter must preserve the current value.');
-        Assert.AreEqual(RegistrationNo, Vendor.GetRegistrationNumber(), 'The vendor getter must preserve the current value.');
-        Assert.AreEqual(RegistrationNo, Contact.GetRegistrationNumber(), 'The contact getter must preserve the current value.');
+        Assert.AreEqual(RegistrationNo, TempCustomer."Registration Number", 'Customer registration number was changed.');
+        Assert.AreEqual(RegistrationNo, TempVendor."Registration Number", 'Vendor registration number was changed.');
+        Assert.AreEqual(RegistrationNo, TempContact."Registration Number", 'Contact registration number was changed.');
+        Assert.AreEqual(RegistrationNo, TempCompanyInformation."Registration Number", 'Company registration number was changed.');
+        Assert.AreEqual(RegistrationNo, TempCustomer.GetRegistrationNumber(), 'The customer getter must preserve the current value.');
+        Assert.AreEqual(RegistrationNo, TempVendor.GetRegistrationNumber(), 'The vendor getter must preserve the current value.');
+        Assert.AreEqual(RegistrationNo, TempContact.GetRegistrationNumber(), 'The contact getter must preserve the current value.');
     end;
 
     [Test]
     procedure CompanyRegistrationFieldsRemainIndependent()
     var
-        CompanyInformation: Record "Company Information" temporary;
+        TempCompanyInformation: Record "Company Information" temporary;
         LegacyRegistrationNo: Text;
         RegistrationNo: Text[50];
     begin
         SetFeatureEnabled(false);
-        CompanyInformation."Registration No." := 'LEGACY 0012-/';
-        LegacyRegistrationNo := CompanyInformation.GetRegistrationNumber();
+        TempCompanyInformation."Registration No." := 'LEGACY 0012-/';
+        LegacyRegistrationNo := TempCompanyInformation.GetRegistrationNumber();
         RegistrationNo := PadStr('Global 0012-/ ', 50, 'x');
 
-        CompanyInformation.Validate("Registration Number", RegistrationNo);
+        TempCompanyInformation.Validate("Registration Number", RegistrationNo);
 
-        CompanyInformation.TestField("Registration No.", 'LEGACY 0012-/');
-        CompanyInformation.TestField("Registration Number", RegistrationNo);
-        Assert.AreEqual(LegacyRegistrationNo, CompanyInformation.GetRegistrationNumber(), 'The disabled feature must retain the legacy company identity.');
+        TempCompanyInformation.TestField("Registration No.", 'LEGACY 0012-/');
+        TempCompanyInformation.TestField("Registration Number", RegistrationNo);
+        Assert.AreEqual(LegacyRegistrationNo, TempCompanyInformation.GetRegistrationNumber(), 'The disabled feature must retain the legacy company identity.');
 
         SetFeatureEnabled(true);
 
-        Assert.AreEqual(RegistrationNo, CompanyInformation.GetRegistrationNumber(), 'The enabled feature must use the separate 50-character company field.');
-        CompanyInformation.TestField("Registration No.", 'LEGACY 0012-/');
+        Assert.AreEqual(RegistrationNo, TempCompanyInformation.GetRegistrationNumber(), 'The enabled feature must use the separate 50-character company field.');
+        TempCompanyInformation.TestField("Registration No.", 'LEGACY 0012-/');
     end;
 
     [Test]
@@ -105,10 +105,10 @@ codeunit 139935 "Registration No. Foundation"
     [Test]
     procedure MasterGettersResolveWithoutChangingStorage()
     var
-        Customer: Record Customer temporary;
-        Vendor: Record Vendor temporary;
-        Contact: Record Contact temporary;
-        CompanyInformation: Record "Company Information" temporary;
+        TempCustomer: Record Customer temporary;
+        TempVendor: Record Vendor temporary;
+        TempContact: Record Contact temporary;
+        TempCompanyInformation: Record "Company Information" temporary;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
         StoredRegistrationNo: Text[50];
         ResolvedRegistrationNo: Text[50];
@@ -117,21 +117,21 @@ codeunit 139935 "Registration No. Foundation"
         SetFeatureEnabled(true);
         StoredRegistrationNo := PadStr('Stored 0012-/ ', 50, 's');
         ResolvedRegistrationNo := PadStr('Resolved 0012-/ ', 50, 'r');
-        Customer."Registration Number" := StoredRegistrationNo;
-        Customer."Country/Region Code" := 'ZZ';
-        Vendor."Registration Number" := StoredRegistrationNo;
-        Vendor."Country/Region Code" := 'ZZ';
-        Contact."Registration Number" := StoredRegistrationNo;
-        Contact."Country/Region Code" := 'ZZ';
-        CompanyInformation."Registration Number" := StoredRegistrationNo;
-        CompanyInformation."Country/Region Code" := 'ZZ';
+        TempCustomer."Registration Number" := StoredRegistrationNo;
+        TempCustomer."Country/Region Code" := 'ZZ';
+        TempVendor."Registration Number" := StoredRegistrationNo;
+        TempVendor."Country/Region Code" := 'ZZ';
+        TempContact."Registration Number" := StoredRegistrationNo;
+        TempContact."Country/Region Code" := 'ZZ';
+        TempCompanyInformation."Registration Number" := StoredRegistrationNo;
+        TempCompanyInformation."Country/Region Code" := 'ZZ';
         RegistrationNoFoundation.SetAppendLegacyCompanySuffix(true);
         BindSubscription(RegistrationNoFoundation);
 
-        Assert.AreEqual(ResolvedRegistrationNo, Customer.GetRegistrationNumber(), 'The customer must use the shared resolver.');
-        Assert.AreEqual(ResolvedRegistrationNo, Vendor.GetRegistrationNumber(), 'The vendor must use the shared resolver.');
-        Assert.AreEqual(ResolvedRegistrationNo, Contact.GetRegistrationNumber(), 'The contact must use the shared resolver.');
-        CompanyRegistrationNo := CompanyInformation.GetRegistrationNumber();
+        Assert.AreEqual(ResolvedRegistrationNo, TempCustomer.GetRegistrationNumber(), 'The customer must use the shared resolver.');
+        Assert.AreEqual(ResolvedRegistrationNo, TempVendor.GetRegistrationNumber(), 'The vendor must use the shared resolver.');
+        Assert.AreEqual(ResolvedRegistrationNo, TempContact.GetRegistrationNumber(), 'The contact must use the shared resolver.');
+        CompanyRegistrationNo := TempCompanyInformation.GetRegistrationNumber();
         Assert.AreEqual(
             ResolvedRegistrationNo, CopyStr(CompanyRegistrationNo, 1, StrLen(ResolvedRegistrationNo)),
             'The company must use the shared resolver before its existing local after-get behavior.');
@@ -139,10 +139,10 @@ codeunit 139935 "Registration No. Foundation"
             Assert.AreEqual(
                 ResolvedRegistrationNo + ' legacy suffix', CompanyRegistrationNo,
                 'The existing company event must still support more than 50 characters.');
-        Assert.AreEqual(StoredRegistrationNo, Customer."Registration Number", 'Resolving must not change customer storage.');
-        Assert.AreEqual(StoredRegistrationNo, Vendor."Registration Number", 'Resolving must not change vendor storage.');
-        Assert.AreEqual(StoredRegistrationNo, Contact."Registration Number", 'Resolving must not change contact storage.');
-        Assert.AreEqual(StoredRegistrationNo, CompanyInformation."Registration Number", 'Resolving must not change company storage.');
+        Assert.AreEqual(StoredRegistrationNo, TempCustomer."Registration Number", 'Resolving must not change customer storage.');
+        Assert.AreEqual(StoredRegistrationNo, TempVendor."Registration Number", 'Resolving must not change vendor storage.');
+        Assert.AreEqual(StoredRegistrationNo, TempContact."Registration Number", 'Resolving must not change contact storage.');
+        Assert.AreEqual(StoredRegistrationNo, TempCompanyInformation."Registration Number", 'Resolving must not change company storage.');
 
         UnbindSubscription(RegistrationNoFoundation);
     end;
@@ -530,14 +530,14 @@ codeunit 139935 "Registration No. Foundation"
     procedure CountryChangeRevalidatesRegistrationNumber()
     var
         CountryRegion: Record "Country/Region";
-        Customer: Record Customer temporary;
+        TempCustomer: Record Customer temporary;
     begin
         SetFeatureEnabled(true);
-        Customer.Validate("Registration Number", 'Ab 0012');
+        TempCustomer.Validate("Registration Number", 'Ab 0012');
         LibraryERM.CreateCountryRegion(CountryRegion);
         CreateFormat(CountryRegion.Code, 10000, '####');
 
-        asserterror Customer.Validate("Country/Region Code", CountryRegion.Code);
+        asserterror TempCustomer.Validate("Country/Region Code", CountryRegion.Code);
         Assert.ExpectedError('does not match an accepted format');
     end;
 
@@ -631,25 +631,25 @@ codeunit 139935 "Registration No. Foundation"
     [Test]
     procedure DisabledFeaturePreservesLegacyResolutionAndValidation()
     var
-        Customer: Record Customer temporary;
+        TempCustomer: Record Customer temporary;
         CountryRegion: Record "Country/Region";
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
         StoredRegistrationNo: Text[50];
     begin
         SetFeatureEnabled(false);
         StoredRegistrationNo := PadStr('Stored 0012-/ ', 50, 's');
-        Customer."Registration Number" := StoredRegistrationNo;
-        Customer."Country/Region Code" := 'ZZ';
+        TempCustomer."Registration Number" := StoredRegistrationNo;
+        TempCustomer."Country/Region Code" := 'ZZ';
         BindSubscription(RegistrationNoFoundation);
 
-        Assert.AreEqual(StoredRegistrationNo, Customer.GetRegistrationNumber(), 'Disabled features must not invoke the new resolver.');
+        Assert.AreEqual(StoredRegistrationNo, TempCustomer.GetRegistrationNumber(), 'Disabled features must not invoke the new resolver.');
         LibraryERM.CreateCountryRegion(CountryRegion);
         CreateFormat(CountryRegion.Code, 10000, '####');
-        RegistrationNoMgt.ValidateRegistrationNo('Not digits', CountryRegion.Code, Customer.RecordId);
+        RegistrationNoMgt.ValidateRegistrationNo('Not digits', CountryRegion.Code, TempCustomer.RecordId);
         UnbindSubscription(RegistrationNoFoundation);
 
         SetFeatureEnabled(true);
-        asserterror RegistrationNoMgt.ValidateRegistrationNo('Not digits', CountryRegion.Code, Customer.RecordId);
+        asserterror RegistrationNoMgt.ValidateRegistrationNo('Not digits', CountryRegion.Code, TempCustomer.RecordId);
         Assert.ExpectedError('does not match an accepted format');
     end;
 

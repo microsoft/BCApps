@@ -1820,9 +1820,9 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         SalesLine: Record "Sales Line";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempBlob: Codeunit "Temp Blob";
         InvoiceExport: XmlPort "Sales Invoice - PEPPOL30";
         CreditMemoExport: XmlPort "Sales Cr.Memo - PEPPOL30";
-        TempBlob: Codeunit "Temp Blob";
         Document: RecordRef;
         Destination: OutStream;
         DocumentNo: Code[20];

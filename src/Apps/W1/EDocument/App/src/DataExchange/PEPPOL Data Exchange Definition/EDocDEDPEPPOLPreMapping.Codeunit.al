@@ -153,6 +153,7 @@ codeunit 6156 "E-Doc. DED PEPPOL Pre-Mapping"
         EmptyVendor: Record Vendor;
         DataExch: Record "Data Exch.";
         VendorBankAccount: Record "Vendor Bank Account";
+        EDocument: Record "E-Document";
         GLN: Text;
         BuyFromName: Text;
         BuyFromAddress: Text;
@@ -164,7 +165,6 @@ codeunit 6156 "E-Doc. DED PEPPOL Pre-Mapping"
         VendorIBAN: Code[50];
         VendorBankBranchNo: Text[20];
         VendorBankAccountNo: Text[30];
-        EDocument: Record "E-Document";
         RegistrationNo: Text;
     begin
         if RegistrationNoFeature.IsEnabled() then begin

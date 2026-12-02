@@ -187,8 +187,8 @@ codeunit 6401 "E-Document PEPPOL Utility"
     /// </summary>
     internal procedure PopulateSupplierInfo(PeppolXML: XmlDocument; XmlNamespaces: XmlNamespaceManager; RootPath: Text; var Header: Record "E-Document Purchase Header")
     var
-        XmlNode: XmlNode;
         EDocumentImportHelper: Codeunit "E-Document Import Helper";
+        XmlNode: XmlNode;
         Value: Text;
         PartyPath: Text;
         SchemeValue: Text;
@@ -245,8 +245,8 @@ codeunit 6401 "E-Document PEPPOL Utility"
     /// </summary>
     internal procedure PopulateCustomerInfo(PeppolXML: XmlDocument; XmlNamespaces: XmlNamespaceManager; RootPath: Text; var Header: Record "E-Document Purchase Header")
     var
-        XmlNode: XmlNode;
         EDocumentImportHelper: Codeunit "E-Document Import Helper";
+        XmlNode: XmlNode;
         SchemeID: Text;
         EndpointValue: Text;
         Value: Text;

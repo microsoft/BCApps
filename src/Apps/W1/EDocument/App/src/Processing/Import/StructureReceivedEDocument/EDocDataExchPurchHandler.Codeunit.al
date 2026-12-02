@@ -152,11 +152,11 @@ codeunit 6407 "E-Doc. DataExch. Purch Handler" implements IStructuredFormatReade
     local procedure MapIntermediateToHeader(DataExch: Record "Data Exch."; var EDocumentPurchaseHeader: Record "E-Document Purchase Header")
     var
         IntermediateDataImport: Record "Intermediate Data Import";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
         RecordRef: RecordRef;
         FieldRef: FieldRef;
         FieldValue: Text;
-        EDocumentImportHelper: Codeunit "E-Document Import Helper";
-        RegistrationNoFeature: Codeunit "Registration No. Feature";
     begin
         IntermediateDataImport.SetRange("Data Exch. No.", DataExch."Entry No.");
         IntermediateDataImport.SetRange("Table ID", Database::"E-Document Purchase Header");
