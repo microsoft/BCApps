@@ -133,17 +133,17 @@ codeunit 134706 "Email Retention Policy Tests"
 
     local procedure CreateEmailInboxRecord(ReceivedDateTime: DateTime; var MessageId: Guid)
     var
-        EmailAccount: Record "Email Account";
+        TempEmailAccount: Record "Email Account" temporary;
         EmailInbox: Record "Email Inbox";
         EmailMessage: Codeunit "Email Message";
         ConnectorMock: Codeunit "Connector Mock";
     begin
         PermissionsMock.Set('Email Edit');
         ConnectorMock.Initialize();
-        ConnectorMock.AddAccount(EmailAccount);
+        ConnectorMock.AddAccount(TempEmailAccount);
         EmailMessage.Create('recipient@contoso.com', 'Expired inbox email', 'Body');
         MessageId := EmailMessage.GetId();
-        ConnectorMock.CreateEmailInbox(EmailAccount."Account Id", EmailAccount.Connector, EmailInbox);
+        ConnectorMock.CreateEmailInbox(TempEmailAccount."Account Id", TempEmailAccount.Connector, EmailInbox);
         PermissionsMock.ClearAssignments();
 
         EmailInbox."Message Id" := MessageId;
