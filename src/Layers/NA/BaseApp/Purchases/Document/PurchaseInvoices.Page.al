@@ -655,6 +655,7 @@ page 9308 "Purchase Invoices"
     var
         FilteredPurchaseHeader: Record "Purchase Header";
     begin
+        SalesTaxStatisticsVisible := Rec."Tax Area Code" <> '';
         SetControlAppearance();
         CurrPage.IncomingDocAttachFactBox.PAGE.LoadDataFromRecord(Rec);
 
@@ -676,7 +677,6 @@ page 9308 "Purchase Invoices"
         JobQueueActive := PurchasesPayablesSetup.JobQueueActive();
 
         Rec.CopyBuyFromVendorFilter();
-        SalesTaxStatisticsVisible := Rec."Tax Area Code" <> '';
     end;
 
     var
