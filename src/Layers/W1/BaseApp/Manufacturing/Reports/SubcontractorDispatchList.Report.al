@@ -274,7 +274,7 @@ report 99000789 "Subcontractor - Dispatch List"
             Subtype = Body;
             LayoutFile = './Manufacturing/Reports/SubcontractorDispatchListBody.docx';
             Caption = 'Body-only: Subcontractor Dispatch List Word';
-            Summary = 'Landscape orientated. Shows the routing line for each vendor and work center with operation, dates, remaining and outstanding purchase quantity, and unit of measure, together with the components that are needed.';
+            Summary = 'Landscape oriented. Shows the routing line for each vendor and work center with operation, dates, remaining and outstanding purchase quantity, and unit of measure, together with the components that are needed.';
         }
     }
 
