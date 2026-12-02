@@ -888,12 +888,22 @@ page 52 "Purchase Credit Memo"
                 }
 #if not CLEAN30
                 field("Applies-to Occurrence No."; Rec."Applies-to Occurrence No.")
-                {
-                    Visible = LegacyPaymentInstallmentsEnabled;
-                    ApplicationArea = Basic, Suite;
-                    ToolTip = 'Specifies the occurrence that applies to the transaction.';
-                }
+#else
+                field("Applies-to Occurrence No."; 0)
 #endif
+                {
+#if not CLEAN30
+                    Visible = LegacyPaymentInstallmentsEnabled;
+#else
+                    Visible = false;
+#endif
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Applies-to Occurrence No.';
+                    ToolTip = 'Specifies the occurrence that applies to the transaction.';
+                    ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                }
                 field("Applies-to ID"; Rec."Applies-to ID")
                 {
                     ApplicationArea = Basic, Suite;

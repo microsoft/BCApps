@@ -3980,18 +3980,26 @@ table 36 "Sales Header"
                     MessageIfSalesLinesExist(FieldCaption("Prepmt. CM Refers to Period"));
             end;
         }
-#if not CLEAN30
         field(12170; "Payment %"; Decimal)
         {
             AutoFormatType = 0;
+#if not CLEAN30
             CalcFormula = sum("Payment Lines"."Payment %" where("Sales/Purchase" = const(Sales),
                                                                  Type = field("Document Type"),
                                                                  Code = field("No.")));
+#endif
             Caption = 'Payment %';
             Editable = false;
             FieldClass = FlowField;
-        }
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
 #endif
+            ObsoleteReason = 'Replaced by global Payment Installments feature.';
+        }
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';

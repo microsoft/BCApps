@@ -152,20 +152,28 @@ tableextension 12152 "Service Header IT" extends "Service Header"
             DataClassification = CustomerContent;
             OptimizeForTextSearch = true;
         }
-#if not CLEAN30
 #pragma warning disable AA0232
         field(12170; "Payment %"; Decimal)
         {
             AutoFormatType = 0;
+#if not CLEAN30
             CalcFormula = sum("Payment Lines"."Payment %" where("Sales/Purchase" = const(Sales),
                                                                  Type = field("Document Type"),
                                                                  Code = field("No.")));
+#endif
             Caption = 'Payment %';
             Editable = false;
             FieldClass = FlowField;
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
+            ObsoleteReason = 'Replaced by global Payment Installments feature.';
         }
 #pragma warning restore AA0232
-#endif
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';

@@ -78,27 +78,45 @@ table 3 "Payment Terms"
             ObsoleteTag = '26.0';
         }
 #endif
-#if not CLEAN30
         field(12170; "Payment Nos."; Integer)
         {
+#if not CLEAN30
             CalcFormula = count("Payment Lines" where("Sales/Purchase" = const(" "),
                                                        Type = const("Payment Terms"),
                                                        Code = field(Code)));
+#endif
             Caption = 'Payment Nos.';
             Editable = false;
             FieldClass = FlowField;
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
+            ObsoleteReason = 'Replaced by global Payment Installments feature.';
         }
         field(12171; "Payment %"; Decimal)
         {
             AutoFormatType = 0;
+#if not CLEAN30
             CalcFormula = sum("Payment Lines"."Payment %" where("Sales/Purchase" = const(" "),
                                                                  Type = const("Payment Terms"),
                                                                  Code = field(Code)));
+#endif
             Caption = 'Payment %';
             Editable = false;
             FieldClass = FlowField;
-        }
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
 #endif
+            ObsoleteReason = 'Replaced by global Payment Installments feature.';
+        }
         field(12172; "Fattura Payment Terms Code"; Code[4])
         {
             Caption = 'Fattura Payment Terms Code';
@@ -162,12 +180,12 @@ table 3 "Payment Terms"
         CRMSyncHelper.UpdateCDSOptionMapping(xRec.RecordId(), RecordId());
     end;
 
-    var
 #if not CLEAN30
+    var
         PaymentTermsLine: Record "Payment Lines";
         FeatureKeyManagement: Codeunit "Feature Key Management";
-#endif
         Text000: Label 'Impossible to rename %1 because there are payment lines associated with it.';
+#endif
 
     local procedure SetLastModifiedDateTime()
     begin

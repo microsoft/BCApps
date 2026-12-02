@@ -146,7 +146,9 @@ codeunit 5988 "Serv-Documents Mgt."
 #pragma warning restore AA0074
         TrackingSpecificationExists: Boolean;
         ServLineInvoicedConsumedQty: Decimal;
+#if not CLEAN30
         Text1130003: Label 'Please enter at least one Payment Line for %1 %2.';
+#endif
         Text1130000: Label 'must not be prior to %1';
         Text12100: Label 'It is not possible to post document with a customer with VAT exemption if an active VAT exemption doesn''t exist.';
         ServLedgEntryNo: BigInteger;

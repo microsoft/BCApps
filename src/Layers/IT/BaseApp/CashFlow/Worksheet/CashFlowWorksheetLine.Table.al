@@ -413,6 +413,7 @@ table 846 "Cash Flow Worksheet Line"
             "Cash Flow Date" := CalcDate(PaymentTerms."Due Date Calculation", "Document Date");
     end;
 
+#if not CLEAN30
     local procedure CalculateForPostedDocuments(CashFlowForecast: Record "Cash Flow Forecast")
     var
         CFDiscountDate: Date;
@@ -448,12 +449,18 @@ table 846 "Cash Flow Worksheet Line"
             exit;
         end;
     end;
+#endif
 
-#if not CLEAN30
+    [Obsolete('Use CalculateCFAmountAndCFDate without parameters instead.', '30.0')]
     procedure CalculateCFAmountAndCFDate(var MaxPmtTolerance: Decimal)
+#if not CLEAN30
     var
         CashFlowForecast: Record "Cash Flow Forecast";
+#endif
     begin
+#if CLEAN30
+        CalculateCFAmountAndCFDate();
+#else
         if FeatureKeyManagement.IsPaymentInstallmentsEnabled() then begin
             CalculateCFAmountAndCFDate();
             exit;
@@ -475,11 +482,12 @@ table 846 "Cash Flow Worksheet Line"
             InsertNewLinesForUnpostedDocuments(CashFlowForecast, MaxPmtTolerance)
         else
             CalculateForPostedDocuments(CashFlowForecast);
-    end;
 #endif
+    end;
 
-#if not CLEAN30
+    [Obsolete('Legacy payment-line splitting is not used by global Payment Installments.', '30.0')]
     procedure InsertNewLinesForUnpostedDocuments(CashFlowForecast: Record "Cash Flow Forecast"; var MaxPmtTolerance: Decimal)
+#if not CLEAN30
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
         PaymentTermsToApply: Code[10];
@@ -492,7 +500,9 @@ table 846 "Cash Flow Worksheet Line"
         CountForPaymentLines: Integer;
         AccumulatedAmount: Decimal;
         IsHandled: Boolean;
+#endif
     begin
+#if not CLEAN30
         if FeatureKeyManagement.IsPaymentInstallmentsEnabled() then
             exit;
         PaymentTermsToApply := "Payment Terms Code";
@@ -562,8 +572,8 @@ table 846 "Cash Flow Worksheet Line"
         until PaymentLines.Next() = 0;
 
         MaxPmtTolerance := 0;
-    end;
 #endif
+    end;
 
     procedure CheckForCrMemoCalculation(PaymentTermsToApply: Code[10]): Boolean
     var
@@ -578,6 +588,7 @@ table 846 "Cash Flow Worksheet Line"
         exit(true);
     end;
 
+#if not CLEAN30
     local procedure ApplyMaxPmtTolerance(MaxPmtTolerance: Decimal; Percent: Decimal; Rounding: Decimal)
     var
         PmtToleranceToApply: Decimal;
@@ -591,6 +602,7 @@ table 846 "Cash Flow Worksheet Line"
         else
             "Amount (LCY)" := "Amount (LCY)" - PmtToleranceToApply;
     end;
+#endif
 
     procedure ShowSource()
     var
@@ -644,13 +656,17 @@ table 846 "Cash Flow Worksheet Line"
     begin
     end;
 
+#if not CLEAN30
+    [Obsolete('Replaced by global Payment Installments feature.', '30.0')]
     [IntegrationEvent(false, false)]
     local procedure OnCalculateForPostedDocumentsOnCheckDocumentTypeElseCase(var CashFlowWorksheetLine: Record "Cash Flow Worksheet Line")
     begin
     end;
 
+    [Obsolete('Replaced by global Payment Installments feature.', '30.0')]
     [IntegrationEvent(false, false)]
     local procedure OnCalculateForPostedDocumentsOnNotConsiderDiscountBeforeExit(var CashFlowWorksheetLine: Record "Cash Flow Worksheet Line")
     begin
     end;
+#endif
 }

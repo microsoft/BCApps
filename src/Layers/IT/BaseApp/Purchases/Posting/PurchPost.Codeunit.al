@@ -482,7 +482,9 @@ codeunit 90 "Purch.-Post"
         CannotBeGreaterThanErr: Label 'cannot be more than %1.', Comment = '%1 = Amount';
         CannotBeSmallerThanErr: Label 'must be at least %1.', Comment = '%1 = Amount';
         ItemJnlRollRndg: Boolean;
+#if not CLEAN30
         Text1130003: Label 'Please enter at least one Payment Line for %1 %2.';
+#endif
         Text1130004: Label 'Total Reg. %1 is different from total Document %2.', Comment = '%1=Total Reg.;%2=Total of Document';
         Text1130005: Label 'Total Reg. %1 %3 is different from total Document %2 %3.', Comment = '%1=Total Reg.;%2=Total of Document;%3=Currency';
         Text1130006: Label '%1 the value in withholding tax must be higher than 0 when %2 is not blank.';

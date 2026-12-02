@@ -72,17 +72,27 @@ pageextension 12444 "Service Credit Memo IT" extends "Service Credit Memo"
                 ToolTip = 'Specifies the ID of the service tariff that is associated with the service order or service invoice.';
             }
         }
-#if not CLEAN30
         addafter("Applies-to Doc. No.")
         {
+#if not CLEAN30
             field("Applies-to Occurrence No."; Rec."Applies-to Occurrence No.")
+#else
+            field("Applies-to Occurrence No."; 0)
+#endif
             {
+#if not CLEAN30
                 Visible = LegacyPaymentInstallmentsEnabled;
+#else
+                Visible = false;
+#endif
                 ApplicationArea = Service;
+                Caption = 'Applies-to Occurrence No.';
                 ToolTip = 'Specifies the occurrence that applies to the transaction.';
+                ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
             }
         }
-#endif
         addafter("Applies-to ID")
         {
             field("Refers to Period"; Rec."Refers to Period")

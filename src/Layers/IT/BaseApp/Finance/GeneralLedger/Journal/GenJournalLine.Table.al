@@ -4205,20 +4205,28 @@ table 81 "Gen. Journal Line"
         {
             Caption = 'Contract No.';
         }
-#if not CLEAN30
         field(12170; "Payment %"; Decimal)
         {
             AutoFormatType = 0;
+#if not CLEAN30
             CalcFormula = sum("Payment Lines"."Payment %" where("Sales/Purchase" = const(" "),
                                                                  Type = const("General Journal"),
                                                                  Code = field("Journal Batch Name"),
                                                                  "Journal Template Name" = field("Journal Template Name"),
                                                                  "Journal Line No." = field("Line No.")));
+#endif
             Caption = 'Payment %';
             Editable = false;
             FieldClass = FlowField;
-        }
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
 #endif
+            ObsoleteReason = 'Replaced by global Payment Installments feature.';
+        }
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';
@@ -4446,9 +4454,9 @@ table 81 "Gen. Journal Line"
         SourceCodeSetup: Record "Source Code Setup";
         TempJobJnlLine: Record "Job Journal Line" temporary;
         SalespersonPurchaser: Record "Salesperson/Purchaser";
+#if not CLEAN30
         DefDueDates: Record "Deferring Due Dates";
         FixedDueDate: Record "Fixed Due Dates";
-#if not CLEAN30
         PaymentPurchase: Record "Payment Lines";
         PaymentSales: Record "Payment Lines";
         PaymentTermsLine: Record "Payment Lines";
@@ -4521,11 +4529,13 @@ table 81 "Gen. Journal Line"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         GLSetupRead: Boolean;
+#if not CLEAN30
         Day: Integer;
         MaximumDay: Integer;
         Month: Integer;
         PaymentCounter: Integer;
         Year: Integer;
+#endif
         Text1130014: Label '%1 cannot be greater than %2';
         Text1130015: Label 'It''s not possible to change %1 when there are withholding lines associated. Delete this line \';
         Text1130016: Label 'or the associated withholding line.';
