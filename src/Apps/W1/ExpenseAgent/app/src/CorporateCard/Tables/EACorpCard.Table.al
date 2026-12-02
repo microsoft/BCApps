@@ -165,6 +165,9 @@ table 7421 "EA Corp Card"
         ExpenseReportLine: Record "Expense Report Line";
         PostedExpenseReportLine: Record "Posted Expense Report Line";
     begin
+        if "Card Id" = '' then
+            exit;
+
         Expense.SetRange("Corporate Card Id", "Card Id");
         if not Expense.IsEmpty() then
             Error(CardHasExpensesErr, "Card Id");

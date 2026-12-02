@@ -2261,6 +2261,31 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
+    procedure LegacyBlankCardCanBeDeletedWithUnlinkedExpenses()
+    var
+        CorpCard: Record "EA Corp Card";
+        Expense: Record Expense;
+    begin
+        // [SCENARIO] Expenses without a corporate card do not prevent deleting a legacy blank-ID card.
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCardTestLib.InsertExpense(Expense, CorpCard);
+        Expense."Corporate Card Id" := '';
+        Expense.Modify();
+
+        Clear(CorpCard);
+        CorpCard.Init();
+        // Reproduce a legacy record that predates mandatory identification and automatic numbering.
+        CorpCard.Insert(false);
+
+        CorpCard.Delete(true);
+
+        Assert.IsFalse(CorpCard.Get(''), 'A legacy blank-ID card must be deletable despite expenses without a corporate card.');
+        Expense.Get(Expense."No.");
+        Expense.TestField("Corporate Card Id", '');
+    end;
+
+    [Test]
     procedure ReferencedManualCardCannotBeDeletedBeforeFeedArrives()
     var
         CorpCard: Record "EA Corp Card";
