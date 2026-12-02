@@ -3312,7 +3312,7 @@ codeunit 148309 "Expense Test II"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
-    procedure NoDuplicateViolationWhenPostedLineWithinDoNotAllowExpOlderThanRangeHasDifferentDate()
+    procedure PostedLineDuplicateWindowIsBasedOnExpenseDate()
     var
         ExpenseUser: Record "Expense User";
         ExpenseCategory: Record "Expense Category";
@@ -3324,36 +3324,56 @@ codeunit 148309 "Expense Test II"
         MerchantName: Text[100];
         ReceiptNo: Code[30];
         Amount: Decimal;
+        PostedExpenseDate: Date;
     begin
-        // [SCENARIO 660523] A posted line inside the "Do Not Allow Exp. Older Than" range is not a duplicate when its expense date differs.
+        // [SCENARIO 660523] Posted line duplicates are matched using a date window ending on the expense date.
         Initialize();
 
         // [GIVEN] "Do Not Allow Exp. Older Than" is set to 3 months in setup.
         Evaluate(DoNotAllowExpOlderThan, '3M');
         LibraryExpense.UpdateDoNotAllowExpenseOlderThanInAgentSetup(DoNotAllowExpOlderThan);
 
-        // [GIVEN] A posted expense report line dated 1 month ago.
+        // [GIVEN] A posted line older than three months relative to today.
         ReceiptNo := LibraryUtility.GenerateGUID();
         MerchantName := LibraryUtility.GenerateGUID();
         Amount := LibraryRandom.RandIntInRange(100, 200);
-        CreateAndPostExpenseReport(ReceiptNo, CalcDate('<-1M>', Today()), MerchantName, Amount);
+        PostedExpenseDate := CalcDate('<-4M>', Today());
+        CreateAndPostExpenseReport(ReceiptNo, PostedExpenseDate, MerchantName, Amount);
 
-        // [GIVEN] An open expense report line dated today with the same receipt number, merchant and amount.
+        // [GIVEN] An open line one month after the posted line with the same receipt number, merchant and amount.
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
         LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
         LibraryExpense.CreateExpenseReportLine(ExpenseReportLine, ExpenseReportHeader, ExpenseUser."No.", ExpenseCategory.Code, '', true, '', Amount);
         ExpenseReportLine.Validate("Expense Ext. Doc. No.", ReceiptNo);
         ExpenseReportLine.Validate("Merchant Name", MerchantName);
-        ExpenseReportLine.Validate("Expense Date", Today());
+        ExpenseReportLine.Validate("Expense Date", CalcDate('<1M>', PostedExpenseDate));
         ExpenseReportLine.Modify();
 
         // [WHEN] The line is validated against the rules.
         ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
 
-        // [THEN] No duplicate rule violation is raised.
+        // [THEN] The posted line is a duplicate, even though it is outside the window ending today.
         ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
         ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportRuleViolation.SetRange(Description, StrSubstNo(ExpenseReportAlreadyExistErr, ReceiptNo, ExpenseReportLine."Expense Date", MerchantName, Amount));
+        Assert.IsFalse(ExpenseReportRuleViolation.IsEmpty(), 'The posted line should be detected within the expense date window.');
+
+        // [WHEN] The open line is dated before the posted line.
+        ExpenseReportLine.Validate("Expense Date", CalcDate('<-1D>', PostedExpenseDate));
+        ExpenseReportLine.Modify();
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] The posted line is outside the window and is not a duplicate.
+        ExpenseReportRuleViolation.SetRange(Description, StrSubstNo(ExpenseReportAlreadyExistErr, ReceiptNo, ExpenseReportLine."Expense Date", MerchantName, Amount));
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+
+        // [WHEN] The open line is more than three months after the posted line.
+        ExpenseReportLine.Validate("Expense Date", CalcDate('<4M>', PostedExpenseDate));
+        ExpenseReportLine.Modify();
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] The posted line is outside the window and is not a duplicate.
         ExpenseReportRuleViolation.SetRange(Description, StrSubstNo(ExpenseReportAlreadyExistErr, ReceiptNo, ExpenseReportLine."Expense Date", MerchantName, Amount));
         Assert.RecordIsEmpty(ExpenseReportRuleViolation);
     end;
