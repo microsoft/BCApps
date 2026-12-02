@@ -102,7 +102,7 @@ codeunit 101079 "Create Company Information"
         "Company Address"."Phone No." := CompanyInformation."Phone No.";
         "Company Address"."Telex No." := CompanyInformation."Telex No.";
         if StrLen(CompanyInformation."Registration No.") > MaxStrLen("Company Address"."Registration No.") then
-            CompanyInformation.FieldError("Registration No.", StrSubstNo(RegistrationNoTooLongErr, MaxStrLen("Company Address"."Registration No.")));
+            "Company Address".FieldError("Registration No.", StrSubstNo(RegistrationNoTooLongErr, MaxStrLen("Company Address"."Registration No.")));
         "Company Address"."Registration No." := CopyStr(CompanyInformation."Registration No.", 1, MaxStrLen("Company Address"."Registration No."));
         "Company Address"."Region Code" := CompanyInformation."Region Code";
         "Company Address".Street := CompanyInformation.Street;

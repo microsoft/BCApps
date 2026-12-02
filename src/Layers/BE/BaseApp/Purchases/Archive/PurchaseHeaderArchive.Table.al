@@ -911,6 +911,7 @@ table 5109 "Purchase Header Archive"
         field(7402; "Company Registration No."; Text[50])
         {
             Caption = 'Company Registration No.';
+            DataClassification = OrganizationIdentifiableInformation;
             Editable = false;
         }
         field(7403; "Company Reg. Country/Region"; Code[10])
@@ -928,6 +929,7 @@ table 5109 "Purchase Header Archive"
         field(7407; "Registration Number"; Text[50])
         {
             Caption = 'Registration Number';
+            DataClassification = OrganizationIdentifiableInformation;
         }
         field(11310; "Enterprise No."; Text[50])
         {

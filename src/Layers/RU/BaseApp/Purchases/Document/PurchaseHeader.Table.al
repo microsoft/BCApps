@@ -2905,6 +2905,7 @@ table 38 "Purchase Header"
         field(7407; "Registration Number"; Text[50])
         {
             Caption = 'Registration Number';
+            DataClassification = OrganizationIdentifiableInformation;
         }
         field(12402; "Remaining/Overdraft Doc. No."; Code[20])
         {

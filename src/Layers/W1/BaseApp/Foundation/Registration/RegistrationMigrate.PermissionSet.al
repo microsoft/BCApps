@@ -6,13 +6,14 @@ namespace Microsoft.Foundation.Registration;
 
 using System.Environment.Configuration;
 
-permissionset 7404 "REGISTRATION MIGRATE"
+permissionset 7404 "Registration Migrate"
 {
     Assignable = true;
     Caption = 'Review Registration No. Migration';
     IncludedPermissionSets = "Feature Mgt. - Admin";
 
     Permissions = tabledata "Registration No. Migration" = RIMD,
+                  tabledata "Registration No. Format" = R,
                   table "Registration No. Migration" = X,
                   page "Registration No. Migration" = X,
                   codeunit "Registration No. Feature" = X,

@@ -21,6 +21,7 @@ codeunit 7402 "Registration No. Mgt."
         FormatMismatchErr: Label 'Registration number %1 does not match an accepted format for country/region %2. Accepted formats: %3.', Comment = '%1 = Registration number, %2 = Country/region code, %3 = Accepted formats';
         DuplicateNotificationMsg: Label 'Registration number %1 is also used by %2 other organization(s) in country/region %3. Review the possible duplicates before continuing.', Comment = '%1 = Registration number, %2 = Number of other organizations, %3 = Country/region code';
         ShowDuplicatesLbl: Label 'Show possible duplicates';
+        UnsupportedDuplicateSourceTableErr: Label 'Table %1 is not supported for registration number duplicate discovery.', Comment = '%1 = Table number';
         CompanyRegistrationNoTooLongErr: Label 'The company registration number exceeds the maximum document snapshot length of %1 characters.', Comment = '%1 = Maximum registration number length';
         PaymentExportLengthErr: Label 'The legal registration number exceeds the maximum length of %1 characters for %2.', Comment = '%1 = Maximum length, %2 = Payment export field caption';
         PaymentExportCharactersErr: Label 'The legal registration number cannot be exported unchanged in %1. Use a payment format that supports the original identifier.', Comment = '%1 = Payment export field caption';
@@ -30,7 +31,7 @@ codeunit 7402 "Registration No. Mgt."
         ResolvedRegistrationNo := RegistrationNo;
         if not RegistrationNoFeature.IsEnabled() then
             exit;
-        OnResolveRegistrationNo(RegistrationNo, CountryCode, SourceRecordId, ResolvedRegistrationNo);
+        OnAfterGetRegistrationNo(RegistrationNo, CountryCode, SourceRecordId, ResolvedRegistrationNo);
     end;
 
     procedure GetCompanyRegistrationSnapshot(var RegistrationNo: Text[50]; var CountryCode: Code[10])
@@ -132,7 +133,7 @@ codeunit 7402 "Registration No. Mgt."
     local procedure TestFormats(RegistrationNo: Text[50]; CountryCode: Code[10])
     var
         RegistrationNoFormat: Record "Registration No. Format";
-        AcceptedFormats: Text;
+        AcceptedFormats: TextBuilder;
     begin
         if (RegistrationNo = '') or (CountryCode = '') then
             exit;
@@ -144,12 +145,12 @@ codeunit 7402 "Registration No. Mgt."
         repeat
             if MatchesFormat(RegistrationNo, RegistrationNoFormat.Format) then
                 exit;
-            if AcceptedFormats <> '' then
-                AcceptedFormats += ', ';
-            AcceptedFormats += RegistrationNoFormat.Format;
+            if AcceptedFormats.Length() > 0 then
+                AcceptedFormats.Append(', ');
+            AcceptedFormats.Append(RegistrationNoFormat.Format);
         until RegistrationNoFormat.Next() = 0;
 
-        Error(FormatMismatchErr, RegistrationNo, CountryCode, AcceptedFormats);
+        Error(FormatMismatchErr, RegistrationNo, CountryCode, AcceptedFormats.ToText());
     end;
 
     procedure ValidateFormat(RegistrationFormat: Text[50])
@@ -211,6 +212,8 @@ codeunit 7402 "Registration No. Mgt."
         Vendor: Record Vendor;
         Contact: Record Contact;
         CompanyInformation: Record "Company Information";
+        CandidateRecordIds: List of [RecordId];
+        CandidateNos: List of [Code[20]];
         ContactNos: List of [Code[20]];
         SourceContactNo: Code[20];
         IsHandled: Boolean;
@@ -220,56 +223,108 @@ codeunit 7402 "Registration No. Mgt."
             exit;
 
         OnBeforeFindDuplicates(RegistrationNo, CountryCode, SourceRecordId, Duplicates, IsHandled);
-        if IsHandled then
-            exit;
+        if not IsHandled then begin
+            SourceContactNo := GetContactNo(SourceRecordId);
+            if SourceContactNo <> '' then
+                ContactNos.Add(SourceContactNo);
 
-        SourceContactNo := GetContactNo(SourceRecordId);
-        if SourceContactNo <> '' then
-            ContactNos.Add(SourceContactNo);
-
-        if Customer.ReadPermission() then begin
-            Customer.SetRange("Country/Region Code", CountryCode);
-            Customer.SetRange("Registration Number", RegistrationNo);
-            if Customer.FindSet() then
-                repeat
-                    AddDuplicate(Customer.RecordId, SourceRecordId, ContactNos, Duplicates);
-                until Customer.Next() = 0;
-        end;
-        if Vendor.ReadPermission() then begin
-            Vendor.SetRange("Country/Region Code", CountryCode);
-            Vendor.SetRange("Registration Number", RegistrationNo);
-            if Vendor.FindSet() then
-                repeat
-                    AddDuplicate(Vendor.RecordId, SourceRecordId, ContactNos, Duplicates);
-                until Vendor.Next() = 0;
-        end;
-        if Contact.ReadPermission() then begin
-            Contact.SetRange("Country/Region Code", CountryCode);
-            Contact.SetRange("Registration Number", RegistrationNo);
-            if Contact.FindSet() then
-                repeat
-                    AddDuplicate(Contact.RecordId, SourceRecordId, ContactNos, Duplicates);
-                until Contact.Next() = 0;
-        end;
-        if CompanyInformation.ReadPermission() then begin
-            CompanyInformation.SetRange("Country/Region Code", CountryCode);
-            CompanyInformation.SetRange("Registration Number", RegistrationNo);
-            if CompanyInformation.FindSet() then
-                repeat
-                    AddDuplicate(CompanyInformation.RecordId, SourceRecordId, ContactNos, Duplicates);
-                until CompanyInformation.Next() = 0;
+            if Customer.ReadPermission() then begin
+                Customer.SetRange("Country/Region Code", CountryCode);
+                Customer.SetRange("Registration Number", RegistrationNo);
+                Customer.SetLoadFields("No.");
+                if Customer.FindSet() then
+                    repeat
+                        CandidateRecordIds.Add(Customer.RecordId);
+                        CandidateNos.Add(Customer."No.");
+                    until Customer.Next() = 0;
+                AddRelatedDuplicates(CandidateRecordIds, CandidateNos, "Contact Business Relation Link To Table"::Customer, SourceRecordId, ContactNos, Duplicates);
+            end;
+            if Vendor.ReadPermission() then begin
+                Clear(CandidateRecordIds);
+                Clear(CandidateNos);
+                Vendor.SetRange("Country/Region Code", CountryCode);
+                Vendor.SetRange("Registration Number", RegistrationNo);
+                Vendor.SetLoadFields("No.");
+                if Vendor.FindSet() then
+                    repeat
+                        CandidateRecordIds.Add(Vendor.RecordId);
+                        CandidateNos.Add(Vendor."No.");
+                    until Vendor.Next() = 0;
+                AddRelatedDuplicates(CandidateRecordIds, CandidateNos, "Contact Business Relation Link To Table"::Vendor, SourceRecordId, ContactNos, Duplicates);
+            end;
+            if Contact.ReadPermission() then begin
+                Contact.SetRange("Country/Region Code", CountryCode);
+                Contact.SetRange("Registration Number", RegistrationNo);
+                Contact.SetLoadFields("No.");
+                if Contact.FindSet() then
+                    repeat
+                        AddDuplicate(Contact.RecordId, Contact."No.", SourceRecordId, ContactNos, Duplicates);
+                    until Contact.Next() = 0;
+            end;
+            if CompanyInformation.ReadPermission() then begin
+                CompanyInformation.SetRange("Country/Region Code", CountryCode);
+                CompanyInformation.SetRange("Registration Number", RegistrationNo);
+                CompanyInformation.SetLoadFields("Primary Key");
+                if CompanyInformation.FindSet() then
+                    repeat
+                        AddDuplicate(CompanyInformation.RecordId, '', SourceRecordId, ContactNos, Duplicates);
+                    until CompanyInformation.Next() = 0;
+            end;
         end;
 
         OnAfterFindDuplicates(RegistrationNo, CountryCode, SourceRecordId, Duplicates);
     end;
 
-    local procedure AddDuplicate(CandidateRecordId: RecordId; SourceRecordId: RecordId; var ContactNos: List of [Code[20]]; var Duplicates: List of [RecordId])
+    local procedure AddRelatedDuplicates(CandidateRecordIds: List of [RecordId]; CandidateNos: List of [Code[20]]; LinkType: Enum "Contact Business Relation Link To Table"; SourceRecordId: RecordId; var ContactNos: List of [Code[20]]; var Duplicates: List of [RecordId])
     var
-        ContactNo: Code[20];
+        ContactBusinessRelation: Record "Contact Business Relation";
+        ContactNosByMasterNo: Dictionary of [Code[20], Code[20]];
+        MasterNoFilter: TextBuilder;
+        CandidateNo: Text;
+        CandidateContactNo: Code[20];
+        CandidateIndex: Integer;
+        FilterIndex: Integer;
+        LastFilterIndex: Integer;
+        CanReadRelations: Boolean;
+    begin
+        CanReadRelations := ContactBusinessRelation.ReadPermission();
+        if CanReadRelations then begin
+            ContactBusinessRelation.SetCurrentKey("Link to Table", "No.");
+            ContactBusinessRelation.SetRange("Link to Table", LinkType);
+            ContactBusinessRelation.SetLoadFields("No.", "Contact No.");
+        end;
+
+        for CandidateIndex := 1 to CandidateNos.Count() do begin
+            // Bound each relationship filter to 100 matching masters.
+            if CanReadRelations and ((CandidateIndex - 1) mod 100 = 0) then begin
+                Clear(ContactNosByMasterNo);
+                Clear(MasterNoFilter);
+                LastFilterIndex := CandidateIndex + 99;
+                if LastFilterIndex > CandidateNos.Count() then
+                    LastFilterIndex := CandidateNos.Count();
+                for FilterIndex := CandidateIndex to LastFilterIndex do begin
+                    if MasterNoFilter.Length() > 0 then
+                        MasterNoFilter.Append('|');
+                    CandidateNo := CandidateNos.Get(FilterIndex);
+                    MasterNoFilter.Append('''' + CandidateNo.Replace('''', '''''') + '''');
+                end;
+                ContactBusinessRelation.SetFilter("No.", MasterNoFilter.ToText());
+                if ContactBusinessRelation.FindSet() then
+                    repeat
+                        if not ContactNosByMasterNo.ContainsKey(ContactBusinessRelation."No.") then
+                            ContactNosByMasterNo.Add(ContactBusinessRelation."No.", ContactBusinessRelation."Contact No.");
+                    until ContactBusinessRelation.Next() = 0;
+            end;
+            if not ContactNosByMasterNo.Get(CandidateNos.Get(CandidateIndex), CandidateContactNo) then
+                CandidateContactNo := '';
+            AddDuplicate(CandidateRecordIds.Get(CandidateIndex), CandidateContactNo, SourceRecordId, ContactNos, Duplicates);
+        end;
+    end;
+
+    local procedure AddDuplicate(CandidateRecordId: RecordId; ContactNo: Code[20]; SourceRecordId: RecordId; var ContactNos: List of [Code[20]]; var Duplicates: List of [RecordId])
     begin
         if CandidateRecordId = SourceRecordId then
             exit;
-        ContactNo := GetContactNo(CandidateRecordId);
         if ContactNo <> '' then begin
             if ContactNos.Contains(ContactNo) then
                 exit;
@@ -348,6 +403,8 @@ codeunit 7402 "Registration No. Mgt."
         RegistrationNo := CopyStr(DuplicateNotification.GetData('RegistrationNo'), 1, MaxStrLen(RegistrationNo));
         CountryCode := CopyStr(DuplicateNotification.GetData('CountryCode'), 1, MaxStrLen(CountryCode));
         Evaluate(SourceTableNo, DuplicateNotification.GetData('SourceTableNo'));
+        if not (SourceTableNo in [Database::Customer, Database::Vendor, Database::Contact, Database::"Company Information"]) then
+            Error(UnsupportedDuplicateSourceTableErr, SourceTableNo);
         SourceRecordRef.Open(SourceTableNo);
         SourceRecordRef.SetPosition(DuplicateNotification.GetData('SourcePosition'));
         FindDuplicates(RegistrationNo, CountryCode, SourceRecordRef.RecordId, Duplicates);
@@ -384,11 +441,11 @@ codeunit 7402 "Registration No. Mgt."
         FormattedRegistrationNo := RegistrationNo;
         if not RegistrationNoFeature.IsEnabled() then
             exit;
-        OnFormatRegistrationNo(RegistrationNo, CountryCode, SourceRecordId, FormattedRegistrationNo);
+        OnAfterFormatRegistrationNo(RegistrationNo, CountryCode, SourceRecordId, FormattedRegistrationNo);
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnResolveRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNo: Text[50])
+    local procedure OnAfterGetRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNo: Text[50])
     begin
     end;
 
@@ -398,7 +455,7 @@ codeunit 7402 "Registration No. Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterValidateRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId)
+    local procedure OnAfterValidateRegistrationNo(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId)
     begin
     end;
 
@@ -413,7 +470,7 @@ codeunit 7402 "Registration No. Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnFormatRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var FormattedRegistrationNo: Text[50])
+    local procedure OnAfterFormatRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var FormattedRegistrationNo: Text[50])
     begin
     end;
 }

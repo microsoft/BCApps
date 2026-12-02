@@ -52,11 +52,9 @@ table 7404 "Registration No. Migration"
             Caption = 'Registration Field No.';
             Editable = false;
         }
-        field(8; Resolution; Option)
+        field(8; Resolution; Enum "Registration No. Resolution")
         {
             Caption = 'Resolution';
-            OptionMembers = Pending,"Use Local","Keep W1";
-            OptionCaption = 'Pending,Use Local,W1 Value Is Intentional';
             ToolTip = 'Specifies whether to explicitly copy the local value into W1 or retain the existing W1 value, including a deliberate blank. Pending records prevent activation.';
         }
         field(9; "Country Field No."; Integer)

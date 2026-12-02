@@ -30,7 +30,7 @@ table 7402 "Registration No. Format"
         {
             Caption = 'Format';
             NotBlank = true;
-            ToolTip = 'Specifies a complete registration number pattern. Use # for an ASCII digit, @ for a Unicode letter, ? for any character, and \ to escape the next character. Other characters are case-sensitive literals.';
+            ToolTip = 'Specifies a complete registration number pattern. Use # for an ASCII digit, @ for an ASCII letter (A-Z or a-z), ? for any character, and \ to escape the next character. Other characters are case-sensitive literals.';
 
             trigger OnValidate()
             begin

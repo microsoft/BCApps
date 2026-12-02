@@ -1281,6 +1281,7 @@ table 112 "Sales Invoice Header"
         field(7402; "Company Registration No."; Text[50])
         {
             Caption = 'Company Registration No.';
+            DataClassification = OrganizationIdentifiableInformation;
             Editable = false;
         }
         field(7403; "Company Reg. Country/Region"; Code[10])
@@ -1298,6 +1299,7 @@ table 112 "Sales Invoice Header"
         field(7405; "Bill-to Registration No."; Text[50])
         {
             Caption = 'Bill-to Registration No.';
+            DataClassification = OrganizationIdentifiableInformation;
             Editable = false;
         }
         field(7406; "Bill-to Reg. Country/Region"; Code[10])

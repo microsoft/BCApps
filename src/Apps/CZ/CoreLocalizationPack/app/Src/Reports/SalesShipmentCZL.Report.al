@@ -74,14 +74,9 @@ report 31191 "Sales Shipment CZL"
                 ObsoleteTag = '29.0';
             }
 #endif
-#if not CLEAN30
             column(RegistrationNo_CompanyInformation; RegistrationNoMgt.GetCompanyRegistrationForReport('', "Company Information"))
             {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'Use CompanyRegistrationNumber on the posted document dataitem. A shared current-company value cannot represent historical document snapshots.';
-                ObsoleteTag = '30.0';
             }
-#endif
             column(VATRegistrationNo_CompanyInformation; "VAT Registration No.")
             {
             }

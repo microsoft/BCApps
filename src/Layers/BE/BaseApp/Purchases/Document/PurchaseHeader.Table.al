@@ -2895,6 +2895,7 @@ table 38 "Purchase Header"
         field(7407; "Registration Number"; Text[50])
         {
             Caption = 'Registration Number';
+            DataClassification = OrganizationIdentifiableInformation;
         }
         field(11310; "Enterprise No."; Text[50])
         {

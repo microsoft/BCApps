@@ -46,7 +46,7 @@ codeunit 7405 "Registration No. Export"
         GetSnapshot(Document, PartyRole, RegistrationNo, CountryCode);
         Clear(SchemeID);
         MaximumLength := MaxStrLen(RegistrationNo);
-        OnResolveProfileRequirements(Document, PartyRole, Profile, RegistrationNo, CountryCode, SchemeID, RegistrationRequired, SchemeRequired, MaximumLength);
+        OnApplyLegalIdentityOnBeforeResolveProfileRequirements(Document, PartyRole, Profile, RegistrationNo, CountryCode, SchemeID, RegistrationRequired, SchemeRequired, MaximumLength);
         if MaximumLength <= 0 then
             Error(InvalidMaximumLengthErr, Profile);
         if (RegistrationNo = '') and RegistrationRequired then
@@ -107,7 +107,7 @@ codeunit 7405 "Registration No. Export"
     /// Specifies registry/profile policy without changing the historical identifier or deriving schemes from format masks.
     /// </summary>
     [IntegrationEvent(false, false)]
-    local procedure OnResolveProfileRequirements(Document: RecordRef; PartyRole: Enum "Registration No. Party Role"; Profile: Text; RegistrationNo: Text[50]; CountryCode: Code[10]; var SchemeID: Text; var RegistrationRequired: Boolean; var SchemeRequired: Boolean; var MaximumLength: Integer)
+    local procedure OnApplyLegalIdentityOnBeforeResolveProfileRequirements(Document: RecordRef; PartyRole: Enum "Registration No. Party Role"; Profile: Text; RegistrationNo: Text[50]; CountryCode: Code[10]; var SchemeID: Text; var RegistrationRequired: Boolean; var SchemeRequired: Boolean; var MaximumLength: Integer)
     begin
     end;
 }

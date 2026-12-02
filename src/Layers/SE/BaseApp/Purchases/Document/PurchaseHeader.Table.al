@@ -2883,6 +2883,7 @@ table 38 "Purchase Header"
         field(7407; "Registration Number"; Text[50])
         {
             Caption = 'Registration Number';
+            DataClassification = OrganizationIdentifiableInformation;
         }
 #if not CLEANSCHEMA26
         field(11200; "EU 3-Party Trade"; Boolean)

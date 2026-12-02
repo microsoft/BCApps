@@ -22,10 +22,14 @@ codeunit 6161 "E-Document Install"
     trigger OnInstallAppPerCompany()
     var
         EDocumentBackgroundJobs: Codeunit "E-Document Background Jobs";
+        EDocumentUpgrade: Codeunit "E-Document Upgrade";
+        UpgradeTag: Codeunit "Upgrade Tag";
     begin
         InsertDataExch();
         InsertDataExchV2();
         AddIncomingLegalIdentityMappings();
+        if not UpgradeTag.HasUpgradeTag(EDocumentUpgrade.GetIncomingLegalIdentityUpgradeTag()) then
+            UpgradeTag.SetUpgradeTag(EDocumentUpgrade.GetIncomingLegalIdentityUpgradeTag());
         EDocumentBackgroundJobs.EnsurePaymentOccurrenceDispatcher();
         HandleSupportedTypeDirectionUpgrade();
     end;

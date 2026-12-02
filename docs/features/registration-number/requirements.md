@@ -106,8 +106,8 @@ Support the familiar placeholders:
 
 | Symbol | Meaning |
 |---|---|
-| `#` | One digit |
-| `@` | One letter |
+| `#` | One ASCII digit (0-9) |
+| `@` | One ASCII letter (A-Z or a-z) |
 | `?` | Any one character |
 | Other characters | Literal characters, including spaces and separators |
 
@@ -116,10 +116,10 @@ one country are alternatives: matching any one is sufficient.
 
 Example: `@@ ########` accepts `AB 00123456`.
 
-The foundation uses Unicode letters for `@`, ASCII digits for `#`,
+The foundation uses ASCII letters for `@`, ASCII digits for `#`,
 case-sensitive literals, and backslash escaping of the next character. A trailing
-unescaped backslash is invalid. The matcher uses the platform's character
-classification rather than table 381's ASCII-only letter definition.
+unescaped backslash is invalid. Non-ASCII characters can still be matched
+literally or with `?`.
 
 ### FMT-03: Validation behavior
 
@@ -296,9 +296,12 @@ column before activation.
   accessor and caption switch from Enterprise No. to W1 only after activation.
   Migration is one-time; it does not introduce automatic synchronization between
   the W1 legal number and the locally maintained enterprise/tax fields.
-- Assign `REGISTRATION MIGRATE` alongside the appropriate existing master-data
+- Assign `Registration Migrate` alongside the appropriate existing master-data
   permissions for review and update. This role includes Feature Management
   administration but does not grant extra master-data modification rights.
+  Review requires read access to Company Information and, in BE, Customer,
+  Vendor, and Contact. Applying **Use Local** also requires modify access to
+  each affected master record.
 - Activation is not a storage rollback mechanism. Feature Management must not
   disable the feature after a company has completed migration.
 
@@ -376,7 +379,7 @@ follow the same omission policy.
 
 The W1 default leaves optional legal `schemeID` attributes absent. No national
 registry mapping is implied. Profile/registry extensions subscribe to
-`OnResolveProfileRequirements`, using the customization identifier, role,
+`OnApplyLegalIdentityOnBeforeResolveProfileRequirements`, using the customization identifier, role,
 snapshot and country to specify a registry scheme, mandatory identifier/scheme
 requirements and maximum supported length. Registration-format masks must not
 be used as schemes. Missing mandatory data or unsupported lengths raise explicit

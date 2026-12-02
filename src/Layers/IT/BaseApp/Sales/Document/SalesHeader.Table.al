@@ -3724,6 +3724,7 @@ table 36 "Sales Header"
         field(7405; "Bill-to Registration No."; Text[50])
         {
             Caption = 'Bill-to Registration No.';
+            DataClassification = OrganizationIdentifiableInformation;
             Editable = false;
         }
         field(7406; "Bill-to Reg. Country/Region"; Code[10])

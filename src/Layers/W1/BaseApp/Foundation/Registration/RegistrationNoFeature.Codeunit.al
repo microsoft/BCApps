@@ -17,6 +17,7 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         CannotDisableErr: Label 'The global registration numbers feature cannot be disabled after a company has completed its data update.';
         DescriptionTxt: Label 'Review localized legal registration numbers before activating the global registration framework. Each differing value requires an explicit decision. Posted documents are not migrated.';
         PendingReviewErr: Label 'Review the registration number migration for %1 and choose a resolution before activating the feature.', Comment = '%1 = Record ID';
+        ShowMigrationReviewLbl: Label 'Show migration review';
         ChangedRecordErr: Label 'Registration data for %1 changed after review. Refresh the registration number migration and review it again.', Comment = '%1 = Record ID';
         NumberTooLongErr: Label 'The registration number exceeds the maximum length of %1 characters.', Comment = '%1 = Maximum registration number length';
         InvalidMappingErr: Label 'The registration number migration mapping for %1 is no longer available. Refresh the migration review.', Comment = '%1 = Record ID';
@@ -81,7 +82,7 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         RefreshMigration();
         Migration.SetRange(Resolution, Migration.Resolution::Pending);
         if Migration.FindFirst() then
-            Error(PendingReviewErr, Migration."Record ID");
+            RaisePendingReviewError(Migration);
         CollectMigrationCandidates(TempCurrentMigration);
         Migration.Reset();
         if Migration.FindSet(true) then
@@ -122,7 +123,7 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
     var
         CompanyInformation: Record "Company Information";
     begin
-        OnCollectMigrationCandidates(TempMigration);
+        OnBeforeCollectMigrationCandidates(TempMigration);
         if CompanyInformation.Get() then
             if not TempMigration.Get(CompanyInformation.RecordId) then
                 AddMigrationCandidate(
@@ -135,10 +136,19 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         SourceRecordRef: RecordRef;
         LocalRegistrationNo: Text;
         RegistrationNo: Text;
+        CountryCode: Code[10];
     begin
         SourceRecordRef.GetTable(SourceRecord);
         LocalRegistrationNo := SourceRecordRef.Field(LocalFieldNo).Value;
         RegistrationNo := SourceRecordRef.Field(RegistrationFieldNo).Value;
+        CountryCode := SourceRecordRef.Field(CountryFieldNo).Value;
+        AddMigrationCandidate(
+            TempMigration, SourceRecordRef.RecordId, SourceRecordRef.Caption, LocalRegistrationNo, RegistrationNo, CountryCode,
+            LocalFieldNo, RegistrationFieldNo, CountryFieldNo);
+    end;
+
+    procedure AddMigrationCandidate(var TempMigration: Record "Registration No. Migration" temporary; SourceRecordId: RecordId; SourceRecordCaption: Text; LocalRegistrationNo: Text; RegistrationNo: Text; CountryCode: Code[10]; LocalFieldNo: Integer; RegistrationFieldNo: Integer; CountryFieldNo: Integer)
+    begin
         if (LocalRegistrationNo = '') or (LocalRegistrationNo = RegistrationNo) then
             exit;
         if (StrLen(LocalRegistrationNo) > MaxStrLen(TempMigration."Local Registration No.")) or
@@ -146,11 +156,11 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         then
             Error(NumberTooLongErr, MaxStrLen(TempMigration."Registration Number"));
         TempMigration.Init();
-        TempMigration."Record ID" := SourceRecordRef.RecordId;
-        TempMigration."Record Type" := CopyStr(SourceRecordRef.Caption, 1, MaxStrLen(TempMigration."Record Type"));
+        TempMigration."Record ID" := SourceRecordId;
+        TempMigration."Record Type" := CopyStr(SourceRecordCaption, 1, MaxStrLen(TempMigration."Record Type"));
         TempMigration."Local Registration No." := CopyStr(LocalRegistrationNo, 1, MaxStrLen(TempMigration."Local Registration No."));
         TempMigration."Registration Number" := CopyStr(RegistrationNo, 1, MaxStrLen(TempMigration."Registration Number"));
-        TempMigration."Country/Region Code" := SourceRecordRef.Field(CountryFieldNo).Value;
+        TempMigration."Country/Region Code" := CountryCode;
         TempMigration."Local Field No." := LocalFieldNo;
         TempMigration."Registration Field No." := RegistrationFieldNo;
         TempMigration."Country Field No." := CountryFieldNo;
@@ -168,6 +178,18 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
             (Migration."Country Field No." = CurrentMigration."Country Field No."));
     end;
 
+    local procedure RaisePendingReviewError(Migration: Record "Registration No. Migration")
+    var
+        PendingReviewErrorInfo: ErrorInfo;
+    begin
+        PendingReviewErrorInfo.Message := StrSubstNo(PendingReviewErr, Migration."Record ID");
+        PendingReviewErrorInfo.RecordId := Migration.RecordId;
+        PendingReviewErrorInfo.FieldNo := Migration.FieldNo(Resolution);
+        PendingReviewErrorInfo.PageNo := Page::"Registration No. Migration";
+        PendingReviewErrorInfo.AddNavigationAction(ShowMigrationReviewLbl);
+        Error(PendingReviewErrorInfo);
+    end;
+
     local procedure ApplyResolution(Migration: Record "Registration No. Migration"; var TempCurrentMigration: Record "Registration No. Migration" temporary)
     var
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
@@ -175,10 +197,11 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         RegistrationField: FieldRef;
     begin
         if not (Migration.Resolution in [Migration.Resolution::"Use Local", Migration.Resolution::"Keep W1"]) then
-            Error(PendingReviewErr, Migration."Record ID");
+            RaisePendingReviewError(Migration);
         SourceRecordRef.Open(Migration."Record ID".TableNo);
         SourceRecordRef.LockTable();
-        SourceRecordRef.Get(Migration."Record ID");
+        if not SourceRecordRef.Get(Migration."Record ID") then
+            Error(ChangedRecordErr, Migration."Record ID");
         if not TempCurrentMigration.Get(Migration."Record ID") then
             Error(InvalidMappingErr, Migration."Record ID");
         if not SameValues(Migration, TempCurrentMigration) then
@@ -199,7 +222,7 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCollectMigrationCandidates(var TempMigration: Record "Registration No. Migration" temporary)
+    local procedure OnBeforeCollectMigrationCandidates(var TempMigration: Record "Registration No. Migration" temporary)
     begin
     end;
 

@@ -15,7 +15,7 @@ codeunit 139936 "Registration Migration BE Test"
 
     var
         Assert: Codeunit Assert;
-        LibraryUtility: Codeunit "Library - Utility";
+        LibrarySales: Codeunit "Library - Sales";
         RegistrationNoFeature: Codeunit "Registration No. Feature";
 
     [Test]
@@ -80,11 +80,11 @@ codeunit 139936 "Registration Migration BE Test"
 
     local procedure CreateCustomer(var Customer: Record Customer)
     begin
-        Customer."No." := LibraryUtility.GenerateRandomCode(Customer.FieldNo("No."), Database::Customer);
+        LibrarySales.CreateCustomer(Customer);
         Customer."Enterprise No." := PadStr('Local 0012-/ ', 50, 'x');
         Customer."Registration Number" := 'Existing W1';
         Customer."VAT Registration No." := 'Existing VAT';
-        Customer.Insert(false);
+        Customer.Modify(false);
     end;
 
     local procedure DisableFeature()

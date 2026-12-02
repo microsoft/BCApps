@@ -3103,6 +3103,9 @@ End Function</Code>
         <Field Name="CompanyAddr6">
           <DataField>CompanyAddr6</DataField>
         </Field>
+        <Field Name="RegistrationNo_CompanyInformation">
+          <DataField>RegistrationNo_CompanyInformation</DataField>
+        </Field>
         <Field Name="CompanyRegistrationNumber">
           <DataField>CompanyRegistrationNumber</DataField>
         </Field>

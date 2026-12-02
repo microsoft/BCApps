@@ -179,7 +179,7 @@ codeunit 148490 "IS Payment Registration Tests"
         ResolvedRegistrationNo := RegistrationNo;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt.", 'OnResolveRegistrationNo', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt.", 'OnAfterGetRegistrationNo', '', false, false)]
     local procedure ResolveRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNo: Text[50])
     begin
         if SourceRecordId = ResolvedSource then

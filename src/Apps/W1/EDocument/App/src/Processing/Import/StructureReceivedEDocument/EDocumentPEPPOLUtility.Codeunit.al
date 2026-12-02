@@ -222,11 +222,13 @@ codeunit 6401 "E-Document PEPPOL Utility"
         end;
 
         if RegistrationNoFeature.IsEnabled() then begin
-            SchemeValue := GetNodeValue(PeppolXML, XmlNamespaces, PartyPath + '/cbc:EndpointID/@schemeID');
             Value := GetNodeValue(PeppolXML, XmlNamespaces, PartyPath + '/cbc:EndpointID');
-            Value := SchemeValue + ':' + Value;
-            EDocumentImportHelper.CheckLegalIdentifierLength(Value, MaxStrLen(Header."Vendor External Id"));
-            Header."Vendor External Id" := CopyStr(Value, 1, MaxStrLen(Header."Vendor External Id"));
+            if Value <> '' then begin
+                SchemeValue := GetNodeValue(PeppolXML, XmlNamespaces, PartyPath + '/cbc:EndpointID/@schemeID');
+                Value := SchemeValue + ':' + Value;
+                EDocumentImportHelper.CheckLegalIdentifierLength(Value, MaxStrLen(Header."Vendor External Id"));
+                Header."Vendor External Id" := CopyStr(Value, 1, MaxStrLen(Header."Vendor External Id"));
+            end;
         end;
 
         if PeppolXML.SelectSingleNode(RootPath + '/cac:AccountingSupplierParty/cac:Party/cbc:EndpointID/@schemeID', XmlNamespaces, XmlNode) then

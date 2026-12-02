@@ -408,6 +408,7 @@ table 18 Customer
         field(25; "Registration Number"; Text[50])
         {
             Caption = 'Registration No.';
+            DataClassification = OrganizationIdentifiableInformation;
             OptimizeForTextSearch = true;
             ToolTip = 'Specifies the customer''s legal registration number, including any leading zeros, spaces, and separators. You can enter up to 50 characters.';
 

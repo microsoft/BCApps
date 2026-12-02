@@ -25,6 +25,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.Utilities;
 using System.IO;
 using System.Reflection;
+using System.Text;
 
 codeunit 6109 "E-Document Import Helper"
 {
@@ -364,6 +365,32 @@ codeunit 6109 "E-Document Import Helper"
         exit(false);
     end;
 
+    local procedure SetRegistrationCountryFilter(var Vendor: Record Vendor; CountryCode: Code[10])
+    var
+        CountryRegion: Record "Country/Region";
+        SelectionFilterManagement: Codeunit SelectionFilterManagement;
+        CountryFilter: TextBuilder;
+    begin
+        if CountryCode = '' then
+            exit;
+
+        Vendor.SetCurrentKey("Country/Region Code");
+        CountryFilter.Append(SelectionFilterManagement.AddQuotes(CountryCode));
+        CountryRegion.SetRange("ISO Code", CountryCode);
+        CountryRegion.SetLoadFields(Code);
+        if CountryRegion.FindSet() then
+            repeat
+                if CountryRegion.Code <> CountryCode then begin
+                    CountryFilter.Append('|');
+                    if CountryRegion.Code = '' then
+                        CountryFilter.Append('''''')
+                    else
+                        CountryFilter.Append(SelectionFilterManagement.AddQuotes(CountryRegion.Code));
+                end;
+            until CountryRegion.Next() = 0;
+        Vendor.SetFilter("Country/Region Code", CountryFilter.ToText());
+    end;
+
     internal procedure CheckLegalIdentifierLength(Value: Text; MaximumLength: Integer)
     begin
         if StrLen(Value) > MaximumLength then
@@ -460,8 +487,10 @@ codeunit 6109 "E-Document Import Helper"
         VendorNo := FindVendorWithLegalIdentity('', Header."Vendor GLN", Header."Vendor VAT Id",
             Header."Vendor Registration No.", Header."Vendor Reg. Country/Region");
         ParticipantVendorNo := FindUniqueVendorByParticipant(Header."Vendor External Id", ServiceCode);
-        if (VendorNo <> '') and (ParticipantVendorNo <> '') and (VendorNo <> ParticipantVendorNo) then
-            Error(ConflictingVendorIdentityErr, VendorNo);
+        if (VendorNo <> '') and (ParticipantVendorNo <> '') and (VendorNo <> ParticipantVendorNo) then begin
+            Vendor.Get(VendorNo);
+            RaiseConflictingVendorIdentityError(Vendor);
+        end;
         if VendorNo = '' then
             VendorNo := ParticipantVendorNo;
         if Vendor.Get(VendorNo) then
@@ -783,6 +812,8 @@ codeunit 6109 "E-Document Import Helper"
         if VATRegistrationNo <> '' then begin
             Vendor.Reset();
             Vendor.SetFilter("VAT Registration No.", '<>%1', '');
+            SetRegistrationCountryFilter(Vendor, CountryCode);
+            Vendor.SetLoadFields("Country/Region Code", "VAT Registration No.", GLN, "Registration Number", "Use Reg. No. in E-Document");
             if Vendor.FindSet() then
                 repeat
                     NormalizedVAT := ExtractVatRegNo(VATRegistrationNo, Vendor."Country/Region Code");
@@ -794,11 +825,11 @@ codeunit 6109 "E-Document Import Helper"
         if RegistrationNo <> '' then begin
             Vendor.Reset();
             Vendor.SetRange("Use Reg. No. in E-Document", true);
+            SetRegistrationCountryFilter(Vendor, CountryCode);
             if Vendor.FindSet() then
                 repeat
-                    if RegistrationCountryMatches(CountryCode, Vendor."Country/Region Code") then
-                        if Vendor.GetRegistrationNumber() = RegistrationNo then
-                            AddIncomingVendorCandidate(Vendor, VendorNoText, GLN, VATRegistrationNo, RegistrationNo, CountryCode, VendorNo);
+                    if Vendor.GetRegistrationNumber() = RegistrationNo then
+                        AddIncomingVendorCandidate(Vendor, VendorNoText, GLN, VATRegistrationNo, RegistrationNo, CountryCode, VendorNo);
                 until Vendor.Next() = 0;
         end;
 
@@ -811,7 +842,7 @@ codeunit 6109 "E-Document Import Helper"
         if not RegistrationCountryMatches(CountryCode, Vendor."Country/Region Code") then
             exit;
         if (VendorNoText <> '') and (VendorNoText <> Vendor."No.") then
-            Error(ConflictingVendorIdentityErr, Vendor."No.");
+            RaiseConflictingVendorIdentityError(Vendor);
         CheckVendorLegalIdentity(Vendor, GLN, VATRegistrationNo, RegistrationNo, CountryCode);
         if (VendorNo <> '') and (VendorNo <> Vendor."No.") then
             if (RegistrationNo <> '') and (GLN = '') and (VATRegistrationNo = '') and (VendorNoText = '') then
@@ -831,7 +862,18 @@ codeunit 6109 "E-Document Import Helper"
             (ExtractVatRegNo(Vendor."VAT Registration No.", Vendor."Country/Region Code") <> ExtractVatRegNo(VATRegistrationNo, Vendor."Country/Region Code"))) or
            ((RegistrationNo <> '') and Vendor."Use Reg. No. in E-Document" and (Vendor.GetRegistrationNumber() <> RegistrationNo))
         then
-            Error(ConflictingVendorIdentityErr, Vendor."No.");
+            RaiseConflictingVendorIdentityError(Vendor);
+    end;
+
+    local procedure RaiseConflictingVendorIdentityError(Vendor: Record Vendor)
+    var
+        VendorIdentityErrorInfo: ErrorInfo;
+    begin
+        VendorIdentityErrorInfo.Message := StrSubstNo(ConflictingVendorIdentityErr, Vendor."No.");
+        VendorIdentityErrorInfo.RecordId := Vendor.RecordId;
+        VendorIdentityErrorInfo.PageNo := Page::"Vendor Card";
+        VendorIdentityErrorInfo.AddNavigationAction(ShowVendorLbl);
+        Error(VendorIdentityErrorInfo);
     end;
 
     local procedure FindVendorByRegistrationNoLegacy(RegistrationNo: Text[20]): Code[20]
@@ -1429,6 +1471,7 @@ codeunit 6109 "E-Document Import Helper"
         LegalIdentifierTooLongErr: Label 'The incoming identifier exceeds the maximum length of %1 characters.', Comment = '%1 = Maximum supported length';
         AmbiguousVendorIdentityErr: Label 'Multiple vendors match the identifiers on the electronic document. Review the vendor identities before processing the document.';
         ConflictingVendorIdentityErr: Label 'The identifiers on the electronic document conflict with vendor %1. Review the vendor identity before processing the document.', Comment = '%1 = Vendor number';
+        ShowVendorLbl: Label 'Show vendor';
         UOMNotFoundErr: Label 'Cannot find unit of measure %1. Make sure that the unit of measure exists.', Comment = '%1 International Standard Code or Code or Description for Unit of Measure';
         UOMConflictWithItemRefErr: Label 'Unit of measure %1 on electronic document line %2 does not match unit of measure %3 in the item reference.  Make sure that a card for the item with the specified unit of measure exists with the corresponding item reference.', Comment = '%1 imported unit code, %2 document line number (e.g. 2), %3 Item Reference unit code';
         UOMConflictItemRefWithItemErr: Label 'Unit of measure %1 in the item reference is not in the list of units of measure for the corresponding item. Make sure that a unit of measure of item reference is in the list of units of measure for the corresponding item.', Comment = '%1 item reference unit code';
