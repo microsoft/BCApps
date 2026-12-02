@@ -412,7 +412,7 @@ table 413 "IC Partner"
         CompanyNotICConfiguredErr: Label 'The selected company has not been configured for using intercompany.';
         PartnerCompanySameICSetupCodeErr: Label 'The partner company has been configured with the same Intercompany code as this company. This can cause issues when using intercompany features.';
         ICPartnerCodeIndexesCategoryTok: Label 'IC Partner Code Indexes', Locked = true;
-        ICPartnerCodeIndexDisabledTxt: Label 'Index %1 on table %2 was turned off because intercompany is not used.', Locked = true;
+        ICPartnerCodeIndexDisabledTxt: Label 'Index %1 on table %2 was turned off because the company has no IC partners.', Locked = true;
         ICPartnerCodeIndexEnabledTxt: Label 'Index %1 on table %2 was queued to be turned on because an IC partner was created.', Locked = true;
 
     /// <summary>
@@ -589,11 +589,14 @@ table 413 "IC Partner"
 
     /// <summary>
     /// Turns off the indexes on the "IC Partner Code" field of the G/L Entry, Customer and Vendor tables in the current company
-    /// if the company doesn't use intercompany. The indexes are turned on again when an IC partner is created.
+    /// if the company has no IC partners. The indexes are turned on again when an IC partner is created.
     /// </summary>
     internal procedure DisableICPartnerCodeIndexesIfICNotUsed()
+    var
+        ICPartner: Record "IC Partner";
     begin
-        if IsIntercompanyUsed() then
+        // The IC Partner Code fields relate to IC Partner, and all code that reads them through these indexes starts from an IC partner.
+        if not ICPartner.IsEmpty() then
             exit;
 
         SetICPartnerCodeIndexes(false);
@@ -613,28 +616,6 @@ table 413 "IC Partner"
         SetICPartnerCodeIndex(Database::"G/L Entry", GLEntry.FieldNo("IC Partner Code"), Enable);
         SetICPartnerCodeIndex(Database::Customer, Customer.FieldNo("IC Partner Code"), Enable);
         SetICPartnerCodeIndex(Database::Vendor, Vendor.FieldNo("IC Partner Code"), Enable);
-    end;
-
-    local procedure IsIntercompanyUsed(): Boolean
-    var
-        ICPartner: Record "IC Partner";
-        GLEntry: Record "G/L Entry";
-        Customer: Record Customer;
-        Vendor: Record Vendor;
-    begin
-        if not ICPartner.IsEmpty() then
-            exit(true);
-
-        GLEntry.SetFilter("IC Partner Code", '<>%1', '');
-        if not GLEntry.IsEmpty() then
-            exit(true);
-
-        Customer.SetFilter("IC Partner Code", '<>%1', '');
-        if not Customer.IsEmpty() then
-            exit(true);
-
-        Vendor.SetFilter("IC Partner Code", '<>%1', '');
-        exit(not Vendor.IsEmpty());
     end;
 
     local procedure SetICPartnerCodeIndex(TableId: Integer; ICPartnerCodeFieldNo: Integer; Enable: Boolean)
