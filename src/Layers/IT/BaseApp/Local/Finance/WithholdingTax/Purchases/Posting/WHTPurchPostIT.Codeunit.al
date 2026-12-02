@@ -28,12 +28,11 @@ codeunit 12110 "WHT Purch.-Post IT"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnAfterDeleteAfterPosting', '', true, false)]
     local procedure OnAfterDeleteAfterPosting(PurchHeader: Record "Purchase Header"; PurchInvHeader: Record "Purch. Inv. Header"; PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."; CommitIsSupressed: Boolean)
     begin
-        if WithhSocSec.Get(PurchHeader."Document Type", PurchHeader."No.") then begin
+        if WithhSocSec.Get(PurchHeader."Document Type", PurchHeader."No.") then
             if PurchHeader.IsCreditDocType() then
                 PostWithhSocSec(PurchHeader, PurchCrMemoHdr."No.")
             else
                 PostWithhSocSec(PurchHeader, PurchInvHeader."No.");
-        end;
 
         WithhSocSec.SetRange("Document Type", PurchHeader."Document Type");
         WithhSocSec.SetRange("No.", PurchHeader."No.");
