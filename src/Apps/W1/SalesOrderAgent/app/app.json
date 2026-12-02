@@ -15,6 +15,7 @@
   "platform": "30.0.0.0",
   "application": "30.0.0.0",
   "target": "OnPrem",
+  "dependencies": [],
   "idRanges": [
     {
       "from": 4002,
