@@ -4,7 +4,6 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Intercompany;
 
-using Microsoft.Foundation.Company;
 using Microsoft.Intercompany.DataExchange;
 using Microsoft.Intercompany.GLAccount;
 using Microsoft.Intercompany.Inbox;
@@ -19,7 +18,6 @@ using System.Telemetry;
 /// <remarks>
 /// Subscribes to ICInboxOutboxMgt events to automatically process transactions based on partner configuration.
 /// Integrates with telemetry for feature usage tracking and data exchange interfaces for partner communication.
-/// Also turns off the IC Partner Code indexes on company initialization when intercompany is not used.
 /// </remarks>
 codeunit 790 "IC Inbox Outbox Subscribers"
 {
@@ -90,14 +88,6 @@ codeunit 790 "IC Inbox Outbox Subscribers"
     local procedure AutoSendOnInsertICOutboxSalesCrMemoTransaction(var ICOutboxTransaction: Record "IC Outbox Transaction")
     begin
         ICOutboxExport.ProcessAutoSendOutboxTransactionNo(ICOutboxTransaction."Transaction No.");
-    end;
-
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company-Initialize", 'OnCompanyInitialize', '', false, false)]
-    local procedure DisableICPartnerCodeIndexesOnCompanyInitialize()
-    var
-        ICPartner: Record "IC Partner";
-    begin
-        ICPartner.DisableICPartnerCodeIndexesIfICNotUsed();
     end;
 }
 
