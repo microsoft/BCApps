@@ -560,6 +560,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         DestinationVATPostingSetup: Record "VAT Posting Setup";
         HeaderVATPostingSetup: Record "VAT Posting Setup";
         HeaderVATBusinessPostingGroup: Record "VAT Business Posting Group";
+        HeaderVATIdentifier: Record "VAT Identifier";
         PurchaseHeader: Record "Purchase Header";
         ManualPurchaseHeader: Record "Purchase Header";
         SourcePurchaseLine: array[3] of Record "Purchase Line";
@@ -581,8 +582,8 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         CreateVATPostingSetupWithSalesPurchAcc(
             HeaderVATPostingSetup, HeaderVATBusinessPostingGroup.Code, DestinationVATPostingSetup."VAT Prod. Posting Group",
             HeaderVATPostingSetup."VAT Calculation Type"::"Normal VAT", VendorVATPct);
-        HeaderVATPostingSetup.Validate(
-            "VAT Identifier", LibraryUtility.GenerateRandomCode(HeaderVATPostingSetup.FieldNo("VAT Identifier"), Database::"VAT Posting Setup"));
+        LibraryERM.CreateVATIdentifier(HeaderVATIdentifier);
+        HeaderVATPostingSetup.Validate("VAT Identifier", HeaderVATIdentifier.Code);
         if VendorVATPct <> 0 then begin
             LibraryNonDeductibleVAT.SetAllowNonDeductibleVATForVATPostingSetup(HeaderVATPostingSetup);
             HeaderVATPostingSetup.Validate("Non-Deductible VAT %", 50);
