@@ -57,7 +57,7 @@ function Get-DisabledTestsForApp {
     $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     return @(
         $disabledTests | Where-Object {
-            $key = "$($_.codeunitId)|$($_.method)"
+            $key = "$($_.codeunitId)|$($_.codeunitName)|$($_.method)"
             $seen.Add($key)
         }
     )

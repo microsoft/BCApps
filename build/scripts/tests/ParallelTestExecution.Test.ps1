@@ -862,20 +862,53 @@ Describe "ParallelTestExecution clean tenant scheduling" {
                 $null = New-Item -Path $appFolder -ItemType Directory -Force
                 '[{"codeunitId":500,"codeunitName":"Shared","method":"First"},{"codeunitId":501,"codeunitName":"Shared empty","method":"Second","scope":""}]' |
                     Set-Content (Join-Path $appFolder 'first.json')
-                '[{"codeunitId":500,"codeunitName":"Duplicate","method":"First","scope":"BCApps"},{"codeunitId":502,"codeunitName":"BCApps only","method":"Third","scope":"BCApps"},{"codeunitId":503,"codeunitName":"NAV only","method":"Fourth","scope":"NAV"}]' |
+                '[{"codeunitId":500,"codeunitName":"Shared","method":"First","scope":"BCApps"},{"codeunitId":500,"codeunitName":"Different name","method":"First","scope":"BCApps"},{"codeunitId":502,"codeunitName":"BCApps only","method":"Third","scope":"BCApps"},{"codeunitId":503,"codeunitName":"NAV only","method":"Fourth","scope":"NAV"}]' |
                     Set-Content (Join-Path $appFolder 'second.json')
 
                 $result = @(Get-DisabledTestsForApp -AppName 'Example Tests')
 
-                $result.Count | Should -Be 3
+                $result.Count | Should -Be 4
                 $result.codeunitId | Should -Contain 500
                 $result.codeunitId | Should -Contain 501
                 $result.codeunitId | Should -Contain 502
                 $result.codeunitId | Should -Not -Contain 503
-                @($result | Where-Object { $_.codeunitId -eq 500 }).Count | Should -Be 1
+                @($result | Where-Object { $_.codeunitId -eq 500 }).Count | Should -Be 2
                 @($result[0].PSObject.Properties.Name | Sort-Object) | Should -Be @('codeunitId', 'codeunitName', 'method')
                 @(Get-DisabledTestsForApp -AppName 'Other Tests').Count | Should -Be 0
                 Should -Invoke Get-ALGoSetting -Times 0
+            } finally {
+                Remove-Item $script:disabledTestRoot -Recurse -Force
+            }
+        }
+    }
+
+    It "preserves wildcard exclusions with the same ID but different codeunit names" {
+        InModuleScope ParallelTestExecution {
+            $script:disabledTestRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+            Mock Get-BaseFolder { $script:disabledTestRoot }
+            try {
+                $appFolder = Join-Path $script:disabledTestRoot 'DisabledTests\Tests-Local'
+                $null = New-Item -Path $appFolder -ItemType Directory -Force
+                @'
+[
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "*"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "*"
+  }
+]
+'@ | Set-Content (Join-Path $appFolder 'Tests-Local.DisabledTest.json')
+
+                $result = @(Get-DisabledTestsForApp -AppName 'Tests-Local')
+
+                $result.Count | Should -Be 2
+                $result.codeunitName | Should -Contain 'Unit GST Prepayment-Sales'
+                $result.codeunitName | Should -Contain 'ERM Curr. Adjmt. Prepmt. Purch'
             } finally {
                 Remove-Item $script:disabledTestRoot -Recurse -Force
             }
