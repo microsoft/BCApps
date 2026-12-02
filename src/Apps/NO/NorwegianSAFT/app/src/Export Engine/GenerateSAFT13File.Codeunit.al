@@ -907,7 +907,7 @@ codeunit 10692 "Generate SAF-T 1.3 File"
         CurrentAmountLCY := Abs(CurrentAmountLCY);
         CurrentAmount := Abs(CurrentAmount);
         SAFTXMLHelper.AppendXMLNode('Amount', FormatAmount(CurrentAmountLCY));
-        SAFTXMLHelper.AppendXMLNode('CurrencyCode', CurrencyCode);
+        SAFTXMLHelper.AppendXMLNode('CurrencyCode', SAFTExportMgt.GetISOCurrencyCode(CurrencyCode));
         SAFTXMLHelper.AppendXMLNode('CurrencyAmount', FormatAmount(CurrentAmount));
         SAFTXMLHelper.AppendXMLNode('ExchangeRate', FormatAmount(Round(ExchangeRate, 0.00001)));
         SAFTXMLHelper.FinalizeXMLNode();

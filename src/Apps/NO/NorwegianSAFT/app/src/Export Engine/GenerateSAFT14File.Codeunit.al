@@ -845,7 +845,7 @@ codeunit 10695 "Generate SAF-T 1.4 File"
             SAFTXMLHelper.AddNewXMLNode(TaxAmountNode, '');
             SAFTXMLHelper.AppendXMLNode('Amount', FormatAmount(Abs(VATEntry.Amount)));
             if (CurrencyCode <> '') and (SourceCurrencyVATAmount <> 0) then begin
-                SAFTXMLHelper.AppendXMLNode('CurrencyCode', CurrencyCode);
+                SAFTXMLHelper.AppendXMLNode('CurrencyCode', SAFTExportMgt.GetISOCurrencyCode(CurrencyCode));
                 SAFTXMLHelper.AppendXMLNode('CurrencyAmount', FormatAmountSAFlongmonetary(Abs(SourceCurrencyVATAmount)));
             end;
             SAFTXMLHelper.FinalizeXMLNode();
@@ -899,7 +899,7 @@ codeunit 10695 "Generate SAF-T 1.4 File"
         CurrentAmountLCY := Abs(CurrentAmountLCY);
         CurrentAmount := Abs(CurrentAmount);
         SAFTXMLHelper.AppendXMLNode('Amount', FormatAmount(CurrentAmountLCY));
-        SAFTXMLHelper.AppendXMLNode('CurrencyCode', CurrencyCode);
+        SAFTXMLHelper.AppendXMLNode('CurrencyCode', SAFTExportMgt.GetISOCurrencyCode(CurrencyCode));
         SAFTXMLHelper.AppendXMLNode('CurrencyAmount', FormatAmountSAFlongmonetary(CurrentAmount));
         SAFTXMLHelper.AppendXMLNode('ExchangeRate', FormatAmountSAFlongmonetary(ExchangeRate));
         SAFTXMLHelper.FinalizeXMLNode();
