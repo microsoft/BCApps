@@ -3302,6 +3302,14 @@ codeunit 139687 "Recurring Billing Docs Test"
             until BillingLineArchive.Next() = 0;
     end;
 
+    local procedure GetPurchaseHeaderFromBillingLines()
+    begin
+        BillingLine.Reset();
+        BillingLine.SetFilter("Document No.", '<>%1', '');
+        BillingLine.FindFirst();
+        PurchaseHeader.Get(Enum::"Purchase Document Type"::Invoice, BillingLine."Document No.");
+    end;
+
     local procedure GetVendorContractServiceCommitment(ContractNo: Code[20])
     begin
         VendorContractLine.SetRange("Subscription Contract No.", ContractNo);
