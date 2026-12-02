@@ -16,6 +16,9 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryUtility: Codeunit "Library - Utility";
         ItemNoNotInCustomDimensionsErr: Label 'Custom Dimensions must contain item %1. Custom Dimensions: %2', Comment = '%1 = item number, %2 = custom dimensions';
+        CustomDimensionsNotValidJsonErr: Label 'Custom Dimensions must be valid JSON. Custom Dimensions: %1', Comment = '%1 = custom dimensions';
+        IncompleteItemDetailsErr: Label 'Custom Dimensions must contain the item number, actual cost and expected cost for every logged item.';
+        ItemDetailsNotLimitedErr: Label 'Custom Dimensions must list fewer items than were found when the details exceed the field length.';
 
     [Test]
     [Scope('OnPrem')]
@@ -276,6 +279,34 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         VerifyItemInCustomDimensions(CostAdjmtActionMessage, Item."No.");
     end;
 
+    [Test]
+    procedure DataDiscrepancyDetailsStayValidWhenTheyExceedFieldLength()
+    var
+        CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
+        CostAdjmtSignals: Codeunit "Cost Adjmt. Signals";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 640844] Run Checks keeps the data discrepancy details valid and complete per item when all items do not fit in the field
+        Initialize();
+
+        // [GIVEN] Automatic cost adjustment is disabled
+        DisableAutomaticCostPosting();
+
+        // [GIVEN] 20 items with long numbers, zero inventory and large residual actual and expected cost
+        CreateItemsWithLongNoAndLargeResidualCost(20);
+
+        // [WHEN] Run all checks
+        CostAdjmtSignals.RunAllTests();
+
+        // [THEN] One "Data Discrepancy" signal is logged
+        CostAdjmtActionMessage.SetRange(Type, CostAdjmtActionMessage.Type::"Data Discrepancy");
+        Assert.RecordCount(CostAdjmtActionMessage, 1);
+
+        // [THEN] Its details are valid JSON with complete details for each listed item, and fewer than 20 items are listed
+        CostAdjmtActionMessage.FindFirst();
+        VerifyCustomDimensionsLimitedToCompleteItems(CostAdjmtActionMessage, 20);
+    end;
+
     local procedure Initialize()
     var
         CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
@@ -376,6 +407,39 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         Assert.IsTrue(
           CostAdjmtActionMessage."Custom Dimensions".Contains('"' + ItemNo + '"'),
           StrSubstNo(ItemNoNotInCustomDimensionsErr, ItemNo, CostAdjmtActionMessage."Custom Dimensions"));
+    end;
+
+    local procedure CreateItemsWithLongNoAndLargeResidualCost(NoOfItems: Integer)
+    var
+        Item: Record Item;
+        ValueEntry: Record "Value Entry";
+        Index: Integer;
+    begin
+        for Index := 1 to NoOfItems do begin
+            Item.Init();
+            Item."No." := LibraryUtility.GenerateRandomCode20(Item.FieldNo("No."), Database::Item);
+            Item.Insert(true);
+            ValueEntry.Init();
+            ValueEntry."Entry No." := LibraryUtility.GetNewRecNo(ValueEntry, ValueEntry.FieldNo("Entry No."));
+            ValueEntry."Item No." := Item."No.";
+            ValueEntry."Cost Amount (Actual)" := LibraryRandom.RandDecInRange(1000000, 9999999, 2);
+            ValueEntry."Cost Amount (Expected)" := LibraryRandom.RandDecInRange(1000000, 9999999, 2);
+            ValueEntry.Insert();
+        end;
+    end;
+
+    local procedure VerifyCustomDimensionsLimitedToCompleteItems(CostAdjmtActionMessage: Record "Cost Adjmt. Action Message"; NoOfItemsFound: Integer)
+    var
+        CustomDimensions: JsonObject;
+        NoOfDimensions: Integer;
+    begin
+        Assert.IsTrue(
+          CustomDimensions.ReadFrom(CostAdjmtActionMessage."Custom Dimensions"),
+          StrSubstNo(CustomDimensionsNotValidJsonErr, CostAdjmtActionMessage."Custom Dimensions"));
+        NoOfDimensions := CustomDimensions.Keys().Count();
+        Assert.AreEqual(0, NoOfDimensions mod 3, IncompleteItemDetailsErr);
+        Assert.IsTrue(NoOfDimensions > 0, IncompleteItemDetailsErr);
+        Assert.IsTrue(NoOfDimensions < NoOfItemsFound * 3, ItemDetailsNotLimitedErr);
     end;
 
     local procedure CreateSalesLine(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; Type: Enum "Sales Line Type"; ItemNo: Code[20]; Quantity: Decimal): Code[20]
