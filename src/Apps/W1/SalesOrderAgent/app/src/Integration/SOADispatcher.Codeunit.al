@@ -57,17 +57,14 @@ codeunit 4586 "SOA Dispatcher"
         // An agent that is deactivated or archived must not keep scheduled tasks alive.
         if SOAImpl.RemoveScheduledTasksIfAgentNotActive(Setup) then
             exit;
-
         if not SOASetupCU.CheckSOASetupStillValid(Setup) then
             exit;
 
         TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
-
         if not CanRunTask(Setup) then
             exit;
 
         AddTask(SOATask);
-
         if not SOASetupCU.CheckSOASetupStillValid(Setup) then
             exit;
 
@@ -100,11 +97,8 @@ codeunit 4586 "SOA Dispatcher"
 
         SOAImpl.ScheduleSOAgent(Setup);
         Commit();
-
-
         if RetrievalSuccess then
             UpdateLastSync(Setup, LastSync);
-
         if TaskSuccess then
             UpdateTaskSucceeded(SOATask, SOASendReplies.GetAllSentSuccessfully());
 
@@ -121,7 +115,6 @@ codeunit 4586 "SOA Dispatcher"
         TelemetryDimensions: Dictionary of [Text, Text];
     begin
         TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
-
         if not AzureOpenAI.IsEnabled(Enum::"Copilot Capability"::"Sales Order Agent", true) then begin
             FeatureTelemetry.LogError('0000NF5', SOASetupCU.GetFeatureName(), 'Sales order agent capability check', TelemetryAgentCapabilityNotEnabledLbl, GetLastErrorCallStack(), TelemetryDimensions);
             exit(false);
@@ -132,7 +125,6 @@ codeunit 4586 "SOA Dispatcher"
             FeatureTelemetry.LogError('0000NDL', SOASetupCU.GetFeatureName(), 'Agent enable check', TelemetryAgentNotEnabledLbl, GetLastErrorCallStack(), TelemetryDimensions);
             exit(false);
         end;
-
         if not Setup."Email Monitoring" then begin
             FeatureTelemetry.LogError('0000NGL', SOASetupCU.GetFeatureName(), 'Email monitoring check', TelemetryAgentEmailMonitoringNotEnabledLbl, GetLastErrorCallStack(), TelemetryDimensions);
             exit(false);
@@ -146,13 +138,8 @@ codeunit 4586 "SOA Dispatcher"
         TelemetryDimensions: Dictionary of [Text, Text];
     begin
         // The outcome only changes over days, so skip the queries on most runs.
-        // Nested because AL evaluates both operands of "and", and a new agent has no check time yet.
-        if Setup."Last Unattended Check At" <> 0DT then
-            if CurrentDateTime() - Setup."Last Unattended Check At" < 24 * 60 * 60 * 1000 then
-                exit;
-
-        // Recorded before the check, so that a persistent error is retried and logged only once per interval.
-        // The commit also closes any open write transaction, which Codeunit.Run with a return value does not allow.
+        if (Setup."Last Unattended Check At" <> 0DT) and (CurrentDateTime() - Setup."Last Unattended Check At" < 24 * 60 * 60 * 1000) then
+            exit;
         if not Setup.Get(Setup.ID) then
             exit;
         Setup."Last Unattended Check At" := CurrentDateTime();
@@ -164,8 +151,6 @@ codeunit 4586 "SOA Dispatcher"
             TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
             FeatureTelemetry.LogError('0000V9B', SOASetupCU.GetFeatureName(), 'Deactivate unattended agent', TelemetryUnattendedCheckFailedLbl, GetLastErrorCallStack(), TelemetryDimensions);
         end;
-
-        // The check can change the setup, or fail after changing it in memory, so continue with the stored version.
         if Setup.Get(Setup.ID) then;
     end;
 
