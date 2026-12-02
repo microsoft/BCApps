@@ -21,7 +21,10 @@ using Microsoft.Intercompany.Outbox;
 using Microsoft.Intercompany.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
+using System.Database;
+using System.Diagnostics;
 using System.Environment;
+using System.Reflection;
 using System.Telemetry;
 
 /// <summary>
@@ -37,7 +40,8 @@ table 413 "IC Partner"
 {
     Caption = 'IC Partner';
     LookupPageID = "IC Partner List";
-    Permissions = TableData "G/L Entry" = rm;
+    Permissions = TableData "G/L Entry" = rm,
+                  TableData "Database Index" = r;
     DataClassification = CustomerContent;
 
     fields
@@ -319,6 +323,14 @@ table 413 "IC Partner"
     {
     }
 
+    trigger OnInsert()
+    begin
+        if Rec.IsTemporary() then
+            exit;
+
+        EnableICPartnerCodeIndexes();
+    end;
+
     trigger OnDelete()
     var
         GLEntry: Record "G/L Entry";
@@ -399,6 +411,9 @@ table 413 "IC Partner"
         CantFindCompanyErr: Label 'The selected company cannot be found.';
         CompanyNotICConfiguredErr: Label 'The selected company has not been configured for using intercompany.';
         PartnerCompanySameICSetupCodeErr: Label 'The partner company has been configured with the same Intercompany code as this company. This can cause issues when using intercompany features.';
+        ICPartnerCodeIndexesCategoryTok: Label 'IC Partner Code Indexes', Locked = true;
+        ICPartnerCodeIndexDisabledTxt: Label 'Index %1 on table %2 was turned off because intercompany is not used.', Locked = true;
+        ICPartnerCodeIndexEnabledTxt: Label 'Index %1 on table %2 was queued to be turned on because an IC partner was created.', Locked = true;
 
     /// <summary>
     /// Validates that the intercompany partner is not blocked for transactions.
@@ -570,5 +585,110 @@ table 413 "IC Partner"
             if not IsolatedStorage.Get(SecretKey, DataScope::Company, ClientSecretText) then;
 
         exit(ClientSecretText);
+    end;
+
+    /// <summary>
+    /// Turns off the indexes on the "IC Partner Code" field of the G/L Entry, Customer and Vendor tables in the current company
+    /// if the company doesn't use intercompany. The indexes are turned on again when an IC partner is created.
+    /// </summary>
+    internal procedure DisableICPartnerCodeIndexesIfICNotUsed()
+    begin
+        if IsIntercompanyUsed() then
+            exit;
+
+        SetICPartnerCodeIndexes(false);
+    end;
+
+    local procedure EnableICPartnerCodeIndexes()
+    begin
+        SetICPartnerCodeIndexes(true);
+    end;
+
+    local procedure SetICPartnerCodeIndexes(Enable: Boolean)
+    var
+        GLEntry: Record "G/L Entry";
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+    begin
+        SetICPartnerCodeIndex(Database::"G/L Entry", GLEntry.FieldNo("IC Partner Code"), Enable);
+        SetICPartnerCodeIndex(Database::Customer, Customer.FieldNo("IC Partner Code"), Enable);
+        SetICPartnerCodeIndex(Database::Vendor, Vendor.FieldNo("IC Partner Code"), Enable);
+    end;
+
+    local procedure IsIntercompanyUsed(): Boolean
+    var
+        ICPartner: Record "IC Partner";
+        GLEntry: Record "G/L Entry";
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+    begin
+        if not ICPartner.IsEmpty() then
+            exit(true);
+
+        GLEntry.SetFilter("IC Partner Code", '<>%1', '');
+        if not GLEntry.IsEmpty() then
+            exit(true);
+
+        Customer.SetFilter("IC Partner Code", '<>%1', '');
+        if not Customer.IsEmpty() then
+            exit(true);
+
+        Vendor.SetFilter("IC Partner Code", '<>%1', '');
+        exit(not Vendor.IsEmpty());
+    end;
+
+    local procedure SetICPartnerCodeIndex(TableId: Integer; ICPartnerCodeFieldNo: Integer; Enable: Boolean)
+    var
+        TableKey: Record "Key";
+        IndexManagement: Codeunit "Index Management";
+        CurrentCompanyName: Text[30];
+    begin
+        if not FindSingleFieldKey(TableId, ICPartnerCodeFieldNo, TableKey) then
+            exit;
+
+        CurrentCompanyName := CopyStr(CompanyName(), 1, MaxStrLen(CurrentCompanyName));
+        if IsIndexEnabled(TableKey, CurrentCompanyName) = Enable then
+            exit;
+
+        if Enable then begin
+            // Enabling is queued by the platform and the index is created in the next maintenance window.
+            IndexManagement.EnableKey(TableKey, CurrentCompanyName);
+            Session.LogMessage('0000VQ1', StrSubstNo(ICPartnerCodeIndexEnabledTxt, TableKey."Key name", TableId), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', ICPartnerCodeIndexesCategoryTok);
+        end else begin
+            IndexManagement.DisableKey(TableKey, CurrentCompanyName);
+            Session.LogMessage('0000VQ0', StrSubstNo(ICPartnerCodeIndexDisabledTxt, TableKey."Key name", TableId), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', ICPartnerCodeIndexesCategoryTok);
+        end;
+    end;
+
+    local procedure FindSingleFieldKey(TableId: Integer; FieldId: Integer; var TableKey: Record "Key"): Boolean
+    var
+        CurrentModuleInfo: ModuleInfo;
+        RecRef: RecordRef;
+        KeyRef: KeyRef;
+        KeyNo: Integer;
+    begin
+        // Key names differ between localizations, so the key is identified by its fields.
+        NavApp.GetCurrentModuleInfo(CurrentModuleInfo);
+        RecRef.Open(TableId);
+        for KeyNo := 1 to RecRef.KeyCount() do begin
+            KeyRef := RecRef.KeyIndex(KeyNo);
+            if (KeyRef.FieldCount() = 1) and (KeyRef.FieldIndex(1).Number() = FieldId) then
+                if TableKey.Get(TableId, KeyNo) then
+                    if (TableKey."Source App ID" = CurrentModuleInfo.Id()) and not TableKey.Unique and not TableKey.Clustered then
+                        exit(true);
+        end;
+
+        exit(false);
+    end;
+
+    local procedure IsIndexEnabled(TableKey: Record "Key"; CurrentCompanyName: Text[30]): Boolean
+    var
+        DatabaseIndex: Record "Database Index";
+        IndexManagement: Codeunit "Index Management";
+    begin
+        if not DatabaseIndex.Get(TableKey.TableNo, IndexManagement.GetKeyIndexName(TableKey, false), CurrentCompanyName, TableKey."Source App ID", DatabaseIndex."Index Type"::Index) then
+            exit(false);
+
+        exit(DatabaseIndex.Enabled);
     end;
 }

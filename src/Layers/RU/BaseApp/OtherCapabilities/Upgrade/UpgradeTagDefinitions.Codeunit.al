@@ -191,6 +191,7 @@ codeunit 9998 "Upgrade Tag Definitions"
         PerCompanyUpgradeTags.Add(GetRemittanceAdviceReportSelectionUpgradeTag());
         PerCompanyUpgradeTags.Add(GetProdDefinitionDisplaySetupUpgradeTag());
         PerCompanyUpgradeTags.Add(GetQtyReadyToStartUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetDisableICPartnerCodeIndexesUpgradeTag());
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerDatabaseUpgradeTags', '', false, false)]
@@ -1334,5 +1335,10 @@ codeunit 9998 "Upgrade Tag Definitions"
     internal procedure GetQtyReadyToStartUpgradeTag(): Code[250]
     begin
         exit('MS-619338-QtyReadyToStart-20261104');
+    end;
+
+    internal procedure GetDisableICPartnerCodeIndexesUpgradeTag(): Code[250]
+    begin
+        exit('MS-661822-DisableICPartnerCodeIndexes-20261202');
     end;
 }
