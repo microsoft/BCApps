@@ -2,7 +2,7 @@ namespace Microsoft.FabricExport;
 
 using System.Fabric;
 
-codeunit 140013 "Test FAB Setup API"
+codeunit 140015 "Test FAB Setup API"
 {
     Subtype = Test;
     TestType = IntegrationTest;
@@ -13,6 +13,7 @@ codeunit 140013 "Test FAB Setup API"
     var
         Assert: Codeunit "Assert";
         LibraryGraphMgt: Codeunit "Library - Graph Mgt";
+        LibraryUtility: Codeunit "Library - Utility";
         FabricSetupsTok: Label 'fabricSetups', Locked = true;
         WorkspaceIdTok: Label 'fabricWorkspaceId', Locked = true;
         LakehouseIdTok: Label 'fabricLakehouseId', Locked = true;
@@ -126,7 +127,7 @@ codeunit 140013 "Test FAB Setup API"
     local procedure CreateSetup(var Setup: Record "Tenant Fabric Setup"; SetupComplete: Boolean)
     begin
         Setup.Init();
-        Setup."Setup ID" := CopyStr('T' + DelChr(Format(CreateGuid(), 0, 9), '=', '{}-'), 1, MaxStrLen(Setup."Setup ID"));
+        Setup."Setup ID" := LibraryUtility.GenerateRandomCode(Setup.FieldNo("Setup ID"), Database::"Tenant Fabric Setup");
         Setup."Fabric Workspace ID" := CreateGuid();
         Setup."Fabric Workspace Name" := 'Original workspace';
         Setup."Fabric Lakehouse ID" := CreateGuid();

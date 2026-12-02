@@ -32,6 +32,7 @@ codeunit 140014 "Test FAB Platform UI"
         TenantFabricSetup: Record "Tenant Fabric Setup";
         SetupPage: TestPage "Fabric Platform Setup";
     begin
+        Initialize();
         //[SCENARIO] Select a workspace on the setup page after setup completes
         //[GIVEN] Completed setup with export disabled
         CreateDestinationSetup(TenantFabricSetup, true, false);
@@ -56,6 +57,7 @@ codeunit 140014 "Test FAB Platform UI"
         TenantFabricSetup: Record "Tenant Fabric Setup";
         SetupPage: TestPage "Fabric Platform Setup";
     begin
+        Initialize();
         //[SCENARIO] Select a mirrored database on the setup page after setup completes
         //[GIVEN] Completed setup with export disabled
         CreateDestinationSetup(TenantFabricSetup, true, false);
@@ -80,6 +82,7 @@ codeunit 140014 "Test FAB Platform UI"
         TenantFabricSetup: Record "Tenant Fabric Setup";
         SetupWizard: TestPage "Fabric Platform Setup Wizard";
     begin
+        Initialize();
         //[SCENARIO] Select a workspace in the wizard after setup completes
         //[GIVEN] Completed setup with export disabled
         CreateDestinationSetup(TenantFabricSetup, true, false);
@@ -106,6 +109,7 @@ codeunit 140014 "Test FAB Platform UI"
         TenantFabricSetup: Record "Tenant Fabric Setup";
         SetupWizard: TestPage "Fabric Platform Setup Wizard";
     begin
+        Initialize();
         //[SCENARIO] Select a mirrored database in the wizard after setup completes
         //[GIVEN] Completed setup with export disabled
         CreateDestinationSetup(TenantFabricSetup, true, false);
