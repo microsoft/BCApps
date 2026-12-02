@@ -19,6 +19,8 @@ codeunit 135005 "ERM Financial Report Schedules"
         IsInitialized: Boolean;
         ExcelContentTypeTxt: Label 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', Locked = true;
         PDFContentTypeTxt: Label 'application/pdf', Locked = true;
+        AllAmountsAreInTxt: Label 'All amounts are in %1.', Locked = true;
+        UseAmtsInAddCurrErr: Label 'The request page must use the additional reporting currency setting of the financial report.';
 
     trigger OnRun()
     begin
@@ -601,6 +603,142 @@ codeunit 135005 "ERM Financial Report Schedules"
             FinancialReportPackage.Code + '.pdf',
             FinReportExportHandler.GetOutputFileName(),
             'The financial report package file name is not correct');
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountScheduleAddCurrencyRequestPageHandler')]
+    procedure PrintFromOverviewUsesOverviewAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        AccSchedOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] Print from the financial report overview uses the overview's additional reporting currency setting
+        Initialize();
+
+        // [GIVEN] An additional reporting currency and a financial report "F"
+        LibraryERM.SetAddReportingCurrency(LibraryERM.CreateCurrencyWithRandomExchRates());
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        Commit();
+
+        // [GIVEN] The overview of "F" shows amounts in the additional reporting currency
+        AccSchedOverview.Trap();
+        OpenAccountScheduleOverviewPage(AccScheduleName.Name);
+        AccSchedOverview.UseAmtsInAddCurr.SetValue(true);
+        Commit();
+
+        // [WHEN] Print is invoked from the overview
+        LibraryVariableStorage.Enqueue(true);
+        AccSchedOverview.Print.Invoke();
+
+        // [THEN] The request page of report "Account Schedule" shows amounts in the additional reporting currency
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountScheduleAddCurrencyRequestPageHandler')]
+    procedure PrintFromOverviewWithoutAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        AccSchedOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] Print from the financial report overview keeps local currency when the overview does not use the additional reporting currency
+        Initialize();
+
+        // [GIVEN] An additional reporting currency and a financial report "F"
+        LibraryERM.SetAddReportingCurrency(LibraryERM.CreateCurrencyWithRandomExchRates());
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        Commit();
+
+        // [GIVEN] The overview of "F" shows amounts in local currency
+        AccSchedOverview.Trap();
+        OpenAccountScheduleOverviewPage(AccScheduleName.Name);
+        AccSchedOverview.UseAmtsInAddCurr.SetValue(false);
+        Commit();
+
+        // [WHEN] Print is invoked from the overview
+        LibraryVariableStorage.Enqueue(false);
+        AccSchedOverview.Print.Invoke();
+
+        // [THEN] The request page of report "Account Schedule" shows amounts in local currency
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountScheduleAddCurrencyRequestPageHandler')]
+    procedure PrintFinancialReportUsesDefinitionAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        FinancialReport: Record "Financial Report";
+        FinancialReportMgt: Codeunit "Financial Report Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] Print of a financial report uses the additional reporting currency setting saved on the report definition
+        Initialize();
+
+        // [GIVEN] An additional reporting currency and a financial report "F" saved with "Show Amounts in Add. Reporting Currency"
+        LibraryERM.SetAddReportingCurrency(LibraryERM.CreateCurrencyWithRandomExchRates());
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        FinancialReport.Get(AccScheduleName.Name);
+        FinancialReport.UseAmountsInAddCurrency := true;
+        FinancialReport.Modify();
+        Commit();
+
+        // [WHEN] "F" is printed
+        LibraryVariableStorage.Enqueue(true);
+        FinancialReportMgt.Print(FinancialReport);
+
+        // [THEN] The request page of report "Account Schedule" shows amounts in the additional reporting currency
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure ExportDefaultFilteredPDFReportUsesAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        FinancialReport: Record "Financial Report";
+        FinancialReportSchedule: Record "Financial Report Schedule";
+        EmailMessage: Codeunit "Email Message";
+        FinancialReportExportJob: Codeunit "Financial Report Export Job";
+        FinReportExportHandler: Codeunit "Fin. Report Export Handler";
+        AdditionalCurrencyCode: Code[10];
+        UserNames: List of [Text[50]];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] A scheduled PDF export without custom filters uses the additional reporting currency setting of the financial report
+        Initialize();
+
+        // [GIVEN] A financial report "F" with an amount line, saved with "Show Amounts in Add. Reporting Currency"
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLineWithAmount(AccScheduleName.Name);
+        FinancialReport.Get(AccScheduleName.Name);
+        FinancialReport.UseAmountsInAddCurrency := true;
+        FinancialReport.Modify();
+        UserNames.Add(CopyStr(UserId(), 1, 50));
+
+        // [GIVEN] An additional reporting currency "C"
+        AdditionalCurrencyCode := LibraryERM.CreateCurrencyWithRandomExchRates();
+        LibraryERM.SetAddReportingCurrency(AdditionalCurrencyCode);
+
+        // [GIVEN] A PDF schedule for "F" with no custom filters
+        FinancialReportSchedule := CreateSchedule(AccScheduleName.Name, false, true, false);
+
+        // [WHEN] The schedule is exported to PDF
+        BindSubscription(FinReportExportHandler);
+        FinancialReportExportJob.ExportPdf(FinancialReportSchedule, FinancialReport, '', CreateGuid(), UserNames, EmailMessage);
+        UnbindSubscription(FinReportExportHandler);
+
+        // [THEN] The report states that all amounts are in "C"
+        LibraryReportDataset.LoadFromInStream(FinReportExportHandler.GetStream());
+        LibraryReportDataset.AssertElementWithValueExists('HeaderText', StrSubstNo(AllAmountsAreInTxt, AdditionalCurrencyCode));
+    end;
+
+    [RequestPageHandler]
+    procedure AccountScheduleAddCurrencyRequestPageHandler(var RequestPage: TestRequestPage "Account Schedule")
+    begin
+        Assert.AreEqual(LibraryVariableStorage.DequeueBoolean(), RequestPage.UseAmtsInAddCurr.AsBoolean(), UseAmtsInAddCurrErr);
+        RequestPage.Cancel().Invoke();
     end;
 
     [RequestPageHandler]

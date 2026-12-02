@@ -880,6 +880,8 @@ report 25 "Account Schedule"
         ShowRoundingHeader: Boolean;
         DateFilter: Text;
         UseHiddenFilters: Boolean;
+        UseAmtsInAddCurrHidden: Boolean;
+        UseHiddenAmtsInAddCurr: Boolean;
         DateFilterHidden: Text;
         GLBudgetFilter: Text;
         GLBudgetFilterHidden: Text;
@@ -1280,6 +1282,17 @@ report 25 "Account Schedule"
         UseHiddenDateFilter := true;
     end;
 
+    /// <summary>
+    /// Sets whether the report shows amounts in the additional reporting currency.
+    /// The value is applied when the request page opens, so the user can still change it there.
+    /// </summary>
+    /// <param name="NewUseAmtsInAddCurr">True to show amounts in the additional reporting currency</param>
+    procedure SetUseAmtsInAddCurr(NewUseAmtsInAddCurr: Boolean)
+    begin
+        UseAmtsInAddCurrHidden := NewUseAmtsInAddCurr;
+        UseHiddenAmtsInAddCurr := true;
+    end;
+
     procedure SetRunForExport()
     begin
         RunForExport := true;
@@ -1512,6 +1525,8 @@ report 25 "Account Schedule"
                 CashFlowFilter := CashFlowFilterHidden;
             if UseHiddenFilters then
                 NegativeAmountFormat := NegativeAmountFormatHidden;
+            if UseHiddenAmtsInAddCurr then
+                UseAmtsInAddCurr := UseAmtsInAddCurrHidden and UseAmtsInAddCurrVisible;
         end;
 
         if FinancialReportName <> '' then
