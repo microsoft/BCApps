@@ -23,7 +23,7 @@ codeunit 7438 "EA Receipt Expense Match"
 
     /// <summary>
     /// Returns the SystemId of the card expense that the receipt belongs to, or an empty GUID when none matches.
-    /// Candidates must have the same expense user, currency and exact amount, and an expense date within the
+    /// Candidates must use an unblocked card, have the same expense user, currency and exact amount, and an expense date within the
     /// Corp Card Date Match Window. When CardLast4 has a length configured by one of the user's card providers, the expense
     /// must also be paid with a card from an applicable provider ending in those digits. Otherwise the merchant name must be similar
     /// enough. The closest date and most similar merchant name win; ties keep the lowest expense number.
@@ -127,6 +127,7 @@ codeunit 7438 "EA Receipt Expense Match"
             exit(false);
 
         CorpCard.SetRange("Expense User No.", ExpenseUserNo);
+        CorpCard.SetRange(Blocked, false);
         CorpCard.SetLoadFields("Card Id", "Provider Code", "Masked Card No.");
         if CorpCard.FindSet() then
             repeat
@@ -140,10 +141,17 @@ codeunit 7438 "EA Receipt Expense Match"
     end;
 
     local procedure IsPaidWithCard(Expense: Record Expense; FilterByCard: Boolean; CardIds: List of [Code[50]]): Boolean
+    var
+        CorpCard: Record "EA Corp Card";
     begin
-        if not FilterByCard then
-            exit(true);
-        exit(CardIds.Contains(Expense."Corporate Card Id"));
+        if FilterByCard then
+            exit(CardIds.Contains(Expense."Corporate Card Id"));
+
+        // Merchant-based matching must not bypass a blocked card.
+        CorpCard.SetLoadFields(Blocked);
+        if not CorpCard.Get(Expense."Corporate Card Id") then
+            exit(false);
+        exit(not CorpCard.Blocked);
     end;
 
     local procedure GetExpenseUserNo(ExpenseUserSystemId: Guid; ExpenseDate: Date; Amount: Decimal): Code[20]

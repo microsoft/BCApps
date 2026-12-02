@@ -11,6 +11,7 @@ table 7421 "EA Corp Card"
 {
     Access = Internal;
     Caption = 'Corp Card';
+    DataCaptionFields = "Card Id", Description;
     DataClassification = CustomerContent;
     LookupPageId = "EA Corp Card Cards";
     DrillDownPageId = "EA Corp Card Cards";
@@ -29,10 +30,13 @@ table 7421 "EA Corp Card"
                 CorpCardProvider: Record "EA Corp Card Provider";
                 NoSeries: Codeunit "No. Series";
             begin
-                if ("Card Id" = xRec."Card Id") or ("Card Id" = '') or ("Provider Code" = '') then
+                if "Card Id" = xRec."Card Id" then
                     exit;
-                CorpCardProvider.Get("Provider Code");
-                NoSeries.TestManual(CorpCardProvider."Corp Card ID No. Series");
+                if ("Card Id" <> '') and ("Provider Code" <> '') then begin
+                    CorpCardProvider.Get("Provider Code");
+                    NoSeries.TestManual(CorpCardProvider."Corp Card ID No. Series");
+                end;
+                "No. Series" := '';
             end;
         }
         field(2; "Provider Code"; Code[20])
@@ -121,6 +125,14 @@ table 7421 "EA Corp Card"
             DataClassification = CustomerContent;
             ToolTip = 'Specifies a description to distinguish this card from others, such as Travel card or Purchasing card.';
         }
+        field(14; "No. Series"; Code[20])
+        {
+            Caption = 'No. Series';
+            DataClassification = SystemMetadata;
+            Editable = false;
+            TableRelation = "No. Series";
+            ToolTip = 'Specifies the number series used to assign the internal card identifier automatically.';
+        }
     }
 
     keys
@@ -151,11 +163,12 @@ table 7421 "EA Corp Card"
         TestField("Provider Code");
         CorpCardProvider.Get("Provider Code");
         CorpCardProvider.TestField("Corp Card ID No. Series");
-        "Card Id" := NoSeries.GetNextNo(CorpCardProvider."Corp Card ID No. Series", WorkDate());
+        "No. Series" := CorpCardProvider."Corp Card ID No. Series";
+        "Card Id" := NoSeries.GetNextNo("No. Series", WorkDate());
         CorpCard.ReadIsolation(IsolationLevel::ReadUncommitted);
         CorpCard.SetLoadFields("Card Id");
         while CorpCard.Get("Card Id") do
-            "Card Id" := NoSeries.GetNextNo(CorpCardProvider."Corp Card ID No. Series", WorkDate());
+            "Card Id" := NoSeries.GetNextNo("No. Series", WorkDate());
     end;
 
     trigger OnModify()

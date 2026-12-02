@@ -8,6 +8,7 @@ page 7431 "EA Corp Card Cards"
 {
     ApplicationArea = Basic, Suite;
     Caption = 'Corporate Cards';
+    CardPageId = "EA Corp Card Card";
     DelayedInsert = true;
     PageType = List;
     PopulateAllFields = true;
@@ -23,6 +24,7 @@ page 7431 "EA Corp Card Cards"
                 field("Provider Code"; Rec."Provider Code")
                 {
                     ApplicationArea = Basic, Suite;
+                    ShowMandatory = true;
                     ToolTip = 'Specifies the transaction feed provider for this card.';
 
                     trigger OnValidate()

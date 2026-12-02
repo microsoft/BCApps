@@ -203,7 +203,7 @@ codeunit 7447 "EA Corp Card Selection Mgt"
         if CardId = '' then
             exit('');
         if not CardDisplays.Get(CardId, CardDisplay) then begin
-            // A card selected on an unsaved line is not in the report query yet.
+            // A newly selected card may not be in the preloaded display cache.
             CardDisplay := GetCardDisplay(CardId);
             CardDisplays.Add(CardId, CardDisplay);
         end;

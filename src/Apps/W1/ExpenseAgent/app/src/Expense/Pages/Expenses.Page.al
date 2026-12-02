@@ -297,7 +297,13 @@ page 6989 Expenses
         StatusStyleTxt := Rec.GetStatusStyleText();
         Clear(CorporateCardDisplay);
         if CorporateCardsEnabled then
-            CorporateCardDisplay := CorpCardSelectionMgt.GetCardDisplay(Rec."Corporate Card Id");
+            CorporateCardDisplay := CorpCardSelectionMgt.GetCardDisplay(Rec."Corporate Card Id", CardDisplays);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Clear(CardDisplays);
+        exit(Rec.Find(Which));
     end;
 
     trigger OnOpenPage()
@@ -310,6 +316,7 @@ page 6989 Expenses
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
         CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        CardDisplays: Dictionary of [Code[50], Text[150]];
         StatusStyleTxt: Text;
         CorporateCardDisplay: Text[150];
         AllowNoReceipt: Boolean;

@@ -186,6 +186,7 @@ permissionset 6904 "Expense Management - Objects"
         page "Expense Approval Setups Part" = X,
         page "Expense Picture" = X,
         page Travelers = X,
+        page "EA Corp Card Card" = X,
         page "EA Corp Card Cards" = X,
         page "EA Corp Card Lookup" = X,
         page "Expense Corporate Cards API" = X,

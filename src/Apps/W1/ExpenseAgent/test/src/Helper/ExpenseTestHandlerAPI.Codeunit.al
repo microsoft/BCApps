@@ -64,16 +64,27 @@ codeunit 148307 "Expense Test Handler API"
 
     /// <summary>
     /// Returns the corporate card of the expense user that ends in the given digits, creating it on the CSV provider when needed.
-    /// The legacy-named lastFourDigits parameter uses the provider-configured suffix length. When blank, unused digits are generated.
+    /// When lastFourDigits is blank, unused digits are generated. Use EnsureCorporateCardV2 for provider-configured suffix lengths.
     /// Example: curl.exe -X POST ".../ExpenseTestHandler_EnsureCorporateCard?company=..." -d "{\"expenseUserId\": \"...\", \"lastFourDigits\": \"4321\"}"
     /// </summary>
     /// <returns>JSON with cardId, identificationDigits, legacy lastFourDigits and providerCode.</returns>
     [ServiceEnabled]
-    procedure EnsureCorporateCard(expenseUserId: Guid; lastFourDigits: Text): Text
+    procedure EnsureCorporateCard(expenseUserId: Guid; lastFourDigits: Text[4]): Text
+    begin
+        exit(EnsureCorporateCardV2(expenseUserId, lastFourDigits));
+    end;
+
+    /// <summary>
+    /// Returns or creates the expense user's CSV corporate card using the provider-configured identification length.
+    /// When identificationDigits is blank, unused digits are generated.
+    /// </summary>
+    /// <returns>JSON with cardId, identificationDigits, legacy lastFourDigits and providerCode.</returns>
+    [ServiceEnabled]
+    procedure EnsureCorporateCardV2(expenseUserId: Guid; identificationDigits: Text): Text
     var
         CorpCard: Record "EA Corp Card";
     begin
-        FindOrCreateCorporateCard(expenseUserId, lastFourDigits, CorpCard);
+        FindOrCreateCorporateCard(expenseUserId, identificationDigits, CorpCard);
         exit(GetCorporateCardJson(CorpCard));
     end;
 
@@ -81,6 +92,7 @@ codeunit 148307 "Expense Test Handler API"
     /// Imports one corporate card transaction through the CSV provider for the expense user's card. Post-import processing
     /// then links a matching existing expense or creates a draft card expense, as in production.
     /// A blank currencyCode uses the local currency code; a blank providerTransactionId gets a unique one.
+    /// Use CreateCorporateCardTransactionV2 for provider-configured suffix lengths.
     /// Example: curl.exe -X POST ".../ExpenseTestHandler_CreateCorporateCardTransaction?company=..." -d "{\"expenseUserId\": \"...\", \"lastFourDigits\": \"4321\", \"transactionDate\": \"2026-06-02\", \"amount\": 42.5, \"currencyCode\": \"\", \"merchantName\": \"Contoso Coffee\", \"mcc\": \"5812\", \"providerTransactionId\": \"\"}"
     /// </summary>
     /// <returns>
@@ -88,7 +100,22 @@ codeunit 148307 "Expense Test Handler API"
     /// was linked or created) and exceptionMessage (the latest exception of the transaction, if any).
     /// </returns>
     [ServiceEnabled]
-    procedure CreateCorporateCardTransaction(expenseUserId: Guid; lastFourDigits: Text; transactionDate: Date; amount: Decimal; currencyCode: Code[10]; merchantName: Text[100]; mcc: Code[4]; providerTransactionId: Text[100]): Text
+    procedure CreateCorporateCardTransaction(expenseUserId: Guid; lastFourDigits: Text[4]; transactionDate: Date; amount: Decimal; currencyCode: Code[10]; merchantName: Text[100]; mcc: Code[4]; providerTransactionId: Text[100]): Text
+    begin
+        exit(CreateCorporateCardTransactionV2(expenseUserId, lastFourDigits, transactionDate, amount, currencyCode, merchantName, mcc, providerTransactionId));
+    end;
+
+    /// <summary>
+    /// Imports a CSV corporate card transaction using the provider-configured identification length.
+    /// Post-import processing links a matching expense or creates a draft, as in production.
+    /// A blank currencyCode uses the local currency code; a blank providerTransactionId gets a unique one.
+    /// </summary>
+    /// <returns>
+    /// JSON with transactionEntryNo, providerTransactionId, status, matchType, cardId, identificationDigits,
+    /// legacy lastFourDigits, expenseNo, expenseId and exceptionMessage.
+    /// </returns>
+    [ServiceEnabled]
+    procedure CreateCorporateCardTransactionV2(expenseUserId: Guid; identificationDigits: Text; transactionDate: Date; amount: Decimal; currencyCode: Code[10]; merchantName: Text[100]; mcc: Code[4]; providerTransactionId: Text[100]): Text
     var
         CorpCard: Record "EA Corp Card";
         CorpCardTrans: Record "EA Corp Card Trans";
@@ -96,7 +123,7 @@ codeunit 148307 "Expense Test Handler API"
         ProviderTransId: Code[100];
     begin
         CorpCardTestLib.EnsureCorpCardSetupForE2E();
-        FindOrCreateCorporateCard(expenseUserId, lastFourDigits, CorpCard);
+        FindOrCreateCorporateCard(expenseUserId, identificationDigits, CorpCard);
 
         ProviderTransId := CopyStr(UpperCase(providerTransactionId), 1, MaxStrLen(ProviderTransId));
         if ProviderTransId = '' then

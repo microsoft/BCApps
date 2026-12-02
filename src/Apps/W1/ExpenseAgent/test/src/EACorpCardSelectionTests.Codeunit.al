@@ -99,18 +99,23 @@ codeunit 148364 EACorpCardSelectionTests
     begin
         // [SCENARIO] Existing CSV definitions using the XML exporter are repaired before import.
         Initialize();
+
+        // [GIVEN] A CSV provider's data exchange definition incorrectly uses the XML exporter.
         CorpCardProvider.Get('CORPCARDCSV');
         DataExchDef.Get(CorpCardProvider."Data Exch Def Code");
         DataExchDef."Reading/Writing Codeunit" := Codeunit::"Export Generic XML";
         DataExchDef."Reading/Writing XMLport" := 0;
         DataExchDef.Modify();
 
+        // [WHEN] The provider's data exchange setup is ensured.
         CreateCorpCardSetup.EnsureDataExchangeForProvider(CorpCardProvider);
 
+        // [THEN] The definition uses the standard CSV reader instead of the XML exporter.
         DataExchDef.Get(CorpCardProvider."Data Exch Def Code");
         Assert.AreEqual(0, DataExchDef."Reading/Writing Codeunit", 'CSV imports must not run a codeunit instead of the CSV XMLport.');
         Assert.AreEqual(Xmlport::"Data Exch. Import - CSV", DataExchDef."Reading/Writing XMLport", 'CSV imports must use the standard CSV reader.');
 
+        // [GIVEN] A CSV payload has a header and a quoted merchant name containing a comma.
         TempBlob.CreateOutStream(SourceOutStream, TextEncoding::UTF8);
         SourceOutStream.WriteText('ProviderTransId,CardLast4,TransDate,PostingDate,Amount,CurrencyCode,MerchantRaw,MCC,Country,Notes');
         SourceOutStream.WriteText();
@@ -120,8 +125,10 @@ codeunit 148364 EACorpCardSelectionTests
         DataExch."Data Exch. Line Def Code" := CorpCardProvider."Data Exch Map Code";
         DataExch.Modify();
 
+        // [WHEN] The repaired definition imports the payload.
         Assert.IsTrue(DataExch.ImportToDataExch(DataExchDef), 'The CSV payload must import successfully.');
 
+        // [THEN] The header is skipped and all ten fields, including the quoted merchant name, are parsed correctly.
         DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
         Assert.RecordCount(DataExchField, 10);
         DataExchField.SetRange("Line No.", 1);
@@ -259,20 +266,29 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
         CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
     begin
+        // [SCENARIO] Six-digit sample identification preserves leading zeroes in storage and card displays.
         Initialize();
+
+        // [GIVEN] The CSV provider uses six identification digits and the CSV display prefix.
         InitializeDefaultBankAccount();
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProvider."Short Name" := 'CSV';
         CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
         CorpCardProvider.Modify();
 
+        // [WHEN] Default cards are created.
         CreateCorpCardSetup.CreateDefaults();
 
+        // [THEN] Storage and display retain all six digits, while legacy extraction returns the trailing four.
         CorpCard.Get('CORPCARD-0001');
         Assert.AreEqual('004827', CorpCard."Masked Card No.", 'Sample cards must contain only the provider-configured identification digits.');
         Assert.AreEqual('CSV 004827', CorpCardSelectionMgt.GetCardDisplay(CorpCard."Card Id"), 'Card displays must retain all six digits.');
         Assert.AreEqual('4827', CorpCard.GetLastFourDigits(), 'Legacy four-digit extraction must remain unchanged.');
+
+        // [WHEN] A legacy masked number provides only four digits for the six-digit provider.
         CorpCard."Masked Card No." := '****4827';
+
+        // [THEN] Identification remains unresolved rather than padding or guessing missing digits.
         Assert.AreEqual('', CorpCard.GetIdentificationDigits(), 'A four-digit masked number must not be padded or guessed for a real card.');
     end;
 
@@ -287,13 +303,18 @@ codeunit 148364 EACorpCardSelectionTests
         LegacyCardSystemId: Guid;
         NextCardId: Code[20];
     begin
+        // [SCENARIO] Default setup assigns provider-specific card number series without renumbering legacy cards.
         Initialize();
+
+        // [GIVEN] A legacy sample card already exists.
         InitializeDefaultBankAccount();
         CorpCard.Get('CORPCARD-0001');
         LegacyCardSystemId := CorpCard.SystemId;
 
+        // [WHEN] Corporate card defaults are created.
         CreateCorpCardSetup.CreateDefaults();
 
+        // [THEN] Each provider has its own series and the legacy card retains its identity.
         CsvProvider.Get('CORPCARDCSV');
         XmlProvider.Get('CORPCARDXML');
         CsvProvider.TestField("Corp Card ID No. Series");
@@ -301,10 +322,13 @@ codeunit 148364 EACorpCardSelectionTests
         Assert.AreNotEqual(CsvProvider."Corp Card ID No. Series", XmlProvider."Corp Card ID No. Series", 'Default providers must have separate card number series.');
         CorpCard.Get('CORPCARD-0001');
         Assert.AreEqual(LegacyCardSystemId, CorpCard.SystemId, 'Setting up a series must retain the existing sample card.');
+        CorpCard.TestField("No. Series", '');
         NextCardId := NoSeries.PeekNextNo(CsvProvider."Corp Card ID No. Series");
 
+        // [WHEN] Default setup runs again.
         CreateCorpCardSetup.CreateDefaults();
 
+        // [THEN] No card numbers are consumed and the legacy card remains unchanged.
         Assert.AreEqual(NextCardId, NoSeries.PeekNextNo(CsvProvider."Corp Card ID No. Series"), 'Repeating setup must not consume card numbers.');
         CorpCard.Get('CORPCARD-0001');
         Assert.AreEqual(LegacyCardSystemId, CorpCard.SystemId, 'Repeating setup must preserve legacy card IDs.');
@@ -317,13 +341,17 @@ codeunit 148364 EACorpCardSelectionTests
         CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
         NoSeries: Codeunit "No. Series";
         SampleCardSystemId: Guid;
+        OriginalSeriesCode: Code[20];
         NewSeriesCode: Code[20];
     begin
+        // [SCENARIO] Changing a provider's number series does not replace existing numbered sample cards.
         Initialize();
+
+        // [GIVEN] Sample cards are created from one series before the provider switches to another series.
         InitializeDefaultBankAccount();
         CorpCard.SetRange("Provider Code", 'CORPCARDCSV');
         CorpCard.DeleteAll();
-        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
+        OriginalSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
 
         CreateCorpCardSetup.CreateDefaults();
 
@@ -331,11 +359,14 @@ codeunit 148364 EACorpCardSelectionTests
         SampleCardSystemId := CorpCard.SystemId;
         NewSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'NEXT0001', 'NEXT9999');
 
+        // [WHEN] Default setup runs with the replacement series.
         CreateCorpCardSetup.CreateDefaults();
 
+        // [THEN] All eight sample cards are reused without consuming numbers from the replacement series.
         Assert.AreEqual(8, CorpCard.Count(), 'Repeating defaults must reuse the numbered sample cards.');
         CorpCard.Get('AUTO0001');
         Assert.AreEqual(SampleCardSystemId, CorpCard.SystemId, 'Changing the series must not replace an existing sample card.');
+        CorpCard.TestField("No. Series", OriginalSeriesCode);
         Assert.AreEqual('NEXT0001', NoSeries.PeekNextNo(NewSeriesCode), 'Reusing sample cards must not consume numbers from the replacement series.');
     end;
 
@@ -348,14 +379,19 @@ codeunit 148364 EACorpCardSelectionTests
         SeriesCode: Code[20];
         NextCardId: Code[20];
     begin
+        // [SCENARIO] Numbered sample cards remain distinct when their series overlaps legacy-style sample identifiers.
         Initialize();
+
+        // [GIVEN] The CSV provider has no cards and its series starts at another sample's legacy-style identifier.
         InitializeDefaultBankAccount();
         CorpCard.SetRange("Provider Code", 'CORPCARDCSV');
         CorpCard.DeleteAll();
         SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CORPCARD-0002', 'CORPCARD-9999');
 
+        // [WHEN] Default sample cards are created.
         CreateCorpCardSetup.CreateDefaults();
 
+        // [THEN] Each sample receives its own card and expected identification digits.
         Assert.AreEqual(8, CorpCard.Count(), 'Every sample sequence must receive a distinct card.');
         CorpCard.Get('CORPCARD-0002');
         CorpCard.TestField("Masked Card No.", '4827');
@@ -363,8 +399,10 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard.TestField("Masked Card No.", '1936');
         NextCardId := NoSeries.PeekNextNo(SeriesCode);
 
+        // [WHEN] Default setup runs again.
         CreateCorpCardSetup.CreateDefaults();
 
+        // [THEN] The same eight cards are reused without consuming more numbers or changing their digits.
         Assert.AreEqual(8, CorpCard.Count(), 'Repeating defaults must retain the same eight sample cards.');
         Assert.AreEqual(NextCardId, NoSeries.PeekNextNo(SeriesCode), 'Repeating defaults must not allocate replacement cards.');
         CorpCard.Get('CORPCARD-0002');
@@ -375,6 +413,10 @@ codeunit 148364 EACorpCardSelectionTests
     [TransactionModel(TransactionModel::AutoCommit)]
     procedure CsvThenXmlSamplesRemainIndependent()
     begin
+        // [SCENARIO] Importing CSV samples before XML samples keeps both providers independent.
+        // [GIVEN] CSV and XML providers have separate card series and five-digit and six-digit identification.
+        // [WHEN] CSV samples are imported, followed by XML samples and a repeat CSV import.
+        // [THEN] Each provider retains its own cards, transactions, and import state, and the repeat is rejected.
         AssertProviderSamplesRemainIndependent('CORPCARDCSV', 'CORPCARDXML');
     end;
 
@@ -382,6 +424,10 @@ codeunit 148364 EACorpCardSelectionTests
     [TransactionModel(TransactionModel::AutoCommit)]
     procedure XmlThenCsvSamplesRemainIndependent()
     begin
+        // [SCENARIO] Importing XML samples before CSV samples keeps both providers independent.
+        // [GIVEN] CSV and XML providers have separate card series and five-digit and six-digit identification.
+        // [WHEN] XML samples are imported, followed by CSV samples and a repeat XML import.
+        // [THEN] Each provider retains its own cards, transactions, and import state, and the repeat is rejected.
         AssertProviderSamplesRemainIndependent('CORPCARDXML', 'CORPCARDCSV');
     end;
 
@@ -389,20 +435,35 @@ codeunit 148364 EACorpCardSelectionTests
     procedure CorporateCardIdsUseEachProvidersNumberSeries()
     var
         CorpCard: Record "EA Corp Card";
+        CsvSeriesCode: Code[20];
+        XmlSeriesCode: Code[20];
     begin
+        // [SCENARIO] Automatic card numbering uses each provider's own series and does not renumber modified cards.
         Initialize();
-        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
-        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDXML', 'XML0001', 'XML9999');
 
+        // [GIVEN] CSV and XML providers have separate card number series.
+        CsvSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        XmlSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDXML', 'XML0001', 'XML9999');
+
+        // [WHEN] Cards are created alternately for CSV and XML.
+        // [THEN] Each card receives the next number from its own provider's series.
         CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
         CorpCard.TestField("Card Id", 'CSV0001');
+        CorpCard.TestField("No. Series", CsvSeriesCode);
         CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDXML');
         CorpCard.TestField("Card Id", 'XML0001');
+        CorpCard.TestField("No. Series", XmlSeriesCode);
         CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
         CorpCard.TestField("Card Id", 'CSV0002');
+        CorpCard.TestField("No. Series", CsvSeriesCode);
+
+        // [WHEN] The last created card is blocked.
         CorpCard.Blocked := true;
         CorpCard.Modify(true);
+
+        // [THEN] Its assigned card identifier is unchanged.
         CorpCard.TestField("Card Id", 'CSV0002');
+        CorpCard.TestField("No. Series", CsvSeriesCode);
     end;
 
     [Test]
@@ -411,15 +472,20 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard: Record "EA Corp Card";
         ExistingCorpCard: Record "EA Corp Card";
     begin
+        // [SCENARIO] Automatic card identifiers avoid collisions with cards belonging to other providers.
         Initialize();
+
+        // [GIVEN] The first number in the CSV series already identifies an XML card.
         CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
         ExistingCorpCard.Get('CORPCARD-0001');
         ExistingCorpCard."Card Id" := 'CSV0001';
         ExistingCorpCard."Provider Code" := 'CORPCARDXML';
         ExistingCorpCard.Insert(true);
 
+        // [WHEN] A CSV card is automatically numbered.
         CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
 
+        // [THEN] The occupied number is skipped and the existing XML card remains unchanged.
         CorpCard.TestField("Card Id", 'CSV0002');
         ExistingCorpCard.Get('CSV0001');
         ExistingCorpCard.TestField("Provider Code", 'CORPCARDXML');
@@ -431,12 +497,20 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
     begin
+        // [SCENARIO] Automatic card numbering requires both a provider and its configured number series.
         Initialize();
 
+        // [GIVEN] The CSV provider has no card number series.
+        // [WHEN] A CSV card is created without an explicit identifier.
         asserterror CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
 
+        // [THEN] The missing provider number series is reported.
         Assert.ExpectedTestFieldError(CorpCardProvider.FieldCaption("Corp Card ID No. Series"), '');
+
+        // [WHEN] A card is created without a provider.
         asserterror CreateAutoNumberedCorpCard(CorpCard, '');
+
+        // [THEN] The missing provider is reported.
         Assert.ExpectedTestFieldError(CorpCard.FieldCaption("Provider Code"), '');
     end;
 
@@ -447,30 +521,72 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard: Record "EA Corp Card";
         NoSeries: Record "No. Series";
     begin
+        // [SCENARIO] Manual card identifiers require permission from the number series and do not consume automatic numbers.
         Initialize();
+
+        // [GIVEN] The CSV provider's number series does not allow manual numbering.
         NoSeries.Get(CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999'));
         CorpCard.Validate("Provider Code", 'CORPCARDCSV');
         Commit();
 
+        // [WHEN] A manual card identifier is entered.
         asserterror CorpCard.Validate("Card Id", 'MANUAL-CARD');
 
+        // [THEN] Manual numbering is rejected.
         Assert.ExpectedError('may not enter numbers manually');
+
+        // [WHEN] Manual numbering is enabled and a manually identified card is inserted.
         NoSeries."Manual Nos." := true;
         NoSeries.Modify(true);
         CorpCard.Validate("Card Id", 'MANUAL-CARD');
         CorpCard.Validate("Masked Card No.", '0001');
         CorpCard.Insert(true);
-        CorpCard.TestField("Card Id", 'MANUAL-CARD');
 
+        // [THEN] The manual identifier is retained.
+        CorpCard.TestField("Card Id", 'MANUAL-CARD');
+        CorpCard.TestField("No. Series", '');
+
+        // [WHEN] Another card is automatically numbered.
         CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
 
+        // [THEN] The first automatic number is still available.
         CorpCard.TestField("Card Id", 'CSV0001');
+        CorpCard.TestField("No. Series", NoSeries.Code);
+    end;
+
+    [Test]
+    procedure ManualCardIdClearsAssignedNumberSeries()
+    var
+        CorpCard: Record "EA Corp Card";
+        NoSeries: Record "No. Series";
+    begin
+        // [SCENARIO] Replacing an automatically assigned card identifier clears its recorded number series.
+        Initialize();
+
+        // [GIVEN] An automatically numbered card uses a series that also permits manual numbering.
+        NoSeries.Get(CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999'));
+        NoSeries."Manual Nos." := true;
+        NoSeries.Modify(true);
+        CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
+        CorpCard.TestField("No. Series", NoSeries.Code);
+
+        // [WHEN] A manual identifier longer than twenty characters is entered.
+        CorpCard.Validate("Card Id", 'MANUALLY-ASSIGNED-CORPORATE-CARD');
+
+        // [THEN] The identifier is not shortened and no longer claims assignment from the automatic series.
+        CorpCard.TestField("Card Id", 'MANUALLY-ASSIGNED-CORPORATE-CARD');
+        CorpCard.TestField("No. Series", '');
     end;
 
     [Test]
     procedure MaskedCardNumberAllowsOnlyProviderConfiguredDigits()
     begin
+        // [SCENARIO] Card identification respects the provider's configured maximum of four, five, or six digits.
         Initialize();
+
+        // [GIVEN] The provider is configured with each supported identification length.
+        // [WHEN] Identification values at, below, and above each limit are validated.
+        // [THEN] Numeric values within the limit are accepted and values exceeding it are rejected.
         CheckMaskedCardDigitLimit(Enum::"EA Corp Card ID Length"::"4", 4, '0001');
         CheckMaskedCardDigitLimit(Enum::"EA Corp Card ID Length"::"5", 5, '00001');
         CheckMaskedCardDigitLimit(Enum::"EA Corp Card ID Length"::"6", 6, '000001');
@@ -483,7 +599,10 @@ codeunit 148364 EACorpCardSelectionTests
         InvalidValues: List of [Text];
         InvalidValue: Text;
     begin
+        // [SCENARIO] Card identification rejects masking symbols, spaces, letters, and full card numbers.
         Initialize();
+
+        // [GIVEN] A four-digit card receives identification values containing non-digit characters.
         CorpCard.Get('CORPCARD-0001');
         InvalidValues.Add('****0001');
         InvalidValues.Add('12A4');
@@ -491,11 +610,17 @@ codeunit 148364 EACorpCardSelectionTests
         InvalidValues.Add('1234 ');
         InvalidValues.Add('-1234');
         foreach InvalidValue in InvalidValues do begin
+            // [WHEN] The identification value is validated.
             asserterror CorpCard.Validate("Masked Card No.", CopyStr(InvalidValue, 1, MaxStrLen(CorpCard."Masked Card No.")));
 
+            // [THEN] Non-digit characters are rejected.
             Assert.ExpectedError('must contain only digits');
         end;
+
+        // [WHEN] A full card number is entered.
         asserterror CorpCard.Validate("Masked Card No.", '4111111111111111');
+
+        // [THEN] The digit limit is enforced without disclosing the supplied number in the error.
         Assert.ExpectedError('must not contain more than 4 digits');
         Assert.AreEqual(0, StrPos(GetLastErrorText(), '4111111111111111'), 'The error must not disclose the supplied card number.');
     end;
@@ -505,11 +630,16 @@ codeunit 148364 EACorpCardSelectionTests
     var
         CorpCard: Record "EA Corp Card";
     begin
+        // [SCENARIO] A card's required identification digits cannot be cleared through field validation.
         Initialize();
+
+        // [GIVEN] An existing card has identification digits.
         CorpCard.Get('CORPCARD-0001');
 
+        // [WHEN] Its identification digits are cleared.
         asserterror CorpCard.Validate("Masked Card No.", '');
 
+        // [THEN] Validation reports the required identification field.
         Assert.ExpectedTestFieldError(CorpCard.FieldCaption("Masked Card No."), '');
     end;
 
@@ -518,20 +648,29 @@ codeunit 148364 EACorpCardSelectionTests
     var
         CorpCard: Record "EA Corp Card";
     begin
+        // [SCENARIO] Card insert and modify triggers require identification even when field validation is bypassed.
         Initialize();
+
+        // [GIVEN] A new card has a provider but no identification digits.
         CorpCard.Init();
         CorpCard."Card Id" := 'MISSING-CARD-DIGITS';
         CorpCard.Validate("Provider Code", 'CORPCARDCSV');
 
+        // [WHEN] The card is inserted with table triggers.
         asserterror CorpCard.Insert(true);
 
+        // [THEN] The required field error prevents insertion.
         Assert.ExpectedTestFieldError(CorpCard.FieldCaption("Masked Card No."), '');
         Assert.IsFalse(CorpCard.Get('MISSING-CARD-DIGITS'), 'A card without identification digits must not be inserted.');
+
+        // [GIVEN] An existing card's identification digits are cleared without field validation.
         CorpCard.Get('CORPCARD-0001');
         CorpCard."Masked Card No." := '';
 
+        // [WHEN] The card is modified with table triggers.
         asserterror CorpCard.Modify(true);
 
+        // [THEN] The required field error prevents saving the empty identification.
         Assert.ExpectedTestFieldError(CorpCard.FieldCaption("Masked Card No."), '');
         CorpCard.Get('CORPCARD-0001');
         CorpCard.TestField("Masked Card No.");
@@ -542,15 +681,24 @@ codeunit 148364 EACorpCardSelectionTests
     var
         CorpCard: Record "EA Corp Card";
     begin
+        // [SCENARIO] Card write triggers enforce the identification digit limit when field validation is bypassed.
         Initialize();
+
+        // [GIVEN] A four-digit provider's card is assigned six identification digits directly.
         CorpCard.Get('CORPCARD-0001');
         CorpCard."Masked Card No." := '001234';
 
+        // [WHEN] The existing card is modified with table triggers.
         asserterror CorpCard.Modify(true);
 
+        // [THEN] The provider's four-digit limit is enforced.
         Assert.ExpectedError('must not contain more than 4 digits');
+
+        // [WHEN] A new card with the same excessive digits is inserted with table triggers.
         CorpCard."Card Id" := 'EXCESS-DIGITS';
         asserterror CorpCard.Insert(true);
+
+        // [THEN] The same limit prevents insertion.
         Assert.ExpectedError('must not contain more than 4 digits');
     end;
 
@@ -560,15 +708,20 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
     begin
+        // [SCENARIO] Changing a card's provider validates its identification against the new provider's digit limit.
         Initialize();
+
+        // [GIVEN] A CSV card has six identification digits while XML allows only four.
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"6");
         CorpCardProvider.Modify(true);
         CorpCard.Get('CORPCARD-0001');
         CorpCard.Validate("Masked Card No.", '001234');
 
+        // [WHEN] The card is assigned to the XML provider.
         asserterror CorpCard.Validate("Provider Code", 'CORPCARDXML');
 
+        // [THEN] The change is rejected with the new provider's digit limit and code.
         Assert.ExpectedError('must not contain more than 4 digits');
         Assert.ExpectedError('CORPCARDXML');
     end;
@@ -579,19 +732,28 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
     begin
+        // [SCENARIO] Reducing a provider's digit limit checks its own cards without affecting other providers.
         Initialize();
+
+        // [GIVEN] CSV has a card with six identification digits.
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"6");
         CorpCardProvider.Modify(true);
         CorpCard.Get('CORPCARD-0001');
         CorpCard.Validate("Masked Card No.", '001234');
         CorpCard.Modify(true);
+
+        // [WHEN] XML is validated with a four-digit limit.
         CorpCardProvider.Get('CORPCARDXML');
         CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"4");
+
+        // [THEN] The other provider's six-digit card does not prevent validation.
         CorpCardProvider.Get('CORPCARDCSV');
 
+        // [WHEN] CSV's limit is reduced to four digits.
         asserterror CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"4");
 
+        // [THEN] The existing CSV card prevents the reduction and is identified in the error.
         Assert.ExpectedError('must not contain more than 4 digits');
         Assert.ExpectedError(CorpCard."Card Id");
     end;
@@ -2270,6 +2432,8 @@ codeunit 148364 EACorpCardSelectionTests
     begin
         // [SCENARIO] Expenses without a corporate card do not prevent deleting a legacy blank-ID card.
         Initialize();
+
+        // [GIVEN] An unlinked expense exists alongside a legacy card with a blank identifier.
         CorpCard.Get('CORPCARD-0001');
         CorpCardTestLib.InsertExpense(Expense, CorpCard);
         Expense."Corporate Card Id" := '';
@@ -2280,8 +2444,10 @@ codeunit 148364 EACorpCardSelectionTests
         // Reproduce a legacy record that predates mandatory identification and automatic numbering.
         CorpCard.Insert(false);
 
+        // [WHEN] The legacy card is deleted with table triggers.
         CorpCard.Delete(true);
 
+        // [THEN] The card is deleted and the expense remains unlinked.
         Assert.IsFalse(CorpCard.Get(''), 'A legacy blank-ID card must be deletable despite expenses without a corporate card.');
         Expense.Get(Expense."No.");
         Expense.TestField("Corporate Card Id", '');
