@@ -124,11 +124,10 @@ page 4302 "Agent AI Consumption"
             {
                 Visible = TotalsVisible;
                 ShowCaption = false;
-                grid(TotalsFooterGroup)
+                group(TotalsFooterGroup)
                 {
                     ShowCaption = false;
                     Editable = false;
-                    GridLayout = columns;
 
                     grid(TotalLinesGroup)
                     {
@@ -516,12 +515,12 @@ page 4302 "Agent AI Consumption"
 
         // There is a filter on a specific task ID, check that the user has access to this task.
         if Rec.GetFilter("Agent Task Id") <> '' then begin
-            if Evaluate(TaskId, Rec.GetFilter("Agent Task Id")) then
+            if Evaluate(TaskId, Rec.GetFilter("Agent Task Id")) then begin
                 if not AgentTask.Get(TaskId) then
-                    Error(YouDoNotHaveAccessToTheAgentErr)
-                else
-                    if not AgentSystemPermissions.CurrentUserCanUseAgent(AgentTask."Agent User Security ID") then
-                        Error(YouDoNotHaveAccessToTheAgentErr);
+                    Error(YouDoNotHaveAccessToTheAgentErr);
+                if not AgentSystemPermissions.CurrentUserCanUseAgent(AgentTask."Agent User Security ID") then
+                    Error(YouDoNotHaveAccessToTheAgentErr);
+            end;
             exit;
         end;
 

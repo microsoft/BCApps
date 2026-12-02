@@ -72,12 +72,13 @@ codeunit 149047 "Agent Test Consumption"
 
     /// <summary>
     /// When the new AI consumption model is active, AI credits are calculated after the consumption is reported, so the credits
-    /// logged when the agent task finished can still be 0. The latest credits are therefore read for each logged task.
+    /// logged when the agent task finished can still be 0. The latest credits are therefore read once for each logged task.
     /// </summary>
     local procedure SumCopilotCredits(var AgentTestConsumptionLog: Record "Agent Test Consumption Log"): Decimal
     var
         AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
         CopilotQuota: Codeunit "Copilot Quota";
+        PreviousAgentTaskId: BigInteger;
         CopilotCredits: Decimal;
     begin
         if not CopilotQuota.IsV2ConsumptionActive() then begin
@@ -85,10 +86,15 @@ codeunit 149047 "Agent Test Consumption"
             exit(AgentTestConsumptionLog."Copilot Credits");
         end;
 
+        // A task can be logged more than once, and the live credits are the task total, so each task is counted only once.
+        AgentTestConsumptionLog.SetCurrentKey("Agent Task ID");
         AgentTestConsumptionLog.SetLoadFields("Agent Task ID");
         if AgentTestConsumptionLog.FindSet() then
             repeat
-                CopilotCredits += AgentConsumptionOverview.GetCopilotCreditsConsumed(AgentTestConsumptionLog."Agent Task ID");
+                if AgentTestConsumptionLog."Agent Task ID" <> PreviousAgentTaskId then begin
+                    CopilotCredits += AgentConsumptionOverview.GetCopilotCreditsConsumed(AgentTestConsumptionLog."Agent Task ID");
+                    PreviousAgentTaskId := AgentTestConsumptionLog."Agent Task ID";
+                end;
             until AgentTestConsumptionLog.Next() = 0;
 
         exit(CopilotCredits);
