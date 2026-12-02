@@ -538,11 +538,16 @@ codeunit 6902 "Expense Rule Validation"
     local procedure ExistDuplicateInPostedExpenseReportLine(ExpenseReportLine: Record "Expense Report Line"): Boolean
     var
         PostedExpenseReportLine: Record "Posted Expense Report Line";
+        NegativeExpenseDateFormula: DateFormula;
         TravelRequestReportNos: List of [Code[20]];
         TravelRequestNo: Code[20];
     begin
         PostedExpenseReportLine.SetRange("Expense Ext. Doc. No.", ExpenseReportLine."Expense Ext. Doc. No.");
-        PostedExpenseReportLine.SetRange("Expense Date", ExpenseReportLine."Expense Date");
+        if TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
+            PostedExpenseReportLine.SetRange("Expense Date", CalcDate(NegativeExpenseDateFormula, ExpenseReportLine."Expense Date"), ExpenseReportLine."Expense Date")
+        else
+            PostedExpenseReportLine.SetRange("Expense Date", ExpenseReportLine."Expense Date");
+
         PostedExpenseReportLine.SetRange("Merchant Name", ExpenseReportLine."Merchant Name");
         PostedExpenseReportLine.SetRange(Amount, ExpenseReportLine.Amount);
         if ExpenseReportLine."Credit Card Feed No." <> 0 then
@@ -560,6 +565,19 @@ codeunit 6902 "Expense Rule Validation"
                 exit(true);
         until PostedExpenseReportLine.Next() = 0;
         exit(false);
+    end;
+
+    local procedure TryGetNegativeExpenseDateFormula(var NegativeExpenseAgeFormula: DateFormula): Boolean
+    var
+        DateFormulaText: Text;
+    begin
+        DateFormulaText := DelChr(Format(ExpenseAgentSetup."Do Not Allow Exp. Older Than", 0, 9), '=', '<>');
+        if DateFormulaText = '' then
+            exit(false);
+        if not DateFormulaText.StartsWith('-') then
+            DateFormulaText := '-' + DateFormulaText;
+
+        exit(Evaluate(NegativeExpenseAgeFormula, '<' + DateFormulaText + '>', 9));
     end;
 
     local procedure ShowMissingAttachmentNotification(ExpenseReportLine: Record "Expense Report Line")
