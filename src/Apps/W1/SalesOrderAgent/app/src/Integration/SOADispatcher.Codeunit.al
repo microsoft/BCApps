@@ -57,14 +57,17 @@ codeunit 4586 "SOA Dispatcher"
         // An agent that is deactivated or archived must not keep scheduled tasks alive.
         if SOAImpl.RemoveScheduledTasksIfAgentNotActive(Setup) then
             exit;
+
         if not SOASetupCU.CheckSOASetupStillValid(Setup) then
             exit;
 
         TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
+
         if not CanRunTask(Setup) then
             exit;
 
         AddTask(SOATask);
+
         if not SOASetupCU.CheckSOASetupStillValid(Setup) then
             exit;
 
@@ -97,8 +100,11 @@ codeunit 4586 "SOA Dispatcher"
 
         SOAImpl.ScheduleSOAgent(Setup);
         Commit();
+
+
         if RetrievalSuccess then
             UpdateLastSync(Setup, LastSync);
+
         if TaskSuccess then
             UpdateTaskSucceeded(SOATask, SOASendReplies.GetAllSentSuccessfully());
 
@@ -115,6 +121,7 @@ codeunit 4586 "SOA Dispatcher"
         TelemetryDimensions: Dictionary of [Text, Text];
     begin
         TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
+
         if not AzureOpenAI.IsEnabled(Enum::"Copilot Capability"::"Sales Order Agent", true) then begin
             FeatureTelemetry.LogError('0000NF5', SOASetupCU.GetFeatureName(), 'Sales order agent capability check', TelemetryAgentCapabilityNotEnabledLbl, GetLastErrorCallStack(), TelemetryDimensions);
             exit(false);
@@ -125,6 +132,7 @@ codeunit 4586 "SOA Dispatcher"
             FeatureTelemetry.LogError('0000NDL', SOASetupCU.GetFeatureName(), 'Agent enable check', TelemetryAgentNotEnabledLbl, GetLastErrorCallStack(), TelemetryDimensions);
             exit(false);
         end;
+
         if not Setup."Email Monitoring" then begin
             FeatureTelemetry.LogError('0000NGL', SOASetupCU.GetFeatureName(), 'Email monitoring check', TelemetryAgentEmailMonitoringNotEnabledLbl, GetLastErrorCallStack(), TelemetryDimensions);
             exit(false);

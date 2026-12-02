@@ -35,12 +35,13 @@ codeunit 4583 "SOA Unattended Check"
         UserLoginTimeTracker: Codeunit "User Login Time Tracker";
         TelemetryDimensions: Dictionary of [Text, Text];
         InactivityPeriodStart: DateTime;
+        DeactivatedAt: DateTime;
         NoRecentUserLogin: Boolean;
     begin
         if not SOASetupCU.IsAgentActive(Setup."User Security ID") then
             exit;
 
-        InactivityPeriodStart := CurrentDateTime() - SOASetupCU.GetUnattendedPeriodDays() * 24 * 60 * 60 * 1000;
+        InactivityPeriodStart := CreateDateTime(Today() - SOASetupCU.GetUnattendedPeriodDays(), Time());
 
         // Only interactive (user and device) sessions update the login information of the company.
         NoRecentUserLogin := not UserLoginTimeTracker.AnyUserLoggedInSinceDate(DT2Date(InactivityPeriodStart));
@@ -53,15 +54,19 @@ codeunit 4583 "SOA Unattended Check"
 
         Agent.Deactivate(Setup."User Security ID");
         Setup.Get(Setup.ID);
-        Setup."Auto-Deactivated At" := CurrentDateTime();
+        // "Activated At" also records deactivations, like a manual deactivation does. Reactivation relies on it to
+        // decide from when to process waiting emails. The same value keeps the auto-deactivation notification visible.
+        DeactivatedAt := CurrentDateTime();
+        Setup."Auto-Deactivated At" := DeactivatedAt;
+        Setup."Activated At" := DeactivatedAt;
         Setup.Modify();
 
         TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
-        TelemetryDimensions.Add('NoRecentUserLogin', Format(NoRecentUserLogin));
+        TelemetryDimensions.Add('NoRecentUserLogin', Format(NoRecentUserLogin, 0, 9));
         FeatureTelemetry.LogUsage('0000V9A', SOASetupCU.GetFeatureName(), TelemetryAgentDeactivatedUnattendedLbl, TelemetryDimensions);
     end;
 
-    local procedure ItemAvailabilityCheckedSince(var Setup: Record "SOA Setup"; FromDateTime: DateTime): Boolean
+    local procedure ItemAvailabilityCheckedSince(Setup: Record "SOA Setup"; FromDateTime: DateTime): Boolean
     var
         UserAIConsumptionData: Record "User AI Consumption Data";
     begin
