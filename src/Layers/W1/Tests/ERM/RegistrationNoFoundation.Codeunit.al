@@ -151,11 +151,11 @@ codeunit 139935 "Registration No. Foundation"
     procedure DocumentGettersPreserveStoredAndBlankSnapshots()
     var
         Customer: Record Customer;
-        SalesHeader: Record "Sales Header" temporary;
-        SalesInvoiceHeader: Record "Sales Invoice Header" temporary;
-        SalesCrMemoHeader: Record "Sales Cr.Memo Header" temporary;
-        PurchInvHeader: Record "Purch. Inv. Header" temporary;
-        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr." temporary;
+        TempSalesHeader: Record "Sales Header" temporary;
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        TempSalesCrMemoHeader: Record "Sales Cr.Memo Header" temporary;
+        TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
+        TempPurchCrMemoHeader: Record "Purch. Cr. Memo Hdr." temporary;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
         SnapshotRegistrationNo: Text[50];
     begin
@@ -163,34 +163,34 @@ codeunit 139935 "Registration No. Foundation"
         CreateCustomer(Customer, 'ZZ', PadStr('Stored 0012-/ ', 50, 's'));
         BindSubscription(RegistrationNoFoundation);
         SnapshotRegistrationNo := Customer.GetRegistrationNumber();
-        SalesHeader."Sell-to Customer No." := Customer."No.";
-        SalesHeader."Bill-to Customer No." := Customer."No.";
-        SalesHeader."Registration Number" := SnapshotRegistrationNo;
-        SalesInvoiceHeader."Sell-to Customer No." := Customer."No.";
-        SalesInvoiceHeader."Bill-to Customer No." := Customer."No.";
-        SalesInvoiceHeader."Registration Number" := SnapshotRegistrationNo;
-        SalesCrMemoHeader."Sell-to Customer No." := Customer."No.";
-        SalesCrMemoHeader."Bill-to Customer No." := Customer."No.";
-        SalesCrMemoHeader."Registration Number" := SnapshotRegistrationNo;
+        TempSalesHeader."Sell-to Customer No." := Customer."No.";
+        TempSalesHeader."Bill-to Customer No." := Customer."No.";
+        TempSalesHeader."Registration Number" := SnapshotRegistrationNo;
+        TempSalesInvoiceHeader."Sell-to Customer No." := Customer."No.";
+        TempSalesInvoiceHeader."Bill-to Customer No." := Customer."No.";
+        TempSalesInvoiceHeader."Registration Number" := SnapshotRegistrationNo;
+        TempSalesCrMemoHeader."Sell-to Customer No." := Customer."No.";
+        TempSalesCrMemoHeader."Bill-to Customer No." := Customer."No.";
+        TempSalesCrMemoHeader."Registration Number" := SnapshotRegistrationNo;
 
         Customer."Registration Number" := 'Changed after the snapshot';
         Customer.Modify(false);
 
-        Assert.AreEqual(SnapshotRegistrationNo, SalesHeader.GetRegistrationNumber(), 'The sales document must use its snapshot.');
-        Assert.AreEqual(SnapshotRegistrationNo, SalesInvoiceHeader.GetRegistrationNumber(), 'The invoice must use its snapshot.');
-        Assert.AreEqual(SnapshotRegistrationNo, SalesCrMemoHeader.GetRegistrationNumber(), 'The credit memo must use its snapshot.');
+        Assert.AreEqual(SnapshotRegistrationNo, TempSalesHeader.GetRegistrationNumber(), 'The sales document must use its snapshot.');
+        Assert.AreEqual(SnapshotRegistrationNo, TempSalesInvoiceHeader.GetRegistrationNumber(), 'The invoice must use its snapshot.');
+        Assert.AreEqual(SnapshotRegistrationNo, TempSalesCrMemoHeader.GetRegistrationNumber(), 'The credit memo must use its snapshot.');
 
-        SalesHeader."Registration Number" := '';
-        SalesInvoiceHeader."Registration Number" := '';
-        SalesCrMemoHeader."Registration Number" := '';
+        TempSalesHeader."Registration Number" := '';
+        TempSalesInvoiceHeader."Registration Number" := '';
+        TempSalesCrMemoHeader."Registration Number" := '';
 
-        Assert.AreEqual('', SalesHeader.GetRegistrationNumber(), 'A blank document snapshot must not resolve current master data.');
-        Assert.AreEqual('', SalesInvoiceHeader.GetRegistrationNumber(), 'A blank invoice snapshot must not resolve current master data.');
-        Assert.AreEqual('', SalesCrMemoHeader.GetRegistrationNumber(), 'A blank credit memo snapshot must not resolve current master data.');
-        Assert.AreEqual('', SalesInvoiceHeader.GetCompanyRegistrationNumber(), 'A missing invoice company snapshot must remain blank.');
-        Assert.AreEqual('', SalesCrMemoHeader.GetCompanyRegistrationNumber(), 'A missing credit memo company snapshot must remain blank.');
-        Assert.AreEqual('', PurchInvHeader.GetCompanyRegistrationNumber(), 'A missing purchase invoice company snapshot must remain blank.');
-        Assert.AreEqual('', PurchCrMemoHeader.GetCompanyRegistrationNumber(), 'A missing purchase credit memo company snapshot must remain blank.');
+        Assert.AreEqual('', TempSalesHeader.GetRegistrationNumber(), 'A blank document snapshot must not resolve current master data.');
+        Assert.AreEqual('', TempSalesInvoiceHeader.GetRegistrationNumber(), 'A blank invoice snapshot must not resolve current master data.');
+        Assert.AreEqual('', TempSalesCrMemoHeader.GetRegistrationNumber(), 'A blank credit memo snapshot must not resolve current master data.');
+        Assert.AreEqual('', TempSalesInvoiceHeader.GetCompanyRegistrationNumber(), 'A missing invoice company snapshot must remain blank.');
+        Assert.AreEqual('', TempSalesCrMemoHeader.GetCompanyRegistrationNumber(), 'A missing credit memo company snapshot must remain blank.');
+        Assert.AreEqual('', TempPurchInvHeader.GetCompanyRegistrationNumber(), 'A missing purchase invoice company snapshot must remain blank.');
+        Assert.AreEqual('', TempPurchCrMemoHeader.GetCompanyRegistrationNumber(), 'A missing purchase credit memo company snapshot must remain blank.');
 
         UnbindSubscription(RegistrationNoFoundation);
     end;
@@ -199,62 +199,62 @@ codeunit 139935 "Registration No. Foundation"
     procedure PostingTransferPreservesRegistrationRolesAndWidths()
     var
         CompanyInformation: Record "Company Information";
-        SalesHeader: Record "Sales Header" temporary;
-        SalesInvoiceHeader: Record "Sales Invoice Header" temporary;
-        SalesCrMemoHeader: Record "Sales Cr.Memo Header" temporary;
-        SalesShipmentHeader: Record "Sales Shipment Header" temporary;
-        ReturnReceiptHeader: Record "Return Receipt Header" temporary;
-        PurchaseHeader: Record "Purchase Header" temporary;
-        PurchInvHeader: Record "Purch. Inv. Header" temporary;
-        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr." temporary;
-        PurchRcptHeader: Record "Purch. Rcpt. Header" temporary;
-        ReturnShipmentHeader: Record "Return Shipment Header" temporary;
+        TempSalesHeader: Record "Sales Header" temporary;
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        TempSalesCrMemoHeader: Record "Sales Cr.Memo Header" temporary;
+        TempSalesShipmentHeader: Record "Sales Shipment Header" temporary;
+        TempReturnReceiptHeader: Record "Return Receipt Header" temporary;
+        TempPurchaseHeader: Record "Purchase Header" temporary;
+        TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
+        TempPurchCrMemoHeader: Record "Purch. Cr. Memo Hdr." temporary;
+        TempPurchRcptHeader: Record "Purch. Rcpt. Header" temporary;
+        TempReturnShipmentHeader: Record "Return Shipment Header" temporary;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
     begin
         SetFeatureEnabled(true);
         CompanyInformation.Get();
         CompanyInformation."Country/Region Code" := 'ZZ';
         CompanyInformation.Modify(false);
-        SalesHeader."Registration Number" := PadStr('Counterparty 0012-/ ', 50, 'n');
-        SalesHeader."Registration Country/Region" := 'AA';
-        PurchaseHeader."Registration Number" := SalesHeader."Registration Number";
-        PurchaseHeader."Registration Country/Region" := SalesHeader."Registration Country/Region";
+        TempSalesHeader."Registration Number" := PadStr('Counterparty 0012-/ ', 50, 'n');
+        TempSalesHeader."Registration Country/Region" := 'AA';
+        TempPurchaseHeader."Registration Number" := TempSalesHeader."Registration Number";
+        TempPurchaseHeader."Registration Country/Region" := TempSalesHeader."Registration Country/Region";
         BindSubscription(RegistrationNoFoundation);
 
-        SalesInvoiceHeader.TransferFields(SalesHeader);
-        SalesInvoiceHeader.InitCompanyRegistrationSnapshot();
-        SalesCrMemoHeader.TransferFields(SalesHeader);
-        SalesCrMemoHeader.InitCompanyRegistrationSnapshot();
-        SalesShipmentHeader.TransferFields(SalesHeader);
-        SalesShipmentHeader.InitCompanyRegistrationSnapshot();
-        ReturnReceiptHeader.TransferFields(SalesHeader);
-        ReturnReceiptHeader.InitCompanyRegistrationSnapshot();
-        PurchInvHeader.TransferFields(PurchaseHeader);
-        PurchInvHeader.InitCompanyRegistrationSnapshot();
-        PurchCrMemoHeader.TransferFields(PurchaseHeader);
-        PurchCrMemoHeader.InitCompanyRegistrationSnapshot();
-        PurchRcptHeader.TransferFields(PurchaseHeader);
-        PurchRcptHeader.InitCompanyRegistrationSnapshot();
-        ReturnShipmentHeader.TransferFields(PurchaseHeader);
-        ReturnShipmentHeader.InitCompanyRegistrationSnapshot();
+        TempSalesInvoiceHeader.TransferFields(TempSalesHeader);
+        TempSalesInvoiceHeader.InitCompanyRegistrationSnapshot();
+        TempSalesCrMemoHeader.TransferFields(TempSalesHeader);
+        TempSalesCrMemoHeader.InitCompanyRegistrationSnapshot();
+        TempSalesShipmentHeader.TransferFields(TempSalesHeader);
+        TempSalesShipmentHeader.InitCompanyRegistrationSnapshot();
+        TempReturnReceiptHeader.TransferFields(TempSalesHeader);
+        TempReturnReceiptHeader.InitCompanyRegistrationSnapshot();
+        TempPurchInvHeader.TransferFields(TempPurchaseHeader);
+        TempPurchInvHeader.InitCompanyRegistrationSnapshot();
+        TempPurchCrMemoHeader.TransferFields(TempPurchaseHeader);
+        TempPurchCrMemoHeader.InitCompanyRegistrationSnapshot();
+        TempPurchRcptHeader.TransferFields(TempPurchaseHeader);
+        TempPurchRcptHeader.InitCompanyRegistrationSnapshot();
+        TempReturnShipmentHeader.TransferFields(TempPurchaseHeader);
+        TempReturnShipmentHeader.InitCompanyRegistrationSnapshot();
 
-        AssertPostedRegistrationSnapshot(SalesInvoiceHeader, SalesInvoiceHeader.FieldNo("Registration Number"));
-        AssertPostedRegistrationSnapshot(SalesCrMemoHeader, SalesCrMemoHeader.FieldNo("Registration Number"));
-        AssertPostedRegistrationSnapshot(SalesShipmentHeader, SalesShipmentHeader.FieldNo("Registration Number"));
-        AssertPostedRegistrationSnapshot(ReturnReceiptHeader, ReturnReceiptHeader.FieldNo("Registration Number"));
-        AssertPostedRegistrationSnapshot(PurchInvHeader, PurchInvHeader.FieldNo("Registration Number"));
-        AssertPostedRegistrationSnapshot(PurchCrMemoHeader, PurchCrMemoHeader.FieldNo("Registration Number"));
-        AssertPostedRegistrationSnapshot(PurchRcptHeader, PurchRcptHeader.FieldNo("Registration Number"));
-        AssertPostedRegistrationSnapshot(ReturnShipmentHeader, ReturnShipmentHeader.FieldNo("Registration Number"));
+        AssertPostedRegistrationSnapshot(TempSalesInvoiceHeader, TempSalesInvoiceHeader.FieldNo("Registration Number"));
+        AssertPostedRegistrationSnapshot(TempSalesCrMemoHeader, TempSalesCrMemoHeader.FieldNo("Registration Number"));
+        AssertPostedRegistrationSnapshot(TempSalesShipmentHeader, TempSalesShipmentHeader.FieldNo("Registration Number"));
+        AssertPostedRegistrationSnapshot(TempReturnReceiptHeader, TempReturnReceiptHeader.FieldNo("Registration Number"));
+        AssertPostedRegistrationSnapshot(TempPurchInvHeader, TempPurchInvHeader.FieldNo("Registration Number"));
+        AssertPostedRegistrationSnapshot(TempPurchCrMemoHeader, TempPurchCrMemoHeader.FieldNo("Registration Number"));
+        AssertPostedRegistrationSnapshot(TempPurchRcptHeader, TempPurchRcptHeader.FieldNo("Registration Number"));
+        AssertPostedRegistrationSnapshot(TempReturnShipmentHeader, TempReturnShipmentHeader.FieldNo("Registration Number"));
         UnbindSubscription(RegistrationNoFoundation);
 
         CompanyInformation."Registration Number" := 'Changed after posting';
         CompanyInformation."Country/Region Code" := 'YY';
         CompanyInformation.Modify(false);
-        Assert.AreEqual(PadStr('Resolved 0012-/ ', 50, 'r'), SalesInvoiceHeader.GetCompanyRegistrationNumber(), 'The invoice must not reread company data.');
-        Assert.AreEqual('ZZ', SalesInvoiceHeader.GetCompanyRegistrationCountryCode(), 'The invoice company country must remain frozen.');
-        Assert.AreEqual(PadStr('Resolved 0012-/ ', 50, 'r'), PurchInvHeader.GetCompanyRegistrationNumber(), 'The purchase invoice must not reread company data.');
-        Assert.AreEqual('ZZ', PurchInvHeader.GetCompanyRegistrationCountryCode(), 'The purchase invoice company country must remain frozen.');
+        Assert.AreEqual(PadStr('Resolved 0012-/ ', 50, 'r'), TempSalesInvoiceHeader.GetCompanyRegistrationNumber(), 'The invoice must not reread company data.');
+        Assert.AreEqual('ZZ', TempSalesInvoiceHeader.GetCompanyRegistrationCountryCode(), 'The invoice company country must remain frozen.');
+        Assert.AreEqual(PadStr('Resolved 0012-/ ', 50, 'r'), TempPurchInvHeader.GetCompanyRegistrationNumber(), 'The purchase invoice must not reread company data.');
+        Assert.AreEqual('ZZ', TempPurchInvHeader.GetCompanyRegistrationCountryCode(), 'The purchase invoice company country must remain frozen.');
     end;
 
     [Test]
@@ -318,8 +318,8 @@ codeunit 139935 "Registration No. Foundation"
         SellToCustomer: Record Customer;
         BillToCustomer: Record Customer;
         SalesHeader: Record "Sales Header";
-        SalesInvoiceHeader: Record "Sales Invoice Header" temporary;
-        SalesHeaderArchive: Record "Sales Header Archive" temporary;
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        TempSalesHeaderArchive: Record "Sales Header Archive" temporary;
         BillToRegistrationNo: Text[50];
     begin
         SetFeatureEnabled(true);
@@ -335,49 +335,49 @@ codeunit 139935 "Registration No. Foundation"
         SalesHeader.Validate("Bill-to Customer No.", BillToCustomer."No.");
         BillToCustomer."Registration Number" := 'Changed after capture';
         BillToCustomer.Modify();
-        SalesInvoiceHeader.TransferFields(SalesHeader);
-        SalesHeaderArchive.TransferFields(SalesHeader);
+        TempSalesInvoiceHeader.TransferFields(SalesHeader);
+        TempSalesHeaderArchive.TransferFields(SalesHeader);
 
         Assert.AreEqual('SELL-TO LEGAL', SalesHeader.GetRegistrationNumber(), 'The existing snapshot must remain sell-to.');
         Assert.AreEqual(BillToRegistrationNo, SalesHeader."Bill-to Registration No.", 'Billing validation must capture the bill-to legal identity.');
         Assert.AreEqual(BillToCustomer."Country/Region Code", SalesHeader."Bill-to Reg. Country/Region", 'Billing validation must capture the bill-to country.');
-        Assert.AreEqual(BillToRegistrationNo, SalesInvoiceHeader."Bill-to Registration No.", 'Posting transfer must preserve the bill-to snapshot.');
-        Assert.AreEqual(BillToRegistrationNo, SalesHeaderArchive."Bill-to Registration No.", 'Archiving transfer must preserve the bill-to snapshot.');
+        Assert.AreEqual(BillToRegistrationNo, TempSalesInvoiceHeader."Bill-to Registration No.", 'Posting transfer must preserve the bill-to snapshot.');
+        Assert.AreEqual(BillToRegistrationNo, TempSalesHeaderArchive."Bill-to Registration No.", 'Archiving transfer must preserve the bill-to snapshot.');
     end;
 
     [Test]
     procedure ExportUsesOriginalDocumentAndExplicitPartyRoles()
     var
-        SalesInvoiceHeader: Record "Sales Invoice Header" temporary;
-        PurchInvHeader: Record "Purch. Inv. Header" temporary;
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
         RegistrationNoExport: Codeunit "Registration No. Export";
         Document: RecordRef;
         Identifier: Text;
         SchemeID: Text;
     begin
         SetFeatureEnabled(true);
-        SalesInvoiceHeader."Registration Number" := 'SELL-TO';
-        SalesInvoiceHeader."Bill-to Registration No." := PadStr('BILL-TO /- ', 50, 'b');
-        SalesInvoiceHeader."Company Registration No." := 'SALES COMPANY SNAPSHOT';
-        Document.GetTable(SalesInvoiceHeader);
+        TempSalesInvoiceHeader."Registration Number" := 'SELL-TO';
+        TempSalesInvoiceHeader."Bill-to Registration No." := PadStr('BILL-TO /- ', 50, 'b');
+        TempSalesInvoiceHeader."Company Registration No." := 'SALES COMPANY SNAPSHOT';
+        Document.GetTable(TempSalesInvoiceHeader);
         RegistrationNoExport.ApplyLegalIdentity(Document, "Registration No. Party Role"::"Sales Bill-to", '', Identifier, SchemeID);
-        Assert.AreEqual(SalesInvoiceHeader."Bill-to Registration No.", Identifier, 'BT-47 must use bill-to, not sell-to.');
+        Assert.AreEqual(TempSalesInvoiceHeader."Bill-to Registration No.", Identifier, 'BT-47 must use bill-to, not sell-to.');
         RegistrationNoExport.ApplyLegalIdentity(Document, "Registration No. Party Role"::Company, '', Identifier, SchemeID);
-        Assert.AreEqual(SalesInvoiceHeader."Company Registration No.", Identifier, 'BT-30 must use the original company snapshot.');
+        Assert.AreEqual(TempSalesInvoiceHeader."Company Registration No.", Identifier, 'BT-30 must use the original company snapshot.');
 
-        PurchInvHeader."Registration Number" := PadStr('BUY-FROM /- ', 50, 'v');
-        PurchInvHeader."Company Registration No." := 'PURCHASE COMPANY SNAPSHOT';
-        Document.GetTable(PurchInvHeader);
+        TempPurchInvHeader."Registration Number" := PadStr('BUY-FROM /- ', 50, 'v');
+        TempPurchInvHeader."Company Registration No." := 'PURCHASE COMPANY SNAPSHOT';
+        Document.GetTable(TempPurchInvHeader);
         RegistrationNoExport.ApplyLegalIdentity(Document, "Registration No. Party Role"::"Purchase Buy-from", '', Identifier, SchemeID);
-        Assert.AreEqual(PurchInvHeader."Registration Number", Identifier, 'A self-billed seller is buy-from, not the company or pay-to.');
+        Assert.AreEqual(TempPurchInvHeader."Registration Number", Identifier, 'A self-billed seller is buy-from, not the company or pay-to.');
         RegistrationNoExport.ApplyLegalIdentity(Document, "Registration No. Party Role"::Company, '', Identifier, SchemeID);
-        Assert.AreEqual(PurchInvHeader."Company Registration No.", Identifier, 'A self-billed buyer is the company.');
+        Assert.AreEqual(TempPurchInvHeader."Company Registration No.", Identifier, 'A self-billed buyer is the company.');
     end;
 
     [Test]
     procedure ExportOmitsMissingHistoricalSnapshotsAndHonorsMandatoryProfiles()
     var
-        SalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         CompanyInformation: Record "Company Information";
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
         RegistrationNoExport: Codeunit "Registration No. Export";
@@ -389,8 +389,8 @@ codeunit 139935 "Registration No. Foundation"
         CompanyInformation.Get();
         CompanyInformation."Registration Number" := 'TODAYS COMPANY';
         CompanyInformation.Modify();
-        SalesInvoiceHeader."Registration Number" := 'HISTORICAL SELL-TO';
-        Document.GetTable(SalesInvoiceHeader);
+        TempSalesInvoiceHeader."Registration Number" := 'HISTORICAL SELL-TO';
+        Document.GetTable(TempSalesInvoiceHeader);
         Identifier := 'LEGACY VAT';
         SchemeID := 'VAT SCHEME';
         RegistrationNoExport.ApplyLegalIdentity(Document, "Registration No. Party Role"::Company, '', Identifier, SchemeID);
@@ -409,7 +409,7 @@ codeunit 139935 "Registration No. Foundation"
     [Test]
     procedure ExportRegistrySchemeAndLengthComeFromTheProfile()
     var
-        SalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
         RegistrationNoExport: Codeunit "Registration No. Export";
         Document: RecordRef;
@@ -417,12 +417,12 @@ codeunit 139935 "Registration No. Foundation"
         SchemeID: Text;
     begin
         SetFeatureEnabled(true);
-        SalesInvoiceHeader."Bill-to Registration No." := PadStr('Raw 0012-/ ', 50, 'r');
-        Document.GetTable(SalesInvoiceHeader);
+        TempSalesInvoiceHeader."Bill-to Registration No." := PadStr('Raw 0012-/ ', 50, 'r');
+        Document.GetTable(TempSalesInvoiceHeader);
         RegistrationNoFoundation.SetExportPolicy(false, true, '0208', 50);
         BindSubscription(RegistrationNoFoundation);
         RegistrationNoExport.ApplyLegalIdentity(Document, "Registration No. Party Role"::"Sales Bill-to", 'REGISTRATION-TEST', Identifier, SchemeID);
-        Assert.AreEqual(SalesInvoiceHeader."Bill-to Registration No.", Identifier, 'Export must preserve the original representation.');
+        Assert.AreEqual(TempSalesInvoiceHeader."Bill-to Registration No.", Identifier, 'Export must preserve the original representation.');
         Assert.AreEqual('0208', SchemeID, 'Only the profile/registry resolver may select a legal scheme.');
         RegistrationNoFoundation.SetExportPolicy(false, true, '0208', 20);
         asserterror RegistrationNoExport.ApplyLegalIdentity(Document, "Registration No. Party Role"::"Sales Bill-to", 'REGISTRATION-TEST', Identifier, SchemeID);
@@ -433,15 +433,15 @@ codeunit 139935 "Registration No. Foundation"
     [Test]
     procedure ExportRetainsLegacyValuesWhenFeatureDisabled()
     var
-        SalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         RegistrationNoExport: Codeunit "Registration No. Export";
         Document: RecordRef;
         Identifier: Text;
         SchemeID: Text;
     begin
         SetFeatureEnabled(false);
-        SalesInvoiceHeader."Bill-to Registration No." := 'NEW SNAPSHOT';
-        Document.GetTable(SalesInvoiceHeader);
+        TempSalesInvoiceHeader."Bill-to Registration No." := 'NEW SNAPSHOT';
+        Document.GetTable(TempSalesInvoiceHeader);
         Identifier := 'LEGACY VAT';
         SchemeID := 'LEGACY SCHEME';
 
