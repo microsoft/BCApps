@@ -51,6 +51,7 @@ codeunit 148356 EACorpCardImportBasicTests
         ExpenseNo: Code[20];
     begin
         CorpCard."Card Id" := Format(CreateGuid());
+        CorpCard."Masked Card No." := '0001';
         CorpCard.Insert(true);
         CorpCardTrans."Card Id" := CorpCard."Card Id";
         CorpCardErrorContext.ClearErrorInfo();

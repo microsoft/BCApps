@@ -540,6 +540,7 @@ codeunit 148358 EACorpCardPostTests
         CorpCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(CorpCard."Card Id"));
         CorpCard."Provider Code" := CorpCardProvider.Code;
         CorpCard."Expense User No." := ExpenseUser."No.";
+        CorpCard."Masked Card No." := '0001';
         CorpCard.Insert(true);
         CorpCardTrans.Init();
         CorpCardTrans."Entry No." := 0;

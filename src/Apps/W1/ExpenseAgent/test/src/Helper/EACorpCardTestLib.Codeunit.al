@@ -8,6 +8,7 @@ using Microsoft.Bank.BankAccount;
 using Microsoft.ExpenseAgent;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.HumanResources.Employee;
 using System.IO;
 using System.Utilities;
@@ -32,12 +33,13 @@ codeunit 148357 EACorpCardTestLib
         CorpCardCsvSampleFileNameTok: Label 'CorpCard-Sample-60.csv', Locked = true;
         CorpCardXmlSampleFileNameTok: Label 'CorpCard-Sample-60.xml', Locked = true;
         CsvHeaderTok: Label 'ProviderTransId,CardLast4,TransDate,PostingDate,Amount,CurrencyCode,MerchantRaw,MCC,Country,Notes', Locked = true;
-        CsvTransactionLineTok: Label '%1,%2,%3,%3,%4,%5,%6,%7,US,E2E transaction', Comment = '%1 = provider transaction ID, %2 = card last four digits, %3 = transaction date, %4 = amount, %5 = currency code, %6 = merchant name, %7 = MCC', Locked = true;
+        CsvTransactionLineTok: Label '%1,%2,%3,%3,%4,%5,%6,%7,US,E2E transaction', Comment = '%1 = provider transaction ID, %2 = card identification digits, %3 = transaction date, %4 = amount, %5 = currency code, %6 = merchant name, %7 = MCC', Locked = true;
         CsvFileNameTok: Label '%1.csv', Comment = '%1 = provider transaction ID', Locked = true;
 
     internal procedure InitializeCorpCardData()
     var
         CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
         ExpenseUser: Record "Expense User";
         ExpenseUserNo: Integer;
     begin
@@ -54,9 +56,27 @@ codeunit 148357 EACorpCardTestLib
             LibraryExpense.CreateExpenseUser(ExpenseUser);
         InitializeCorpCardSetup();
         InitializeCorpCardProviders();
+        CorpCardProvider.SetFilter(Code, '%1|%2', CorpCardCsvProviderCodeTok, CorpCardXmlProviderCodeTok);
+        CorpCardProvider.ModifyAll("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"4");
+        CorpCardProvider.ModifyAll("Corp Card ID No. Series", '');
         InitializeCorpCards();
         EnsureCurrencyExchangeRate('USD');
         EnsureCurrencyExchangeRate('EUR');
+    end;
+
+    internal procedure SetProviderCardNoSeries(ProviderCode: Code[20]; StartingNo: Code[20]; EndingNo: Code[20]): Code[20]
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+        LibraryUtility: Codeunit "Library - Utility";
+    begin
+        LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
+        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, StartingNo, EndingNo);
+        CorpCardProvider.Get(ProviderCode);
+        CorpCardProvider.Validate("Corp Card ID No. Series", NoSeries.Code);
+        CorpCardProvider.Modify(true);
+        exit(NoSeries.Code);
     end;
 
     internal procedure InitializeExpense(var Expense: Record Expense; CorpCard: Record "EA Corp Card")
@@ -611,7 +631,7 @@ codeunit 148357 EACorpCardTestLib
     /// Imports a single transaction through the CSV provider, so post-import processing links an existing expense
     /// or creates a draft exactly as it does in production.
     /// </summary>
-    internal procedure ImportCsvTransaction(ProviderTransId: Code[100]; CardLast4: Text[4]; TransDate: Date; Amount: Decimal; CurrencyCode: Code[10]; MerchantName: Text; MCC: Code[4])
+    internal procedure ImportCsvTransaction(ProviderTransId: Code[100]; CardLast4: Text[6]; TransDate: Date; Amount: Decimal; CurrencyCode: Code[10]; MerchantName: Text; MCC: Code[4])
     var
         CsvPayloadBuilder: TextBuilder;
     begin

@@ -251,10 +251,10 @@ codeunit 7447 "EA Corp Card Selection Mgt"
     internal procedure GetCardDisplay(CorpCard: Record "EA Corp Card"; ProviderShortName: Text[4]): Text[150]
     begin
         if CorpCard."Provider Code" = '' then
-            exit(CorpCard.GetLastFourDigits());
+            exit(CorpCard.GetIdentificationDigits());
         if ProviderShortName = '' then
             ProviderShortName := CopyStr(CorpCard."Provider Code", 1, MaxStrLen(ProviderShortName));
-        exit(CopyStr(StrSubstNo(CardDisplayLbl, ProviderShortName, CorpCard.GetLastFourDigits()), 1, 150));
+        exit(CopyStr(StrSubstNo(CardDisplayLbl, ProviderShortName, CorpCard.GetIdentificationDigits()), 1, 150));
     end;
 
     local procedure GetCreditCardPaymentRequiredError(SourceRecord: RecordRef): ErrorInfo
@@ -305,5 +305,5 @@ codeunit 7447 "EA Corp Card Selection Mgt"
         OpenExpenseReportLbl: Label 'Open expense report';
         CardNotValidOnDateErr: Label 'Corporate card %1 is not valid on expense date %2.', Comment = '%1 = corporate card identifier, %2 = expense date';
         LinkedReportLineCannotDeleteErr: Label 'Expense report %1 line %2 cannot be deleted because it is linked to corporate card transaction %3.', Comment = '%1 = expense report number, %2 = report line number, %3 = corporate card transaction entry number';
-        CardDisplayLbl: Label '%1 %2', Locked = true, Comment = '%1 = card provider short name, %2 = card last four digits';
+        CardDisplayLbl: Label '%1 %2', Locked = true, Comment = '%1 = card provider short name, %2 = card identification digits';
 }

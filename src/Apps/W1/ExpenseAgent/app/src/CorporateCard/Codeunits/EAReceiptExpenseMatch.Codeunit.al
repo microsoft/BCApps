@@ -24,8 +24,8 @@ codeunit 7438 "EA Receipt Expense Match"
     /// <summary>
     /// Returns the SystemId of the card expense that the receipt belongs to, or an empty GUID when none matches.
     /// Candidates must have the same expense user, currency and exact amount, and an expense date within the
-    /// Corp Card Date Match Window. When CardLast4 is four digits, the expense must also be paid with one of the user's cards
-    /// ending in those digits. Otherwise nothing proves the receipt was paid by card, so the merchant name must be similar
+    /// Corp Card Date Match Window. When CardLast4 has a length configured by one of the user's card providers, the expense
+    /// must also be paid with a card from an applicable provider ending in those digits. Otherwise the merchant name must be similar
     /// enough. The closest date and most similar merchant name win; ties keep the lowest expense number.
     /// </summary>
     internal procedure FindMatchingExpense(ExpenseUserSystemId: Guid; ExpenseDate: Date; Amount: Decimal; CurrencyCode: Code[10]; MerchantName: Text[100]; CardLast4: Text) ExpenseSystemId: Guid
@@ -117,22 +117,26 @@ codeunit 7438 "EA Receipt Expense Match"
         exit(not ExpenseReportLine.IsEmpty());
     end;
 
-    // Returns false when CardLast4 is not exactly four digits, so matching ignores the card.
+    // Invalid suffixes retain merchant-based matching rather than proving a card payment.
     local procedure GetCardIdsEndingIn(ExpenseUserNo: Code[20]; CardLast4: Text; var CardIds: List of [Code[50]]): Boolean
     var
         CorpCard: Record "EA Corp Card";
+        HasApplicableProvider: Boolean;
     begin
-        if (StrLen(CardLast4) <> 4) or (DelChr(CardLast4, '=', '0123456789') <> '') then
+        if (StrLen(CardLast4) < 4) or (StrLen(CardLast4) > 6) or (DelChr(CardLast4, '=', '0123456789') <> '') then
             exit(false);
 
         CorpCard.SetRange("Expense User No.", ExpenseUserNo);
-        CorpCard.SetLoadFields("Card Id", "Masked Card No.");
+        CorpCard.SetLoadFields("Card Id", "Provider Code", "Masked Card No.");
         if CorpCard.FindSet() then
             repeat
-                if CorpCard.GetLastFourDigits() = CardLast4 then
-                    CardIds.Add(CorpCard."Card Id");
+                if CorpCard.GetIdentificationLength() = StrLen(CardLast4) then begin
+                    HasApplicableProvider := true;
+                    if CorpCard.GetIdentificationDigits() = CardLast4 then
+                        CardIds.Add(CorpCard."Card Id");
+                end;
             until CorpCard.Next() = 0;
-        exit(true);
+        exit(HasApplicableProvider);
     end;
 
     local procedure IsPaidWithCard(Expense: Record Expense; FilterByCard: Boolean; CardIds: List of [Code[50]]): Boolean

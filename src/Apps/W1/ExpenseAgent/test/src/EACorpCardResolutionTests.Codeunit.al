@@ -217,7 +217,7 @@ codeunit 148362 EACorpCardResolutionTests
 
         RunImport(CsvProviderCodeTok, CorpCardStatement);
 
-        AssertMixedImport(CorpCardStatement, 'Card Last 4 must contain exactly four digits.');
+        AssertMixedImport(CorpCardStatement, 'Card identification must contain exactly 4 digits.');
         AssertNoFullNumberRetained(CorpCardStatement);
     end;
 
@@ -232,7 +232,7 @@ codeunit 148362 EACorpCardResolutionTests
 
         RunImport(XmlProviderCodeTok, CorpCardStatement);
 
-        AssertMixedImport(CorpCardStatement, 'Card Last 4 must contain exactly four digits.');
+        AssertMixedImport(CorpCardStatement, 'Card identification must contain exactly 4 digits.');
         AssertNoFullNumberRetained(CorpCardStatement);
     end;
 
@@ -497,6 +497,137 @@ codeunit 148362 EACorpCardResolutionTests
         Assert.AreEqual(1, Expense.Count(), 'A stale fallback must not silently create a new draft.');
         Expense.Get(Expense."No.");
         Assert.AreEqual(0, Expense."Credit Card Feed No.", 'The original expense must remain unlinked.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure FiveDigitCsvDistinguishesCardsSharingLastFour()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardTrans: Record "EA Corp Card Trans";
+    begin
+        Initialize();
+        CorpCardProvider.Get(CsvProviderCodeTok);
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"5";
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Masked Card No." := '****00001';
+        CorpCard.Modify();
+        CorpCardTestLib.CreateAdditionalCard(CorpCard, '****10001');
+        SetCsvPayload('00001', false);
+
+        RunImport(CsvProviderCodeTok, CorpCardStatement);
+
+        CorpCardTestLib.FindTransInStatementByProviderTransId(CorpCardStatement."Statement Entry No.", CsvProviderCodeTok, 'RESOLVE-1', CorpCardTrans);
+        Assert.AreEqual('CORPCARD-0001', CorpCardTrans."Card Id", 'All five configured digits must identify the card.');
+        Assert.AreEqual('00001', CorpCardTrans."Card Last 4", 'CSV staging must preserve all five digits, including leading zeroes.');
+        Assert.AreEqual(CorpCardTrans.Status::DraftCreated, CorpCardTrans.Status, 'A five-digit suffix must support draft creation.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure SixDigitXmlDistinguishesCardsSharingLastFour()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardTrans: Record "EA Corp Card Trans";
+    begin
+        Initialize();
+        CorpCardProvider.Get(XmlProviderCodeTok);
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCard.Get('XML-CARD-SAMPLE');
+        CorpCard."Masked Card No." := '****009001';
+        CorpCard.Modify();
+        CorpCardTestLib.CreateAdditionalCard(CorpCard, '****109001');
+        SetXmlPayload('009001', false);
+
+        RunImport(XmlProviderCodeTok, CorpCardStatement);
+
+        CorpCardTestLib.FindTransInStatementByProviderTransId(CorpCardStatement."Statement Entry No.", XmlProviderCodeTok, 'RESOLVE-1', CorpCardTrans);
+        Assert.AreEqual('XML-CARD-SAMPLE', CorpCardTrans."Card Id", 'All six configured digits must identify the card.');
+        Assert.AreEqual('009001', CorpCardTrans."Card Last 4", 'Mapped XML must not truncate six-digit suffixes.');
+        Assert.AreEqual(CorpCardTrans.Status::DraftCreated, CorpCardTrans.Status, 'A six-digit suffix must support draft creation.');
+    end;
+
+    [Test]
+    procedure ConfiguredSuffixRejectsWrongLengthsAndNonDigits()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt";
+        InvalidSuffixes: List of [Text];
+        CardSuffix: Text;
+        ValidationReason: Text[250];
+    begin
+        Initialize();
+        CorpCardProvider.Get(CsvProviderCodeTok);
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"5";
+        CorpCardProvider.Modify();
+        CorpCardTrans."Provider Code" := CsvProviderCodeTok;
+        InvalidSuffixes.Add('0001');
+        InvalidSuffixes.Add('000001');
+        InvalidSuffixes.Add('00A01');
+        InvalidSuffixes.Add('4111111111111111');
+        foreach CardSuffix in InvalidSuffixes do begin
+            Assert.IsFalse(CorpCardValidateMgt.TrySetCardLast4(CardSuffix, CorpCardTrans, ValidationReason), 'Only exactly five numeric digits may be accepted.');
+            Assert.IsTrue(StrPos(ValidationReason, 'exactly 5 digits') > 0, 'The diagnostic must state the configured length.');
+            Assert.AreEqual('', CorpCardTrans."Card Last 4", 'An invalid suffix must not be copied into staging.');
+        end;
+    end;
+
+    [Test]
+    procedure ProvidersEnforceIndependentSuffixLengths()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt";
+        ValidationReason: Text[250];
+    begin
+        Initialize();
+        CorpCardProvider.Get(CsvProviderCodeTok);
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"5";
+        CorpCardProvider.Modify();
+        CorpCardProvider.Get(XmlProviderCodeTok);
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+
+        CorpCardTrans."Provider Code" := CsvProviderCodeTok;
+        Assert.IsTrue(CorpCardValidateMgt.TrySetCardLast4('00001', CorpCardTrans, ValidationReason), 'The CSV provider must accept five digits.');
+        Assert.IsFalse(CorpCardValidateMgt.TrySetCardLast4('000001', CorpCardTrans, ValidationReason), 'Another provider using six digits must not change CSV validation.');
+        CorpCardTrans."Provider Code" := XmlProviderCodeTok;
+        Assert.IsTrue(CorpCardValidateMgt.TrySetCardLast4('000001', CorpCardTrans, ValidationReason), 'The XML provider must accept six digits.');
+        Assert.IsFalse(CorpCardValidateMgt.TrySetCardLast4('00001', CorpCardTrans, ValidationReason), 'Another provider using five digits must not change XML validation.');
+    end;
+
+    [Test]
+    procedure SixDigitAmbiguityDoesNotResolveCard()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt";
+        ValidationReason: Text[250];
+    begin
+        Initialize();
+        CorpCardProvider.Get(CsvProviderCodeTok);
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Masked Card No." := '****000001';
+        CorpCard.Modify();
+        CorpCardTestLib.CreateAdditionalCard(CorpCard, CorpCard."Masked Card No.");
+        CorpCardTrans."Provider Code" := CsvProviderCodeTok;
+        CorpCardTrans."Provider Trans Id" := 'AMBIGUOUS-6';
+        CorpCardTrans."Trans Date" := WorkDate();
+        CorpCardTrans."Card Last 4" := '000001';
+
+        Assert.IsFalse(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), 'Duplicate six-digit suffixes must not select a card.');
+        Assert.IsTrue(StrPos(ValidationReason, 'More than one corporate card matches') > 0, 'The diagnostic must identify ambiguity.');
+        Assert.AreEqual('', CorpCardTrans."Card Id", 'An ambiguous suffix must not populate the internal card identifier.');
     end;
 
     local procedure Initialize()

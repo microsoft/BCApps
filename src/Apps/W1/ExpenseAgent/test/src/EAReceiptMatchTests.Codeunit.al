@@ -1718,6 +1718,73 @@ codeunit 148370 EAReceiptMatchTests
         ExpenseReportRuleViolation.SetFilter(Description, '@*' + DescriptionPart + '*');
         exit(not ExpenseReportRuleViolation.IsEmpty());
     end;
+
+    [Test]
+    procedure FiveDigitReceiptSelectsCardSharingLastFour()
+    begin
+        CheckConfiguredReceiptSuffix(Enum::"EA Corp Card ID Length"::"5", '00001', '10001');
+    end;
+
+    [Test]
+    procedure SixDigitReceiptSelectsCardSharingLastFour()
+    begin
+        CheckConfiguredReceiptSuffix(Enum::"EA Corp Card ID Length"::"6", '000001', '100001');
+    end;
+
+    [Test]
+    procedure ReceiptUsesEachProvidersIdentificationLength()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        FiveDigitExpense: Record Expense;
+        SixDigitExpense: Record Expense;
+    begin
+        Initialize();
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"5";
+        CorpCardProvider.Modify();
+        CorpCardProvider.Get('CORPCARDXML');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Masked Card No." := '****23456';
+        CorpCard.Modify();
+        CreateCardExpense(FiveDigitExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('XML-CARD-SAMPLE');
+        CorpCard."Expense User No." := FiveDigitExpense."Expense User No.";
+        CorpCard."Masked Card No." := '****123456';
+        CorpCard.Modify();
+        CreateCardExpense(SixDigitExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
+
+        Assert.AreEqual(FiveDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '23456'), 'Five digits must identify only cards whose provider uses five digits.');
+        Assert.AreEqual(SixDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '123456'), 'Six digits must identify only cards whose provider uses six digits.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '23456')), 'A valid suffix for another provider must not match only the trailing part of this card.');
+    end;
+
+    local procedure CheckConfiguredReceiptSuffix(IdentificationLength: Enum "EA Corp Card ID Length"; FirstSuffix: Text[6]; SecondSuffix: Text[6])
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        FirstExpense: Record Expense;
+        SecondExpense: Record Expense;
+    begin
+        Initialize();
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."No. of Identification Digits" := IdentificationLength;
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Masked Card No." := CopyStr('****' + FirstSuffix, 1, MaxStrLen(CorpCard."Masked Card No."));
+        CorpCard.Modify();
+        CreateCardExpense(FirstExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
+        CreateCardExpense(SecondExpense, CreateAdditionalCard(CorpCard."Card Id", CopyStr('****' + SecondSuffix, 1, 30)), WorkDate(), 'CONTOSO COFFEE');
+
+        Assert.AreEqual(SecondExpense.SystemId, FindMatch(FirstExpense, WorkDate(), 20, '', SecondSuffix), 'The configured suffix must select only the card it identifies.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(FirstExpense, FirstExpense.SystemId, WorkDate(), 20, SecondSuffix)), 'A receipt identifying another card must not fit the selected expense.');
+        Assert.AreEqual(SecondExpense.SystemId, CheckMatch(SecondExpense, SecondExpense.SystemId, WorkDate(), 20, SecondSuffix), 'The configured suffix must fit the matching selected expense.');
+        Assert.AreEqual(FirstExpense.SystemId, FindMatch(FirstExpense, WorkDate(), 20, '0001'), 'A wrong-length suffix must preserve merchant-based matching.');
+        Assert.IsTrue(IsNullGuid(FindMatch(FirstExpense, WorkDate(), 20, 'UNRELATED MERCHANT', '0001')), 'A wrong-length suffix must not prove a card payment.');
+    end;
+
     local procedure Initialize()
     begin
         CorpCardTestLib.InitializeCorpCardData();

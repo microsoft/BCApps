@@ -12,9 +12,10 @@ codeunit 7435 "EA Corp Card Validate Mgt"
 
     var
         MissingProviderCodeErr: Label 'Provider Code is missing.';
-        NoCardMatchErr: Label 'No corporate card could be identified from the last four digits or an existing expense with the same date, amount, and currency.';
-        InvalidCardLast4Err: Label 'Card Last 4 must contain exactly four digits. Full card numbers and internal card identifiers are not accepted.';
-        AmbiguousCardErr: Label 'More than one corporate card matches the last four digits for this provider.';
+        ProviderNotFoundErr: Label 'Corporate card provider %1 was not found.', Comment = '%1 = provider code';
+        NoCardMatchErr: Label 'No corporate card could be identified from the card identification digits or an existing expense with the same date, amount, and currency.';
+        InvalidCardLast4Err: Label 'Card identification must contain exactly %1 digits. Full card numbers and internal card identifiers are not accepted.', Comment = '%1 = configured number of card identification digits';
+        AmbiguousCardErr: Label 'More than one corporate card matches the card identification digits for this provider.';
         AmbiguousExpenseErr: Label 'More than one expense or corporate card matches this transaction. Review the card and expense setup.';
         CardNotFoundErr: Label 'The corporate card could not be found.';
         BlockedCardErr: Label 'The corporate card is blocked.';
@@ -75,10 +76,18 @@ codeunit 7435 "EA Corp Card Validate Mgt"
     end;
 
     internal procedure TrySetCardLast4(CardLast4: Text; var CorpCardTrans: Record "EA Corp Card Trans"; var ValidationReason: Text[250]): Boolean
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
     begin
-        if (CardLast4 <> '') and ((StrLen(CardLast4) <> 4) or (DelChr(CardLast4, '=', '0123456789') <> '')) then begin
-            ValidationReason := InvalidCardLast4Err;
-            exit(false);
+        if CardLast4 <> '' then begin
+            if not CorpCardProvider.Get(CorpCardTrans."Provider Code") then begin
+                ValidationReason := CopyStr(StrSubstNo(ProviderNotFoundErr, CorpCardTrans."Provider Code"), 1, MaxStrLen(ValidationReason));
+                exit(false);
+            end;
+            if not CorpCardProvider.IsValidCardSuffix(CardLast4) then begin
+                ValidationReason := CopyStr(StrSubstNo(InvalidCardLast4Err, CorpCardProvider.GetIdentificationLength()), 1, MaxStrLen(ValidationReason));
+                exit(false);
+            end;
         end;
         CorpCardTrans."Card Last 4" := CopyStr(CardLast4, 1, MaxStrLen(CorpCardTrans."Card Last 4"));
         exit(true);

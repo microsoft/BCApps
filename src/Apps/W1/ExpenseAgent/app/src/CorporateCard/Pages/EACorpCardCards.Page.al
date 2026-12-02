@@ -8,6 +8,7 @@ page 7431 "EA Corp Card Cards"
 {
     ApplicationArea = Basic, Suite;
     Caption = 'Corporate Cards';
+    DelayedInsert = true;
     PageType = List;
     PopulateAllFields = true;
     UsageCategory = Lists;
@@ -19,18 +20,6 @@ page 7431 "EA Corp Card Cards"
         {
             repeater(General)
             {
-                field(CorporateCard; CorpCardSelectionMgt.GetCardDisplay(Rec, Rec."Provider Short Name"))
-                {
-                    ApplicationArea = Basic, Suite;
-                    Caption = 'Corporate Card';
-                    Editable = false;
-                    ToolTip = 'Specifies the provider short name followed by the last four digits of the corporate card.';
-                }
-                field("Card Id"; Rec."Card Id")
-                {
-                    ApplicationArea = Basic, Suite;
-                    ToolTip = 'Specifies the internal card identifier.';
-                }
                 field("Provider Code"; Rec."Provider Code")
                 {
                     ApplicationArea = Basic, Suite;
@@ -41,19 +30,41 @@ page 7431 "EA Corp Card Cards"
                         Rec.CalcFields("Provider Short Name");
                     end;
                 }
+                field("Card Id"; Rec."Card Id")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field("Masked Card No."; Rec."Masked Card No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ShowMandatory = true;
+                }
+                field(CorporateCard; CorpCardSelectionMgt.GetCardDisplay(Rec, Rec."Provider Short Name"))
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Corporate Card';
+                    Editable = false;
+                    ToolTip = 'Specifies the provider short name followed by the configured identification digits of the corporate card.';
+                }
                 field("External Card Ref"; Rec."External Card Ref")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the provider external card reference.';
                 }
-                field("Masked Card No."; Rec."Masked Card No.")
-                {
-                    ApplicationArea = Basic, Suite;
-                }
                 field("Expense User No."; Rec."Expense User No.")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the expense user linked to this card.';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.CalcFields("Expense User Full Name");
+                    end;
+                }
+                field("Expense User Full Name"; Rec."Expense User Full Name")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
                 }
                 field(Blocked; Rec.Blocked)
                 {
@@ -101,7 +112,7 @@ page 7431 "EA Corp Card Cards"
 
     trigger OnOpenPage()
     begin
-        Rec.SetAutoCalcFields("Provider Short Name");
+        Rec.SetAutoCalcFields("Provider Short Name", "Expense User Full Name");
     end;
 
     var

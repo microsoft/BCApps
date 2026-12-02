@@ -170,12 +170,12 @@ table 7428 "EA Corp Card Trans"
             Editable = false;
             ToolTip = 'Specifies the transaction amount posted to the corporate card liability in the local currency.';
         }
-        field(26; "Card Last 4"; Code[4])
+        field(26; "Card Last 4"; Code[6])
         {
-            Caption = 'Card Last 4';
+            Caption = 'Card Identification Digits';
             DataClassification = AccountData;
             Editable = false;
-            ToolTip = 'Specifies the last four card-number digits supplied by the provider. The internal card identifier is resolved in Business Central.';
+            ToolTip = 'Specifies the last card-number digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
         }
         field(27; "Expense Match No."; Code[20])
         {

@@ -24,7 +24,7 @@ page 7450 "EA Corp Card Lookup"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Corporate Card';
-                    ToolTip = 'Specifies the provider short name followed by the last four digits of the corporate card.';
+                    ToolTip = 'Specifies the provider short name followed by the configured identification digits of the corporate card.';
                 }
                 field("Provider Code"; Rec."Provider Code")
                 {

@@ -57,6 +57,18 @@ page 6989 Expenses
                 field(AmountLCY; Rec."Amount (LCY)")
                 {
                 }
+                field(CorporateCard; CorporateCardDisplay)
+                {
+                    Caption = 'Corporate Card';
+                    Editable = false;
+                    Visible = CorporateCardsEnabled;
+                    ToolTip = 'Specifies the provider short name and configured card identification digits selected for this expense.';
+                }
+                field("Credit Card Feed No."; Rec."Credit Card Feed No.")
+                {
+                    Editable = false;
+                    Visible = CorporateCardsEnabled;
+                }
                 field("No Receipt Type"; Rec."No Receipt Type")
                 {
                     Style = Unfavorable;
@@ -283,16 +295,23 @@ page 6989 Expenses
     trigger OnAfterGetRecord()
     begin
         StatusStyleTxt := Rec.GetStatusStyleText();
+        Clear(CorporateCardDisplay);
+        if CorporateCardsEnabled then
+            CorporateCardDisplay := CorpCardSelectionMgt.GetCardDisplay(Rec."Corporate Card Id");
     end;
 
     trigger OnOpenPage()
     begin
         ExpenseAgentSetup.GetRecordOnce();
         AllowNoReceipt := ExpenseAgentSetup."Allow No Receipt";
+        CorporateCardsEnabled := ExpenseAgentSetup."Require Corporate Card";
     end;
 
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
+        CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
         StatusStyleTxt: Text;
+        CorporateCardDisplay: Text[150];
         AllowNoReceipt: Boolean;
+        CorporateCardsEnabled: Boolean;
 }
