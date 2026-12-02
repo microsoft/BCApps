@@ -46,6 +46,8 @@ table 6903 "Expense Rule Violation"
 
     internal procedure ClearRuleViolations(ExpenseNo: Code[20])
     begin
+        if ExpenseNo = '' then
+            exit;
         Rec.SetRange("Expense No.", ExpenseNo);
         if not Rec.IsEmpty() then
             Rec.DeleteAll(true);

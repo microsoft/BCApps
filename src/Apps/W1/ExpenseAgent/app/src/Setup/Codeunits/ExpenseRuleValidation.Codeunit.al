@@ -67,6 +67,7 @@ codeunit 6902 "Expense Rule Validation"
         ExpenseRuleViolation: Record "Expense Rule Violation";
         WaitingForReceipt: Boolean;
     begin
+        ExpenseRuleViolation.ReadIsolation(IsolationLevel::ReadUncommitted);
         ExpenseRuleViolation.ClearRuleViolations(Expense."No.");
         WaitingForReceipt := IsCardExpenseWaitingForReceipt(Expense);
         InitialExpenseValidation(Expense, WaitingForReceipt);
