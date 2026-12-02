@@ -26,6 +26,14 @@ page 7450 "EA Corp Card Lookup"
                     Caption = 'Corporate Card';
                     ToolTip = 'Specifies the provider short name followed by the configured identification digits of the corporate card.';
                 }
+                field("Card Id"; Rec."Card Id")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field(Description; Rec.Description)
+                {
+                    ApplicationArea = Basic, Suite;
+                }
                 field("Provider Code"; Rec."Provider Code")
                 {
                     ApplicationArea = Basic, Suite;
@@ -36,10 +44,9 @@ page 7450 "EA Corp Card Lookup"
                 {
                     ApplicationArea = Basic, Suite;
                 }
-                field("Card Id"; Rec."Card Id")
+                field("Valid To"; Rec."Valid To")
                 {
                     ApplicationArea = Basic, Suite;
-                    Visible = false;
                 }
             }
 

@@ -359,6 +359,50 @@ codeunit 148365 EACorpCardSelectionUITests
     end;
 
     [Test]
+    procedure CardLookupDistinguishesCardsWithTheSameIdentificationDigits()
+    var
+        FirstCard: Record "EA Corp Card";
+        SecondCard: Record "EA Corp Card";
+        CorporateCards: TestPage "EA Corp Card Cards";
+        CardLookup: TestPage "EA Corp Card Lookup";
+        FirstExpirationDate: Date;
+        SecondExpirationDate: Date;
+    begin
+        // [SCENARIO] Cards with identical identification digits can be distinguished by ID, description, and expiration date.
+        Initialize();
+        FirstExpirationDate := CalcDate('<1Y>', WorkDate());
+        SecondExpirationDate := CalcDate('<2Y>', WorkDate());
+        FirstCard.Get('CORPCARD-0001');
+        CorporateCards.OpenEdit();
+        CorporateCards.GoToRecord(FirstCard);
+        CorporateCards.Description.SetValue('Travel card');
+        CorporateCards."Valid To".SetValue(FirstExpirationDate);
+        CorporateCards.Close();
+        FirstCard.Get(FirstCard."Card Id");
+
+        SecondCard.Get('CORPCARD-0002');
+        SecondCard."Expense User No." := FirstCard."Expense User No.";
+        SecondCard."Masked Card No." := FirstCard."Masked Card No.";
+        SecondCard.Description := 'Purchasing card';
+        SecondCard."Valid To" := SecondExpirationDate;
+        SecondCard.Modify(true);
+
+        CardLookup.OpenView();
+        Assert.IsTrue(CardLookup."Card Id".Visible(), 'The internal card ID must be visible to distinguish identical card suffixes.');
+        Assert.IsTrue(CardLookup.Description.Visible(), 'The card description must be visible in the selector.');
+        Assert.IsTrue(CardLookup."Valid To".Visible(), 'The expiration date must be visible in the selector.');
+        CardLookup.GoToRecord(FirstCard);
+        CardLookup."Card Id".AssertEquals(FirstCard."Card Id");
+        CardLookup.Description.AssertEquals('Travel card');
+        CardLookup."Valid To".AssertEquals(FirstExpirationDate);
+        CardLookup.GoToRecord(SecondCard);
+        CardLookup."Card Id".AssertEquals(SecondCard."Card Id");
+        CardLookup.Description.AssertEquals('Purchasing card');
+        CardLookup."Valid To".AssertEquals(SecondExpirationDate);
+        CardLookup.Close();
+    end;
+
+    [Test]
     procedure CardListDisplayUpdatesWhenProviderChanges()
     var
         CorpCard: Record "EA Corp Card";

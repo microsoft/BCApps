@@ -115,6 +115,12 @@ table 7421 "EA Corp Card"
             Editable = false;
             ToolTip = 'Specifies the full name of the expense user associated with the card.';
         }
+        field(13; Description; Text[100])
+        {
+            Caption = 'Description';
+            DataClassification = CustomerContent;
+            ToolTip = 'Specifies a description to distinguish this card from others, such as Travel card or Purchasing card.';
+        }
     }
 
     keys

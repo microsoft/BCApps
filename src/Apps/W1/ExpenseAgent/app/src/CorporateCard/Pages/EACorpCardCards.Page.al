@@ -46,6 +46,14 @@ page 7431 "EA Corp Card Cards"
                     Editable = false;
                     ToolTip = 'Specifies the provider short name followed by the configured identification digits of the corporate card.';
                 }
+                field(Description; Rec.Description)
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field("Valid To"; Rec."Valid To")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
                 field("External Card Ref"; Rec."External Card Ref")
                 {
                     ApplicationArea = Basic, Suite;
