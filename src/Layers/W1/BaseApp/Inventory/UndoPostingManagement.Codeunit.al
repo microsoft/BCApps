@@ -673,9 +673,14 @@ codeunit 5817 "Undo Posting Management"
             NonDistrQuantityBase := NonDistrQuantityBase - ItemJnlLine."Quantity (Base)";
 
             OnBeforePostItemJnlLine(ItemJnlLine, TempApplyToItemLedgEntry);
-            ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(PostWithoutItemTracking);
-            PostItemJnlLine(ItemJnlLine);
-            ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(false);
+            if PostWithoutItemTracking then begin
+                ItemJnlPostLine.SetSkipRetrieveItemTracking(true);
+                ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(true);
+                ItemJnlPostLine.RunWithCheck(ItemJnlLine);
+                ItemJnlPostLine.SetSkipRetrieveItemTracking(false);
+                ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(false);
+            end else
+                PostItemJnlLine(ItemJnlLine);
             OnPostItemJnlLineAppliedToListOnAfterPostItemJnlLine(ItemJnlLine, TempApplyToItemLedgEntry);
 
             UndoValuePostingFromJob(ItemJnlLine, ItemApplicationEntry, TempApplyToItemLedgEntry);

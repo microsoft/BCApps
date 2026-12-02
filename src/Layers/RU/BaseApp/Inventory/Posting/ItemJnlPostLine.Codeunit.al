@@ -183,7 +183,12 @@ codeunit 22 "Item Jnl.-Post Line"
             SequenceNoMgt.ClearSequenceNoCheck();
 
         PrepareItem(ItemJnlLine2);
-        TrackingSpecExists := ItemTrackingMgt.RetrieveItemTracking(ItemJnlLine2, TempTrackingSpecification);
+        if SkipRetrieveItemTracking then begin
+            TempTrackingSpecification.Reset();
+            TempTrackingSpecification.DeleteAll();
+            TrackingSpecExists := false;
+        end else
+            TrackingSpecExists := ItemTrackingMgt.RetrieveItemTracking(ItemJnlLine2, TempTrackingSpecification);
         OnRunWithCheckOnAfterRetrieveItemTracking(ItemJnlLine2, TempTrackingSpecification, TrackingSpecExists, PostponeReservationHandling);
         exit(PostSplitJnlLine(ItemJnlLine2, TrackingSpecExists));
     end;
@@ -4725,6 +4730,11 @@ codeunit 22 "Item Jnl.-Post Line"
         ItemLedgEntryNo := GetNextItemLedgerEntryNo(ItemLedgEntryNo);
         NewItemLedgEntry := OldItemLedgEntry;
         ItemTrackingMgt.RetrieveAppliedExpirationDate(NewItemLedgEntry);
+        if SkipRetrieveItemTracking and SkipTrackingCodeForLinkedApplication then begin
+            NewItemLedgEntry.CopyTrackingFromItemJnlLine(ItemJnlLine);
+            NewItemLedgEntry."Warranty Date" := ItemJnlLine."Warranty Date";
+            NewItemLedgEntry."Expiration Date" := ItemJnlLine."Item Expiration Date";
+        end;
         OnInitCorrItemLedgEntryOnAfterRetrieveAppliedExpirationDate(NewItemLedgEntry);
 
         NewItemLedgEntry."Entry No." := ItemLedgEntryNo;
