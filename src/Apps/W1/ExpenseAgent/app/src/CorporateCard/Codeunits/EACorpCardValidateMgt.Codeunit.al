@@ -89,7 +89,7 @@ codeunit 7435 "EA Corp Card Validate Mgt"
                 exit(false);
             end;
         end;
-        CorpCardTrans.Validate("Card Identification Digits", CardLast4);
+        CorpCardTrans.Validate("Card Identification Digits", CopyStr(CardLast4, 1, MaxStrLen(CorpCardTrans."Card Identification Digits")));
         exit(true);
     end;
 

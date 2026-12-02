@@ -30,6 +30,7 @@ codeunit 148364 EACorpCardSelectionTests
         CardExpenseFieldCannotChangeErr: Label '%1 cannot be changed on an expense linked to a corporate card transaction.', Comment = '%1 = field caption';
         CannotDeleteFeedLinkedExpenseErr: Label 'You cannot delete expense %1 because it is linked to corporate card transaction %2.', Comment = '%1 = expense number, %2 = corporate card transaction entry number';
         CannotDeleteWithExpenseReportErr: Label 'You cannot delete expense %1 because it is associated with expense report %2.', Comment = '%1 = Expense No., %2 = Expense Report No.';
+        CardDigitLimitErr: Label 'must not contain more than %1 digits', Comment = '%1 = maximum number of card identification digits';
 
     [Test]
     procedure DefaultProviderSetupUsesNeutralShortNames()
@@ -489,7 +490,7 @@ codeunit 148364 EACorpCardSelectionTests
         InvalidValues.Add('1234 ');
         InvalidValues.Add('-1234');
         foreach InvalidValue in InvalidValues do begin
-            asserterror CorpCard.Validate("Masked Card No.", InvalidValue);
+            asserterror CorpCard.Validate("Masked Card No.", CopyStr(InvalidValue, 1, MaxStrLen(CorpCard."Masked Card No.")));
 
             Assert.ExpectedError('must contain only digits');
         end;
@@ -608,7 +609,7 @@ codeunit 148364 EACorpCardSelectionTests
 
         asserterror CorpCard.Validate("Masked Card No.", '0' + CardSuffix);
 
-        Assert.ExpectedError(StrSubstNo('must not contain more than %1 digits', MaxDigits));
+        Assert.ExpectedError(StrSubstNo(CardDigitLimitErr, MaxDigits));
     end;
 
     [Test]

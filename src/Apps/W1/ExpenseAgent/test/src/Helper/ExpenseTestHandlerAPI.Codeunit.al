@@ -182,7 +182,7 @@ codeunit 148307 "Expense Test Handler API"
         CorpCard."Card Id" := CopyStr('E2E-' + ExpenseUser."No." + '-' + CardSuffix, 1, MaxStrLen(CorpCard."Card Id"));
         CorpCard."Provider Code" := ProviderCode;
         CorpCard."Expense User No." := ExpenseUser."No.";
-        CorpCard.Validate("Masked Card No.", CardSuffix);
+        CorpCard.Validate("Masked Card No.", CopyStr(CardSuffix, 1, MaxStrLen(CorpCard."Masked Card No.")));
         CorpCard.Insert(true);
     end;
 
