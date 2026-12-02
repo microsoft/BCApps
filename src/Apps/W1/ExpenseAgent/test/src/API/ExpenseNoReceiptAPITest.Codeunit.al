@@ -226,6 +226,7 @@ codeunit 148367 "Expense No Receipt API Test"
                 Response.ReadFrom(ResponseText);
                 Response.Get('id', Token);
                 Evaluate(ItemizationId, Token.AsValue().AsText());
+                SelectLatestVersion();
                 ExpenseItemization.GetBySystemId(ItemizationId);
                 Assert.AreEqual('', ExpenseItemization."Expense Subcategory Code", 'Policy-only itemization must allow a blank subcategory.');
                 Assert.AreEqual(100, ExpenseItemization.Amount, 'The child POST must persist the receipt amount.');
