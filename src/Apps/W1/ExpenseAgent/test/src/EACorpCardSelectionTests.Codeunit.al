@@ -224,6 +224,20 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure CsvThenXmlSamplesRemainIndependent()
+    begin
+        AssertProviderSamplesRemainIndependent('CORPCARDCSV', 'CORPCARDXML');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure XmlThenCsvSamplesRemainIndependent()
+    begin
+        AssertProviderSamplesRemainIndependent('CORPCARDXML', 'CORPCARDCSV');
+    end;
+
+    [Test]
     procedure CardDisplayWithoutShortNameUsesAtMostFourProviderCodeCharacters()
     var
         CorpCard: Record "EA Corp Card";
@@ -1866,6 +1880,100 @@ codeunit 148364 EACorpCardSelectionTests
 
         // [THEN] The existing expense reference prevents deletion.
         Assert.ExpectedError('referenced by an expense');
+    end;
+
+    local procedure AssertProviderSamplesRemainIndependent(FirstProviderCode: Code[20]; SecondProviderCode: Code[20])
+    var
+        CorpCard: Record "EA Corp Card";
+        FirstCorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        FirstProvider: Record "EA Corp Card Provider";
+        CorpCardStatement: Record "EA Corp Card Statement";
+        FirstCorpCardStatement: Record "EA Corp Card Statement";
+        SecondCorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
+        OtherProviderLastStatementEntryNo: Integer;
+        FirstStatementNo: Code[50];
+    begin
+        Initialize();
+        InitializeDefaultBankAccount();
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Corp Card Create Mode" := ExpenseAgentSetup."Corp Card Create Mode"::ManualLink;
+        ExpenseAgentSetup."Corp Card Auto Create Draft" := false;
+        ExpenseAgentSetup.Modify(true);
+        CorpCardProvider.Get(SecondProviderCode);
+        OtherProviderLastStatementEntryNo := CorpCardProvider."Last Statement Entry No.";
+
+        CreateCorpCardSetup.ImportSampleStatements(FirstProviderCode, FirstCorpCardStatement, SecondCorpCardStatement);
+        AssertSampleStatements(FirstProviderCode, FirstCorpCardStatement, SecondCorpCardStatement);
+        FirstStatementNo := FirstCorpCardStatement."Statement No.";
+        FirstProvider.Get(FirstProviderCode);
+        CorpCardTrans.SetRange("Provider Code", FirstProviderCode);
+        CorpCardTrans.FindFirst();
+        FirstCorpCard.Get(CorpCardTrans."Card Id");
+        CorpCardProvider.Get(SecondProviderCode);
+        Assert.AreEqual(
+            OtherProviderLastStatementEntryNo, CorpCardProvider."Last Statement Entry No.",
+            'Creating one provider sample must not change another provider import state.');
+        CorpCardTrans.SetRange("Provider Code", SecondProviderCode);
+        Assert.IsTrue(CorpCardTrans.IsEmpty(), 'The other provider must not receive sample transactions.');
+
+        CreateCorpCardSetup.ImportSampleStatements(SecondProviderCode, FirstCorpCardStatement, SecondCorpCardStatement);
+        AssertSampleStatements(SecondProviderCode, FirstCorpCardStatement, SecondCorpCardStatement);
+        Assert.AreNotEqual(FirstStatementNo, FirstCorpCardStatement."Statement No.", 'Sample statements must identify their own provider.');
+        CorpCardProvider.Get(FirstProviderCode);
+        Assert.AreEqual(
+            FirstProvider."Last Statement Entry No.", CorpCardProvider."Last Statement Entry No.",
+            'Creating the second provider sample must preserve the first provider import state.');
+        CorpCard.Get(FirstCorpCard."Card Id");
+        Assert.AreEqual(FirstCorpCard.SystemId, CorpCard.SystemId, 'The first provider card must not be replaced.');
+        Assert.AreEqual(FirstProviderCode, CorpCard."Provider Code", 'The first provider card must not move to the second provider.');
+        Assert.AreEqual(FirstCorpCard."Expense User No.", CorpCard."Expense User No.", 'The first provider card must retain its expense user.');
+        Assert.AreEqual(FirstCorpCard."Masked Card No.", CorpCard."Masked Card No.", 'The first provider card must retain its suffix.');
+        CorpCardTrans.SetRange("Provider Code", FirstProviderCode);
+        Assert.AreEqual(60, CorpCardTrans.Count(), 'The second sample must preserve the first provider transactions.');
+
+        Commit();
+        asserterror CreateCorpCardSetup.ImportSampleStatements(FirstProviderCode, FirstCorpCardStatement, SecondCorpCardStatement);
+        Assert.ExpectedError('has already been imported');
+        CorpCardStatement.SetRange("Provider Code", FirstProviderCode);
+        Assert.AreEqual(2, CorpCardStatement.Count(), 'Repeating a sample must not create another statement.');
+        CorpCardStatement.SetRange("Provider Code", SecondProviderCode);
+        Assert.AreEqual(2, CorpCardStatement.Count(), 'Repeating a sample must not change another provider statements.');
+    end;
+
+    local procedure AssertSampleStatements(ProviderCode: Code[20]; FirstCorpCardStatement: Record "EA Corp Card Statement"; SecondCorpCardStatement: Record "EA Corp Card Statement")
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardTrans: Record "EA Corp Card Trans";
+    begin
+        FirstCorpCardStatement.TestField("Provider Code", ProviderCode);
+        SecondCorpCardStatement.TestField("Provider Code", ProviderCode);
+        FirstCorpCardStatement.TestField(Imported, 30);
+        SecondCorpCardStatement.TestField(Imported, 30);
+        FirstCorpCardStatement.TestField(Exceptions, 0);
+        SecondCorpCardStatement.TestField(Exceptions, 0);
+        CorpCardProvider.Get(ProviderCode);
+        if CorpCardProvider."Feed Type" = CorpCardProvider."Feed Type"::XML then
+            FirstCorpCardStatement.TestField("Source File Name", 'CorpCard-Sample-60.xml')
+        else
+            FirstCorpCardStatement.TestField("Source File Name", 'CorpCard-Sample-60.csv');
+        SecondCorpCardStatement.TestField("Source File Name", FirstCorpCardStatement."Source File Name");
+        CorpCardTrans.SetRange("Provider Code", ProviderCode);
+        Assert.AreEqual(60, CorpCardTrans.Count(), 'Each provider must import its own 60 sample transactions.');
+        CorpCardTrans.FindSet();
+        repeat
+            CorpCard.Get(CorpCardTrans."Card Id");
+            CorpCard.TestField("Provider Code", ProviderCode);
+            Assert.AreEqual(CorpCard.GetLastFourDigits(), CorpCardTrans."Card Last 4", 'Every sample transaction must resolve its own provider card.');
+        until CorpCardTrans.Next() = 0;
+        CorpCardTrans.SetRange("Provider Trans Id", 'TXN00001');
+        CorpCardTrans.FindFirst();
+        Assert.AreEqual(19.63, CorpCardTrans.Amount, 'Both sample formats must preserve transaction amounts.');
+        Assert.AreEqual('4827', CorpCardTrans."Card Last 4", 'Both sample formats must preserve card suffixes.');
     end;
 
     local procedure InitializeDefaultBankAccount()
