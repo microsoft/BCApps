@@ -262,6 +262,7 @@ codeunit 148364 EACorpCardSelectionTests
         Initialize();
         InitializeDefaultBankAccount();
         CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."Short Name" := 'CSV';
         CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
         CorpCardProvider.Modify();
 
