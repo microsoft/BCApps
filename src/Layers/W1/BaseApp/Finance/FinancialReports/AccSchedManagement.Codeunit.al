@@ -1814,19 +1814,26 @@ codeunit 8 AccSchedManagement
     /// <returns>Formatted text representation of the value with applied formatting rules</returns>
     procedure FormatCellAsText(var ColumnLayout2: Record "Column Layout"; Value: Decimal; CalcAddCurr: Boolean) ValueAsText: Text[30]
     var
+        RoundingFactor: Enum "Analysis Rounding Factor";
         IsHandled: Boolean;
+        IsPercentage: Boolean;
     begin
         IsHandled := false;
         OnBeforeFormatCellAsText(ColumnLayout2, Value, IsHandled);
         if IsHandled then
             exit;
 
-        ValueAsText := MatrixMgt.FormatAmount(Value, ColumnLayout2."Rounding Factor", CalcAddCurr);
+        IsPercentage :=
+            (ColumnLayout2."Column Type" = ColumnLayout2."Column Type"::Formula) and
+            (StrPos(ColumnLayout2.Formula, '%') > 1);
 
-        if (ValueAsText <> '') and
-           (ColumnLayout2."Column Type" = ColumnLayout2."Column Type"::Formula) and
-           (StrPos(ColumnLayout2.Formula, '%') > 1)
-        then
+        RoundingFactor := ColumnLayout2."Rounding Factor";
+        if IsPercentage and (RoundingFactor in [RoundingFactor::"1000", RoundingFactor::"1000000"]) then
+            RoundingFactor := RoundingFactor::None;
+
+        ValueAsText := MatrixMgt.FormatAmount(Value, RoundingFactor, CalcAddCurr);
+
+        if (ValueAsText <> '') and IsPercentage then
             ValueAsText := ValueAsText + '%';
 
         OnAfterFormatCellAsText(ColumnLayout2, ValueAsText, Value);
