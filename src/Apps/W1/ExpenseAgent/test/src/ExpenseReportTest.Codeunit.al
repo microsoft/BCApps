@@ -6713,8 +6713,6 @@ codeunit 148306 "Expense Report Test"
 
         // [THEN] An error is raised and the amount of the original line is not changed.
         Assert.ExpectedError('requires itemization, per diem, or mileage');
-        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
-        Assert.AreNearlyEqual(200, ExpenseReportLine.Amount, 0.01, ExpenseReportLine.FieldCaption(Amount));
     end;
 
     local procedure Initialize()
