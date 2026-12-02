@@ -35,9 +35,10 @@ codeunit 133955 "Agent Consumption Test"
         AgentUserSecurityId := CreateAgent();
         AgentTask := CreateAgentTask(AgentUserSecurityId);
 
-        // [GIVEN] Two entries for the task in the current company, one in another company and one without a task
+        // [GIVEN] Two reported entries for the task in the current company, one not yet reported, one in another company and one without a task
         InsertConsumptionEntry(AgentUserSecurityId, AgentTask.ID, CompanyName(), 1.5);
         InsertConsumptionEntry(AgentUserSecurityId, AgentTask.ID, CompanyName(), 2.25);
+        InsertConsumptionEntry(AgentUserSecurityId, AgentTask.ID, CompanyName(), 0, "AI Consumption Reporting State"::Pending);
         InsertConsumptionEntry(AgentUserSecurityId, AgentTask.ID, OtherCompanyNameTok, 10);
         InsertConsumptionEntry(AgentUserSecurityId, 0, CompanyName(), 100);
 
@@ -46,8 +47,8 @@ codeunit 133955 "Agent Consumption Test"
         AgentAIConsumption.Trap();
         AgentConsumptionOverview.RedirectToAgentAIConsumption(AgentTaskConsumption);
 
-        // [THEN] Only the two task entries of the current company are shown and totaled
-        Assert.AreEqual(2, CountShownEntries(AgentAIConsumption), 'Only the agent task entries of the current company should be shown.');
+        // [THEN] Only the two reported task entries of the current company are shown and totaled
+        Assert.AreEqual(2, CountShownEntries(AgentAIConsumption), 'Only the reported agent task entries of the current company should be shown.');
         Assert.AreEqual(2, AgentAIConsumption.TotalEntries.AsInteger(), 'The total number of entries is wrong.');
         Assert.AreEqual(3.75, AgentAIConsumption.TotalCopilotCredits.AsDecimal(), 'The total credits should only include the shown entries.');
         AgentAIConsumption.Close();
@@ -116,6 +117,11 @@ codeunit 133955 "Agent Consumption Test"
     end;
 
     local procedure InsertConsumptionEntry(AgentUserSecurityId: Guid; AgentTaskId: BigInteger; EntryCompanyName: Text; Credits: Decimal)
+    begin
+        InsertConsumptionEntry(AgentUserSecurityId, AgentTaskId, EntryCompanyName, Credits, "AI Consumption Reporting State"::Completed);
+    end;
+
+    local procedure InsertConsumptionEntry(AgentUserSecurityId: Guid; AgentTaskId: BigInteger; EntryCompanyName: Text; Credits: Decimal; ReportingState: Enum "AI Consumption Reporting State")
     var
         AIConsumptionLogEntry: Record "AI Consumption Log Entry";
     begin
@@ -125,6 +131,7 @@ codeunit 133955 "Agent Consumption Test"
         AIConsumptionLogEntry."Agent Task Id" := AgentTaskId;
         AIConsumptionLogEntry."Company Name" := CopyStr(EntryCompanyName, 1, MaxStrLen(AIConsumptionLogEntry."Company Name"));
         AIConsumptionLogEntry."AI Credits" := Credits;
+        AIConsumptionLogEntry."Reporting State" := ReportingState;
         AIConsumptionLogEntry.Insert(false, true);
     end;
 

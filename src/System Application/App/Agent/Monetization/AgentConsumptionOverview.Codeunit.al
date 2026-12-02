@@ -135,6 +135,7 @@ codeunit 4333 "Agent Consumption Overview"
         if not AIConsumptionLogEntry.ReadPermission() then
             exit(0);
 
+        AIConsumptionLogEntry.SetRange("Reporting State", AIConsumptionLogEntry."Reporting State"::Completed);
         AIConsumptionLogEntry.SetRange("Agent Task Id", TaskId);
         AIConsumptionLogEntry.CalcSums("AI Credits");
         exit(AIConsumptionLogEntry."AI Credits");

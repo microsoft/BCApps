@@ -102,7 +102,7 @@ codeunit 7786 "Copilot Quota Impl."
 
         if AIConsumptionQuotaResult.IsActive() then begin
             CanConsumeQuota := AIConsumptionQuotaResult.CanConsume();
-            HasSetupBilling := AIConsumptionQuotaResult.IsBillingEnabled() or AIConsumptionQuotaResult.HasBillingPolicy();
+            HasSetupBilling := AIConsumptionQuotaResult.HasBillingPolicy();
             // The credit limit and the consumed credits are -1 when unknown or not applicable, for example beyond the monthly trial.
             if (AIConsumptionQuotaResult.AICreditLimit() > 0) and (AIConsumptionQuotaResult.ConsumedAICredits() >= 0) then begin
                 QuotaUsedPercentage := AIConsumptionQuotaResult.ConsumedAICredits() / AIConsumptionQuotaResult.AICreditLimit() * 100;

@@ -21,7 +21,7 @@ page 4302 "Agent AI Consumption"
     InherentPermissions = X;
     Permissions = tabledata "AI Consumption Log Entry" = r,
                   tabledata "Agent Task" = r;
-    SourceTableView = sorting(Id) order(descending);
+    SourceTableView = sorting("Reporting State", Id) order(descending);
     InsertAllowed = false;
     ModifyAllowed = false;
     DeleteAllowed = false;
@@ -74,7 +74,12 @@ page 4302 "Agent AI Consumption"
                     AutoFormatType = 0;
                     DecimalPlaces = 0 : 2;
                     Caption = 'Copilot credits';
-                    ToolTip = 'Specifies the number of Copilot credits consumed. Credits are calculated after the consumption is reported, so recent entries can show 0 for a few minutes.';
+                    ToolTip = 'Specifies the number of Copilot credits consumed. Credits are calculated when the consumption is reported, so the latest consumption can take a few minutes to show.';
+                }
+                field(CreditSource; Rec."Credit Source")
+                {
+                    Caption = 'Credit source';
+                    ToolTip = 'Specifies the source of the credits that cover the consumption, such as the monthly trial or billed credits.';
                 }
                 field("Company Name"; Rec."Company Name")
                 {
@@ -327,13 +332,15 @@ page 4302 "Agent AI Consumption"
     /// <summary>
     /// The table holds the consumption of all companies and all features, so the page is restricted
     /// to agent task entries of the current company and, for users who cannot configure all agents,
-    /// to the agents the user can use. The filters are set in a filter group that the user cannot change.
+    /// to the agents the user can use. Only reported entries are shown, because the credits are calculated when the
+    /// consumption is reported. The filters are set in a filter group that the user cannot change.
     /// </summary>
     local procedure SetAccessFilters()
     var
         AgentSystemPermissions: Codeunit "Agent System Permissions";
     begin
         Rec.FilterGroup(2);
+        Rec.SetRange("Reporting State", Rec."Reporting State"::Completed);
         Rec.SetFilter("Agent Task Id", '<>0');
         Rec.SetRange("Company Name", CompanyName());
         if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
