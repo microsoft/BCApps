@@ -133,6 +133,7 @@ page 4400 "SOA Setup"
                                 Message(AgentArchivedNotificationMsg);
                                 exit;
                             end;
+
                             if not SOACreateTaskImpl.OpenCreateTaskPageForData(Rec."User Security ID", SenderEmail, MessageText, TempAgentTaskFile) then
                                 exit;
 
@@ -149,6 +150,7 @@ page 4400 "SOA Setup"
                                     Rec.Modify();
                                 end
                             end;
+
                             if not ApplySetup(true) then
                                 exit;
 
@@ -482,7 +484,6 @@ page 4400 "SOA Setup"
         AgentSystemPermissions: Codeunit "Agent System Permissions";
         FeatureTelemetry: Codeunit "Feature Telemetry";
         SOASetupCU: Codeunit "SOA Setup";
-        SOADispatcher: Codeunit "SOA Dispatcher";
         UserSecurityIDFilter: Text;
         UserName: Text[50];
         UserSecurityID: Guid;
@@ -496,22 +497,20 @@ page 4400 "SOA Setup"
         UserSecurityIDFilter := Rec.GetFilter("User Security ID");
         if not Evaluate(UserSecurityID, UserSecurityIDFilter) then
             Clear(UserSecurityID);
+
         if not AgentSystemPermissions.CurrentUserCanManageAgent(UserSecurityID) then
             Error(NotAuthorizedToConfigureAgentErr);
+
         if not IsNullGuid(UserSecurityID) then
             if SOASetupRec.GetBasedOnAgentUserSecurityID(UserSecurityID, false) then begin
                 Rec."Agent Name" := SOASetupRec."Agent Name";
                 Rec."Agent Initials" := SOASetupRec."Agent Initials";
             end;
 
-        // #TODO remove later - only for testing >>      
-        if SOADispatcher.DeactivateAgentIfUnattended(SOASetupRec) then
-            Message('Deactivated');
-        // #TODO remove later - only for testing <<
-
         if not IsNullGuid(UserSecurityID) then
             if AgentRec.Get(UserSecurityID) then
                 UserName := AgentRec."User Name";
+
         if UserName = '' then
             UserName := SOASetupCU.GetSOAUsername();
 
@@ -525,6 +524,7 @@ page 4400 "SOA Setup"
         InitialState := TempAgentSetupBuffer.State;
         AgentIsArchived := SOASetupCU.MustTreatAgentAsArchived(UserSecurityID);
         UpdateControls();
+
         if AgentIsArchived then begin
             CurrPage.Editable(false);
             NotifyAgentArchived();
@@ -565,6 +565,7 @@ page 4400 "SOA Setup"
             Message(AgentArchivedNotificationMsg);
             exit(true);
         end;
+
         if EnabledAgentFirstConfig() then begin
             if Confirm(ReadyToActivateLbl) then
                 ActivateAgent();
@@ -592,6 +593,7 @@ page 4400 "SOA Setup"
             else begin
                 if Rec."Email Monitoring" and (MailboxName = '') then
                     Error(ActivateWithoutMailboxNameErr);
+
                 if not CreateTrialTask and not Rec."Email Monitoring" then
                     if not Confirm(ActivateWithoutMonitoringLbl) then
                         exit(false);
@@ -599,9 +601,11 @@ page 4400 "SOA Setup"
         end;
         if (Rec."Message Limit" <= 0) then
             Error(DailyEmailLimitErr);
+
         if ShowDeactivateAgentEmailPermissionsWarning() then
             if not Confirm(StrSubstNo(DeactivateWarningLbl, ConfiguredBy)) then
                 exit(false);
+
         if StateChanged() then
             SOASetupCU.UpdateSOASetupActivationDT(Rec);
 
@@ -658,6 +662,7 @@ page 4400 "SOA Setup"
         // The warning is only meaningful when the agent actually monitors a mailbox.
         if (not Rec."Email Monitoring") or IsNullGuid(Rec."Email Account ID") then
             exit(false);
+
         if (TempAgentSetupBuffer.State = TempAgentSetupBuffer.State::Disabled) and StateChanged() and not IsFirstConfig() then
             if not SOASetupCU.ValidateEmailConnectionStatus(Rec) then
                 exit(true);
@@ -713,6 +718,7 @@ page 4400 "SOA Setup"
         DailyEmailLimit := Rec."Message Limit";
         if DailyEmailLimit = 0 then
             DailyEmailLimit := Rec.GetDefaultMessageLimit();
+
         if User.Get(TempAgentSetupBuffer."Configured By") then
             ConfiguredBy := User."Full Name";
 
@@ -725,6 +731,7 @@ page 4400 "SOA Setup"
         CheckIsValidConfig();
         CreateOrderFromQuoteActive := Rec."Create Order from Quote";
         OnlyAvailableItemsActive := Rec."Search Only Available Items";
+
         if EnabledAgentFirstConfig() then
             TempAgentSetupBuffer.State := TempAgentSetupBuffer.State::Enabled;
     end;
@@ -740,6 +747,7 @@ page 4400 "SOA Setup"
         // Capable to Promise needs the Order Promising Setup template and worksheet; offer to configure it so the agent does not fail later.
         if Confirm(OrderPromisingSetupMissingQst, false, OrderPromisingSetup.TableCaption()) then
             Page.RunModal(Page::"Order Promising Setup");
+
         if not SOAShipmentDateMgt.OrderPromisingSetupConfigured() then
             Rec."Incl. Capable to Promise" := false;
     end;
@@ -767,6 +775,7 @@ page 4400 "SOA Setup"
         // Use Outlook's well-known inbox folder id as a safe fallback.
         Rec."Email Folder" := InboxFolderNameTok;
         Rec."Email Folder Id" := InboxFolderIdTok;
+
         if not IsNullGuid(Rec."Email Account ID") then begin
             Email.GetMailFolders(Rec."Email Account ID", Rec."Email Connector", TempEmailFolders);
             if TempEmailFolders.FindSet() then
@@ -793,6 +802,7 @@ page 4400 "SOA Setup"
         EmailAccount.GetAllAccounts(false, TempEmailAccounts);
         if TempEmailAccounts.IsEmpty() then
             exit(false);
+
         repeat
             IConnector := TempEmailAccounts.Connector;
 #if not CLEAN28
@@ -815,6 +825,7 @@ page 4400 "SOA Setup"
             Message(AgentArchivedNotificationMsg);
             exit;
         end;
+
         if IsNullGuid(Rec."Email Account ID") then begin
             Message(SelectMailboxFirstMsg);
             exit;
@@ -841,8 +852,10 @@ page 4400 "SOA Setup"
             Message(AgentArchivedNotificationMsg);
             exit;
         end;
+
         if not CheckMailboxExists() then
             Page.RunModal(Page::"Email Account Wizard");
+
         if not CheckMailboxExists() then
             exit;
 
@@ -856,6 +869,7 @@ page 4400 "SOA Setup"
             Rec."Email Address" := TempEmailAccount."Email Address";
             SOASetupCU.CheckMailboxUnique(Rec);
         end;
+
         if MailboxName <> Rec."Email Address" then begin
             MailboxChanged := true;
             MailboxName := Rec."Email Address";
@@ -875,6 +889,7 @@ page 4400 "SOA Setup"
             Message(AgentArchivedNotificationMsg);
             exit;
         end;
+
         if not Rec."Configure Email Template" then
             exit;
         EmailTemplatePage.SetCurrentSignatureAsTxt(Rec.GetEmailSignatureAsTxt());
