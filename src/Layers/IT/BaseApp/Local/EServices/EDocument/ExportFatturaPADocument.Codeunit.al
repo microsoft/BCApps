@@ -339,27 +339,11 @@ codeunit 12179 "Export FatturaPA Document"
             TempXMLBuffer.AddNonEmptyLastElement('StatoLiquidazione', 'LS');
         // 1.2.5 Contatti
         TempXMLBuffer.AddGroupElement('Contatti');
-        TempXMLBuffer.AddNonEmptyElement('Telefono', GetFatturaPATelFaxValue(CompanyInformation."Phone No."));
-        TempXMLBuffer.AddNonEmptyElement('Fax', GetFatturaPATelFaxValue(CompanyInformation."Fax No."));
+        TempXMLBuffer.AddNonEmptyElement('Telefono', FatturaDocHelper.GetFatturaPATelFaxValue(CompanyInformation."Phone No."));
+        TempXMLBuffer.AddNonEmptyElement('Fax', FatturaDocHelper.GetFatturaPATelFaxValue(CompanyInformation."Fax No."));
         TempXMLBuffer.AddNonEmptyLastElement('Email', CompanyInformation."E-Mail");
         // 1.2.6. RiferimentoAmministrazione
         TempXMLBuffer.AddNonEmptyLastElement('RiferimentoAmministrazione', Customer."Our Account No.");
-    end;
-
-    local procedure GetFatturaPATelFaxValue(Value: Text): Text
-    var
-        Index: Integer;
-    begin
-        Value := DelChr(Value, '=', '-');
-        if (StrLen(Value) < 5) or (StrLen(Value) > 12) then
-            exit('');
-
-        // TelFaxType permits only Basic Latin characters.
-        for Index := 1 to StrLen(Value) do
-            if Value[Index] > 127 then
-                exit('');
-
-        exit(Value);
     end;
 
     local procedure PopulateTaxRepresentative(TempFatturaHeader: Record "Fattura Header" temporary)

@@ -11,6 +11,7 @@ codeunit 144208 "FatturaPA Unit Tests"
     var
         Assert: Codeunit Assert;
         LibrarySales: Codeunit "Library - Sales";
+        LibraryService: Codeunit "Library - Service";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryRandom: Codeunit "Library - Random";
@@ -18,6 +19,8 @@ codeunit 144208 "FatturaPA Unit Tests"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryITLocalization: Codeunit "Library - IT Localization";
         IsInitialized: Boolean;
+        FatturaPATxt: Label 'FATTURAPA', Locked = true;
+        InvalidCompanyContactMsg: Label 'The %1 in Company Information must contain 5 to 12 Basic Latin characters after removing hyphens. The value will be omitted from the FatturaPA electronic invoice unless corrected.', Comment = '%1 = Company Information field caption';
 
     [Test]
     procedure FCYConvertsToLCYWhenPrepareDocumentToExport()
@@ -240,6 +243,250 @@ codeunit 144208 "FatturaPA Unit Tests"
         LineItem.TestField("No.", Item."No.");
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure ValidCompanyContactsDoNotLogWarnings()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] Valid and normalized company contact values do not produce warnings.
+        VerifyCompanyContactWarnings('12345', '123-456-789-012', false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure BlankCompanyContactsDoNotLogWarnings()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] Optional blank company contact values do not produce warnings.
+        VerifyCompanyContactWarnings('', '', false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure InvalidCompanyContactLengthsLogWarnings()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] Invalid contact lengths produce two field-specific warnings without errors.
+        VerifyCompanyContactWarnings('1234', '1234567890123', true, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure InvalidNormalizedCompanyContactsLogWarnings()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] Hyphen-only and non-Basic-Latin contact values produce field-specific warnings.
+        VerifyCompanyContactWarnings('-----', '12345é', true, true);
+    end;
+
+    [Test]
+    [HandlerFunctions('CompanyContactWarningsPageHandler')]
+    [Scope('OnPrem')]
+    procedure SalesInvoicePostsWithCompanyContactWarnings()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] Invalid optional contact details are shown as warnings and do not prevent sales invoice posting.
+        Initialize();
+
+        // [GIVEN] Enabled posting validation and invalid company contacts on an otherwise valid sales invoice.
+        LibraryITLocalization.SetValidateDocumentOnPostingSales(true, FatturaPATxt);
+        SetCompanyContacts('1234', '1234567890123');
+        CreateContactTestSalesInvoice(SalesHeader);
+
+        // [WHEN] Post the invoice.
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [THEN] The invoice is posted and the handler verifies both warning messages.
+        Assert.AreEqual(SalesHeader."Sell-to Customer No.", SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader.FieldCaption("Sell-to Customer No."));
+    end;
+
+    [Test]
+    [HandlerFunctions('CompanyContactWarningsPageHandler')]
+    [Scope('OnPrem')]
+    procedure ServiceInvoicePostsWithCompanyContactWarnings()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+    begin
+        // [FEATURE] [Service] [Invoice] [FatturaPA]
+        // [SCENARIO] Invalid optional contact details are shown as warnings and do not prevent service invoice posting.
+        Initialize();
+
+        // [GIVEN] Enabled posting validation and invalid company contacts on an otherwise valid service invoice.
+        LibraryITLocalization.SetValidateDocumentOnPostingService(true, FatturaPATxt);
+        SetCompanyContacts('1234', '1234567890123');
+        CreateContactTestServiceInvoice(ServiceHeader);
+
+        // [WHEN] Post the invoice.
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        // [THEN] The invoice is posted and the handler verifies both warning messages.
+        ServiceInvoiceHeader.SetRange("Customer No.", ServiceHeader."Customer No.");
+        ServiceInvoiceHeader.SetRange("Pre-Assigned No.", ServiceHeader."No.");
+        Assert.RecordIsNotEmpty(ServiceInvoiceHeader);
+    end;
+
+    [Test]
+    [HandlerFunctions('CompanyContactWarningsAndCAPErrorPageHandler')]
+    [Scope('OnPrem')]
+    procedure SalesInvoiceRejectsCAPErrorDespiteContactWarnings()
+    var
+        CompanyInformation: Record "Company Information";
+        SalesHeader: Record "Sales Header";
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] Warning presentation does not weaken existing blocking validation errors.
+        Initialize();
+
+        // [GIVEN] Enabled posting validation and invalid contacts plus a malformed company CAP.
+        LibraryITLocalization.SetValidateDocumentOnPostingSales(true, FatturaPATxt);
+        SetCompanyContacts('1234', '1234567890123');
+        CompanyInformation.Get();
+        CompanyInformation."Post Code" := '1234';
+        CompanyInformation.Modify();
+        CreateContactTestSalesInvoice(SalesHeader);
+
+        // [WHEN] Attempt to post the invoice.
+        asserterror LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] Posting is blocked and the handler verifies the CAP error and both warnings.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesInvoicePostsWithoutContactWarningsWhenValidationDisabled()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] Contact warnings respect the existing posting validation setting.
+        Initialize();
+
+        // [GIVEN] Disabled posting validation and invalid optional company contact values.
+        LibraryITLocalization.SetValidateDocumentOnPostingSales(false, FatturaPATxt);
+        SetCompanyContacts('1234', '1234567890123');
+        CreateContactTestSalesInvoice(SalesHeader);
+
+        // [WHEN] Post the invoice.
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [THEN] Posting succeeds without invoking a warning page handler.
+        Assert.AreEqual(SalesHeader."Sell-to Customer No.", SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader.FieldCaption("Sell-to Customer No."));
+    end;
+
+    local procedure VerifyCompanyContactWarnings(PhoneNo: Text[30]; FaxNo: Text[30]; ExpectPhoneWarning: Boolean; ExpectFaxWarning: Boolean)
+    var
+        CompanyInformation: Record "Company Information";
+        SalesHeader: Record "Sales Header";
+        TempErrorMessage: Record "Error Message" temporary;
+        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
+        HeaderRecRef: RecordRef;
+        ExpectedWarningCount: Integer;
+    begin
+        Initialize();
+
+        // [GIVEN] A valid sales header and explicitly configured company contacts.
+        SetCompanyContacts(PhoneNo, FaxNo);
+        CreateFatturaSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateCustomerNo());
+        CompanyInformation.Get();
+
+        // [WHEN] Run the shared FatturaPA validation.
+        HeaderRecRef.GetTable(SalesHeader);
+        FatturaDocHelper.CheckMandatoryFields(HeaderRecRef, TempErrorMessage);
+
+        // [THEN] Only the expected field-specific warnings are logged, and there are no blocking errors.
+        Assert.IsFalse(TempErrorMessage.HasErrors(false), 'Optional contact details must not cause blocking errors.');
+        if ExpectPhoneWarning then
+            ExpectedWarningCount += 1;
+        if ExpectFaxWarning then
+            ExpectedWarningCount += 1;
+        Assert.AreEqual(ExpectedWarningCount, TempErrorMessage.ErrorMessageCount(TempErrorMessage."Message Type"::Warning), 'Unexpected FatturaPA warning count.');
+        Assert.AreEqual(ExpectPhoneWarning, TempErrorMessage.FindRecord(
+            CompanyInformation.RecordId(), CompanyInformation.FieldNo("Phone No."), TempErrorMessage."Message Type"::Warning,
+            StrSubstNo(InvalidCompanyContactMsg, CompanyInformation.FieldCaption("Phone No."))) <> 0, 'Unexpected company telephone warning.');
+        Assert.AreEqual(ExpectFaxWarning, TempErrorMessage.FindRecord(
+            CompanyInformation.RecordId(), CompanyInformation.FieldNo("Fax No."), TempErrorMessage."Message Type"::Warning,
+            StrSubstNo(InvalidCompanyContactMsg, CompanyInformation.FieldCaption("Fax No."))) <> 0, 'Unexpected company fax warning.');
+    end;
+
+    local procedure SetCompanyContacts(PhoneNo: Text[30]; FaxNo: Text[30])
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        CompanyInformation.Get();
+        CompanyInformation."Phone No." := PhoneNo;
+        CompanyInformation."Fax No." := FaxNo;
+        CompanyInformation.Modify();
+    end;
+
+    local procedure CreateContactTestSalesInvoice(var SalesHeader: Record "Sales Header")
+    var
+        SalesLine: Record "Sales Line";
+    begin
+        CreateFatturaSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), 1);
+        SalesLine.Validate("Unit Price", LibraryRandom.RandDecInRange(1000, 2000, 2));
+        SalesLine.Modify(true);
+    end;
+
+    local procedure CreateContactTestServiceInvoice(var ServiceHeader: Record "Service Header")
+    var
+        ServiceLine: Record "Service Line";
+    begin
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CreateCustomerNo());
+        ServiceHeader.Validate("Payment Method Code", LibraryITLocalization.CreateFatturaPaymentMethodCode());
+        ServiceHeader.Validate("Payment Terms Code", LibraryITLocalization.CreateFatturaPaymentTermsCode());
+        ServiceHeader.Modify(true);
+        LibraryService.CreateServiceLineWithQuantity(
+            ServiceLine, ServiceHeader, ServiceLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), 1);
+        ServiceLine.Validate("Unit Price", LibraryRandom.RandDecInRange(1000, 2000, 2));
+        ServiceLine.Modify(true);
+    end;
+
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure CompanyContactWarningsPageHandler(var ErrorMessages: TestPage "Error Messages")
+    begin
+        VerifyContactMessagesPage(ErrorMessages, false);
+    end;
+
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure CompanyContactWarningsAndCAPErrorPageHandler(var ErrorMessages: TestPage "Error Messages")
+    begin
+        VerifyContactMessagesPage(ErrorMessages, true);
+    end;
+
+    local procedure VerifyContactMessagesPage(var ErrorMessages: TestPage "Error Messages"; ExpectCAPError: Boolean)
+    var
+        CompanyInformation: Record "Company Information";
+        PhoneWarningFound: Boolean;
+        FaxWarningFound: Boolean;
+        CAPErrorFound: Boolean;
+    begin
+        if ErrorMessages.First() then
+            repeat
+                case ErrorMessages.Description.Value of
+                    StrSubstNo(InvalidCompanyContactMsg, CompanyInformation.FieldCaption("Phone No.")):
+                        PhoneWarningFound := true;
+                    StrSubstNo(InvalidCompanyContactMsg, CompanyInformation.FieldCaption("Fax No.")):
+                        FaxWarningFound := true;
+                    'The Post Code must contain exactly five numeric characters for FatturaPA.':
+                        CAPErrorFound := true;
+                end;
+            until not ErrorMessages.Next();
+
+        Assert.IsTrue(PhoneWarningFound, 'The company telephone warning was not shown.');
+        Assert.IsTrue(FaxWarningFound, 'The company fax warning was not shown.');
+        Assert.AreEqual(ExpectCAPError, CAPErrorFound, 'Unexpected company CAP validation error.');
+    end;
+
     local procedure Initialize()
     begin
         LibrarySetupStorage.Restore();
@@ -249,6 +496,7 @@ codeunit 144208 "FatturaPA Unit Tests"
         LibraryITLocalization.SetupFatturaPA();
         LibrarySetupStorage.Save(DATABASE::"Company Information");
         LibrarySetupStorage.Save(DATABASE::"Sales & Receivables Setup");
+        LibrarySetupStorage.Save(DATABASE::"Service Mgt. Setup");
         IsInitialized := true;
     end;
 

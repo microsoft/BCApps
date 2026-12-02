@@ -65,6 +65,9 @@ codeunit 144200 "FatturaPA Test"
         InetRootRelativePathTxt: Label '..\', Locked = true;
         BCAppsRelativePathTxt: Label '\App\BCApps\src', Locked = true;
         DescriptionTxt: Label 'Description Text';
+        ExpectPhoneWarning: Boolean;
+        ExpectFaxWarning: Boolean;
+        InvalidCompanyContactMsg: Label 'The %1 in Company Information must contain 5 to 12 Basic Latin characters after removing hyphens. The value will be omitted from the FatturaPA electronic invoice unless corrected.', Comment = '%1 = Company Information field caption';
 
     [Test]
     [Scope('OnPrem')]
@@ -1466,6 +1469,7 @@ codeunit 144200 "FatturaPA Test"
     end;
 
     [Test]
+    [HandlerFunctions('CompanyContactWarningsPageHandler')]
     [Scope('OnPrem')]
     procedure ExportSalesInvoiceWithShortPhoneAndLongFax()
     begin
@@ -1475,6 +1479,7 @@ codeunit 144200 "FatturaPA Test"
     end;
 
     [Test]
+    [HandlerFunctions('CompanyContactWarningsPageHandler')]
     [Scope('OnPrem')]
     procedure ExportSalesInvoiceWithLongPhoneAndShortFax()
     begin
@@ -1502,6 +1507,7 @@ codeunit 144200 "FatturaPA Test"
     end;
 
     [Test]
+    [HandlerFunctions('CompanyContactWarningsPageHandler')]
     [Scope('OnPrem')]
     procedure ExportSalesInvoiceWithNonBasicLatinContactNumbers()
     begin
@@ -1511,6 +1517,7 @@ codeunit 144200 "FatturaPA Test"
     end;
 
     [Test]
+    [HandlerFunctions('CompanyContactWarningsPageHandler')]
     [Scope('OnPrem')]
     procedure ExportSalesInvoiceWithEmptyContactGroup()
     begin
@@ -3391,6 +3398,28 @@ codeunit 144200 "FatturaPA Test"
           TransmissionIntermediaryVendor.FieldNo("Fiscal Code"), ErrorMessage."Message Type"::Error);
     end;
 
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure CompanyContactWarningsPageHandler(var ErrorMessages: TestPage "Error Messages")
+    var
+        CompanyInformation: Record "Company Information";
+        PhoneWarningFound: Boolean;
+        FaxWarningFound: Boolean;
+    begin
+        if ErrorMessages.First() then
+            repeat
+                case ErrorMessages.Description.Value of
+                    StrSubstNo(InvalidCompanyContactMsg, CompanyInformation.FieldCaption("Phone No.")):
+                        PhoneWarningFound := true;
+                    StrSubstNo(InvalidCompanyContactMsg, CompanyInformation.FieldCaption("Fax No.")):
+                        FaxWarningFound := true;
+                end;
+            until not ErrorMessages.Next();
+
+        Assert.AreEqual(ExpectPhoneWarning, PhoneWarningFound, 'Unexpected company telephone warning.');
+        Assert.AreEqual(ExpectFaxWarning, FaxWarningFound, 'Unexpected company fax warning.');
+    end;
+
     local procedure VerifyExportedCompanyContacts(PhoneNo: Text[30]; FaxNo: Text[30]; Email: Text[80]; ExpectedPhoneNo: Text; ExpectedFaxNo: Text)
     var
         CompanyInformation: Record "Company Information";
@@ -3406,6 +3435,10 @@ codeunit 144200 "FatturaPA Test"
         Initialize();
 
         // [GIVEN] Company contact data and a posted sales invoice with a recipient administration reference.
+        // Disable posting validation to exercise the independent export-time defense.
+        LibraryITLocalization.SetValidateDocumentOnPostingSales(false, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+        ExpectPhoneWarning := (PhoneNo <> '') and (ExpectedPhoneNo = '');
+        ExpectFaxWarning := (FaxNo <> '') and (ExpectedFaxNo = '');
         CompanyInformation.Get();
         CompanyInformation."Phone No." := PhoneNo;
         CompanyInformation."Fax No." := FaxNo;
