@@ -22,7 +22,7 @@ codeunit 8069 "Sales Subscription Line Mgmt."
             AddSalesServiceCommitmentsForSalesLine(Rec, false);
     end;
 
-    internal procedure AddSalesServiceCommitmentsForSalesLine(var SalesLine: Record "Sales Line"; SkipAddAdditionalSalesServComm: Boolean)
+    procedure AddSalesServiceCommitmentsForSalesLine(var SalesLine: Record "Sales Line"; SkipAddAdditionalSalesServComm: Boolean)
     var
         ItemServCommitmentPackage: Record "Item Subscription Package";
         SalesHeader: Record "Sales Header";
@@ -81,10 +81,7 @@ codeunit 8069 "Sales Subscription Line Mgmt."
         ServiceCommitmentPackage.FilterCodeOnPackageFilter(PackageFilter);
 
         SalesHeader.Get(SalesLine."Document Type", SalesLine."Document No.");
-        if SalesHeader."Customer Price Group" <> '' then
-            ServiceCommitmentPackage.SetFilter("Price Group", '%1|%2', SalesHeader."Customer Price Group", '');
-        if ServiceCommitmentPackage.IsEmpty() then
-            ServiceCommitmentPackage.SetRange("Price Group");
+        ServiceCommitmentPackage.SetFilter("Price Group", '%1|%2', SalesHeader."Customer Price Group", '');
 
         OnAddAdditionalSalesSubscriptionLinesForSalesLineAfterApplyFilters(ServiceCommitmentPackage, SalesLine);
 
@@ -317,14 +314,21 @@ codeunit 8069 "Sales Subscription Line Mgmt."
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", OnBeforeSalesLineDeleteAll, '', false, false)]
-    local procedure DeleteSalesServiceCommitmentOnBeforeSalesLineDeleteAll(var SalesLine: Record "Sales Line")
-    var
-        SalesServiceCommitment: Record "Sales Subscription Line";
+    local procedure DeleteSalesServiceCommitmentOnBeforeSalesLineDeleteAll(var SalesLine: Record "Sales Line"; CommitIsSuppressed: Boolean; var SalesHeader: Record "Sales Header")
     begin
-        if not SalesLine.FindFirst() then
-            exit;
-        SalesServiceCommitment.FilterOnDocument(SalesLine."Document Type", SalesLine."Document No.");
-        SalesServiceCommitment.DeleteAll(false);
+        SalesHeader.DeleteSalesServiceCommitments();
+    end;
+
+    [EventSubscriber(ObjectType::Report, Report::"Delete Invoiced Sales Orders", OnAfterDeleteSalesLinesLoop, '', false, false)]
+    local procedure DeleteSalesServiceCommitmentOnAfterDeleteSalesLinesLoop(var SalesHeader: Record "Sales Header")
+    begin
+        SalesHeader.DeleteSalesServiceCommitments();
+    end;
+
+    [EventSubscriber(ObjectType::Report, Report::"Delete Invd Blnkt Sales Orders", OnBeforeDeleteSalesHeader, '', false, false)]
+    local procedure DeleteSalesServiceCommitmentOnBeforeDeleteBlanketSalesHeader(var SalesHeader: Record "Sales Header")
+    begin
+        SalesHeader.DeleteSalesServiceCommitments();
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Quote to Order", OnAfterInsertSalesOrderLine, '', false, false)]
@@ -335,12 +339,8 @@ codeunit 8069 "Sales Subscription Line Mgmt."
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Quote to Order", OnRunOnAfterSalesQuoteLineDeleteAll, '', false, false)]
     local procedure DeleteSalesServiceCommitmentOnAfterSalesQuoteLineDeleteAll(var SalesHeaderRec: Record "Sales Header")
-    var
-        SalesServiceCommitment: Record "Sales Subscription Line";
     begin
-        SalesServiceCommitment.SetRange("Document Type", SalesHeaderRec."Document Type");
-        SalesServiceCommitment.SetRange("Document No.", SalesHeaderRec."No.");
-        SalesServiceCommitment.DeleteAll(false);
+        SalesHeaderRec.DeleteSalesServiceCommitments();
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Blanket Sales Order to Order", OnAfterInsertSalesOrderLine, '', false, false)]

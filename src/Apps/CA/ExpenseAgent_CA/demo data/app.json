@@ -14,7 +14,7 @@
   "dependencies": [
     {
       "id": "66efe10c-8033-403b-a86d-77c0887178ba",
-      "name": "Expense Agent (Preview)",
+      "name": "Expense Agent",
       "publisher": "Microsoft",
       "version": "30.0.0.0"
     },
@@ -46,7 +46,7 @@
       "to": 27110
     }
   ],
-  "target": "OnPrem",
+  "target": "Cloud",
   "resourceExposurePolicy": {
     "allowDebugging": true,
     "allowDownloadingSource": false,

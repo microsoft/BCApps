@@ -1,3 +1,16 @@
+namespace Microsoft.Finance.CashDesk;
+
+using Microsoft.Bank.BankAccount;
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Ledger;
+using Microsoft.Finance.VAT.Setup;
+using Microsoft.FixedAssets.Ledger;
+using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
+using Microsoft.Sales.Receivables;
+
 codeunit 148070 "Cash Desk Documents CZP"
 {
     Subtype = Test;
@@ -468,7 +481,7 @@ codeunit 148070 "Cash Desk Documents CZP"
     end;
 
     [Test]
-    [HandlerFunctions('YesConfirmHandler,CashDocumentStatisticsCZPModalPageHandler')]
+    [HandlerFunctions('YesConfirmHandler,CashDocumentStatisticsCZPPageHandler')]
     procedure TestDocumentRounding()
     var
         CashDocumentHeaderCZP: Record "Cash Document Header CZP";
@@ -494,11 +507,7 @@ codeunit 148070 "Cash Desk Documents CZP"
         // [WHEN] Open Cash Document Statistics
         CashDocumentCZP.OpenEdit();
         CashDocumentCZP.GoToRecord(CashDocumentHeaderCZP);
-#if not CLEAN27
-        CashDocumentCZP.Statistics.Invoke();
-#else
         CashDocumentCZP.CashDocumentStatistics.Invoke();
-#endif
 
         // [THEN] Rounding line must be created and rounding amount must be calculated
         RoundingCashDocumentLineCZP.Reset();
@@ -517,22 +526,14 @@ codeunit 148070 "Cash Desk Documents CZP"
         CashDocumentLineCZP.Modify();
 
         // [WHEN] Open Cash Document Statistics
-#if not CLEAN27
-        CashDocumentCZP.Statistics.Invoke();
-#else
         CashDocumentCZP.CashDocumentStatistics.Invoke();
-#endif
 
         // [THEN] Amount in rounding line must be recalculated
         RoundingCashDocumentLineCZP.FindFirst();
         Assert.AreEqual(0.30, RoundingCashDocumentLineCZP.Amount, AmountNotMatchErr);
 
         // [WHEN] Open Cash Document Statistics again
-#if not CLEAN27
-        CashDocumentCZP.Statistics.Invoke();
-#else
         CashDocumentCZP.CashDocumentStatistics.Invoke();
-#endif
 
         // [THEN] Amount in rounding line mustn't be recalculated but the amount must be the same as before
         RoundingCashDocumentLineCZP.FindFirst();
@@ -654,15 +655,9 @@ codeunit 148070 "Cash Desk Documents CZP"
     begin
         Reply := true;
     end;
-#if not CLEAN27
-    [ModalPageHandler]
-    procedure CashDocumentStatisticsCZPModalPageHandler(var CashDocumentStatisticsCZP: TestPage "Cash Document Statistics CZP")
+
+    [PageHandler]
+    procedure CashDocumentStatisticsCZPPageHandler(var CashDocStatisticsCZP: TestPage "Cash Doc. Statistics CZP")
     begin
     end;
-#else
-    [ModalPageHandler]
-    procedure CashDocumentStatisticsCZPModalPageHandler(var CashDocStatisticsCZP: TestPage "Cash Doc. Statistics CZP")
-    begin
-    end;
-#endif
 }
