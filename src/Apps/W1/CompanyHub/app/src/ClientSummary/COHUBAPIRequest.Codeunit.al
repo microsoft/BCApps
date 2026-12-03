@@ -12,6 +12,7 @@ codeunit 1164 "COHUB API Request"
         FinanceCuesSuffixParmsTxt: Label '/AccountantPortalFinanceCues', Locked = true;
         UserTasksSuffixParmsTxt: Label '/AccountantPortalUserTasks', Locked = true;
         UserTaskCompleteLbl: Label '/UserTaskSetComplete(%1)/NAV.SetComplete', Locked = true;
+        TaskSourceChangedErr: Label 'Refresh the company tasks before marking this task complete. Its saved source is missing or no longer matches the environment link.';
 
 
     trigger OnRun()
@@ -20,7 +21,7 @@ codeunit 1164 "COHUB API Request"
     end;
 
     [Scope('OnPrem')]
-    procedure InvokePostUserTaskComplete(var COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; var APIResponse: Text; TaskId: Integer): Boolean
+    procedure InvokePostUserTaskComplete(var COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; var APIResponse: Text; UserTask: Record "COHUB User Task"): Boolean
     var
         COHUBEnviroment: Record "COHUB Enviroment";
         COHUBCore: Codeunit "COHUB Core";
@@ -34,7 +35,7 @@ codeunit 1164 "COHUB API Request"
         COHUBEnviroment.Get(COHUBCompanyEndpoint."Enviroment No.");
         if not GetCompanyAPIUrl(COHUBEnviroment, CompanyEndpointRecordRef, Tenant, EntityBaseUrl) then
             exit(false);
-        UserTaskUrl := GetEntityBaseUrl(EntityBaseUrl, COHUBCompanyEndpoint."Company Name") + StrSubstNo(UserTaskCompleteLbl, TaskId);
+        UserTaskUrl := GetTaskCompletionUrl(GetEntityBaseUrl(EntityBaseUrl, COHUBCompanyEndpoint."Company Name"), UserTask);
 
         if not GetGuestAccessToken(COHUBCore.GetResourceUrl(), Tenant, AccessToken, CompanyEndpointRecordRef) then
             exit(false);
@@ -60,32 +61,42 @@ codeunit 1164 "COHUB API Request"
         exit(InvokeSecuredWebApiGetRequest(CompanyAPIUrl, AccessToken, APIResponse, COHUBEnvironmentRecordRef));
     end;
 
+    internal procedure GetTaskCompletionUrl(CurrentCompanyUrl: Text; UserTask: Record "COHUB User Task"): Text
+    begin
+        if (UserTask."Source Company Hash" = '') or (UserTask."Source Company Hash" <> UserTask.GetSourceCompanyHash(CurrentCompanyUrl)) then
+            Error(TaskSourceChangedErr);
+        exit(CurrentCompanyUrl + StrSubstNo(UserTaskCompleteLbl, UserTask.ID));
+    end;
+
     [Scope('OnPrem')]
     procedure InvokeActivityCuesAPI(var COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; var APIResponse: Text): Boolean
+    var
+        CompanyUrl: Text;
     begin
-        exit(InvokeAPI(COHUBCompanyEndpoint, ActivityCuesSuffixParmsTxt, APIResponse));
+        exit(InvokeAPI(COHUBCompanyEndpoint, ActivityCuesSuffixParmsTxt, APIResponse, CompanyUrl));
     end;
 
     [Scope('OnPrem')]
     procedure InvokeFinanceCuesAPI(var COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; var APIResponse: Text): Boolean
+    var
+        CompanyUrl: Text;
     begin
-        exit(InvokeAPI(COHUBCompanyEndpoint, FinanceCuesSuffixParmsTxt, APIResponse));
+        exit(InvokeAPI(COHUBCompanyEndpoint, FinanceCuesSuffixParmsTxt, APIResponse, CompanyUrl));
     end;
 
     [Scope('OnPrem')]
-    procedure InvokeUserTasksAPI(var COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; var APIResponse: Text): Boolean
+    procedure InvokeUserTasksAPI(var COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; var APIResponse: Text; var CompanyUrl: Text): Boolean
     begin
-        exit(InvokeAPI(COHUBCompanyEndpoint, UserTasksSuffixParmsTxt, APIResponse));
+        exit(InvokeAPI(COHUBCompanyEndpoint, UserTasksSuffixParmsTxt, APIResponse, CompanyUrl));
     end;
 
     [Scope('OnPrem')]
-    local procedure InvokeAPI(var COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; CueAPISuffix: Text; var APIResponse: Text): Boolean
+    local procedure InvokeAPI(var COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; CueAPISuffix: Text; var APIResponse: Text; var CompanyUrl: Text): Boolean
     var
         COHUBEnviroment: Record "COHUB Enviroment";
         COHUBCore: Codeunit "COHUB Core";
         COHUBCompanyEndpointRecordRef: RecordRef;
         EntityBaseUrl: Text;
-        CuesAPIUrl: Text;
         AccessToken: SecretText;
         Tenant: Text;
     begin
@@ -93,12 +104,12 @@ codeunit 1164 "COHUB API Request"
         COHUBEnviroment.Get(COHUBCompanyEndpoint."Enviroment No.");
         if not GetCompanyAPIUrl(COHUBEnviroment, COHUBCompanyEndpointRecordRef, Tenant, EntityBaseUrl) then
             exit(false);
-        CuesAPIUrl := GetEntityBaseUrl(EntityBaseUrl, COHUBCompanyEndpoint."Company Name") + CueAPISuffix;
+        CompanyUrl := GetEntityBaseUrl(EntityBaseUrl, COHUBCompanyEndpoint."Company Name");
 
         if not GetGuestAccessToken(COHUBCore.GetResourceUrl(), Tenant, AccessToken, COHUBCompanyEndpointRecordRef) then
             exit(false);
 
-        exit(InvokeSecuredWebApiGetRequest(CuesAPIUrl, AccessToken, APIResponse, COHUBCompanyEndpointRecordRef));
+        exit(InvokeSecuredWebApiGetRequest(CompanyUrl + CueAPISuffix, AccessToken, APIResponse, COHUBCompanyEndpointRecordRef));
     end;
 
     [Scope('OnPrem')]

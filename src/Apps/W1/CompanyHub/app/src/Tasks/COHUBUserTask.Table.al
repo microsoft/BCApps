@@ -1,6 +1,7 @@
 namespace Mirosoft.Integration.CompanyHub;
 
 using System.Security.AccessControl;
+using System.Security.Encryption;
 
 table 1154 "COHUB User Task"
 {
@@ -86,6 +87,11 @@ table 1154 "COHUB User Task"
             Editable = false;
             DataClassification = EndUserIdentifiableInformation;
         }
+        field(16; "Source Company Hash"; Text[44])
+        {
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
     }
 
     keys
@@ -99,6 +105,14 @@ table 1154 "COHUB User Task"
     fieldgroups
     {
     }
+
+    internal procedure GetSourceCompanyHash(CompanyUrl: Text): Text[44]
+    var
+        CryptographyManagement: Codeunit "Cryptography Management";
+        HashAlgorithmType: Option MD5,SHA1,SHA256,SHA384,SHA512;
+    begin
+        exit(CopyStr(CryptographyManagement.GenerateHashAsBase64String(CompanyUrl, HashAlgorithmType::SHA256), 1, MaxStrLen("Source Company Hash")));
+    end;
 
     procedure GetUserTaskCounts(EnviromentNumber: Code[20]; CompanyName: Text[50]; var TaskCount: Text[5]; var OverDueTaskCount: Text[5])
     begin

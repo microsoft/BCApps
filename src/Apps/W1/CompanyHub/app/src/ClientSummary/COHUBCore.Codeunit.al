@@ -76,20 +76,16 @@ codeunit 1151 "COHUB Core"
         end;
     end;
 
-    procedure SetUserTaskComplete(EnviromentNumber: Code[20]; CompanyName: Text[50]; AssignedTo: Guid; TaskId: Integer)
+    procedure SetUserTaskComplete(UserTask: Record "COHUB User Task")
     var
         COHUBCompanyEndpoint: Record "COHUB Company Endpoint";
         COHUBCompUrlTaskManager: Codeunit "COHUB Comp. Url Task Manager";
         FeatureTelemetry: Codeunit "Feature Telemetry";
-        SourceRecordRef: RecordRef;
     begin
         FeatureTelemetry.LogUptake('0000IFO', GetFeatureTelemetryName(), Enum::"Feature Uptake Status"::Used);
         FeatureTelemetry.LogUsage('0000IFU', GetFeatureTelemetryName(), 'Setting User Task as completed');
-        if COHUBCompanyEndpoint.Get(EnviromentNumber, CompanyName, AssignedTo) then begin
-            SourceRecordRef.GetTable(COHUBCompanyEndpoint);
-
-            COHUBCompUrlTaskManager.SetTaskComplete(COHUBCompanyEndpoint, TaskId);
-        end;
+        if COHUBCompanyEndpoint.Get(UserTask."Enviroment No.", UserTask."Company Name", UserTask."Assigned To") then
+            COHUBCompUrlTaskManager.SetTaskComplete(COHUBCompanyEndpoint, UserTask);
     end;
 
     procedure ShowSetupCompanyHubNotification()
@@ -210,12 +206,24 @@ codeunit 1151 "COHUB Core"
             Prefix := CopyStr(EnvironmentLink, 1, StrLen(EnvironmentLink) - StrLen(LegacySuffix));
             Fragment := SplitOffSuffix(Prefix, '#');
             Query := SplitOffSuffix(Prefix, '?');
-            // Do not remove data from a nested URL or a bookmark on an already normalized link.
-            if ((Query <> '') or (Fragment <> '')) and (StrPos(Query + Fragment, '://') = 0) and
-               (StrPos('&' + CopyStr(Query, 2).ToLower() + '&', '&' + RedirectedFromSignupTok + '=1&') = 0) then
+            if IsRecoverableSignupSuffix(Query, Fragment) then
                 EnvironmentLink := Prefix + Query + Fragment;
         end;
         exit(SetLinkParameter(EnvironmentLink, RedirectedFromSignupTok, '1'));
+    end;
+
+    local procedure IsRecoverableSignupSuffix(Query: Text; Fragment: Text): Boolean
+    var
+        Regex: Codeunit Regex;
+    begin
+        if StrPos('&' + CopyStr(Query, 2).ToLower() + '&', '&' + RedirectedFromSignupTok + '=1&') <> 0 then
+            exit(false);
+        if Fragment <> '' then
+            exit(Regex.IsMatch(Fragment, '\A#[a-zA-Z0-9_-]+\z'));
+
+        // Unknown query values can themselves be absolute or relative URLs, even without a slash.
+        exit(Regex.IsMatch(Query, '(?i)[?&](?:company=[a-z0-9 _-]+|(?:page|dc)=[0-9]+)\z') and
+             (StrPos(CopyStr(Query, 2), '?') = 0));
     end;
 
     procedure GetCompanyLink(EnvironmentLink: Text[2048]; Company: Text): Text
@@ -266,17 +274,32 @@ codeunit 1151 "COHUB Core"
         exit(Suffix);
     end;
 
-#pragma warning disable AA0150
-    procedure VerifyForDuplicates(CurrentCOHUBEnviroment: Record "COHUB Enviroment"; var EnviromentLink: Text[2048])
+    procedure VerifyForDuplicates(CurrentCOHUBEnviroment: Record "COHUB Enviroment")
     var
         COHUBEnviroment: Record "COHUB Enviroment";
+        LinkToCompare: Text;
     begin
-        COHUBEnviroment.SetRange(Link, EnviromentLink);
+        LinkToCompare := GetLinkForComparison(CurrentCOHUBEnviroment.Link);
+        COHUBEnviroment.SetLoadFields(COHUBEnviroment.Link, COHUBEnviroment.Name);
         COHUBEnviroment.SetFilter("No.", '<>%1', CurrentCOHUBEnviroment."No.");
-        if COHUBEnviroment.FindFirst() then
-            Error(COHUBEnviromentExistsErr, COHUBEnviroment."No.", COHUBEnviroment.Name)
+        COHUBEnviroment.SetFilter(Link, '<>%1', '');
+        if COHUBEnviroment.FindSet() then
+            repeat
+                if LinkToCompare = GetLinkForComparison(COHUBEnviroment.Link) then
+                    Error(COHUBEnviromentExistsErr, COHUBEnviroment."No.", COHUBEnviroment.Name);
+            until COHUBEnviroment.Next() = 0;
     end;
-#pragma warning restore AA0150
+
+    local procedure GetLinkForComparison(Link: Text): Text
+    var
+        QueryAndFragment: Text;
+    begin
+        Link := GetSignupLink(Link);
+        QueryAndFragment := SplitOffSuffix(Link, '?');
+        if Link.EndsWith('/') then
+            Link := CopyStr(Link, 1, StrLen(Link) - 1);
+        exit(Link.ToLower() + QueryAndFragment);
+    end;
 
     procedure GetCRONUSEnviromentName(): Text[50];
     begin

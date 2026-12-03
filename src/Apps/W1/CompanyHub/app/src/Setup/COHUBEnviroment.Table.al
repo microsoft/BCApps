@@ -37,7 +37,7 @@ table 1152 "COHUB Enviroment"
             begin
                 if Link <> '' then begin
                     COHUBCore.ValidateAndNormalizeEnvironmentLink(Link);
-                    COHUBCore.VerifyForDuplicates(Rec, Rec.Link);
+                    COHUBCore.VerifyForDuplicates(Rec);
                 end;
             end;
         }

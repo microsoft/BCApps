@@ -165,7 +165,7 @@ page 1154 "COHUB My User Tasks"
                 var
                     COHUBCore: Codeunit "COHUB Core";
                 begin
-                    COHUBCore.SetUserTaskComplete(Rec."Enviroment No.", Rec."Company Name", Rec."Assigned To", Rec.ID);
+                    COHUBCore.SetUserTaskComplete(Rec);
                     CurrPage.Update(false);
                 end;
             }

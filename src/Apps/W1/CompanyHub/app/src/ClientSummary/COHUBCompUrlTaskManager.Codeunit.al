@@ -119,6 +119,7 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
         ActivityCuesResponse: Text;
         FinanceCuesResponse: Text;
         UserTasksResponse: Text;
+        SourceCompanyUrl: Text;
         RequestFailed: Boolean;
         COHUBExist: Boolean;
     begin
@@ -138,10 +139,10 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
         else
             RequestFailed := true;
 
-        if COHUBAPIRequest.InvokeUserTasksAPI(COHUBCompanyEndpoint, UserTasksResponse) then
+        if COHUBAPIRequest.InvokeUserTasksAPI(COHUBCompanyEndpoint, UserTasksResponse, SourceCompanyUrl) then
             ParseUserTasksFromJSON(
               UserTasksResponse, COHUBCompanyEndpoint."Enviroment No.", COHUBCompanyEndpoint."Company Name",
-              COHUBCompanyEndpoint."Company Display Name")
+              COHUBCompanyEndpoint."Company Display Name", SourceCompanyUrl)
         else
             RequestFailed := true;
 
@@ -158,23 +159,18 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
                 COHUBCompanyKPI.Modify(true);
     end;
 
-    procedure SetTaskComplete(COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; TaskId: Integer)
+    procedure SetTaskComplete(COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; SelectedTask: Record "COHUB User Task")
     var
         COHUBUserTask: Record "COHUB User Task";
         COHUBAPIRequest: Codeunit "COHUB API Request";
         UserTaskResponse: Text;
     begin
-        if COHUBAPIRequest.InvokePostUserTaskComplete(COHUBCompanyEndpoint, UserTaskResponse, TaskId)
-        then begin
-            COHUBUserTask.SetRange("Enviroment No.", COHUBCompanyEndpoint."Enviroment No.");
-            COHUBUserTask.SetRange("Company Name", COHUBCompanyEndpoint."Company Name");
-            COHUBUserTask.SetRange(ID, TaskId);
-
-            if COHUBUserTask.FindFirst() then begin
-                COHUBUserTask."Percent Complete" := 100;
-                COHUBUserTask.Modify();
-            end;
-        end;
+        if COHUBAPIRequest.InvokePostUserTaskComplete(COHUBCompanyEndpoint, UserTaskResponse, SelectedTask) then
+            if COHUBUserTask.Get(SelectedTask."Enviroment No.", SelectedTask."Company Name", SelectedTask.ID) then
+                if COHUBUserTask."Source Company Hash" = SelectedTask."Source Company Hash" then begin
+                    COHUBUserTask."Percent Complete" := 100;
+                    COHUBUserTask.Modify();
+                end;
     end;
 
     local procedure ParseActivityCueFromJSON(ActivityCueResponseJSON: Text; var COHUBCompanyKPI: Record "COHUB Company KPI")
@@ -362,7 +358,7 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
         exit(FoundProperty);
     end;
 
-    local procedure ParseUserTasksFromJSON(UserTasksReponseJSON: Text; EnviromentNo: Code[20]; CompanyName: Text[50]; CompanyDisplayName: Text[50])
+    local procedure ParseUserTasksFromJSON(UserTasksReponseJSON: Text; EnviromentNo: Code[20]; CompanyName: Text[50]; CompanyDisplayName: Text[50]; SourceCompanyUrl: Text)
     var
         COHUBUserTask: Record "COHUB User Task";
         UserTasksJsonObject: JsonObject;
@@ -373,6 +369,7 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
         TasksCount: Integer;
         LastRefreshedOn: DateTime;
         FirstRow: Boolean;
+        SourceCompanyHash: Text[44];
     begin
         UserTasksJsonObject.ReadFrom(UserTasksReponseJSON);
         UserTasksJsonObject.SelectToken(ArrayPropertyNameTxt, UserTasksJsonArrayToken);
@@ -380,6 +377,7 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
 
         FirstRow := true;
         TasksCount := 0;
+        SourceCompanyHash := COHUBUserTask.GetSourceCompanyHash(SourceCompanyUrl);
 
         if UserTasksJsonArray.Count() > 0 then
             while TasksCount < UserTasksJsonArray.Count() do begin
@@ -392,6 +390,7 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
                 COHUBUserTask.Validate("Enviroment No.", EnviromentNo);
                 COHUBUserTask.Validate("Company Display Name", CompanyDisplayName);
                 COHUBUserTask.Validate("Company Name", CompanyName);
+                COHUBUserTask."Source Company Hash" := SourceCompanyHash;
                 // Set assigned to - USERSECURITYID, as we know the user tasks we are saving belongs to the current user.
                 COHUBUserTask.Validate("Assigned To", UserSecurityId());
                 if not COHUBUserTask.Insert(true) then

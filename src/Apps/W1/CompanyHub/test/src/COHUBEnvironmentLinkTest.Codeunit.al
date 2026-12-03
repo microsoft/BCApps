@@ -63,7 +63,53 @@ codeunit 142000 "COHUB Environment Link Test"
         AssertSignup('example.test#Top?redirectedfromsignup=1', 'example.test?redirectedfromsignup=1#Top');
         AssertSignup('example.test?redirectedfromsignup=0&company=Demo&RedirectedFromSignup=1', 'example.test?redirectedfromsignup=1&company=Demo');
         AssertSignup('example.test?return=https://example.test/?redirectedfromsignup=1', 'example.test?return=https://example.test/?redirectedfromsignup=1&redirectedfromsignup=1');
+        AssertSignup('example.test?return=/reports?redirectedfromsignup=1', 'example.test?return=/reports?redirectedfromsignup=1&redirectedfromsignup=1');
+        AssertSignup('example.test?next=reports?redirectedfromsignup=1', 'example.test?next=reports?redirectedfromsignup=1&redirectedfromsignup=1');
         AssertSignup('example.test?redirectedfromsignup=1#Top?redirectedfromsignup=1', 'example.test?redirectedfromsignup=1#Top?redirectedfromsignup=1');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure DuplicateComparisonIgnoresOnlyTheTrailingPathSlash()
+    var
+        Existing: Record "COHUB Enviroment";
+        Candidate: Record "COHUB Enviroment";
+    begin
+        Existing."No." := 'COHUB-SLASH';
+        Existing.Link := ClientBaseTok + 'example.test/Preview/?dc=0&redirectedfromsignup=1#Top';
+        Existing.Insert();
+
+        Candidate."No." := 'COHUB-NOSLASH';
+        Candidate.Link := ClientBaseTok + 'example.test/Preview?dc=0&redirectedfromsignup=1#Top';
+        asserterror Core.VerifyForDuplicates(Candidate);
+        Assert.ExpectedError('already exists');
+        Candidate.Link := ClientBaseTok + 'example.test/Production/?dc=0&redirectedfromsignup=1#Top';
+        Core.VerifyForDuplicates(Candidate);
+        Candidate.Link := ClientBaseTok + 'example.test/Preview/?dc=1&redirectedfromsignup=1#Top';
+        Core.VerifyForDuplicates(Candidate);
+        Candidate.Link := ClientBaseTok + 'example.test/Preview/?dc=0&redirectedfromsignup=1#Other';
+        Core.VerifyForDuplicates(Candidate);
+    end;
+
+    [Test]
+    procedure CachedTaskCanOnlyBeCompletedAtItsSource()
+    var
+        UserTask: Record "COHUB User Task" temporary;
+        APIRequest: Codeunit "COHUB API Request";
+        PreviewCompany: Text;
+        ProductionCompany: Text;
+    begin
+        PreviewCompany := ClientBaseTok + 'v2.0/example.test/Preview/ODataV4/Company(''Demo'')';
+        ProductionCompany := ClientBaseTok + 'v2.0/example.test/Production/ODataV4/Company(''Demo'')';
+        UserTask.ID := 17;
+
+        asserterror APIRequest.GetTaskCompletionUrl(PreviewCompany, UserTask);
+        Assert.ExpectedError('Refresh the company tasks');
+        UserTask."Source Company Hash" := UserTask.GetSourceCompanyHash(PreviewCompany);
+        asserterror APIRequest.GetTaskCompletionUrl(ProductionCompany, UserTask);
+        Assert.ExpectedError('Refresh the company tasks');
+        Assert.AreEqual(PreviewCompany + '/UserTaskSetComplete(17)/NAV.SetComplete',
+          APIRequest.GetTaskCompletionUrl(PreviewCompany, UserTask), 'The selected task belongs to Preview.');
     end;
 
     [Test]
