@@ -89,6 +89,19 @@ page 149033 "AIT Log Entries"
                 {
                     AutoFormatType = 0;
                 }
+                field("Core Score"; Rec."Core Score")
+                {
+                    BlankZero = true;
+
+                    trigger OnDrillDown()
+                    begin
+                        ShowScores(Rec);
+                    end;
+                }
+                field("Core Score Name"; Rec."Core Score Name")
+                {
+                    Visible = false;
+                }
                 field("No. of Turns Passed"; Rec."No. of Turns Passed")
                 {
                     Visible = false;
@@ -292,6 +305,20 @@ page 149033 "AIT Log Entries"
                     Page.Run(Page::"AIT Test Data Compare", Rec);
                 end;
             }
+            action(Scores)
+            {
+                Caption = 'Scores';
+                Image = AnalysisView;
+                ToolTip = 'Shows the scores, metrics and tags that the selected evals reported, averaged per version.';
+
+                trigger OnAction()
+                var
+                    AITLogEntry: Record "AIT Log Entry";
+                begin
+                    CurrPage.SetSelectionFilter(AITLogEntry);
+                    ShowScores(AITLogEntry);
+                end;
+            }
             action("Download Test Summary")
             {
                 Caption = 'Download eval summary';
@@ -354,6 +381,9 @@ page 149033 "AIT Log Entries"
                 actionref("View Test Data_Promoted"; "View Test Data")
                 {
                 }
+                actionref(Scores_Promoted; Scores)
+                {
+                }
                 actionref("Export Results_Promoted"; "Download Test Summary")
                 {
                 }
@@ -386,6 +416,14 @@ page 149033 "AIT Log Entries"
         SetErrorFields();
         SetStatusStyleExpr();
         SetTurnsStyleExpr();
+    end;
+
+    local procedure ShowScores(var AITLogEntry: Record "AIT Log Entry")
+    var
+        AITEvalScores: Page "AIT Eval Scores";
+    begin
+        AITEvalScores.LoadSummary(AITLogEntry);
+        AITEvalScores.Run();
     end;
 
     local procedure SetStatusStyleExpr()

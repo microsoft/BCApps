@@ -16,6 +16,7 @@ codeunit 149043 "AIT Test Context Impl."
     Access = Internal;
 
     var
+        TempPendingEvalScore: Record "AIT Eval Score" temporary;
         AITTestSuiteMgt: Codeunit "AIT Test Suite Mgt.";
         GlobalTestOutputJson: Codeunit "Test Output Json";
         GlobalSuiteSetupJson: Codeunit "Test Input Json";
@@ -25,6 +26,8 @@ codeunit 149043 "AIT Test Context Impl."
         IsMultiTurn: Boolean;
         AccuracySetManually: Boolean;
         AccuracyErr: Label 'Accuracy must be between 0 and 1.';
+        ScoreRangeErr: Label 'The score %1 must be between 0 and 1. The value was %2.', Comment = '%1 = score name, %2 = value';
+        ScoreNameErr: Label 'The name of a score, metric or tag must be between 1 and %1 characters.', Comment = '%1 = maximum length';
         OnlySingleTurnErr: Label 'A query-and-response pair cannot be used in multi-turn evals. Use AddMessage instead.';
         AnswerTok: Label 'answer', Locked = true;
         ContextTok: Label 'context', Locked = true;
@@ -316,6 +319,77 @@ codeunit 149043 "AIT Test Context Impl."
         exit(false);
     end;
 
+    procedure SetScore(Name: Text; Value: Decimal)
+    begin
+        CheckScoreRange(Name, Value);
+        SetPendingEvalScore(Enum::"AIT Eval Score Kind"::Score, Name, Value, '');
+    end;
+
+    procedure SetCoreScore(Name: Text; Value: Decimal)
+    begin
+        CheckScoreRange(Name, Value);
+        TempPendingEvalScore.Reset();
+        TempPendingEvalScore.ModifyAll("Core Score", false);
+        SetPendingEvalScore(Enum::"AIT Eval Score Kind"::Score, Name, Value, '');
+        TempPendingEvalScore."Core Score" := true;
+        TempPendingEvalScore.Modify();
+    end;
+
+    procedure SetMetric(Name: Text; Value: Decimal)
+    begin
+        SetPendingEvalScore(Enum::"AIT Eval Score Kind"::Metric, Name, Value, '');
+    end;
+
+    procedure SetTag(Name: Text; Value: Text)
+    begin
+        SetPendingEvalScore(Enum::"AIT Eval Score Kind"::Tag, Name, 0, CopyStr(Value, 1, MaxStrLen(TempPendingEvalScore."Text Value")));
+    end;
+
+    /// <summary>
+    /// Stores the scores, metrics and tags that the current eval set with the eval's log entry.
+    /// </summary>
+    /// <param name="AITLogEntry">The log entry of the eval.</param>
+    internal procedure SavePendingEvalScores(AITLogEntry: Record "AIT Log Entry")
+    var
+        AITEvalScore: Record "AIT Eval Score";
+    begin
+        TempPendingEvalScore.Reset();
+        if TempPendingEvalScore.FindSet() then
+            repeat
+                AITEvalScore := TempPendingEvalScore;
+                AITEvalScore."Log Entry No." := AITLogEntry."Entry No.";
+                AITEvalScore."Test Suite Code" := AITLogEntry."Test Suite Code";
+                AITEvalScore."Test Method Line No." := AITLogEntry."Test Method Line No.";
+                AITEvalScore.Version := AITLogEntry.Version;
+                AITEvalScore."No. of Evals" := 1;
+                AITEvalScore.Insert();
+            until TempPendingEvalScore.Next() = 0;
+        TempPendingEvalScore.DeleteAll();
+    end;
+
+    local procedure SetPendingEvalScore(Kind: Enum "AIT Eval Score Kind"; Name: Text; Value: Decimal; TextValue: Text[250])
+    begin
+        if (Name = '') or (StrLen(Name) > MaxStrLen(TempPendingEvalScore.Name)) then
+            Error(ScoreNameErr, MaxStrLen(TempPendingEvalScore.Name));
+
+        TempPendingEvalScore.Reset();
+        if not TempPendingEvalScore.Get(0, Kind, Name) then begin
+            TempPendingEvalScore.Init();
+            TempPendingEvalScore.Kind := Kind;
+            TempPendingEvalScore.Name := CopyStr(Name, 1, MaxStrLen(TempPendingEvalScore.Name));
+            TempPendingEvalScore.Insert();
+        end;
+        TempPendingEvalScore.Value := Value;
+        TempPendingEvalScore."Text Value" := TextValue;
+        TempPendingEvalScore.Modify();
+    end;
+
+    local procedure CheckScoreRange(Name: Text; Value: Decimal)
+    begin
+        if (Value < 0) or (Value > 1) then
+            Error(ScoreRangeErr, Name, Value);
+    end;
+
     /// <summary>
     /// Sets to next turn for multiturn eval.
     /// </summary>
@@ -397,6 +471,8 @@ codeunit 149043 "AIT Test Context Impl."
     begin
         AccuracySetManually := false;
         GlobalAccuracy := 0;
+        TempPendingEvalScore.Reset();
+        TempPendingEvalScore.DeleteAll();
         CurrentTurn := 1;
         GlobalTestOutputJson.Initialize();
         TurnsInputJson := TestInput.GetTestInput().ElementExists(TurnsTok, IsMultiTurn);

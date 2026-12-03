@@ -16,5 +16,6 @@ permissionset 149033 "AI Test Toolkit - Read"
         tabledata "AIT Test Suite" = R,
         tabledata "AIT Test Suite Language" = R,
         tabledata "AIT Test Method Line" = R,
-        tabledata "AIT Log Entry" = R;
+        tabledata "AIT Log Entry" = R,
+        tabledata "AIT Eval Score" = R;
 }
