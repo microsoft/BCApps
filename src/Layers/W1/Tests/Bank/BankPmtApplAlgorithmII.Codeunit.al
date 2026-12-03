@@ -541,6 +541,128 @@ codeunit 134259 "Bank Pmt. Appl. Algorithm II"
         Assert.RecordIsEmpty(TempBankStatementMatchingBuffer);
     end;
 
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure ApplyAutomaticallyTwiceKeepsApplication()
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653876] Running Apply Automatically again on a payment reconciliation journal re-applies its own matches
+
+        Initialize();
+
+        // [GIVEN] Open customer invoice "I" with amount 1000
+        // [GIVEN] Payment reconciliation journal with a line of 1000 that mentions the document no. of "I"
+        CreatePaymentReconciliationForPostedSalesInvoice(BankAccReconciliation, BankAccReconciliationLine, CustLedgerEntry, 1000);
+
+        // [GIVEN] Apply Automatically was run once, and the line is applied to "I"
+        RunApplyAutomatically(BankAccReconciliation);
+
+        // [WHEN] Apply Automatically is run again
+        RunApplyAutomatically(BankAccReconciliation);
+
+        // [THEN] The line is still applied to "I", and "I" is still reserved for the line
+        VerifyLineAppliedToCustLedgerEntry(BankAccReconciliationLine, CustLedgerEntry);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure ApplyAutomaticallyWithoutOverwriteTwiceKeepsApplication()
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        MatchBankPmtAppl: Codeunit "Match Bank Pmt. Appl.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653876] Running Apply Automatically without overwriting manual matches again re-applies the journal's own automatic matches
+
+        Initialize();
+
+        // [GIVEN] Open customer invoice "I" with amount 1000
+        // [GIVEN] Payment reconciliation journal with a line of 1000 that mentions the document no. of "I"
+        CreatePaymentReconciliationForPostedSalesInvoice(BankAccReconciliation, BankAccReconciliationLine, CustLedgerEntry, 1000);
+
+        // [GIVEN] Apply Automatically without overwrite was run once, and the line is applied to "I"
+        LibraryVariableStorage.Enqueue('are applied');
+        MatchBankPmtAppl.MatchNoOverwriteOfManualOrAccepted(BankAccReconciliation);
+
+        // [WHEN] Apply Automatically without overwrite is run again
+        LibraryVariableStorage.Enqueue('are applied');
+        MatchBankPmtAppl.MatchNoOverwriteOfManualOrAccepted(BankAccReconciliation);
+
+        // [THEN] The line is still applied to "I", and "I" is still reserved for the line
+        VerifyLineAppliedToCustLedgerEntry(BankAccReconciliationLine, CustLedgerEntry);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure MatchBankPaymentsOnFilteredLinesTwiceKeepsApplication()
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653876] Applying entries again through Match Bank Payments on filtered statement lines re-applies the journal's own matches
+
+        Initialize();
+
+        // [GIVEN] Open customer invoice "I" with amount 1000
+        // [GIVEN] Payment reconciliation journal with a line of 1000 that mentions the document no. of "I"
+        CreatePaymentReconciliationForPostedSalesInvoice(BankAccReconciliation, BankAccReconciliationLine, CustLedgerEntry, 1000);
+
+        // [GIVEN] Match Bank Payments applied entries once on the journal's lines, passed as filters only
+        RunMatchBankPaymentsOnFilteredLines(BankAccReconciliation);
+
+        // [WHEN] Match Bank Payments applies entries again on the journal's lines, passed as filters only
+        RunMatchBankPaymentsOnFilteredLines(BankAccReconciliation);
+
+        // [THEN] The line is still applied to "I", and "I" is still reserved for the line
+        VerifyLineAppliedToCustLedgerEntry(BankAccReconciliationLine, CustLedgerEntry);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler,EntriesMatchedElsewhereSendNotificationHandler')]
+    procedure ApplyAutomaticallyDoesNotTakeEntryAppliedInOtherJournal()
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        OtherBankAccReconciliation: Record "Bank Acc. Reconciliation";
+        OtherBankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        AppliedPaymentEntry: Record "Applied Payment Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653876] Apply Automatically does not take an entry that another payment reconciliation journal has applied
+
+        Initialize();
+
+        // [GIVEN] Open customer invoice "I" with amount 1000
+        // [GIVEN] Payment reconciliation journal "J1" with a line of 1000 that mentions the document no. of "I", applied automatically to "I"
+        CreatePaymentReconciliationForPostedSalesInvoice(OtherBankAccReconciliation, OtherBankAccReconciliationLine, CustLedgerEntry, 1000);
+        RunApplyAutomatically(OtherBankAccReconciliation);
+
+        // [GIVEN] Payment reconciliation journal "J2" on another bank account with the same line
+        CreateBankReconciliation(BankAccReconciliation, LibraryERM.CreateBankAccountNo());
+        CreateBankReconciliationLine(BankAccReconciliation, BankAccReconciliationLine, 1000, CustLedgerEntry."Document No.", '', '');
+
+        // [WHEN] Apply Automatically is run on "J2"
+        RunApplyAutomatically(BankAccReconciliation);
+
+        // [THEN] "J2" has no application, "I" stays reserved for "J1", and "J1" keeps its application
+        FilterAppliedPaymentEntries(AppliedPaymentEntry, BankAccReconciliation);
+        Assert.RecordIsEmpty(AppliedPaymentEntry);
+        VerifyLineAppliedToCustLedgerEntry(OtherBankAccReconciliationLine, CustLedgerEntry);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
@@ -707,6 +829,58 @@ codeunit 134259 "Bank Pmt. Appl. Algorithm II"
         MatchBankPayments.GetBankStatementMatchingBuffer(TempBankStatementMatchingBuffer);
     end;
 
+    local procedure CreatePaymentReconciliationForPostedSalesInvoice(var BankAccReconciliation: Record "Bank Acc. Reconciliation"; var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var CustLedgerEntry: Record "Cust. Ledger Entry"; Amount: Decimal)
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        CreateAndPostSalesInvoice(GenJournalLine, LibrarySales.CreateCustomerNo(), LibraryUtility.GenerateGUID(), '', Amount);
+        LibraryERM.FindCustomerLedgerEntry(CustLedgerEntry, CustLedgerEntry."Document Type"::Invoice, GenJournalLine."Document No.");
+        CreateBankReconciliation(BankAccReconciliation, LibraryERM.CreateBankAccountNo());
+        CreateBankReconciliationLine(BankAccReconciliation, BankAccReconciliationLine, Amount, GenJournalLine."Document No.", '', '');
+    end;
+
+    local procedure RunApplyAutomatically(BankAccReconciliation: Record "Bank Acc. Reconciliation")
+    begin
+        LibraryVariableStorage.Enqueue('are applied');
+        Codeunit.Run(Codeunit::"Match Bank Pmt. Appl.", BankAccReconciliation);
+    end;
+
+    local procedure RunMatchBankPaymentsOnFilteredLines(BankAccReconciliation: Record "Bank Acc. Reconciliation")
+    var
+        BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        MatchBankPayments: Codeunit "Match Bank Payments";
+    begin
+        LibraryVariableStorage.Enqueue('are applied');
+        BankAccReconciliationLine.SetRange("Statement Type", BankAccReconciliation."Statement Type");
+        BankAccReconciliationLine.SetRange("Bank Account No.", BankAccReconciliation."Bank Account No.");
+        BankAccReconciliationLine.SetRange("Statement No.", BankAccReconciliation."Statement No.");
+        MatchBankPayments.SetApplyEntries(true);
+        MatchBankPayments.Code(BankAccReconciliationLine);
+    end;
+
+    local procedure FilterAppliedPaymentEntries(var AppliedPaymentEntry: Record "Applied Payment Entry"; BankAccReconciliation: Record "Bank Acc. Reconciliation")
+    begin
+        AppliedPaymentEntry.SetRange("Statement Type", BankAccReconciliation."Statement Type");
+        AppliedPaymentEntry.SetRange("Bank Account No.", BankAccReconciliation."Bank Account No.");
+        AppliedPaymentEntry.SetRange("Statement No.", BankAccReconciliation."Statement No.");
+    end;
+
+    local procedure VerifyLineAppliedToCustLedgerEntry(BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; CustLedgerEntry: Record "Cust. Ledger Entry")
+    var
+        AppliedPaymentEntry: Record "Applied Payment Entry";
+    begin
+        AppliedPaymentEntry.SetRange("Statement Type", BankAccReconciliationLine."Statement Type");
+        AppliedPaymentEntry.SetRange("Bank Account No.", BankAccReconciliationLine."Bank Account No.");
+        AppliedPaymentEntry.SetRange("Statement No.", BankAccReconciliationLine."Statement No.");
+        AppliedPaymentEntry.SetRange("Statement Line No.", BankAccReconciliationLine."Statement Line No.");
+        AppliedPaymentEntry.SetRange("Account Type", AppliedPaymentEntry."Account Type"::Customer);
+        AppliedPaymentEntry.SetRange("Applies-to Entry No.", CustLedgerEntry."Entry No.");
+        Assert.AreEqual(1, AppliedPaymentEntry.Count(), 'The statement line must be applied to the customer ledger entry.');
+
+        CustLedgerEntry.Get(CustLedgerEntry."Entry No.");
+        Assert.AreEqual(BankAccReconciliationLine.GetAppliesToID(), CustLedgerEntry."Applies-to ID", 'The customer ledger entry must be reserved for the statement line.');
+    end;
+
     local procedure VerifyReconciliation(ExpectedBankPmtApplRule: Record "Bank Pmt. Appl. Rule"; var TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary; StatementLineNo: Integer)
     var
         TempBankPmtApplRule: Record "Bank Pmt. Appl. Rule" temporary;
@@ -732,6 +906,12 @@ codeunit 134259 "Bank Pmt. Appl. Algorithm II"
     begin
         LibraryVariableStorage.Dequeue(ExpectedMsg);
         Assert.IsTrue(StrPos(Message, ExpectedMsg) > 0, Message);
+    end;
+
+    [SendNotificationHandler]
+    procedure EntriesMatchedElsewhereSendNotificationHandler(var Notification: Notification): Boolean
+    begin
+        Assert.IsTrue(StrPos(Notification.Message, 'applied in other journals') > 0, Notification.Message);
     end;
 }
 
