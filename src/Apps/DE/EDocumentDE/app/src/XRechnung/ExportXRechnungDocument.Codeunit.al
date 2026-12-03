@@ -55,6 +55,7 @@ codeunit 13916 "Export XRechnung Document"
         EndEventNameTok: Label 'E-document XRechnung export completed', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
         SEPASchemeIDTok: Label 'SEPA', Locked = true;
+        NotApplicableOrderReferenceTok: Label 'NA', Locked = true;
         XmlNamespaceCBC: Text;
         XmlNamespaceCAC: Text;
         ItemGTINCache: Dictionary of [Code[20], Code[14]];
@@ -1794,32 +1795,38 @@ codeunit 13916 "Export XRechnung Document"
     var
         OrderReferenceElement: XmlElement;
     begin
-        if SalesInvoiceHeader."External Document No." = '' then
-            SalesInvoiceHeader."External Document No." := SalesInvoiceHeader."No.";
-        if SalesInvoiceHeader."Order No." = '' then
-            SalesInvoiceHeader."Order No." := SalesInvoiceHeader."Pre-Assigned No.";
-
-        OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
-        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, SalesInvoiceHeader."External Document No."));
-        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesInvoiceHeader."Order No."));
+        OrderReferenceElement := CreateOrderReferenceElement(SalesInvoiceHeader."External Document No.", SalesInvoiceHeader."Order No.");
         OnInsertOrderReferenceOnBeforeInsertSalesInvoiceElement(SalesInvoiceHeader, OrderReferenceElement);
-        RootElement.Add(OrderReferenceElement);
+        if OrderReferenceElement.HasElements() then
+            RootElement.Add(OrderReferenceElement);
     end;
 
     procedure InsertOrderReference(var RootElement: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header");
     var
         OrderReferenceElement: XmlElement;
     begin
-        if SalesCrMemoHeader."External Document No." = '' then
-            SalesCrMemoHeader."External Document No." := SalesCrMemoHeader."No.";
-        if SalesCrMemoHeader."Return Order No." = '' then
-            SalesCrMemoHeader."Return Order No." := SalesCrMemoHeader."Pre-Assigned No.";
-
-        OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
-        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, SalesCrMemoHeader."External Document No."));
-        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesCrMemoHeader."Return Order No."));
+        OrderReferenceElement := CreateOrderReferenceElement(SalesCrMemoHeader."External Document No.", SalesCrMemoHeader."Return Order No.");
         OnInsertOrderReferenceOnBeforeInsertSalesCrMemoElement(SalesCrMemoHeader, OrderReferenceElement);
-        RootElement.Add(OrderReferenceElement);
+        if OrderReferenceElement.HasElements() then
+            RootElement.Add(OrderReferenceElement);
+    end;
+
+    /// <summary>
+    /// Creates cac:OrderReference with BT-13 (cbc:ID, purchase order reference) and BT-14 (cbc:SalesOrderID, sales order reference).
+    /// The element stays empty when neither reference is known. UBL requires cbc:ID inside cac:OrderReference,
+    /// so it is set to NA when only the sales order reference is known.
+    /// </summary>
+    local procedure CreateOrderReferenceElement(PurchaseOrderReference: Text; SalesOrderReference: Text) OrderReferenceElement: XmlElement
+    begin
+        OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
+        if (PurchaseOrderReference = '') and (SalesOrderReference = '') then
+            exit;
+
+        if PurchaseOrderReference = '' then
+            PurchaseOrderReference := NotApplicableOrderReferenceTok;
+        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, PurchaseOrderReference));
+        if SalesOrderReference <> '' then
+            OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesOrderReference));
     end;
 
     local procedure InsertInvoiceLines(var InvoiceElement: XmlElement; var SalesInvLine: Record "Sales Invoice Line"; Currency: Record Currency; CurrencyCode: Code[10]; PricesIncVAT: Boolean)
