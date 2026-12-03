@@ -4,7 +4,9 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.Contract;
 
+#if not CLEAN30
 using Microsoft.Utilities;
+#endif
 
 tableextension 12150 "Filed Serv. Contract Header IT" extends "Filed Service Contract Header"
 {

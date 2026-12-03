@@ -65,7 +65,9 @@ using Microsoft.Projects.Project.Job;
 using Microsoft.Projects.Project.Planning;
 using Microsoft.Projects.Project.Setup;
 using Microsoft.Projects.Resources.Resource;
+#if not CLEAN30
 using Microsoft.Purchases.Archive;
+#endif
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Setup;
@@ -82,11 +84,11 @@ using Microsoft.Sales.History;
 using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Reminder;
 using Microsoft.Sales.Setup;
-using Microsoft.Service.Archive;
 #if not CLEAN30
+using Microsoft.Service.Archive;
 using Microsoft.Service.Contract;
-#endif
 using Microsoft.Service.Document;
+#endif
 using Microsoft.Service.History;
 using Microsoft.Utilities;
 using Microsoft.Warehouse.Activity;

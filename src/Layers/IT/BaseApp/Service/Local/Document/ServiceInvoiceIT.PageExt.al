@@ -231,6 +231,6 @@ pageextension 12446 "Service Invoice IT" extends "Service Invoice"
 
 
     var
-        BusinessActivityEnabled: Boolean;
         BusinessActivityFeature: Codeunit Microsoft.Foundation.AuditCodes."Business Activity Feature IT";
+        BusinessActivityEnabled: Boolean;
 }

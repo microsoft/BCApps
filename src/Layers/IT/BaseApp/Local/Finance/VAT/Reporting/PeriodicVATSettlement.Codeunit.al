@@ -27,11 +27,11 @@ codeunit 12195 "Periodic VAT Settlement"
     internal procedure CreateSeparateEntries(Period: Code[10])
     var
         BusinessActivity: Record "Business Activity";
+        PeriodicVATSettlementEntry: Record "Periodic VAT Settlement Entry";
 #if not CLEAN30
         ActivityCode: Record Microsoft.Utilities."Activity Code";
         BusinessActivityFeature: Codeunit "Business Activity Feature IT";
 #endif
-        PeriodicVATSettlementEntry: Record "Periodic VAT Settlement Entry";
     begin
 #if not CLEAN30
         if not BusinessActivityFeature.IsEnabled() then begin

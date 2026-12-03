@@ -196,6 +196,6 @@ pageextension 12444 "Service Credit Memo IT" extends "Service Credit Memo"
 
 
     var
-        BusinessActivityEnabled: Boolean;
         BusinessActivityFeature: Codeunit Microsoft.Foundation.AuditCodes."Business Activity Feature IT";
+        BusinessActivityEnabled: Boolean;
 }

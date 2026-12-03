@@ -517,6 +517,6 @@ page 446 "Finance Charge Memo"
     end;
 
     var
-        BusinessActivityEnabled: Boolean;
         BusinessActivityFeature: Codeunit Microsoft.Foundation.AuditCodes."Business Activity Feature IT";
+        BusinessActivityEnabled: Boolean;
 }

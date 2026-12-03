@@ -524,7 +524,7 @@ report 12125 "Exp. Annual VAT Communication"
     end;
 
     var
-        BusinessActivityEnabled: Boolean;
         BusinessActivityFeature: Codeunit Microsoft.Foundation.AuditCodes."Business Activity Feature IT";
+        BusinessActivityEnabled: Boolean;
 }
 

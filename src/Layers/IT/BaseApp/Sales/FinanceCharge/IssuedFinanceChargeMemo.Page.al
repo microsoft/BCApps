@@ -451,6 +451,6 @@ page 450 "Issued Finance Charge Memo"
         VATDateEnabled: Boolean;
 
     var
-        BusinessActivityEnabled: Boolean;
         BusinessActivityFeature: Codeunit Microsoft.Foundation.AuditCodes."Business Activity Feature IT";
+        BusinessActivityEnabled: Boolean;
 }

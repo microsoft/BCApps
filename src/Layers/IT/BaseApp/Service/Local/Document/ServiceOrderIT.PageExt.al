@@ -214,6 +214,6 @@ pageextension 12451 "Service Order IT" extends "Service Order"
 
 
     var
-        BusinessActivityEnabled: Boolean;
         BusinessActivityFeature: Codeunit Microsoft.Foundation.AuditCodes."Business Activity Feature IT";
+        BusinessActivityEnabled: Boolean;
 }

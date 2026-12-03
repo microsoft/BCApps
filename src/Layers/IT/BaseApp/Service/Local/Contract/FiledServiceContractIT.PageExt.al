@@ -35,6 +35,6 @@ pageextension 12150 "Filed Service Contract IT" extends "Filed Service Contract"
 
 
     var
-        BusinessActivityEnabled: Boolean;
         BusinessActivityFeature: Codeunit Microsoft.Foundation.AuditCodes."Business Activity Feature IT";
+        BusinessActivityEnabled: Boolean;
 }

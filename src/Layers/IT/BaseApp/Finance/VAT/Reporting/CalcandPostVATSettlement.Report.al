@@ -381,10 +381,10 @@ report 20 "Calc. and Post VAT Settlement"
                             GenJnlLine."Operation Occurred Date" := PostingDate;
 #if not CLEAN30
                             if GLSetup.IsLegacyActivityCodeEnabled() then
-                                GenJnlLine."Activity Code" := CopyStr(ActivityCode.Code, 1, MaxStrLen(GenJnlLine."Activity Code"));
+                                GenJnlLine."Activity Code" := CopyStr(TempActivityCode.Code, 1, MaxStrLen(GenJnlLine."Activity Code"));
 #endif
                             if GLSetup.IsBusinessActivityCodeEnabled() then
-                                GenJnlLine."Business Activity Code" := ActivityCode.Code;
+                                GenJnlLine."Business Activity Code" := TempActivityCode.Code;
                             GenJnlLine."Document Type" := GenJnlLine."Document Type"::" ";
                             GenJnlLine."Document No." := DocNo;
                             GenJnlLine."Source Code" := SourceCodeSetup."VAT Settlement";
@@ -398,13 +398,13 @@ report 20 "Calc. and Post VAT Settlement"
                                                 begin
                                                     GenJnlLine."Account No." := "VAT Posting Setup".GetPurchAccount(false);
                                                     TotalPurchaseAmount := -VATEntry.Amount + TotalPurchaseAmount;
-                                                    AddToTotals(TotalPurchaseAmountPerActivity, ActivityCode.Code, -VATEntry.Amount);
+                                                    AddToTotals(TotalPurchaseAmountPerActivity, TempActivityCode.Code, -VATEntry.Amount);
                                                 end;
                                             VATEntry.Type::Sale:
                                                 begin
                                                     GenJnlLine."Account No." := "VAT Posting Setup".GetSalesAccount(false);
                                                     TotalSaleAmount := -VATEntry.Amount + TotalSaleAmount;
-                                                    AddToTotals(TotalSaleAmountPerActivity, ActivityCode.Code, -VATEntry.Amount);
+                                                    AddToTotals(TotalSaleAmountPerActivity, TempActivityCode.Code, -VATEntry.Amount);
                                                 end;
                                         end;
                                         GenJnlLine.Validate(Amount, -VATEntry.Amount);
@@ -413,7 +413,7 @@ report 20 "Calc. and Post VAT Settlement"
                                             GenJnlPostLine.Run(GenJnlLine);
                                         VATAmount := VATAmount + VATEntry.Amount;
                                         VATAmountAddCurr := VATAmountAddCurr + VATEntry."Additional-Currency Amount";
-                                        AddToTotals(VATAmountPerActivity, ActivityCode.Code, VATEntry.Amount);
+                                        AddToTotals(VATAmountPerActivity, TempActivityCode.Code, VATEntry.Amount);
                                     end;
                                 "VAT Posting Setup"."VAT Calculation Type"::"Reverse Charge VAT":
                                     case VATType of
@@ -427,7 +427,7 @@ report 20 "Calc. and Post VAT Settlement"
                                                     GenJnlPostLine.Run(GenJnlLine);
                                                 VATAmount := VATAmount + VATEntry.Amount;
                                                 VATAmountAddCurr := VATAmountAddCurr + VATEntry."Additional-Currency Amount";
-                                                AddToTotals(VATAmountPerActivity, ActivityCode.Code, VATEntry.Amount);
+                                                AddToTotals(VATAmountPerActivity, TempActivityCode.Code, VATEntry.Amount);
                                             end;
                                         VATEntry.Type::Sale:
                                             begin
@@ -441,7 +441,7 @@ report 20 "Calc. and Post VAT Settlement"
                                                     GenJnlPostLine.Run(GenJnlLine);
                                                 VATAmount := VATAmount + VATEntry.Amount;
                                                 VATAmountAddCurr := VATAmountAddCurr + VATEntry."Additional-Currency Amount";
-                                                AddToTotals(VATAmountPerActivity, ActivityCode.Code, VATEntry.Amount);
+                                                AddToTotals(VATAmountPerActivity, TempActivityCode.Code, VATEntry.Amount);
                                             end;
                                     end;
                                 "VAT Posting Setup"."VAT Calculation Type"::"Sales Tax":
@@ -475,7 +475,7 @@ report 20 "Calc. and Post VAT Settlement"
                                                         GenJnlPostLine.Run(GenJnlLine);
                                                     VATAmount := VATAmount + VATEntry.Amount;
                                                     VATAmountAddCurr := VATAmountAddCurr + VATEntry."Additional-Currency Amount";
-                                                    AddToTotals(VATAmountPerActivity, ActivityCode.Code, VATEntry.Amount);
+                                                    AddToTotals(VATAmountPerActivity, TempActivityCode.Code, VATEntry.Amount);
                                                 end;
                                             VATEntry.Type::Sale:
                                                 begin
@@ -487,7 +487,7 @@ report 20 "Calc. and Post VAT Settlement"
                                                         GenJnlPostLine.Run(GenJnlLine);
                                                     VATAmount := VATAmount + VATEntry.Amount;
                                                     VATAmountAddCurr := VATAmountAddCurr + VATEntry."Additional-Currency Amount";
-                                                    AddToTotals(VATAmountPerActivity, ActivityCode.Code, VATEntry.Amount);
+                                                    AddToTotals(VATAmountPerActivity, TempActivityCode.Code, VATEntry.Amount);
                                                 end;
                                         end;
                                     end;
@@ -517,10 +517,10 @@ report 20 "Calc. and Post VAT Settlement"
                         VATEntry.Reset();
 #if not CLEAN30
                         if GLSetup.IsLegacyActivityCodeEnabled() then
-                            VATEntry.SetFilter("Activity Code", '%1', ActivityCode.Code);
+                            VATEntry.SetFilter("Activity Code", '%1', TempActivityCode.Code);
 #endif
                         if GLSetup.IsBusinessActivityCodeEnabled() then
-                            VATEntry.SetFilter("Business Activity Code", '%1', ActivityCode.Code);
+                            VATEntry.SetFilter("Business Activity Code", '%1', TempActivityCode.Code);
                         VATEntry.SetRange(Type, VATType);
                         VATEntry.SetRange(Closed, false);
                         VATEntry.SetFilter("Operation Occurred Date", VATDateFilter);
@@ -618,13 +618,13 @@ report 20 "Calc. and Post VAT Settlement"
                 begin
                     if (Number = 1) and IsActivityCodeEnabled() then begin
                         if ActivityCodeFilter <> '' then
-                            ActivityCode.SetFilter(Code, ActivityCodeFilter);
-                        ActivityCode.FindSet();
+                            TempActivityCode.SetFilter(Code, ActivityCodeFilter);
+                        TempActivityCode.FindSet();
                     end;
                     if (Number = 2) and not IsActivityCodeEnabled() then
                         CurrReport.Break();
                     if (Number >= 2) and IsActivityCodeEnabled() then
-                        if ActivityCode.Next() = 0 then
+                        if TempActivityCode.Next() = 0 then
                             CurrReport.Break();
                 end;
             }
@@ -1084,7 +1084,7 @@ report 20 "Calc. and Post VAT Settlement"
         VATEntry: Record "VAT Entry";
         TaxJurisdiction: Record "Tax Jurisdiction";
         GLSetup: Record "General Ledger Setup";
-        ActivityCode: Record "Business Activity" temporary;
+        TempActivityCode: Record "Business Activity" temporary;
         VATSetup: Record "VAT Setup";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         PrintVATEntries: Boolean;
@@ -1229,15 +1229,15 @@ report 20 "Calc. and Post VAT Settlement"
 
     local procedure InitializeTotals()
     var
-        ActivityCodeLocal: Record "Business Activity" temporary;
+        TempActivityCodeLocal: Record "Business Activity" temporary;
     begin
-        ActivityCodeLocal.Copy(ActivityCode, true);
-        ActivityCodeLocal.Reset();
+        TempActivityCodeLocal.Copy(TempActivityCode, true);
+        TempActivityCodeLocal.Reset();
         if VATSetup."Per Activity Code Settl. Entry" then begin
-            if ActivityCodeLocal.FindSet() then
+            if TempActivityCodeLocal.FindSet() then
                 repeat
-                    InitializeValuesFromPriorPeriodEntry(ActivityCodeLocal.Code);
-                until ActivityCodeLocal.Next() = 0;
+                    InitializeValuesFromPriorPeriodEntry(TempActivityCodeLocal.Code);
+                until TempActivityCodeLocal.Next() = 0;
         end else
             InitializeValuesFromPriorPeriodEntry();
     end;
@@ -1374,20 +1374,20 @@ report 20 "Calc. and Post VAT Settlement"
 
     local procedure UpdatePeriodicSettlementVATEntryActivityCode()
     var
-        ActivityCodeLocal: Record "Business Activity" temporary;
+        TempActivityCodeLocal: Record "Business Activity" temporary;
         PriorPeriodVATEntry: Record "Periodic VAT Settlement Entry";
         PriorPeriodVATEntry2: Record "Periodic VAT Settlement Entry";
         DateFormula: DateFormula;
         IsNewYear: Boolean;
         NewVATAmount: Decimal;
     begin
-        ActivityCodeLocal.Copy(ActivityCode, true);
-        ActivityCodeLocal.Reset();
+        TempActivityCodeLocal.Copy(TempActivityCode, true);
+        TempActivityCodeLocal.Reset();
         if VATSetup."Per Activity Code Settl. Entry" then begin
-            if ActivityCodeLocal.Findset() then
+            if TempActivityCodeLocal.Findset() then
                 repeat
-                    UpdatePeriodicSettlementVATEntry(ActivityCodeLocal.Code);
-                until ActivityCodeLocal.Next() = 0;
+                    UpdatePeriodicSettlementVATEntry(TempActivityCodeLocal.Code);
+                until TempActivityCodeLocal.Next() = 0;
             exit;
         end;
 
@@ -1769,28 +1769,28 @@ report 20 "Calc. and Post VAT Settlement"
         LegacyActivityCode: Record "Activity Code";
 #endif
     begin
-        ActivityCode.Reset();
-        ActivityCode.DeleteAll();
+        TempActivityCode.Reset();
+        TempActivityCode.DeleteAll();
 #if not CLEAN30
         if not BusinessActivityFeature.IsEnabled() then begin
             if LegacyActivityCode.FindSet() then
                 repeat
-                    ActivityCode.Init();
-                    ActivityCode.Code := LegacyActivityCode.Code;
-                    ActivityCode.Description := LegacyActivityCode.Description;
-                    ActivityCode.Insert();
+                    TempActivityCode.Init();
+                    TempActivityCode.Code := LegacyActivityCode.Code;
+                    TempActivityCode.Description := LegacyActivityCode.Description;
+                    TempActivityCode.Insert();
                 until LegacyActivityCode.Next() = 0;
             exit;
         end;
 #endif
         if BusinessActivity.FindSet() then
             repeat
-                ActivityCode := BusinessActivity;
-                ActivityCode.Insert();
+                TempActivityCode := BusinessActivity;
+                TempActivityCode.Insert();
             until BusinessActivity.Next() = 0;
     end;
 
     var
-        BusinessActivityEnabled: Boolean;
         BusinessActivityFeature: Codeunit Microsoft.Foundation.AuditCodes."Business Activity Feature IT";
+        BusinessActivityEnabled: Boolean;
 }

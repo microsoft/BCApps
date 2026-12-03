@@ -173,6 +173,6 @@ pageextension 12140 "Service Order Archive IT" extends "Service Order Archive"
 
 
     var
-        BusinessActivityEnabled: Boolean;
         BusinessActivityFeature: Codeunit Microsoft.Foundation.AuditCodes."Business Activity Feature IT";
+        BusinessActivityEnabled: Boolean;
 }
