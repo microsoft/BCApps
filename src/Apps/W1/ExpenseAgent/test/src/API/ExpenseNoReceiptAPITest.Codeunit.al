@@ -49,7 +49,6 @@ codeunit 148367 "Expense No Receipt API Test"
         RequestBody.Add('expenseDate', Format(WorkDate(), 0, 9));
         RequestBody.WriteTo(RequestText);
         TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expenses API", ExpensesServiceNameTok);
-        Clear(ResponseText);
         LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, RequestText, ResponseText, 201);
 
         Response.ReadFrom(ResponseText);
@@ -202,6 +201,7 @@ codeunit 148367 "Expense No Receipt API Test"
             RequestBody.Add('expenseDate', Format(WorkDate(), 0, 9));
             RequestBody.WriteTo(RequestText);
             TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expenses API", ExpensesServiceNameTok);
+            Clear(ResponseText);
             LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, RequestText, ResponseText, 201);
 
             Clear(Response);
