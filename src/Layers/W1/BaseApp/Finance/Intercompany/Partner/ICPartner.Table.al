@@ -323,19 +323,6 @@ table 413 "IC Partner"
     {
     }
 
-    trigger OnInsert()
-    var
-        OtherICPartner: Record "IC Partner";
-    begin
-        if Rec.IsTemporary() then
-            exit;
-
-        // Only the first IC partner can find the indexes turned off. Later partners skip the more expensive index check.
-        OtherICPartner.SetFilter(Code, '<>%1', Rec.Code);
-        if OtherICPartner.IsEmpty() then
-            EnableICPartnerCodeIndexes();
-    end;
-
     trigger OnDelete()
     var
         GLEntry: Record "G/L Entry";
@@ -604,9 +591,21 @@ table 413 "IC Partner"
         SetICPartnerCodeIndexes(false);
     end;
 
-    local procedure EnableICPartnerCodeIndexes()
+    /// <summary>
+    /// Queues the indexes on the "IC Partner Code" field of the G/L Entry, Customer and Vendor tables to be turned on again
+    /// if this is the first IC partner in the company and the indexes are turned off.
+    /// </summary>
+    internal procedure EnableICPartnerCodeIndexesIfFirstICPartner()
+    var
+        OtherICPartner: Record "IC Partner";
     begin
-        SetICPartnerCodeIndexes(true);
+        if Rec.IsTemporary() then
+            exit;
+
+        // Only the first IC partner can find the indexes turned off. Later partners skip the more expensive index check.
+        OtherICPartner.SetFilter(Code, '<>%1', Rec.Code);
+        if OtherICPartner.IsEmpty() then
+            SetICPartnerCodeIndexes(true);
     end;
 
     local procedure SetICPartnerCodeIndexes(Enable: Boolean)
@@ -643,8 +642,8 @@ table 413 "IC Partner"
 
     local procedure FindSingleFieldKey(TableId: Integer; FieldId: Integer; var TableKey: Record "Key"): Boolean
     var
-        CurrentModuleInfo: ModuleInfo;
         RecRef: RecordRef;
+        CurrentModuleInfo: ModuleInfo;
         KeyRef: KeyRef;
         KeyNo: Integer;
     begin
