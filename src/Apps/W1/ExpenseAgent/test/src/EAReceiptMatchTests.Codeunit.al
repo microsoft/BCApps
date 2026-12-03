@@ -285,6 +285,60 @@ codeunit 148370 EAReceiptMatchTests
     end;
 
     [Test]
+    procedure MerchantMatchingSkipsBlockedAndMissingCards()
+    var
+        CorpCard: Record "EA Corp Card";
+        BlockedCardExpense: Record Expense;
+        ActiveCardExpense: Record Expense;
+        MissingCardExpense: Record Expense;
+        MissingCardId: Code[50];
+    begin
+        // [SCENARIO] Merchant-based matching selects only expenses whose referenced card exists and is unblocked.
+        Initialize();
+
+        // [GIVEN] Otherwise identical expenses reference a blocked card, an active card, and a card that no longer exists.
+        CreateCardExpense(BlockedCardExpense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CreateCardExpense(ActiveCardExpense, CreateAdditionalCard('CORPCARD-0001', '****0002'), WorkDate(), 'CONTOSO COFFEE');
+        MissingCardId := CreateAdditionalCard('CORPCARD-0001', '****0003');
+        CreateCardExpense(MissingCardExpense, MissingCardId, WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Blocked := true;
+        CorpCard.Modify(true);
+        CorpCard.Get(MissingCardId);
+        CorpCard.Delete(false);
+
+        // [WHEN] A receipt without card digits is matched or checked against the candidate expenses.
+        // [THEN] Only the expense with an existing, unblocked card is eligible.
+        Assert.AreEqual(ActiveCardExpense.SystemId, FindMatch(BlockedCardExpense, WorkDate(), 20), 'Merchant matching must skip blocked and missing cards.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(BlockedCardExpense, BlockedCardExpense.SystemId, WorkDate(), 20)), 'A blocked card must not validate through merchant-based fallback.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(MissingCardExpense, MissingCardExpense.SystemId, WorkDate(), 20)), 'A missing card must not validate through merchant-based fallback.');
+        Assert.AreEqual(ActiveCardExpense.SystemId, CheckMatch(ActiveCardExpense, ActiveCardExpense.SystemId, WorkDate(), 20), 'An existing, unblocked card must remain eligible.');
+    end;
+
+    [Test]
+    procedure MerchantMatchingPreservesHistoricalCardUser()
+    var
+        CorpCard: Record "EA Corp Card";
+        OtherCorpCard: Record "EA Corp Card";
+        Expense: Record Expense;
+    begin
+        // [SCENARIO] Merchant matching uses the expense's user even if its card is subsequently assigned to another user.
+        Initialize();
+
+        // [GIVEN] An expense's unblocked card is reassigned after the expense was created.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('CORPCARD-0001');
+        OtherCorpCard.Get('CORPCARD-0002');
+        CorpCard."Expense User No." := OtherCorpCard."Expense User No.";
+        CorpCard.Modify(true);
+
+        // [WHEN] The original expense user matches or checks a receipt without card digits.
+        // [THEN] The historical expense remains eligible through its referenced unblocked card.
+        Assert.AreEqual(Expense.SystemId, FindMatch(Expense, WorkDate(), 20), 'Card reassignment must not hide an expense from its original user.');
+        Assert.AreEqual(Expense.SystemId, CheckMatch(Expense, Expense.SystemId, WorkDate(), 20), 'The original user must still be able to check the historical expense.');
+    end;
+
+    [Test]
     procedure ReceiptMerchantMatchesStatementNameWithSuffix()
     var
         Expense: Record Expense;

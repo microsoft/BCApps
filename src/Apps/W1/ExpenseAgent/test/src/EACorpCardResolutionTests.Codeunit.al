@@ -721,14 +721,14 @@ codeunit 148362 EACorpCardResolutionTests
     end;
 
     [Test]
-    procedure ProvidersEnforceIndependentSuffixLengths()
+    procedure ProviderSuffixValidationAndClearingFlow()
     var
         CorpCardProvider: Record "EA Corp Card Provider";
         CorpCardTrans: Record "EA Corp Card Trans";
         CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt";
         ValidationReason: Text[250];
     begin
-        // [SCENARIO] Providers enforce independent identification lengths without losing accepted digits on invalid input.
+        // [SCENARIO] An identification-validation flow switches from CSV to XML, preserves accepted digits on invalid input, and finally clears identification.
         Initialize();
 
         // [GIVEN] CSV requires five identification digits and XML requires six.
@@ -739,15 +739,16 @@ codeunit 148362 EACorpCardResolutionTests
         CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
         CorpCardProvider.Modify();
 
-        // [WHEN] Five-digit and six-digit suffixes are assigned to a CSV transaction.
+        // [WHEN] The flow starts by assigning five-digit and six-digit suffixes to a CSV transaction.
         // [THEN] Only five digits are accepted, preserving the full suffix and its legacy last four digits.
         CorpCardTrans."Provider Code" := CsvProviderCodeTok;
         Assert.IsTrue(CorpCardValidateMgt.TrySetCardLast4('00001', CorpCardTrans, ValidationReason), 'The CSV provider must accept five digits.');
         Assert.AreEqual('00001', CorpCardTrans.GetIdentificationDigits(), 'Full identification must take precedence over the legacy trailing four digits.');
         Assert.AreEqual('0001', CorpCardTrans."Card Last 4", 'The legacy field must contain the trailing four digits.');
         Assert.IsFalse(CorpCardValidateMgt.TrySetCardLast4('000001', CorpCardTrans, ValidationReason), 'Another provider using six digits must not change CSV validation.');
+        Assert.AreEqual('00001', CorpCardTrans.GetIdentificationDigits(), 'Invalid input must preserve the CSV identification before switching providers.');
 
-        // [WHEN] Six-digit and five-digit suffixes are assigned to an XML transaction.
+        // [WHEN] The same transaction switches to XML and receives six-digit and five-digit suffixes.
         // [THEN] Six digits are accepted, and invalid input leaves the previously accepted identification unchanged.
         CorpCardTrans."Provider Code" := XmlProviderCodeTok;
         Assert.IsTrue(CorpCardValidateMgt.TrySetCardLast4('000001', CorpCardTrans, ValidationReason), 'The XML provider must accept six digits.');
@@ -756,7 +757,7 @@ codeunit 148362 EACorpCardResolutionTests
         Assert.IsFalse(CorpCardValidateMgt.TrySetCardLast4('00001', CorpCardTrans, ValidationReason), 'Another provider using five digits must not change XML validation.');
         Assert.AreEqual('000001', CorpCardTrans.GetIdentificationDigits(), 'Invalid input must not overwrite previously accepted identification digits.');
 
-        // [WHEN] Identification is cleared to allow expense-based resolution.
+        // [WHEN] The flow finishes by clearing identification to allow expense-based resolution.
         // [THEN] Both the full identification and the legacy suffix are cleared.
         Assert.IsTrue(CorpCardValidateMgt.TrySetCardLast4('', CorpCardTrans, ValidationReason), 'Empty identification must still support expense-based resolution.');
         Assert.AreEqual('', CorpCardTrans."Card Identification Digits", 'Clearing identification must clear the new field.');
@@ -797,7 +798,7 @@ codeunit 148362 EACorpCardResolutionTests
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
-    procedure LegacyCardServicesRetainFourDigitBehavior()
+    procedure LegacyEnsureCardAndCreateTransactionFlow()
     var
         CorpCard: Record "EA Corp Card";
         CorpCardTrans: Record "EA Corp Card Trans";
@@ -806,21 +807,21 @@ codeunit 148362 EACorpCardResolutionTests
         Response: JsonObject;
         Value: JsonToken;
     begin
-        // [SCENARIO] Existing card service methods still ensure a card and import a transaction using four digits.
+        // [SCENARIO] A legacy-service flow ensures a four-digit card and then creates a draft transaction for that same card.
         Initialize();
 
         // [GIVEN] An expense user has a card ending in 0001 on a four-digit provider.
         CorpCard.Get('CORPCARD-0001');
         ExpenseUser.Get(CorpCard."Expense User No.");
 
-        // [WHEN] The original ensure-card service is called.
+        // [WHEN] The flow first ensures the user's card through the original service.
         Response.ReadFrom(ExpenseTestHandlerAPI.EnsureCorporateCard(ExpenseUser.SystemId, '0001'));
 
         // [THEN] It returns the existing card.
         Response.Get('cardId', Value);
         Assert.AreEqual(CorpCard."Card Id", Value.AsValue().AsText(), 'The original service must reuse the four-digit card.');
 
-        // [WHEN] The original transaction service is called.
+        // [WHEN] The flow then creates a transaction for the ensured card through the original service.
         Response.ReadFrom(ExpenseTestHandlerAPI.CreateCorporateCardTransaction(
             ExpenseUser.SystemId, '0001', WorkDate(), 19.63, 'USD', 'Contoso Air', '4511', 'LEGACY-SERVICE-4'));
 

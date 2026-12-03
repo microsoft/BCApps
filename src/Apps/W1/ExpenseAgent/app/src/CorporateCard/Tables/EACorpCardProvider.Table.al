@@ -172,6 +172,8 @@ table 7426 "EA Corp Card Provider"
     end;
 
     internal procedure GetIdentificationLength(): Integer
+    var
+        IdentificationLengthErrorInfo: ErrorInfo;
     begin
         case "No. of Identification Digits" of
             "No. of Identification Digits"::"4":
@@ -181,7 +183,10 @@ table 7426 "EA Corp Card Provider"
             "No. of Identification Digits"::"6":
                 exit(6);
         end;
-        FieldError("No. of Identification Digits");
+        IdentificationLengthErrorInfo.Message := StrSubstNo(InvalidIdentificationLengthErr, "No. of Identification Digits".AsInteger());
+        IdentificationLengthErrorInfo.ErrorType := ErrorType::Internal;
+        IdentificationLengthErrorInfo.DataClassification := DataClassification::SystemMetadata;
+        Error(IdentificationLengthErrorInfo);
     end;
 
     internal procedure IsValidCardSuffix(CardSuffix: Text): Boolean
@@ -280,6 +285,7 @@ table 7426 "EA Corp Card Provider"
     end;
 
     var
+        InvalidIdentificationLengthErr: Label 'Unsupported corporate card identification length enum value %1.', Comment = '%1 = identification length enum ordinal';
         DeleteProviderWithRelatedDataQst: Label 'Provider %1 has related corp card data or setup. Do you want to delete the provider and all related records?', Comment = '%1 = Provider code';
         DeleteProviderCanceledErr: Label 'Deletion canceled.';
         SettlementAccountsMustDifferErr: Label 'The corporate card bank account and payment bank account must be different.';

@@ -549,12 +549,12 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure AutomaticCorporateCardIdsRequireProviderAndNumberSeries()
+    procedure AutomaticCorporateCardIdsRequireNumberSeries()
     var
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
     begin
-        // [SCENARIO] Automatic card numbering requires both a provider and its configured number series.
+        // [SCENARIO] Automatic card numbering requires a configured number series for the provider.
         Initialize();
 
         // [GIVEN] The CSV provider has no card number series.
@@ -563,7 +563,17 @@ codeunit 148364 EACorpCardSelectionTests
 
         // [THEN] The missing provider number series is reported.
         Assert.ExpectedTestFieldError(CorpCardProvider.FieldCaption("Corp Card ID No. Series"), '');
+    end;
 
+    [Test]
+    procedure AutomaticCorporateCardIdsRequireProvider()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Automatic card numbering requires a provider.
+        Initialize();
+
+        // [GIVEN] A new card has no provider or explicit identifier.
         // [WHEN] A card is created without a provider.
         asserterror CreateAutoNumberedCorpCard(CorpCard, '');
 
@@ -573,12 +583,12 @@ codeunit 148364 EACorpCardSelectionTests
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
-    procedure ManualCorporateCardIdsRespectNumberSeriesWithoutConsumingNumbers()
+    procedure ManualCardNumberValidationAndInsertionFlow()
     var
         CorpCard: Record "EA Corp Card";
         NoSeries: Record "No. Series";
     begin
-        // [SCENARIO] Manual card identifiers require permission from the number series and do not consume automatic numbers.
+        // [SCENARIO] A manual identifier is rejected in both entry orders, then inserted after manual numbering is enabled without consuming the next automatic number.
         Initialize();
 
         // [GIVEN] The CSV provider's number series does not allow manual numbering.
@@ -592,7 +602,7 @@ codeunit 148364 EACorpCardSelectionTests
         // [THEN] Manual numbering is rejected.
         Assert.ExpectedError('may not enter numbers manually');
 
-        // [WHEN] The identifier is entered before its provider on a new card.
+        // [WHEN] The same manual identifier is retried before its provider on a new card.
         Clear(CorpCard);
         CorpCard.Validate("Card Id", 'MANUAL-CARD');
         asserterror CorpCard.Validate("Provider Code", 'CORPCARDCSV');
@@ -600,7 +610,7 @@ codeunit 148364 EACorpCardSelectionTests
         // [THEN] Assigning the provider also rejects manual numbering.
         Assert.ExpectedError('may not enter numbers manually');
 
-        // [WHEN] Manual numbering is enabled and the identifier-first card is completed and inserted.
+        // [WHEN] Manual numbering is then enabled and the identifier-first card is completed and inserted.
         NoSeries."Manual Nos." := true;
         NoSeries.Modify(true);
         CorpCard.Validate("Provider Code", 'CORPCARDCSV');
@@ -613,7 +623,7 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard.TestField("No. Series", '');
         CorpCard.TestField(Description);
 
-        // [WHEN] Another card is automatically numbered.
+        // [WHEN] Another card is automatically numbered from the same provider's series after the manual insertion.
         CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
 
         // [THEN] The first automatic number is still available.
@@ -688,7 +698,7 @@ codeunit 148364 EACorpCardSelectionTests
         InvalidValues: List of [Text];
         InvalidValue: Text;
     begin
-        // [SCENARIO] Card identification rejects masking symbols, spaces, letters, and full card numbers.
+        // [SCENARIO] Card identification rejects masking symbols, spaces, and letters.
         Initialize();
 
         // [GIVEN] A four-digit card receives identification values containing non-digit characters.
@@ -705,6 +715,18 @@ codeunit 148364 EACorpCardSelectionTests
             // [THEN] Non-digit characters are rejected.
             Assert.ExpectedError('must contain only digits');
         end;
+    end;
+
+    [Test]
+    procedure MaskedCardNumberRejectsFullNumberWithoutDisclosure()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] A full card number is rejected without disclosing it in the error.
+        Initialize();
+
+        // [GIVEN] An existing card's provider allows four identification digits.
+        CorpCard.Get('CORPCARD-0001');
 
         // [WHEN] A full card number is entered.
         asserterror CorpCard.Validate("Masked Card No.", '4111111111111111');
@@ -766,11 +788,11 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardDigitLimitAppliesToRecordWrites()
+    procedure MaskedCardDigitLimitAppliesOnModify()
     var
         CorpCard: Record "EA Corp Card";
     begin
-        // [SCENARIO] Card write triggers enforce the identification digit limit when field validation is bypassed.
+        // [SCENARIO] The card modify trigger enforces the identification digit limit when field validation is bypassed.
         Initialize();
 
         // [GIVEN] A four-digit provider's card is assigned six identification digits directly.
@@ -782,12 +804,26 @@ codeunit 148364 EACorpCardSelectionTests
 
         // [THEN] The provider's four-digit limit is enforced.
         Assert.ExpectedError('must not contain more than 4 digits');
+    end;
 
-        // [WHEN] A new card with the same excessive digits is inserted with table triggers.
+    [Test]
+    procedure MaskedCardDigitLimitAppliesOnInsert()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] The card insert trigger enforces the identification digit limit when field validation is bypassed.
+        Initialize();
+
+        // [GIVEN] A new card for a four-digit provider is assigned six identification digits directly.
+        CorpCard.Init();
         CorpCard."Card Id" := 'EXCESS-DIGITS';
+        CorpCard."Provider Code" := 'CORPCARDCSV';
+        CorpCard."Masked Card No." := '001234';
+
+        // [WHEN] The new card is inserted with table triggers.
         asserterror CorpCard.Insert(true);
 
-        // [THEN] The same limit prevents insertion.
+        // [THEN] The provider's four-digit limit prevents insertion.
         Assert.ExpectedError('must not contain more than 4 digits');
     end;
 

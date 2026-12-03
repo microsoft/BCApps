@@ -160,6 +160,7 @@ permissionset 6952 "Expense Agent - Objects"
                   codeunit "EA Card Receipt Data Apply" = X,
                   codeunit "EA Corp Card Enh. Match Mgt" = X,
                   codeunit "EA Receipt Expense Match" = X,
+                  query "EA Receipt Expense Cards" = X,
                   codeunit "Expense API Currency Helper" = X,
                   codeunit "Expense Agent Privacy Subs." = X,
                   codeunit "Expense Approval Helper" = X,

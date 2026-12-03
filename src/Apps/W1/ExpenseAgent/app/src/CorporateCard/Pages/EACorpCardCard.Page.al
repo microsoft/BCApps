@@ -129,7 +129,7 @@ page 7453 "EA Corp Card Card"
         {
             group(Category_Card)
             {
-                Caption = 'Card';
+                Caption = 'Corporate Card';
 
                 actionref(Transactions_Promoted; Transactions)
                 {

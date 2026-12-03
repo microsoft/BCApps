@@ -296,6 +296,7 @@ permissionset 6904 "Expense Management - Objects"
         query "EA Posted Report Card Trans" = X,
         query "EA Report Card Displays" = X,
         query "EA Posted Report Card Displays" = X,
+        query "EA Receipt Expense Cards" = X,
         report "Expense Report Cover Page" = X,
         report "Expense Report Summary Page" = X,
         report "Expense Report Details" = X,
