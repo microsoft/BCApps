@@ -141,18 +141,28 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader: Record "Sales Header";
         CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] A subscriber can skip only the customer identifier check for a specific document, service and phase.
         Initialize();
+
+        // [GIVEN] Invoice "SI" for customer "C" without a VAT registration or routing number.
         SetBuyerReferenceMandatory();
         SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+
+        // [GIVEN] A subscriber skips the identifier check for "SI", its service and release phase.
         CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
 
+        // [WHEN] The subscriber is bound for the check of "SI".
         BindSubscription(CustomerVATRegNoSubscriber);
-        CheckSalesHeader(SalesHeader);
-        UnbindSubscription(CustomerVATRegNoSubscriber);
 
-        // [THEN] The same document still requires an identifier without the subscriber.
+        // [THEN] The check succeeds without a customer identifier.
+        CheckSalesHeader(SalesHeader);
+
+        // [WHEN] The subscriber is unbound and "SI" is checked again.
+        UnbindSubscription(CustomerVATRegNoSubscriber);
         asserterror CheckSalesHeader(SalesHeader);
+
+        // [THEN] A missing customer identifier error is raised for "C".
         Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
     end;
 
@@ -162,17 +172,26 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader: Record "Sales Header";
         CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] A subscriber can require a customer identifier even when a routing number normally skips the check.
         Initialize();
+
+        // [GIVEN] Invoice "SI" for customer "C" with a routing number but no VAT registration number.
         SetBuyerReferenceMandatory();
         SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
-        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, false);
 
+        // [GIVEN] A subscriber requires the identifier check for "SI", its service and release phase.
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, false);
         BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound, then the subscriber is unbound.
         asserterror CheckSalesHeader(SalesHeader);
         UnbindSubscription(CustomerVATRegNoSubscriber);
 
+        // [THEN] A missing customer identifier error was raised for "C".
         Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
+
+        // [THEN] Without the subscriber, the routing number allows the check of "SI" to succeed.
         CheckSalesHeader(SalesHeader);
     end;
 
@@ -182,18 +201,25 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader: Record "Sales Header";
         CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] Skipping the customer identifier check does not skip the remaining PEPPOL validation.
         Initialize();
+
+        // [GIVEN] Invoice "SI" for customer "C" without a VAT registration number, routing number or sell-to email.
         SetBuyerReferenceMandatory();
         SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
         SalesHeader."Sell-to E-Mail" := '';
         SalesHeader.Modify();
-        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
 
+        // [GIVEN] A subscriber skips the identifier check for "SI", its service and release phase.
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
         BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound, then the subscriber is unbound.
         asserterror CheckSalesHeader(SalesHeader);
         UnbindSubscription(CustomerVATRegNoSubscriber);
 
+        // [THEN] The missing sell-to email is still reported for "SI".
         Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Sell-to E-Mail"), '');
     end;
 
