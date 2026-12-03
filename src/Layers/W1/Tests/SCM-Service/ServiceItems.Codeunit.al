@@ -2522,6 +2522,33 @@ codeunit 136103 "Service Items"
         ServiceItemCard.Close();
     end;
 
+    [Test]
+    procedure QuantityOnSalesOrderLineWithBlankNoDoesNotError()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesOrder: TestPage "Sales Order";
+        SalesLineType: Enum "Sales Line Type";
+        Qty: Decimal;
+    begin
+        // [SCENARIO 10576] Entering Quantity on an Item sales line before "No." is entered does not raise an error
+        Initialize();
+
+        // [GIVEN] Sales order with a new line of Type = Item and blank "No."
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        SalesOrder.OpenEdit();
+        SalesOrder.GoToRecord(SalesHeader);
+        SalesOrder.SalesLines.New();
+        SalesOrder.SalesLines.Type.SetValue(SalesLineType::Item);
+
+        // [WHEN] Quantity is entered
+        Qty := LibraryRandom.RandInt(10);
+        SalesOrder.SalesLines.Quantity.SetValue(Qty);
+
+        // [THEN] No error is raised and the quantity is kept
+        SalesOrder.SalesLines.Quantity.AssertEquals(Qty);
+        SalesOrder.Close();
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"Service Items");
