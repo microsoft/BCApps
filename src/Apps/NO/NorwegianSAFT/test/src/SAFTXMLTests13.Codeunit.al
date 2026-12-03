@@ -1439,6 +1439,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] Currency with "Unrealized Gain Acc." = "U1", "Unrealized Loss Acc." = "U2", "Realized Gain Acc." = "R1", "Realized Loss Acc." = "R2"
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             GLAccount.Next();
             CurrGLAccNo[i] := GLAccount."No.";
