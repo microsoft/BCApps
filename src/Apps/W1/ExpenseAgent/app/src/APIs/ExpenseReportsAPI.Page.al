@@ -219,6 +219,7 @@ page 6928 "Expense Reports API"
                     trigger OnValidate()
                     begin
                         Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
+                        ReimbursementCurrencyCodeSet := true;
                     end;
                 }
                 field(responsibilityCenter; Rec."Responsibility Center")
@@ -302,6 +303,7 @@ page 6928 "Expense Reports API"
         ExpenseAuditSubscribers: Codeunit "Expense Audit Subscribers";
         CurrencyLCYDisplay: Code[10];
         ReimbursementCurrencyCodeDisplay: Code[10];
+        ReimbursementCurrencyCodeSet: Boolean;
         ExpenseUserSystemId: Guid;
         ExpenseReportCreatedLbl: Label 'Expense report created via API.', Locked = true;
         UnexpectedApprovalStatusErr: Label 'The expense report has an unexpected status after approval: %1.', Comment = '%1 = Expense report status';
@@ -323,17 +325,20 @@ page 6928 "Expense Reports API"
     begin
         CurrencyLCYDisplay := CurrencyHelper.GetCurrencyCodeForAPI('');
         ReimbursementCurrencyCodeDisplay := CurrencyHelper.GetCurrencyCodeForAPI(Rec."Reimbursement Currency Code");
+        ReimbursementCurrencyCodeSet := false;
         ExpenseUserSystemId := ExpenseUser.GetSystemIdByExpenseUserNo(Rec."Expense User No.");
     end;
 
     trigger OnNewRecord(Belowx: Boolean)
     begin
         ReimbursementCurrencyCodeDisplay := '';
+        ReimbursementCurrencyCodeSet := false;
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     begin
-        Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
+        if ReimbursementCurrencyCodeSet then
+            Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
         UpdateExpenseUserNoFromSystemId();
         if ExpenseAgentAPIValidation.IsCurrentUserExpenseAgent() then
             Rec.SetCalledFromExpenseAgent(true);
@@ -345,7 +350,8 @@ page 6928 "Expense Reports API"
 
     trigger OnModifyRecord(): Boolean
     begin
-        Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
+        if ReimbursementCurrencyCodeSet then
+            Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
         UpdateExpenseUserNoFromSystemId();
         exit(true);
     end;
