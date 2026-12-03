@@ -63,7 +63,7 @@ codeunit 13689 "Xml Data Handling SAF-T DK" implements XmlDataHandlingSAFT, Expo
     begin
         // The full application version is longer than the software version allowed by the schema of both versions
         ExportOptions.SetExportMajorMinorSoftwareVersion(true);
-        if AuditFileExportHeader."SAF-T Version DK" <> Enum::"SAF-T Version DK"::"SAF-T 2.1" then
+        if not IsSAFTVersion21() then
             exit;
 
         ExportOptions.SetAuditFileVersion(AuditFileVersion21Txt);
@@ -78,6 +78,19 @@ codeunit 13689 "Xml Data Handling SAF-T DK" implements XmlDataHandlingSAFT, Expo
         ExportOptions.SetExportDeductibles(true);
         ExportOptions.SetEnforceSchemaCompliance(true);
         ExportOptions.SetJournalType(AssortedSourceCodeSAFTTxt, AssortedJournalTypeTxt);
+    end;
+
+    /// <summary>
+    /// Returns true if the user selected SAF-T 2.1 in the Audit File Export Setup.
+    /// </summary>
+    internal procedure IsSAFTVersion21(): Boolean
+    var
+        AuditFileExportSetup: Record "Audit File Export Setup";
+    begin
+        AuditFileExportSetup.SetLoadFields("SAF-T Modification");
+        if not AuditFileExportSetup.Get() then
+            exit(false);
+        exit(AuditFileExportSetup."SAF-T Modification" = Enum::"SAF-T Modification"::"DK 2.1");
     end;
 
     procedure GetHeaderModificationAllowed(var AddPrevSiblingsAllowed: Boolean; var AddNextSiblingsAllowed: Boolean; var AddChildNodesAllowed: Boolean; var SetNameValueAllowed: Boolean; var RemoveNodeAllowed: Boolean)

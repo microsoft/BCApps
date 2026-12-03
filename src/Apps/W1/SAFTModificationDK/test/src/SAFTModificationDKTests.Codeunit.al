@@ -440,97 +440,61 @@ codeunit 148057 "SAF-T Modification DK Tests"
     end;
 
     [Test]
-    procedure SAFTVersionIsCopiedFromSetupToNewExportDocument()
+    procedure SAFTVersionCanBeChangedWhenNoExportIsInProgress()
     var
+        AuditFileExportSetup: Record "Audit File Export Setup";
         AuditFileExportHeader: Record "Audit File Export Header";
+        XmlDataHandlingSAFTDK: Codeunit "Xml Data Handling SAF-T DK";
         Assert: Codeunit Assert;
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] New audit file export document gets the SAF-T version from the setup
-        // [GIVEN] Audit File Export Setup with SAF-T modification DK and SAF-T version 2.1
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 2.1");
-
-        // [WHEN] Create audit file export document
+        // [SCENARIO 650146] The user decides which SAF-T version is exported and can change it in the setup when no export is in progress
+        // [GIVEN] Audit File Export Setup with SAF-T version 1.0, completed audit file export document and no export in progress
+        SetupSAFTModificationDK(Enum::"SAF-T Modification"::DK);
+        AuditFileExportHeader.SetRange(Status, AuditFileExportHeader.Status::"In Progress");
+        AuditFileExportHeader.ModifyAll(Status, AuditFileExportHeader.Status::Completed);
         CreateAuditFileExportDoc(AuditFileExportHeader);
+        AuditFileExportHeader.Status := AuditFileExportHeader.Status::Completed;
+        AuditFileExportHeader.Modify();
 
-        // [THEN] SAF-T version of the document is 2.1
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 2.1", AuditFileExportHeader."SAF-T Version DK", 'SAF-T version must be copied from the setup.');
-    end;
+        // [WHEN] Change the SAF-T version in the setup to 2.1
+        AuditFileExportSetup.Get();
+        AuditFileExportSetup.Validate("SAF-T Modification", Enum::"SAF-T Modification"::"DK 2.1");
+        AuditFileExportSetup.Modify(true);
 
-    [Test]
-    procedure SAFTVersionIsNotChangedByExportPeriod()
-    var
-        AuditFileExportHeader: Record "Audit File Export Header";
-        Assert: Codeunit Assert;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] The user decides which SAF-T version is exported, the export period does not change the version
-        // [GIVEN] Danish company with SAF-T version 1.0 in the setup and fiscal year starting on 1 January 2027
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        SetCompanyCountry('DK');
-        CreateFiscalYear(DMY2Date(1, 1, 2027));
-        CreateAuditFileExportDoc(AuditFileExportHeader);
+        // [THEN] SAF-T 2.1 is exported
+        Assert.IsTrue(XmlDataHandlingSAFTDK.IsSAFTVersion21(), 'SAF-T 2.1 must be exported.');
 
-        // [WHEN] Set starting date to 1 February 2027
-        AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 2, 2027));
+        // [WHEN] Change the SAF-T version in the setup back to 1.0
+        AuditFileExportSetup.Validate("SAF-T Modification", Enum::"SAF-T Modification"::DK);
+        AuditFileExportSetup.Modify(true);
 
-        // [THEN] SAF-T version of the document is still 1.0 from the setup
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 1.0", AuditFileExportHeader."SAF-T Version DK", 'The export period must not change the SAF-T version.');
-
-        // [WHEN] Change the SAF-T version to 2.1 and set starting date to 1 June 2026
-        AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 2.1");
-        AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 6, 2026));
-
-        // [THEN] SAF-T version of the document is still 2.1 chosen by the user
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 2.1", AuditFileExportHeader."SAF-T Version DK", 'The SAF-T version chosen by the user must be kept.');
+        // [THEN] SAF-T 1.0 is exported
+        Assert.IsFalse(XmlDataHandlingSAFTDK.IsSAFTVersion21(), 'SAF-T 1.0 must be exported.');
     end;
 
     [Test]
     procedure SAFTVersionCannotBeChangedWhileExportIsInProgress()
     var
+        AuditFileExportSetup: Record "Audit File Export Setup";
         AuditFileExportHeader: Record "Audit File Export Header";
         Assert: Codeunit Assert;
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] SAF-T version cannot be changed while the export is in progress
-        // [GIVEN] Audit file export document with SAF-T version 1.0 and export in progress
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
+        // [SCENARIO 650146] SAF-T version in the setup cannot be changed while an export is in progress, because all files of an export must have the same version
+        // [GIVEN] Audit File Export Setup with SAF-T version 1.0 and audit file export document "D" in progress
+        SetupSAFTModificationDK(Enum::"SAF-T Modification"::DK);
         CreateAuditFileExportDoc(AuditFileExportHeader);
         AuditFileExportHeader.Status := AuditFileExportHeader.Status::"In Progress";
         AuditFileExportHeader.Modify();
 
-        // [WHEN] Change SAF-T version to 2.1
-        asserterror AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 2.1");
+        // [WHEN] Change the SAF-T version in the setup to 2.1
+        AuditFileExportSetup.Get();
+        asserterror AuditFileExportSetup.Validate("SAF-T Modification", Enum::"SAF-T Modification"::"DK 2.1");
 
-        // [THEN] Error that the export is in progress
-        Assert.ExpectedError('You cannot change the SAF-T version while the export is in progress.');
+        // [THEN] Error that export "D" is in progress
+        Assert.ExpectedError(StrSubstNo(SAFTVersionCannotBeChangedTxt, AuditFileExportHeader.ID));
     end;
-
-    [Test]
-    [HandlerFunctions('ConfirmHandlerStoreQuestionNo')]
-    procedure ChangingSAFTVersionOfCompletedExportMustBeConfirmed()
-    var
-        AuditFileExportHeader: Record "Audit File Export Header";
-        Assert: Codeunit Assert;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] Changing the SAF-T version of a completed export must be confirmed because the export must be restarted
-        // [GIVEN] Completed audit file export document with SAF-T version 1.0
-        LibraryVariableStorage.Clear();
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        CreateAuditFileExportDoc(AuditFileExportHeader);
-        AuditFileExportHeader.Status := AuditFileExportHeader.Status::Completed;
-        AuditFileExportHeader.Modify();
-
-        // [WHEN] Change SAF-T version to 2.1 and do not confirm
-        asserterror AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 2.1");
-
-        // [THEN] The change is cancelled silently after the user was asked to confirm that the export must be restarted
-        Assert.AreEqual('', GetLastErrorText(), 'The change must be cancelled without an error message.');
-        Assert.ExpectedConfirm('you must restart the export', LibraryVariableStorage.DequeueText());
-        LibraryVariableStorage.AssertEmpty();
-    end;
-
     [Test]
     procedure ExportOptionsForSAFTVersion21()
     var
@@ -541,8 +505,8 @@ codeunit 148057 "SAF-T Modification DK Tests"
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
         // [SCENARIO 650146] Export options for SAF-T 2.1 enable the structures that are mandatory in SAF-T 2.1
-        // [GIVEN] Audit file export document with SAF-T version 2.1
-        AuditFileExportHeader."SAF-T Version DK" := Enum::"SAF-T Version DK"::"SAF-T 2.1";
+        // [GIVEN] Audit File Export Setup with SAF-T version 2.1
+        SetupSAFTModificationDK(Enum::"SAF-T Modification"::"DK 2.1");
 
         // [WHEN] Get export options
         XmlDataHandlingSAFTDK.GetExportOptions(AuditFileExportHeader, SAFTExportOptions);
@@ -574,8 +538,8 @@ codeunit 148057 "SAF-T Modification DK Tests"
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
         // [SCENARIO 650146] Export options for SAF-T 1.0 keep the existing file content
-        // [GIVEN] Audit file export document with SAF-T version 1.0
-        AuditFileExportHeader."SAF-T Version DK" := Enum::"SAF-T Version DK"::"SAF-T 1.0";
+        // [GIVEN] Audit File Export Setup with SAF-T version 1.0
+        SetupSAFTModificationDK(Enum::"SAF-T Modification"::DK);
 
         // [WHEN] Get export options
         XmlDataHandlingSAFTDK.GetExportOptions(AuditFileExportHeader, SAFTExportOptions);
@@ -913,17 +877,16 @@ codeunit 148057 "SAF-T Modification DK Tests"
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
         // [SCENARIO 650146] The user can export SAF-T 1.0 for a fiscal year starting on or after 1 January 2027
         // [GIVEN] Danish company with fiscal year starting on 1 January 2027 and data required for the SAF-T 1.0 export
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
+        SetupSAFTModificationDK(Enum::"SAF-T Modification"::DK);
         SetCompanyCountry('DK');
         SetDataRequiredForSAFTVersion10();
         CreateFiscalYear(DMY2Date(1, 1, 2027));
 
-        // [GIVEN] Audit file export document for February 2027 with SAF-T version 1.0
+        // [GIVEN] Audit file export document for February 2027
         AuditFileExportHeader.Init();
         AuditFileExportHeader."Audit File Export Format" := Enum::"Audit File Export Format"::SAFT;
         AuditFileExportHeader."Starting Date" := DMY2Date(1, 2, 2027);
         AuditFileExportHeader."Ending Date" := DMY2Date(28, 2, 2027);
-        AuditFileExportHeader."SAF-T Version DK" := Enum::"SAF-T Version DK"::"SAF-T 1.0";
         AuditFileExportHeader.Insert();
 
         // [WHEN] Check the audit file export document
@@ -942,15 +905,14 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFileExportHeader.Insert(true);
     end;
 
-    local procedure SetupSAFTModificationDK(SAFTVersionDK: Enum "SAF-T Version DK")
+    local procedure SetupSAFTModificationDK(SAFTModification: Enum "SAF-T Modification")
     var
         AuditFileExportSetup: Record "Audit File Export Setup";
     begin
         AuditFileExportSetup.DeleteAll();
         AuditFileExportSetup.Init();
         AuditFileExportSetup."Audit File Export Format" := Enum::"Audit File Export Format"::SAFT;
-        AuditFileExportSetup."SAF-T Modification" := Enum::"SAF-T Modification"::DK;
-        AuditFileExportSetup."SAF-T Version DK" := SAFTVersionDK;
+        AuditFileExportSetup."SAF-T Modification" := SAFTModification;
         AuditFileExportSetup.Insert();
     end;
 
@@ -1303,7 +1265,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         DeleteVATEntriesOfDocument(InvoiceNo);
 
         // [WHEN] Export the audit file
-        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false, 3);
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
 
         // [THEN] The invoice has tax totals for the tax code of "A" and for the tax code of "B"
         InvoiceXPath := '/n:AuditFile/n:SourceDocuments/n:SalesInvoices/n:Invoice[n:InvoiceNo="' + InvoiceNo + '"]/n:DocumentTotals/n:TaxInformationTotals';
@@ -1337,7 +1299,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
         // [WHEN] Check the audit file export document with SAF-T version 2.1
         CreateSAFTExportDoc(
-            AuditFileExportHeader, CreateGLAccountMapping(WorkDate()), Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false);
+            AuditFileExportHeader, CreateGLAccountMapping(WorkDate()), Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
 
         // [THEN] Data check reports the missing VAT posting setup "S"
         Assert.IsTrue(
@@ -1371,7 +1333,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
         // [WHEN] Check the audit file export document with SAF-T version 2.1
         CreateSAFTExportDoc(
-            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false);
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
 
         // [THEN] Data check reports that "R" is not mapped
         Assert.IsTrue(
@@ -1403,7 +1365,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
         // [WHEN] Check the audit file export document with SAF-T version 2.1
         CreateSAFTExportDoc(
-            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false);
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
 
         // [THEN] Data check does not report "R"
         Assert.IsFalse(
@@ -1442,7 +1404,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
         // [WHEN] Check the audit file export document with SAF-T version 2.1
         CreateSAFTExportDoc(
-            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false);
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
 
         // [THEN] Data check reports that "A" of line "L" is not mapped
         Assert.IsTrue(
@@ -1451,8 +1413,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
             'Data check must report the unmapped account of the invoice line.');
 
         // [WHEN] Check the audit file export document with SAF-T version 1.0
-        AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        AuditFileExportHeader.Modify(true);
+        SetSAFTModification(Enum::"SAF-T Modification"::DK);
 
         // [THEN] Data check does not report the account of the invoice line, because SAF-T 1.0 does not export it
         Assert.IsFalse(
@@ -1567,7 +1528,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
         // [WHEN] Export the audit file in SAF-T 1.0
         // [THEN] Three xml files are created and every file is valid against the Danish SAF-T 1.0 schema
-        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Version DK"::"SAF-T 1.0", PostingDate, PostingDate, false, false, 3);
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::DK, PostingDate, PostingDate, false, false, 3);
     end;
 
     [Test]
@@ -1589,7 +1550,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         PostVendorPayment(VendorNo, BankAccountNo, PurchInvHeader."No.");
 
         // [WHEN] Export the audit file
-        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false, 3);
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
 
         // [THEN] Tax point date of the vendor payment line is the document date of the purchase invoice
         VerifyAuditFileNodeValue(
@@ -1615,7 +1576,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         PostCustomerPayment(CustomerNo, BankAccountNo);
 
         // [WHEN] Export the audit file
-        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false, 3);
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
 
         // [THEN] Document totals of payment "AAPAY1" have the tax information of its VAT entries
         VerifyAuditFileNodeValue(
@@ -1641,10 +1602,10 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFileExportHeader: Record "Audit File Export Header";
     begin
         ExportAndVerifySAFTFiles(
-            AuditFileExportHeader, Enum::"SAF-T Version DK"::"SAF-T 2.1", StartingDate, EndingDate, SplitByMonth, SplitByDate, ExpectedNoOfFiles);
+            AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", StartingDate, EndingDate, SplitByMonth, SplitByDate, ExpectedNoOfFiles);
     end;
 
-    local procedure ExportAndVerifySAFTFiles(var AuditFileExportHeader: Record "Audit File Export Header"; SAFTVersion: Enum "SAF-T Version DK"; StartingDate: Date; EndingDate: Date; SplitByMonth: Boolean; SplitByDate: Boolean; ExpectedNoOfFiles: Integer)
+    local procedure ExportAndVerifySAFTFiles(var AuditFileExportHeader: Record "Audit File Export Header"; SAFTVersion: Enum "SAF-T Modification"; StartingDate: Date; EndingDate: Date; SplitByMonth: Boolean; SplitByDate: Boolean; ExpectedNoOfFiles: Integer)
     var
         UnitOfMeasure: Record "Unit of Measure";
         AuditFileExportMgt: Codeunit "Audit File Export Mgt.";
@@ -1660,13 +1621,13 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
         VerifyAuditFilesAreValidAgainstSchema(AuditFileExportHeader, ExpectedNoOfFiles, GetSchemaResource(SAFTVersion));
         // The key and key reference constraints of the schema are not applied by the schema validation because their XPaths have no namespace prefix
-        if SAFTVersion = SAFTVersion::"SAF-T 2.1" then
+        if SAFTVersion = SAFTVersion::"DK 2.1" then
             VerifyAuditFilesMeetSchemaKeyConstraints(AuditFileExportHeader, GetSchemaResource(SAFTVersion));
     end;
 
-    local procedure GetSchemaResource(SAFTVersion: Enum "SAF-T Version DK"): Text
+    local procedure GetSchemaResource(SAFTVersion: Enum "SAF-T Modification"): Text
     begin
-        if SAFTVersion = SAFTVersion::"SAF-T 1.0" then
+        if SAFTVersion = SAFTVersion::DK then
             exit(SchemaVersion10ResourceTxt);
         exit(SchemaResourceTxt);
     end;
@@ -1744,9 +1705,8 @@ codeunit 148057 "SAF-T Modification DK Tests"
         LibraryERM.CreatePaymentMethod(PaymentMethod);
         AuditFileExportSetup.InitSetup(Enum::"Audit File Export Format"::SAFT);
         AuditFileExportSetup.Get();
-        AuditFileExportSetup."SAF-T Modification" := Enum::"SAF-T Modification"::DK;
+        AuditFileExportSetup."SAF-T Modification" := Enum::"SAF-T Modification"::"DK 2.1";
         AuditFileExportSetup."Standard Account Type" := Enum::"Standard Account Type"::"Standard Account 2025";
-        AuditFileExportSetup."SAF-T Version DK" := Enum::"SAF-T Version DK"::"SAF-T 2.1";
         AuditFileExportSetup."Default Payment Method Code" := PaymentMethod.Code;
         AuditFileExportSetup."Default Post Code" := '1000';
         AuditFileExportSetup.Modify();
@@ -2420,14 +2380,16 @@ codeunit 148057 "SAF-T Modification DK Tests"
         CustomerPostingGroup."Receivables Account" := LibraryERM.CreateGLAccountNo();
         CustomerPostingGroup.Insert();
     end;
-    local procedure CreateSAFTExportDoc(var AuditFileExportHeader: Record "Audit File Export Header"; GLAccountMappingCode: Code[20]; SAFTVersion: Enum "SAF-T Version DK"; StartingDate: Date; EndingDate: Date; SplitByMonth: Boolean; SplitByDate: Boolean)
+
+    local procedure CreateSAFTExportDoc(var AuditFileExportHeader: Record "Audit File Export Header"; GLAccountMappingCode: Code[20]; SAFTVersion: Enum "SAF-T Modification"; StartingDate: Date; EndingDate: Date; SplitByMonth: Boolean; SplitByDate: Boolean)
     begin
+        SetSAFTModification(SAFTVersion);
         CreateAuditFileExportDoc(AuditFileExportHeader);
         AuditFileExportHeader.Validate("Audit File Export Format", Enum::"Audit File Export Format"::SAFT);
         AuditFileExportHeader."G/L Account Mapping Code" := GLAccountMappingCode;
         AuditFileExportHeader.Validate("Starting Date", StartingDate);
         AuditFileExportHeader.Validate("Ending Date", EndingDate);
-        AuditFileExportHeader.Validate("SAF-T Version DK", SAFTVersion);
+
         AuditFileExportHeader."Header Comment" := 'SAF-T schema validation';
         AuditFileExportHeader."Parallel Processing" := false;
         AuditFileExportHeader."Split By Month" := SplitByMonth;
@@ -2435,6 +2397,15 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFileExportHeader."Archive to Zip" := false;
         AuditFileExportHeader."Export Currency Information" := true;
         AuditFileExportHeader.Modify(true);
+    end;
+
+    local procedure SetSAFTModification(SAFTModification: Enum "SAF-T Modification")
+    var
+        AuditFileExportSetup: Record "Audit File Export Setup";
+    begin
+        AuditFileExportSetup.Get();
+        AuditFileExportSetup."SAF-T Modification" := SAFTModification;
+        AuditFileExportSetup.Modify();
     end;
 
     local procedure VerifyDataCheckPassed(var AuditFileExportHeader: Record "Audit File Export Header")
@@ -2684,12 +2655,6 @@ codeunit 148057 "SAF-T Modification DK Tests"
         Reply := true;
     end;
 
-    [ConfirmHandler]
-    procedure ConfirmHandlerStoreQuestionNo(Question: Text[1024]; var Reply: Boolean)
-    begin
-        LibraryVariableStorage.Enqueue(Question);
-        Reply := false;
-    end;
 
     [SendNotificationHandler]
     procedure SendNotificationHandler(var Notification: Notification): Boolean
@@ -2730,6 +2695,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         XmlSchemaNamespaceTxt: Label 'http://www.w3.org/2001/XMLSchema', Locked = true;
         KeyConstraintsViolatedErr: Label 'The audit files violate %1 key constraints of the schema: %2', Comment = '%1 - number of violations, %2 - violations';
         DuplicateKeyTxt: Label '%1 has duplicate value %2 in file %3.', Comment = '%1 - key name, %2 - value, %3 - file number';
+        SAFTVersionCannotBeChangedTxt: Label 'You cannot change the SAF-T version while audit file export %1 is in progress.', Locked = true;
         KeyAnalysisTypeTxt: Label 'KeyAnalysisType', Locked = true;
         KeyAnalysisIDTxt: Label 'KeyAnalysisID', Locked = true;
         MissingKeyTxt: Label '%1 has no value in file %2.', Comment = '%1 - key name, %2 - file number';
