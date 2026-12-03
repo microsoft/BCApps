@@ -97,6 +97,7 @@ codeunit 12184 "Fattura Doc. Helper"
         SelfConsumingInvoiceTxt: Label 'Invoice for self-consuming or free gift without VAT Compensation';
         FatturaDocTypeDiffQst: Label 'There are one or more different values of Fattura document type coming from the VAT posting setup of lines. As it''''s not possible to identify the value, %1 from the header will be used.\\Do you want to continue?', Comment = '%1 = the value of Fattura Document type from the header';
         InvalidCAPErr: Label 'The Post Code must contain exactly five numeric characters for FatturaPA.';
+        MissingRecipientFiscalIdentifiersErr: Label 'Specify either a VAT Registration No. or a Fiscal Code for the domestic FatturaPA recipient.';
 
     [Scope('OnPrem')]
     procedure CollectDocumentInformation(var TempFatturaHeader: Record "Fattura Header" temporary; var TempFatturaLine: Record "Fattura Line" temporary; HeaderRecRef: RecordRef)
@@ -442,9 +443,16 @@ codeunit 12184 "Fattura Doc. Helper"
             ErrorMessage.LogIfEmpty(
               Customer, Customer.FieldNo("First Name"), ErrorMessage."Message Type"::Error);
             ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo("Fiscal Code"), ErrorMessage."Message Type"::Error);
-        end else
+        end else begin
             ErrorMessage.LogIfEmpty(
               Customer, Customer.FieldNo(Name), ErrorMessage."Message Type"::Error);
+            if (Customer."Country/Region Code" <> '') and
+               (Customer."Country/Region Code" = CompanyInformation."Country/Region Code") and
+               (Customer."VAT Registration No." = '') and (Customer."Fiscal Code" = '')
+            then
+                ErrorMessage.LogMessage(
+                    Customer, Customer.FieldNo("VAT Registration No."), ErrorMessage."Message Type"::Error, MissingRecipientFiscalIdentifiersErr);
+        end;
 
         if TaxRepresentativeVendor.Get(CompanyInformation."Tax Representative No.") then begin
             ErrorMessage.LogIfEmpty(

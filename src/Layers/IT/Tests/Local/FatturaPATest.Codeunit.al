@@ -65,6 +65,7 @@ codeunit 144200 "FatturaPA Test"
         InetRootRelativePathTxt: Label '..\', Locked = true;
         BCAppsRelativePathTxt: Label '\App\BCApps\src', Locked = true;
         DescriptionTxt: Label 'Description Text';
+        MissingRecipientFiscalIdentifiersErr: Label 'Specify either a VAT Registration No. or a Fiscal Code for the domestic FatturaPA recipient.';
 
     [Test]
     [Scope('OnPrem')]
@@ -1556,6 +1557,138 @@ codeunit 144200 "FatturaPA Test"
         AssertCurrentElementValue(
           TempXMLBuffer, '/p:FatturaElettronica/FatturaElettronicaBody/DatiBeniServizi/DettaglioLinee/PrezzoUnitario',
           Format(SalesLine."Unit Price", 0, '<Precision,2:5><Standard Format,9>'));
+    end;
+
+    [Test]
+    [HandlerFunctions('MissingRecipientFiscalIdentifiersPageHandler')]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceRejectsMissingRecipientFiscalIdentifiers()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        DocumentRecRef: RecordRef;
+        ClientFileName: Text[250];
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] FatturaPA export rejects a domestic non-individual recipient without either fiscal identifier.
+        Initialize();
+
+        // [GIVEN] Posting validation is disabled and a posted sales invoice has a recipient without fiscal identifiers.
+        LibraryITLocalization.SetValidateDocumentOnPostingSales(false, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+        Customer.Get(CreateCustomer());
+        Customer."Individual Person" := false;
+        Customer."VAT Registration No." := '';
+        Customer."Fiscal Code" := '';
+        Customer.Modify();
+        SalesInvoiceHeader.SetRange(
+            "No.", CreateAndPostSalesInvoice(DocumentRecRef, CreatePaymentMethod(), CreatePaymentTerms(), Customer."No."));
+
+        // [WHEN] Export the invoice to FatturaPA.
+        asserterror ElectronicDocumentFormat.SendElectronically(
+            TempBlob, ClientFileName, SalesInvoiceHeader, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+
+        // [THEN] The error-message dialog aborts export and reports the missing fiscal identifiers.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithVATRegistrationNoOnly()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TempBlob: Codeunit "Temp Blob";
+        DocumentRecRef: RecordRef;
+        InStr: InStream;
+        ClientFileName: Text[250];
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] A domestic non-individual recipient can be identified by VAT Registration No. alone.
+        Initialize();
+
+        // [GIVEN] A posted sales invoice for a customer with VAT Registration No. but no Fiscal Code.
+        Customer.Get(CreateCustomer());
+        Customer."Individual Person" := false;
+        Customer."Fiscal Code" := '';
+        Customer.Modify();
+        SalesInvoiceHeader.SetRange(
+            "No.", CreateAndPostSalesInvoice(DocumentRecRef, CreatePaymentMethod(), CreatePaymentTerms(), Customer."No."));
+
+        // [WHEN] Export the invoice to FatturaPA.
+        ElectronicDocumentFormat.SendElectronically(
+            TempBlob, ClientFileName, SalesInvoiceHeader, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+
+        // [THEN] The VAT identifier is emitted, the optional Fiscal Code is absent, and the XML is schema-valid.
+        LibraryITLocalization.LoadTempXMLBufferFromTempBlob(TempXMLBuffer, TempBlob);
+        AssertCurrentElementValue(
+            TempXMLBuffer, '/p:FatturaElettronica/FatturaElettronicaHeader/CessionarioCommittente/DatiAnagrafici/IdFiscaleIVA/IdCodice',
+            Customer."VAT Registration No.");
+        AssertElementDoesNotExist(
+            TempXMLBuffer, '/p:FatturaElettronica/FatturaElettronicaHeader/CessionarioCommittente/DatiAnagrafici/CodiceFiscale');
+        TempBlob.CreateInStream(InStr);
+        VerifyXSDSchemaForStream(InStr);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceAfterRecipientFiscalCodeCorrection()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TempBlob: Codeunit "Temp Blob";
+        DocumentRecRef: RecordRef;
+        ClientFileName: Text[250];
+        FiscalCode: Code[20];
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] A recipient fiscal identifier can be corrected in Customer master data after posting.
+        Initialize();
+
+        // [GIVEN] Posting validation is disabled and a posted invoice has a recipient without fiscal identifiers.
+        LibraryITLocalization.SetValidateDocumentOnPostingSales(false, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+        Customer.Get(CreateCustomer());
+        FiscalCode := Customer."Fiscal Code";
+        Customer."Individual Person" := false;
+        Customer."VAT Registration No." := '';
+        Customer."Fiscal Code" := '';
+        Customer.Modify();
+        SalesInvoiceHeader.SetRange(
+            "No.", CreateAndPostSalesInvoice(DocumentRecRef, CreatePaymentMethod(), CreatePaymentTerms(), Customer."No."));
+
+        // [GIVEN] The missing Fiscal Code is restored on the Customer record after posting.
+        Customer.Get(Customer."No.");
+        Customer.Validate("Fiscal Code", FiscalCode);
+        Customer.Modify(true);
+
+        // [WHEN] Export the already posted invoice.
+        ElectronicDocumentFormat.SendElectronically(
+            TempBlob, ClientFileName, SalesInvoiceHeader, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+
+        // [THEN] The restored Fiscal Code is emitted without requiring a VAT Registration No.
+        LibraryITLocalization.LoadTempXMLBufferFromTempBlob(TempXMLBuffer, TempBlob);
+        AssertElementDoesNotExist(
+            TempXMLBuffer, '/p:FatturaElettronica/FatturaElettronicaHeader/CessionarioCommittente/DatiAnagrafici/IdFiscaleIVA');
+        AssertCurrentElementValue(
+            TempXMLBuffer, '/p:FatturaElettronica/FatturaElettronicaHeader/CessionarioCommittente/DatiAnagrafici/CodiceFiscale', FiscalCode);
+    end;
+
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure MissingRecipientFiscalIdentifiersPageHandler(var ErrorMessages: TestPage "Error Messages")
+    var
+        ErrorFound: Boolean;
+    begin
+        if ErrorMessages.First() then
+            repeat
+                if ErrorMessages.Description.Value = MissingRecipientFiscalIdentifiersErr then
+                    ErrorFound := true;
+            until not ErrorMessages.Next();
+
+        Assert.IsTrue(ErrorFound, 'The missing FatturaPA recipient fiscal identifiers error was not shown.');
     end;
 
     [Test]

@@ -18,6 +18,7 @@ codeunit 144208 "FatturaPA Unit Tests"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryITLocalization: Codeunit "Library - IT Localization";
         IsInitialized: Boolean;
+        MissingRecipientFiscalIdentifiersErr: Label 'Specify either a VAT Registration No. or a Fiscal Code for the domestic FatturaPA recipient.';
 
     [Test]
     procedure FCYConvertsToLCYWhenPrepareDocumentToExport()
@@ -238,6 +239,169 @@ codeunit 144208 "FatturaPA Unit Tests"
         FatturaLine."No." := Item."No.";
         Assert.IsTrue(FatturaLine.GetItem(LineItem), '');
         LineItem.TestField("No.", Item."No.");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DomesticRecipientWithoutFiscalIdentifiers()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] A domestic non-individual customer without either fiscal identifier is rejected.
+        VerifyRecipientFiscalIdentifiers(false, false, false, false, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DomesticRecipientWithVATRegistrationNoOnly()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] VAT Registration No. alone satisfies the domestic non-individual requirement.
+        VerifyRecipientFiscalIdentifiers(true, false, false, false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DomesticRecipientWithFiscalCodeOnly()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] Fiscal Code alone satisfies the domestic non-individual requirement.
+        VerifyRecipientFiscalIdentifiers(false, true, false, false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DomesticRecipientWithBothFiscalIdentifiers()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] A domestic non-individual customer with both identifiers is accepted.
+        VerifyRecipientFiscalIdentifiers(true, true, false, false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ForeignRecipientWithoutFiscalIdentifiers()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] The domestic non-individual rule does not apply to a foreign customer.
+        VerifyRecipientFiscalIdentifiers(false, false, false, true, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure IndividualRecipientWithoutFiscalCode()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] The existing individual Fiscal Code requirement is preserved even if VAT Registration No. is populated.
+        VerifyRecipientFiscalIdentifiers(true, false, true, false, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure IndividualRecipientWithFiscalCode()
+    begin
+        // [FEATURE] [FatturaPA] [Validation]
+        // [SCENARIO] An individual with a Fiscal Code remains valid.
+        VerifyRecipientFiscalIdentifiers(false, true, true, false, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('MissingRecipientFiscalIdentifiersPageHandler')]
+    [Scope('OnPrem')]
+    procedure SalesInvoicePostingRejectsMissingRecipientFiscalIdentifiers()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] Enabled posting validation rejects missing domestic non-individual recipient fiscal identifiers.
+        Initialize();
+
+        // [GIVEN] Posting validation is enabled and a sales invoice has a domestic recipient without fiscal identifiers.
+        LibraryITLocalization.SetValidateDocumentOnPostingSales(true, 'FATTURAPA');
+        Customer.Get(CreateCustomerNo());
+        Customer."Individual Person" := false;
+        Customer."VAT Registration No." := '';
+        Customer."Fiscal Code" := '';
+        Customer.Modify();
+        CreateFatturaSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+        LibrarySales.CreateSalesLine(
+            SalesLine, SalesHeader, SalesLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), 1);
+        SalesLine.Validate("Unit Price", LibraryRandom.RandDecInRange(1000, 2000, 2));
+        SalesLine.Modify(true);
+
+        // [WHEN] Attempt to post the invoice.
+        asserterror LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] The error-message dialog blocks posting and reports the missing fiscal identifiers.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    local procedure VerifyRecipientFiscalIdentifiers(HasVATRegistrationNo: Boolean; HasFiscalCode: Boolean; IndividualPerson: Boolean; ForeignCustomer: Boolean; ExpectError: Boolean)
+    var
+        Customer: Record Customer;
+        CountryRegion: Record "Country/Region";
+        SalesHeader: Record "Sales Header";
+        TempErrorMessage: Record "Error Message" temporary;
+        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
+        HeaderRecRef: RecordRef;
+    begin
+        Initialize();
+
+        // [GIVEN] An otherwise valid sales header and explicitly configured recipient fiscal identifiers.
+        Customer.Get(CreateCustomerNo());
+        CreateFatturaSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+        Customer."Individual Person" := IndividualPerson;
+        if IndividualPerson then begin
+            Customer."First Name" := 'Mario';
+            Customer."Last Name" := 'Rossi';
+            Customer."Fiscal Code" := 'RSSMRA80A01H501U';
+        end;
+        if not HasVATRegistrationNo then
+            Customer."VAT Registration No." := '';
+        if not HasFiscalCode then
+            Customer."Fiscal Code" := '';
+        if ForeignCustomer then begin
+            LibraryERM.CreateCountryRegion(CountryRegion);
+            CountryRegion.Validate("ISO Code", 'DE');
+            CountryRegion.Modify(true);
+            Customer."Country/Region Code" := CountryRegion.Code;
+        end;
+        Customer.Modify();
+
+        // [WHEN] Validate the document using the shared FatturaPA validator.
+        HeaderRecRef.GetTable(SalesHeader);
+        FatturaDocHelper.CheckMandatoryFields(HeaderRecRef, TempErrorMessage);
+
+        // [THEN] The expected blocking error is associated with the recipient and no unrelated errors are logged.
+        Assert.AreEqual(ExpectError, TempErrorMessage.HasErrors(false), 'Unexpected FatturaPA validation outcome.');
+        if ExpectError then begin
+            Assert.AreEqual(1, TempErrorMessage.ErrorMessageCount(TempErrorMessage."Message Type"::Error), 'Expected exactly one blocking error.');
+            Assert.IsTrue(TempErrorMessage.FindFirst(), 'The recipient fiscal identifier error was not logged.');
+            Assert.AreEqual(Customer.RecordId(), TempErrorMessage."Record ID", 'Unexpected error record.');
+            if IndividualPerson then
+                Assert.AreEqual(Customer.FieldNo("Fiscal Code"), TempErrorMessage."Field Number", 'The individual Fiscal Code error must be preserved.')
+            else begin
+                Assert.AreEqual(Customer.FieldNo("VAT Registration No."), TempErrorMessage."Field Number", 'Unexpected fiscal identifier error field.');
+                Assert.AreEqual(MissingRecipientFiscalIdentifiersErr, TempErrorMessage.Message, 'Unexpected fiscal identifier error message.');
+            end;
+        end;
+    end;
+
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure MissingRecipientFiscalIdentifiersPageHandler(var ErrorMessages: TestPage "Error Messages")
+    var
+        ErrorFound: Boolean;
+    begin
+        if ErrorMessages.First() then
+            repeat
+                if ErrorMessages.Description.Value = MissingRecipientFiscalIdentifiersErr then
+                    ErrorFound := true;
+            until not ErrorMessages.Next();
+
+        Assert.IsTrue(ErrorFound, 'The missing FatturaPA recipient fiscal identifiers error was not shown.');
     end;
 
     local procedure Initialize()
