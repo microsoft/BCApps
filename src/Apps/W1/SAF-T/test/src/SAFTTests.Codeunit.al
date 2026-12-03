@@ -1,4 +1,4 @@
-#pragma warning disable AA0247
+﻿#pragma warning disable AA0247
 codeunit 139511 "SAF-T Tests"
 #pragma warning restore AA0247
 {

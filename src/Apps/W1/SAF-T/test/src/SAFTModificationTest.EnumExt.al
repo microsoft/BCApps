@@ -1,4 +1,4 @@
-#pragma warning disable AA0247
+﻿#pragma warning disable AA0247
 enumextension 139512 "SAF-T Modification Test" extends "SAF-T Modification"
 #pragma warning restore AA0247
 {
