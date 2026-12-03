@@ -127,10 +127,10 @@ codeunit 139595 "Report Layouts Test"
         // Assert - Layout exists and contains new contents
         ReportLayoutList.Get(139595, NewLayoutNameTxt, EmptyGuid);
 
-        TempBlob.CreateOutStream(ReplacedLayoutOutStream);
+        GlobalTempBlob.CreateOutStream(ReplacedLayoutOutStream);
         ReportLayoutList.Layout.ExportStream(ReplacedLayoutOutStream);
 
-        TempBlob.CreateInStream().ReadText(ReplacedLayoutText, StrLen(AlternateLayoutTextTxt));
+        GlobalTempBlob.CreateInStream().ReadText(ReplacedLayoutText, StrLen(AlternateLayoutTextTxt));
         Assert.AreEqual(AlternateLayoutTextTxt, ReplacedLayoutText, 'The contents of the layout were not replaced.');
     end;
 
@@ -512,10 +512,18 @@ codeunit 139595 "Report Layouts Test"
         if AlreadyUploaded then
             exit;
 
-        TempBlob.CreateOutStream(TempOutStream);
+        UploadCount += 1;
+        if UseLayoutUpload then begin
+            UploadedLayoutBlob.CreateInStream(FileInStream, TextEncoding::UTF8);
+            UploadFileName := UploadedLayoutFileName;
+            AlreadyUploaded := true;
+            exit;
+        end;
+
+        GlobalTempBlob.CreateOutStream(TempOutStream);
         TempOutStream.WriteText(InsertedLayoutContextTxt, StrLen(InsertedLayoutContextTxt));
 
-        TempBlob.CreateInStream(FileInStream);
+        GlobalTempBlob.CreateInStream(FileInStream);
 
         UploadFileName := 'TestLayout';
         AlreadyUploaded := true;
@@ -1393,10 +1401,263 @@ codeunit 139595 "Report Layouts Test"
         ReportLayoutEditDialog.OK().Invoke();
     end;
 
+    [Test]
+    procedure TestStandardSalesQuoteWordLayoutsReimportAsNewLayout()
+    var
+        ShippedLayoutNames: List of [Text];
+        ShippedLayoutName: Text;
+    begin
+        // [SCENARIO 659715] An unchanged export of each shipped Standard Sales - Quote Word layout is accepted as a new layout
+        ShippedLayoutNames := GetStandardSalesQuoteWordLayoutNames();
+        foreach ShippedLayoutName in ShippedLayoutNames do
+            ReimportShippedLayoutTestCore(ShippedLayoutName, false);
+    end;
+
+    [Test]
+    procedure TestStandardSalesQuoteWordLayoutsReimportAsReplacement()
+    var
+        ShippedLayoutNames: List of [Text];
+        ShippedLayoutName: Text;
+    begin
+        // [SCENARIO 659715] An unchanged export of each shipped Standard Sales - Quote Word layout can replace a user-defined layout
+        ShippedLayoutNames := GetStandardSalesQuoteWordLayoutNames();
+        foreach ShippedLayoutName in ShippedLayoutNames do
+            ReimportShippedLayoutTestCore(ShippedLayoutName, true);
+    end;
+
+    local procedure ReimportShippedLayoutTestCore(ShippedLayoutName: Text; ReplaceExisting: Boolean)
+    var
+        ShippedReportLayoutList: Record "Report Layout List";
+        TenantReportLayout: Record "Tenant Report Layout";
+        ReportLayoutsImpl: Codeunit "Report Layouts Impl.";
+        ExportedBlob: Codeunit "Temp Blob";
+        StoredBlob: Codeunit "Temp Blob";
+        RoundTripLayoutName: Text[250];
+        ReturnReportID: Integer;
+        ReturnLayoutName: Text;
+        ImportErrorText: Text;
+        EmptyGuid: Guid;
+    begin
+        // [GIVEN] A Word layout shipped with report Standard Sales - Quote, exported without changes
+        FindShippedLayout(ShippedReportLayoutList, Report::"Standard Sales - Quote", ShippedLayoutName);
+        ExportShippedLayout(ShippedReportLayoutList, ExportedBlob);
+
+        RoundTripLayoutName := CopyStr(RoundTripLayoutPrefixTxt + ShippedLayoutName, 1, MaxStrLen(RoundTripLayoutName));
+        if TenantReportLayout.Get(Report::"Standard Sales - Quote", RoundTripLayoutName, EmptyGuid) then
+            TenantReportLayout.Delete(true);
+        // [GIVEN] For replacement, a user-defined Word layout for the same report
+        if ReplaceExisting then
+            ReportLayoutsImpl.InsertNewLayout(
+                Report::"Standard Sales - Quote", RoundTripLayoutName, RoundTripLayoutName, ShippedReportLayoutList."Layout Format"::Word,
+                true, true, Enum::"Excel Sheet Configuration"::Default, ReturnReportID, ReturnLayoutName);
+
+        if HasKnownInvalidDataBinding(Report::"Standard Sales - Quote", ExportedBlob) then begin
+            // [WHEN] A layout with the known invalid CompanyABNNumber binding is uploaded
+            asserterror UploadShippedLayoutExport(RoundTripLayoutName, ExportedBlob, ShippedLayoutName, ReplaceExisting);
+            ImportErrorText := GetLastErrorText();
+
+            // [THEN] Import is rejected only because of that binding, not because of an external template reference
+            Assert.ExpectedError(CompanyABNNumberBindingPathTok);
+            Assert.IsFalse(ImportErrorText.ToLower().Contains(TemplateTok), StrSubstNo(UnexpectedTemplateImportErr, ShippedLayoutName, ImportErrorText));
+
+            if TenantReportLayout.Get(Report::"Standard Sales - Quote", RoundTripLayoutName, EmptyGuid) then
+                TenantReportLayout.Delete(true);
+            exit;
+        end;
+
+        // [WHEN] The unchanged export is uploaded as a new layout or as a replacement of the user-defined layout
+        UploadShippedLayoutExport(RoundTripLayoutName, ExportedBlob, ShippedLayoutName, ReplaceExisting);
+
+        // [THEN] The imported layout is stored and remains valid for the source report
+        Assert.IsTrue(
+            TenantReportLayout.Get(Report::"Standard Sales - Quote", RoundTripLayoutName, EmptyGuid),
+            StrSubstNo(RoundTripLayoutMustExistErr, ShippedLayoutName));
+        Assert.AreEqual(ShippedReportLayoutList."Layout Format", TenantReportLayout."Layout Format", 'The imported layout must remain a Word layout.');
+        TenantReportLayout.Layout.ExportStream(StoredBlob.CreateOutStream(TextEncoding::UTF8));
+        Assert.IsTrue(StoredBlob.HasValue(), 'The imported layout must not be empty.');
+        // Import validation may rewrite the Word package, so binary equality is not required.
+        AssertLayoutCanBePrepared(Report::"Standard Sales - Quote", 'Word', StoredBlob);
+
+        TenantReportLayout.Delete(true);
+    end;
+
+    // The APAC StandardSalesQuote.docx binds CompanyABNNumber, which the report dataset does not provide, so it cannot pass import validation.
+    local procedure HasKnownInvalidDataBinding(ReportID: Integer; LayoutBlob: Codeunit "Temp Blob"): Boolean
+    var
+        DataCompression: Codeunit "Data Compression";
+        DocumentBlob: Codeunit "Temp Blob";
+        DocumentInStream: InStream;
+        DocumentXmlLine: Text;
+    begin
+        if Report.WordXmlPart(ReportID).Contains(CompanyABNNumberTok) then
+            exit(false);
+
+        DataCompression.OpenZipArchive(LayoutBlob, false);
+        DataCompression.ExtractEntry('word/document.xml', DocumentBlob);
+        DataCompression.CloseZipArchive();
+        DocumentBlob.CreateInStream(DocumentInStream, TextEncoding::UTF8);
+        while not DocumentInStream.EOS() do begin
+            DocumentInStream.ReadText(DocumentXmlLine);
+            if DocumentXmlLine.Contains(CompanyABNNumberTok) then
+                exit(true);
+        end;
+        exit(false);
+    end;
+
+    local procedure GetStandardSalesQuoteWordLayoutNames() LayoutNames: List of [Text]
+    begin
+        LayoutNames.Add('StandardSalesQuote.docx');
+        LayoutNames.Add('StandardSalesQuoteBlue.docx');
+        LayoutNames.Add('StandardSalesQuoteBlueThemable.docx');
+        LayoutNames.Add('StandardSalesQuoteEmail.docx');
+    end;
+
+    local procedure FindShippedLayout(var ReportLayoutList: Record "Report Layout List"; ReportID: Integer; LayoutName: Text)
+    begin
+        ReportLayoutList.SetRange("Report ID", ReportID);
+        ReportLayoutList.SetRange("User Defined", false);
+        ReportLayoutList.SetRange("Layout Format", ReportLayoutList."Layout Format"::Word);
+        ReportLayoutList.SetRange(Name, LayoutName);
+        Assert.IsTrue(ReportLayoutList.FindFirst(), StrSubstNo(ShippedLayoutMustExistErr, LayoutName));
+    end;
+
+    local procedure ExportShippedLayout(ReportLayoutList: Record "Report Layout List"; var ExportedBlob: Codeunit "Temp Blob")
+    var
+        ReportLayoutsTest: Codeunit "Report Layouts Test";
+        ReportLayoutsImpl: Codeunit "Report Layouts Impl.";
+        ShippedBlob: Codeunit "Temp Blob";
+        ExportedFileName: Text;
+        WithEncoding: Boolean;
+    begin
+        ReportLayoutList.Layout.ExportStream(ShippedBlob.CreateOutStream(TextEncoding::UTF8));
+        BindSubscription(ReportLayoutsTest);
+        ReportLayoutsTest.EnableExportCapture();
+        ReportLayoutsImpl.ExportReportLayout(ReportLayoutList, false);
+        UnbindSubscription(ReportLayoutsTest);
+
+        ReportLayoutsTest.GetExportedLayout(ExportedBlob, ExportedFileName, WithEncoding);
+        Assert.IsFalse(WithEncoding, 'A plain export must not use the UTF8 export path.');
+        AssertBlobEquals(ShippedBlob, ExportedBlob);
+    end;
+
+    local procedure UploadShippedLayoutExport(LayoutName: Text[250]; LayoutBlob: Codeunit "Temp Blob"; FileName: Text; ReplaceExisting: Boolean)
+    var
+        ReportLayoutList: Record "Report Layout List";
+        ReportLayoutsTest: Codeunit "Report Layouts Test";
+        ReportLayoutsImpl: Codeunit "Report Layouts Impl.";
+        ReturnReportID: Integer;
+        ReturnLayoutName: Text;
+    begin
+        BindSubscription(ReportLayoutsTest);
+        ReportLayoutsTest.SetLayoutUpload(LayoutBlob, FileName);
+        if ReplaceExisting then
+            ReportLayoutsImpl.ReplaceLayout(
+                Report::"Standard Sales - Quote", LayoutName, LayoutName, ReportLayoutList."Layout Format"::Word, ReturnReportID, ReturnLayoutName)
+        else
+            ReportLayoutsImpl.InsertNewLayout(
+                Report::"Standard Sales - Quote", LayoutName, LayoutName, ReportLayoutList."Layout Format"::Word,
+                true, false, Enum::"Excel Sheet Configuration"::Default, ReturnReportID, ReturnLayoutName);
+        UnbindSubscription(ReportLayoutsTest);
+
+        Assert.AreEqual(1, ReportLayoutsTest.GetUploadCount(), 'The exported layout must be uploaded exactly once.');
+    end;
+
+    local procedure GetFileTestLayoutType(LayoutFormat: Text): ReportLayoutType
+    begin
+        case LayoutFormat of
+            'Word':
+                exit(ReportLayoutType::Word);
+            'RDLC':
+                exit(ReportLayoutType::RDLC);
+            'Excel':
+                exit(ReportLayoutType::Excel);
+            else
+                Error(UnsupportedTestLayoutFormatErr, LayoutFormat);
+        end;
+    end;
+
+    local procedure AssertLayoutCanBePrepared(ReportID: Integer; LayoutFormat: Text; LayoutBlob: Codeunit "Temp Blob")
+    var
+        PreparedStream: InStream;
+        ValidationResult: Boolean;
+    begin
+        ValidationResult := Report.ValidateAndPrepareLayout(ReportID, LayoutBlob.CreateInStream(TextEncoding::UTF8), PreparedStream, GetFileTestLayoutType(LayoutFormat));
+        if not ValidationResult then
+            Error(LayoutCouldNotBePreparedErr, GetLastErrorText());
+    end;
+
+    local procedure AssertBlobEquals(ExpectedBlob: Codeunit "Temp Blob"; ActualBlob: Codeunit "Temp Blob")
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+    begin
+        Assert.AreEqual(ExpectedBlob.Length(), ActualBlob.Length(), 'Incorrect layout file length.');
+        Assert.AreEqual(
+            Base64Convert.ToBase64(ExpectedBlob.CreateInStream(TextEncoding::UTF8)),
+            Base64Convert.ToBase64(ActualBlob.CreateInStream(TextEncoding::UTF8)),
+            'The complete layout file contents must match.');
+    end;
+
+    procedure SetLayoutUpload(LayoutBlob: Codeunit "Temp Blob"; FileName: Text)
+    begin
+        Clear(UploadedLayoutBlob);
+        CopyStream(UploadedLayoutBlob.CreateOutStream(TextEncoding::UTF8), LayoutBlob.CreateInStream(TextEncoding::UTF8));
+        UploadedLayoutFileName := FileName;
+        UseLayoutUpload := true;
+    end;
+
+    procedure GetUploadCount(): Integer
+    begin
+        exit(UploadCount);
+    end;
+
+    procedure EnableExportCapture()
+    begin
+        CaptureExport := true;
+    end;
+
+    procedure GetExportedLayout(var LayoutBlob: Codeunit "Temp Blob"; var FileName: Text; var WithEncoding: Boolean)
+    begin
+        Assert.AreEqual(1, ExportCount, 'The page action must export exactly one file.');
+        Clear(LayoutBlob);
+        CopyStream(LayoutBlob.CreateOutStream(TextEncoding::UTF8), ExportedLayoutBlob.CreateInStream(TextEncoding::UTF8));
+        FileName := ExportedLayoutFileName;
+        WithEncoding := ExportedWithEncoding;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"File Management", 'OnBeforeBlobExport', '', false, false)]
+    local procedure CaptureLayoutExport(var TempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; var IsHandled: Boolean; var Result: Text)
+    begin
+        if (not CaptureExport) or IsHandled then
+            exit;
+        StoreLayoutExport(TempBlob, Name, false);
+        Result := Name;
+        IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"File Management", 'OnBeforeBlobExportWithEncoding', '', false, false)]
+    local procedure CaptureLayoutExportWithEncoding(var TempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; Encoding: TextEncoding; var Result: Text; var IsHandled: Boolean)
+    begin
+        if (not CaptureExport) or IsHandled then
+            exit;
+        StoreLayoutExport(TempBlob, Name, true);
+        Result := Name;
+        IsHandled := true;
+    end;
+
+    local procedure StoreLayoutExport(LayoutBlob: Codeunit "Temp Blob"; FileName: Text; WithEncoding: Boolean)
+    begin
+        Clear(ExportedLayoutBlob);
+        CopyStream(ExportedLayoutBlob.CreateOutStream(TextEncoding::UTF8), LayoutBlob.CreateInStream(TextEncoding::UTF8));
+        ExportedLayoutFileName := FileName;
+        ExportedWithEncoding := WithEncoding;
+        ExportCount += 1;
+    end;
 
     var
         Assert: Codeunit Assert;
-        TempBlob: Codeunit "Temp Blob";
+        GlobalTempBlob: Codeunit "Temp Blob";
+        UploadedLayoutBlob: Codeunit "Temp Blob";
+        ExportedLayoutBlob: Codeunit "Temp Blob";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         NewLayoutNameTxt: Label 'NewLayout';
         EditedLayoutNameTxt: Label 'EditedLayout';
@@ -1406,5 +1667,21 @@ codeunit 139595 "Report Layouts Test"
         GlobalOverrideApprovedErr: Label 'The global override for %1 should carry the Approved status.', Comment = '%1 = layout name';
         GlobalOverrideRetiredErr: Label 'The global override for %1 should carry the Retired status.', Comment = '%1 = layout name';
         CompanyOverrideUnexpectedErr: Label 'No company-specific override should exist for layout %1.', Comment = '%1 = layout name';
+        CompanyABNNumberTok: Label 'CompanyABNNumber', Locked = true;
+        CompanyABNNumberBindingPathTok: Label '/NavWordReportXmlPart/Header/CompanyABNNumber', Locked = true;
+        TemplateTok: Label 'template', Locked = true;
+        UnexpectedTemplateImportErr: Label 'Import of %1 must not fail because of a template reference. Actual error: %2', Comment = '%1 = layout name, %2 = error text';
+        UnsupportedTestLayoutFormatErr: Label 'Unsupported test layout format: %1.', Comment = '%1 = layout format';
+        LayoutCouldNotBePreparedErr: Label 'The layout could not be prepared. %1', Comment = '%1 = layout validation error';
+        ShippedLayoutMustExistErr: Label 'The shipped Word layout %1 must exist.', Comment = '%1 = layout name';
+        RoundTripLayoutMustExistErr: Label 'The reimported export of %1 must be stored as a user-defined layout.', Comment = '%1 = layout name';
+        RoundTripLayoutPrefixTxt: Label 'RoundTrip ', Locked = true;
         InsertedLayoutContextTxt: Text;
+        UploadedLayoutFileName: Text;
+        ExportedLayoutFileName: Text;
+        UseLayoutUpload: Boolean;
+        CaptureExport: Boolean;
+        ExportedWithEncoding: Boolean;
+        UploadCount: Integer;
+        ExportCount: Integer;
 }
