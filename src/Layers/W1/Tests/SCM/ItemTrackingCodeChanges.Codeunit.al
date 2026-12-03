@@ -1,4 +1,4 @@
-namespace Microsoft.Inventory.Tracking;
+﻿namespace Microsoft.Inventory.Tracking;
 
 using Microsoft.Inventory.Counting.Document;
 using Microsoft.Inventory.Counting.History;
@@ -179,58 +179,84 @@ codeunit 137934 "Item Tracking Code Changes"
     end;
 
     [Test]
-    procedure ExpirationTrackedItemWithoutHistoryCannotRemoveTracking()
+    procedure ValidatedTrackingCodeIsLoggedOnlyWhenItemIsModified()
+    var
+        Item: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
+    begin
+        // [SCENARIO 435436] The audit entry is created when the item is modified, not when the field is only validated.
+        Initialize();
+
+        // [GIVEN] Eligible historical item "I" and a lot-tracking code.
+        CreateEligibleItemWithHistory(Item);
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+
+        // [WHEN] The tracking code is validated without modifying the item.
+        Item.Validate("Item Tracking Code", ItemTrackingCode.Code);
+
+        // [THEN] No audit entry is created.
+        ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+
+        // [WHEN] The item is modified.
+        Item.Modify(true);
+
+        // [THEN] One audit entry is created.
+        VerifyChangeLog(Item."No.", '', ItemTrackingCode.Code);
+    end;
+
+    [Test]
+    procedure ExpirationTrackedItemWithoutHistoryCanRemoveTracking()
     var
         Item: Record Item;
         ItemTrackingCode: Record "Item Tracking Code";
     begin
-        // [SCENARIO 435436] The current expiration-enabled code also prevents changes before the first posting.
+        // [SCENARIO 435436] Without posting history the expiration-enabled code can be removed as before.
         Initialize();
         CreateExpirationTrackedItem(Item, ItemTrackingCode);
 
-        asserterror ChangeItemTrackingCode(Item, '');
+        ChangeItemTrackingCode(Item, '');
 
-        Assert.ExpectedTestFieldError(ItemTrackingCode.FieldCaption("Use Expiration Dates"), Format(false));
-        Assert.ExpectedErrorCode('TestField');
-        VerifyItemTrackingCode(Item."No.", ItemTrackingCode.Code);
+        VerifyItemTrackingCode(Item."No.", '');
     end;
 
     [Test]
-    procedure ExpirationTrackedItemCannotSelectAnotherTrackingCode()
+    procedure ExpirationTrackedItemWithoutHistoryCanSelectAnotherTrackingCode()
     var
         Item: Record Item;
         ItemTrackingCode: Record "Item Tracking Code";
         NewItemTrackingCode: Record "Item Tracking Code";
     begin
-        // [SCENARIO 435436] Expiration-enabled tracking cannot be replaced even when the specific-tracking settings match.
+        // [SCENARIO 435436] Without posting history the expiration-enabled code can be replaced as before.
         Initialize();
         LibraryItemTracking.CreateItemTrackingCode(NewItemTrackingCode, false, true);
         CreateExpirationTrackedItem(Item, ItemTrackingCode);
 
-        asserterror ChangeItemTrackingCode(Item, NewItemTrackingCode.Code);
+        ChangeItemTrackingCode(Item, NewItemTrackingCode.Code);
 
-        Assert.ExpectedTestFieldError(ItemTrackingCode.FieldCaption("Use Expiration Dates"), Format(false));
-        Assert.ExpectedErrorCode('TestField');
-        VerifyItemTrackingCode(Item."No.", ItemTrackingCode.Code);
+        VerifyItemTrackingCode(Item."No.", NewItemTrackingCode.Code);
     end;
 
     [Test]
-    procedure ExpirationTrackedItemCannotSelectAnotherExpirationCode()
+    [HandlerFunctions('MessageHandler')]
+    procedure ItemWithHistoryCannotSelectExpirationEnabledTrackingCode()
     var
         Item: Record Item;
         ItemTrackingCode: Record "Item Tracking Code";
         NewItemTrackingCode: Record "Item Tracking Code";
     begin
-        // [SCENARIO 435436] A different expiration-enabled code is not an exception to the current-code restriction.
+        // [SCENARIO 435436] With posting history an expiration-enabled destination code is blocked.
         Initialize();
+        CreateEligibleItemWithHistory(Item);
         LibraryItemTracking.CreateItemTrackingCodeWithExpirationDate(NewItemTrackingCode, false, true);
-        CreateExpirationTrackedItem(Item, ItemTrackingCode);
+        Commit();
 
         asserterror ChangeItemTrackingCode(Item, NewItemTrackingCode.Code);
 
-        Assert.ExpectedTestFieldError(ItemTrackingCode.FieldCaption("Use Expiration Dates"), Format(false));
+        Assert.ExpectedTestFieldError(NewItemTrackingCode.FieldCaption("Use Expiration Dates"), Format(false));
         Assert.ExpectedErrorCode('TestField');
-        VerifyItemTrackingCode(Item."No.", ItemTrackingCode.Code);
+        VerifyItemTrackingCode(Item."No.", '');
     end;
 
     [Test]
@@ -1846,6 +1872,7 @@ codeunit 137934 "Item Tracking Code Changes"
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Item Tracking Code Changes");
+        LibraryVariableStorage.Clear();
         LibraryLowerPermissions.SetOutsideO365Scope();
         if IsInitialized then
             exit;

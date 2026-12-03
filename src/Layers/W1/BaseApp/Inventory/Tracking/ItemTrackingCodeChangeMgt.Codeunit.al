@@ -53,6 +53,8 @@ codeunit 7047 "Item Tracking Code Change Mgt."
     begin
         TestItemTrackingCodeChangePermission(Item);
         TestNoExpirationCalculation(Item);
+        TestNoExpirationDates(PreviousItemTrackingCode);
+        TestNoExpirationDates(ItemTrackingCode);
         TestCostIsAdjustedAndPostedToGL(Item);
         TestNoOpenItemLedgerEntries(Item);
         TestNoReservationEntriesOrTrackingSpecifications(Item);
@@ -66,8 +68,6 @@ codeunit 7047 "Item Tracking Code Change Mgt."
             ShowCollectedErrors();
             exit;
         end;
-
-        LogItemTrackingCodeChange(Item."No.", PreviousItemTrackingCode.Code, ItemTrackingCode.Code);
     end;
 
     local procedure TestItemTrackingCodeChangePermission(Item: Record Item)
@@ -89,6 +89,8 @@ codeunit 7047 "Item Tracking Code Change Mgt."
         ErrorMessageMgt: Codeunit "Error Message Management";
     begin
         ErrorMessageMgt.CollectErrors(TempErrorMessage);
+        if not GuiAllowed() then
+            TempErrorMessage.ThrowError();
         TempErrorMessage.ShowErrorMessages(true);
     end;
 
@@ -97,6 +99,11 @@ codeunit 7047 "Item Tracking Code Change Mgt."
         EmptyDateFormula: DateFormula;
     begin
         Item.TestField("Expiration Calculation", EmptyDateFormula, ErrorInfo.Create('', true));
+    end;
+
+    local procedure TestNoExpirationDates(ItemTrackingCode: Record "Item Tracking Code")
+    begin
+        ItemTrackingCode.TestField("Use Expiration Dates", false, ErrorInfo.Create('', true));
     end;
 
     local procedure TestCostIsAdjustedAndPostedToGL(Item: Record Item)
@@ -195,11 +202,10 @@ codeunit 7047 "Item Tracking Code Change Mgt."
 
         PurchaseLine.SetRange("Return Qty. Shipped Not Invd.");
         PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
+        PurchaseLine.SetFilter("Outstanding Qty. (Base)", '<>0');
         PurchaseLine.SetFilter("Qty. Received (Base)", '<>0');
-        if not PurchaseLine.IsEmpty() then begin
+        if not PurchaseLine.IsEmpty() then
             CollectRecordsExistError(Item, PurchaseLine.TableCaption());
-            exit;
-        end;
 
         PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::"Return Order");
         PurchaseLine.SetRange("Qty. Received (Base)");
@@ -423,7 +429,7 @@ codeunit 7047 "Item Tracking Code Change Mgt."
 
     #endregion
 
-    local procedure LogItemTrackingCodeChange(ItemNo: Code[20]; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
+    internal procedure LogItemTrackingCodeChange(ItemNo: Code[20]; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
     var
         ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
     begin
