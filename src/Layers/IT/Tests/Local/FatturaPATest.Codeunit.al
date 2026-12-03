@@ -3427,8 +3427,8 @@ codeunit 144200 "FatturaPA Test"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
         TempBlob: Codeunit "Temp Blob";
-        InStr: InStream;
         DocumentRecRef: RecordRef;
+        InStr: InStream;
         ClientFileName: Text[250];
         ContactsPath: Text;
     begin
