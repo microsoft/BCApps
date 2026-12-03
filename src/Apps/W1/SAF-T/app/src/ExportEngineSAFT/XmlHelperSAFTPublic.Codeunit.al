@@ -161,6 +161,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         MandatorySectionsInEachFile := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether every xml file contains the MasterFiles node with general ledger accounts and the tax table, and the GeneralLedgerEntries node with at least one journal.
+    /// </summary>
+    /// <returns>True if the mandatory sections are exported in each file; otherwise, false.</returns>
     procedure ExportMandatorySectionsInEachFile(): Boolean
     begin
         exit(MandatorySectionsInEachFile);
@@ -174,6 +178,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         CurrencyInfoForLCYAmounts := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether amounts in local currency are exported with the currency code, the currency amount and the exchange rate.
+    /// </summary>
+    /// <returns>True if the currency information is exported for amounts in local currency; otherwise, false.</returns>
     procedure ExportCurrencyInfoForLCYAmounts(): Boolean
     begin
         exit(CurrencyInfoForLCYAmounts);
@@ -187,6 +195,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         AnalysisAmount := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether the analysis nodes contain the analysis amount.
+    /// </summary>
+    /// <returns>True if the analysis amount is exported; otherwise, false.</returns>
     procedure ExportAnalysisAmount(): Boolean
     begin
         exit(AnalysisAmount);
@@ -200,6 +212,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         SystemID := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether the transactions of the general ledger entries contain the SystemID node with the transaction number.
+    /// </summary>
+    /// <returns>True if SystemID is exported; otherwise, false.</returns>
     procedure ExportSystemID(): Boolean
     begin
         exit(SystemID);
@@ -213,6 +229,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         InvoiceLineAccountID := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether the AccountID element is exported for every line of sales and purchase invoices and credit memos.
+    /// </summary>
+    /// <returns>True if the account of the invoice lines is exported; otherwise, false.</returns>
     procedure ExportInvoiceLineAccountID(): Boolean
     begin
         exit(InvoiceLineAccountID);
@@ -226,6 +246,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         TaxInfoTotalsWithoutVATEntries := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether the tax information totals are exported from the document lines for documents without VAT entries.
+    /// </summary>
+    /// <returns>True if the tax information totals are exported for documents without VAT entries; otherwise, false.</returns>
     procedure ExportTaxInfoTotalsWithoutVATEntries(): Boolean
     begin
         exit(TaxInfoTotalsWithoutVATEntries);
@@ -239,6 +263,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         SkipShipPointWithoutAddress := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether the ShipTo and ShipFrom nodes are skipped when there is no address to export.
+    /// </summary>
+    /// <returns>True if shipping points without address are skipped; otherwise, false.</returns>
     procedure SkipShippingPointWithoutAddress(): Boolean
     begin
         exit(SkipShipPointWithoutAddress);
@@ -252,6 +280,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         Deductibles := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether the tax information of general ledger entries contains the deductible and non-deductible VAT amounts.
+    /// </summary>
+    /// <returns>True if the deductibles are exported; otherwise, false.</returns>
     procedure ExportDeductibles(): Boolean
     begin
         exit(Deductibles);
@@ -265,6 +297,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         SelectionDates := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether the SelectionStartDate and SelectionEndDate elements are exported in the selection criteria of the header.
+    /// </summary>
+    /// <returns>True if the selection dates are exported; otherwise, false.</returns>
     procedure ExportSelectionDates(): Boolean
     begin
         exit(SelectionDates);
@@ -278,6 +314,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         MajorMinorSoftwareVersion := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether the software version is exported as the major and minor version of the application.
+    /// </summary>
+    /// <returns>True if only the major and minor software version is exported; otherwise, false.</returns>
     procedure ExportMajorMinorSoftwareVersion(): Boolean
     begin
         exit(MajorMinorSoftwareVersion);
@@ -293,6 +333,10 @@ codeunit 5292 "Xml Helper SAF-T Public"
         SchemaCompliance := NewValue;
     end;
 
+    /// <summary>
+    /// Returns whether the export applies the rules that make the xml files valid against the schema of the audit file version, for example no empty mandatory nodes and resolvable references.
+    /// </summary>
+    /// <returns>True if schema compliance is enforced; otherwise, false.</returns>
     procedure EnforceSchemaCompliance(): Boolean
     begin
         exit(SchemaCompliance);
