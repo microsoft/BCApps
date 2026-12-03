@@ -284,16 +284,31 @@ codeunit 148364 EACorpCardSelectionTests
         Assert.AreEqual('004827', CorpCard."Masked Card No.", 'Sample cards must contain only the provider-configured identification digits.');
         Assert.AreEqual('CSV 004827', CorpCardSelectionMgt.GetCardDisplay(CorpCard."Card Id"), 'Card displays must retain all six digits.');
         Assert.AreEqual('4827', CorpCard.GetLastFourDigits(), 'Legacy four-digit extraction must remain unchanged.');
+    end;
 
-        // [WHEN] A legacy masked number provides only four digits for the six-digit provider.
+    [Test]
+    procedure SixDigitIdentificationDoesNotPadLegacyValues()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
+        // [SCENARIO] Legacy four-digit card identification is not padded to satisfy a six-digit provider.
+        Initialize();
+
+        // [GIVEN] A six-digit provider's card has a legacy masked number containing only four digits.
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
         CorpCard."Masked Card No." := '****4827';
 
+        // [WHEN] The provider-configured identification digits are extracted.
         // [THEN] Identification remains unresolved rather than padding or guessing missing digits.
         Assert.AreEqual('', CorpCard.GetIdentificationDigits(), 'A four-digit masked number must not be padded or guessed for a real card.');
     end;
 
     [Test]
-    procedure DefaultSetupSeedsCardSeriesWithoutRenumberingLegacyCards()
+    procedure DefaultCardSeriesSetupAndRepeatFlow()
     var
         CorpCard: Record "EA Corp Card";
         CsvProvider: Record "EA Corp Card Provider";
@@ -303,7 +318,7 @@ codeunit 148364 EACorpCardSelectionTests
         LegacyCardSystemId: Guid;
         NextCardId: Code[20];
     begin
-        // [SCENARIO] Default setup assigns provider-specific card number series without renumbering legacy cards.
+        // [SCENARIO] Creating and repeating provider-specific card series setup preserves legacy card identity without consuming numbers on repeat.
         Initialize();
 
         // [GIVEN] A legacy sample card already exists.
@@ -311,7 +326,7 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard.Get('CORPCARD-0001');
         LegacyCardSystemId := CorpCard.SystemId;
 
-        // [WHEN] Corporate card defaults are created.
+        // [WHEN] Corporate card defaults first assign the provider-specific card number series.
         CreateCorpCardSetup.CreateDefaults();
 
         // [THEN] Each provider has its own series and the legacy card retains its identity.
@@ -325,7 +340,7 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard.TestField("No. Series", '');
         NextCardId := NoSeries.PeekNextNo(CsvProvider."Corp Card ID No. Series");
 
-        // [WHEN] Default setup runs again.
+        // [WHEN] The same default setup is repeated without changing the providers or legacy card.
         CreateCorpCardSetup.CreateDefaults();
 
         // [THEN] No card numbers are consumed and the legacy card remains unchanged.
@@ -371,7 +386,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure NumberedSamplesDoNotReuseAnotherSamplesLegacyStyleId()
+    procedure OverlappingSampleCardIdsCreationAndRepeatFlow()
     var
         CorpCard: Record "EA Corp Card";
         CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
@@ -379,7 +394,7 @@ codeunit 148364 EACorpCardSelectionTests
         SeriesCode: Code[20];
         NextCardId: Code[20];
     begin
-        // [SCENARIO] Numbered sample cards remain distinct when their series overlaps legacy-style sample identifiers.
+        // [SCENARIO] Creating and repeating sample setup with a series overlapping legacy-style identifiers keeps samples distinct and reuses their cards.
         Initialize();
 
         // [GIVEN] The CSV provider has no cards and its series starts at another sample's legacy-style identifier.
@@ -388,7 +403,7 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard.DeleteAll();
         SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CORPCARD-0002', 'CORPCARD-9999');
 
-        // [WHEN] Default sample cards are created.
+        // [WHEN] Default sample cards are first created using the overlapping series.
         CreateCorpCardSetup.CreateDefaults();
 
         // [THEN] Each sample receives its own card and expected identification digits.
@@ -399,7 +414,7 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard.TestField("Masked Card No.", '1936');
         NextCardId := NoSeries.PeekNextNo(SeriesCode);
 
-        // [WHEN] Default setup runs again.
+        // [WHEN] Default setup is repeated with the same overlapping series.
         CreateCorpCardSetup.CreateDefaults();
 
         // [THEN] The same eight cards are reused without consuming more numbers or changing their digits.

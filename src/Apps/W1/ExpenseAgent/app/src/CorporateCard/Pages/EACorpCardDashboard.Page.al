@@ -8,26 +8,20 @@ page 7438 "EA Corp Card Dashboard"
 {
     ApplicationArea = Basic, Suite;
     Caption = 'Corporate Card Dashboard';
-    PageType = Card;
+    PageType = ListPlus;
     UsageCategory = Administration;
 
     layout
     {
         area(Content)
         {
-            group(Group1)
+            part(RecentStatements; "EA Corp Card Dashboard Fact")
             {
-                part(RecentStatements; "EA Corp Card Dashboard Fact")
-                {
-                    ApplicationArea = Basic, Suite;
-                }
+                ApplicationArea = Basic, Suite;
             }
-            group(Group2)
+            part(Statistics; "EA Corp Card Stats Factbox")
             {
-                part(Statistics; "EA Corp Card Stats Factbox")
-                {
-                    ApplicationArea = Basic, Suite;
-                }
+                ApplicationArea = Basic, Suite;
             }
         }
     }
