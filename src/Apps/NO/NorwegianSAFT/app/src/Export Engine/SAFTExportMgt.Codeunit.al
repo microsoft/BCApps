@@ -773,10 +773,9 @@ codeunit 10675 "SAF-T Export Mgt."
         GeneralLedgerSetup: Record "General Ledger Setup";
         Currency: Record Currency;
     begin
-        if CurrencyCode = '' then begin
-            GeneralLedgerSetup.Get();
+        GeneralLedgerSetup.Get();
+        if CurrencyCode in ['', GeneralLedgerSetup."LCY Code"] then
             exit(GeneralLedgerSetup."LCY Code");
-        end;
         Currency.Get(CurrencyCode);
         exit(Currency."ISO Code");
     end;

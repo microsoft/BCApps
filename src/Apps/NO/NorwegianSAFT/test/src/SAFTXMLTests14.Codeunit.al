@@ -213,6 +213,8 @@ codeunit 148111 "SAF-T XML Tests 1.4"
 
         // [GIVEN] A purchase VAT entry with a foreign source currency and a source tax amount with 18 decimal places.
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
 
         // [WHEN] The linked G/L entry is exported to SAF-T 1.4.
         // [THEN] DebitTaxAmount retains all source currency decimals and DebitNOKTaxAmount matches the VAT entry.
@@ -404,6 +406,8 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         GeneralLedgerSetup.Get();
         CreateExportSetup(SAFTExportHeader);
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
         Customer.FindFirst();
         GLAccount.FindFirst();
         TransactionNo := GetNextTransactionNo();
@@ -437,9 +441,9 @@ codeunit 148111 "SAF-T XML Tests 1.4"
                 '/n1:AuditFile/n1:GeneralLedgerEntries/n1:Journal/n1:Transaction/n1:Line/n1:' + AmountNode),
             'Currency amount nodes were not exported.');
         Assert.RecordCount(TempXMLBuffer, 2);
-        VerifyAmountChildren(TempAmountXMLBuffer, TempXMLBuffer, Currency.Code, '0.1', '0.123456789012345678', '0.810000007290000072');
+        VerifyAmountChildren(TempAmountXMLBuffer, TempXMLBuffer, Currency."ISO Code", '0.1', '0.123456789012345678', '0.810000007290000072');
         TempXMLBuffer.Next();
-        VerifyAmountChildren(TempAmountXMLBuffer, TempXMLBuffer, Currency.Code, '0.2',
+        VerifyAmountChildren(TempAmountXMLBuffer, TempXMLBuffer, Currency."ISO Code", '0.2',
             '0.246913578024691356', '0.810000007290000072');
     end;
 
@@ -491,6 +495,8 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         SalesHeader.Validate("Prices Including VAT", false);
         if UseForeignCurrency then begin
             LibraryERM.CreateCurrency(Currency);
+            Currency.Validate("ISO Code", 'USD');
+            Currency.Modify(true);
             LibraryERM.CreateExchangeRate(Currency.Code, SalesHeader."Posting Date", 0.5, 0.5);
             SalesHeader.Validate("Currency Code", Currency.Code);
         end;
@@ -553,6 +559,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
 
     local procedure VerifyTaxStructure(var TempXMLBuffer: Record "XML Buffer" temporary; VATEntry: Record "VAT Entry"; IsDebit: Boolean; ExpectNOKAmount: Boolean; SourceCurrencyCode: Code[10]; SourceCurrencyVATAmount: Decimal)
     var
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
         AmountNode: Text;
         NOKAmountNode: Text;
         OppositeAmountNode: Text;
@@ -565,7 +572,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         AssertNoNodes(TempXMLBuffer, TaxInformationXPathLbl + '/n1:' + OppositeAmountNode);
         AssertNoNodes(TempXMLBuffer, TaxInformationXPathLbl + '/n1:TaxAmount');
         if SourceCurrencyCode <> '' then begin
-            AssertSingleValue(TempXMLBuffer, TaxInformationXPathLbl + '/n1:' + AmountNode + '/n1:CurrencyCode', SourceCurrencyCode);
+            AssertSingleValue(TempXMLBuffer, TaxInformationXPathLbl + '/n1:' + AmountNode + '/n1:CurrencyCode', SAFTExportMgt.GetISOCurrencyCode(SourceCurrencyCode));
             AssertSingleValue(TempXMLBuffer, TaxInformationXPathLbl + '/n1:' + AmountNode + '/n1:CurrencyAmount',
                 Format(Abs(SourceCurrencyVATAmount), 0, 9));
         end else begin
