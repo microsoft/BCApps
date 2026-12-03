@@ -2714,6 +2714,8 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         CorrectPostedPurchInvoice.CreateCreditMemoCopyDocument(PurchInvHeader, CreditMemoPurchaseHeader);
         CreditMemoPurchaseHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
         CreditMemoPurchaseHeader.Modify(true);
+        // Releasing through the library also sets the document total check that some localizations require for posting.
+        LibraryPurchase.ReleasePurchaseDocument(CreditMemoPurchaseHeader);
         Commit();
     end;
 
