@@ -498,12 +498,14 @@ codeunit 7250 "Bank Rec. AI Matching Impl."
         if not TempBankAccLedgerEntryMatchingBuffer.IsEmpty() then begin
             FeatureTelemetry.LogUptake('0000LF5', FeatureName(), Enum::"Feature Uptake Status"::Used);
             FeatureTelemetry.LogUsage('0000LF6', FeatureName(), 'Match proposals', GetModelTelemetryDimensions());
+            if not BankAccReconciliationLine.FindSet() then
+                exit;
+
             // Initialize the counts
             CompletionTaskTxt := BuildBankRecCompletionTask(true);
             TaskPromptTokenCount := AOAIToken.GetGPT4TokenCount(CompletionTaskTxt);
 
             // Iterate through each statement line
-            BankAccReconciliationLine.FindSet();
             InputWithReservedWordsFound := false;
             repeat
                 // Find the top 5 ledger entries closest to the statement line

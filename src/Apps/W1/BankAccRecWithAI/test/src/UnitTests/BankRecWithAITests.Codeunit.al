@@ -815,6 +815,116 @@ codeunit 139777 "Bank Rec. With AI Tests"
         Assert.IsTrue(TempBankStatementMatchingBuffer.Get(LineNos.Get(2), EntryNos.Get(3)), '');
     end;
 
+    [Test]
+    procedure GenerateMatchProposalsWhenAllStatementLinesAreMatched()
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        TempBankAccRecAIProposal: Record "Bank Acc. Rec. AI Proposal" temporary;
+        TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary;
+        TempBankAccLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary;
+        BankRecAIMatchingImpl: Codeunit "Bank Rec. AI Matching Impl.";
+        PostingDate: Date;
+        BankAccountNo: Code[20];
+        StatementNo: Code[20];
+        DocumentNo: Code[20];
+        Description: Text[50];
+        Amount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658969] Generating Copilot match proposals completes without an error when every statement line is already matched
+        Initialize();
+
+        // [GIVEN] Bank account reconciliation with one statement line whose Difference is 0 (matched by the classic algorithm)
+        CreateInputData(PostingDate, BankAccountNo, StatementNo, DocumentNo, Description, Amount);
+        CreateBankAccRec(BankAccReconciliation, BankAccountNo, StatementNo);
+        BankAccReconciliationLine.Get(
+            BankAccReconciliation."Statement Type", BankAccReconciliation."Bank Account No.", BankAccReconciliation."Statement No.",
+            CreateBankAccRecLine(BankAccReconciliation, PostingDate, Description, '', Amount));
+        BankAccReconciliationLine.Difference := 0;
+        BankAccReconciliationLine.Modify();
+
+        // [GIVEN] Another open bank account ledger entry in the ledger entry buffer
+        InsertOpenLedgerEntryIntoBuffer(TempBankAccLedgerEntryMatchingBuffer, BankAccountNo, PostingDate, DocumentNo, -Amount);
+
+        // [WHEN] Copilot match proposals are generated for the lines of the reconciliation
+        FilterBankAccRecLines(BankAccReconciliationLine, BankAccReconciliation);
+        BankRecAIMatchingImpl.GenerateMatchProposals(TempBankAccRecAIProposal, BankAccReconciliationLine, TempBankAccLedgerEntryMatchingBuffer, TempBankStatementMatchingBuffer, 1);
+
+        // [THEN] No error occurs and no proposal is created
+        Assert.AreEqual(0, TempBankAccRecAIProposal.Count(), 'No Copilot proposal must be created when every statement line is matched.');
+    end;
+
+    [Test]
+    procedure GenerateMatchProposalsWhenFilterLeavesNoStatementLines()
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        TempBankAccRecAIProposal: Record "Bank Acc. Rec. AI Proposal" temporary;
+        TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary;
+        TempBankAccLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary;
+        BankRecAIMatchingImpl: Codeunit "Bank Rec. AI Matching Impl.";
+        PostingDate: Date;
+        BankAccountNo: Code[20];
+        StatementNo: Code[20];
+        DocumentNo: Code[20];
+        Description: Text[50];
+        Amount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658969] Generating Copilot match proposals completes without an error when the date filter leaves no statement lines
+        Initialize();
+
+        // [GIVEN] Bank account reconciliation with one unmatched statement line on posting date "D"
+        CreateInputData(PostingDate, BankAccountNo, StatementNo, DocumentNo, Description, Amount);
+        CreateBankAccRec(BankAccReconciliation, BankAccountNo, StatementNo);
+        CreateBankAccRecLine(BankAccReconciliation, PostingDate, Description, '', Amount);
+
+        // [GIVEN] An open bank account ledger entry in the ledger entry buffer
+        InsertOpenLedgerEntryIntoBuffer(TempBankAccLedgerEntryMatchingBuffer, BankAccountNo, PostingDate, DocumentNo, Amount);
+
+        // [WHEN] Copilot match proposals are generated with a transaction date filter of "D" + 1 day
+        FilterBankAccRecLines(BankAccReconciliationLine, BankAccReconciliation);
+        BankAccReconciliationLine.SetRange("Transaction Date", PostingDate + 1);
+        BankRecAIMatchingImpl.GenerateMatchProposals(TempBankAccRecAIProposal, BankAccReconciliationLine, TempBankAccLedgerEntryMatchingBuffer, TempBankStatementMatchingBuffer, 1);
+
+        // [THEN] No error occurs and no proposal is created
+        Assert.AreEqual(0, TempBankAccRecAIProposal.Count(), 'No Copilot proposal must be created when no statement line is within the filter.');
+    end;
+
+    [Test]
+    procedure GenerateMatchProposalsWhenNoOpenLedgerEntries()
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        TempBankAccRecAIProposal: Record "Bank Acc. Rec. AI Proposal" temporary;
+        TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary;
+        TempBankAccLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary;
+        BankRecAIMatchingImpl: Codeunit "Bank Rec. AI Matching Impl.";
+        PostingDate: Date;
+        BankAccountNo: Code[20];
+        StatementNo: Code[20];
+        DocumentNo: Code[20];
+        Description: Text[50];
+        Amount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658969] Generating Copilot match proposals completes without an error when there are no open ledger entries
+        Initialize();
+
+        // [GIVEN] Bank account reconciliation with one unmatched statement line and an empty ledger entry buffer
+        CreateInputData(PostingDate, BankAccountNo, StatementNo, DocumentNo, Description, Amount);
+        CreateBankAccRec(BankAccReconciliation, BankAccountNo, StatementNo);
+        CreateBankAccRecLine(BankAccReconciliation, PostingDate, Description, '', Amount);
+
+        // [WHEN] Copilot match proposals are generated for the lines of the reconciliation
+        FilterBankAccRecLines(BankAccReconciliationLine, BankAccReconciliation);
+        BankRecAIMatchingImpl.GenerateMatchProposals(TempBankAccRecAIProposal, BankAccReconciliationLine, TempBankAccLedgerEntryMatchingBuffer, TempBankStatementMatchingBuffer, 1);
+
+        // [THEN] No error occurs and no proposal is created
+        Assert.AreEqual(0, TempBankAccRecAIProposal.Count(), 'No Copilot proposal must be created when there are no open ledger entries.');
+    end;
+
     local procedure Initialize()
     var
         BankAccReconciliation: Record "Bank Acc. Reconciliation";
@@ -855,6 +965,22 @@ codeunit 139777 "Bank Rec. With AI Tests"
         TempLedgerEntryMatchingBuffer."Remaining Amount" := BankAccountLedgerEntry."Remaining Amount";
         TempLedgerEntryMatchingBuffer."Remaining Amt. Incl. Discount" := BankAccountLedgerEntry."Remaining Amount";
         TempLedgerEntryMatchingBuffer.Insert(true);
+    end;
+
+    local procedure InsertOpenLedgerEntryIntoBuffer(var TempLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary; BankAccountNo: Code[20]; PostingDate: Date; DocumentNo: Code[20]; Amount: Decimal)
+    var
+        BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
+    begin
+        BankAccountLedgerEntry.Get(CreateBankAccLedgerEntry(BankAccountNo, PostingDate, DocumentNo, '', Amount, CopyStr(LibraryRandom.RandText(10), 1, 50)));
+        InsertFromBankAccLedgerEntry(TempLedgerEntryMatchingBuffer, BankAccountLedgerEntry);
+    end;
+
+    local procedure FilterBankAccRecLines(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; BankAccReconciliation: Record "Bank Acc. Reconciliation")
+    begin
+        BankAccReconciliationLine.Reset();
+        BankAccReconciliationLine.SetRange("Statement Type", BankAccReconciliation."Statement Type");
+        BankAccReconciliationLine.SetRange("Bank Account No.", BankAccReconciliation."Bank Account No.");
+        BankAccReconciliationLine.SetRange("Statement No.", BankAccReconciliation."Statement No.");
     end;
 
     local procedure CreateInputData(var PostingDate: Date; var BankAccountNo: Code[20]; var StatementNo: Code[20]; var DocumentNo: Code[20]; var Description: Text[50]; var Amount: Decimal)
