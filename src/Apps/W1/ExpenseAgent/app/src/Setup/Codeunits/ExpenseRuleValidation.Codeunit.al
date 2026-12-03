@@ -543,7 +543,7 @@ codeunit 6902 "Expense Rule Validation"
         TravelRequestNo: Code[20];
     begin
         PostedExpenseReportLine.SetRange("Expense Ext. Doc. No.", ExpenseReportLine."Expense Ext. Doc. No.");
-        if TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
+        if (ExpenseReportLine."Expense Date" <> 0D) and TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
             PostedExpenseReportLine.SetRange("Expense Date", CalcDate(NegativeExpenseDateFormula, ExpenseReportLine."Expense Date"), ExpenseReportLine."Expense Date")
         else
             PostedExpenseReportLine.SetRange("Expense Date", ExpenseReportLine."Expense Date");
