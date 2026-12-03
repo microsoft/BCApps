@@ -381,6 +381,10 @@ codeunit 139400 "Permissions Test"
     [Scope('OnPrem')]
     procedure ReadAndTeamMemberCannotInsertOrDeletePublishedApplications()
     begin
+        // [SCENARIO] Neither role can insert or delete published applications, even when assigned together.
+        // [GIVEN] The D365 READ and D365 TEAM MEMBER permission sets.
+        // [WHEN] Each role's expanded table-specific and all-table permissions are inspected.
+        // [THEN] Both allow direct read; only Team Member may allow indirect modify.
         VerifyLimitedPublishedApplicationPermissions('D365 READ', false);
         VerifyLimitedPublishedApplicationPermissions('D365 TEAM MEMBER', true);
     end;
@@ -413,11 +417,17 @@ codeunit 139400 "Permissions Test"
     var
         ExpandedPermission: Record "Expanded Permission";
     begin
+        // [SCENARIO] Extension administrators retain the catalog permissions needed to manage extensions.
+        // [GIVEN] The built-in extension management administrator role.
         ExpandedPermission.SetRange(Scope, ExpandedPermission.Scope::System);
         ExpandedPermission.SetRange("Role ID", 'EXTEN. MGT. - ADMIN');
+
+        // [WHEN] Its expanded permissions for Published Application are read.
         ExpandedPermission.SetRange("Object Type", ExpandedPermission."Object Type"::"Table Data");
         ExpandedPermission.SetRange("Object ID", Database::"Published Application");
         ExpandedPermission.FindFirst();
+
+        // [THEN] Read is direct; insert, modify, and delete are indirect.
         ExpandedPermission.TestField("Read Permission", ExpandedPermission."Read Permission"::Yes);
         ExpandedPermission.TestField("Insert Permission", ExpandedPermission."Insert Permission"::Indirect);
         ExpandedPermission.TestField("Modify Permission", ExpandedPermission."Modify Permission"::Indirect);

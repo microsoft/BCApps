@@ -114,17 +114,25 @@ codeunit 132586 "Assisted Setup Test"
         GuidedExperience: Codeunit "Guided Experience";
         Info: ModuleInfo;
     begin
+        // [SCENARIO] A Guided Experience editor can discover an extension's setup and identify its publisher.
+        // [GIVEN] An editor and an extension that registers an assisted setup page.
         PermissionsMock.Set('Guided Exp Edit');
         NavApp.GetCurrentModuleInfo(Info);
         BindSubscription(AssistedSetupTest);
+
+        // [WHEN] The editor looks up setup for this extension.
+        // [THEN] The registered setup is discoverable.
         LibraryAssert.IsTrue(GuidedExperience.SetupForExtensionExists(Info.Id), 'The registered assisted setup should be discoverable.');
         UnbindSubscription(AssistedSetupTest);
 
+        // [WHEN] The editor reads the setup item's extension metadata.
         GuidedExperienceItem.SetRange("Extension ID", Info.Id);
         GuidedExperienceItem.SetRange("Guided Experience Type", GuidedExperienceItem."Guided Experience Type"::"Assisted Setup");
         GuidedExperienceItem.SetRange("Object ID to Run", Page::"My Assisted Setup Test Page");
         GuidedExperienceItem.FindFirst();
         GuidedExperienceItem.CalcFields("Extension Name", "Extension Publisher");
+
+        // [THEN] The displayed name and publisher match the registering extension.
         LibraryAssert.AreEqual(Info.Name, GuidedExperienceItem."Extension Name", 'Setup should display the name of its extension.');
         LibraryAssert.AreEqual(Info.Publisher, GuidedExperienceItem."Extension Publisher", 'Setup should display the publisher of its extension.');
     end;
