@@ -104,7 +104,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
     end;
 
     [Test]
-    procedure ExportSalesInvoiceWithAlternativeVATCountry()
+    procedure ExportSalesInvoiceBeforeAndAfterAlternativeVATChange()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         AltCustVATReg: Record "Alt. Cust. VAT Reg.";
@@ -174,9 +174,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         Initialize();
 
         // [GIVEN] Service invoice "SI" is posted for Italian customer "C" with a German VAT country and number.
-        ServiceInvoiceHeader.SetRange(
-            "Pre-Assigned No.", CreatePostServiceDocWithDifferentVATCountry("Service Document Type"::Invoice));
-        ServiceInvoiceHeader.FindFirst();
+        ServiceInvoiceHeader.Get(CreatePostServiceDocWithDifferentVATCountry("Service Document Type"::Invoice));
         ServiceInvoiceHeader.SetRecFilter();
 
         // [WHEN] The service invoice is exported as PEPPOL BIS.
@@ -198,9 +196,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         Initialize();
 
         // [GIVEN] Service credit memo "SC" is posted for Italian customer "C" with a German VAT country and number.
-        ServiceCrMemoHeader.SetRange(
-            "Pre-Assigned No.", CreatePostServiceDocWithDifferentVATCountry("Service Document Type"::"Credit Memo"));
-        ServiceCrMemoHeader.FindFirst();
+        ServiceCrMemoHeader.Get(CreatePostServiceDocWithDifferentVATCountry("Service Document Type"::"Credit Memo"));
         ServiceCrMemoHeader.SetRecFilter();
 
         // [WHEN] The service credit memo is exported as PEPPOL BIS.
@@ -2086,6 +2082,8 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         ServiceLine.Validate("Unit Price", 1000);
         ServiceLine.Modify(true);
         LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        if ServiceHeader."Last Posting No." <> '' then
+            exit(ServiceHeader."Last Posting No.");
         exit(ServiceHeader."No.");
     end;
 
