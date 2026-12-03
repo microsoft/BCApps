@@ -17,5 +17,6 @@ permissionset 149034 "AI Test Toolkit - View"
         tabledata "AIT Test Suite" = IMD,
         tabledata "AIT Test Suite Language" = IMD,
         tabledata "AIT Test Method Line" = IMD,
-        tabledata "AIT Log Entry" = IMD;
+        tabledata "AIT Log Entry" = IMD,
+        tabledata "AIT Eval Score" = IMD;
 }
