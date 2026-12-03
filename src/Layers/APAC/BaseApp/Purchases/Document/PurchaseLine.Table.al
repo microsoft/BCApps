@@ -428,7 +428,7 @@ table 39 "Purchase Line"
 
                 GetDefaultBin();
                 CheckWMS();
-                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLocation("Location Code") then
+                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
                     Rec.Validate("Receipt on Invoice", false);
 
                 if "Document Type" = "Document Type"::"Return Order" then
@@ -4627,6 +4627,8 @@ table 39 "Purchase Line"
         "Inbound Whse. Handling Time" := PurchHeader."Inbound Whse. Handling Time";
         "Order Date" := PurchHeader."Order Date";
         Rec."Receipt on Invoice" := PurchHeader."Receipt on Invoice";
+        if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
+            Rec."Receipt on Invoice" := false;
 
         OnAfterInitHeaderDefaults(Rec, PurchHeader, TempPurchLine);
     end;
