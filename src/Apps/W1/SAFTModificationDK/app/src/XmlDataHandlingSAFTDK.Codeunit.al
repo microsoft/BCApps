@@ -1,4 +1,4 @@
-﻿// ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -51,6 +51,7 @@ codeunit 13689 "Xml Data Handling SAF-T DK" implements XmlDataHandlingSAFT, Expo
         StandardAccountVersion2023Txt: label '20230131', Locked = true;
         StandardAccountVersion2026Txt: label '20260101', Locked = true;
         DenmarkISOCodeTxt: label 'DK', Locked = true;
+        RecordRefNotCustomerOrVendorErr: label 'RecordRef must refer to the Customer or Vendor record.';
 
     procedure GetAuditFileNamespace(var NamespacePrefix: Text; var NamespaceUri: Text)
     begin
@@ -327,7 +328,7 @@ codeunit 13689 "Xml Data Handling SAF-T DK" implements XmlDataHandlingSAFT, Expo
                     PartnerNo := Vendor."No.";
                 end;
             else
-                Error('RecordRef must refer to the Customer or Vendor record.');
+                Error(RecordRefNotCustomerOrVendorErr);
         end;
 
         XmlHelper.Initialize();
@@ -506,7 +507,7 @@ codeunit 13689 "Xml Data Handling SAF-T DK" implements XmlDataHandlingSAFT, Expo
                     CountryRegionCode := Vendor."Country/Region Code";
                 end;
             else
-                Error('RecordRef must refer to the Customer or Vendor record.');
+                Error(RecordRefNotCustomerOrVendorErr);
         end;
 
         case PartnerType of
@@ -559,7 +560,7 @@ codeunit 13689 "Xml Data Handling SAF-T DK" implements XmlDataHandlingSAFT, Expo
                     VATRegistrationNo := Vendor."VAT Registration No.";
                 end;
             else
-                Error('RecordRef must refer to the Customer or Vendor record.');
+                Error(RecordRefNotCustomerOrVendorErr);
         end;
 
         if VATRegistrationNo = '' then
@@ -692,7 +693,7 @@ codeunit 13689 "Xml Data Handling SAF-T DK" implements XmlDataHandlingSAFT, Expo
                     RegistrationNumber := Vendor."Registration Number";
                 end;
             else
-                Error('RecordRef must refer to the Customer or Vendor record.');
+                Error(RecordRefNotCustomerOrVendorErr);
         end;
 
         RegistrationNumber := SAFTDataMgt.GetSAFTMiddle1Text(RegistrationNumber);

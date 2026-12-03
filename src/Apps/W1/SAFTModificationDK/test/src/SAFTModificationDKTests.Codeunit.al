@@ -451,8 +451,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 2.1");
 
         // [WHEN] Create audit file export document
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
 
         // [THEN] SAF-T version of the document is 2.1
         Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 2.1", AuditFileExportHeader."SAF-T Version DK", 'SAF-T version must be copied from the setup.');
@@ -470,8 +469,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
         SetCompanyCountry('DK');
         CreateFiscalYear(DMY2Date(1, 1, 2027));
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
         Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 1.0", AuditFileExportHeader."SAF-T Version DK", 'SAF-T version must be copied from the setup.');
 
         // [WHEN] Set starting date to 1 February 2027
@@ -497,8 +495,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
         SetCompanyCountry('DK');
         CreateFiscalYear(DMY2Date(1, 7, 2026));
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
 
         // [WHEN] Set starting date to 1 March 2027
         AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 3, 2027));
@@ -523,8 +520,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
         SetCompanyCountry('AT');
         CreateFiscalYear(DMY2Date(1, 1, 2027));
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
 
         // [WHEN] Set starting date to 1 February 2027
         AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 2, 2027));
@@ -551,8 +547,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AccountingPeriod."Starting Date" := DMY2Date(1, 1, 2026);
         AccountingPeriod."New Fiscal Year" := true;
         AccountingPeriod.Insert();
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
 
         // [WHEN] Set starting date to 1 March 2027
         AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 3, 2027));
@@ -573,8 +568,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
         SetCompanyCountry('DK');
         CreateFiscalYear(DMY2Date(1, 1, 2027));
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
 
         // [GIVEN] Starting date 1 February 2027 changed the SAF-T version to 2.1
         AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 2, 2027));
@@ -599,8 +593,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
         SetCompanyCountry('DK');
         CreateFiscalYear(DMY2Date(1, 1, 2027));
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
 
         // [GIVEN] Starting date 1 March 2026 and SAF-T version 2.1 chosen by the user
         AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 3, 2026));
@@ -623,8 +616,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         // [SCENARIO 650146] SAF-T version cannot be changed while the export is in progress
         // [GIVEN] Audit file export document with SAF-T version 1.0 and export in progress
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
         AuditFileExportHeader.Status := AuditFileExportHeader.Status::"In Progress";
         AuditFileExportHeader.Modify();
 
@@ -647,8 +639,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
         SetCompanyCountry('DK');
         CreateFiscalYear(DMY2Date(1, 1, 2027));
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
         AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 6, 2026));
         AuditFileExportHeader.Status := AuditFileExportHeader.Status::"In Progress";
         AuditFileExportHeader.Modify();
@@ -672,15 +663,15 @@ codeunit 148057 "SAF-T Modification DK Tests"
         // [GIVEN] Completed audit file export document with SAF-T version 1.0
         LibraryVariableStorage.Clear();
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
         AuditFileExportHeader.Status := AuditFileExportHeader.Status::Completed;
         AuditFileExportHeader.Modify();
 
         // [WHEN] Change SAF-T version to 2.1 and do not confirm
         asserterror AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 2.1");
 
-        // [THEN] The user was asked to confirm that the export must be restarted
+        // [THEN] The change is cancelled silently after the user was asked to confirm that the export must be restarted
+        Assert.AreEqual('', GetLastErrorText(), 'The change must be cancelled without an error message.');
         Assert.ExpectedConfirm('you must restart the export', LibraryVariableStorage.DequeueText());
         LibraryVariableStorage.AssertEmpty();
     end;
@@ -689,8 +680,8 @@ codeunit 148057 "SAF-T Modification DK Tests"
     [HandlerFunctions('SAFTVersionChangedNotificationHandler')]
     procedure NotificationIsShownWhenStartingDateChangesSAFTVersion()
     var
-        AuditFileExportDocCard: TestPage "Audit File Export Doc. Card";
         Assert: Codeunit Assert;
+        AuditFileExportDocCard: TestPage "Audit File Export Doc. Card";
         Notifications: Text;
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
@@ -710,7 +701,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         while LibraryVariableStorage.Length() > 0 do
             Notifications += LibraryVariableStorage.DequeueText() + ' | ';
         Assert.IsTrue(
-            Notifications.Contains('The SAF-T version was changed to SAF-T 2.1'), StrSubstNo('SAF-T version notification was not sent. Notifications: %1', Notifications));
+            Notifications.Contains('The SAF-T version was changed to SAF-T 2.1'), StrSubstNo(NotificationNotSentErr, Notifications));
         AuditFileExportDocCard.Close();
     end;
 
@@ -958,7 +949,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         Node: XmlNode;
     begin
         foreach Node in Nodes do
-            Assert.AreNotEqual(NodeName, Node.AsXmlElement().LocalName(), StrSubstNo('Node %1 must not be added.', NodeName));
+            Assert.AreNotEqual(NodeName, Node.AsXmlElement().LocalName(), StrSubstNo(NodeMustNotBeAddedErr, NodeName));
     end;
 
     [Test]
@@ -1150,6 +1141,13 @@ codeunit 148057 "SAF-T Modification DK Tests"
         Assert.AreEqual(
             Enum::"Audit Data Check Status"::Passed, DataCheckSAFTDK.CheckAuditDocReadyToExport(AuditFileExportHeader),
             'Data check must pass for SAF-T 1.0 in a fiscal year before 2027.');
+    end;
+
+    local procedure CreateAuditFileExportDoc(var AuditFileExportHeader: Record "Audit File Export Header")
+    begin
+        // The insert trigger sets the export format and the SAF-T version from the setup
+        AuditFileExportHeader.Init();
+        AuditFileExportHeader.Insert(true);
     end;
 
     local procedure SetupSAFTModificationDK(SAFTVersionDK: Enum "SAF-T Version DK")
@@ -1485,6 +1483,107 @@ codeunit 148057 "SAF-T Modification DK Tests"
         // [WHEN] Export the audit file
         // [THEN] Physical stock without positive stock is not exported and every file is valid against the schema
         ExportAndVerifySAFTVersion21Files(WorkDate(), WorkDate(), false, false, 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure TaxTotalsOfInvoiceWithoutVATEntriesAreExportedPerTaxCodeInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        FirstVATPostingSetup: Record "VAT Posting Setup";
+        SecondVATPostingSetup: Record "VAT Posting Setup";
+        InvoiceNo: Code[20];
+        InvoiceXPath: Text;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] Tax totals of an invoice without VAT entries are exported for each tax code of the invoice lines
+        InitializeSAFTExport();
+
+        // [GIVEN] VAT posting setups "A" and "B" with the same VAT business posting group and different SAF-T tax codes
+        CreateVATPostingSetupsWithSameBusinessGroup(FirstVATPostingSetup, SecondVATPostingSetup);
+
+        // [GIVEN] Posted sales invoice with a line for "A" and a line for "B" and without VAT entries, for example after VAT date compression
+        InvoiceNo :=
+            PostSalesInvoiceWithTwoLines(
+                CreateCustomerWithVATBusPostingGroup(FirstVATPostingSetup."VAT Bus. Posting Group"),
+                CreateItemWithVATProdPostingGroup(FirstVATPostingSetup."VAT Prod. Posting Group"),
+                CreateItemWithVATProdPostingGroup(SecondVATPostingSetup."VAT Prod. Posting Group"));
+        DeleteVATEntriesOfDocument(InvoiceNo);
+
+        // [WHEN] Export the audit file
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The invoice has tax totals for the tax code of "A" and for the tax code of "B"
+        InvoiceXPath := '/n:AuditFile/n:SourceDocuments/n:SalesInvoices/n:Invoice[n:InvoiceNo="' + InvoiceNo + '"]/n:DocumentTotals/n:TaxInformationTotals';
+        VerifyAuditFileNodeValue(
+            AuditFileExportHeader, 3, InvoiceXPath + '[n:TaxCode="' + FirstVATPostingSetup."Sales Tax Code SAF-T" + '"]/n:TaxType', 'VAT');
+        VerifyAuditFileNodeValue(
+            AuditFileExportHeader, 3, InvoiceXPath + '[n:TaxCode="' + SecondVATPostingSetup."Sales Tax Code SAF-T" + '"]/n:TaxType', 'VAT');
+    end;
+
+    [Test]
+    procedure DataCheckFailsForMissingVATPostingSetupOfDocumentWithoutVATEntries()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+        Assert: Codeunit Assert;
+        InvoiceNo: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] Data check fails when a posted document without VAT entries uses a VAT posting setup that does not exist
+        InitializeSAFTExport();
+
+        // [GIVEN] Posted sales invoice without VAT entries whose VAT posting setup "S" was deleted afterwards
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 25);
+        InvoiceNo :=
+            PostSalesDocument(
+                Enum::"Sales Document Type"::Invoice, CreateCustomerWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"), '',
+                CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group"), WorkDate(), '');
+        DeleteVATEntriesOfDocument(InvoiceNo);
+        VATPostingSetup.Delete();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, CreateGLAccountMapping(WorkDate()), Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false);
+
+        // [THEN] Data check reports the missing VAT posting setup "S"
+        Assert.IsTrue(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(
+                StrSubstNo(VATPostingSetupMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", InvoiceNo)),
+            'Data check must report the missing VAT posting setup.');
+    end;
+
+    [Test]
+    procedure DataCheckFailsForUnmappedReceivablesAccountInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        Customer: Record Customer;
+        CustomerPostingGroup: Record "Customer Posting Group";
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] Data check fails when the receivables account exported for customers is not mapped, also without G/L entries in the period
+        InitializeSAFTExport();
+
+        // [GIVEN] Customer with customer posting group whose receivables account "R" has no G/L entries and is not mapped
+        Customer.Get(CreateDanishCustomer());
+        CustomerPostingGroup.Get(Customer."Customer Posting Group");
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+        GLAccountMappingLine.SetRange("G/L Account Mapping Code", GLAccountMappingCode);
+        GLAccountMappingLine.SetRange("G/L Account No.", CustomerPostingGroup."Receivables Account");
+        GLAccountMappingLine.DeleteAll();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false);
+
+        // [THEN] Data check reports that "R" is not mapped
+        Assert.IsTrue(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, CustomerPostingGroup."Receivables Account")),
+            'Data check must report the unmapped receivables account.');
     end;
 
     [Test]
@@ -2120,6 +2219,54 @@ codeunit 148057 "SAF-T Modification DK Tests"
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
     end;
 
+    local procedure CreateVATPostingSetupsWithSameBusinessGroup(var FirstVATPostingSetup: Record "VAT Posting Setup"; var SecondVATPostingSetup: Record "VAT Posting Setup")
+    var
+        VATProductPostingGroup: Record "VAT Product Posting Group";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        LibraryERM.CreateVATPostingSetupWithAccounts(FirstVATPostingSetup, FirstVATPostingSetup."VAT Calculation Type"::"Normal VAT", 25);
+        LibraryERM.CreateVATProductPostingGroup(VATProductPostingGroup);
+        SecondVATPostingSetup := FirstVATPostingSetup;
+        SecondVATPostingSetup."VAT Prod. Posting Group" := VATProductPostingGroup.Code;
+        SecondVATPostingSetup.Insert();
+
+        // The SAF-T tax codes are assigned to all VAT posting setups
+        SetupVATPostingSetupsForSAFT();
+        FirstVATPostingSetup.Find();
+        SecondVATPostingSetup.Find();
+    end;
+
+    local procedure PostSalesInvoiceWithTwoLines(CustomerNo: Code[20]; FirstItemNo: Code[20]; SecondItemNo: Code[20]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        LibrarySales: Codeunit "Library - Sales";
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, Enum::"Sales Document Type"::Invoice, CustomerNo);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, Enum::"Sales Line Type"::Item, FirstItemNo, 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, Enum::"Sales Line Type"::Item, SecondItemNo, 1);
+        SalesLine.Validate("Unit Price", 200);
+        SalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure DeleteVATEntriesOfDocument(DocumentNo: Code[20])
+    var
+        VATEntry: Record "VAT Entry";
+        GLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link";
+    begin
+        // Same as after VAT date compression, the posted document has no VAT entries
+        VATEntry.SetRange("Document No.", DocumentNo);
+        if VATEntry.FindSet() then
+            repeat
+                GLEntryVATEntryLink.SetRange("VAT Entry No.", VATEntry."Entry No.");
+                GLEntryVATEntryLink.DeleteAll();
+            until VATEntry.Next() = 0;
+        VATEntry.DeleteAll();
+    end;
+
     local procedure PostSalesInvoiceWithLot(CustomerNo: Code[20]; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Quantity: Decimal)
     var
         SalesHeader: Record "Sales Header";
@@ -2280,7 +2427,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         XmlDocument.ReadFrom(XmlInStream, AuditFileDocument);
         AuditFileNamespaceManager.NameTable(AuditFileDocument.NameTable());
         AuditFileNamespaceManager.AddNamespace('n', NamespaceUriTxt);
-        Assert.IsFalse(AuditFileDocument.SelectSingleNode(XPath, AuditFileNamespaceManager, FoundNode), StrSubstNo('Node %1 must not be added.', XPath));
+        Assert.IsFalse(AuditFileDocument.SelectSingleNode(XPath, AuditFileNamespaceManager, FoundNode), StrSubstNo(NodeMustNotBeAddedErr, XPath));
     end;
 
     local procedure VerifyAuditFileNodeValue(AuditFileExportHeader: Record "Audit File Export Header"; FileNo: Integer; XPath: Text; ExpectedValue: Text)
@@ -2371,8 +2518,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
     local procedure CreateSAFTExportDoc(var AuditFileExportHeader: Record "Audit File Export Header"; GLAccountMappingCode: Code[20]; SAFTVersion: Enum "SAF-T Version DK"; StartingDate: Date; EndingDate: Date; SplitByMonth: Boolean; SplitByDate: Boolean)
     begin
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader.Insert(true);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
         AuditFileExportHeader.Validate("Audit File Export Format", Enum::"Audit File Export Format"::SAFT);
         AuditFileExportHeader."G/L Account Mapping Code" := GLAccountMappingCode;
         AuditFileExportHeader.Validate("Starting Date", StartingDate);
@@ -2389,25 +2535,32 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
     local procedure VerifyDataCheckPassed(var AuditFileExportHeader: Record "Audit File Export Header")
     var
+        Assert: Codeunit Assert;
+        Errors: Text;
+    begin
+        Errors := GetDataCheckErrors(AuditFileExportHeader);
+        if Errors <> '' then
+            Assert.Fail(StrSubstNo(DataCheckFailedErr, Errors));
+    end;
+
+    local procedure GetDataCheckErrors(var AuditFileExportHeader: Record "Audit File Export Header") Errors: Text
+    var
         TempErrorMessage: Record "Error Message" temporary;
         ErrorMessageHandler: Codeunit "Error Message Handler";
         ErrorMessageManagement: Codeunit "Error Message Management";
-        Assert: Codeunit Assert;
         IAuditFileExportDataCheck: Interface "Audit File Export Data Check";
-        Errors: Text;
     begin
         ErrorMessageManagement.Activate(ErrorMessageHandler);
         IAuditFileExportDataCheck := AuditFileExportHeader."Audit File Export Format";
         IAuditFileExportDataCheck.CheckAuditDocReadyToExport(AuditFileExportHeader);
         if not ErrorMessageHandler.HasErrors() then
-            exit;
+            exit('');
 
         ErrorMessageHandler.AppendTo(TempErrorMessage);
         if TempErrorMessage.FindSet() then
             repeat
                 Errors += TempErrorMessage."Message" + ' ';
             until TempErrorMessage.Next() = 0;
-        Assert.Fail(StrSubstNo(DataCheckFailedErr, Errors));
     end;
 
     local procedure VerifyAuditFilesAreValidAgainstSchema(AuditFileExportHeader: Record "Audit File Export Header"; ExpectedNoOfFiles: Integer; SchemaResource: Text)
@@ -2648,6 +2801,10 @@ codeunit 148057 "SAF-T Modification DK Tests"
         PaymentDebitCreditIndicatorXPathTxt: Label '/AuditFile/SourceDocuments/Payments/Payment/Line/DebitCreditIndicator', Locked = true;
         NodeValueIncorrectErr: Label 'Value of %1 is incorrect.', Comment = '%1 - node name';
         NodeMustBeAddedErr: Label 'Node %1 must be added.', Comment = '%1 - node name';
+        NodeMustNotBeAddedErr: Label 'Node %1 must not be added.', Comment = '%1 - node name or XPath';
+        VATPostingSetupMissingTxt: Label 'VAT posting setup %1 %2 does not exist. It is used by document %3', Locked = true;
+        ReferencedGLAccountNotMappedTxt: Label 'G/L account %1 of ', Locked = true;
+        NotificationNotSentErr: Label 'SAF-T version notification was not sent. Notifications: %1', Comment = '%1 - messages of the sent notifications';
         DataCheckFailedErr: Label 'Data check failed: %1', Comment = '%1 - error messages';
         AuditFilesNotCreatedErr: Label 'Expected %1 audit files but %2 were created. %3', Comment = '%1 - expected number, %2 - actual number, %3 - export errors';
         FileNotValidErr: Label 'Audit file %1 (%2) is not valid against the schema %3: %4', Comment = '%1 - file number, %2 - file name, %3 - schema, %4 - validation error';
