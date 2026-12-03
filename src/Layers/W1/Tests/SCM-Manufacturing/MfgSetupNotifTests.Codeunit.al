@@ -8,6 +8,7 @@ namespace Microsoft.Manufacturing.Test;
 using System.DataAdministration;
 using System.TestLibraries.Environment;
 
+// [FEATURE] [Manufacturing] [Subcontracting] Install Subcontracting app notification
 codeunit 137438 "Mfg. Setup Notif. Tests"
 {
     Subtype = Test;
