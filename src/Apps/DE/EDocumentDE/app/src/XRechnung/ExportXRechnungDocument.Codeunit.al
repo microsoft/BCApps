@@ -1005,7 +1005,9 @@ codeunit 13916 "Export XRechnung Document"
         DeliveryAddress.County := SalesInvoiceHeader."Ship-to County";
         DeliveryAddress."Country/Region Code" := SalesInvoiceHeader."Ship-to Country/Region Code";
 
-        InsertDelivery(RootXMLNode, SalesInvoiceHeader."Shipment Date", DeliveryAddress, GetDeliveryGLN(SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Ship-to Code"));
+        InsertDelivery(
+            RootXMLNode, SalesInvoiceHeader."Shipment Date", SalesInvoiceHeader."Ship-to Name", DeliveryAddress,
+            GetDeliveryGLN(SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Ship-to Code"));
     end;
 
     local procedure InsertDelivery(var RootXMLNode: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header")
@@ -1019,15 +1021,17 @@ codeunit 13916 "Export XRechnung Document"
         DeliveryAddress.County := SalesCrMemoHeader."Ship-to County";
         DeliveryAddress."Country/Region Code" := SalesCrMemoHeader."Ship-to Country/Region Code";
 
-        InsertDelivery(RootXMLNode, SalesCrMemoHeader."Shipment Date", DeliveryAddress, GetDeliveryGLN(SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Ship-to Code"));
+        InsertDelivery(
+            RootXMLNode, SalesCrMemoHeader."Shipment Date", SalesCrMemoHeader."Ship-to Name", DeliveryAddress,
+            GetDeliveryGLN(SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Ship-to Code"));
     end;
 
-    local procedure InsertDelivery(var RootXMLNode: XmlElement; ShipmentDate: Date; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13])
+    local procedure InsertDelivery(var RootXMLNode: XmlElement; ShipmentDate: Date; ShipToName: Text[100]; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13])
     var
         DeliveryElement: XmlElement;
     begin
         // The delivery information (BG-13) is optional: write it only when there is something to deliver to or a date to state.
-        if (ShipmentDate = 0D) and (DeliveryGLN = '') and not HasDeliveryAddress(DeliveryAddress) then
+        if (ShipmentDate = 0D) and (ShipToName = '') and (DeliveryGLN = '') and not HasDeliveryAddress(DeliveryAddress) then
             exit;
 
         DeliveryElement := XmlElement.Create('Delivery', XmlNamespaceCAC);
@@ -1038,7 +1042,23 @@ codeunit 13916 "Export XRechnung Document"
         if (DeliveryGLN <> '') or HasDeliveryAddress(DeliveryAddress) then
             InsertDeliveryLocation(DeliveryElement, DeliveryAddress, DeliveryGLN);
 
+        // UBL DeliveryType sequence: DeliveryParty follows DeliveryLocation.
+        if ShipToName <> '' then
+            InsertDeliveryParty(DeliveryElement, ShipToName);
+
         RootXMLNode.Add(DeliveryElement);
+    end;
+
+    local procedure InsertDeliveryParty(var DeliveryElement: XmlElement; ShipToName: Text[100])
+    var
+        DeliveryPartyElement, PartyNameElement : XmlElement;
+    begin
+        // Deliver to party name (BT-70)
+        PartyNameElement := XmlElement.Create('PartyName', XmlNamespaceCAC);
+        PartyNameElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, ShipToName));
+        DeliveryPartyElement := XmlElement.Create('DeliveryParty', XmlNamespaceCAC);
+        DeliveryPartyElement.Add(PartyNameElement);
+        DeliveryElement.Add(DeliveryPartyElement);
     end;
 
     local procedure InsertDeliveryLocation(var DeliveryElement: XmlElement; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13]);
