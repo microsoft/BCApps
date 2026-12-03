@@ -110,6 +110,73 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
     end;
 
     [Test]
+    procedure AllocationBasisExcludesVATBeforeInvoiceDiscount()
+    begin
+        // [SCENARIO 660491] Prices excluding VAT allocate the line amount before invoice discount.
+        VerifyAllocationBasisBeforeInvoiceDiscount(false);
+    end;
+
+    [Test]
+    procedure AllocationBasisExcludesVATBeforeInvoiceDiscountWithPricesInclVAT()
+    begin
+        // [SCENARIO 660491] Prices including VAT allocate the VAT-exclusive line amount before invoice discount.
+        VerifyAllocationBasisBeforeInvoiceDiscount(true);
+    end;
+
+    local procedure VerifyAllocationBasisBeforeInvoiceDiscount(PricesIncludingVAT: Boolean)
+    var
+        AllocationAccount: Record "Allocation Account";
+        TempAllocationLine: Record "Allocation Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseAllocAccMgt: Codeunit "Purchase Alloc. Acc. Mgt.";
+        GLAccountNo: Code[20];
+        PostingDate: Date;
+        LineAmount: Decimal;
+        ExpectedAmountToAllocate: Decimal;
+        AmountToAllocate: Decimal;
+        ExpectedDiscountedAmount: Decimal;
+    begin
+        Initialize();
+
+        // [GIVEN] A purchase G/L account with 21% VAT and three Inherit from Parent shares.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 21);
+        GLAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
+        CreateFixedAllocationAccountWithInheritFromParentShares(AllocationAccount, 25, 25, 50);
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GeneralPostingSetup."Gen. Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Prices Including VAT", PricesIncludingVAT);
+        PurchaseHeader.Modify(true);
+
+        // [GIVEN] The line has a VAT-exclusive amount of 1100 before a 10% invoice discount.
+        ExpectedAmountToAllocate := 1100;
+        ExpectedDiscountedAmount := 990;
+        LineAmount := ExpectedAmountToAllocate;
+        if PricesIncludingVAT then
+            LineAmount *= 1 + VATPostingSetup."VAT %" / 100;
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccountNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", LineAmount);
+        PurchaseLine.Validate("Selected Alloc. Account No.", AllocationAccount."No.");
+        PurchaseLine.Validate("Allow Invoice Disc.", true);
+        PurchaseLine.Validate("Inv. Discount Amount", LineAmount / 10);
+        PurchaseLine.Modify(true);
+        PurchaseLine.TestField(Amount, ExpectedDiscountedAmount);
+
+        // [WHEN] The allocation distributions are generated.
+        PurchaseAllocAccMgt.GetOrGenerateAllocationLines(TempAllocationLine, PurchaseLine.SystemId, AmountToAllocate, PostingDate);
+
+        // [THEN] The shares total 1100 before invoice discount, not the already-discounted 990.
+        Assert.AreEqual(ExpectedAmountToAllocate, AmountToAllocate, 'Allocation basis must exclude VAT but retain invoice discount');
+        Assert.RecordCount(TempAllocationLine, 3);
+        TempAllocationLine.CalcSums(Amount);
+        TempAllocationLine.TestField(Amount, ExpectedAmountToAllocate);
+    end;
+
+    [Test]
     procedure FullVATAllocationWithoutPricesInclVATGeneratesAndPostsLines()
     var
         AllocationAccount: Record "Allocation Account";
