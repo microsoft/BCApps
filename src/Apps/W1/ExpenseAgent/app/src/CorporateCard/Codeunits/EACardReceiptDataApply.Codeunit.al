@@ -173,7 +173,8 @@ codeunit 7450 "EA Card Receipt Data Apply"
             SetReceiptFilters(LineReceipt, Database::"Expense Report Line", ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
             if LineReceipt.FindFirst() then
                 LineReceipt.Delete(false);
-            // Also remove any other line copy that shares the expense receipt file.
+            // Also remove any other attachment on this line that shares the expense receipt file. No other line can share it:
+            // a card expense is on one report line, and deleting or moving a line deletes its attachments.
             if HasExpenseReceipt then begin
                 LineReceipt.SetRange("Document Reference ID", ExpenseReceipt."Document Reference ID");
                 while LineReceipt.FindFirst() do
