@@ -64,6 +64,26 @@ codeunit 148102 "SAF-T Unit Tests"
     end;
 
     [Test]
+    procedure ISOCurrencyCodeForForeignCurrencyRejectsBlankISOCode()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+    begin
+        // [SCENARIO] File generation rejects a foreign currency whose ISO code was cleared after validation.
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", '');
+        Currency.Modify(true);
+
+        asserterror SAFTExportMgt.GetISOCurrencyCode(Currency.Code);
+        Assert.ExpectedError(Currency.FieldCaption("ISO Code"));
+    end;
+
+    [Test]
     procedure VATPostingSetupHasTaxCodesOnInsert()
     var
         VATBusinessPostingGroup: Record "VAT Business Posting Group";

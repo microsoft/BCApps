@@ -41,7 +41,7 @@ codeunit 10677 "SAF-T Export Check"
         SAFTMappingHelper: Codeunit "SAF-T Mapping Helper";
         FieldValueIsNotSpecifiedErr: Label '%1 is not specified';
 
-    local procedure VerifyCurrenciesHaveISOCodes()
+    procedure VerifyCurrenciesHaveISOCodes()
     var
         Currency: Record Currency;
         ErrorMessageManagement: Codeunit "Error Message Management";
