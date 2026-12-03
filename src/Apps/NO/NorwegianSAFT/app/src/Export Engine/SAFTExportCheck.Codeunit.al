@@ -59,7 +59,7 @@ codeunit 10677 "SAF-T Export Check"
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
         LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
-        CurrencyCodeForNorwayTok: Label 'NOK', Comment = 'lock, stands for Norwegian Krone';
+        CurrencyCodeForNorwayTok: Label 'NOK', Locked = true;
     begin
         if GeneralLedgerSetup."LCY Code" <> '' then
             if GeneralLedgerSetup."LCY Code" <> CurrencyCodeForNorwayTok then
