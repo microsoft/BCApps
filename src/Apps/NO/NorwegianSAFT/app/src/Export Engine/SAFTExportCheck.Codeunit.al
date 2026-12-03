@@ -5,6 +5,7 @@
 namespace Microsoft.Finance.AuditFileExport;
 
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Company;
 using System.Utilities;
 
@@ -26,6 +27,8 @@ codeunit 10677 "SAF-T Export Check"
         SAFTMappingHelper.VerifyVATPostingSetupHasTaxCodes();
         SAFTMappingHelper.VerifySourceCodesHasSAFTCodes();
         VerifyCurrenciesHaveISOCodes();
+        if Rec.Version = REc.Version::"1.40" then
+            VerifyLCYCodeFor140();
         SAFTExportMgt.CheckNoFilesInFolder(Rec);
         CompanyInformation.Get();
         If CompanyInformation."SAF-T Contact No." = '' then
@@ -50,6 +53,17 @@ codeunit 10677 "SAF-T Export Check"
                     0, StrSubstNo(FieldValueIsNotSpecifiedErr, Currency.FieldCaption("ISO Code")),
                     Currency, Currency.FieldNo("ISO Code"), '');
             until Currency.Next() = 0;
+    end;
+
+    Local procedure VerifyLCYCodeFor140()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
+        CurrencyCodeForNorwayTok: Label 'NOK', Comment = 'lock, stands for Norwegian Krone';
+    begin
+        if GeneralLedgerSetup."LCY Code" <> '' then
+            if GeneralLedgerSetup."LCY Code" <> CurrencyCodeForNorwayTok then
+                Error(LocalCurrencyMustBeNOKErr);
     end;
 
     local procedure VerifyMapping(SAFTExportHeader: Record "SAF-T Export Header")
