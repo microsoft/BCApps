@@ -600,6 +600,8 @@ POST .../expenseUsers({expenseUserId})/cardExpenseMatches
 
 Only that expense is checked, with the same rules as above, including `cardLast4` when it is sent. The merchant name is not checked, because the expense was chosen explicitly. The response `expenseId` is the same expense when the receipt fits, or an empty GUID when it does not. On a fit, the requirements above apply to that expense.
 
+To check a receipt that replaces the current receipt of a specific card expense, also send `"replaceReceipt": true`. The expense may then already have a receipt, as long as it is open or released and not on a report, or on an open report. `replaceReceipt` is ignored when `expenseId` is blank, so automatic matching never proposes an expense that already has a receipt.
+
 ### Applying a Receipt to a Card Expense (Card Receipt Data API)
 
 A card expense that is waiting for a receipt, including one whose line is on an open expense report, gets its receipt through `cardReceiptData` instead of the attachments API:
@@ -612,7 +614,19 @@ Apply attaches the missing receipt to the expense and, when the expense is on an
 
 The expense and its report line are checked independently for empty fields. A category or participant list already entered on the line is not overwritten by receipt data applied to the expense. Empty extracted values clear nothing. Participant, itemization and VAT specification collections are added only when that target has none; participants also require a category that uses participants, and expense itemization an itemized category. When the receipt fills a missing category, participants the user entered are kept only if the new category uses participants; otherwise they are removed, as on a manual category change, and the receipt's participants are not added.
 
-This action is an exception only for applying a missing receipt. It temporarily opens the underlying expense inside the transaction and restores its original status afterwards: an expense on a report stays **Submitted**, and a released expense not on a report stays **Released**. A released expense goes through the release checks again before it is released, so receipt data that would leave it in a state release rejects, such as a project without a project task, fails the apply. Subsequent edits, replacement and deletion use the existing attachment restrictions: the expense must be **Open** and not on a report, and the shared receipt cannot be changed independently on the report line. No permanent receipt-specific lock is added; if the expense is later open and off the report, its attachments follow the normal rules. Retrying while a receipt is attached is rejected with 400 and does not create another attachment. Staged data whose apply failed is kept until new data is staged for the same expense; only the latest staged data per expense is kept.
+This action is an exception only for applying a missing receipt. It temporarily opens the underlying expense inside the transaction and restores its original status afterwards: an expense on a report stays **Submitted**, and a released expense not on a report stays **Released**. A released expense goes through the release checks again before it is released, so receipt data that would leave it in a state release rejects, such as a project without a project task, fails the apply. Subsequent edits, replacement and deletion use the existing attachment restrictions: the expense must be **Open** and not on a report, and the shared receipt cannot be changed independently on the report line. No permanent receipt-specific lock is added; if the expense is later open and off the report, its attachments follow the normal rules. Retrying while a receipt is attached is rejected with 400 and does not create another attachment, unless `replaceReceipt` is set. Staged data whose apply failed is kept until new data is staged for the same expense; only the latest staged data per expense is kept.
+
+#### Replacing a Card Receipt
+
+To replace the receipt of a card expense, send `"replaceReceipt": true` when staging the data in step 1; the other steps are the same. The flag must be set when staging, because staging already checks the expense. It is accepted for a card expense that is open or released and not on a report, or that is on an open report; expenses on a submitted, approved or posted report are rejected with 400. An expense that is still waiting for a receipt is also accepted. In one transaction, apply then:
+
+1. Deletes the current receipt of the expense and of its report line, including the line copy that shares its **Document Reference ID**, without the attachment restriction. Other attachments and no receipt declarations are kept.
+2. Deletes all itemization and VAT specification lines of the expense and its report line.
+3. Attaches the new receipt and copies it to the line, as for a missing receipt.
+4. Overwrites category, description, justification, receipt number, merchant registration number and merchant VAT registration number on the expense and the line with every non-blank extracted value. Blank values keep the current value. Amount, currency, date, merchant, card and payment method still come from the card transaction.
+5. Adds the new itemization and VAT specification lines with the same rules as for a missing receipt. Participants follow the rules above: the receipt's participants are only added when the target has none.
+
+The report line keeps its line number and its other fields. The expense status is restored as for a missing receipt. The `CardReceiptReplace` capability reports that this backend supports replacing card receipts.
 
 ### Deleting and Moving Card Expenses
 
