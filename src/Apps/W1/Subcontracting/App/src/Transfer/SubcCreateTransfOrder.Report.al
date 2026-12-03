@@ -514,10 +514,9 @@ report 20501 "Subc. Create Transf. Order"
                             if SourceQuantity > Available then
                                 SourceQuantity := Available;
                     end;
-                    if SourceQuantity > 0 then begin
-                        AddWIPPlan(PurchaseLine, ProductionLine, LocationCode, Destination, NativePredecessors.Get(LocationCode), SourceQuantity, Available);
-                        Planned := true;
-                    end;
+                    if SourceQuantity > 0 then
+                        if AddWIPPlan(PurchaseLine, ProductionLine, LocationCode, Destination, NativePredecessors.Get(LocationCode), SourceQuantity, Available) > 0 then
+                            Planned := true;
                 end else
                     Error(WIPSourceEvidenceErr, NativePredecessors.Get(LocationCode), ProductionLine."Prod. Order No.", LocationCode, '');
             end;
@@ -561,7 +560,8 @@ report 20501 "Subc. Create Transf. Order"
                             SourceQuantity := Remaining;
                         if SourceQuantity > 0 then begin
                             SourceQuantity := AddWIPPlan(PurchaseLine, ProductionLine, TempSource."Transfer-from Code", Destination, TempPredecessor."Operation No.", SourceQuantity, TempSource.Quantity);
-                            Planned := true;
+                            if SourceQuantity > 0 then
+                                Planned := true;
                             Remaining -= SourceQuantity;
                         end;
                     until TempSource.Next() = 0;

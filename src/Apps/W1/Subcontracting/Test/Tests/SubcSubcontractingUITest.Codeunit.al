@@ -2525,6 +2525,52 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure CompatibleForwardZeroRoundingCreatesNothing()
+    begin
+        // [SCENARIO 654802] Positive compatible WIP that rounds to zero must not make the action succeed silently.
+        VerifyNonbaseForwardZeroRounding(false);
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure ExpandedForwardZeroRoundingCreatesNothing()
+    begin
+        // [SCENARIO 654802] Positive moved-source WIP that rounds to zero must not make the action succeed silently.
+        VerifyNonbaseForwardZeroRounding(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure ZeroWIPPlanRetainsEarlierPositivePlan()
+    var
+        Component: Record "Prod. Order Component";
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        UnusedLine: Record "Purchase Line";
+        ItemUOM: Record "Item Unit of Measure";
+        TransferLine: Record "Transfer Line";
+        Source20, Source30 : Code[10];
+    begin
+        // [SCENARIO 654802] A later zero-rounded predecessor must not discard an earlier representable plan.
+        // [GIVEN] Predecessor 20 can supply twelve base; predecessor 30 has only 0.001 base.
+        PrepareVendorRoutingOverlap(12, 0.001, false, false, Purchase, PurchaseLine, UnusedLine, Source20, Source30);
+        FilterVendorRoutingComponents(Component);
+        Component.DeleteAll(true);
+        SetNativePurchaseUOM(PurchaseLine, 1000, 0.012, ItemUOM);
+        Commit();
+
+        // [WHEN] Expanded discovery encounters a positive plan followed by a zero-rounded plan.
+        CreateVendorRoutingForward(Purchase);
+
+        // [THEN] The representable predecessor is transferred, without a zero-quantity original for the other.
+        VerifyNativeForwardUOM(PurchaseLine, '20', Source20, ItemUOM.Code, 0.012, 12, 12);
+        FilterVendorRoutingOverlapTuple(TransferLine, PurchaseLine, '30', Source30);
+        Assert.IsTrue(TransferLine.IsEmpty(), 'A zero-rounded predecessor must not insert a transfer line.');
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
     procedure NonbaseForwardRoundingOverCapCreatesNothing()
     var
         PrecursorPurchase: Record "Purchase Header";
@@ -3004,6 +3050,39 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Assert.AreEqual(1, Line.Count(), 'A return must have one original with its complete current-operation source identity.');
         Line.FindFirst();
         Assert.AreEqual('', Line."Prev. Operation No.", 'Native returns must not be patched into forward-shaped claims.');
+    end;
+
+    local procedure VerifyNonbaseForwardZeroRounding(ExpandedDiscovery: Boolean)
+    var
+        Component: Record "Prod. Order Component";
+        PrecursorPurchase: Record "Purchase Header";
+        SuccessorPurchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ItemUOM: Record "Item Unit of Measure";
+        BeforeState: Text;
+    begin
+        // [GIVEN] WIP-only physical stock 0.001 rounds to zero document units with factor 1000.
+        PrepareNativeUOMSerial(0.001, PrecursorPurchase, SuccessorPurchase, PurchaseLine);
+        FilterVendorRoutingComponents(Component);
+        Component.DeleteAll(true);
+        SetNativePurchaseUOM(PurchaseLine, 1000, 0.012, ItemUOM);
+        if ExpandedDiscovery then begin
+            MoveVendorRoutingLocation(3, PrecursorPurchase."Subc. Location Code");
+            MoveVendorRoutingLocation(2, VREast.Code);
+        end;
+        Commit();
+        BeforeState := VendorRoutingArtifactState() + VendorRoutingPurchaseState();
+
+        // [WHEN] The real purchase action cannot insert any representable WIP plan.
+        asserterror CreateVendorRoutingForward(SuccessorPurchase);
+
+        // [THEN] It explicitly reports nothing to create and leaves stock and documents unchanged.
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.ExpectedError('Nothing to create.');
+        Assert.AreEqual(BeforeState, VendorRoutingArtifactState() + VendorRoutingPurchaseState(), 'Zero-rounded WIP must not create or change any artifacts.');
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 0.001);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 0);
+        FinishVendorRoutingFixture();
     end;
 
     local procedure PrepareNativeUOMSerial(SourceBaseQuantity: Decimal; var PrecursorPurchase: Record "Purchase Header"; var SuccessorPurchase: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")

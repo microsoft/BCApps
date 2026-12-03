@@ -39,6 +39,7 @@ codeunit 20505 "Subcontracting Management"
         ProductionBlockedOutputItemVariantErr: Label 'You cannot produce variant %1 for %2 %3 because it is blocked for production output.', Comment = '%1 - Item Variant Code, %2 - Table Caption (Item), %3 - Item No.';
         HasManufacturingSetup: Boolean;
         WIPSelectionChangedErr: Label 'The selected operation %1 of production order %2 has changed. Reopen the order and try again.', Comment = '%1 = operation number, %2 = production order number';
+        WIPSelectionMustBeTemporaryErr: Label 'The WIP selection buffers must be temporary.';
         WIPSourceEvidenceErr: Label 'Cannot verify WIP availability for operation %1 of production order %2 at location %3, document %4. Retain the source documents and reconcile the WIP evidence before creating another transfer.', Comment = '%1 = source operation, %2 = production order, %3 = source location, %4 = evidence document';
 
     internal procedure CheckNewSubcontractingPurchase(RequisitionLine: Record "Requisition Line")
@@ -106,6 +107,8 @@ codeunit 20505 "Subcontracting Management"
         Routing: Record "Prod. Order Routing Line";
         PurchaseLine: Record "Purchase Line";
     begin
+        if not TempPurchaseLine.IsTemporary() or not TempProductionLine.IsTemporary() or not TempRouting.IsTemporary() then
+            Error(WIPSelectionMustBeTemporaryErr);
         TempProductionLine.Reset();
         TempProductionLine.DeleteAll();
         TempRouting.Reset();
