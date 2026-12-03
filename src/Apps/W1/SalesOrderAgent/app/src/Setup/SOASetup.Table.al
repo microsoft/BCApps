@@ -223,13 +223,13 @@ table 4325 "SOA Setup"
             ToolTip = 'Specifies the initials for the sales order agent instance.';
             DataClassification = SystemMetadata;
         }
-        field(36; "Auto-Deactivated At"; DateTime)
+        field(37; "Auto-Deactivated At"; DateTime)
         {
             Caption = 'Auto-Deactivated At';
             ToolTip = 'Specifies the date and time the agent was automatically deactivated because the company was unattended.';
             DataClassification = SystemMetadata;
         }
-        field(37; "Last Unattended Check At"; DateTime)
+        field(38; "Last Unattended Check At"; DateTime)
         {
             Caption = 'Last Unattended Check At';
             ToolTip = 'Specifies the date and time the agent last checked whether the company was unattended.';
