@@ -33,14 +33,14 @@ codeunit 139935 "Registration No. Foundation"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
+        HandledDuplicateRecordId: RecordId;
+        AfterDuplicateRecordId: RecordId;
         AppendLegacyCompanySuffix: Boolean;
         ExportRegistrationRequired: Boolean;
         ExportSchemeRequired: Boolean;
         ExportScheme: Text;
         ExportMaximumLength: Integer;
         DuplicateSearchHandled: Boolean;
-        HandledDuplicateRecordId: RecordId;
-        AfterDuplicateRecordId: RecordId;
 
     [Test]
     procedure MastersPreserveFiftyCharacters()
