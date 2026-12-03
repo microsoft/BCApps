@@ -647,7 +647,7 @@ codeunit 142057 PurchDocTotalsWithSalesTax
     procedure SalesTaxStatisticsActionVisibleAfterTaxAreaCodeSetOnNewPurchaseInvoice()
     var
         TaxDetail: Record "Tax Detail";
-        PurchaseInvoice: TestPage "Purchase Invoice";
+        PurchaseInvoicePage: TestPage "Purchase Invoice";
         TaxAreaCode: Code[20];
     begin
         // [SCENARIO 660671] Statistics action on a new Purchase Invoice opens the sales tax statistics page once Tax Area Code is set, without reopening the page.
@@ -658,18 +658,18 @@ codeunit 142057 PurchDocTotalsWithSalesTax
         TaxAreaCode := CreateTaxAreaLine(TaxDetail, false, LibraryRandom.RandIntInRange(10, 20));
 
         // [GIVEN] New Purchase Invoice opened without Tax Area Code.
-        PurchaseInvoice.OpenNew();
-        Assert.IsTrue(PurchaseInvoice.PurchaseStatistics.Visible(), PurchaseStatisticsActionVisibilityErr);
-        Assert.IsFalse(PurchaseInvoice.PurchaseStats.Visible(), SalesTaxStatisticsActionVisibilityErr);
+        PurchaseInvoicePage.OpenNew();
+        Assert.IsTrue(PurchaseInvoicePage.PurchaseStatistics.Visible(), PurchaseStatisticsActionVisibilityErr);
+        Assert.IsFalse(PurchaseInvoicePage.PurchaseStats.Visible(), SalesTaxStatisticsActionVisibilityErr);
 
         // [WHEN] Vendor "V" and Tax Area Code "T" are entered on the open page.
-        PurchaseInvoice."Buy-from Vendor No.".SetValue(CreateVendor(TaxAreaCode));
-        PurchaseInvoice."Tax Area Code".SetValue(TaxAreaCode);
+        PurchaseInvoicePage."Buy-from Vendor No.".SetValue(CreateVendor(TaxAreaCode));
+        PurchaseInvoicePage."Tax Area Code".SetValue(TaxAreaCode);
 
         // [THEN] Statistics action opens "Purchase Stats." instead of "Purchase Statistics".
-        Assert.IsFalse(PurchaseInvoice.PurchaseStatistics.Visible(), PurchaseStatisticsActionVisibilityErr);
-        Assert.IsTrue(PurchaseInvoice.PurchaseStats.Visible(), SalesTaxStatisticsActionVisibilityErr);
-        PurchaseInvoice.Close();
+        Assert.IsFalse(PurchaseInvoicePage.PurchaseStatistics.Visible(), PurchaseStatisticsActionVisibilityErr);
+        Assert.IsTrue(PurchaseInvoicePage.PurchaseStats.Visible(), SalesTaxStatisticsActionVisibilityErr);
+        PurchaseInvoicePage.Close();
     end;
 
     local procedure Initialize()
