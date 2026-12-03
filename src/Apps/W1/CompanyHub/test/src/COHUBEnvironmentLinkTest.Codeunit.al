@@ -211,19 +211,72 @@ codeunit 142000 "COHUB Environment Link Test"
     end;
 
     [Test]
-    procedure BadLinkIsRejectedOnSaveAndBeforeConnectionTest()
+    [HandlerFunctions('RefreshFailedMessageHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure FailedRecoveryDoesNotBindLegacyTaskToCurrentLink()
+    var
+        Environment: Record "COHUB Enviroment";
+        CompanyEndpoint: Record "COHUB Company Endpoint";
+        UserTask: Record "COHUB User Task";
+        TaskManager: Codeunit "COHUB Comp. Url Task Manager";
+        TaskError: ErrorInfo;
+    begin
+        // [SCENARIO] Recovering a legacy task does not invent its source or retry completion.
+        // [GIVEN] A cached task without a source and an environment link that fails validation before authentication.
+        Environment."No." := LibraryUtility.GenerateRandomCode20(Environment.FieldNo("No."), Database::"COHUB Enviroment");
+        Environment.Link := CopyStr(Core.GetFixedClientUrl() + 'Production', 1, MaxStrLen(Environment.Link));
+        Environment.Insert();
+        CompanyEndpoint."Enviroment No." := Environment."No.";
+        CompanyEndpoint."Company Name" := 'Demo';
+        CompanyEndpoint."Assigned To" := UserSecurityId();
+        CompanyEndpoint.Insert();
+        UserTask."Enviroment No." := CompanyEndpoint."Enviroment No.";
+        UserTask."Company Name" := CompanyEndpoint."Company Name";
+        UserTask."Assigned To" := CompanyEndpoint."Assigned To";
+        UserTask.ID := 17;
+        UserTask.Insert();
+        TaskError.SystemId := UserTask.SystemId;
+
+        // [WHEN] The user chooses the error's refresh action.
+        TaskManager.RefreshTasksFromError(TaskError);
+
+        // [THEN] Failure is reported and the task remains incomplete with no trusted source.
+        UserTask.GetBySystemId(TaskError.SystemId);
+        UserTask.TestField("Source Company Hash", '');
+        UserTask.TestField("Percent Complete", 0);
+    end;
+
+    [MessageHandler]
+    procedure RefreshFailedMessageHandler(MessageText: Text[1024])
+    begin
+        Assert.IsTrue(MessageText.Contains('could not be refreshed'), 'The user must be told that refresh failed.');
+    end;
+
+    [Test]
+    procedure BadLinkIsRejectedOnSave()
     var
         TempEnvironment: Record "COHUB Enviroment" temporary;
     begin
-        // [SCENARIO] Saving and testing a link require an explicit tenant before sign-in.
+        // [SCENARIO] Saving an environment-only link reports the missing tenant.
         // [GIVEN] A link naming only the environment.
         TempEnvironment.Link := CopyStr(Core.GetFixedClientUrl() + 'Production', 1, MaxStrLen(TempEnvironment.Link));
-        // [WHEN] The link field and the connection action validate it.
-        // [THEN] Both report the missing tenant without attempting authentication.
+        // [WHEN] The link field is validated.
         asserterror TempEnvironment.Validate(Link);
+        // [THEN] The user is told to include a tenant.
         Assert.ExpectedError('Microsoft Entra tenant ID or domain');
+    end;
 
+    [Test]
+    procedure BadLinkIsRejectedBeforeConnectionTest()
+    var
+        TempEnvironment: Record "COHUB Enviroment" temporary;
+    begin
+        // [SCENARIO] Testing a stored invalid link fails before sign-in.
+        // [GIVEN] A stored link naming only the environment.
+        TempEnvironment.Link := CopyStr(Core.GetFixedClientUrl() + 'Production', 1, MaxStrLen(TempEnvironment.Link));
+        // [WHEN] Test the connection is invoked.
         asserterror Core.ValidateEnviromentUrl(TempEnvironment);
+        // [THEN] It reports the missing tenant without attempting authentication.
         Assert.ExpectedError('Microsoft Entra tenant ID or domain');
     end;
 
@@ -256,7 +309,7 @@ codeunit 142000 "COHUB Environment Link Test"
         Tenant: Text;
         EnvironmentName: Text;
     begin
-        Core.ParseEnvironmentLink(ClientBaseTok + Path, ClientBaseTok, Tenant, EnvironmentName);
+        Assert.IsTrue(Core.TryParseEnvironmentLink(ClientBaseTok + Path, ClientBaseTok, Tenant, EnvironmentName), 'Expected a valid environment link.');
         Assert.AreEqual(ExpectedTenant, Tenant, 'Unexpected guest tenant.');
         Assert.AreEqual(ExpectedEnvironment, EnvironmentName, 'Unexpected environment in the API route.');
     end;
@@ -266,7 +319,7 @@ codeunit 142000 "COHUB Environment Link Test"
         Tenant: Text;
         EnvironmentName: Text;
     begin
-        asserterror Core.ParseEnvironmentLink(Link, ClientBaseTok, Tenant, EnvironmentName);
+        Assert.IsFalse(Core.TryParseEnvironmentLink(Link, ClientBaseTok, Tenant, EnvironmentName), 'Expected an invalid environment link.');
         Assert.ExpectedError('Microsoft Entra tenant ID or domain');
     end;
 

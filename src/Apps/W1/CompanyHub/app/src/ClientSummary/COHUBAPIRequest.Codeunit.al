@@ -13,6 +13,7 @@ codeunit 1164 "COHUB API Request"
         UserTasksSuffixParmsTxt: Label '/AccountantPortalUserTasks', Locked = true;
         UserTaskCompleteLbl: Label '/UserTaskSetComplete(%1)/NAV.SetComplete', Locked = true;
         TaskSourceChangedErr: Label 'Refresh the company tasks before marking this task complete. Its saved source is missing or no longer matches the environment link.';
+        RefreshTasksLbl: Label 'Refresh company tasks';
 
 
     trigger OnRun()
@@ -62,9 +63,19 @@ codeunit 1164 "COHUB API Request"
     end;
 
     internal procedure GetTaskCompletionUrl(CurrentCompanyUrl: Text; UserTask: Record "COHUB User Task"): Text
+    var
+        TaskError: ErrorInfo;
     begin
-        if (UserTask."Source Company Hash" = '') or (UserTask."Source Company Hash" <> UserTask.GetSourceCompanyHash(CurrentCompanyUrl)) then
-            Error(TaskSourceChangedErr);
+        if (UserTask."Source Company Hash" = '') or (UserTask."Source Company Hash" <> UserTask.GetSourceCompanyHash(CurrentCompanyUrl)) then begin
+            TaskError.Message := TaskSourceChangedErr;
+            TaskError.ErrorType := ErrorType::Client;
+            if not IsNullGuid(UserTask.SystemId) then begin
+                TaskError.RecordId := UserTask.RecordId();
+                TaskError.SystemId := UserTask.SystemId;
+                TaskError.AddAction(RefreshTasksLbl, Codeunit::"COHUB Comp. Url Task Manager", 'RefreshTasksFromError');
+            end;
+            Error(TaskError);
+        end;
         exit(CurrentCompanyUrl + StrSubstNo(UserTaskCompleteLbl, UserTask.ID));
     end;
 
@@ -222,7 +233,7 @@ codeunit 1164 "COHUB API Request"
         COHUBCore: Codeunit "COHUB Core";
         EnvironmentName: Text;
     begin
-        if not COHUBCore.ParseEnvironmentLink(COHUBEnviroment.Link, COHUBCore.GetFixedClientUrl(), Tenant, EnvironmentName) then begin
+        if not COHUBCore.TryParseEnvironmentLink(COHUBEnviroment.Link, COHUBCore.GetFixedClientUrl(), Tenant, EnvironmentName) then begin
             COHUBCore.LogFailure(GetLastErrorText(), SourceRecordRef);
             ClearLastError();
             exit(false);

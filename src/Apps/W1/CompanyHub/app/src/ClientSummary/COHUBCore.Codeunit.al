@@ -335,7 +335,7 @@ codeunit 1151 "COHUB Core"
         UserInformation := StrSubstNo(UserTxt, UserId());
         LogInformation := StrSubstNo(ErrorTxt, ErrorText);
         ActivityLog.LogActivity(SourceRecordRef.RecordId(), ActivityLog.Status::Failed, CopyStr(ActivityContextTxt, 1, 30), ActivityDescription, UserInformation + LogInformation);
-        Session.LogMessage('0000CPW', RequestFailedTelemetryTxt, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', COHUBTelemetryCategoryTxt);
+        Session.LogMessage('0000CPW', RequestFailedTelemetryTxt, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::All, 'Category', COHUBTelemetryCategoryTxt);
     end;
 
     procedure IsPPE(): Boolean;
@@ -474,7 +474,12 @@ codeunit 1151 "COHUB Core"
     end;
 
     [TryFunction]
-    internal procedure ParseEnvironmentLink(EnvironmentLink: Text; ClientBaseUrl: Text; var Tenant: Text; var EnvironmentName: Text)
+    internal procedure TryParseEnvironmentLink(EnvironmentLink: Text; ClientBaseUrl: Text; var Tenant: Text; var EnvironmentName: Text)
+    begin
+        ParseEnvironmentLink(EnvironmentLink, ClientBaseUrl, Tenant, EnvironmentName);
+    end;
+
+    local procedure ParseEnvironmentLink(EnvironmentLink: Text; ClientBaseUrl: Text; var Tenant: Text; var EnvironmentName: Text)
     var
         Regex: Codeunit Regex;
         Segments: List of [Text];

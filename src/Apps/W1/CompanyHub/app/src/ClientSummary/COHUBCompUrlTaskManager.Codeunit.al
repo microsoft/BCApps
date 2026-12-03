@@ -110,6 +110,8 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
         UserTaskLinkPropNameTxt: Label 'Link', Locked = true;
         MyUserTaskStylePropNameTxt: Label 'MyUserTaskStyle', Locked = true;
         UserTaskGroupAssignedToPropNameTxt: Label 'User_Task_Group_Assigned_To', Locked = true;
+        TaskRefreshFailedMsg: Label 'The company tasks could not be refreshed. See the Company Hub activity log for details.';
+        TaskRefreshDoneMsg: Label 'The company tasks have been refreshed. Select the task again before marking it complete.';
 
     procedure GatherKPIData(COHUBCompanyEndpoint: Record "COHUB Company Endpoint")
     var
@@ -118,8 +120,6 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
         COHUBAPIRequest: Codeunit "COHUB API Request";
         ActivityCuesResponse: Text;
         FinanceCuesResponse: Text;
-        UserTasksResponse: Text;
-        SourceCompanyUrl: Text;
         RequestFailed: Boolean;
         COHUBExist: Boolean;
     begin
@@ -139,11 +139,7 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
         else
             RequestFailed := true;
 
-        if COHUBAPIRequest.InvokeUserTasksAPI(COHUBCompanyEndpoint, UserTasksResponse, SourceCompanyUrl) then
-            ParseUserTasksFromJSON(
-              UserTasksResponse, COHUBCompanyEndpoint."Enviroment No.", COHUBCompanyEndpoint."Company Name",
-              COHUBCompanyEndpoint."Company Display Name", SourceCompanyUrl)
-        else
+        if not RefreshCompanyTasks(COHUBCompanyEndpoint) then
             RequestFailed := true;
 
         COHUBCompanyKPI."Last Refreshed" := CurrentDateTime();
@@ -157,6 +153,33 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
         else
             if not RequestFailed then
                 COHUBCompanyKPI.Modify(true);
+    end;
+
+    procedure RefreshTasksFromError(TaskError: ErrorInfo)
+    var
+        UserTask: Record "COHUB User Task";
+        CompanyEndpoint: Record "COHUB Company Endpoint";
+    begin
+        UserTask.GetBySystemId(TaskError.SystemId);
+        UserTask.TestField("Assigned To", UserSecurityId());
+        CompanyEndpoint.Get(UserTask."Enviroment No.", UserTask."Company Name", UserSecurityId());
+        if RefreshCompanyTasks(CompanyEndpoint) then
+            Message(TaskRefreshDoneMsg)
+        else
+            Message(TaskRefreshFailedMsg);
+    end;
+
+    local procedure RefreshCompanyTasks(CompanyEndpoint: Record "COHUB Company Endpoint"): Boolean
+    var
+        APIRequest: Codeunit "COHUB API Request";
+        UserTasksResponse: Text;
+        SourceCompanyUrl: Text;
+    begin
+        if not APIRequest.InvokeUserTasksAPI(CompanyEndpoint, UserTasksResponse, SourceCompanyUrl) then
+            exit(false);
+        ParseUserTasksFromJSON(UserTasksResponse, CompanyEndpoint."Enviroment No.", CompanyEndpoint."Company Name",
+          CompanyEndpoint."Company Display Name", SourceCompanyUrl);
+        exit(true);
     end;
 
     internal procedure SetTaskComplete(COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; SelectedTask: Record "COHUB User Task"): Boolean
