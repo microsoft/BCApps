@@ -1856,17 +1856,35 @@ codeunit 148057 "SAF-T Modification DK Tests"
     local procedure CreateDimensionForSAFT(var DimensionValue: Record "Dimension Value")
     var
         Dimension: Record Dimension;
+        SecondDimensionValue: Record "Dimension Value";
+    begin
+        // Only the dimensions created by the test are exported.
+        // The analysis type table has several values of the same dimension and the same value code in two dimensions.
+        Dimension.ModifyAll("SAF-T Export", false);
+        CreateDimensionWithAnalysisType(Dimension, 'Department', 'DEPT');
+        CreateDimensionValueWithName(DimensionValue, Dimension.Code, 'SALES', 'Sales');
+        CreateDimensionValueWithName(SecondDimensionValue, Dimension.Code, 'ADM', 'Administration');
+        CreateDimensionWithAnalysisType(Dimension, 'Project', 'PROJ');
+        CreateDimensionValueWithName(SecondDimensionValue, Dimension.Code, DimensionValue.Code, 'Sales project');
+    end;
+
+    local procedure CreateDimensionWithAnalysisType(var Dimension: Record Dimension; DimensionName: Text[30]; AnalysisType: Code[9])
+    var
         LibraryDimension: Codeunit "Library - Dimension";
     begin
-        // The schema requires unique analysis types in the analysis type table, so only one dimension value is exported
-        Dimension.ModifyAll("SAF-T Export", false);
         LibraryDimension.CreateDimension(Dimension);
-        Dimension.Name := 'Department';
+        Dimension.Name := DimensionName;
         Dimension."SAF-T Export" := true;
-        Dimension."Analysis Type SAF-T" := 'DEPT';
+        Dimension."Analysis Type SAF-T" := AnalysisType;
         Dimension.Modify();
-        LibraryDimension.CreateDimensionValue(DimensionValue, Dimension.Code);
-        DimensionValue.Name := 'Sales';
+    end;
+
+    local procedure CreateDimensionValueWithName(var DimensionValue: Record "Dimension Value"; DimensionCode: Code[20]; DimensionValueCode: Code[20]; DimensionValueName: Text[50])
+    var
+        LibraryDimension: Codeunit "Library - Dimension";
+    begin
+        LibraryDimension.CreateDimensionValueWithCode(DimensionValue, DimensionValueCode, DimensionCode);
+        DimensionValue.Name := DimensionValueName;
         DimensionValue.Modify();
     end;
 
@@ -2538,20 +2556,37 @@ codeunit 148057 "SAF-T Modification DK Tests"
         KeyName: Text;
         FieldPath: Text;
         Value: Text;
+        UniqueValue: Text;
     begin
         KeyName := GetXmlAttributeValue(KeyElement, 'name');
         if not SelectKeyNodes(AuditFileDocument, KeyElement, SelectedNodes, FieldPath) then
             exit;
         foreach SelectedNode in SelectedNodes do
             if GetKeyFieldValue(AuditFileDocument, SelectedNode, FieldPath, Value) then begin
-                if FileKeyValues.ContainsKey(Value) then
-                    Violations.Add(StrSubstNo(DuplicateKeyTxt, KeyName, Value, FileNo))
+                UniqueValue := GetUniqueKeyValue(AuditFileDocument, SelectedNode, KeyName, Value);
+                if FileKeyValues.ContainsKey(UniqueValue) then
+                    Violations.Add(StrSubstNo(DuplicateKeyTxt, KeyName, UniqueValue, FileNo))
                 else
-                    FileKeyValues.Add(Value, true);
+                    FileKeyValues.Add(UniqueValue, true);
                 if not KeyValues.ContainsKey(KeyName + '|' + Value) then
                     KeyValues.Add(KeyName + '|' + Value, true);
             end else
                 Violations.Add(StrSubstNo(MissingKeyTxt, KeyName, FileNo));
+    end;
+
+    local procedure GetUniqueKeyValue(AuditFileDocument: XmlDocument; SelectedNode: XmlNode; KeyName: Text; Value: Text): Text
+    var
+        AnalysisType: Text;
+        AnalysisID: Text;
+    begin
+        // The schema declares separate keys for AnalysisType and AnalysisID of the analysis type table, but the table has one entry per dimension value:
+        // several values of one dimension share the AnalysisType and values of different dimensions can share the AnalysisID.
+        // The entries are therefore unique by the combination of AnalysisType and AnalysisID, and the key references are checked against each field.
+        if not (KeyName in [KeyAnalysisTypeTxt, KeyAnalysisIDTxt]) then
+            exit(Value);
+        GetKeyFieldValue(AuditFileDocument, SelectedNode, 'n:AnalysisType', AnalysisType);
+        GetKeyFieldValue(AuditFileDocument, SelectedNode, 'n:AnalysisID', AnalysisID);
+        exit(AnalysisType + '/' + AnalysisID);
     end;
 
     local procedure CollectKeyRefValues(AuditFileDocument: XmlDocument; KeyRefElement: XmlElement; FileNo: Integer; var KeyRefValues: List of [Text]; var KeyRefDescriptions: List of [Text])
@@ -2695,6 +2730,8 @@ codeunit 148057 "SAF-T Modification DK Tests"
         XmlSchemaNamespaceTxt: Label 'http://www.w3.org/2001/XMLSchema', Locked = true;
         KeyConstraintsViolatedErr: Label 'The audit files violate %1 key constraints of the schema: %2', Comment = '%1 - number of violations, %2 - violations';
         DuplicateKeyTxt: Label '%1 has duplicate value %2 in file %3.', Comment = '%1 - key name, %2 - value, %3 - file number';
+        KeyAnalysisTypeTxt: Label 'KeyAnalysisType', Locked = true;
+        KeyAnalysisIDTxt: Label 'KeyAnalysisID', Locked = true;
         MissingKeyTxt: Label '%1 has no value in file %2.', Comment = '%1 - key name, %2 - file number';
         UnresolvedKeyRefTxt: Label '%1 refers to %2 in file %3 that does not exist in %4.', Comment = '%1 - key reference name, %2 - value, %3 - file number, %4 - key name';
 }
