@@ -599,6 +599,9 @@ codeunit 7302 "WMS Management"
             (TrackingSpecification."Item No." <> '') and
             (TrackingSpecification."Location Code" <> '')
         then begin
+            if IsDirectItemJournalTracking(TrackingSpecification, xTrackingSpecification) then
+                exit;
+
             if TrackingSpecification."Source Subtype" in [0, 1, 2, 3] then
                 if not TrackingSpecification.HasSameTracking(xTrackingSpecification) or
                    ((xTrackingSpecification."Expiration Date" <> 0D) and
@@ -627,6 +630,45 @@ codeunit 7302 "WMS Management"
                     end;
                 end;
         end;
+    end;
+
+    local procedure IsDirectItemJournalTracking(TrackingSpecification: Record "Tracking Specification"; xTrackingSpecification: Record "Tracking Specification"): Boolean
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        NewLocation: Record Location;
+    begin
+        // The tracking page deletes lines by passing a specification without source keys, so fall back to the existing line.
+        if TrackingSpecification."Source ID" = '' then begin
+            TrackingSpecification."Source ID" := xTrackingSpecification."Source ID";
+            TrackingSpecification."Source Batch Name" := xTrackingSpecification."Source Batch Name";
+            TrackingSpecification."Source Ref. No." := xTrackingSpecification."Source Ref. No.";
+        end;
+        if not ItemJournalLine.Get(
+             TrackingSpecification."Source ID", TrackingSpecification."Source Batch Name", TrackingSpecification."Source Ref. No.")
+        then
+            exit(false);
+        if (ItemJournalLine."Item No." <> TrackingSpecification."Item No.") or
+           (ItemJournalLine."Location Code" <> TrackingSpecification."Location Code") or
+           (ItemJournalLine."Entry Type".AsInteger() <> TrackingSpecification."Source Subtype")
+        then
+            exit(false);
+        if ItemJournalLine."Warehouse Adjustment" or ItemJournalLine.Adjustment or ItemJournalLine."Drop Shipment" or
+           (ItemJournalLine."Job No." <> '') or (ItemJournalLine."Order No." <> '')
+        then
+            exit(false);
+        if not (ItemJournalLine."Entry Type" in
+                [ItemJournalLine."Entry Type"::Purchase, ItemJournalLine."Entry Type"::Sale,
+                 ItemJournalLine."Entry Type"::"Positive Adjmt.", ItemJournalLine."Entry Type"::"Negative Adjmt.",
+                 ItemJournalLine."Entry Type"::Transfer])
+        then
+            exit(false);
+        if not IsDirectItemJournalBin(ItemJournalLine, ItemJournalLine."Location Code", ItemJournalLine."Bin Code") then
+            exit(false);
+        if ItemJournalLine."Entry Type" = ItemJournalLine."Entry Type"::Transfer then
+            if NewLocation.Get(ItemJournalLine."New Location Code") then
+                if NewLocation."Directed Put-away and Pick" then
+                    exit(IsDirectItemJournalBin(ItemJournalLine, NewLocation.Code, ItemJournalLine."New Bin Code"));
+        exit(true);
     end;
 
     local procedure CheckBinCodeChange(LocationCode: Code[10]; BinCode: Code[20]; xRecBinCode: Code[20]): Boolean
@@ -2257,4 +2299,3 @@ codeunit 7302 "WMS Management"
     begin
     end;
 }
-

@@ -30,6 +30,7 @@ codeunit 137934 "SCM Zone Item Journal"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         Assert: Codeunit Assert;
         IsInitialized: Boolean;
+        CountingDocumentNo: Code[20];
         SerialNoRequiredErr: Label 'You must assign a serial number for item %1.', Comment = '%1 = Item No.';
         BinMustNotBeErr: Label '%1 must not be %2', Comment = '%1 = Bin Code field caption, %2 = Bin Code';
 
@@ -669,8 +670,11 @@ codeunit 137934 "SCM Zone Item Journal"
         WarehouseEntry.TestField("Package No.", TempItemTrackingSetup."Package No.");
         WarehouseEntry.TestField("Qty. (Base)", 1);
         ItemEntry.SetRange("Item No.", Item."No.");
-        ItemEntry.FindLast();
-        ItemEntry.TestField("Serial No.", TempItemTrackingSetup."Serial No.");
+        ItemEntry.SetRange("Location Code", Location.Code);
+        ItemEntry.SetRange("Serial No.", TempItemTrackingSetup."Serial No.");
+        ItemEntry.SetRange(Open, true);
+        ItemEntry.FindFirst();
+        ItemEntry.TestField("Remaining Quantity", 1);
         ItemEntry.TestField("Lot No.", TempItemTrackingSetup."Lot No.");
         ItemEntry.TestField("Package No.", TempItemTrackingSetup."Package No.");
         WarehouseEntry.SetRange("Bin Code", EnabledBin.Code);
@@ -788,6 +792,7 @@ codeunit 137934 "SCM Zone Item Journal"
         // [GIVEN] Ten units in an enabled bin, a two-unit adjustment, and the specified directional movement block.
         SeedStock(EnabledBin, 10);
         CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 2, EnabledBin.Code);
+        EnabledBin.Get(EnabledBin."Location Code", EnabledBin.Code);
         EnabledBin.Validate("Block Movement", EnabledBin."Block Movement"::Inbound);
         EnabledBin.Modify(true);
         Commit();
@@ -811,6 +816,7 @@ codeunit 137934 "SCM Zone Item Journal"
         // [GIVEN] Ten units in an enabled bin, a two-unit adjustment, and the specified directional movement block.
         SeedStock(EnabledBin, 10);
         CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Negative Adjmt.", 2, EnabledBin.Code);
+        EnabledBin.Get(EnabledBin."Location Code", EnabledBin.Code);
         EnabledBin.Validate("Block Movement", EnabledBin."Block Movement"::Outbound);
         EnabledBin.Modify(true);
         Commit();
@@ -834,6 +840,7 @@ codeunit 137934 "SCM Zone Item Journal"
         // [GIVEN] Ten units in an enabled bin, a two-unit adjustment, and the specified directional movement block.
         SeedStock(EnabledBin, 10);
         CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 2, EnabledBin.Code);
+        EnabledBin.Get(EnabledBin."Location Code", EnabledBin.Code);
         EnabledBin.Validate("Block Movement", EnabledBin."Block Movement"::All);
         EnabledBin.Modify(true);
         Commit();
@@ -857,6 +864,7 @@ codeunit 137934 "SCM Zone Item Journal"
         // [GIVEN] Ten units in an enabled bin, a two-unit adjustment, and the specified directional movement block.
         SeedStock(EnabledBin, 10);
         CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Negative Adjmt.", 2, EnabledBin.Code);
+        EnabledBin.Get(EnabledBin."Location Code", EnabledBin.Code);
         EnabledBin.Validate("Block Movement", EnabledBin."Block Movement"::All);
         EnabledBin.Modify(true);
         Commit();
@@ -880,6 +888,7 @@ codeunit 137934 "SCM Zone Item Journal"
         // [GIVEN] Ten units in an enabled bin, a two-unit adjustment, and the specified directional movement block.
         SeedStock(EnabledBin, 10);
         CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Negative Adjmt.", 2, EnabledBin.Code);
+        EnabledBin.Get(EnabledBin."Location Code", EnabledBin.Code);
         EnabledBin.Validate("Block Movement", EnabledBin."Block Movement"::Inbound);
         EnabledBin.Modify(true);
 
@@ -901,6 +910,7 @@ codeunit 137934 "SCM Zone Item Journal"
         // [GIVEN] Ten units in an enabled bin, a two-unit adjustment, and the specified directional movement block.
         SeedStock(EnabledBin, 10);
         CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 2, EnabledBin.Code);
+        EnabledBin.Get(EnabledBin."Location Code", EnabledBin.Code);
         EnabledBin.Validate("Block Movement", EnabledBin."Block Movement"::Outbound);
         EnabledBin.Modify(true);
 
@@ -1736,6 +1746,7 @@ codeunit 137934 "SCM Zone Item Journal"
         InvtDocumentLine.Get(InvtDocumentLine."Document Type", InvtDocumentLine."Document No.", InvtDocumentLine."Line No.");
         InvtDocumentLine.Validate(Quantity, 4);
         InvtDocumentLine.Modify(true);
+        InvtDocumentHeader.Get(InvtDocumentHeader."Document Type", InvtDocumentHeader."No.");
         LibraryInventory.PostInvtDocument(InvtDocumentHeader);
         VerifyInventory(6, 6, 0);
     end;
@@ -2405,6 +2416,7 @@ codeunit 137934 "SCM Zone Item Journal"
         // [GIVEN] A transfer of four whose source is blocked for outbound movement.
         SeedStock(EnabledBin, 10);
         CreateTransfer(ItemJournalLine, DestinationBin, 4);
+        EnabledBin.Get(EnabledBin."Location Code", EnabledBin.Code);
         EnabledBin.Validate("Block Movement", EnabledBin."Block Movement"::Outbound);
         EnabledBin.Modify(true);
         Commit();
@@ -2722,6 +2734,7 @@ codeunit 137934 "SCM Zone Item Journal"
         RecordingLine.Validate("Serial No.", TempItemTrackingSetup."Serial No.");
         RecordingLine.Validate("Lot No.", TempItemTrackingSetup."Lot No.");
         RecordingLine.Validate("Package No.", TempItemTrackingSetup."Package No.");
+        RecordingLine.Validate(Quantity, 0);
         RecordingLine.Modify(true);
 
         // [WHEN] Finish the recording and order, then post the physical inventory order.
@@ -2839,6 +2852,7 @@ codeunit 137934 "SCM Zone Item Journal"
     var
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
         PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
     begin
         // [SCENARIO 348232] Deleting finished order releases shortage.
         Initialize();
@@ -2850,9 +2864,13 @@ codeunit 137934 "SCM Zone Item Journal"
         Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
         Assert.AreEqual(8, AvailableQuantity(), 'The finished order must protect its shortage.');
 
-        // [WHEN] Reopen and delete the unposted order.
+        // [WHEN] Reopen the order and its recording, then delete the unposted order.
         Codeunit.Run(Codeunit::"Phys. Invt. Order-Reopen", PhysInvtOrderHeader);
+        PhysInvtRecordHeader.SetRange("Order No.", PhysInvtOrderHeader."No.");
+        PhysInvtRecordHeader.FindFirst();
+        Codeunit.Run(Codeunit::"Phys. Invt. Rec.-Reopen", PhysInvtRecordHeader);
         PhysInvtOrderHeader.Delete(true);
+        Assert.IsFalse(PhysInvtOrderHeader.Get(PhysInvtOrderLine."Document No."), 'The unposted order must be deleted.');
 
         // [THEN] Verify all ten physical units become available again.
         Assert.AreEqual(10, AvailableQuantity(), 'Deleting an unposted order must not leave a stale shortage.');
@@ -2948,6 +2966,7 @@ codeunit 137934 "SCM Zone Item Journal"
         CreateBatch(ItemJournalBatch, "Item Journal Template Type"::"Phys. Inventory");
         ItemJournalLine."Journal Template Name" := ItemJournalBatch."Journal Template Name";
         ItemJournalLine."Journal Batch Name" := ItemJournalBatch.Name;
+        CountingDocumentNo := LibraryUtility.GenerateGUID();
         Commit();
 
         // [WHEN] Run the Calculate Counting Period workflow and select this item.
@@ -3079,9 +3098,9 @@ codeunit 137934 "SCM Zone Item Journal"
         // [SCENARIO 348232] Reclassification preserves alternative and base quantities on both bins.
         Initialize();
 
-        // [GIVEN] Twenty base units and a transfer of two alternative units containing five base units each.
-        SeedStock(EnabledBin, 20);
+        // [GIVEN] Four alternative units containing five base units each and a transfer of two of those units.
         LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 5);
+        SeedStock(EnabledBin, 4, ItemUnitOfMeasure.Code);
         CreateTransfer(ItemJournalLine, DestinationBin, 2);
         ItemJournalLine.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
         ItemJournalLine.Validate(Quantity, 2);
@@ -3138,9 +3157,9 @@ codeunit 137934 "SCM Zone Item Journal"
         // [SCENARIO 348232] An inventory shipment retains its negative alternative-unit warehouse quantity.
         Initialize();
 
-        // [GIVEN] Twenty base units and a shipment for two units containing five base units each.
-        SeedStock(EnabledBin, 20);
+        // [GIVEN] Four alternative units containing five base units each and a shipment for two of those units.
         LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 5);
+        SeedStock(EnabledBin, 4, ItemUnitOfMeasure.Code);
         CreateInventoryDocument(InvtDocumentHeader, InvtDocumentLine, InvtDocumentHeader."Document Type"::Shipment, 2);
         InvtDocumentLine.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
         InvtDocumentLine.Validate(Quantity, 2);
@@ -3349,6 +3368,11 @@ codeunit 137934 "SCM Zone Item Journal"
     end;
 
     local procedure SeedStock(Bin: Record Bin; Quantity: Decimal)
+    begin
+        SeedStock(Bin, Quantity, Item."Base Unit of Measure");
+    end;
+
+    local procedure SeedStock(Bin: Record Bin; Quantity: Decimal; UnitOfMeasureCode: Code[10])
     var
         WarehouseJournalTemplate: Record "Warehouse Journal Template";
         Batch: Record "Warehouse Journal Batch";
@@ -3361,6 +3385,11 @@ codeunit 137934 "SCM Zone Item Journal"
         LibraryWarehouse.CreateWhseJournalLine(
             Line, WarehouseJournalTemplate.Name, Batch.Name, Bin."Location Code", Bin."Zone Code", Bin.Code,
             Line."Entry Type"::"Positive Adjmt.", Item."No.", Quantity);
+        if Line."Unit of Measure Code" <> UnitOfMeasureCode then begin
+            Line.Validate("Unit of Measure Code", UnitOfMeasureCode);
+            Line.Validate(Quantity, Quantity);
+            Line.Modify(true);
+        end;
         LibraryWarehouse.RegisterWhseJournalLine(WarehouseJournalTemplate.Name, Batch.Name, Bin."Location Code", true);
         CreateWarehouseAdjustmentBatch(ItemBatch);
         LibraryWarehouse.CalculateWhseAdjustment(Item, ItemBatch);
@@ -3543,6 +3572,7 @@ codeunit 137934 "SCM Zone Item Journal"
         Header.Validate("Posting Date", WorkDate());
         Header.Validate("Location Code", Location.Code);
         Header.Modify(true);
+        Commit();
         CalculateBins.SetPhysInvtOrderHeader(Header);
         CalculateBins.SetHideValidationDialog(true);
         Bin.SetRange("Location Code", Location.Code);
@@ -3651,6 +3681,288 @@ codeunit 137934 "SCM Zone Item Journal"
         ItemEntry.TestField(Quantity, ExpectedQuantity);
     end;
 
+    [Test]
+    [HandlerFunctions('AssignAuthorizedJournalLot')]
+    procedure AuthorizedPurchaseAllowsLotEntryOnTrackingPage()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+    begin
+        // [SCENARIO 348232] Warehouse lot tracking can be entered through the item tracking page for an authorized bin.
+        Initialize();
+
+        // [GIVEN] A purchase journal for ten lot-tracked units in an enabled zone.
+        SetItemTracking(TempItemTrackingSetup, false, true, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::Purchase, 10, EnabledBin.Code);
+        Commit();
+
+        // [WHEN] Assign the lot and quantity through the tracking page and post the journal.
+        ItemJournalLine.OpenItemTrackingLines(false);
+        PostJournal(ItemJournalLine);
+
+        // [THEN] Both ledgers contain the selected lot and ten units in the authorized bin.
+        VerifyInventory(10, 10, 0);
+        VerifyLastTracking(TempItemTrackingSetup, 10);
+    end;
+
+    [Test]
+    [HandlerFunctions('AssignAuthorizedJournalSerial')]
+    procedure AuthorizedPurchaseAllowsSerialEntryOnTrackingPage()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+    begin
+        // [SCENARIO 348232] Warehouse serial tracking can be entered through the item tracking page for an authorized bin.
+        Initialize();
+
+        // [GIVEN] A purchase journal for one serial-tracked unit in an enabled zone.
+        SetItemTracking(TempItemTrackingSetup, true, false, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::Purchase, 1, EnabledBin.Code);
+        Commit();
+
+        // [WHEN] Assign the serial number through the tracking page and post the journal.
+        ItemJournalLine.OpenItemTrackingLines(false);
+        PostJournal(ItemJournalLine);
+
+        // [THEN] Both ledgers contain the selected serial number and one unit in the authorized bin.
+        VerifyInventory(1, 1, 0);
+        VerifyLastTracking(TempItemTrackingSetup, 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('AssignAuthorizedJournalPackage')]
+    procedure AuthorizedPurchaseAllowsPackageEntryOnTrackingPage()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+    begin
+        // [SCENARIO 348232] Package tracking can be entered through the item tracking page for an authorized bin.
+        Initialize();
+
+        // [GIVEN] A purchase journal for ten package-tracked units in an enabled zone.
+        SetItemTracking(TempItemTrackingSetup, false, false, true);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::Purchase, 10, EnabledBin.Code);
+        Commit();
+
+        // [WHEN] Assign the package and quantity through the tracking page and post the journal.
+        ItemJournalLine.OpenItemTrackingLines(false);
+        PostJournal(ItemJournalLine);
+
+        // [THEN] Both ledgers contain the selected package and ten units in the authorized bin.
+        VerifyInventory(10, 10, 0);
+        VerifyLastTracking(TempItemTrackingSetup, 10);
+    end;
+
+    [Test]
+    procedure AuthorizedSerialTrackingCanBeChangedAndDeleted()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+        TrackingSpecification: Record "Tracking Specification";
+        OldTrackingSpecification: Record "Tracking Specification";
+        DeletedTrackingSpecification: Record "Tracking Specification";
+        WMSManagement: Codeunit "WMS Management";
+    begin
+        // [SCENARIO 348232] A serial tracking line can be assigned and removed on a direct journal line in an authorized zone.
+        Initialize();
+
+        // [GIVEN] A serial-tracked purchase journal in an enabled zone.
+        SetItemTracking(TempItemTrackingSetup, true, false, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::Purchase, 1, EnabledBin.Code);
+        PrepareJournalTrackingChange(TrackingSpecification, OldTrackingSpecification, ItemJournalLine, TempItemTrackingSetup);
+        PrepareTrackingDelete(DeletedTrackingSpecification, TrackingSpecification);
+        Commit();
+
+        // [WHEN] Check assigning and then deleting the serial number.
+        WMSManagement.CheckItemTrackingChange(TrackingSpecification, OldTrackingSpecification);
+        WMSManagement.CheckItemTrackingChange(DeletedTrackingSpecification, TrackingSpecification);
+
+        // [THEN] No warehouse tracking error is raised.
+    end;
+
+    [Test]
+    procedure DisabledZoneStillRejectsSerialTrackingChanges()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+        TrackingSpecification: Record "Tracking Specification";
+        OldTrackingSpecification: Record "Tracking Specification";
+        DeletedTrackingSpecification: Record "Tracking Specification";
+        WMSManagement: Codeunit "WMS Management";
+    begin
+        // [SCENARIO 348232] Disabling a zone prevents changes to warehouse serial tracking.
+        Initialize();
+
+        // [GIVEN] A serial-tracked purchase journal whose zone has been disabled since line entry.
+        SetItemTracking(TempItemTrackingSetup, true, false, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::Purchase, 1, EnabledBin.Code);
+        SetZoneEnabled(EnabledBin, false);
+        PrepareJournalTrackingChange(TrackingSpecification, OldTrackingSpecification, ItemJournalLine, TempItemTrackingSetup);
+        PrepareTrackingDelete(DeletedTrackingSpecification, TrackingSpecification);
+        Commit();
+
+        // [WHEN] Attempt to assign the serial number.
+        asserterror WMSManagement.CheckItemTrackingChange(TrackingSpecification, OldTrackingSpecification);
+
+        // [THEN] The warehouse-tracking restriction applies, including when the line is deleted.
+        Assert.ExpectedError('You cannot change item tracking');
+        asserterror WMSManagement.CheckItemTrackingChange(DeletedTrackingSpecification, TrackingSpecification);
+        Assert.ExpectedError('You cannot change item tracking');
+    end;
+
+    [Test]
+    procedure DisabledZoneStillRejectsTrackingChanges()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+        TrackingSpecification: Record "Tracking Specification";
+        OldTrackingSpecification: Record "Tracking Specification";
+        WMSManagement: Codeunit "WMS Management";
+    begin
+        // [SCENARIO 348232] Disabling a zone prevents changes to warehouse lot tracking.
+        Initialize();
+
+        // [GIVEN] A lot-tracked journal whose zone has been disabled since line entry.
+        SetItemTracking(TempItemTrackingSetup, false, true, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::Purchase, 10, EnabledBin.Code);
+        SetZoneEnabled(EnabledBin, false);
+        PrepareJournalTrackingChange(TrackingSpecification, OldTrackingSpecification, ItemJournalLine, TempItemTrackingSetup);
+        Commit();
+
+        // [WHEN] Attempt to assign a lot number.
+        asserterror WMSManagement.CheckItemTrackingChange(TrackingSpecification, OldTrackingSpecification);
+
+        // [THEN] The existing warehouse-tracking restriction remains in force.
+        Assert.ExpectedError('You cannot change item tracking');
+    end;
+
+    [Test]
+    procedure WarehouseAdjustmentStillRejectsTrackingChanges()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+        TrackingSpecification: Record "Tracking Specification";
+        OldTrackingSpecification: Record "Tracking Specification";
+        WMSManagement: Codeunit "WMS Management";
+    begin
+        // [SCENARIO 348232] Warehouse adjustment lines cannot edit tracking even when their bin is authorized.
+        Initialize();
+
+        // [GIVEN] A lot-tracked warehouse adjustment line at an enabled bin.
+        SetItemTracking(TempItemTrackingSetup, false, true, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 10, EnabledBin.Code);
+        ItemJournalLine."Warehouse Adjustment" := true;
+        ItemJournalLine.Modify();
+        PrepareJournalTrackingChange(TrackingSpecification, OldTrackingSpecification, ItemJournalLine, TempItemTrackingSetup);
+        Commit();
+
+        // [WHEN] Attempt to change the tracking supplied by warehouse reconciliation.
+        asserterror WMSManagement.CheckItemTrackingChange(TrackingSpecification, OldTrackingSpecification);
+
+        // [THEN] Authorization does not bypass the warehouse adjustment tracking restriction.
+        Assert.ExpectedError('You cannot change item tracking');
+    end;
+
+    [Test]
+    procedure AuthorizedLotTrackingLineCanBeDeleted()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+        TrackingSpecification: Record "Tracking Specification";
+        OldTrackingSpecification: Record "Tracking Specification";
+        DeletedTrackingSpecification: Record "Tracking Specification";
+        WMSManagement: Codeunit "WMS Management";
+    begin
+        // [SCENARIO 348232] A lot tracking line can be removed from a direct journal line in an authorized zone.
+        Initialize();
+
+        // [GIVEN] A lot-tracked purchase journal in an enabled zone and the delete context passed by the tracking page.
+        SetItemTracking(TempItemTrackingSetup, false, true, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::Purchase, 10, EnabledBin.Code);
+        PrepareJournalTrackingChange(TrackingSpecification, OldTrackingSpecification, ItemJournalLine, TempItemTrackingSetup);
+        PrepareTrackingDelete(DeletedTrackingSpecification, TrackingSpecification);
+        Commit();
+
+        // [WHEN] Check the tracking deletion.
+        WMSManagement.CheckItemTrackingChange(DeletedTrackingSpecification, TrackingSpecification);
+
+        // [THEN] No warehouse tracking error is raised.
+    end;
+
+    [Test]
+    procedure DisabledZoneStillRejectsTrackingDeletion()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+        TrackingSpecification: Record "Tracking Specification";
+        OldTrackingSpecification: Record "Tracking Specification";
+        DeletedTrackingSpecification: Record "Tracking Specification";
+        WMSManagement: Codeunit "WMS Management";
+    begin
+        // [SCENARIO 348232] Disabling a zone prevents removal of warehouse lot tracking.
+        Initialize();
+
+        // [GIVEN] A lot-tracked purchase journal whose zone has been disabled since line entry.
+        SetItemTracking(TempItemTrackingSetup, false, true, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::Purchase, 10, EnabledBin.Code);
+        SetZoneEnabled(EnabledBin, false);
+        PrepareJournalTrackingChange(TrackingSpecification, OldTrackingSpecification, ItemJournalLine, TempItemTrackingSetup);
+        PrepareTrackingDelete(DeletedTrackingSpecification, TrackingSpecification);
+        Commit();
+
+        // [WHEN] Check the tracking deletion.
+        asserterror WMSManagement.CheckItemTrackingChange(DeletedTrackingSpecification, TrackingSpecification);
+
+        // [THEN] The existing warehouse-tracking restriction remains in force.
+        Assert.ExpectedError('You cannot change item tracking');
+    end;
+
+    local procedure PrepareTrackingDelete(var DeletedTrackingSpecification: Record "Tracking Specification"; ExistingTrackingSpecification: Record "Tracking Specification")
+    begin
+        DeletedTrackingSpecification."Item No." := ExistingTrackingSpecification."Item No.";
+        DeletedTrackingSpecification."Location Code" := ExistingTrackingSpecification."Location Code";
+        DeletedTrackingSpecification."Source Type" := ExistingTrackingSpecification."Source Type";
+        DeletedTrackingSpecification."Source Subtype" := ExistingTrackingSpecification."Source Subtype";
+    end;
+
+    local procedure PrepareJournalTrackingChange(var TrackingSpecification: Record "Tracking Specification"; var OldTrackingSpecification: Record "Tracking Specification"; ItemJournalLine: Record "Item Journal Line"; ItemTrackingSetup: Record "Item Tracking Setup")
+    begin
+        TrackingSpecification.SetSource(
+            Database::"Item Journal Line", ItemJournalLine."Entry Type".AsInteger(), ItemJournalLine."Journal Template Name",
+            ItemJournalLine."Line No.", ItemJournalLine."Journal Batch Name", 0);
+        TrackingSpecification."Item No." := ItemJournalLine."Item No.";
+        TrackingSpecification."Location Code" := ItemJournalLine."Location Code";
+        OldTrackingSpecification := TrackingSpecification;
+        TrackingSpecification."Serial No." := ItemTrackingSetup."Serial No.";
+        TrackingSpecification."Lot No." := ItemTrackingSetup."Lot No.";
+        TrackingSpecification."Package No." := ItemTrackingSetup."Package No.";
+        TrackingSpecification."Quantity (Base)" := ItemJournalLine."Quantity (Base)";
+    end;
+
+    [ModalPageHandler]
+    procedure AssignAuthorizedJournalLot(var ItemTrackingLines: TestPage "Item Tracking Lines")
+    begin
+        ItemTrackingLines."Lot No.".SetValue('LOT-01');
+        ItemTrackingLines."Quantity (Base)".SetValue(10);
+        ItemTrackingLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure AssignAuthorizedJournalSerial(var ItemTrackingLines: TestPage "Item Tracking Lines")
+    begin
+        ItemTrackingLines."Serial No.".SetValue('SERIAL-01');
+        ItemTrackingLines."Quantity (Base)".SetValue(1);
+        ItemTrackingLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure AssignAuthorizedJournalPackage(var ItemTrackingLines: TestPage "Item Tracking Lines")
+    begin
+        ItemTrackingLines."Package No.".SetValue('PACKAGE-01');
+        ItemTrackingLines."Quantity (Base)".SetValue(10);
+        ItemTrackingLines.OK().Invoke();
+    end;
+
     [ConfirmHandler]
     procedure AcceptCapacityConfirmation(Question: Text[1024]; var Reply: Boolean)
     begin
@@ -3678,7 +3990,7 @@ codeunit 137934 "SCM Zone Item Journal"
     procedure CalculateCountingPeriodRequestPageHandler(var CalculateCounting: TestRequestPage "Calculate Phys. Invt. Counting")
     begin
         CalculateCounting.PostingDate.SetValue(WorkDate());
-        CalculateCounting.NextDocNo.SetValue(LibraryUtility.GenerateGUID());
+        CalculateCounting.NextDocNo.SetValue(CountingDocumentNo);
         CalculateCounting.ZeroQty.SetValue(false);
         CalculateCounting.PrintDoc.SetValue(false);
         CalculateCounting.OK().Invoke();

@@ -248,8 +248,14 @@ codeunit 21 "Item Jnl.-Check Line"
         if IsHandled then
             exit;
 
-        if (ItemJnlLine."Item Charge No." <> '') or (ItemJnlLine."Value Entry Type" <> ItemJnlLine."Value Entry Type"::"Direct Cost") or (ItemJnlLine.Quantity = 0) then
+        if (ItemJnlLine."Item Charge No." <> '') or (ItemJnlLine."Value Entry Type" <> ItemJnlLine."Value Entry Type"::"Direct Cost") then
             exit;
+
+        if ItemJnlLine.Quantity = 0 then begin
+            if ItemJnlLine."Phys. Inventory" and (ItemJnlLine."Bin Code" <> '') then
+                CheckDirectedLocationBins(ItemJnlLine, WMSManagement);
+            exit;
+        end;
 
         if ItemJnlLine."Entry Type" = ItemJnlLine."Entry Type"::Transfer then begin
             GetLocation(ItemJnlLine."New Location Code");
@@ -325,6 +331,9 @@ codeunit 21 "Item Jnl.-Check Line"
             Bin.Get(ItemJnlLine."Location Code", ItemJnlLine."Bin Code");
             if (ItemJnlLine."Zone Code" <> '') and (ItemJnlLine."Zone Code" <> Bin."Zone Code") then
                 ItemJnlLine.FieldError("Zone Code");
+
+            if ItemJnlLine.Quantity = 0 then
+                exit;
 
             case ItemJnlLine."Entry Type" of
                 ItemJnlLine."Entry Type"::Purchase,
