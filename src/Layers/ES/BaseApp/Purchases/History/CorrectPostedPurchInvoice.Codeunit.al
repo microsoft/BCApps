@@ -43,6 +43,7 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         OnRunOnBeforeCreateCopyDocument(Rec);
         CreateCopyDocument(Rec, PurchaseHeader, PurchaseHeader."Document Type"::"Credit Memo", false);
         PurchaseHeader."Vendor Cr. Memo No." := PurchaseHeader."No.";
+        PurchaseHeader.Modify();
 
         CheckPurchaseOrderLinesCanAbsorbCancellation(Rec."No.");
 
