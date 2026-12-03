@@ -2110,7 +2110,7 @@ codeunit 137082 "SCM Manufacturing - Routings"
         Initialize();
 
         // [GIVEN] Three work-center operations with 37-hour queues and the last two scheduled manually.
-        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, false, 37);
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, false, 37, 0, 0);
         StartingDateTime := CreateDateTime(DMY2Date(9, 10, 2026), 080000T);
 
         // [WHEN] The automatic operation is moved to an earlier working day.
@@ -2130,8 +2130,8 @@ codeunit 137082 "SCM Manufacturing - Routings"
         // [SCENARIO 660431] Moving an automatic operation preserves manual work- and machine-center operations with queue time.
         Initialize();
 
-        // [GIVEN] A work/machine/work/machine routing with a 37-hour machine-center queue and three manual operations.
-        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, true, 37);
+        // [GIVEN] A mixed routing with a 37-hour queue, three manual operations, and 5-minute wait and 10-minute move times.
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, true, 37, 5, 10);
         StartingDateTime := CreateDateTime(DMY2Date(9, 10, 2026), 080000T);
 
         // [WHEN] The automatic operation is moved to an earlier working day.
@@ -2152,7 +2152,7 @@ codeunit 137082 "SCM Manufacturing - Routings"
         Initialize();
 
         // [GIVEN] Three work-center operations without queues and the last two scheduled manually.
-        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, false, 0);
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, false, 0, 0, 0);
         StartingDateTime := CreateDateTime(DMY2Date(9, 10, 2026), 080000T);
 
         // [WHEN] The automatic operation is moved to an earlier working day.
@@ -2173,7 +2173,7 @@ codeunit 137082 "SCM Manufacturing - Routings"
         Initialize();
 
         // [GIVEN] A work/machine/work/machine routing without queues and three manual operations.
-        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, true, 0);
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, true, 0, 0, 0);
         StartingDateTime := CreateDateTime(DMY2Date(9, 10, 2026), 080000T);
 
         // [WHEN] The automatic operation is moved to an earlier working day.
@@ -2182,6 +2182,56 @@ codeunit 137082 "SCM Manufacturing - Routings"
 
         // [THEN] The automatic operation moves and the manual operations retain their windows and run times.
         VerifyQueuedRoutingWindows(ProdOrderRoutingLine, StartingDateTime);
+    end;
+
+    [Test]
+    procedure WorkCenterQueueTimeAllowsEarlierManualStart()
+    var
+        ManualRoutingLine: Record "Prod. Order Routing Line";
+        ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line";
+        StartingDateTime: DateTime;
+    begin
+        // [SCENARIO 660431] A queued manual work-center operation can start earlier without moving its fixed end.
+        Initialize();
+
+        // [GIVEN] A queued routing with two manual operations and an earlier start on the same weekday.
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, false, 37, 0, 0);
+        ManualRoutingLine := ProdOrderRoutingLine[2];
+        StartingDateTime :=
+            CreateDateTime(CalcDate('<-1W>', ManualRoutingLine."Starting Date"), ManualRoutingLine."Starting Time");
+
+        // [WHEN] The manual operation's starting date-time is moved earlier without editing its end.
+        ManualRoutingLine.Validate("Starting Date-Time", StartingDateTime);
+        ManualRoutingLine.Modify(true);
+
+        // [THEN] Only the requested manual start changes; manual ends and run times remain fixed.
+        ProdOrderRoutingLine[2]."Starting Date-Time" := StartingDateTime;
+        VerifyManualRoutingWindows(ProdOrderRoutingLine);
+    end;
+
+    [Test]
+    procedure MachineCenterQueueTimeAllowsEarlierManualStart()
+    var
+        ManualRoutingLine: Record "Prod. Order Routing Line";
+        ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line";
+        StartingDateTime: DateTime;
+    begin
+        // [SCENARIO 660431] A queued manual machine-center operation can start earlier without moving its fixed end.
+        Initialize();
+
+        // [GIVEN] A mixed queued routing with manual operations, 5-minute wait and 10-minute move times, and an earlier start.
+        CreateQueuedProdOrderRouting(ProdOrderRoutingLine, true, 37, 5, 10);
+        ManualRoutingLine := ProdOrderRoutingLine[2];
+        StartingDateTime :=
+            CreateDateTime(CalcDate('<-1W>', ManualRoutingLine."Starting Date"), ManualRoutingLine."Starting Time");
+
+        // [WHEN] The manual operation's starting date-time is moved earlier without editing its end.
+        ManualRoutingLine.Validate("Starting Date-Time", StartingDateTime);
+        ManualRoutingLine.Modify(true);
+
+        // [THEN] Only the requested manual start changes; manual ends and run times remain fixed.
+        ProdOrderRoutingLine[2]."Starting Date-Time" := StartingDateTime;
+        VerifyManualRoutingWindows(ProdOrderRoutingLine);
     end;
 
     local procedure Initialize()
@@ -2464,7 +2514,7 @@ codeunit 137082 "SCM Manufacturing - Routings"
         LibraryManufacturing.CalculateWorkCenterCalendar(WorkCenter, DMY2Date(1, 1, Date2DMY(Today(), 3)), DMY2Date(31, 12, Date2DMY(Today(), 3)));
     end;
 
-    local procedure CreateQueuedProdOrderRouting(var ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line"; UseMachineCenters: Boolean; QueueTime: Decimal)
+    local procedure CreateQueuedProdOrderRouting(var ProdOrderRoutingLine: array[4] of Record "Prod. Order Routing Line"; UseMachineCenters: Boolean; QueueTime: Decimal; WaitTime: Decimal; MoveTime: Decimal)
     var
         CapacityUnitOfMeasure: array[2] of Record "Capacity Unit of Measure";
         Item: Record Item;
@@ -2498,6 +2548,7 @@ codeunit 137082 "SCM Manufacturing - Routings"
             WorkCenter[CenterIndex].Validate("Unit of Measure Code", CapacityUnitOfMeasure[1].Code);
             WorkCenter[CenterIndex].Validate(Capacity, 1);
             WorkCenter[CenterIndex].Validate(Efficiency, 100);
+            WorkCenter[CenterIndex].Validate("Calendar Rounding Precision", 0.00001);
             WorkCenter[CenterIndex].Validate("Shop Calendar Code", ShopCalendarCode);
             WorkCenter[CenterIndex].Validate("Queue Time Unit of Meas. Code", CapacityUnitOfMeasure[2].Code);
             if not UseMachineCenters then
@@ -2529,10 +2580,15 @@ codeunit 137082 "SCM Manufacturing - Routings"
             end else
                 LibraryManufacturing.CreateRoutingLine(
                     RoutingHeader, RoutingLine, '', Format(OperationIndex * 10), RoutingLine.Type::"Work Center", WorkCenter[OperationIndex]."No.");
+            RoutingLine.Validate("Setup Time Unit of Meas. Code", CapacityUnitOfMeasure[1].Code);
+            RoutingLine.Validate("Run Time Unit of Meas. Code", CapacityUnitOfMeasure[1].Code);
+            RoutingLine.Validate("Wait Time Unit of Meas. Code", CapacityUnitOfMeasure[1].Code);
+            RoutingLine.Validate("Move Time Unit of Meas. Code", CapacityUnitOfMeasure[1].Code);
+            RoutingLine.Validate("Lot Size", 1);
             RoutingLine.Validate("Setup Time", 15);
             RoutingLine.Validate("Run Time", 15);
-            RoutingLine.Validate("Wait Time", 0);
-            RoutingLine.Validate("Move Time", 0);
+            RoutingLine.Validate("Wait Time", WaitTime);
+            RoutingLine.Validate("Move Time", MoveTime);
             RoutingLine.Modify(true);
         end;
         ChangeRoutingStatus(RoutingHeader, RoutingHeader.Status::Certified);
@@ -2558,13 +2614,21 @@ codeunit 137082 "SCM Manufacturing - Routings"
     local procedure VerifyQueuedRoutingWindows(var ExpectedRoutingLine: array[4] of Record "Prod. Order Routing Line"; StartingDateTime: DateTime)
     var
         ActualRoutingLine: Record "Prod. Order Routing Line";
-        OperationIndex: Integer;
     begin
         ActualRoutingLine := ExpectedRoutingLine[1];
         ActualRoutingLine.Find();
         Assert.AreEqual(StartingDateTime, ActualRoutingLine."Starting Date-Time", ActualRoutingLine.FieldCaption("Starting Date-Time"));
         Assert.AreEqual(
-            StartingDateTime + 30 * 60 * 1000, ActualRoutingLine."Ending Date-Time", ActualRoutingLine.FieldCaption("Ending Date-Time"));
+            StartingDateTime + (30 + ExpectedRoutingLine[1]."Wait Time" + ExpectedRoutingLine[1]."Move Time") * 60 * 1000,
+            ActualRoutingLine."Ending Date-Time", ActualRoutingLine.FieldCaption("Ending Date-Time"));
+        VerifyManualRoutingWindows(ExpectedRoutingLine);
+    end;
+
+    local procedure VerifyManualRoutingWindows(var ExpectedRoutingLine: array[4] of Record "Prod. Order Routing Line")
+    var
+        ActualRoutingLine: Record "Prod. Order Routing Line";
+        OperationIndex: Integer;
+    begin
         for OperationIndex := 2 to ArrayLen(ExpectedRoutingLine) do
             if ExpectedRoutingLine[OperationIndex]."Prod. Order No." <> '' then begin
                 ActualRoutingLine := ExpectedRoutingLine[OperationIndex];
@@ -2578,7 +2642,63 @@ codeunit 137082 "SCM Manufacturing - Routings"
                 Assert.AreEqual(
                     ExpectedRoutingLine[OperationIndex]."Run Time", ActualRoutingLine."Run Time", ActualRoutingLine.FieldCaption("Run Time"));
                 Assert.IsTrue(ActualRoutingLine."Schedule Manually", ActualRoutingLine.FieldCaption("Schedule Manually"));
+                VerifyManualRoutingCapacity(ExpectedRoutingLine[OperationIndex]);
             end;
+    end;
+
+    local procedure VerifyManualRoutingCapacity(ExpectedRoutingLine: Record "Prod. Order Routing Line")
+    var
+        ProdOrderCapacityNeed: Record "Prod. Order Capacity Need";
+        SetupEndingDateTime: DateTime;
+        RunEndingDateTime: DateTime;
+    begin
+        ProdOrderCapacityNeed.SetRange(Status, ExpectedRoutingLine.Status);
+        ProdOrderCapacityNeed.SetRange("Prod. Order No.", ExpectedRoutingLine."Prod. Order No.");
+        ProdOrderCapacityNeed.SetRange("Requested Only", false);
+        ProdOrderCapacityNeed.SetRange("Routing No.", ExpectedRoutingLine."Routing No.");
+        ProdOrderCapacityNeed.SetRange("Routing Reference No.", ExpectedRoutingLine."Routing Reference No.");
+        ProdOrderCapacityNeed.SetRange("Operation No.", ExpectedRoutingLine."Operation No.");
+        SetupEndingDateTime := ExpectedRoutingLine."Starting Date-Time" + ExpectedRoutingLine."Setup Time" * 60 * 1000;
+        RunEndingDateTime :=
+            ExpectedRoutingLine."Ending Date-Time" - (ExpectedRoutingLine."Wait Time" + ExpectedRoutingLine."Move Time") * 60 * 1000;
+
+        VerifyManualCapacityEntries(
+            ProdOrderCapacityNeed, ExpectedRoutingLine, ProdOrderCapacityNeed."Time Type"::"Setup Time",
+            ExpectedRoutingLine."Starting Date-Time", SetupEndingDateTime, 15);
+        VerifyManualCapacityEntries(
+            ProdOrderCapacityNeed, ExpectedRoutingLine, ProdOrderCapacityNeed."Time Type"::"Run Time",
+            SetupEndingDateTime, RunEndingDateTime, 15);
+        ProdOrderCapacityNeed.SetFilter(
+            "Time Type", '<>%1&<>%2', ProdOrderCapacityNeed."Time Type"::"Setup Time", ProdOrderCapacityNeed."Time Type"::"Run Time");
+        Assert.IsTrue(ProdOrderCapacityNeed.IsEmpty(), ProdOrderCapacityNeed.FieldCaption("Time Type"));
+    end;
+
+    local procedure VerifyManualCapacityEntries(var ProdOrderCapacityNeed: Record "Prod. Order Capacity Need"; ExpectedRoutingLine: Record "Prod. Order Routing Line"; TimeType: Enum "Routing Time Type"; StartingDateTime: DateTime; EndingDateTime: DateTime; ExpectedAllocatedTime: Decimal)
+    var
+        FirstStartingDateTime: DateTime;
+        TotalAllocatedTime: Decimal;
+        TotalNeededTime: Decimal;
+    begin
+        ProdOrderCapacityNeed.SetRange("Time Type", TimeType);
+        Assert.IsTrue(ProdOrderCapacityNeed.FindSet(), ProdOrderCapacityNeed.TableCaption());
+        repeat
+            Assert.AreEqual(ExpectedRoutingLine.Type, ProdOrderCapacityNeed.Type, ProdOrderCapacityNeed.FieldCaption(Type));
+            Assert.AreEqual(ExpectedRoutingLine."No.", ProdOrderCapacityNeed."No.", ProdOrderCapacityNeed.FieldCaption("No."));
+            Assert.IsTrue(
+                ProdOrderCapacityNeed."Starting Date-Time" >= StartingDateTime, ProdOrderCapacityNeed.FieldCaption("Starting Date-Time"));
+            Assert.IsTrue(
+                (ProdOrderCapacityNeed."Ending Date-Time" > ProdOrderCapacityNeed."Starting Date-Time") and
+                (ProdOrderCapacityNeed."Ending Date-Time" <= EndingDateTime), ProdOrderCapacityNeed.FieldCaption("Ending Date-Time"));
+            if (FirstStartingDateTime = 0DT) or (ProdOrderCapacityNeed."Starting Date-Time" < FirstStartingDateTime) then
+                FirstStartingDateTime := ProdOrderCapacityNeed."Starting Date-Time";
+            TotalAllocatedTime += ProdOrderCapacityNeed."Allocated Time";
+            TotalNeededTime += ProdOrderCapacityNeed."Needed Time (ms)";
+        until ProdOrderCapacityNeed.Next() = 0;
+        Assert.AreEqual(StartingDateTime, FirstStartingDateTime, ProdOrderCapacityNeed.FieldCaption("Starting Date-Time"));
+        Assert.AreNearlyEqual(
+            ExpectedAllocatedTime, TotalAllocatedTime, 0.00001, ProdOrderCapacityNeed.FieldCaption("Allocated Time"));
+        Assert.AreNearlyEqual(
+            ExpectedAllocatedTime * 60 * 1000, TotalNeededTime, 1, ProdOrderCapacityNeed.FieldCaption("Needed Time (ms)"));
     end;
 
     [ModalPageHandler]
