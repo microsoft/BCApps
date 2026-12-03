@@ -364,7 +364,8 @@ codeunit 20505 "Subcontracting Management"
                     if not Receipt.Get(Evidence."Document No.", Evidence."Document Line No.") and
                        not DirectLine.Get(Evidence."Document No.", Evidence."Document Line No.")
                     then
-                        Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, Evidence."Document No.");
+                        if not CanVerifyWIPReceiptEvidence(ProductionLine, Routing, Evidence, FirstSourceEntryNo) then
+                            Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, Evidence."Document No.");
                 until Evidence.Next() = 0;
         end;
         Shipment.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
@@ -415,6 +416,44 @@ codeunit 20505 "Subcontracting Management"
                 end;
             until DirectLine.Next() = 0;
         exit(MissingDebit);
+    end;
+
+    local procedure CanVerifyWIPReceiptEvidence(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; Evidence: Record "Subcontractor WIP Ledger Entry"; FirstSourceEntryNo: Integer): Boolean
+    var
+        ReceiptTransit, ShipmentTransit : Record "Subcontractor WIP Ledger Entry";
+        Shipment: Record "Transfer Shipment Line";
+    begin
+        FilterWIPSourceIdentity(ReceiptTransit, ProductionLine, Routing);
+        ReceiptTransit.SetRange("Operation No.", Evidence."Operation No.");
+        ReceiptTransit.SetRange("Document Type", Evidence."Document Type");
+        ReceiptTransit.SetRange("Document No.", Evidence."Document No.");
+        ReceiptTransit.SetRange("Document Line No.", Evidence."Document Line No.");
+        ReceiptTransit.SetRange("In Transit", true);
+        ReceiptTransit.SetFilter("Quantity (Base)", '<0');
+        if not ReceiptTransit.FindFirst() then
+            exit(false);
+        if (ReceiptTransit.Count() <> 1) or
+           (ReceiptTransit."Quantity (Base)" <> -Evidence."Quantity (Base)") or
+           (ReceiptTransit."Entry No." >= Evidence."Entry No.")
+        then
+            exit(false);
+
+        // Check every possible shipment in this receipt's transit scope, not just an intact sibling.
+        ShipmentTransit.CopyFilters(ReceiptTransit);
+        ShipmentTransit.SetCurrentKey("Entry No.");
+        ShipmentTransit.SetRange("Document No.");
+        ShipmentTransit.SetRange("Document Line No.");
+        ShipmentTransit.SetRange("Location Code", ReceiptTransit."Location Code");
+        ShipmentTransit.SetFilter("Quantity (Base)", '>0');
+        ShipmentTransit.SetFilter("Entry No.", '>%1&<%2', FirstSourceEntryNo, ReceiptTransit."Entry No.");
+        ShipmentTransit.ReadIsolation := IsolationLevel::UpdLock;
+        Shipment.ReadIsolation := IsolationLevel::ReadCommitted;
+        if ShipmentTransit.FindSet() then
+            repeat
+                if not Shipment.Get(ShipmentTransit."Document No.", ShipmentTransit."Document Line No.") then
+                    exit(false);
+            until ShipmentTransit.Next() = 0;
+        exit(true);
     end;
 
     internal procedure ResolveWIPPostedSource(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; SourceLocation: Code[10]; DocumentNo: Code[20]; DocumentLineNo: Integer; TransferOrderNo: Code[20]; OriginalLineNo: Integer; DerivedLineNo: Integer; CurrentOperation: Code[10]; IsReturn: Boolean; QuantityBase: Decimal; var PreviousOperation: Code[10]; var Debited: Boolean): Boolean

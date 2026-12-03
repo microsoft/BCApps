@@ -1726,6 +1726,141 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure LaterConsumedPredecessorReceiptDoesNotBlockReturn()
+    var
+        PrecursorPurchase: Record "Purchase Header";
+        SuccessorPurchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PrecursorTransfer: Record "Transfer Header";
+        SuccessorTransfer: Record "Transfer Header";
+        ReturnHeader: Record "Transfer Header";
+        Receipt: Record "Transfer Receipt Header";
+        ReceiptLine: Record "Transfer Receipt Line";
+        ShipmentLine: Record "Transfer Shipment Line";
+        Entry: Record "Subcontractor WIP Ledger Entry";
+        FirstSuccessorEntryNo: Integer;
+    begin
+        // [SCENARIO 654802] A later fully consumed predecessor receipt must not block returning verified successor stock.
+        // [GIVEN] The first native batch moves twelve units from MAIN through A to B.
+        PrepareVendorRoutingSerial(36, 12, PrecursorPurchase, SuccessorPurchase, PrecursorTransfer);
+        CreateVendorRoutingForward(SuccessorPurchase);
+        FindVendorRoutingTransfer(SuccessorPurchase, PrecursorPurchase."Subc. Location Code", false, SuccessorTransfer);
+        LibraryWarehouse.PostTransferOrder(SuccessorTransfer, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 0);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 12);
+        Entry.SetProductionOrderRoutingFilter(VRRouting[4], true);
+        Entry.SetRange("Location Code", SuccessorPurchase."Subc. Location Code");
+#pragma warning disable AA0210 // The routing and location restrict this check to the fixture's successor stock.
+        Entry.SetRange("In Transit", false);
+        Entry.SetFilter("Quantity (Base)", '>0');
+#pragma warning restore AA0210
+        Entry.FindFirst();
+        FirstSuccessorEntryNo := Entry."Entry No.";
+
+        // [GIVEN] A second native batch moves another twenty-four units through the same operations.
+        CreateVendorRoutingForward(PrecursorPurchase);
+        FindVendorRoutingTransfer(PrecursorPurchase, VRMain.Code, false, PrecursorTransfer);
+        SetVendorRoutingWIPShipment(PrecursorTransfer, 24, 24);
+        LibraryWarehouse.PostTransferOrder(PrecursorTransfer, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 24);
+        FindVendorRoutingPurchase(VRRouting[4], SuccessorPurchase, PurchaseLine);
+        PurchaseLine.Validate(Quantity, 36);
+        PurchaseLine.Modify(true);
+        CreateVendorRoutingForward(SuccessorPurchase);
+        FindVendorRoutingTransfer(SuccessorPurchase, PrecursorPurchase."Subc. Location Code", false, SuccessorTransfer);
+        LibraryWarehouse.PostTransferOrder(SuccessorTransfer, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 0);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 36);
+        ReceiptLine.SetRange("Transfer Order No.", PrecursorTransfer."No.");
+        Assert.AreEqual(1, ReceiptLine.Count(), 'Only the second MAIN-to-A receipt must be selected.');
+        ReceiptLine.FindFirst();
+        Entry.Reset();
+        Entry.SetProductionOrderRoutingFilter(VRRouting[1], true);
+        Entry.SetRange("Document No.", ReceiptLine."Document No.");
+#pragma warning disable AA0210 // Only this fixture's selected predecessor receipt is inspected.
+        Entry.SetRange("In Transit", false);
+        Entry.SetFilter("Quantity (Base)", '>0');
+#pragma warning restore AA0210
+        Entry.FindFirst();
+        Assert.IsTrue(Entry."Entry No." > FirstSuccessorEntryNo, 'The consumed predecessor receipt must post after the first arrival at B.');
+        Receipt.Get(ReceiptLine."Document No.");
+        Receipt.Delete(true);
+        ShipmentLine.SetRange("Transfer Order No.", PrecursorTransfer."No.");
+        Assert.IsFalse(ShipmentLine.IsEmpty(), 'The MAIN-to-A shipment evidence must survive receipt deletion.');
+        ShipmentLine.SetRange("Transfer Order No.", SuccessorTransfer."No.");
+        Assert.IsFalse(ShipmentLine.IsEmpty(), 'The A-to-B shipment and its posted source debit must survive.');
+        Commit();
+
+        // [WHEN] The successor purchase returns all thirty-six independently verified WIP units from B.
+        CreateVendorRoutingReturn(SuccessorPurchase);
+
+        // [THEN] The full return posts without reviving consumed predecessor stock.
+        VerifyNativeReturnUOM(PurchaseLine, SuccessorPurchase."Subc. Location Code", VRItem."Base Unit of Measure", 36, 36, 36);
+        FindVendorRoutingTransfer(SuccessorPurchase, SuccessorPurchase."Subc. Location Code", true, ReturnHeader);
+        LibraryWarehouse.PostTransferOrder(ReturnHeader, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 0);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 0);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure SurvivingSiblingShipmentCannotHideMissingSpend()
+    var
+        PrecursorPurchase: Record "Purchase Header";
+        SuccessorPurchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PrecursorTransfer: Record "Transfer Header";
+        SuccessorTransfer: Record "Transfer Header";
+        Receipt: Record "Transfer Receipt Header";
+        ReceiptLine: Record "Transfer Receipt Line";
+        Shipment: Record "Transfer Shipment Header";
+        ShipmentLine: Record "Transfer Shipment Line";
+        MissingDocument: Code[20];
+        BeforeState: Text;
+    begin
+        // [SCENARIO 654802] One intact shipment cannot establish the source of a different missing competing transfer.
+        // [GIVEN] A verified first A-to-B transfer leaves twenty-four units at A and twelve at B.
+        PrepareVendorRoutingSerial(36, 36, PrecursorPurchase, SuccessorPurchase, PrecursorTransfer);
+        CreateVendorRoutingForward(SuccessorPurchase);
+        FindVendorRoutingTransfer(SuccessorPurchase, PrecursorPurchase."Subc. Location Code", false, SuccessorTransfer);
+        LibraryWarehouse.PostTransferOrder(SuccessorTransfer, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 24);
+        FindVendorRoutingPurchase(VRRouting[4], SuccessorPurchase, PurchaseLine);
+        PurchaseLine.Validate(Quantity, 24);
+        PurchaseLine.Modify(true);
+        MoveVendorRoutingLocation(1, VRVendor[3]."Subc. Location Code");
+        CreateVendorRoutingForward(SuccessorPurchase);
+        FindVendorRoutingTransfer(SuccessorPurchase, PrecursorPurchase."Subc. Location Code", false, SuccessorTransfer);
+        LibraryWarehouse.PostTransferOrder(SuccessorTransfer, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 24);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 24);
+        ReceiptLine.SetRange("Transfer Order No.", SuccessorTransfer."No.");
+        Assert.AreEqual(1, ReceiptLine.Count(), 'Only the unaccounted second transfer receipt must be removed.');
+        ReceiptLine.FindFirst();
+        Receipt.Get(ReceiptLine."Document No.");
+        MissingDocument := Receipt."No.";
+        Receipt.Delete(true);
+        ShipmentLine.SetRange("Transfer Order No.", SuccessorTransfer."No.");
+        Assert.AreEqual(1, ShipmentLine.Count(), 'Only the unaccounted second transfer shipment must be removed.');
+        ShipmentLine.FindFirst();
+        Shipment.Get(ShipmentLine."Document No.");
+        Shipment.Delete(true);
+        Commit();
+        BeforeState := VendorRoutingArtifactState() + VendorRoutingPurchaseState();
+
+        // [WHEN] The predecessor purchase attempts to return its overstated source balance.
+        asserterror CreateVendorRoutingReturn(PrecursorPurchase);
+
+        // [THEN] Missing evidence still blocks creation even though the same route has an intact sibling shipment.
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.ExpectedError(MissingDocument);
+        Assert.AreEqual(BeforeState, VendorRoutingArtifactState() + VendorRoutingPurchaseState(), 'An intact sibling shipment must not conceal a missing source debit.');
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure MissingLaterEvidenceStillBlocksReturn()
     var
         PrecursorPurchase: Record "Purchase Header";
