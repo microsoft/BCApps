@@ -1526,6 +1526,66 @@
     end;
 
     [Test]
+    procedure SalesLineTaxOnTaxRespectsCalculationOrder()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        TaxAreaCode: Code[20];
+        TaxGroupCode: Code[20];
+        StateTaxAccountNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Sales line tax calculation includes in the tax-on-tax base only excise taxes with a higher Calculation Order
+        Initialize();
+
+        // [GIVEN] US Tax Area "TA" with Tax Group "TG" and jurisdictions:
+        // [GIVEN] "J1" Excise Tax 0.183 per unit, Calculation Order 3
+        // [GIVEN] "J2" Sales Tax Only 8.75 %, "Calculate Tax on Tax" = TRUE, Calculation Order 2
+        // [GIVEN] "J3" Excise Tax 0.483 per unit, Calculation Order 1
+        CreateTaxAreaSetupWithTwoExciseTaxesAndTaxOnTax(TaxAreaCode, TaxGroupCode, StateTaxAccountNo);
+
+        // [GIVEN] Sales Order "SO" for Tax Area "TA"
+        CreateSalesHeaderWithTaxArea(SalesHeader, SalesHeader."Document Type"::Order, '', TaxAreaCode);
+
+        // [WHEN] Create Sales Line with Tax Group "TG", Quantity = 100 and Unit Price = 2
+        CreateSalesLineWithQuantityAndUnitPrice(SalesLine, SalesHeader, TaxGroupCode, 100, 2);
+
+        // [THEN] Line tax = 85.70 = 18.30 ("J1") + 19.10 ("J2" = (200 + 18.30) * 8.75 %) + 48.30 ("J3")
+        Assert.AreEqual(85.7, SalesLine."Amount Including VAT" - SalesLine.Amount, TaxAmountErr);
+    end;
+
+    [Test]
+    procedure PostedTaxOnTaxIncludesAllExciseTaxes()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        TaxAreaCode: Code[20];
+        TaxGroupCode: Code[20];
+        StateTaxAccountNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Posted tax-on-tax base includes all excise taxes regardless of Calculation Order
+        Initialize();
+
+        // [GIVEN] US Tax Area "TA" with Tax Group "TG" and jurisdictions:
+        // [GIVEN] "J1" Excise Tax 0.183 per unit, Calculation Order 3
+        // [GIVEN] "J2" Sales Tax Only 8.75 %, "Calculate Tax on Tax" = TRUE, Calculation Order 2
+        // [GIVEN] "J3" Excise Tax 0.483 per unit, Calculation Order 1
+        CreateTaxAreaSetupWithTwoExciseTaxesAndTaxOnTax(TaxAreaCode, TaxGroupCode, StateTaxAccountNo);
+
+        // [GIVEN] Sales Order "SO" for Tax Area "TA" with line of Tax Group "TG", Quantity = 100 and Unit Price = 2
+        CreateSalesHeaderWithTaxArea(SalesHeader, SalesHeader."Document Type"::Order, '', TaxAreaCode);
+        CreateSalesLineWithQuantityAndUnitPrice(SalesLine, SalesHeader, TaxGroupCode, 100, 2);
+
+        // [WHEN] Ship and invoice "SO"
+        DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] "J2" tax posted = 23.33 = (200 + 18.30 + 48.30) * 8.75 %
+        VerifyGLEntryTaxAmount(DocumentNo, StateTaxAccountNo, -23.33);
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure NotZeroAmountInPurchInvoiceWithTaxOnReopen()
     var
@@ -4618,6 +4678,40 @@
         TaxAreaCode := LibraryERMTax.CreateTaxArea_CA();
         CreateSimpleTaxAreaLine(TaxAreaCode, TaxDetail[2]."Tax Jurisdiction Code", 1);
         CreateSimpleTaxAreaLine(TaxAreaCode, TaxDetail[1]."Tax Jurisdiction Code", 2);
+    end;
+
+    local procedure CreateTaxAreaSetupWithTwoExciseTaxesAndTaxOnTax(var TaxAreaCode: Code[20]; var TaxGroupCode: Code[20]; var StateTaxAccountNo: Code[20])
+    var
+        TaxDetail: array[3] of Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+    begin
+        TaxGroupCode := LibraryERMTax.CreateTaxGroupCode();
+        CreateTaxDetail(
+          TaxDetail[1], TaxGroupCode, TaxDetail[1]."Tax Type"::"Excise Tax", DummyTaxCountry::US, false, 0.183);
+        CreateTaxDetail(
+          TaxDetail[2], TaxGroupCode, TaxDetail[2]."Tax Type"::"Sales Tax Only", DummyTaxCountry::US, true, 8.75);
+        CreateTaxDetail(
+          TaxDetail[3], TaxGroupCode, TaxDetail[3]."Tax Type"::"Excise Tax", DummyTaxCountry::US, false, 0.483);
+
+        TaxJurisdiction.Get(TaxDetail[2]."Tax Jurisdiction Code");
+        StateTaxAccountNo := TaxJurisdiction."Tax Account (Sales)";
+
+        TaxAreaCode := LibraryERMTax.CreateTaxAreaWithCountryRegion(DummyTaxCountry::US);
+        CreateSimpleTaxAreaLine(TaxAreaCode, TaxDetail[1]."Tax Jurisdiction Code", 3);
+        CreateSimpleTaxAreaLine(TaxAreaCode, TaxDetail[2]."Tax Jurisdiction Code", 2);
+        CreateSimpleTaxAreaLine(TaxAreaCode, TaxDetail[3]."Tax Jurisdiction Code", 1);
+    end;
+
+    local procedure CreateSalesLineWithQuantityAndUnitPrice(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; TaxGroupCode: Code[20]; Quantity: Decimal; UnitPrice: Decimal)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        VATPostingSetup.Get('', '');
+        LibrarySales.CreateSalesLine(
+          SalesLine, SalesHeader, SalesLine.Type::"G/L Account",
+          CreateGLAccount(VATPostingSetup."VAT Prod. Posting Group", TaxGroupCode), Quantity);
+        SalesLine.Validate("Unit Price", UnitPrice);
+        SalesLine.Modify(true);
     end;
 
     local procedure CreateTaxAreaSetupWithValues(var TaxDetail: Record "Tax Detail"; TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; TaxBelowMax: Decimal; MaxAmt: Decimal; GLAccountNo: Code[20])
