@@ -87,18 +87,15 @@ pageextension 12456 "Posted Service Invoice IT" extends "Posted Service Invoice"
     }
     actions
     {
+#if not CLEAN30
         addafter("Service Document Lo&g")
         {
             separator(Action1130001)
             {
-#if CLEAN30
-                Visible = false;
-#endif
                 ObsoleteReason = 'Replaced by global Payment Installments feature.';
                 ObsoleteState = Pending;
                 ObsoleteTag = '30.0';
             }
-#if not CLEAN30
             action("Pa&yments")
             {
                 Visible = LegacyPaymentInstallmentsEnabled;
@@ -114,9 +111,9 @@ pageextension 12456 "Posted Service Invoice IT" extends "Posted Service Invoice"
                 ObsoleteState = Pending;
                 ObsoleteTag = '30.0';
             }
-#endif
         }
     }
+#endif
 #if not CLEAN30
     trigger OnOpenPage()
     begin

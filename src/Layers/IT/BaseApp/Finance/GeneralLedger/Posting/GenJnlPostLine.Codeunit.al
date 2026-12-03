@@ -32,7 +32,9 @@ using Microsoft.FixedAssets.Posting;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.NoSeries;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Foundation.Period;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Payables;
@@ -138,7 +140,9 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TempVendorLedgerEntry: Record "Vendor Ledger Entry" temporary;
         TempCustLedgEntry: Record "Cust. Ledger Entry" temporary;
         SourceCodeSetup: Record "Source Code Setup";
+#if not CLEAN30
         PaymentTermsLine: Record "Payment Lines";
+#endif
         VATBookEntry: Record "VAT Book Entry";
         GLBookEntry: Record "GL Book Entry";
 #if not CLEAN30
@@ -1646,8 +1650,12 @@ codeunit 12 "Gen. Jnl.-Post Line"
             CustLedgEntry."Customer Name" := Cust.Name;
         CustLedgEntry."G/L Register No." := GLReg."No.";
         CustLedgEntry.TestField("G/L Register No.");
+#if CLEAN30
+        OnBeforeCustLedgEntryInsert(CustLedgEntry, GenJournalLine, GLReg, TempDtldCVLedgEntryBuf, NextEntryNo);
+#else
         Clear(PaymentTermsLine);
         OnBeforeCustLedgEntryInsert(CustLedgEntry, GenJournalLine, GLReg, TempDtldCVLedgEntryBuf, NextEntryNo, PaymentTermsLine);
+#endif
         CustLedgEntry.Insert(true);
         CustLedgEntry.CopyLinks(GenJournalLine);
 
@@ -1995,8 +2003,12 @@ codeunit 12 "Gen. Jnl.-Post Line"
             VendLedgEntry."Vendor Name" := Vend.Name;
         VendLedgEntry."G/L Register No." := GLReg."No.";
         VendLedgEntry.TestField("G/L Register No.");
+#if CLEAN30
+        OnBeforeVendLedgEntryInsert(VendLedgEntry, GenJournalLine, GLReg);
+#else
         Clear(PaymentTermsLine);
         OnBeforeVendLedgEntryInsert(VendLedgEntry, GenJournalLine, GLReg, PaymentTermsLine);
+#endif
         VendLedgEntry.Insert(true);
 
         VendLedgEntry.CopyLinks(GenJournalLine);
@@ -10636,12 +10648,20 @@ codeunit 12 "Gen. Jnl.-Post Line"
     end;
 
     [IntegrationEvent(true, false)]
+#if CLEAN30
+    local procedure OnBeforeCustLedgEntryInsert(var CustLedgerEntry: Record "Cust. Ledger Entry"; var GenJournalLine: Record "Gen. Journal Line"; GLRegister: Record "G/L Register"; var TempDtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer"; var NextEntryNo: BigInteger)
+#else
     local procedure OnBeforeCustLedgEntryInsert(var CustLedgerEntry: Record "Cust. Ledger Entry"; var GenJournalLine: Record "Gen. Journal Line"; GLRegister: Record "G/L Register"; var TempDtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer"; var NextEntryNo: BigInteger; PaymentTermsLine: Record "Payment Lines")
+#endif
     begin
     end;
 
     [IntegrationEvent(false, false)]
+#if CLEAN30
+    local procedure OnBeforeVendLedgEntryInsert(var VendorLedgerEntry: Record "Vendor Ledger Entry"; var GenJournalLine: Record "Gen. Journal Line"; GLRegister: Record "G/L Register")
+#else
     local procedure OnBeforeVendLedgEntryInsert(var VendorLedgerEntry: Record "Vendor Ledger Entry"; var GenJournalLine: Record "Gen. Journal Line"; GLRegister: Record "G/L Register"; PaymentTermsLine: Record "Payment Lines")
+#endif
     begin
     end;
 

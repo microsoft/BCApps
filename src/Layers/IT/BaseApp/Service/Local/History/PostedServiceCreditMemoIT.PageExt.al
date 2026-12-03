@@ -102,18 +102,15 @@ pageextension 12454 "Posted Service Credit Memo IT" extends "Posted Service Cred
     }
     actions
     {
+#if not CLEAN30
         addafter("Service Document Lo&g")
         {
             separator(Action1130001)
             {
-#if CLEAN30
-                Visible = false;
-#endif
                 ObsoleteReason = 'Replaced by global Payment Installments feature.';
                 ObsoleteState = Pending;
                 ObsoleteTag = '30.0';
             }
-#if not CLEAN30
             action("Pa&yments")
             {
                 Visible = LegacyPaymentInstallmentsEnabled;
@@ -129,8 +126,8 @@ pageextension 12454 "Posted Service Credit Memo IT" extends "Posted Service Cred
                 ObsoleteState = Pending;
                 ObsoleteTag = '30.0';
             }
-#endif
         }
+#endif
         addafter(ActivityLog)
         {
             action("Update Document")

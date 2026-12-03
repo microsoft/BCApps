@@ -2,6 +2,7 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
+#if not CLEANSCHEMA33
 namespace Microsoft.Foundation.PaymentTerms;
 
 table 12171 "Posted Payment Lines"
@@ -91,4 +92,5 @@ table 12171 "Posted Payment Lines"
     {
     }
 }
+#endif
 
