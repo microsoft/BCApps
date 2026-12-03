@@ -10,10 +10,10 @@ enum 13687 "SAF-T Version DK"
 
     value(0; "SAF-T 1.0")
     {
-        Caption = 'SAF-T 1.0 (until 2026)';
+        Caption = 'SAF-T 1.0';
     }
     value(1; "SAF-T 2.1")
     {
-        Caption = 'SAF-T 2.1 (from 2027)';
+        Caption = 'SAF-T 2.1';
     }
 }

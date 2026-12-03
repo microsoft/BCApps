@@ -13,7 +13,7 @@ pageextension 13688 "Audit File Export Setup DK" extends "Audit File Export Setu
             field("SAF-T Version DK"; Rec."SAF-T Version DK")
             {
                 ApplicationArea = Basic, Suite;
-                ToolTip = 'Specifies the version of the SAF-T format that is used by default for new audit file export documents. SAF-T 2.1 is mandatory for fiscal years that start on or after January 1, 2027, and is used automatically for these periods.';
+                ToolTip = 'Specifies the version of the SAF-T format that is used by default for new audit file export documents. You can change the version on each audit file export document.';
                 Visible = SAFTModificationDK;
             }
         }
