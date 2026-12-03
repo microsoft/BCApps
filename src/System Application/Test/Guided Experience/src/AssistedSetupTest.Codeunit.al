@@ -108,6 +108,28 @@ codeunit 132586 "Assisted Setup Test"
     end;
 
     [Test]
+    procedure GuidedEditorDiscoversSetupWithExtensionNameAndPublisher()
+    var
+        GuidedExperienceItem: Record "Guided Experience Item";
+        GuidedExperience: Codeunit "Guided Experience";
+        Info: ModuleInfo;
+    begin
+        PermissionsMock.Set('Guided Exp Edit');
+        NavApp.GetCurrentModuleInfo(Info);
+        BindSubscription(AssistedSetupTest);
+        LibraryAssert.IsTrue(GuidedExperience.SetupForExtensionExists(Info.Id), 'The registered assisted setup should be discoverable.');
+        UnbindSubscription(AssistedSetupTest);
+
+        GuidedExperienceItem.SetRange("Extension ID", Info.Id);
+        GuidedExperienceItem.SetRange("Guided Experience Type", GuidedExperienceItem."Guided Experience Type"::"Assisted Setup");
+        GuidedExperienceItem.SetRange("Object ID to Run", Page::"My Assisted Setup Test Page");
+        GuidedExperienceItem.FindFirst();
+        GuidedExperienceItem.CalcFields("Extension Name", "Extension Publisher");
+        LibraryAssert.AreEqual(Info.Name, GuidedExperienceItem."Extension Name", 'Setup should display the name of its extension.');
+        LibraryAssert.AreEqual(Info.Publisher, GuidedExperienceItem."Extension Publisher", 'Setup should display the publisher of its extension.');
+    end;
+
+    [Test]
     procedure TestAssistedSetupShowsUpOnOpenRoleBasedSetupExperience()
     var
         SystemActionTriggers: Codeunit "System Action Triggers";

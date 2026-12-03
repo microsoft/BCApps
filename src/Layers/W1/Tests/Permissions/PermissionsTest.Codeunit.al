@@ -379,6 +379,53 @@ codeunit 139400 "Permissions Test"
 
     [Test]
     [Scope('OnPrem')]
+    procedure ReadAndTeamMemberCannotInsertOrDeletePublishedApplications()
+    begin
+        VerifyLimitedPublishedApplicationPermissions('D365 READ', false);
+        VerifyLimitedPublishedApplicationPermissions('D365 TEAM MEMBER', true);
+    end;
+
+    local procedure VerifyLimitedPublishedApplicationPermissions(RoleId: Code[20]; AllowIndirectModify: Boolean)
+    var
+        ExpandedPermission: Record "Expanded Permission";
+    begin
+        ExpandedPermission.Get(BaseAppID.Get(), RoleId, ExpandedPermission."Object Type"::"Table Data", Database::"Published Application");
+        ExpandedPermission.TestField("Read Permission", ExpandedPermission."Read Permission"::Yes);
+        VerifyLimitedWrites(ExpandedPermission, AllowIndirectModify);
+
+        if ExpandedPermission.Get(BaseAppID.Get(), RoleId, ExpandedPermission."Object Type"::"Table Data", 0) then
+            VerifyLimitedWrites(ExpandedPermission, AllowIndirectModify);
+    end;
+
+    local procedure VerifyLimitedWrites(ExpandedPermission: Record "Expanded Permission"; AllowIndirectModify: Boolean)
+    begin
+        ExpandedPermission.TestField("Insert Permission", ExpandedPermission."Insert Permission"::" ");
+        ExpandedPermission.TestField("Delete Permission", ExpandedPermission."Delete Permission"::" ");
+        if AllowIndirectModify then
+            Assert.AreNotEqual(ExpandedPermission."Modify Permission"::Yes, ExpandedPermission."Modify Permission", 'Team Members must not have direct modify permission.')
+        else
+            ExpandedPermission.TestField("Modify Permission", ExpandedPermission."Modify Permission"::" ");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExtensionAdminRetainsPublishedApplicationPermissions()
+    var
+        ExpandedPermission: Record "Expanded Permission";
+    begin
+        ExpandedPermission.SetRange(Scope, ExpandedPermission.Scope::System);
+        ExpandedPermission.SetRange("Role ID", 'EXTEN. MGT. - ADMIN');
+        ExpandedPermission.SetRange("Object Type", ExpandedPermission."Object Type"::"Table Data");
+        ExpandedPermission.SetRange("Object ID", Database::"Published Application");
+        ExpandedPermission.FindFirst();
+        ExpandedPermission.TestField("Read Permission", ExpandedPermission."Read Permission"::Yes);
+        ExpandedPermission.TestField("Insert Permission", ExpandedPermission."Insert Permission"::Indirect);
+        ExpandedPermission.TestField("Modify Permission", ExpandedPermission."Modify Permission"::Indirect);
+        ExpandedPermission.TestField("Delete Permission", ExpandedPermission."Delete Permission"::Indirect);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure ExportPermissionSets()
     var
         TenantPermissionSet: Record "Tenant Permission Set";

@@ -5,7 +5,6 @@
 
 namespace System.Environment.Configuration;
 
-using System.Apps;
 using System.Globalization;
 
 permissionset 1993 "Guided Experience - Edit"
@@ -20,6 +19,5 @@ permissionset 1993 "Guided Experience - Edit"
                   tabledata "Checklist Item Role" = IMD, // the modify permissions are necessary for the Checklist Item Roles page to work correctly
                   tabledata "Checklist Item User" = IMD,
                   tabledata "Checklist Setup" = IMd,
-                  tabledata "Published Application" = imd,
                   tabledata "Spotlight Tour Text" = imd;
 }
