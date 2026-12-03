@@ -2466,7 +2466,6 @@ codeunit 13918 "XRechnung XML Document Tests"
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatDoesNotExportCustomerGLNWhenDisabled();
     var
-        Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
@@ -2480,10 +2479,9 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [WHEN] Export XRechnung Electronic Document.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-        // [THEN] Customer party uses the VAT registration number and GLN identifiers are not exported
-        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
+        // [THEN] Customer party uses the VAT registration number of the posted invoice and GLN identifiers are not exported
         Assert.AreEqual(
-            GetVATRegistrationNo(Customer."VAT Registration No.", SalesInvoiceHeader."Bill-to Country/Region Code"),
+            GetVATRegistrationNo(SalesInvoiceHeader."VAT Registration No.", SalesInvoiceHeader."VAT Country/Region Code"),
             GetNodeByPathWithError(TempXMLBuffer, CustomerPartyIdTok),
             StrSubstNo(IncorrectValueErr, CustomerPartyIdTok));
         VerifyNodeDoesNotExist(TempXMLBuffer, CustomerLegalEntityIdTok);
@@ -2492,13 +2490,13 @@ codeunit 13918 "XRechnung XML Document Tests"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
-    procedure ExportPostedSalesInvoiceInXRechnungFormatUsesSellToGLNForCustomerParty();
+    procedure ExportPostedSalesInvoiceInXRechnungFormatUsesBillToGLNForCustomerParty();
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
         // [FEATURE] [AI test 0.4]
-        // [SCENARIO 646443] Sell-to GLN identifies the customer party and delivery
+        // [SCENARIO 646443] Bill-to GLN identifies the customer party, sell-to GLN identifies the delivery
         Initialize();
 
         // [GIVEN] A posted sales invoice with different sell-to and bill-to customer GLNs
@@ -2507,10 +2505,94 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [WHEN] Export XRechnung Electronic Document.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-        // [THEN] Customer party and delivery use sell-to GLN with schemeID 0088
-        VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, CustomerPartyIdTok);
-        VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, CustomerLegalEntityIdTok);
+        // [THEN] Customer party uses bill-to GLN and delivery uses sell-to GLN with schemeID 0088
+        VerifyGLNIdentifier(SupplierGLN(), TempXMLBuffer, CustomerPartyIdTok);
+        VerifyGLNIdentifier(SupplierGLN(), TempXMLBuffer, CustomerLegalEntityIdTok);
         VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, DeliveryLocationIdTok);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatUsesBillToCustomerForBuyer();
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        SellToVATRegistrationNo: Text[20];
+    begin
+        // [SCENARIO 13173] XRechnung buyer is the bill-to customer with the VAT registration no. of the posted invoice
+        Initialize();
+
+        // [GIVEN] Sales invoice for sell-to customer "A" with bill-to customer "B" and bill-to contact "C"
+        SellToVATRegistrationNo := CreateSalesHeaderWithDifferentBillToCustomer(SalesHeader, "Sales Document Type"::Invoice, '');
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+
+        // [GIVEN] Invoice posted, then the VAT registration no. on the card of "B" is changed
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        ChangeCustomerVATRegistrationNo(SalesInvoiceHeader."Bill-to Customer No.");
+
+        // [WHEN] Export XRechnung Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Buyer identifier, VAT identifier, legal name and contact are taken from the bill-to part of the posted invoice
+        VerifyBuyerFromBillToCustomer(
+            TempXMLBuffer, '/ubl:Invoice', SalesInvoiceHeader."VAT Registration No.", SalesInvoiceHeader."VAT Country/Region Code",
+            SalesInvoiceHeader."Bill-to Name", SalesInvoiceHeader."Bill-to Contact", SellToVATRegistrationNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatUsesBillToCustomerForBuyer();
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        SellToVATRegistrationNo: Text[20];
+    begin
+        // [SCENARIO 13173] XRechnung buyer is the bill-to customer with the VAT registration no. of the posted credit memo
+        Initialize();
+
+        // [GIVEN] Sales credit memo for sell-to customer "A" with bill-to customer "B" and bill-to contact "C"
+        SellToVATRegistrationNo := CreateSalesHeaderWithDifferentBillToCustomer(SalesHeader, "Sales Document Type"::"Credit Memo", '');
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+
+        // [GIVEN] Credit memo posted, then the VAT registration no. on the card of "B" is changed
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        ChangeCustomerVATRegistrationNo(SalesCrMemoHeader."Bill-to Customer No.");
+
+        // [WHEN] Export XRechnung Electronic Document.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Buyer identifier, VAT identifier, legal name and contact are taken from the bill-to part of the posted credit memo
+        VerifyBuyerFromBillToCustomer(
+            TempXMLBuffer, '/ns0:CreditNote', SalesCrMemoHeader."VAT Registration No.", SalesCrMemoHeader."VAT Country/Region Code",
+            SalesCrMemoHeader."Bill-to Name", SalesCrMemoHeader."Bill-to Contact", SellToVATRegistrationNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatUsesBillToGLNForCustomerParty();
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13173] Bill-to GLN identifies the customer party of an XRechnung credit memo, sell-to GLN identifies the delivery
+        Initialize();
+
+        // [GIVEN] Posted sales credit memo for sell-to customer "A" with GLN "G1" and bill-to customer "B" with GLN "G2"
+        CreateSalesHeaderWithDifferentBillToCustomer(SalesHeader, "Sales Document Type"::"Credit Memo", SupplierGLN());
+        UpdateCustomerGLN(SalesHeader."Sell-to Customer No.", CustomerGLN());
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export XRechnung Electronic Document.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Customer party uses "G2" and delivery uses "G1" with schemeID 0088
+        VerifyGLNIdentifier(SupplierGLN(), TempXMLBuffer, CreditMemoCustomerPartyIdTok);
+        VerifyGLNIdentifier(SupplierGLN(), TempXMLBuffer, CreditMemoCustomerLegalEntityIdTok);
+        VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, CreditMemoDeliveryLocationIdTok);
     end;
 
     [Test]
@@ -4796,6 +4878,51 @@ codeunit 13918 "XRechnung XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
+    local procedure CreateSalesHeaderWithDifferentBillToCustomer(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; BillToGLN: Code[13]) SellToVATRegistrationNo: Text[20]
+    var
+        SellToCustomer: Record Customer;
+        BillToCustomer: Record Customer;
+        PostCode: Record "Post Code";
+    begin
+        SellToCustomer.Get(CreateCustomer());
+        SellToVATRegistrationNo := SellToCustomer."VAT Registration No.";
+        CreateSalesHeader(SalesHeader, DocumentType, SellToCustomer."No.");
+
+        LibrarySales.CreateCustomer(BillToCustomer);
+        BillToCustomer.Validate("Country/Region Code", CompanyInformation."Country/Region Code");
+        BillToCustomer.Validate("VAT Registration No.", LibraryERM.GenerateVATRegistrationNo(BillToCustomer."Country/Region Code"));
+        BillToCustomer.Validate("E-Mail", LibraryUtility.GenerateRandomEmail());
+        BillToCustomer.GLN := BillToGLN;
+        BillToCustomer."Use GLN in Electronic Document" := BillToGLN <> '';
+        BillToCustomer.Modify(true);
+
+        LibraryERM.FindPostCode(PostCode);
+        SalesHeader.Validate("Bill-to Customer No.", BillToCustomer."No.");
+        SalesHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
+        SalesHeader.Validate("Bill-to City", PostCode.City);
+        SalesHeader."Bill-to Contact" := CopyStr(LibraryUtility.GenerateRandomText(30), 1, MaxStrLen(SalesHeader."Bill-to Contact"));
+        SalesHeader.Modify(true);
+    end;
+
+    local procedure ChangeCustomerVATRegistrationNo(CustomerNo: Code[20])
+    var
+        Customer: Record Customer;
+    begin
+        Customer.Get(CustomerNo);
+        Customer."VAT Registration No." := LibraryERM.GenerateVATRegistrationNo(Customer."Country/Region Code");
+        Customer.Modify();
+    end;
+
+    local procedure UpdateCustomerGLN(CustomerNo: Code[20]; GLN: Code[13])
+    var
+        Customer: Record Customer;
+    begin
+        Customer.Get(CustomerNo);
+        Customer.GLN := GLN;
+        Customer."Use GLN in Electronic Document" := true;
+        Customer.Modify(true);
+    end;
+
     local procedure CreateAndPostSalesCrMemoForCustomerWithGLN(GLN: Code[13]): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -5284,6 +5411,26 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(SalesInvoiceHeader."Bill-to Address", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         Path := SalesDocumentPartyTok + '/cac:PostalAddress/cbc:CityName';
         Assert.AreEqual(SalesInvoiceHeader."Bill-to City", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    local procedure VerifyBuyerFromBillToCustomer(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; VATRegistrationNo: Text[20]; VATCountryRegionCode: Code[10]; BillToName: Text[100]; BillToContact: Text[100]; SellToVATRegistrationNo: Text[20])
+    var
+        ExpectedVATRegistrationNo: Text[30];
+        Path: Text;
+        PartyTok: Text;
+    begin
+        PartyTok := DocumentTok + '/cac:AccountingCustomerParty/cac:Party';
+        ExpectedVATRegistrationNo := GetVATRegistrationNo(VATRegistrationNo, VATCountryRegionCode);
+        Assert.AreNotEqual(GetVATRegistrationNo(SellToVATRegistrationNo, VATCountryRegionCode), ExpectedVATRegistrationNo, 'Sell-to and bill-to VAT registration no. must differ.');
+
+        Path := PartyTok + '/cac:PartyIdentification/cbc:ID';
+        Assert.AreEqual(ExpectedVATRegistrationNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Path := PartyTok + '/cac:PartyTaxScheme/cbc:CompanyID';
+        Assert.AreEqual(ExpectedVATRegistrationNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Path := PartyTok + '/cac:PartyLegalEntity/cbc:RegistrationName';
+        Assert.AreEqual(BillToName, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Path := PartyTok + '/cac:Contact/cbc:Name';
+        Assert.AreEqual(BillToContact, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
     local procedure VerifyAccountingCustomerParty(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
