@@ -6139,7 +6139,7 @@ codeunit 137405 "SCM Item Tracking"
     [Scope('OnPrem')]
     procedure ConsumptionAvailabilityWithUnregisteredPickOnSameLot()
     begin
-        // [SCENARIO 660445] Consumption adjustments and an unregistered sales pick on the same lot use distinct temporary reservation entries.
+        // [SCENARIO 662045] Consumption adjustments and an unregistered sales pick on the same lot use distinct temporary reservation entries.
         VerifyConsumptionAvailabilityWithUnregisteredPick(true);
     end;
 
@@ -6148,7 +6148,7 @@ codeunit 137405 "SCM Item Tracking"
     [Scope('OnPrem')]
     procedure ConsumptionAvailabilityWithUnregisteredPickOnDifferentLot()
     begin
-        // [SCENARIO 660445] A pick on another lot must not collide with the consumption adjustment for the picked production component.
+        // [SCENARIO 662045] A pick on another lot must not collide with the consumption adjustment for the picked production component.
         VerifyConsumptionAvailabilityWithUnregisteredPick(false);
     end;
 
