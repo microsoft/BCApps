@@ -2500,14 +2500,14 @@ codeunit 13918 "XRechnung XML Document Tests"
         Initialize();
 
         // [GIVEN] A posted sales invoice with different sell-to and bill-to customer GLNs
-        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithDifferentSellToAndBillToGLNs(CustomerGLN(), SupplierGLN()));
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithDifferentSellToAndBillToGLNs(CustomerGLN(), BillToCustomerGLN()));
 
         // [WHEN] Export XRechnung Electronic Document.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
         // [THEN] Customer party uses bill-to GLN and delivery uses sell-to GLN with schemeID 0088
-        VerifyGLNIdentifier(SupplierGLN(), TempXMLBuffer, CustomerPartyIdTok);
-        VerifyGLNIdentifier(SupplierGLN(), TempXMLBuffer, CustomerLegalEntityIdTok);
+        VerifyGLNIdentifier(BillToCustomerGLN(), TempXMLBuffer, CustomerPartyIdTok);
+        VerifyGLNIdentifier(BillToCustomerGLN(), TempXMLBuffer, CustomerLegalEntityIdTok);
         VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, DeliveryLocationIdTok);
     end;
 
@@ -2581,7 +2581,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Initialize();
 
         // [GIVEN] Posted sales credit memo for sell-to customer "A" with GLN "G1" and bill-to customer "B" with GLN "G2"
-        CreateSalesHeaderWithDifferentBillToCustomer(SalesHeader, "Sales Document Type"::"Credit Memo", SupplierGLN());
+        CreateSalesHeaderWithDifferentBillToCustomer(SalesHeader, "Sales Document Type"::"Credit Memo", BillToCustomerGLN());
         UpdateCustomerGLN(SalesHeader."Sell-to Customer No.", CustomerGLN());
         CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
         SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
@@ -2590,8 +2590,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
 
         // [THEN] Customer party uses "G2" and delivery uses "G1" with schemeID 0088
-        VerifyGLNIdentifier(SupplierGLN(), TempXMLBuffer, CreditMemoCustomerPartyIdTok);
-        VerifyGLNIdentifier(SupplierGLN(), TempXMLBuffer, CreditMemoCustomerLegalEntityIdTok);
+        VerifyGLNIdentifier(BillToCustomerGLN(), TempXMLBuffer, CreditMemoCustomerPartyIdTok);
+        VerifyGLNIdentifier(BillToCustomerGLN(), TempXMLBuffer, CreditMemoCustomerLegalEntityIdTok);
         VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, CreditMemoDeliveryLocationIdTok);
     end;
 
@@ -4954,6 +4954,11 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure SupplierGLN(): Code[13]
     begin
         exit('5018404000002');
+    end;
+
+    local procedure BillToCustomerGLN(): Code[13]
+    begin
+        exit('4000002000004');
     end;
 
     local procedure CustomerGLN(): Code[13]
