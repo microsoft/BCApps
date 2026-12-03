@@ -763,6 +763,8 @@ page 9309 "Purchase Credit Memos"
         Rec.SendToPosting(PostingCodeunitID);
 
         IsScheduledPosting := Rec."Job Queue Status" = Rec."Job Queue Status"::"Scheduled for Posting";
+        if not IsScheduledPosting then
+            Rec.UpdatePurchaseOrderLineIfExist();
 
         if IsScheduledPosting then
             CurrPage.Close();
