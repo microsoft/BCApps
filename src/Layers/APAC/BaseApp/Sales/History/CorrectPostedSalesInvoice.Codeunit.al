@@ -1063,6 +1063,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
     local procedure UpdateSalesOrderLinesFromCreditMemo(SalesInvoiceLine: Record "Sales Invoice Line"; SalesCrMemoLine: Record "Sales Cr.Memo Line"; RestoreOrderQuantity: Boolean)
     var
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
+        TempCrMemoItemLedgerEntry: Record "Item Ledger Entry" temporary;
         SalesLine: Record "Sales Line";
         UndoPostingManagement: Codeunit "Undo Posting Management";
         UOMMgt: Codeunit "Unit of Measure Management";
@@ -1078,8 +1079,11 @@ codeunit 1303 "Correct Posted Sales Invoice"
             exit;
 
         if RestoreOrderQuantity then begin
-            if SalesLine.Type = SalesLine.Type::Item then
+            if SalesLine.Type = SalesLine.Type::Item then begin
                 SalesInvoiceLine.GetItemLedgEntries(TempItemLedgerEntry, false);
+                SalesCrMemoLine.GetItemLedgEntries(TempCrMemoItemLedgerEntry, false);
+                UndoPostingManagement.FilterItemLedgEntriesByReversedTracking(TempItemLedgerEntry, TempCrMemoItemLedgerEntry);
+            end;
 
             CancelledQuantity := SalesCrMemoLine.Quantity;
             if SalesLine."Qty. per Unit of Measure" <> SalesCrMemoLine."Qty. per Unit of Measure" then
