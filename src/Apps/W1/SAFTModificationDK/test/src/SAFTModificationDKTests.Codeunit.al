@@ -458,151 +458,30 @@ codeunit 148057 "SAF-T Modification DK Tests"
     end;
 
     [Test]
-    procedure SAFTVersion21IsUsedForFiscalYearStartingIn2027()
+    procedure SAFTVersionIsNotChangedByExportPeriod()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
         Assert: Codeunit Assert;
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] SAF-T 2.1 is used automatically when the fiscal year of the export period starts on or after 1 January 2027
+        // [SCENARIO 650146] The user decides which SAF-T version is exported, the export period does not change the version
         // [GIVEN] Danish company with SAF-T version 1.0 in the setup and fiscal year starting on 1 January 2027
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
         SetCompanyCountry('DK');
-        CreateFiscalYear(DMY2Date(1, 1, 2027));
-        CreateAuditFileExportDoc(AuditFileExportHeader);
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 1.0", AuditFileExportHeader."SAF-T Version DK", 'SAF-T version must be copied from the setup.');
-
-        // [WHEN] Set starting date to 1 February 2027
-        AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 2, 2027));
-
-        // [THEN] SAF-T version of the document is 2.1
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 2.1", AuditFileExportHeader."SAF-T Version DK", 'SAF-T 2.1 must be used for fiscal years from 2027.');
-
-        // [THEN] SAF-T version cannot be changed to 1.0
-        asserterror AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        Assert.ExpectedError('SAF-T 2.1 must be used');
-    end;
-
-    [Test]
-    procedure SAFTVersion10CanBeUsedForFiscalYearStartingBefore2027()
-    var
-        AuditFileExportHeader: Record "Audit File Export Header";
-        Assert: Codeunit Assert;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] SAF-T 1.0 can be used for an export period in 2027 when the fiscal year started before 1 January 2027
-        // [GIVEN] Danish company with SAF-T version 1.0 in the setup and fiscal year starting on 1 July 2026
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        SetCompanyCountry('DK');
-        CreateFiscalYear(DMY2Date(1, 7, 2026));
-        CreateAuditFileExportDoc(AuditFileExportHeader);
-
-        // [WHEN] Set starting date to 1 March 2027
-        AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 3, 2027));
-
-        // [THEN] SAF-T version of the document is 1.0
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 1.0", AuditFileExportHeader."SAF-T Version DK", 'SAF-T 1.0 must be kept for fiscal years before 2027.');
-
-        // [THEN] SAF-T version can be changed to 2.1 voluntarily
-        AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 2.1");
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 2.1", AuditFileExportHeader."SAF-T Version DK", 'SAF-T 2.1 can be used voluntarily.');
-    end;
-
-    [Test]
-    procedure SAFTVersion21IsNotRequiredForNonDanishCompany()
-    var
-        AuditFileExportHeader: Record "Audit File Export Header";
-        Assert: Codeunit Assert;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] The Danish rule for SAF-T 2.1 is not applied when the company is not Danish
-        // [GIVEN] Non-Danish company with SAF-T version 1.0 in the setup and fiscal year starting on 1 January 2027
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        SetCompanyCountry('AT');
         CreateFiscalYear(DMY2Date(1, 1, 2027));
         CreateAuditFileExportDoc(AuditFileExportHeader);
 
         // [WHEN] Set starting date to 1 February 2027
         AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 2, 2027));
 
-        // [THEN] SAF-T version of the document is 1.0
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 1.0", AuditFileExportHeader."SAF-T Version DK", 'SAF-T version must not be changed for non-Danish companies.');
-    end;
+        // [THEN] SAF-T version of the document is still 1.0 from the setup
+        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 1.0", AuditFileExportHeader."SAF-T Version DK", 'The export period must not change the SAF-T version.');
 
-    [Test]
-    procedure SAFTVersion21IsRequiredWhenAccountingPeriodsDoNotCoverExportPeriod()
-    var
-        AuditFileExportHeader: Record "Audit File Export Header";
-        AccountingPeriod: Record "Accounting Period";
-        Assert: Codeunit Assert;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] SAF-T 2.1 is used when the accounting periods end before the export period, because the calendar year is used as the fiscal year
-        // [GIVEN] Danish company with SAF-T version 1.0 in the setup and the last fiscal year starting on 1 January 2026
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        SetCompanyCountry('DK');
-        AccountingPeriod.SetFilter("Starting Date", '>=%1', DMY2Date(1, 1, 2026));
-        AccountingPeriod.DeleteAll();
-        AccountingPeriod.Init();
-        AccountingPeriod."Starting Date" := DMY2Date(1, 1, 2026);
-        AccountingPeriod."New Fiscal Year" := true;
-        AccountingPeriod.Insert();
-        CreateAuditFileExportDoc(AuditFileExportHeader);
-
-        // [WHEN] Set starting date to 1 March 2027
-        AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 3, 2027));
-
-        // [THEN] SAF-T version of the document is 2.1
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 2.1", AuditFileExportHeader."SAF-T Version DK", 'SAF-T 2.1 must be used when the fiscal year is not defined.');
-    end;
-
-    [Test]
-    procedure SAFTVersionReturnsToDefaultWhenExportPeriodNoLongerRequiresVersion21()
-    var
-        AuditFileExportHeader: Record "Audit File Export Header";
-        Assert: Codeunit Assert;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] The default SAF-T version is used again when the starting date is moved from a fiscal year that requires SAF-T 2.1
-        // [GIVEN] Danish company with SAF-T version 1.0 in the setup and fiscal year starting on 1 January 2027
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        SetCompanyCountry('DK');
-        CreateFiscalYear(DMY2Date(1, 1, 2027));
-        CreateAuditFileExportDoc(AuditFileExportHeader);
-
-        // [GIVEN] Starting date 1 February 2027 changed the SAF-T version to 2.1
-        AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 2, 2027));
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 2.1", AuditFileExportHeader."SAF-T Version DK", 'SAF-T 2.1 must be used for fiscal years from 2027.');
-
-        // [WHEN] Set starting date to 1 June 2026
-        AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 6, 2026));
-
-        // [THEN] SAF-T version of the document is 1.0 from the setup
-        Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 1.0", AuditFileExportHeader."SAF-T Version DK", 'The default SAF-T version must be used again.');
-    end;
-
-    [Test]
-    procedure SAFTVersionChosenByUserIsKeptWhenExportPeriodChanges()
-    var
-        AuditFileExportHeader: Record "Audit File Export Header";
-        Assert: Codeunit Assert;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] SAF-T 2.1 chosen by the user for a fiscal year before 2027 is kept when the starting date is changed
-        // [GIVEN] Danish company with SAF-T version 1.0 in the setup and fiscal year starting on 1 January 2027
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        SetCompanyCountry('DK');
-        CreateFiscalYear(DMY2Date(1, 1, 2027));
-        CreateAuditFileExportDoc(AuditFileExportHeader);
-
-        // [GIVEN] Starting date 1 March 2026 and SAF-T version 2.1 chosen by the user
-        AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 3, 2026));
+        // [WHEN] Change the SAF-T version to 2.1 and set starting date to 1 June 2026
         AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 2.1");
-
-        // [WHEN] Set starting date to 1 June 2026
         AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 6, 2026));
 
-        // [THEN] SAF-T version of the document is still 2.1
+        // [THEN] SAF-T version of the document is still 2.1 chosen by the user
         Assert.AreEqual(Enum::"SAF-T Version DK"::"SAF-T 2.1", AuditFileExportHeader."SAF-T Version DK", 'The SAF-T version chosen by the user must be kept.');
     end;
 
@@ -622,30 +501,6 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
         // [WHEN] Change SAF-T version to 2.1
         asserterror AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 2.1");
-
-        // [THEN] Error that the export is in progress
-        Assert.ExpectedError('You cannot change the SAF-T version while the export is in progress.');
-    end;
-
-    [Test]
-    procedure StartingDateCannotChangeSAFTVersionWhileExportIsInProgress()
-    var
-        AuditFileExportHeader: Record "Audit File Export Header";
-        Assert: Codeunit Assert;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] The starting date cannot change the SAF-T version while the export is in progress
-        // [GIVEN] Danish company with fiscal year starting on 1 January 2027 and export of 2026 in progress with SAF-T version 1.0
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        SetCompanyCountry('DK');
-        CreateFiscalYear(DMY2Date(1, 1, 2027));
-        CreateAuditFileExportDoc(AuditFileExportHeader);
-        AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 6, 2026));
-        AuditFileExportHeader.Status := AuditFileExportHeader.Status::"In Progress";
-        AuditFileExportHeader.Modify();
-
-        // [WHEN] Set starting date to 1 February 2027
-        asserterror AuditFileExportHeader.Validate("Starting Date", DMY2Date(1, 2, 2027));
 
         // [THEN] Error that the export is in progress
         Assert.ExpectedError('You cannot change the SAF-T version while the export is in progress.');
@@ -674,35 +529,6 @@ codeunit 148057 "SAF-T Modification DK Tests"
         Assert.AreEqual('', GetLastErrorText(), 'The change must be cancelled without an error message.');
         Assert.ExpectedConfirm('you must restart the export', LibraryVariableStorage.DequeueText());
         LibraryVariableStorage.AssertEmpty();
-    end;
-
-    [Test]
-    [HandlerFunctions('SAFTVersionChangedNotificationHandler')]
-    procedure NotificationIsShownWhenStartingDateChangesSAFTVersion()
-    var
-        Assert: Codeunit Assert;
-        AuditFileExportDocCard: TestPage "Audit File Export Doc. Card";
-        Notifications: Text;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] The user is notified when the starting date changes the SAF-T version
-        // [GIVEN] Danish company with SAF-T version 1.0 in the setup and fiscal year starting on 1 January 2027
-        LibraryVariableStorage.Clear();
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        SetCompanyCountry('DK');
-        CreateFiscalYear(DMY2Date(1, 1, 2027));
-
-        // [WHEN] Set starting date to 1 February 2027 on a new audit file export document
-        AuditFileExportDocCard.OpenNew();
-        AuditFileExportDocCard.StartingDate.SetValue(DMY2Date(1, 2, 2027));
-
-        // [THEN] SAF-T version is 2.1 and the user is notified about the change
-        AuditFileExportDocCard."SAF-T Version DK".AssertEquals(Enum::"SAF-T Version DK"::"SAF-T 2.1");
-        while LibraryVariableStorage.Length() > 0 do
-            Notifications += LibraryVariableStorage.DequeueText() + ' | ';
-        Assert.IsTrue(
-            Notifications.Contains('The SAF-T version was changed to SAF-T 2.1'), StrSubstNo(NotificationNotSentErr, Notifications));
-        AuditFileExportDocCard.Close();
     end;
 
     [Test]
@@ -1076,7 +902,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
     end;
 
     [Test]
-    procedure DataCheckFailsForSAFTVersion10InFiscalYearFrom2027()
+    procedure DataCheckPassesForSAFTVersion10InFiscalYearFrom2027()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
         ErrorMessageHandler: Codeunit "Error Message Handler";
@@ -1085,7 +911,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         Assert: Codeunit Assert;
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] Data check fails when SAF-T 1.0 is used for a fiscal year starting on or after 1 January 2027
+        // [SCENARIO 650146] The user can export SAF-T 1.0 for a fiscal year starting on or after 1 January 2027
         // [GIVEN] Danish company with fiscal year starting on 1 January 2027 and data required for the SAF-T 1.0 export
         SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
         SetCompanyCountry('DK');
@@ -1103,44 +929,10 @@ codeunit 148057 "SAF-T Modification DK Tests"
         // [WHEN] Check the audit file export document
         ErrorMessageManagement.Activate(ErrorMessageHandler);
 
-        // [THEN] Data check fails
-        Assert.AreEqual(
-            Enum::"Audit Data Check Status"::Failed, DataCheckSAFTDK.CheckAuditDocReadyToExport(AuditFileExportHeader),
-            'Data check must fail for SAF-T 1.0 in a fiscal year from 2027.');
-    end;
-
-    [Test]
-    procedure DataCheckPassesForSAFTVersion10InFiscalYearBefore2027()
-    var
-        AuditFileExportHeader: Record "Audit File Export Header";
-        ErrorMessageHandler: Codeunit "Error Message Handler";
-        ErrorMessageManagement: Codeunit "Error Message Management";
-        DataCheckSAFTDK: Codeunit "Data Check SAF-T DK";
-        Assert: Codeunit Assert;
-    begin
-        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] Data check passes when SAF-T 1.0 is used for a fiscal year starting before 1 January 2027
-        // [GIVEN] Danish company with fiscal year starting on 1 January 2026 and data required for the SAF-T 1.0 export
-        SetupSAFTModificationDK(Enum::"SAF-T Version DK"::"SAF-T 1.0");
-        SetCompanyCountry('DK');
-        SetDataRequiredForSAFTVersion10();
-        CreateFiscalYear(DMY2Date(1, 1, 2026));
-
-        // [GIVEN] Audit file export document for February 2026 with SAF-T version 1.0
-        AuditFileExportHeader.Init();
-        AuditFileExportHeader."Audit File Export Format" := Enum::"Audit File Export Format"::SAFT;
-        AuditFileExportHeader."Starting Date" := DMY2Date(1, 2, 2026);
-        AuditFileExportHeader."Ending Date" := DMY2Date(28, 2, 2026);
-        AuditFileExportHeader."SAF-T Version DK" := Enum::"SAF-T Version DK"::"SAF-T 1.0";
-        AuditFileExportHeader.Insert();
-
-        // [WHEN] Check the audit file export document
-        ErrorMessageManagement.Activate(ErrorMessageHandler);
-
         // [THEN] Data check passes
         Assert.AreEqual(
             Enum::"Audit Data Check Status"::Passed, DataCheckSAFTDK.CheckAuditDocReadyToExport(AuditFileExportHeader),
-            'Data check must pass for SAF-T 1.0 in a fiscal year before 2027.');
+            'Data check must pass for SAF-T 1.0 chosen by the user.');
     end;
 
     local procedure CreateAuditFileExportDoc(var AuditFileExportHeader: Record "Audit File Export Header")
@@ -1560,21 +1352,22 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFileExportHeader: Record "Audit File Export Header";
         Customer: Record Customer;
         CustomerPostingGroup: Record "Customer Posting Group";
-        GLAccountMappingLine: Record "G/L Account Mapping Line";
         Assert: Codeunit Assert;
         GLAccountMappingCode: Code[20];
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
-        // [SCENARIO 650146] Data check fails when the receivables account exported for customers is not mapped, also without G/L entries in the period
+        // [SCENARIO 650146] Data check fails when the receivables account exported for a customer with entries in the period is not mapped, also without G/L entries
         InitializeSAFTExport();
 
-        // [GIVEN] Customer with customer posting group whose receivables account "R" has no G/L entries and is not mapped
+        // [GIVEN] Customer with a posted sales invoice in the period
         Customer.Get(CreateDanishCustomer());
-        CustomerPostingGroup.Get(Customer."Customer Posting Group");
+        PostSalesInvoice(Customer."No.", '');
         GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
-        GLAccountMappingLine.SetRange("G/L Account Mapping Code", GLAccountMappingCode);
-        GLAccountMappingLine.SetRange("G/L Account No.", CustomerPostingGroup."Receivables Account");
-        GLAccountMappingLine.DeleteAll();
+
+        // [GIVEN] Customer posting group of the customer changed to "P" whose receivables account "R" has no G/L entries and is not mapped
+        CreateCustomerPostingGroupWithNewAccount(CustomerPostingGroup);
+        Customer."Customer Posting Group" := CustomerPostingGroup.Code;
+        Customer.Modify();
 
         // [WHEN] Check the audit file export document with SAF-T version 2.1
         CreateSAFTExportDoc(
@@ -1584,6 +1377,88 @@ codeunit 148057 "SAF-T Modification DK Tests"
         Assert.IsTrue(
             GetDataCheckErrors(AuditFileExportHeader).Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, CustomerPostingGroup."Receivables Account")),
             'Data check must report the unmapped receivables account.');
+    end;
+
+    [Test]
+    procedure DataCheckIgnoresUnmappedAccountOfPostingGroupNotExportedInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        Customer: Record Customer;
+        CustomerPostingGroup: Record "Customer Posting Group";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] Data check does not report unmapped accounts of posting groups that are not exported in the period
+        InitializeSAFTExport();
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+
+        // [GIVEN] Customer posting group "P" whose receivables account "R" is not mapped
+        CreateCustomerPostingGroupWithNewAccount(CustomerPostingGroup);
+
+        // [GIVEN] Customer with customer posting group "P" and without entries in the period
+        Customer.Get(CreateDanishCustomer());
+        Customer."Customer Posting Group" := CustomerPostingGroup.Code;
+        Customer.Modify();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false);
+
+        // [THEN] Data check does not report "R"
+        Assert.IsFalse(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, CustomerPostingGroup."Receivables Account")),
+            'Data check must not report the account of a posting group that is not exported.');
+    end;
+
+    [Test]
+    procedure DataCheckFailsForUnmappedInvoiceLineAccountInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        LibraryERM: Codeunit "Library - ERM";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+        InvoiceNo: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] Data check fails when the account exported for an invoice line without G/L entries is not mapped
+        InitializeSAFTExport();
+
+        // [GIVEN] Posted sales invoice with a G/L account line "L" without G/L entries, whose G/L account "A" is not mapped
+        InvoiceNo := PostSalesDocument(Enum::"Sales Document Type"::Invoice, CreateDanishCustomer(), '', CreateItemWithDescription(), WorkDate(), '');
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+        SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
+        SalesInvoiceLine.FindLast();
+        SalesInvoiceLine."Line No." += 10000;
+        SalesInvoiceLine.Type := SalesInvoiceLine.Type::"G/L Account";
+        SalesInvoiceLine."No." := LibraryERM.CreateGLAccountNo();
+        SalesInvoiceLine."Gen. Bus. Posting Group" := '';
+        SalesInvoiceLine."Gen. Prod. Posting Group" := '';
+        SalesInvoiceLine.Quantity := 0;
+        SalesInvoiceLine.Amount := 0;
+        SalesInvoiceLine."Amount Including VAT" := 0;
+        SalesInvoiceLine.Insert();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Version DK"::"SAF-T 2.1", WorkDate(), WorkDate(), false, false);
+
+        // [THEN] Data check reports that "A" of line "L" is not mapped
+        Assert.IsTrue(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(
+                StrSubstNo(InvoiceLineAccountNotMappedTxt, SalesInvoiceLine."No.", SalesInvoiceLine."Line No.", InvoiceNo)),
+            'Data check must report the unmapped account of the invoice line.');
+
+        // [WHEN] Check the audit file export document with SAF-T version 1.0
+        AuditFileExportHeader.Validate("SAF-T Version DK", Enum::"SAF-T Version DK"::"SAF-T 1.0");
+        AuditFileExportHeader.Modify(true);
+
+        // [THEN] Data check does not report the account of the invoice line, because SAF-T 1.0 does not export it
+        Assert.IsFalse(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(
+                StrSubstNo(InvoiceLineAccountNotMappedTxt, SalesInvoiceLine."No.", SalesInvoiceLine."Line No.", InvoiceNo)),
+            'Data check must not report the account of the invoice line for SAF-T 1.0.');
     end;
 
     [Test]
@@ -2516,6 +2391,17 @@ codeunit 148057 "SAF-T Modification DK Tests"
         exit(GLAccountMappingHeader.Code);
     end;
 
+    local procedure CreateCustomerPostingGroupWithNewAccount(var CustomerPostingGroup: Record "Customer Posting Group")
+    var
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryUtility: Codeunit "Library - Utility";
+    begin
+        // The new receivables account is created after the G/L account mapping, so it is not mapped
+        CustomerPostingGroup.Init();
+        CustomerPostingGroup.Code := LibraryUtility.GenerateGUID();
+        CustomerPostingGroup."Receivables Account" := LibraryERM.CreateGLAccountNo();
+        CustomerPostingGroup.Insert();
+    end;
     local procedure CreateSAFTExportDoc(var AuditFileExportHeader: Record "Audit File Export Header"; GLAccountMappingCode: Code[20]; SAFTVersion: Enum "SAF-T Version DK"; StartingDate: Date; EndingDate: Date; SplitByMonth: Boolean; SplitByDate: Boolean)
     begin
         CreateAuditFileExportDoc(AuditFileExportHeader);
@@ -2771,12 +2657,6 @@ codeunit 148057 "SAF-T Modification DK Tests"
     end;
 
     [SendNotificationHandler]
-    procedure SAFTVersionChangedNotificationHandler(var Notification: Notification): Boolean
-    begin
-        LibraryVariableStorage.Enqueue(Notification.Message());
-    end;
-
-    [SendNotificationHandler]
     procedure SendNotificationHandler(var Notification: Notification): Boolean
     var
         Assert: Codeunit Assert;
@@ -2804,7 +2684,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         NodeMustNotBeAddedErr: Label 'Node %1 must not be added.', Comment = '%1 - node name or XPath';
         VATPostingSetupMissingTxt: Label 'VAT posting setup %1 %2 does not exist. It is used by document %3', Locked = true;
         ReferencedGLAccountNotMappedTxt: Label 'G/L account %1 of ', Locked = true;
-        NotificationNotSentErr: Label 'SAF-T version notification was not sent. Notifications: %1', Comment = '%1 - messages of the sent notifications';
+        InvoiceLineAccountNotMappedTxt: Label 'G/L account %1 is exported as the account of line %2 of document %3 ', Locked = true;
         DataCheckFailedErr: Label 'Data check failed: %1', Comment = '%1 - error messages';
         AuditFilesNotCreatedErr: Label 'Expected %1 audit files but %2 were created. %3', Comment = '%1 - expected number, %2 - actual number, %3 - export errors';
         FileNotValidErr: Label 'Audit file %1 (%2) is not valid against the schema %3: %4', Comment = '%1 - file number, %2 - file name, %3 - schema, %4 - validation error';

@@ -11,6 +11,7 @@ using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.VAT.Ledger;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.FixedAssets.FixedAsset;
+using Microsoft.FixedAssets.Ledger;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.Company;
 using Microsoft.Purchases.History;
@@ -27,7 +28,6 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
 
     var
         FieldValueIsNotSpecifiedErr: label '%1 is not specified', Comment = '%1 - missed field caption';
-        SAFTVersion21RequiredErr: label 'SAF-T 2.1 must be used because the fiscal year of the export period starts on %1.', Comment = '%1 - starting date of the fiscal year';
         DataTypeMustBeEnabledErr: label 'Export of %1 must be enabled because it is mandatory in SAF-T 2.1.', Comment = '%1 - export data type, for example General Ledger Accounts';
         StandardAccountTypeNotSupportedErr: label 'Standard account type %1 cannot be used with SAF-T 2.1. Use a Danish standard chart of accounts.', Comment = '%1 - standard account type';
         SourceCodeNotSupportedErr: label 'SAF-T source code %1 cannot be used with SAF-T 2.1. Map the source codes to one of the SAF-T source codes GL, AR, AP or A.', Comment = '%1 - SAF-T source code';
@@ -71,7 +71,6 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
                     AuditFileExportSetup, AuditFileExportSetup.FieldNo("Default Post Code"), '');
         end;
 
-        CheckSAFTVersion(AuditFileExportHeader);
         if AuditFileExportHeader."SAF-T Version DK" = Enum::"SAF-T Version DK"::"SAF-T 2.1" then
             CheckSAFTVersion21Data(AuditFileExportHeader, CompanyInformation);
 
@@ -79,20 +78,6 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
             exit(Enum::"Audit Data Check Status"::Failed);
 
         DataCheckStatus := Enum::"Audit Data Check Status"::Passed;
-    end;
-
-    local procedure CheckSAFTVersion(var AuditFileExportHeader: Record "Audit File Export Header")
-    var
-        ErrorMessageManagement: Codeunit "Error Message Management";
-    begin
-        if AuditFileExportHeader."SAF-T Version DK" <> Enum::"SAF-T Version DK"::"SAF-T 1.0" then
-            exit;
-        if not AuditFileExportHeader.IsSAFTVersion21RequiredDK() then
-            exit;
-
-        ErrorMessageManagement.LogErrorMessage(
-            0, StrSubstNo(SAFTVersion21RequiredErr, AuditFileExportHeader.GetFiscalYearStartingDateDK(AuditFileExportHeader."Starting Date")),
-            AuditFileExportHeader, AuditFileExportHeader.FieldNo("SAF-T Version DK"), '');
     end;
 
     local procedure CheckSAFTVersion21Data(var AuditFileExportHeader: Record "Audit File Export Header"; var CompanyInformation: Record "Company Information")
@@ -200,51 +185,104 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
 
     local procedure CheckReferencedGLAccountsMapped(var AuditFileExportHeader: Record "Audit File Export Header")
     var
-        Customer: Record Customer;
-        CustomerPostingGroup: Record "Customer Posting Group";
-        Vendor: Record Vendor;
-        VendorPostingGroup: Record "Vendor Posting Group";
-        BankAccount: Record "Bank Account";
-        BankAccountPostingGroup: Record "Bank Account Posting Group";
-        FixedAsset: Record "Fixed Asset";
-        FAPostingGroup: Record "FA Posting Group";
         CheckedGLAccounts: List of [Code[20]];
     begin
-        // The posting group accounts are exported as AccountID of customers, suppliers, payments and assets also without G/L entries in the period
+        // The posting group accounts are exported as AccountID of customers, suppliers, invoices, payments and assets also without G/L entries in the period
         if AuditFileExportHeader."G/L Account Mapping Code" = '' then
             exit;
 
-        if CustomerPostingGroup.FindSet() then
-            repeat
-                Customer.SetRange("Customer Posting Group", CustomerPostingGroup.Code);
-                if not Customer.IsEmpty() then
-                    CheckReferencedGLAccountMapped(
-                        AuditFileExportHeader, CustomerPostingGroup."Receivables Account", CustomerPostingGroup.TableCaption(), CustomerPostingGroup.Code, CheckedGLAccounts);
-            until CustomerPostingGroup.Next() = 0;
+        CheckReceivablesAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
+        CheckPayablesAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
+        CheckAcquisitionCostAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
+    end;
 
-        if VendorPostingGroup.FindSet() then
-            repeat
-                Vendor.SetRange("Vendor Posting Group", VendorPostingGroup.Code);
-                if not Vendor.IsEmpty() then
-                    CheckReferencedGLAccountMapped(
-                        AuditFileExportHeader, VendorPostingGroup."Payables Account", VendorPostingGroup.TableCaption(), VendorPostingGroup.Code, CheckedGLAccounts);
-            until VendorPostingGroup.Next() = 0;
+    local procedure CheckReceivablesAccountsMapped(var AuditFileExportHeader: Record "Audit File Export Header"; var CheckedGLAccounts: List of [Code[20]])
+    var
+        Customer: Record Customer;
+        CustomerPostingGroup: Record "Customer Posting Group";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        CheckedCustomers: List of [Code[20]];
+        PostingGroups: List of [Code[20]];
+        PostingGroupCode: Code[20];
+    begin
+        // Only customers with entries in the period are exported, with the receivables account of their posting group.
+        // Invoices and payments are exported with the receivables account of the posting group of their entries.
+        CustLedgerEntry.SetLoadFields("Customer No.", "Customer Posting Group");
+        CustLedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", ClosingDate(AuditFileExportHeader."Ending Date"));
+        if not CustLedgerEntry.FindSet() then
+            exit;
+        repeat
+            AddCodeToList(PostingGroups, CustLedgerEntry."Customer Posting Group");
+            if not CheckedCustomers.Contains(CustLedgerEntry."Customer No.") then begin
+                CheckedCustomers.Add(CustLedgerEntry."Customer No.");
+                Customer.SetLoadFields("Customer Posting Group");
+                if Customer.Get(CustLedgerEntry."Customer No.") then
+                    AddCodeToList(PostingGroups, Customer."Customer Posting Group");
+            end;
+        until CustLedgerEntry.Next() = 0;
 
-        if BankAccountPostingGroup.FindSet() then
-            repeat
-                BankAccount.SetRange("Bank Acc. Posting Group", BankAccountPostingGroup.Code);
-                if not BankAccount.IsEmpty() then
-                    CheckReferencedGLAccountMapped(
-                        AuditFileExportHeader, BankAccountPostingGroup."G/L Account No.", BankAccountPostingGroup.TableCaption(), BankAccountPostingGroup.Code, CheckedGLAccounts);
-            until BankAccountPostingGroup.Next() = 0;
+        foreach PostingGroupCode in PostingGroups do
+            if CustomerPostingGroup.Get(PostingGroupCode) then
+                CheckReferencedGLAccountMapped(
+                    AuditFileExportHeader, CustomerPostingGroup."Receivables Account", CustomerPostingGroup.TableCaption(), CustomerPostingGroup.Code, CheckedGLAccounts);
+    end;
 
-        if FAPostingGroup.FindSet() then
-            repeat
-                FixedAsset.SetRange("FA Posting Group", FAPostingGroup.Code);
-                if not FixedAsset.IsEmpty() then
+    local procedure CheckPayablesAccountsMapped(var AuditFileExportHeader: Record "Audit File Export Header"; var CheckedGLAccounts: List of [Code[20]])
+    var
+        Vendor: Record Vendor;
+        VendorPostingGroup: Record "Vendor Posting Group";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        CheckedVendors: List of [Code[20]];
+        PostingGroups: List of [Code[20]];
+        PostingGroupCode: Code[20];
+    begin
+        // Only vendors with entries in the period are exported, with the payables account of their posting group.
+        // Invoices and payments are exported with the payables account of the posting group of their entries.
+        VendorLedgerEntry.SetLoadFields("Vendor No.", "Vendor Posting Group");
+        VendorLedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", ClosingDate(AuditFileExportHeader."Ending Date"));
+        if not VendorLedgerEntry.FindSet() then
+            exit;
+        repeat
+            AddCodeToList(PostingGroups, VendorLedgerEntry."Vendor Posting Group");
+            if not CheckedVendors.Contains(VendorLedgerEntry."Vendor No.") then begin
+                CheckedVendors.Add(VendorLedgerEntry."Vendor No.");
+                Vendor.SetLoadFields("Vendor Posting Group");
+                if Vendor.Get(VendorLedgerEntry."Vendor No.") then
+                    AddCodeToList(PostingGroups, Vendor."Vendor Posting Group");
+            end;
+        until VendorLedgerEntry.Next() = 0;
+
+        foreach PostingGroupCode in PostingGroups do
+            if VendorPostingGroup.Get(PostingGroupCode) then
+                CheckReferencedGLAccountMapped(
+                    AuditFileExportHeader, VendorPostingGroup."Payables Account", VendorPostingGroup.TableCaption(), VendorPostingGroup.Code, CheckedGLAccounts);
+    end;
+
+    local procedure CheckAcquisitionCostAccountsMapped(var AuditFileExportHeader: Record "Audit File Export Header"; var CheckedGLAccounts: List of [Code[20]])
+    var
+        FixedAsset: Record "Fixed Asset";
+        FAPostingGroup: Record "FA Posting Group";
+        FALedgerEntry: Record "FA Ledger Entry";
+    begin
+        // Only fixed assets with acquisition cost are exported in SAF-T 2.1, with the acquisition cost account of their posting group
+        FixedAsset.SetLoadFields("No.", "FA Posting Group");
+        FixedAsset.SetFilter("FA Posting Group", '<>%1', '');
+        if not FixedAsset.FindSet() then
+            exit;
+        repeat
+            FALedgerEntry.SetRange("FA No.", FixedAsset."No.");
+            FALedgerEntry.SetRange("FA Posting Type", FALedgerEntry."FA Posting Type"::"Acquisition Cost");
+            if not FALedgerEntry.IsEmpty() then
+                if FAPostingGroup.Get(FixedAsset."FA Posting Group") then
                     CheckReferencedGLAccountMapped(
                         AuditFileExportHeader, FAPostingGroup."Acquisition Cost Account", FAPostingGroup.TableCaption(), FAPostingGroup.Code, CheckedGLAccounts);
-            until FAPostingGroup.Next() = 0;
+        until FixedAsset.Next() = 0;
+    end;
+
+    local procedure AddCodeToList(var Codes: List of [Code[20]]; CodeToAdd: Code[20])
+    begin
+        if (CodeToAdd <> '') and not Codes.Contains(CodeToAdd) then
+            Codes.Add(CodeToAdd);
     end;
 
     local procedure CheckReferencedGLAccountMapped(var AuditFileExportHeader: Record "Audit File Export Header"; GLAccountNo: Code[20]; PostingGroupTableCaption: Text; PostingGroupCode: Code[20]; var CheckedGLAccounts: List of [Code[20]])
