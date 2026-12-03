@@ -7,6 +7,7 @@ namespace Microsoft.Integration.CompanyHub.Test;
 
 using Microsoft.Utilities;
 using Mirosoft.Integration.CompanyHub;
+using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 // [FEATURE] [Company Hub] [Environment Links]
@@ -19,6 +20,8 @@ codeunit 142000 "COHUB Environment Link Test"
         Core: Codeunit "COHUB Core";
         Assert: Codeunit "Library Assert";
         LibraryUtility: Codeunit "Library - Utility";
+        PermissionsMock: Codeunit "Permissions Mock";
+        CompanyHubRoleTok: Label 'D365 COMPANY HUB', Locked = true;
         ClientBaseTok: Label 'https://hub.example.test/', Locked = true;
         TenantIdTok: Label '11111111-2222-4333-8444-555555555555', Locked = true;
 
@@ -167,6 +170,7 @@ codeunit 142000 "COHUB Environment Link Test"
     begin
         // [SCENARIO] Duplicate detection ignores a trailing path slash, but not a different destination.
         // [GIVEN] A stored link whose path ends in a slash.
+        PermissionsMock.Assign(CompanyHubRoleTok);
         Existing."No." := LibraryUtility.GenerateRandomCode20(Existing.FieldNo("No."), Database::"COHUB Enviroment");
         Existing.Link := ClientBaseTok + 'example.test/Preview/?dc=0&redirectedfromsignup=1#Top';
         Existing.Insert();
@@ -223,6 +227,7 @@ codeunit 142000 "COHUB Environment Link Test"
     begin
         // [SCENARIO] Recovering a legacy task does not invent its source or retry completion.
         // [GIVEN] A cached task without a source and an environment link that fails validation before authentication.
+        PermissionsMock.Assign(CompanyHubRoleTok);
         Environment."No." := LibraryUtility.GenerateRandomCode20(Environment.FieldNo("No."), Database::"COHUB Enviroment");
         Environment.Link := CopyStr(Core.GetFixedClientUrl() + 'Production', 1, MaxStrLen(Environment.Link));
         Environment.Insert();
@@ -290,6 +295,7 @@ codeunit 142000 "COHUB Environment Link Test"
     begin
         // [SCENARIO] One invalid stored environment must not stop scheduled refresh.
         // [GIVEN] A stored link that omits its tenant.
+        PermissionsMock.Assign(CompanyHubRoleTok);
         Environment."No." := LibraryUtility.GenerateRandomCode20(Environment.FieldNo("No."), Database::"COHUB Enviroment");
         Environment.Link := CopyStr(Core.GetFixedClientUrl() + 'Production', 1, MaxStrLen(Environment.Link));
         Environment.Insert();
