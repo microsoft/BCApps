@@ -6,12 +6,18 @@ namespace Microsoft.Finance.AuditFileExport;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.VAT.Ledger;
+using Microsoft.Finance.VAT.Setup;
+using Microsoft.FixedAssets.FixedAsset;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.Company;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.History;
 using Microsoft.Sales.Receivables;
 using System.Utilities;
 
@@ -27,6 +33,8 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         SourceCodeNotSupportedErr: label 'SAF-T source code %1 cannot be used with SAF-T 2.1. Map the source codes to one of the SAF-T source codes GL, AR, AP or A.', Comment = '%1 - SAF-T source code';
         GLAccountNotMappedErr: label 'G/L account %1 has entries in the export period but is not mapped to a standard account in G/L account mapping %2. SAF-T 2.1 requires all exported accounts to be mapped.', Comment = '%1 - G/L account number, %2 - G/L account mapping code';
         BankAccountSortCodeMissingErr: label 'Bank account %1 must have either an IBAN or both a bank account number and a bank branch number or bank clearing code in SAF-T 2.1.', Comment = '%1 - bank account number or name';
+        ReferencedGLAccountNotMappedErr: label 'G/L account %1 of %2 %3 is exported in the audit file but is not mapped to a standard account in G/L account mapping %4. SAF-T 2.1 requires all exported accounts to be mapped.', Comment = '%1 - G/L account number, %2 - posting group table caption, %3 - posting group code, %4 - G/L account mapping code';
+        VATPostingSetupMissingErr: label 'VAT posting setup %1 %2 does not exist. It is used by document %3, which has no VAT entries, so the tax totals of the document cannot be exported in SAF-T 2.1.', Comment = '%1 - VAT business posting group, %2 - VAT product posting group, %3 - document number';
         GeneralLedgerSourceCodeTxt: label 'GL', Locked = true;
         AccountReceivableSourceCodeTxt: label 'AR', Locked = true;
         AccountPayableSourceCodeTxt: label 'AP', Locked = true;
@@ -94,6 +102,8 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         CheckStandardAccountType(AuditFileExportHeader);
         CheckSourceCodes();
         CheckGLAccountsMapped(AuditFileExportHeader);
+        CheckReferencedGLAccountsMapped(AuditFileExportHeader);
+        CheckVATPostingSetupsOfDocumentsWithoutVATEntries(AuditFileExportHeader);
         CheckBankAccounts(AuditFileExportHeader, CompanyInformation);
     end;
 
@@ -186,6 +196,172 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
                         GLAccount, GLAccount.FieldNo("No."), '');
             end;
         until GLAccount.Next() = 0;
+    end;
+
+    local procedure CheckReferencedGLAccountsMapped(var AuditFileExportHeader: Record "Audit File Export Header")
+    var
+        Customer: Record Customer;
+        CustomerPostingGroup: Record "Customer Posting Group";
+        Vendor: Record Vendor;
+        VendorPostingGroup: Record "Vendor Posting Group";
+        BankAccount: Record "Bank Account";
+        BankAccountPostingGroup: Record "Bank Account Posting Group";
+        FixedAsset: Record "Fixed Asset";
+        FAPostingGroup: Record "FA Posting Group";
+        CheckedGLAccounts: List of [Code[20]];
+    begin
+        // The posting group accounts are exported as AccountID of customers, suppliers, payments and assets also without G/L entries in the period
+        if AuditFileExportHeader."G/L Account Mapping Code" = '' then
+            exit;
+
+        if CustomerPostingGroup.FindSet() then
+            repeat
+                Customer.SetRange("Customer Posting Group", CustomerPostingGroup.Code);
+                if not Customer.IsEmpty() then
+                    CheckReferencedGLAccountMapped(
+                        AuditFileExportHeader, CustomerPostingGroup."Receivables Account", CustomerPostingGroup.TableCaption(), CustomerPostingGroup.Code, CheckedGLAccounts);
+            until CustomerPostingGroup.Next() = 0;
+
+        if VendorPostingGroup.FindSet() then
+            repeat
+                Vendor.SetRange("Vendor Posting Group", VendorPostingGroup.Code);
+                if not Vendor.IsEmpty() then
+                    CheckReferencedGLAccountMapped(
+                        AuditFileExportHeader, VendorPostingGroup."Payables Account", VendorPostingGroup.TableCaption(), VendorPostingGroup.Code, CheckedGLAccounts);
+            until VendorPostingGroup.Next() = 0;
+
+        if BankAccountPostingGroup.FindSet() then
+            repeat
+                BankAccount.SetRange("Bank Acc. Posting Group", BankAccountPostingGroup.Code);
+                if not BankAccount.IsEmpty() then
+                    CheckReferencedGLAccountMapped(
+                        AuditFileExportHeader, BankAccountPostingGroup."G/L Account No.", BankAccountPostingGroup.TableCaption(), BankAccountPostingGroup.Code, CheckedGLAccounts);
+            until BankAccountPostingGroup.Next() = 0;
+
+        if FAPostingGroup.FindSet() then
+            repeat
+                FixedAsset.SetRange("FA Posting Group", FAPostingGroup.Code);
+                if not FixedAsset.IsEmpty() then
+                    CheckReferencedGLAccountMapped(
+                        AuditFileExportHeader, FAPostingGroup."Acquisition Cost Account", FAPostingGroup.TableCaption(), FAPostingGroup.Code, CheckedGLAccounts);
+            until FAPostingGroup.Next() = 0;
+    end;
+
+    local procedure CheckReferencedGLAccountMapped(var AuditFileExportHeader: Record "Audit File Export Header"; GLAccountNo: Code[20]; PostingGroupTableCaption: Text; PostingGroupCode: Code[20]; var CheckedGLAccounts: List of [Code[20]])
+    var
+        GLAccount: Record "G/L Account";
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        ErrorMessageManagement: Codeunit "Error Message Management";
+    begin
+        if (GLAccountNo = '') or CheckedGLAccounts.Contains(GLAccountNo) then
+            exit;
+        CheckedGLAccounts.Add(GLAccountNo);
+
+        GLAccountMappingLine.SetRange("G/L Account Mapping Code", AuditFileExportHeader."G/L Account Mapping Code");
+        GLAccountMappingLine.SetRange("G/L Account No.", GLAccountNo);
+        GLAccountMappingLine.SetFilter("Standard Account No.", '<>%1', '');
+        if not GLAccountMappingLine.IsEmpty() then
+            exit;
+
+        if not GLAccount.Get(GLAccountNo) then
+            exit;
+        ErrorMessageManagement.LogErrorMessage(
+            0, StrSubstNo(ReferencedGLAccountNotMappedErr, GLAccountNo, PostingGroupTableCaption, PostingGroupCode, AuditFileExportHeader."G/L Account Mapping Code"),
+            GLAccount, GLAccount.FieldNo("No."), '');
+    end;
+
+    local procedure CheckVATPostingSetupsOfDocumentsWithoutVATEntries(var AuditFileExportHeader: Record "Audit File Export Header")
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+    begin
+        // The tax totals of documents without VAT entries are exported from the VAT posting setups of the document lines
+        SalesInvoiceHeader.SetLoadFields("No.", "Posting Date");
+        SalesInvoiceHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
+        if SalesInvoiceHeader.FindSet() then
+            repeat
+                if not VATEntriesExist(Enum::"Gen. Journal Document Type"::Invoice, SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date") then begin
+                    SalesInvoiceLine.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group");
+                    SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+                    SalesInvoiceLine.SetFilter(Type, '<>%1', SalesInvoiceLine.Type::" ");
+                    if SalesInvoiceLine.FindSet() then
+                        repeat
+                            CheckVATPostingSetupExists(SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group", SalesInvoiceHeader, SalesInvoiceHeader."No.");
+                        until SalesInvoiceLine.Next() = 0;
+                end;
+            until SalesInvoiceHeader.Next() = 0;
+
+        SalesCrMemoHeader.SetLoadFields("No.", "Posting Date");
+        SalesCrMemoHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
+        if SalesCrMemoHeader.FindSet() then
+            repeat
+                if not VATEntriesExist(Enum::"Gen. Journal Document Type"::"Credit Memo", SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date") then begin
+                    SalesCrMemoLine.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group");
+                    SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
+                    SalesCrMemoLine.SetFilter(Type, '<>%1', SalesCrMemoLine.Type::" ");
+                    if SalesCrMemoLine.FindSet() then
+                        repeat
+                            CheckVATPostingSetupExists(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", SalesCrMemoHeader, SalesCrMemoHeader."No.");
+                        until SalesCrMemoLine.Next() = 0;
+                end;
+            until SalesCrMemoHeader.Next() = 0;
+
+        PurchInvHeader.SetLoadFields("No.", "Posting Date");
+        PurchInvHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
+        if PurchInvHeader.FindSet() then
+            repeat
+                if not VATEntriesExist(Enum::"Gen. Journal Document Type"::Invoice, PurchInvHeader."No.", PurchInvHeader."Posting Date") then begin
+                    PurchInvLine.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group");
+                    PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+                    PurchInvLine.SetFilter(Type, '<>%1', PurchInvLine.Type::" ");
+                    if PurchInvLine.FindSet() then
+                        repeat
+                            CheckVATPostingSetupExists(PurchInvLine."VAT Bus. Posting Group", PurchInvLine."VAT Prod. Posting Group", PurchInvHeader, PurchInvHeader."No.");
+                        until PurchInvLine.Next() = 0;
+                end;
+            until PurchInvHeader.Next() = 0;
+
+        PurchCrMemoHdr.SetLoadFields("No.", "Posting Date");
+        PurchCrMemoHdr.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
+        if PurchCrMemoHdr.FindSet() then
+            repeat
+                if not VATEntriesExist(Enum::"Gen. Journal Document Type"::"Credit Memo", PurchCrMemoHdr."No.", PurchCrMemoHdr."Posting Date") then begin
+                    PurchCrMemoLine.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group");
+                    PurchCrMemoLine.SetRange("Document No.", PurchCrMemoHdr."No.");
+                    PurchCrMemoLine.SetFilter(Type, '<>%1', PurchCrMemoLine.Type::" ");
+                    if PurchCrMemoLine.FindSet() then
+                        repeat
+                            CheckVATPostingSetupExists(PurchCrMemoLine."VAT Bus. Posting Group", PurchCrMemoLine."VAT Prod. Posting Group", PurchCrMemoHdr, PurchCrMemoHdr."No.");
+                        until PurchCrMemoLine.Next() = 0;
+                end;
+            until PurchCrMemoHdr.Next() = 0;
+    end;
+
+    local procedure VATEntriesExist(DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; PostingDate: Date): Boolean
+    var
+        VATEntry: Record "VAT Entry";
+    begin
+        VATEntry.SetRange("Document Type", DocumentType);
+        VATEntry.SetRange("Document No.", DocumentNo);
+        VATEntry.SetRange("Posting Date", PostingDate);
+        exit(not VATEntry.IsEmpty());
+    end;
+
+    local procedure CheckVATPostingSetupExists(VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]; DocumentRecord: Variant; DocumentNo: Code[20])
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        ErrorMessageManagement: Codeunit "Error Message Management";
+    begin
+        if VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
+            exit;
+        ErrorMessageManagement.LogErrorMessage(
+            0, StrSubstNo(VATPostingSetupMissingErr, VATBusPostingGroup, VATProdPostingGroup, DocumentNo), DocumentRecord, 0, '');
     end;
 
     local procedure CheckBankAccounts(var AuditFileExportHeader: Record "Audit File Export Header"; var CompanyInformation: Record "Company Information")

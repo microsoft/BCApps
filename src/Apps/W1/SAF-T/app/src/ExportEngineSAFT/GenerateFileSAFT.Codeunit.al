@@ -1115,19 +1115,24 @@ codeunit 5289 "Generate File SAF-T"
         FAPostingGroup: Record "FA Posting Group";
         FALedgerEntry: Record "FA Ledger Entry";
         VendorNo: Code[20];
+        AssetsNodeAdded: Boolean;
     begin
         if not FixedAsset.FindSet() then
             exit;
-        if SAFTExportOptions.EnforceSchemaCompliance() then
-            if not ExportableFixedAssetsExist() then
-                exit;
         UpdateDataSourceInProgressDialog(ExportingAssetsTxt);
         UpdateProgressDialog(2, '');
 
-        XmlHelper.AddNewXmlNode('Assets', '');
+        // The Assets node must have at least one asset, so with schema compliance it is added together with the first exportable asset
+        AssetsNodeAdded := not SAFTExportOptions.EnforceSchemaCompliance();
+        if AssetsNodeAdded then
+            XmlHelper.AddNewXmlNode('Assets', '');
 
         repeat
             if IsFixedAssetExportable(FixedAsset) then begin
+                if not AssetsNodeAdded then begin
+                    XmlHelper.AddNewXmlNode('Assets', '');
+                    AssetsNodeAdded := true;
+                end;
                 FAPostingGroup.SetLoadFields("Acquisition Cost Account");
                 FAPostingGroup.Get(FixedAsset."FA Posting Group");
 
@@ -1152,19 +1157,8 @@ codeunit 5289 "Generate File SAF-T"
                 XmlHelper.FinalizeXmlNode();
             end;
         until FixedAsset.Next() = 0;
-        XmlHelper.FinalizeXmlNode();
-    end;
-
-    local procedure ExportableFixedAssetsExist(): Boolean
-    var
-        FixedAsset: Record "Fixed Asset";
-    begin
-        if FixedAsset.FindSet() then
-            repeat
-                if IsFixedAssetExportable(FixedAsset) then
-                    exit(true);
-            until FixedAsset.Next() = 0;
-        exit(false);
+        if AssetsNodeAdded then
+            XmlHelper.FinalizeXmlNode();
     end;
 
     local procedure IsFixedAssetExportable(var FixedAsset: Record "Fixed Asset"): Boolean
@@ -1590,23 +1584,40 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.FinalizeXmlNode();
     end;
 
-    local procedure ExportTaxInfoTotalsWithoutVATEntries(VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]; IsSales: Boolean; TaxBase: Decimal)
+    local procedure AddTaxBaseWithoutVATEntries(var TaxBases: Dictionary of [Text, Decimal]; var StandardTaxCodes: Dictionary of [Text, Text]; VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]; IsSales: Boolean; TaxBase: Decimal)
     var
         VATPostingSetup: Record "VAT Posting Setup";
+        TaxCode: Text;
+        StandardTaxCode: Text;
     begin
-        if not SAFTExportOptions.ExportTaxInfoTotalsWithoutVATEntries() then
-            exit;
-
+        // A missing VAT posting setup is reported by the data check of the SAF-T modification
         VATPostingSetup.SetLoadFields("Sales Tax Code SAF-T", "Sale VAT Reporting Code", "Purchase Tax Code SAF-T", "Purch. VAT Reporting Code");
         if not VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
             exit;
 
-        if IsSales then
+        if IsSales then begin
+            TaxCode := VATPostingSetup."Sales Tax Code SAF-T";
+            StandardTaxCode := VATPostingSetup."Sale VAT Reporting Code";
+        end else begin
+            TaxCode := VATPostingSetup."Purchase Tax Code SAF-T";
+            StandardTaxCode := VATPostingSetup."Purch. VAT Reporting Code";
+        end;
+
+        if TaxBases.ContainsKey(TaxCode) then
+            TaxBases.Set(TaxCode, TaxBases.Get(TaxCode) + TaxBase)
+        else begin
+            TaxBases.Add(TaxCode, TaxBase);
+            StandardTaxCodes.Add(TaxCode, StandardTaxCode);
+        end;
+    end;
+
+    local procedure ExportTaxInfoTotalsWithoutVATEntries(var TaxBases: Dictionary of [Text, Decimal]; var StandardTaxCodes: Dictionary of [Text, Text])
+    var
+        TaxCode: Text;
+    begin
+        foreach TaxCode in TaxBases.Keys() do
             ExportTaxInformation(
-                TaxInformationTotalsTxt, VATPostingSetup."Sales Tax Code SAF-T", VATPostingSetup."Sale VAT Reporting Code", 0, TaxBase, 0)
-        else
-            ExportTaxInformation(
-                TaxInformationTotalsTxt, VATPostingSetup."Purchase Tax Code SAF-T", VATPostingSetup."Purch. VAT Reporting Code", 0, TaxBase, 0);
+                TaxInformationTotalsTxt, CopyStr(TaxCode, 1, 9), CopyStr(StandardTaxCodes.Get(TaxCode), 1, 20), 0, TaxBases.Get(TaxCode), 0);
     end;
 
     local procedure ExportAmountInfo(ParentNodeName: Text; Amount: Decimal)
@@ -1760,6 +1771,8 @@ codeunit 5289 "Generate File SAF-T"
         ShipFromInfoEmpty: Boolean;
         ShipFromAddressEmpty: Boolean;
         ShipToAddressEmpty: Boolean;
+        TaxBases: Dictionary of [Text, Decimal];
+        StandardTaxCodes: Dictionary of [Text, Text];
     begin
         if SalesInvoiceHeader."No." = '' then
             exit;
@@ -1853,12 +1866,17 @@ codeunit 5289 "Generate File SAF-T"
             repeat
                 ExportTaxInformation(VATEntry, TaxInformationTotalsTxt);
             until VATEntry.Next() = 0
-        else begin
-            SalesInvoiceLine.SetFilter(Type, '<>%1', "Sales Line Type"::" ");
-            if SalesInvoiceLine.FindFirst() then
-                ExportTaxInfoTotalsWithoutVATEntries(
-                    SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group", true, SalesInvoiceHeader.Amount * ExchangeRate);
-        end;
+        else
+            if SAFTExportOptions.ExportTaxInfoTotalsWithoutVATEntries() then begin
+                // The tax base of each tax code is the sum of the lines with this tax code
+                SalesInvoiceLine.SetFilter(Type, '<>%1', "Sales Line Type"::" ");
+                if SalesInvoiceLine.FindSet() then
+                    repeat
+                        AddTaxBaseWithoutVATEntries(
+                            TaxBases, StandardTaxCodes, SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group", true, SalesInvoiceLine.Amount * ExchangeRate);
+                    until SalesInvoiceLine.Next() = 0;
+                ExportTaxInfoTotalsWithoutVATEntries(TaxBases, StandardTaxCodes);
+            end;
 
         XmlHelper.AppendXmlNode('NetTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesInvoiceHeader.Amount));
         XmlHelper.AppendXmlNode('GrossTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesInvoiceHeader."Amount Including VAT"));
@@ -1938,6 +1956,8 @@ codeunit 5289 "Generate File SAF-T"
         VATEntry: Record "VAT Entry";
         ExchangeRate: Decimal;
         ShipToAddressEmpty: Boolean;
+        TaxBases: Dictionary of [Text, Decimal];
+        StandardTaxCodes: Dictionary of [Text, Text];
     begin
         if SalesCrMemoHeader."No." = '' then
             exit;
@@ -2017,12 +2037,17 @@ codeunit 5289 "Generate File SAF-T"
             repeat
                 ExportTaxInformation(VATEntry, TaxInformationTotalsTxt);
             until VATEntry.Next() = 0
-        else begin
-            SalesCrMemoLine.SetFilter(Type, '<>%1', "Sales Line Type"::" ");
-            if SalesCrMemoLine.FindFirst() then
-                ExportTaxInfoTotalsWithoutVATEntries(
-                    SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", true, SalesCrMemoHeader.Amount * ExchangeRate);
-        end;
+        else
+            if SAFTExportOptions.ExportTaxInfoTotalsWithoutVATEntries() then begin
+                // The tax base of each tax code is the sum of the lines with this tax code
+                SalesCrMemoLine.SetFilter(Type, '<>%1', "Sales Line Type"::" ");
+                if SalesCrMemoLine.FindSet() then
+                    repeat
+                        AddTaxBaseWithoutVATEntries(
+                            TaxBases, StandardTaxCodes, SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", true, SalesCrMemoLine.Amount * ExchangeRate);
+                    until SalesCrMemoLine.Next() = 0;
+                ExportTaxInfoTotalsWithoutVATEntries(TaxBases, StandardTaxCodes);
+            end;
 
         XmlHelper.AppendXmlNode('NetTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesCrMemoHeader.Amount));
         XmlHelper.AppendXmlNode('GrossTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesCrMemoHeader."Amount Including VAT"));
@@ -2159,6 +2184,8 @@ codeunit 5289 "Generate File SAF-T"
         AppliedCreditMemoNos: List of [Code[20]];
         ExchangeRate: Decimal;
         ShipToAddressEmpty: Boolean;
+        TaxBases: Dictionary of [Text, Decimal];
+        StandardTaxCodes: Dictionary of [Text, Text];
     begin
         if PurchInvHeader."No." = '' then
             exit;
@@ -2234,12 +2261,17 @@ codeunit 5289 "Generate File SAF-T"
             repeat
                 ExportTaxInformation(VATEntry, TaxInformationTotalsTxt);
             until VATEntry.Next() = 0
-        else begin
-            PurchInvLine.SetFilter(Type, '<>%1', "Purchase Line Type"::" ");
-            if PurchInvLine.FindFirst() then
-                ExportTaxInfoTotalsWithoutVATEntries(
-                    PurchInvLine."VAT Bus. Posting Group", PurchInvLine."VAT Prod. Posting Group", false, PurchInvHeader.Amount * ExchangeRate);
-        end;
+        else
+            if SAFTExportOptions.ExportTaxInfoTotalsWithoutVATEntries() then begin
+                // The tax base of each tax code is the sum of the lines with this tax code
+                PurchInvLine.SetFilter(Type, '<>%1', "Purchase Line Type"::" ");
+                if PurchInvLine.FindSet() then
+                    repeat
+                        AddTaxBaseWithoutVATEntries(
+                            TaxBases, StandardTaxCodes, PurchInvLine."VAT Bus. Posting Group", PurchInvLine."VAT Prod. Posting Group", false, PurchInvLine.Amount * ExchangeRate);
+                    until PurchInvLine.Next() = 0;
+                ExportTaxInfoTotalsWithoutVATEntries(TaxBases, StandardTaxCodes);
+            end;
 
         XmlHelper.AppendXmlNode('NetTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchInvHeader.Amount));
         XmlHelper.AppendXmlNode('GrossTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchInvHeader."Amount Including VAT"));
@@ -2321,6 +2353,8 @@ codeunit 5289 "Generate File SAF-T"
         ExchangeRate: Decimal;
         ShipFromAddressEmpty: Boolean;
         ShipToAddressEmpty: Boolean;
+        TaxBases: Dictionary of [Text, Decimal];
+        StandardTaxCodes: Dictionary of [Text, Text];
     begin
         if PurchCrMemoHdr."No." = '' then
             exit;
@@ -2406,12 +2440,17 @@ codeunit 5289 "Generate File SAF-T"
             repeat
                 ExportTaxInformation(VATEntry, TaxInformationTotalsTxt);
             until VATEntry.Next() = 0
-        else begin
-            PurchCrMemoLine.SetFilter(Type, '<>%1', "Purchase Line Type"::" ");
-            if PurchCrMemoLine.FindFirst() then
-                ExportTaxInfoTotalsWithoutVATEntries(
-                    PurchCrMemoLine."VAT Bus. Posting Group", PurchCrMemoLine."VAT Prod. Posting Group", false, PurchCrMemoHdr.Amount * ExchangeRate);
-        end;
+        else
+            if SAFTExportOptions.ExportTaxInfoTotalsWithoutVATEntries() then begin
+                // The tax base of each tax code is the sum of the lines with this tax code
+                PurchCrMemoLine.SetFilter(Type, '<>%1', "Purchase Line Type"::" ");
+                if PurchCrMemoLine.FindSet() then
+                    repeat
+                        AddTaxBaseWithoutVATEntries(
+                            TaxBases, StandardTaxCodes, PurchCrMemoLine."VAT Bus. Posting Group", PurchCrMemoLine."VAT Prod. Posting Group", false, PurchCrMemoLine.Amount * ExchangeRate);
+                    until PurchCrMemoLine.Next() = 0;
+                ExportTaxInfoTotalsWithoutVATEntries(TaxBases, StandardTaxCodes);
+            end;
 
         XmlHelper.AppendXmlNode('NetTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchCrMemoHdr.Amount));
         XmlHelper.AppendXmlNode('GrossTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchCrMemoHdr."Amount Including VAT"));
