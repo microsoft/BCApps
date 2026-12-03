@@ -19,6 +19,8 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         CustomDimensionsNotValidJsonErr: Label 'Custom Dimensions must be valid JSON. Custom Dimensions: %1', Comment = '%1 = custom dimensions';
         IncompleteItemDetailsErr: Label 'Custom Dimensions must contain the item number, actual cost and expected cost for every logged item.';
         ItemDetailsNotLimitedErr: Label 'Custom Dimensions must list fewer items than were found when the details exceed the field length.';
+        DimensionValueErr: Label 'Custom Dimensions value %1 is wrong. Custom Dimensions: %2', Comment = '%1 = dimension key, %2 = custom dimensions';
+        ResidualAmountDimensionTok: Label '%1 #%2', Locked = true, Comment = '%1 = column caption, %2 = sequence number of the logged item';
 
     [Test]
     [Scope('OnPrem')]
@@ -197,6 +199,8 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         SecondItem: Record Item;
         CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
         CostAdjmtSignals: Codeunit "Cost Adjmt. Signals";
+        FirstCostAmountActual: Decimal;
+        SecondCostAmountActual: Decimal;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 640844] Run Checks logs one data discrepancy signal when several items with zero inventory have residual actual cost
@@ -206,18 +210,20 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         DisableAutomaticCostPosting();
 
         // [GIVEN] Two items with zero inventory and residual actual cost
-        CreateItemWithResidualCost(FirstItem, LibraryRandom.RandDec(100, 2), 0);
-        CreateItemWithResidualCost(SecondItem, LibraryRandom.RandDec(100, 2), 0);
+        FirstCostAmountActual := LibraryRandom.RandDec(100, 2);
+        SecondCostAmountActual := LibraryRandom.RandDec(100, 2);
+        CreateItemWithResidualCost(FirstItem, FirstCostAmountActual, 0);
+        CreateItemWithResidualCost(SecondItem, SecondCostAmountActual, 0);
 
         // [WHEN] Run all checks
         CostAdjmtSignals.RunAllTests();
 
-        // [THEN] One "Data Discrepancy" signal is logged and it lists both items
+        // [THEN] One "Data Discrepancy" signal is logged and it lists both items with their residual amounts
         CostAdjmtActionMessage.SetRange(Type, CostAdjmtActionMessage.Type::"Data Discrepancy");
         Assert.RecordCount(CostAdjmtActionMessage, 1);
         CostAdjmtActionMessage.FindFirst();
-        VerifyItemInCustomDimensions(CostAdjmtActionMessage, FirstItem."No.");
-        VerifyItemInCustomDimensions(CostAdjmtActionMessage, SecondItem."No.");
+        VerifyItemDetailsInCustomDimensions(CostAdjmtActionMessage, FirstItem."No.", FirstCostAmountActual, 0);
+        VerifyItemDetailsInCustomDimensions(CostAdjmtActionMessage, SecondItem."No.", SecondCostAmountActual, 0);
     end;
 
     [Test]
@@ -227,6 +233,8 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         ExpectedCostItem: Record Item;
         CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
         CostAdjmtSignals: Codeunit "Cost Adjmt. Signals";
+        CostAmountActual: Decimal;
+        CostAmountExpected: Decimal;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 640844] Run Checks logs one data discrepancy signal when items with zero inventory have residual actual and expected cost
@@ -236,20 +244,22 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         DisableAutomaticCostPosting();
 
         // [GIVEN] An item with zero inventory and residual actual cost
-        CreateItemWithResidualCost(ActualCostItem, LibraryRandom.RandDec(100, 2), 0);
+        CostAmountActual := LibraryRandom.RandDec(100, 2);
+        CreateItemWithResidualCost(ActualCostItem, CostAmountActual, 0);
 
         // [GIVEN] An item with zero inventory and residual expected cost
-        CreateItemWithResidualCost(ExpectedCostItem, 0, LibraryRandom.RandDec(100, 2));
+        CostAmountExpected := LibraryRandom.RandDec(100, 2);
+        CreateItemWithResidualCost(ExpectedCostItem, 0, CostAmountExpected);
 
         // [WHEN] Run all checks
         CostAdjmtSignals.RunAllTests();
 
-        // [THEN] One "Data Discrepancy" signal is logged and it lists both items
+        // [THEN] One "Data Discrepancy" signal is logged and it lists both items with their residual amounts
         CostAdjmtActionMessage.SetRange(Type, CostAdjmtActionMessage.Type::"Data Discrepancy");
         Assert.RecordCount(CostAdjmtActionMessage, 1);
         CostAdjmtActionMessage.FindFirst();
-        VerifyItemInCustomDimensions(CostAdjmtActionMessage, ActualCostItem."No.");
-        VerifyItemInCustomDimensions(CostAdjmtActionMessage, ExpectedCostItem."No.");
+        VerifyItemDetailsInCustomDimensions(CostAdjmtActionMessage, ActualCostItem."No.", CostAmountActual, 0);
+        VerifyItemDetailsInCustomDimensions(CostAdjmtActionMessage, ExpectedCostItem."No.", 0, CostAmountExpected);
     end;
 
     [Test]
@@ -258,6 +268,8 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         Item: Record Item;
         CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
         CostAdjmtSignals: Codeunit "Cost Adjmt. Signals";
+        CostAmountActual: Decimal;
+        CostAmountExpected: Decimal;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 640844] Run Checks logs one data discrepancy signal when an item with zero inventory has both residual actual and expected cost
@@ -267,16 +279,18 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         DisableAutomaticCostPosting();
 
         // [GIVEN] An item with zero inventory and both residual actual and expected cost
-        CreateItemWithResidualCost(Item, LibraryRandom.RandDec(100, 2), LibraryRandom.RandDec(100, 2));
+        CostAmountActual := LibraryRandom.RandDec(100, 2);
+        CostAmountExpected := LibraryRandom.RandDec(100, 2);
+        CreateItemWithResidualCost(Item, CostAmountActual, CostAmountExpected);
 
         // [WHEN] Run all checks
         CostAdjmtSignals.RunAllTests();
 
-        // [THEN] One "Data Discrepancy" signal is logged and it lists the item
+        // [THEN] One "Data Discrepancy" signal is logged and it lists the item with both residual amounts
         CostAdjmtActionMessage.SetRange(Type, CostAdjmtActionMessage.Type::"Data Discrepancy");
         Assert.RecordCount(CostAdjmtActionMessage, 1);
         CostAdjmtActionMessage.FindFirst();
-        VerifyItemInCustomDimensions(CostAdjmtActionMessage, Item."No.");
+        VerifyItemDetailsInCustomDimensions(CostAdjmtActionMessage, Item."No.", CostAmountActual, CostAmountExpected);
     end;
 
     [Test]
@@ -402,11 +416,48 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         ValueEntry.Insert();
     end;
 
-    local procedure VerifyItemInCustomDimensions(CostAdjmtActionMessage: Record "Cost Adjmt. Action Message"; ItemNo: Code[20])
+    local procedure VerifyItemDetailsInCustomDimensions(CostAdjmtActionMessage: Record "Cost Adjmt. Action Message"; ItemNo: Code[20]; CostAmountActual: Decimal; CostAmountExpected: Decimal)
+    var
+        ResidualAmountItems: Query "Residual Amount - Items";
+        CustomDimensions: JsonObject;
+        ItemIndex: Integer;
     begin
         Assert.IsTrue(
-          CostAdjmtActionMessage."Custom Dimensions".Contains('"' + ItemNo + '"'),
-          StrSubstNo(ItemNoNotInCustomDimensionsErr, ItemNo, CostAdjmtActionMessage."Custom Dimensions"));
+          CustomDimensions.ReadFrom(CostAdjmtActionMessage."Custom Dimensions"),
+          StrSubstNo(CustomDimensionsNotValidJsonErr, CostAdjmtActionMessage."Custom Dimensions"));
+        ItemIndex := FindItemIndexInCustomDimensions(CustomDimensions, ItemNo, CostAdjmtActionMessage."Custom Dimensions");
+        VerifyCustomDimensionValue(
+          CustomDimensions, GetItemDimensionKey(ResidualAmountItems.ColumnCaption(Cost_Amount_Actual), ItemIndex),
+          Format(CostAmountActual), CostAdjmtActionMessage."Custom Dimensions");
+        VerifyCustomDimensionValue(
+          CustomDimensions, GetItemDimensionKey(ResidualAmountItems.ColumnCaption(Cost_Amount_Expected), ItemIndex),
+          Format(CostAmountExpected), CostAdjmtActionMessage."Custom Dimensions");
+    end;
+
+    local procedure FindItemIndexInCustomDimensions(CustomDimensions: JsonObject; ItemNo: Code[20]; CustomDimensionsText: Text): Integer
+    var
+        ResidualAmountItems: Query "Residual Amount - Items";
+        ItemNoToken: JsonToken;
+        ItemIndex: Integer;
+    begin
+        for ItemIndex := 1 to CustomDimensions.Keys().Count() div 3 do
+            if CustomDimensions.Get(GetItemDimensionKey(ResidualAmountItems.ColumnCaption(Item_No), ItemIndex), ItemNoToken) then
+                if ItemNoToken.AsValue().AsText() = ItemNo then
+                    exit(ItemIndex);
+        Assert.Fail(StrSubstNo(ItemNoNotInCustomDimensionsErr, ItemNo, CustomDimensionsText));
+    end;
+
+    local procedure VerifyCustomDimensionValue(CustomDimensions: JsonObject; DimensionKey: Text; ExpectedValue: Text; CustomDimensionsText: Text)
+    var
+        DimensionToken: JsonToken;
+    begin
+        Assert.IsTrue(CustomDimensions.Get(DimensionKey, DimensionToken), StrSubstNo(DimensionValueErr, DimensionKey, CustomDimensionsText));
+        Assert.AreEqual(ExpectedValue, DimensionToken.AsValue().AsText(), StrSubstNo(DimensionValueErr, DimensionKey, CustomDimensionsText));
+    end;
+
+    local procedure GetItemDimensionKey(ColumnCaption: Text; ItemIndex: Integer): Text
+    begin
+        exit(StrSubstNo(ResidualAmountDimensionTok, ColumnCaption, ItemIndex));
     end;
 
     local procedure CreateItemsWithLongNoAndLargeResidualCost(NoOfItems: Integer)
@@ -416,9 +467,8 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         Index: Integer;
     begin
         for Index := 1 to NoOfItems do begin
-            Item.Init();
-            Item."No." := LibraryUtility.GenerateRandomCode20(Item.FieldNo("No."), Database::Item);
-            Item.Insert(true);
+            CreateItem(Item);
+            Item.Rename(LibraryUtility.GenerateRandomCode20(Item.FieldNo("No."), Database::Item));
             ValueEntry.Init();
             ValueEntry."Entry No." := LibraryUtility.GetNewRecNo(ValueEntry, ValueEntry.FieldNo("Entry No."));
             ValueEntry."Item No." := Item."No.";
@@ -430,8 +480,10 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
 
     local procedure VerifyCustomDimensionsLimitedToCompleteItems(CostAdjmtActionMessage: Record "Cost Adjmt. Action Message"; NoOfItemsFound: Integer)
     var
+        ResidualAmountItems: Query "Residual Amount - Items";
         CustomDimensions: JsonObject;
         NoOfDimensions: Integer;
+        ItemIndex: Integer;
     begin
         Assert.IsTrue(
           CustomDimensions.ReadFrom(CostAdjmtActionMessage."Custom Dimensions"),
@@ -440,6 +492,11 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         Assert.AreEqual(0, NoOfDimensions mod 3, IncompleteItemDetailsErr);
         Assert.IsTrue(NoOfDimensions > 0, IncompleteItemDetailsErr);
         Assert.IsTrue(NoOfDimensions < NoOfItemsFound * 3, ItemDetailsNotLimitedErr);
+        for ItemIndex := 1 to NoOfDimensions div 3 do begin
+            Assert.IsTrue(CustomDimensions.Contains(GetItemDimensionKey(ResidualAmountItems.ColumnCaption(Item_No), ItemIndex)), IncompleteItemDetailsErr);
+            Assert.IsTrue(CustomDimensions.Contains(GetItemDimensionKey(ResidualAmountItems.ColumnCaption(Cost_Amount_Actual), ItemIndex)), IncompleteItemDetailsErr);
+            Assert.IsTrue(CustomDimensions.Contains(GetItemDimensionKey(ResidualAmountItems.ColumnCaption(Cost_Amount_Expected), ItemIndex)), IncompleteItemDetailsErr);
+        end;
     end;
 
     local procedure CreateSalesLine(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; Type: Enum "Sales Line Type"; ItemNo: Code[20]; Quantity: Decimal): Code[20]
