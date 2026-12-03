@@ -4,12 +4,13 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.AuditFileExport;
 
-enum 5280 "SAF-T Modification" implements XmlDataHandlingSAFT, CreateStandardDataSAFT, DataUpgradeSAFT, DataCheckSAFT
+enum 5280 "SAF-T Modification" implements XmlDataHandlingSAFT, CreateStandardDataSAFT, DataUpgradeSAFT, DataCheckSAFT, ExportOptionsSAFT
 {
     Extensible = true;
 
     DefaultImplementation = DataUpgradeSAFT = "Data Upgrade SAF-T",
-                            DataCheckSAFT = "Data Check SAF-T";
+                            DataCheckSAFT = "Data Check SAF-T",
+                            ExportOptionsSAFT = "Xml Data Handling SAF-T";
 
     value(0; None)
     {

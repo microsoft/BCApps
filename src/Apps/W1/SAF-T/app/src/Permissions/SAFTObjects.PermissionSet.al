@@ -1,4 +1,4 @@
-﻿// ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -30,6 +30,7 @@ permissionset 5282 "SAF-T Objects"
                   codeunit "Xml Data Handling SAF-T" = X,
                   query "Cust. Ledger Entry SAF-T" = X,
                   query "FA Ledger Entry SAF-T" = X,
+                  query "G/L Entry Account SAF-T" = X,
                   query "G/L Entry SAF-T" = X,
                   query "Item Ledger Entry SAF-T" = X,
                   query "Qty. Item Ledger Entry SAF-T" = X,
