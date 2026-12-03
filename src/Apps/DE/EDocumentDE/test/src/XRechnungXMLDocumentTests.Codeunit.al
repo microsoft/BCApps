@@ -1523,6 +1523,7 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         // [GIVEN] Posted Service Invoice with a ship-to address and a "Ship-to Name" that differs from the customer name
         ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        ServiceInvoiceHeader.TestField("Ship-to Address");
         ServiceInvoiceHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
         ServiceInvoiceHeader.Modify(false);
 
@@ -1534,6 +1535,31 @@ codeunit 13918 "XRechnung XML Document Tests"
             ServiceInvoiceHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + DeliveryPartyNamePathTok),
             StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + DeliveryPartyNamePathTok));
         VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, InvoiceDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" on a service invoice exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Service Invoice with a ship-to address and a blank "Ship-to Name"
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        ServiceInvoiceHeader.TestField("Ship-to Address");
+        ServiceInvoiceHeader."Ship-to Name" := '';
+        ServiceInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            ServiceInvoiceHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cac:DeliveryParty');
     end;
 
     #endregion
@@ -2415,6 +2441,56 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] No Delivery is exported, the rest of the document is
         VerifyNodeDoesNotExist(TempXMLBuffer, CreditMemoDeliveryTok);
         VerifyHeaderData(ServiceCrMemoHeader, TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyDeliveryPartyName()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] The deliver-to party name (BT-70) of a service credit memo is exported from its "Ship-to Name"
+        Initialize();
+
+        // [GIVEN] Posted Service Credit Memo with a ship-to address and a "Ship-to Name" that differs from the customer name
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+        ServiceCrMemoHeader.TestField("Ship-to Address");
+        ServiceCrMemoHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryParty/PartyName/Name = "Ship-to Name", and DeliveryParty follows DeliveryLocation
+        Assert.AreEqual(
+            ServiceCrMemoHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, CreditMemoDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" on a service credit memo exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Service Credit Memo with a ship-to address and a blank "Ship-to Name"
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+        ServiceCrMemoHeader.TestField("Ship-to Address");
+        ServiceCrMemoHeader."Ship-to Name" := '';
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            ServiceCrMemoHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryParty');
     end;
 
     #endregion
