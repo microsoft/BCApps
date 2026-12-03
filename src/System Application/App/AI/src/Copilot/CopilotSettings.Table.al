@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace System.AI;
 
+using System;
 using System.Apps;
 using System.Privacy;
 
@@ -83,6 +84,27 @@ table 7775 "Copilot Settings"
             Clustered = true;
         }
     }
+
+    var
+        MicrosoftCopilotLbl: Label 'Microsoft Copilot';
+
+    procedure GetCapabilityDisplayName(): Text
+    var
+        CurrentModuleInfo: ModuleInfo;
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+    begin
+        if Rec.Capability <> Rec.Capability::Chat then
+            exit(Format(Rec.Capability));
+
+        NavApp.GetCurrentModuleInfo(CurrentModuleInfo);
+        if Rec."App Id" <> CurrentModuleInfo.Id() then
+            exit(Format(Rec.Capability));
+
+        if ALCopilotFunctions.IsMicrosoftCopilotGAEnabled() then
+            exit(MicrosoftCopilotLbl);
+
+        exit(Format(Rec.Capability));
+    end;
 
     procedure EvaluateStatus(): Enum "Copilot Status"
     var

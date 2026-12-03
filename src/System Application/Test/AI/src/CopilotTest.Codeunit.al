@@ -376,6 +376,30 @@ codeunit 132683 "Copilot Test"
         LibraryAssert.ExpectedError(QuotaLimitsMustBeNonNegativeErr);
     end;
 
+    [Test]
+    procedure TestOtherAppsChatDisplayName()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+    begin
+        // [SCENARIO] Chat registered by another app keeps its enum caption.
+        LibraryAssert.AreEqual(
+            Format(Enum::"Copilot Capability"::Chat),
+            CopilotSettingsTestLibrary.GetCapabilityDisplayName(Enum::"Copilot Capability"::Chat, CreateGuid()),
+            'Chat capabilities registered by other apps must not be renamed.');
+    end;
+
+    [Test]
+    procedure TestOtherCapabilityDisplayName()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+    begin
+        // [SCENARIO] Other capabilities keep their enum captions.
+        LibraryAssert.AreEqual(
+            Format(Enum::"Copilot Capability"::"Text Capability"),
+            CopilotSettingsTestLibrary.GetCapabilityDisplayName(Enum::"Copilot Capability"::"Text Capability", CreateGuid()),
+            'Other capabilities must keep their enum captions.');
+    end;
+
     local procedure Initialize()
     var
         CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";

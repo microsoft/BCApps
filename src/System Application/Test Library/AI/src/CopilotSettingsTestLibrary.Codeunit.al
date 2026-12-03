@@ -24,6 +24,15 @@ codeunit 132934 "Copilot Settings Test Library"
         exit(CopilotSettings."Capability");
     end;
 
+    procedure GetCapabilityDisplayName(Capability: Enum "Copilot Capability"; AppId: Guid): Text
+    var
+        Settings: Record "Copilot Settings" temporary;
+    begin
+        Settings.Capability := Capability;
+        Settings."App Id" := AppId;
+        exit(Settings.GetCapabilityDisplayName());
+    end;
+
     procedure GetAppId(): Guid
     begin
         exit(CopilotSettings."App ID");
