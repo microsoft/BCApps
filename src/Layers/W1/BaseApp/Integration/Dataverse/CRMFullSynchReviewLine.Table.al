@@ -244,7 +244,7 @@ table 5373 "CRM Full Synch. Review Line"
                     JobQueueEntryID := CRMIntegrationManagement.EnqueueFullSyncJob(TempCRMFullSynchReviewLine.Name);
                 if TempCRMFullSynchReviewLine."Initial Synch Recommendation" = TempCRMFullSynchReviewLine."Initial Synch Recommendation"::"Couple Records" then
                     if IntegrationTableMapping.Get(TempCRMFullSynchReviewLine.Name) then
-                        if CanScheduleMatchBasedCoupling(IntegrationTableMapping) then
+                        if CanScheduleMatchBasedCoupling(IntegrationTableMapping) then begin
                             if CRMIntegrationManagement.MatchBasedCoupling(IntegrationTableMapping."Table ID", true, true, false) then begin
                                 JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
                                 JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Int. Coupling Job Runner");
@@ -252,6 +252,8 @@ table 5373 "CRM Full Synch. Review Line"
                                 if JobQueueEntry.FindFirst() then
                                     JobQueueEntryID := JobQueueEntry.ID;
                             end;
+                        end else
+                            Clear(JobQueueEntryID);
                 Get(TempCRMFullSynchReviewLine.Name);
                 Validate("Job Queue Entry ID", JobQueueEntryID);
                 Modify(true);

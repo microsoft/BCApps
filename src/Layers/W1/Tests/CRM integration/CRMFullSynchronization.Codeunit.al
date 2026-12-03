@@ -1106,8 +1106,7 @@ codeunit 139187 "CRM Full Synchronization"
         // [GIVEN] 'CUSTOMER' line with "Initial Synch Recommendation" = "Couple Records" and blank "Job Queue Entry Status"
         CreateCoupleRecordsReviewLine(CRMFullSynchReviewLine, 'CUSTOMER');
 
-        // [WHEN] Start the full synchronization twice, as it is restarted when another full synchronization job finishes
-        CRMFullSynchReviewLine.Start();
+        // [WHEN] Start the full synchronization
         CRMFullSynchReviewLine.Start();
 
         // [THEN] No coupling job queue entry and no temporary coupling mapping is created for 'CUSTOMER'
@@ -1165,13 +1164,49 @@ codeunit 139187 "CRM Full Synchronization"
         // [GIVEN] 'CUSTOMER-COPY' line with "Initial Synch Recommendation" = "Couple Records" and blank "Job Queue Entry Status"
         CreateCoupleRecordsReviewLine(CRMFullSynchReviewLine, CopyMapName);
 
-        // [WHEN] Start the full synchronization twice, as it is restarted when another full synchronization job finishes
-        CRMFullSynchReviewLine.Start();
+        // [WHEN] Start the full synchronization
         CRMFullSynchReviewLine.Start();
 
         // [THEN] No coupling job queue entry and no temporary coupling mapping is created
         Assert.AreEqual(0, CountCouplingJobQueueEntries(), 'A coupling job must not be scheduled for a mapping that is not the coupling mapping of its table.');
         Assert.AreEqual(0, CountTemporaryChildMappings('CUSTOMER'), 'A temporary coupling mapping must not be created for the coupling mapping of the table.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure T174_SkippedCoupleRecordsLineDoesNotGetJobOfPreviousLine()
+    var
+        CRMFullSynchReviewLine: Record "CRM Full Synch. Review Line";
+        BlankJobQueueEntryID: Guid;
+    begin
+        // [FEATURE] [AI test 1.0] [Match-Based Coupling]
+        // [SCENARIO 637739] A Couple Records line that is not scheduled does not get the job of the line started before it
+        Initialize();
+
+        // [GIVEN] Integration table mapping 'CUSTOMER' has no fields marked "Use For Match-Based Coupling"
+        SetMatchBasedCouplingCriteria('CUSTOMER', false);
+        DeleteCouplingJobQueueEntries();
+        LibraryLowerPermissions.SetO365Full();
+
+        // [GIVEN] 'CURRENCY' line with "Initial Synch Recommendation" = "Full Synchronization", started before 'CUSTOMER'
+        CRMFullSynchReviewLine.Init();
+        CRMFullSynchReviewLine.Name := 'CURRENCY';
+        CRMFullSynchReviewLine.Insert(true);
+
+        // [GIVEN] 'CUSTOMER' line with "Initial Synch Recommendation" = "Couple Records" and blank "Job Queue Entry Status"
+        CreateCoupleRecordsReviewLine(CRMFullSynchReviewLine, 'CUSTOMER');
+
+        // [WHEN] Start the full synchronization
+        CRMFullSynchReviewLine.Start();
+
+        // [THEN] 'CURRENCY' line gets its full synchronization job
+        CRMFullSynchReviewLine.Get('CURRENCY');
+        Assert.IsFalse(IsNullGuid(CRMFullSynchReviewLine."Job Queue Entry ID"), 'The full synchronization job must be assigned to the CURRENCY line.');
+
+        // [THEN] 'CUSTOMER' line has no job queue entry and a blank "Job Queue Entry Status"
+        CRMFullSynchReviewLine.Get('CUSTOMER');
+        Assert.AreEqual(BlankJobQueueEntryID, CRMFullSynchReviewLine."Job Queue Entry ID", 'A Couple Records line that is not scheduled must not get the job of another line.');
+        Assert.AreEqual(CRMFullSynchReviewLine."Job Queue Entry Status"::" ", CRMFullSynchReviewLine."Job Queue Entry Status", 'A Couple Records line that is not scheduled must keep a blank job queue entry status.');
     end;
 
     local procedure Initialize()
