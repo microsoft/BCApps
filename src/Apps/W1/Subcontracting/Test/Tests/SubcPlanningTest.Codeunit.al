@@ -610,6 +610,41 @@ codeunit 139996 "Subc. Planning Test"
     end;
 
     [Test]
+    [HandlerFunctions('RecordComponentSynchronizationNotificationHandler')]
+    procedure ComponentSynchronizationNotificationsForSeveralOrdersAreKept()
+    var
+        SubcNotificationMgmt: Codeunit "Subc. Notification Mgmt.";
+        FirstPurchaseOrderNo: Code[20];
+        SecondPurchaseOrderNo: Code[20];
+        SentNotificationCountErr: Label 'One notification must be sent for each purchase order.';
+        FirstPurchaseOrderNotificationErr: Label 'The first notification must identify the first purchase order.';
+        SecondPurchaseOrderNotificationErr: Label 'The second notification must identify the second purchase order.';
+        DistinctNotificationIdErr: Label 'The notification for one purchase order must not replace the notification for another purchase order. Both notifications use ID %1.', Comment = '%1 = notification ID';
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662061] Component synchronization notifications for different purchase orders in one carry-out do not replace each other.
+        Initialize();
+
+        // [GIVEN] Two subcontracting purchase orders whose component purchase lines are not fully synchronized
+        FirstPurchaseOrderNo := LibraryUtility.GenerateGUID();
+        SecondPurchaseOrderNo := LibraryUtility.GenerateGUID();
+
+        // [WHEN] The first order is reported with one missing component and the second order with one orphaned purchase line
+        SubcNotificationMgmt.ShowComponentSynchronizationNotification(FirstPurchaseOrderNo, 1, 0);
+        SubcNotificationMgmt.ShowComponentSynchronizationNotification(SecondPurchaseOrderNo, 0, 1);
+
+        // [THEN] A notification is sent for each purchase order
+        Assert.AreEqual(2, SentSynchronizationNotificationIds.Count(), SentNotificationCountErr);
+        Assert.AreEqual(Format(FirstPurchaseOrderNo), SentSynchronizationDocumentNos.Get(1), FirstPurchaseOrderNotificationErr);
+        Assert.AreEqual(Format(SecondPurchaseOrderNo), SentSynchronizationDocumentNos.Get(2), SecondPurchaseOrderNotificationErr);
+
+        // [THEN] The notifications have distinct IDs, so the second one does not replace the first one
+        Assert.AreNotEqual(
+            SentSynchronizationNotificationIds.Get(1), SentSynchronizationNotificationIds.Get(2),
+            StrSubstNo(DistinctNotificationIdErr, SentSynchronizationNotificationIds.Get(1)));
+    end;
+
+    [Test]
     procedure LegacyComponentDatesAreSynchronizedOnFirstReschedule()
     begin
         VerifyVendorSuppliedComponentCreationAndRescheduling('<10D>', '', '', '<10D>', false, 5);
@@ -1549,6 +1584,8 @@ codeunit 139996 "Subc. Planning Test"
         ExpectedMissingComponentCount := 0;
         ExpectedOrphanedLineCount := 0;
         ComponentSynchronizationNotificationCount := 0;
+        Clear(SentSynchronizationNotificationIds);
+        Clear(SentSynchronizationDocumentNos);
         Clear(ExpectedPurchaseLines);
         ExpectedPurchaseLineCount := 0;
         PurchaseLineDrilldownCount := 0;
@@ -1710,13 +1747,11 @@ codeunit 139996 "Subc. Planning Test"
     [SendNotificationHandler]
     procedure ComponentSynchronizationNotificationHandler(var ComponentSynchronizationNotification: Notification): Boolean
     var
-        UnexpectedSynchronizationNotificationErr: Label 'Unexpected synchronization notification.';
+        MissingSynchronizationNotificationIdErr: Label 'The synchronization notification must have an ID.';
         SkippedComponentNotificationCountErr: Label 'The notification must report the skipped component count.';
         OrphanedLineNotificationCountErr: Label 'The notification must report the orphaned purchase line count.';
     begin
-        Assert.AreEqual(
-            '{D7794971-B762-44F0-9915-8C30C9760125}', Format(ComponentSynchronizationNotification.Id),
-            UnexpectedSynchronizationNotificationErr);
+        Assert.IsFalse(IsNullGuid(ComponentSynchronizationNotification.Id), MissingSynchronizationNotificationIdErr);
         Assert.AreEqual(
             Format(ExpectedMissingComponentCount, 0, 9), ComponentSynchronizationNotification.GetData('MissingComponentCount'),
             SkippedComponentNotificationCountErr);
@@ -1725,6 +1760,14 @@ codeunit 139996 "Subc. Planning Test"
             OrphanedLineNotificationCountErr);
         Assert.AreNotEqual('', ComponentSynchronizationNotification.GetData('PurchaseDocumentNo'), 'The purchase order must be identified.');
         ComponentSynchronizationNotificationCount += 1;
+        exit(true);
+    end;
+
+    [SendNotificationHandler]
+    procedure RecordComponentSynchronizationNotificationHandler(var ComponentSynchronizationNotification: Notification): Boolean
+    begin
+        SentSynchronizationNotificationIds.Add(Format(ComponentSynchronizationNotification.Id));
+        SentSynchronizationDocumentNos.Add(ComponentSynchronizationNotification.GetData('PurchaseDocumentNo'));
         exit(true);
     end;
 
@@ -1771,4 +1814,6 @@ codeunit 139996 "Subc. Planning Test"
         ComponentSynchronizationNotificationCount: Integer;
         ExpectedPurchaseLineCount: Integer;
         PurchaseLineDrilldownCount: Integer;
+        SentSynchronizationNotificationIds: List of [Text];
+        SentSynchronizationDocumentNos: List of [Text];
 }
