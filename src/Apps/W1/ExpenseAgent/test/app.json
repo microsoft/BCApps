@@ -20,7 +20,7 @@
     },
     {
       "id": "66efe10c-8033-403b-a86d-77c0887178ba",
-      "name": "Expense Agent (Preview)",
+      "name": "Expense Agent",
       "publisher": "Microsoft",
       "version": "30.0.0.0"
     },
@@ -38,6 +38,7 @@
     },
     {
       "id": "bee8cf2f-494a-42f4-aabd-650e87934d39",
+      
       "name": "Business Foundation Test Libraries",
       "publisher": "Microsoft",
       "version": "30.0.0.0"
@@ -45,14 +46,25 @@
   ],
   "platform": "30.0.0.0",
   "application": "30.0.0.0",
+  "internalsVisibleTo": [
+    {
+      "id": "5f3d528c-581f-44c3-bfea-72d4fa6640cf",
+      "name": "Expense Withholding Tax Tests",
+      "publisher": "Microsoft"
+    }
+  ],
   "idRanges": [
     {
       "from": 148298,
       "to": 148319
     },
     {
-      "from": 148330,
+      "from": 148329,
       "to": 148369
+    },
+    {
+      "from": 148370,
+      "to": 148374
     }
   ],
   "features": [
