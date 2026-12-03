@@ -36,6 +36,7 @@ codeunit 137019 "SCM Correct Invoice"
         SalesOrderLineReducedErr: Label 'Sales Order Line "%1" should be reduced by credit memo quantity.';
         InvoiceLinesNotCopiedErr: Label 'All posted invoice lines must be copied.';
         MissingExactCostReversingLinkErr: Label 'The credit memo must retain the exact cost reversing link.';
+        ReopenedItemTrackingErr: Label 'Only the item tracking included in the credit memo must be reopened on the order line. Reopened: %1', Comment = '%1 = reopened serial or lot numbers with quantities';
 
     [Test]
     [Scope('OnPrem')]
@@ -1458,6 +1459,163 @@ codeunit 137019 "SCM Correct Invoice"
         VerifyCreditMemoUOMUpdatesOrderQuantities(false, 2, 18, 72);
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandler')]
+    procedure PartialCorrectiveCrMemoReopensOnlyCreditedSerialNosOnSalesOrder()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CreditMemoHeader: Record "Sales Header";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        SerialNos: array[5] of Code[50];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662057] A partial corrective credit memo reopens only the serial numbers it reverses on the sales order.
+        Initialize();
+        SetRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Serial-tracked item with serial numbers "S1".."S5" in inventory.
+        CreateSerialItemWithInventory(Item, SerialNos);
+
+        // [GIVEN] Sales order for 10 units, shipped and invoiced for 5 units with serial numbers "S1".."S5".
+        CreateAndPostSalesOrderWithSerialNos(SalesHeader, SalesLine, SalesInvoiceHeader, Item."No.", SerialNos);
+
+        // [GIVEN] Corrective credit memo for the posted invoice, reduced to 2 units with serial numbers "S1" and "S2".
+        CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, CreditMemoHeader);
+        KeepFirstSerialNosOnSalesDocument(CreditMemoHeader, SerialNos, 2);
+
+        // [WHEN] Post the credit memo and update the sales order as the Sales Credit Memo page does.
+        LibrarySales.PostSalesDocument(CreditMemoHeader, true, true);
+        CreditMemoHeader.UpdateSalesOrderLineIfExist();
+
+        // [THEN] Only serial numbers "S1" and "S2" are reopened on the sales order line.
+        VerifyReopenedSerialNosOnSalesLine(SalesLine, SerialNos, 2);
+    end;
+
+    [Test]
+    procedure PartialReturnOrderReopensOnlyReturnedSerialNosOnSalesOrder()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        ReturnOrderHeader: Record "Sales Header";
+        CopyDocMgt: Codeunit "Copy Document Mgt.";
+        SerialNos: array[5] of Code[50];
+        LinesNotCopied: Integer;
+        MissingExCostRevLink: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662057] A partial sales return order created with Get Posted Document Lines to Reverse reopens only the returned serial numbers on the sales order.
+        Initialize();
+        SetRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Serial-tracked item with serial numbers "S1".."S5" in inventory.
+        CreateSerialItemWithInventory(Item, SerialNos);
+
+        // [GIVEN] Sales order for 10 units, shipped and invoiced for 5 units with serial numbers "S1".."S5".
+        CreateAndPostSalesOrderWithSerialNos(SalesHeader, SalesLine, SalesInvoiceHeader, Item."No.", SerialNos);
+
+        // [GIVEN] Sales return order with the posted invoice lines to reverse, reduced to 2 units with serial numbers "S1" and "S2".
+        LibrarySales.CreateSalesHeader(ReturnOrderHeader, ReturnOrderHeader."Document Type"::"Return Order", SalesHeader."Sell-to Customer No.");
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        CopyDocMgt.SetProperties(false, false, false, false, true, true, false);
+        CopyDocMgt.CopySalesInvLinesToDoc(ReturnOrderHeader, SalesInvoiceLine, LinesNotCopied, MissingExCostRevLink);
+        KeepFirstSerialNosOnSalesDocument(ReturnOrderHeader, SerialNos, 2);
+
+        // [WHEN] Receive and invoice the return order.
+        LibrarySales.PostSalesDocument(ReturnOrderHeader, true, true);
+
+        // [THEN] Only serial numbers "S1" and "S2" are reopened on the sales order line.
+        VerifyReopenedSerialNosOnSalesLine(SalesLine, SerialNos, 2);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler')]
+    procedure PartialCorrectiveCrMemoReopensOnlyCreditedLotOnSalesOrder()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CreditMemoHeader: Record "Sales Header";
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        ItemNo: Code[20];
+        LotNos: array[2] of Code[50];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662057] A corrective credit memo for one of two invoiced lots reopens only that lot on the sales order.
+        Initialize();
+        SetRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Lot-tracked item with 3 units of lot "A" and 2 units of lot "B" in inventory.
+        ItemNo := CreateTrackedItem();
+        LotNos[1] := LibraryUtility.GenerateGUID();
+        LotNos[2] := LibraryUtility.GenerateGUID();
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, ItemNo, '', '', 5);
+        LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNos[1], 3);
+        LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNos[2], 2);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [GIVEN] Sales order for 10 units, shipped and invoiced for 3 units of lot "A" and 2 units of lot "B".
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLineWithUnitPrice(SalesLine, SalesHeader, ItemNo, 10, 10);
+        SalesLine.Validate("Qty. to Ship", 5);
+        SalesLine.Modify(true);
+        LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, '', LotNos[1], 3);
+        LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, '', LotNos[2], 2);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [GIVEN] Corrective credit memo for the posted invoice, reduced to the 3 units of lot "A".
+        CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, CreditMemoHeader);
+        RemoveLotFromSalesDocument(CreditMemoHeader, LotNos[2], 3);
+
+        // [WHEN] Post the credit memo and update the sales order as the Sales Credit Memo page does.
+        LibrarySales.PostSalesDocument(CreditMemoHeader, true, true);
+        CreditMemoHeader.UpdateSalesOrderLineIfExist();
+
+        // [THEN] Only lot "A" is reopened on the sales order line, for 3 units.
+        VerifyReopenedLotOnSalesLine(SalesLine, LotNos[1], 3);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler')]
+    procedure FullCorrectiveCrMemoReopensAllSerialNosOnSalesOrder()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CreditMemoHeader: Record "Sales Header";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        SerialNos: array[5] of Code[50];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662057] A corrective credit memo for the full invoiced quantity reopens all invoiced serial numbers on the sales order.
+        Initialize();
+        SetRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Serial-tracked item with serial numbers "S1".."S5" in inventory.
+        CreateSerialItemWithInventory(Item, SerialNos);
+
+        // [GIVEN] Sales order for 10 units, shipped and invoiced for 5 units with serial numbers "S1".."S5".
+        CreateAndPostSalesOrderWithSerialNos(SalesHeader, SalesLine, SalesInvoiceHeader, Item."No.", SerialNos);
+
+        // [GIVEN] Corrective credit memo for the posted invoice with all 5 units.
+        CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, CreditMemoHeader);
+
+        // [WHEN] Post the credit memo and update the sales order as the Sales Credit Memo page does.
+        LibrarySales.PostSalesDocument(CreditMemoHeader, true, true);
+        CreditMemoHeader.UpdateSalesOrderLineIfExist();
+
+        // [THEN] Serial numbers "S1".."S5" are reopened on the sales order line.
+        VerifyReopenedSerialNosOnSalesLine(SalesLine, SerialNos, 5);
+    end;
+
     local procedure VerifyCreditMemoUOMUpdatesOrderQuantities(ChangeUOM: Boolean; CreditQuantity: Decimal; ExpectedQuantity: Decimal; ExpectedQtyBase: Decimal)
     var
         Item: Record Item;
@@ -1897,6 +2055,104 @@ codeunit 137019 "SCM Correct Invoice"
     begin
         SalesInvoiceHeader.SetRange("Order No.", SalesHeader."No.");
         SalesInvoiceHeader.FindFirst();
+    end;
+
+    local procedure CreateSerialItemWithInventory(var Item: Record Item; var SerialNos: array[5] of Code[50])
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+        Index: Integer;
+    begin
+        LibraryItemTracking.CreateSerialItem(Item);
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, Item."No.", '', '', ArrayLen(SerialNos));
+        for Index := 1 to ArrayLen(SerialNos) do begin
+            SerialNos[Index] := LibraryUtility.GenerateGUID();
+            LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, SerialNos[Index], '', 1);
+        end;
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+    end;
+
+    local procedure CreateAndPostSalesOrderWithSerialNos(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; var SalesInvoiceHeader: Record "Sales Invoice Header"; ItemNo: Code[20]; SerialNos: array[5] of Code[50])
+    var
+        ReservationEntry: Record "Reservation Entry";
+        Index: Integer;
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLineWithUnitPrice(SalesLine, SalesHeader, ItemNo, 10, 2 * ArrayLen(SerialNos));
+        SalesLine.Validate("Qty. to Ship", ArrayLen(SerialNos));
+        SalesLine.Modify(true);
+        for Index := 1 to ArrayLen(SerialNos) do
+            LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, SerialNos[Index], '', 1);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure FindSalesItemLine(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
+    begin
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::Item);
+        SalesLine.FindFirst();
+    end;
+
+    local procedure KeepFirstSerialNosOnSalesDocument(SalesHeader: Record "Sales Header"; SerialNos: array[5] of Code[50]; KeepCount: Integer)
+    var
+        SalesLine: Record "Sales Line";
+        ReservationEntry: Record "Reservation Entry";
+        Index: Integer;
+    begin
+        FindSalesItemLine(SalesLine, SalesHeader);
+        ReservationEntry.SetSourceFilter(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        for Index := KeepCount + 1 to ArrayLen(SerialNos) do begin
+            ReservationEntry.SetRange("Serial No.", SerialNos[Index]);
+            ReservationEntry.DeleteAll();
+        end;
+        SalesLine.Validate(Quantity, KeepCount);
+        SalesLine.Modify(true);
+    end;
+
+    local procedure RemoveLotFromSalesDocument(SalesHeader: Record "Sales Header"; LotNo: Code[50]; NewQuantity: Decimal)
+    var
+        SalesLine: Record "Sales Line";
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        FindSalesItemLine(SalesLine, SalesHeader);
+        ReservationEntry.SetSourceFilter(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        ReservationEntry.SetRange("Lot No.", LotNo);
+        ReservationEntry.DeleteAll();
+        SalesLine.Validate(Quantity, NewQuantity);
+        SalesLine.Modify(true);
+    end;
+
+    local procedure VerifyReopenedSerialNosOnSalesLine(SalesLine: Record "Sales Line"; SerialNos: array[5] of Code[50]; ExpectedCount: Integer)
+    var
+        ReservationEntry: Record "Reservation Entry";
+        Index: Integer;
+    begin
+        ReservationEntry.SetSourceFilter(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        Assert.AreEqual(ExpectedCount, ReservationEntry.Count(), StrSubstNo(ReopenedItemTrackingErr, GetReopenedItemTracking(ReservationEntry)));
+        for Index := 1 to ExpectedCount do begin
+            ReservationEntry.SetRange("Serial No.", SerialNos[Index]);
+            Assert.RecordCount(ReservationEntry, 1);
+        end;
+    end;
+
+    local procedure VerifyReopenedLotOnSalesLine(SalesLine: Record "Sales Line"; LotNo: Code[50]; ExpectedQuantity: Decimal)
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        ReservationEntry.SetSourceFilter(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        Assert.AreEqual(1, ReservationEntry.Count(), StrSubstNo(ReopenedItemTrackingErr, GetReopenedItemTracking(ReservationEntry)));
+        ReservationEntry.FindFirst();
+        Assert.AreEqual(LotNo, ReservationEntry."Lot No.", StrSubstNo(ReopenedItemTrackingErr, GetReopenedItemTracking(ReservationEntry)));
+        Assert.AreEqual(-ExpectedQuantity, ReservationEntry."Quantity (Base)", StrSubstNo(ReopenedItemTrackingErr, GetReopenedItemTracking(ReservationEntry)));
+    end;
+
+    local procedure GetReopenedItemTracking(var ReservationEntry: Record "Reservation Entry") ReopenedItemTracking: Text
+    begin
+        if ReservationEntry.FindSet() then
+            repeat
+                ReopenedItemTracking += StrSubstNo('%1%2 (%3); ', ReservationEntry."Serial No.", ReservationEntry."Lot No.", ReservationEntry."Quantity (Base)");
+            until ReservationEntry.Next() = 0;
     end;
 
     [ModalPageHandler]
