@@ -30,19 +30,24 @@ codeunit 148298 "Expense Quota Test"
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] V1 trial consumption decrements trial quota once without reporting paid usage
+        // [GIVEN] One trial expense remains for a new consumption source.
         InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 1, true);
         ConsumptionSourceSystemId := CreateGuid();
 
+        // [WHEN] PROCESS consumption is submitted for the first time.
         FirstConsumptionId := ExpenseConsumptionHandler.LogAIConsumption(
             1, Enum::"Copilot Quota Usage Type"::"Autonomous Action", 'Processed expense', 'Processed expense',
             Enum::"Expense Agent Cons. Source"::Expense, ConsumptionSourceSystemId, 'PROCESS', 'QUOTA TEST');
+        // [THEN] The trial allowance is consumed once.
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'V1 PROCESS consumption must decrement trial quota.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'V1 PROCESS consumption must be counted once.');
 
+        // [WHEN] The same consumption is retried.
         SecondConsumptionId := ExpenseConsumptionHandler.LogAIConsumption(
             1, Enum::"Copilot Quota Usage Type"::"Autonomous Action", 'Processed expense', 'Processed expense',
             Enum::"Expense Agent Cons. Source"::Expense, ConsumptionSourceSystemId, 'PROCESS', 'QUOTA TEST');
 
+        // [THEN] The completed companion is reused without counting or billing again.
         Assert.AreEqual(FirstConsumptionId, SecondConsumptionId, 'The retry should return the original consumption ID.');
         ExpenseAgentEnvConsumption.GetBySystemId(SecondConsumptionId);
         Assert.IsTrue(ExpenseAgentEnvConsumption."Is Feature Trial", 'The retry should remain classified as trial consumption.');
@@ -59,6 +64,9 @@ codeunit 148298 "Expense Quota Test"
     procedure ZeroV1TrialConsumptionIsNotReported()
     begin
         // [SCENARIO] Zero V1 usage is ignored while trial quota is available
+        // [GIVEN] One trial expense remains.
+        // [WHEN] Zero V1 usage is submitted for PROCESS.
+        // [THEN] No companion, consumption report, or trial increment is created.
         VerifyZeroV1ConsumptionIsNotReported(1);
     end;
 
@@ -66,6 +74,9 @@ codeunit 148298 "Expense Quota Test"
     procedure ZeroV1PaidConsumptionIsNotReported()
     begin
         // [SCENARIO] Zero V1 usage is ignored after trial quota is exhausted
+        // [GIVEN] Trial quota is exhausted and paid quota is available.
+        // [WHEN] Zero V1 usage is submitted for PROCESS.
+        // [THEN] No companion, consumption report, or trial increment is created.
         VerifyZeroV1ConsumptionIsNotReported(0);
     end;
 

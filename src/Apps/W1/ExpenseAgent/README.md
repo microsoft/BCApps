@@ -73,6 +73,12 @@ If the user can't read `AI Consumption Log Entry`, the billing overview shows
 a message when opened and leaves billing details empty. It doesn't fall back
 to V1 when V2 read permission is missing.
 
+`Expense Mgmt. Read` grants indirect read access to both consumption ledgers.
+The edit and admin roles inherit this grant. The `Expense Agent` service role
+inherits it through `D365 READ`. Billing details and recording-existence checks
+use their existing delegated read permissions; these roles don't grant direct
+access to raw ledger records.
+
 ## Companion readback for integration tests
 
 The Expense Agent test app publishes these actions on the existing

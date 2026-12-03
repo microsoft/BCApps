@@ -8,7 +8,9 @@ using Microsoft.ExpenseAgent;
 using Microsoft.Finance.SpendRequest;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Setup;
+using System.AI;
 using System.Environment.Configuration;
+using System.Environment.Consumption;
 using System.Security.AccessControl;
 using System.Security.User;
 
@@ -18,6 +20,8 @@ codeunit 148338 "Expense Permissions Test"
     Subtype = Test;
     TestType = UnitTest;
     TestPermissions = Restrictive;
+    Permissions = tabledata "AI Consumption Log Entry" = i,
+                  tabledata "User AI Consumption Data" = i;
 
     var
         Assert: Codeunit Assert;
@@ -91,6 +95,36 @@ codeunit 148338 "Expense Permissions Test"
         // [THEN] Both validations succeed, and the agent retains inherited read access to both corporate card tables.
         Assert.IsTrue(CorpCardCanRead, 'The agent must retain inherited corporate card read permission.');
         Assert.IsTrue(CorpCardTransCanRead, 'The agent must retain inherited corporate card transaction read permission.');
+    end;
+
+    [Test]
+    procedure ExpenseMgmtReadReadsBillingLedgersIndirectly()
+    begin
+        // [SCENARIO] Billing viewers can read both ledgers only through supported operations.
+        // [GIVEN] V1 and V2 entries and the Expense Mgmt. Read role.
+        // [WHEN] Billing details and the recording-existence check are requested.
+        // [THEN] Both lookups succeed without direct ledger read permission.
+        VerifyBillingLedgerPermissions('Expense Mgmt. Read');
+    end;
+
+    [Test]
+    procedure ExpenseMgmtAdminReadsBillingLedgersIndirectly()
+    begin
+        // [SCENARIO] Billing administrators inherit indirect ledger reads.
+        // [GIVEN] V1 and V2 entries and the Expense Mgmt. Admin role.
+        // [WHEN] Billing details and the recording-existence check are requested.
+        // [THEN] Both lookups succeed without direct ledger read permission.
+        VerifyBillingLedgerPermissions(ExpenseMgmtAdminPermissionSetTok);
+    end;
+
+    [Test]
+    procedure ExpenseAgentReadsBillingLedgersIndirectly()
+    begin
+        // [SCENARIO] The service inherits indirect ledger reads through D365 READ.
+        // [GIVEN] V1 and V2 entries and only the Expense Agent role.
+        // [WHEN] Billing details and the recording-existence check are requested.
+        // [THEN] Both lookups succeed without direct ledger read permission.
+        VerifyBillingLedgerPermissions(ExpenseAgentPermissionSetTok);
     end;
 
     [Test]
@@ -698,6 +732,70 @@ codeunit 148338 "Expense Permissions Test"
         AccessControl.SetRange(Scope, AggregatePermissionSet.Scope);
         AccessControl.SetRange("App ID", AggregatePermissionSet."App ID");
         Assert.AreEqual(ExpectedCount, AccessControl.Count(), 'The number of matching Expense Agent permissions is incorrect.');
+    end;
+
+    local procedure VerifyBillingLedgerPermissions(PermissionSetId: Code[20])
+    var
+        V1Companion: Record "Expense Agent Env. Consumption";
+        V2Companion: Record "Expense Agent Env. Consumption";
+        UserAIConsumptionData: Record "User AI Consumption Data";
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        CopilotQuota: Codeunit "Copilot Quota";
+        BillingOverview: TestPage "EA Billing Overview";
+        CanReadV1Directly: Boolean;
+        CanReadV2Directly: Boolean;
+        ConsumptionRecorded: Boolean;
+    begin
+        Initialize();
+
+        // [GIVEN] A completed V1 entry and a pending V2 entry linked to their companions.
+        CreateBillingPermissionCompanion(V1Companion);
+        UserAIConsumptionData."Unique Id" := V1Companion."Consumption Unique ID";
+        UserAIConsumptionData."Consumption DateTime" := CurrentDateTime();
+        UserAIConsumptionData."Company Name" := V1Companion."Source Company Name";
+        UserAIConsumptionData."Copilot Credits" := 2.5;
+        UserAIConsumptionData."Processed For Billing" := true;
+        UserAIConsumptionData.Insert();
+
+        CreateBillingPermissionCompanion(V2Companion);
+        AIConsumptionLogEntry.SystemId := V2Companion.SystemId;
+        AIConsumptionLogEntry."Consumption DateTime" := CurrentDateTime();
+        AIConsumptionLogEntry."Company Name" := V2Companion."Source Company Name";
+        AIConsumptionLogEntry."AI Credits" := 3.5;
+        AIConsumptionLogEntry."Reporting State" := Enum::"AI Consumption Reporting State"::Pending;
+        AIConsumptionLogEntry.Insert(false, true);
+
+        LibraryLowerPermissions.StartLoggingNAVPermissions();
+        LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
+        CanReadV1Directly := UserAIConsumptionData.ReadPermission();
+        CanReadV2Directly := AIConsumptionLogEntry.ReadPermission();
+
+        // [WHEN] The facade checks recording and the billing page resolves both pipelines.
+        ConsumptionRecorded := CopilotQuota.IsAIConsumptionRecorded(V2Companion.SystemId);
+        BillingOverview.OpenView();
+        BillingOverview.GoToRecord(V2Companion);
+        BillingOverview.Credits.AssertEquals(3.5);
+        BillingOverview.ProcessedForBilling.AssertEquals(false);
+        BillingOverview.GoToRecord(V1Companion);
+        BillingOverview.Credits.AssertEquals(2.5);
+        BillingOverview.ProcessedForBilling.AssertEquals(true);
+        BillingOverview.Close();
+
+        RestoreFullPermissions();
+        LibraryLowerPermissions.StopLoggingNAVPermissions();
+
+        // [THEN] Supported reads succeed without granting direct access to either ledger.
+        Assert.IsTrue(ConsumptionRecorded, 'The role must allow recording confirmation through the quota facade.');
+        Assert.IsFalse(CanReadV1Directly, 'The role must not grant direct read access to the V1 ledger.');
+        Assert.IsFalse(CanReadV2Directly, 'The role must not grant direct read access to the V2 ledger.');
+    end;
+
+    local procedure CreateBillingPermissionCompanion(var ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption")
+    begin
+        ExpenseAgentEnvConsumption.Init();
+        ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(CreateGuid());
+        ExpenseAgentEnvConsumption."Source Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Source Company Name"));
+        ExpenseAgentEnvConsumption.Insert();
     end;
 
     local procedure VerifyExpenseMgmtPermissions(PermissionSetId: Code[20]; CanEdit: Boolean; CanMaintainSetup: Boolean)

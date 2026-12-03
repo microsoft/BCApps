@@ -648,6 +648,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure V2MatchingDoesNotIncrementTrial()
     begin
         // [SCENARIO] Matching does not consume an expense trial
+        // [GIVEN] One trial expense remains and V2 is active.
+        // [WHEN] MATCH consumption is recorded.
+        // [THEN] V2 records the trial event without decrementing the allowance.
         VerifyV2NonProcessingOperationDoesNotIncrementTrial('MATCH');
     end;
 
@@ -655,6 +658,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure V2NonexactProcessingDoesNotIncrementTrial()
     begin
         // [SCENARIO] A nonexact processing operation does not consume an expense trial
+        // [GIVEN] One trial expense remains and V2 is active.
+        // [WHEN] PROCESS EXPENSE consumption is recorded.
+        // [THEN] Only exact PROCESS operations can decrement the trial allowance.
         VerifyV2NonProcessingOperationDoesNotIncrementTrial('PROCESS EXPENSE');
     end;
 
@@ -662,6 +668,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure V2BlankOperationDoesNotIncrementTrial()
     begin
         // [SCENARIO] A blank operation does not consume an expense trial
+        // [GIVEN] One trial expense remains and V2 is active.
+        // [WHEN] The internal handler records consumption with a blank operation.
+        // [THEN] V2 records the event without decrementing the trial allowance.
         VerifyV2NonProcessingOperationDoesNotIncrementTrial('');
     end;
 
@@ -954,13 +963,16 @@ codeunit 148299 "Expense Consumption Test"
         Description: Text;
     begin
         // [SCENARIO] The inactive V2 pipeline routes positive legacy usage only to V1
+        // [GIVEN] V2 is inactive and V1 records paid consumption.
         Initialize();
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         ExpenseAgentQuotaMock.SetV1RecordingEnabled(true);
         ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
 
+        // [WHEN] A V2-action request with positive legacy usage is submitted.
         ConsumptionId := LogV2Consumption(ExpenseConsumptionHandler, CreateGuid(), 'PROCESS');
 
+        // [THEN] V1 completes the companion and preserves the legacy billing payload.
         ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId);
         Assert.IsTrue(ExpenseAgentEnvConsumption."Consumption Reported", 'Confirmed V1 reporting must complete the companion.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetV1ReportCount(), 'Only V1 must receive paid consumption.');
@@ -986,6 +998,7 @@ codeunit 148299 "Expense Consumption Test"
         ConsumptionId: Guid;
     begin
         // [SCENARIO] Inactive V2 ignores model tokens when legacy usage is zero
+        // [GIVEN] V2 is inactive and a request has positive model tokens but zero legacy usage.
         Initialize();
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         ExpenseAgentQuotaMock.SetTrialQuota(1);
@@ -996,8 +1009,10 @@ codeunit 148299 "Expense Consumption Test"
         RequestJson.Replace('v1', V1Json);
         SourceId := CreateGuid();
 
+        // [WHEN] The request is submitted.
         ConsumptionId := ReportConsumptionRequest(ExpenseConsumptionHandler, RequestJson, SourceId);
 
+        // [THEN] No companion, ledger submission, or trial increment is created.
         Assert.IsTrue(IsNullGuid(ConsumptionId), 'Zero V1 usage must return no consumption ID.');
         ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", SourceId);
         Assert.IsTrue(ExpenseAgentEnvConsumption.IsEmpty(), 'Skipped usage must not create a companion.');
@@ -1010,6 +1025,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure ZeroV2TokensSkipPaidConsumption()
     begin
         // [SCENARIO] Zero model usage skips paid V2 consumption even with positive V1 usage
+        // [GIVEN] V2 is active, trial quota is exhausted, and all model counters are zero.
+        // [WHEN] The request is submitted with positive legacy usage.
+        // [THEN] No companion, consumption report, or trial increment is created.
         VerifyZeroModelUsageIsSkipped(0);
     end;
 
@@ -1017,6 +1035,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure ZeroV2TokensPreserveTrialAllowance()
     begin
         // [SCENARIO] Zero model usage skips trial V2 consumption even with positive V1 usage
+        // [GIVEN] V2 is active, one trial expense remains, and all model counters are zero.
+        // [WHEN] The request is submitted with positive legacy usage.
+        // [THEN] No consumption is recorded and the trial allowance is preserved.
         VerifyZeroModelUsageIsSkipped(1);
     end;
 
@@ -1024,6 +1045,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure V2InputTokensAloneAreReported()
     begin
         // [SCENARIO] Positive input tokens prevent the zero-usage exit
+        // [GIVEN] V2 is active and only the input-token counter is positive.
+        // [WHEN] The request is submitted with zero legacy usage.
+        // [THEN] V2 records the consumption without submitting V1 usage.
         VerifySingleModelCounterIsReported('inputTokenCount');
     end;
 
@@ -1031,6 +1055,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure V2OutputTokensAloneAreReported()
     begin
         // [SCENARIO] Positive output tokens prevent the zero-usage exit
+        // [GIVEN] V2 is active and only the output-token counter is positive.
+        // [WHEN] The request is submitted with zero legacy usage.
+        // [THEN] V2 records the consumption without submitting V1 usage.
         VerifySingleModelCounterIsReported('outputTokenCount');
     end;
 
@@ -1038,6 +1065,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure V2CacheReadTokensAloneAreReported()
     begin
         // [SCENARIO] Positive cache-read tokens prevent the zero-usage exit
+        // [GIVEN] V2 is active and only the cache-read-token counter is positive.
+        // [WHEN] The request is submitted with zero legacy usage.
+        // [THEN] V2 records the consumption without submitting V1 usage.
         VerifySingleModelCounterIsReported('promptCacheReadTokenCount');
     end;
 
@@ -1045,6 +1075,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure V2CacheCreationTokensAloneAreReported()
     begin
         // [SCENARIO] Positive cache-creation tokens prevent the zero-usage exit
+        // [GIVEN] V2 is active and only the cache-creation-token counter is positive.
+        // [WHEN] The request is submitted with zero legacy usage.
+        // [THEN] V2 records the consumption without submitting V1 usage.
         VerifySingleModelCounterIsReported('promptCacheCreationTokenCount');
     end;
 
@@ -1059,16 +1092,19 @@ codeunit 148299 "Expense Consumption Test"
         RepeatedId: Guid;
     begin
         // [SCENARIO] A pending paid V1 event moves to V2 without becoming a trial
+        // [GIVEN] A paid V1 submission has no confirmed ledger entry.
         Initialize();
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
         SourceId := CreateGuid();
         FirstId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [WHEN] The event is retried after V2 activation and trial quota becomes available.
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(true);
         ExpenseAgentQuotaMock.SetTrialQuota(1);
         RepeatedId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [THEN] V2 completes the original paid companion without consuming trial quota.
         Assert.AreEqual(FirstId, RepeatedId, 'Cutover must retain the original consumption identity.');
         ExpenseAgentEnvConsumption.GetBySystemId(RepeatedId);
         Assert.IsFalse(ExpenseAgentEnvConsumption."Is Feature Trial", 'Cutover must preserve the original paid classification.');
@@ -1089,17 +1125,20 @@ codeunit 148299 "Expense Consumption Test"
         RepeatedId: Guid;
     begin
         // [SCENARIO] A pending paid V2 event uses V1 after activation is rolled back
+        // [GIVEN] A paid V2 submission has no confirmed ledger entry.
         Initialize();
         ExpenseAgentQuotaMock.SetV2RecordingEnabled(false);
         ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
         SourceId := CreateGuid();
         FirstId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [WHEN] The event is retried after rollback with V1 recording enabled.
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         ExpenseAgentQuotaMock.SetV1RecordingEnabled(true);
         ExpenseAgentQuotaMock.SetTrialQuota(1);
         RepeatedId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [THEN] V1 completes the original paid companion without consuming trial quota.
         Assert.AreEqual(FirstId, RepeatedId, 'A pending retry must retain its consumption ID.');
         ExpenseAgentEnvConsumption.GetBySystemId(RepeatedId);
         Assert.IsFalse(ExpenseAgentEnvConsumption."Is Feature Trial", 'The original paid classification must survive rollback.');
@@ -1119,6 +1158,7 @@ codeunit 148299 "Expense Consumption Test"
         RepeatedId: Guid;
     begin
         // [SCENARIO] A completed counter-only V1 trial remains complete after V2 activation
+        // [GIVEN] V1 has completed a trial event without creating a paid ledger entry.
         Initialize();
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         ExpenseAgentQuotaMock.SetTrialQuota(1);
@@ -1126,9 +1166,11 @@ codeunit 148299 "Expense Consumption Test"
         SourceId := CreateGuid();
         FirstId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [WHEN] The completed event is retried after V2 activation.
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(true);
         RepeatedId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [THEN] The original trial identity is reused without counting or recording again.
         Assert.AreEqual(FirstId, RepeatedId, 'A completed trial must retain its identity.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The completed trial must be counted only once.');
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetV1ReportCount(), 'V1 trials must not create paid reports.');
@@ -1145,15 +1187,18 @@ codeunit 148299 "Expense Consumption Test"
         RepeatedId: Guid;
     begin
         // [SCENARIO] A completed V2 trial is not billed by V1 after rollback
+        // [GIVEN] V2 has completed a trial event.
         Initialize();
         ExpenseAgentQuotaMock.SetTrialQuota(1);
         ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
         SourceId := CreateGuid();
         FirstId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [WHEN] The completed event is retried after rollback.
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         RepeatedId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [THEN] The original trial identity is reused without counting or billing again.
         Assert.AreEqual(FirstId, RepeatedId, 'Rollback must retain the completed trial identity.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Rollback must not count the trial again.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetV2ReportCount(), 'Completed V2 consumption must not be repeated.');
@@ -1170,6 +1215,7 @@ codeunit 148299 "Expense Consumption Test"
         ConsumptionId: Guid;
     begin
         // [SCENARIO] A trial-counter failure after V2 recording retries the counter without recording again
+        // [GIVEN] V2 recording succeeds but the trial counter fails.
         Initialize();
         ExpenseAgentQuotaMock.SetTrialQuota(1);
         ExpenseAgentQuotaMock.SetFailTrialReporting(true);
@@ -1178,10 +1224,13 @@ codeunit 148299 "Expense Consumption Test"
 
         asserterror LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
         Assert.ExpectedError('Trial consumption reporting failed.');
+
+        // [WHEN] The event is retried after rollback with trial counting restored.
         ExpenseAgentQuotaMock.SetFailTrialReporting(false);
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         ConsumptionId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [THEN] Only the failed counter is retried, completing the original event.
         ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId);
         Assert.IsTrue(ExpenseAgentEnvConsumption."Consumption Reported", 'The counter retry must complete the event.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetV2ReportCount(), 'The existing V2 ledger entry must not be submitted again.');
@@ -1201,6 +1250,7 @@ codeunit 148299 "Expense Consumption Test"
         RepeatedId: Guid;
     begin
         // [SCENARIO] Preexisting V1 ledger entries prevent V2 replay even without a completion flag
+        // [GIVEN] A V1 ledger entry exists but its companion completion flag is false.
         Initialize();
         ExpenseAgentQuotaMock.SetV1RecordingEnabled(true);
         ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
@@ -1212,8 +1262,10 @@ codeunit 148299 "Expense Consumption Test"
         ExpenseAgentEnvConsumption."Consumption Reported" := false;
         ExpenseAgentEnvConsumption.Modify();
 
+        // [WHEN] The source is submitted through the V2 action.
         RepeatedId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
+        // [THEN] The V1 entry completes the companion without recording V2 consumption.
         Assert.AreEqual(ConsumptionId, RepeatedId, 'The ledger lookup must retain the existing companion.');
         ExpenseAgentEnvConsumption.GetBySystemId(RepeatedId);
         Assert.IsTrue(ExpenseAgentEnvConsumption."Consumption Reported", 'The existing ledger must complete the companion.');
@@ -1228,13 +1280,16 @@ codeunit 148299 "Expense Consumption Test"
         ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
     begin
         // [SCENARIO] V1 trial policy evaluation doesn't decrement allowance or report paid consumption
+        // [GIVEN] V2 is inactive and one trial expense remains.
         Initialize();
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         ExpenseAgentQuotaMock.SetTrialQuota(1);
         ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
 
+        // [WHEN] Policy evaluation is submitted through the V2 action.
         LogV2Consumption(ExpenseConsumptionHandler, CreateGuid(), 'PE:EVALUATE');
 
+        // [THEN] The trial allowance is preserved and neither ledger receives consumption.
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Only PROCESS must consume trial allowance.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'Policy evaluation must preserve trial allowance.');
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetV1ReportCount(), 'V1 trial operations must not report paid consumption.');
@@ -1245,6 +1300,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure MissingModelTokenCountIsRejected()
     begin
         // [SCENARIO] Missing model counters are invalid rather than silently treated as zero
+        // [GIVEN] An otherwise valid request has no input-token counter.
+        // [WHEN] The consumption JSON is validated.
+        // [THEN] The request is rejected.
         VerifyInvalidModelTokenCount('inputTokenCount', '');
     end;
 
@@ -1252,6 +1310,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure NullModelTokenCountIsRejected()
     begin
         // [SCENARIO] Null model counters are invalid rather than silently treated as zero
+        // [GIVEN] An otherwise valid request has a null output-token counter.
+        // [WHEN] The consumption JSON is validated.
+        // [THEN] The request is rejected.
         VerifyInvalidModelTokenCount('outputTokenCount', 'null');
     end;
 
@@ -1259,6 +1320,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure NonnumericModelTokenCountIsRejected()
     begin
         // [SCENARIO] Nonnumeric model counters are rejected
+        // [GIVEN] An otherwise valid request has a nonnumeric cache-read-token counter.
+        // [WHEN] The consumption JSON is validated.
+        // [THEN] The request is rejected.
         VerifyInvalidModelTokenCount('promptCacheReadTokenCount', '"invalid"');
     end;
 
@@ -1266,6 +1330,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure NegativeModelTokenCountIsRejected()
     begin
         // [SCENARIO] Negative model counters are rejected
+        // [GIVEN] An otherwise valid request has a negative cache-creation-token counter.
+        // [WHEN] The consumption JSON is validated.
+        // [THEN] The request is rejected.
         VerifyInvalidModelTokenCount('promptCacheCreationTokenCount', '-1');
     end;
 
@@ -1273,6 +1340,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure FractionalModelTokenCountIsRejected()
     begin
         // [SCENARIO] Token counters must be whole numbers
+        // [GIVEN] An otherwise valid request has a fractional input-token counter.
+        // [WHEN] The consumption JSON is validated.
+        // [THEN] The request is rejected.
         VerifyInvalidModelTokenCount('inputTokenCount', '0.5');
     end;
 
@@ -1305,11 +1375,14 @@ codeunit 148299 "Expense Consumption Test"
         EmptyId: Guid;
     begin
         // [SCENARIO] An unknown source returns explicit not-found flags without creating a companion.
+        // [GIVEN] An expense user exists without a companion for a fresh source.
         Initialize();
         LibraryExpense.CreateExpenseUser(ExpenseUser);
 
+        // [WHEN] [THEN] Readback returns false flags and no ID for the unknown source.
         VerifyConsumptionReadback(ExpenseUser.SystemId, CreateGuid(), 'PROCESS', false, false, EmptyId);
 
+        // [THEN] Readback hasn't created a companion.
         Assert.IsTrue(ExpenseAgentEnvConsumption.IsEmpty(), 'Readback must not create consumption companions.');
     end;
 
@@ -1317,6 +1390,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure ReadbackReturnsUnreportedCompanion()
     begin
         // [SCENARIO] An existing companion is not evidence of completed reporting.
+        // [GIVEN] An unreported companion exists for the current company and expense user.
+        // [WHEN] The readback action is called for that source.
+        // [THEN] It returns the actual ID and a false reporting flag without changing the row.
         VerifyCompanionReadback(false);
     end;
 
@@ -1324,6 +1400,9 @@ codeunit 148299 "Expense Consumption Test"
     procedure ReadbackReturnsReportedCompanion()
     begin
         // [SCENARIO] Readback returns the persisted completion flag and companion ID.
+        // [GIVEN] A reported companion exists for the current company and expense user.
+        // [WHEN] The readback action is called for that source.
+        // [THEN] It returns the actual ID and a true reporting flag without changing the row.
         VerifyCompanionReadback(true);
     end;
 
@@ -1338,6 +1417,7 @@ codeunit 148299 "Expense Consumption Test"
         Dimension: Integer;
     begin
         // [SCENARIO] Every lookup dimension excludes otherwise matching companions.
+        // [GIVEN] Two expense users and a fresh source identify the requested event.
         Initialize();
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         LibraryExpense.CreateExpenseUser(OtherExpenseUser);
@@ -1359,10 +1439,13 @@ codeunit 148299 "Expense Consumption Test"
             end;
             ExpenseAgentEnvConsumption.Modify();
 
+            // [WHEN] [THEN] Readback excludes each companion with a mismatched dimension.
             VerifyConsumptionReadback(ExpenseUser.SystemId, SourceId, 'PROCESS', false, false, EmptyId);
         end;
 
+        // [GIVEN] A companion now matches all five dimensions.
         CreateReadbackCompanion(ExpenseAgentEnvConsumption, ExpenseUser."No.", SourceId, true);
+        // [WHEN] [THEN] Readback returns only the exact companion without deleting other rows.
         VerifyConsumptionReadback(ExpenseUser.SystemId, SourceId, 'PROCESS', true, true, ExpenseAgentEnvConsumption.SystemId);
         Assert.AreEqual(6, ExpenseAgentEnvConsumption.Count(), 'Readback must preserve all companions.');
     end;
@@ -1376,13 +1459,16 @@ codeunit 148299 "Expense Consumption Test"
         SourceId: Guid;
     begin
         // [SCENARIO] Ambiguous companions are an error, not an arbitrary match.
+        // [GIVEN] Two companions match the same company, user, source type, source ID, and operation.
         Initialize();
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         SourceId := CreateGuid();
         CreateReadbackCompanion(ExpenseAgentEnvConsumption, ExpenseUser."No.", SourceId, false);
         CreateReadbackCompanion(ExpenseAgentEnvConsumption, ExpenseUser."No.", SourceId, true);
 
+        // [WHEN] Readback is requested for the ambiguous source.
         asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(ExpenseUser.SystemId, SourceId, 'PROCESS');
+        // [THEN] The action rejects the duplicate matches.
         Assert.ExpectedError('More than one consumption companion matches the specified source.');
     end;
 
@@ -1395,16 +1481,21 @@ codeunit 148299 "Expense Consumption Test"
         EmptyId: Guid;
     begin
         // [SCENARIO] Invalid inputs and unknown expense users remain errors.
+        // [GIVEN] An expense user exists and a fresh source ID is available.
         Initialize();
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         SourceId := CreateGuid();
 
+        // [WHEN] [THEN] An empty expense user ID is rejected.
         asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(EmptyId, SourceId, 'PROCESS');
         Assert.ExpectedError('The expenseUserId parameter must not be empty.');
+        // [WHEN] [THEN] An empty source ID is rejected.
         asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(ExpenseUser.SystemId, EmptyId, 'PROCESS');
         Assert.ExpectedError('The consumptionSourceSystemId parameter must not be empty.');
+        // [WHEN] [THEN] An empty operation is rejected.
         asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(ExpenseUser.SystemId, SourceId, '');
         Assert.ExpectedError('The consumptionSourceOperationName parameter must not be empty.');
+        // [WHEN] [THEN] An unknown expense user is an error, not a missing companion.
         asserterror ExpenseTestHandlerAPI.GetAIConsumptionV2Recording(CreateGuid(), SourceId, 'PROCESS');
         Assert.ExpectedError('does not exist.');
     end;

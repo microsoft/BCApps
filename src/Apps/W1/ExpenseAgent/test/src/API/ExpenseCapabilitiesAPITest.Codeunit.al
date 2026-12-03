@@ -301,6 +301,7 @@ codeunit 148318 "Expense Capabilities API Test"
         ResponseText: Text;
     begin
         // [SCENARIO] V2 consumption support is always advertised when the supporting actions are installed.
+        // [GIVEN] The Expense Agent setup is initialized.
         Initialize();
 
         // [WHEN] The expenseCapabilities collection is fetched through the API.
