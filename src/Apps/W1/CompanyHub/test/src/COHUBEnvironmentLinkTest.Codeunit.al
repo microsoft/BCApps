@@ -94,34 +94,34 @@ codeunit 142000 "COHUB Environment Link Test"
     [Test]
     procedure CachedTaskCanOnlyBeCompletedAtItsSource()
     var
-        UserTask: Record "COHUB User Task" temporary;
+        TempUserTask: Record "COHUB User Task" temporary;
         APIRequest: Codeunit "COHUB API Request";
         PreviewCompany: Text;
         ProductionCompany: Text;
     begin
         PreviewCompany := ClientBaseTok + 'v2.0/example.test/Preview/ODataV4/Company(''Demo'')';
         ProductionCompany := ClientBaseTok + 'v2.0/example.test/Production/ODataV4/Company(''Demo'')';
-        UserTask.ID := 17;
+        TempUserTask.ID := 17;
 
-        asserterror APIRequest.GetTaskCompletionUrl(PreviewCompany, UserTask);
+        asserterror APIRequest.GetTaskCompletionUrl(PreviewCompany, TempUserTask);
         Assert.ExpectedError('Refresh the company tasks');
-        UserTask."Source Company Hash" := UserTask.GetSourceCompanyHash(PreviewCompany);
-        asserterror APIRequest.GetTaskCompletionUrl(ProductionCompany, UserTask);
+        TempUserTask."Source Company Hash" := TempUserTask.GetSourceCompanyHash(PreviewCompany);
+        asserterror APIRequest.GetTaskCompletionUrl(ProductionCompany, TempUserTask);
         Assert.ExpectedError('Refresh the company tasks');
         Assert.AreEqual(PreviewCompany + '/UserTaskSetComplete(17)/NAV.SetComplete',
-          APIRequest.GetTaskCompletionUrl(PreviewCompany, UserTask), 'The selected task belongs to Preview.');
+          APIRequest.GetTaskCompletionUrl(PreviewCompany, TempUserTask), 'The selected task belongs to Preview.');
     end;
 
     [Test]
     procedure BadLinkIsRejectedOnSaveAndBeforeConnectionTest()
     var
-        Environment: Record "COHUB Enviroment" temporary;
+        TempEnvironment: Record "COHUB Enviroment" temporary;
     begin
-        Environment.Link := CopyStr(Core.GetFixedClientUrl() + 'Production', 1, MaxStrLen(Environment.Link));
-        asserterror Environment.Validate(Link);
+        TempEnvironment.Link := CopyStr(Core.GetFixedClientUrl() + 'Production', 1, MaxStrLen(TempEnvironment.Link));
+        asserterror TempEnvironment.Validate(Link);
         Assert.ExpectedError('Microsoft Entra tenant ID or domain');
 
-        asserterror Core.ValidateEnviromentUrl(Environment);
+        asserterror Core.ValidateEnviromentUrl(TempEnvironment);
         Assert.ExpectedError('Microsoft Entra tenant ID or domain');
     end;
 
@@ -140,8 +140,8 @@ codeunit 142000 "COHUB Environment Link Test"
         TaskManager.Run(Environment);
 
         ActivityLog.SetRange("Record ID", Environment.RecordId());
-        ActivityLog.SetRange(Status, ActivityLog.Status::Failed);
         ActivityLog.FindLast();
+        ActivityLog.TestField(Status, ActivityLog.Status::Failed);
         Assert.IsTrue(ActivityLog."Activity Message".Contains('Edit the Environment Link'), 'Refresh must log how to fix this environment.');
     end;
 
