@@ -467,6 +467,63 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
+    procedure DefaultDescriptionsDistinguishCardsSharingSuffix()
+    var
+        FirstCorpCard: Record "EA Corp Card";
+        SecondCorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
+        // [SCENARIO] New cards sharing a provider and suffix get distinct descriptions that remain editable.
+        Initialize();
+
+        // [GIVEN] A provider uses the CSV short name and automatic card numbering.
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."Short Name" := 'CSV';
+        CorpCardProvider.Modify();
+        CorpCardTestLib.SetProviderCardNoSeries(CorpCardProvider.Code, 'CSV0001', 'CSV9999');
+
+        // [WHEN] Two cards with the same provider and identification digits are created.
+        CreateAutoNumberedCorpCard(FirstCorpCard, CorpCardProvider.Code);
+        CreateAutoNumberedCorpCard(SecondCorpCard, CorpCardProvider.Code);
+
+        // [THEN] Each description includes its provider, full suffix, and distinct internal identifier.
+        FirstCorpCard.TestField(Description, 'CSV 0001 (CSV0001)');
+        SecondCorpCard.TestField(Description, 'CSV 0001 (CSV0002)');
+
+        // [WHEN] The user edits a generated description and later changes the card digits.
+        SecondCorpCard.Validate(Description, 'Travel card');
+        SecondCorpCard.Modify(true);
+        SecondCorpCard.Validate("Masked Card No.", '9999');
+        SecondCorpCard.Modify(true);
+
+        // [THEN] The edited description is retained.
+        SecondCorpCard.Get(SecondCorpCard."Card Id");
+        SecondCorpCard.TestField(Description, 'Travel card');
+    end;
+
+    [Test]
+    procedure NewCardPreservesEnteredDescription()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] A description entered before saving a new card is not replaced by the generated default.
+        Initialize();
+
+        // [GIVEN] A new card has provider-configured automatic numbering and a user-entered description.
+        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        CorpCard.Validate("Provider Code", 'CORPCARDCSV');
+        CorpCard.Validate("Masked Card No.", '0001');
+        CorpCard.Validate(Description, 'Purchasing card');
+
+        // [WHEN] The card is saved and its identifier is assigned.
+        CorpCard.Insert(true);
+
+        // [THEN] The user's description is preserved.
+        CorpCard.Get('CSV0001');
+        CorpCard.TestField(Description, 'Purchasing card');
+    end;
+
+    [Test]
     procedure AutomaticCorporateCardIdsSkipExistingIdsAcrossProviders()
     var
         CorpCard: Record "EA Corp Card";
@@ -535,9 +592,18 @@ codeunit 148364 EACorpCardSelectionTests
         // [THEN] Manual numbering is rejected.
         Assert.ExpectedError('may not enter numbers manually');
 
-        // [WHEN] Manual numbering is enabled and a manually identified card is inserted.
+        // [WHEN] The identifier is entered before its provider on a new card.
+        Clear(CorpCard);
+        CorpCard.Validate("Card Id", 'MANUAL-CARD');
+        asserterror CorpCard.Validate("Provider Code", 'CORPCARDCSV');
+
+        // [THEN] Assigning the provider also rejects manual numbering.
+        Assert.ExpectedError('may not enter numbers manually');
+
+        // [WHEN] Manual numbering is enabled and the identifier-first card is completed and inserted.
         NoSeries."Manual Nos." := true;
         NoSeries.Modify(true);
+        CorpCard.Validate("Provider Code", 'CORPCARDCSV');
         CorpCard.Validate("Card Id", 'MANUAL-CARD');
         CorpCard.Validate("Masked Card No.", '0001');
         CorpCard.Insert(true);
@@ -545,6 +611,7 @@ codeunit 148364 EACorpCardSelectionTests
         // [THEN] The manual identifier is retained.
         CorpCard.TestField("Card Id", 'MANUAL-CARD');
         CorpCard.TestField("No. Series", '');
+        CorpCard.TestField(Description);
 
         // [WHEN] Another card is automatically numbered.
         CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
@@ -552,6 +619,28 @@ codeunit 148364 EACorpCardSelectionTests
         // [THEN] The first automatic number is still available.
         CorpCard.TestField("Card Id", 'CSV0001');
         CorpCard.TestField("No. Series", NoSeries.Code);
+    end;
+
+    [Test]
+    procedure ExistingCardProviderValidationDoesNotRequireManualNumbering()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Validating the provider of an existing card does not apply new-card manual numbering restrictions.
+        Initialize();
+
+        // [GIVEN] A legacy card exists and its provider is configured with an automatic-only number series.
+        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        CorpCard.Get('CORPCARD-0001');
+
+        // [WHEN] Its provider is validated and the existing card is saved.
+        CorpCard.Validate("Provider Code", 'CORPCARDCSV');
+        CorpCard.Modify(true);
+
+        // [THEN] The legacy identifier and its lack of automatic number-series provenance are preserved.
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.TestField("Provider Code", 'CORPCARDCSV');
+        CorpCard.TestField("No. Series", '');
     end;
 
     [Test]

@@ -163,7 +163,7 @@ codeunit 7442 "EA Create Corp Card Setup"
             SourceFileName := CorpCardCsvSampleFileNameTok;
         end;
         Clear(SourceOutStream);
-        TempBlob.CreateInStream(SourceInStream);
+        TempBlob.CreateInStream(SourceInStream, TextEncoding::UTF8);
         CorpCardImportOrch.RunFileImport(CorpCardProvider, SourceInStream, SourceFileName);
 
         CorpCardProvider.Get(CorpCardProvider.Code);

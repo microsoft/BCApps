@@ -127,14 +127,14 @@ codeunit 7438 "EA Receipt Expense Match"
             exit(false);
 
         CorpCard.SetRange("Expense User No.", ExpenseUserNo);
-        CorpCard.SetRange(Blocked, false);
-        CorpCard.SetLoadFields("Card Id", "Provider Code", "Masked Card No.");
+        CorpCard.SetLoadFields("Card Id", "Provider Code", "Masked Card No.", Blocked);
         if CorpCard.FindSet() then
             repeat
                 if CorpCard.GetIdentificationLength() = StrLen(CardLast4) then begin
                     HasApplicableProvider := true;
-                    if CorpCard.GetIdentificationDigits() = CardLast4 then
-                        CardIds.Add(CorpCard."Card Id");
+                    if not CorpCard.Blocked then
+                        if CorpCard.GetIdentificationDigits() = CardLast4 then
+                            CardIds.Add(CorpCard."Card Id");
                 end;
             until CorpCard.Next() = 0;
         exit(HasApplicableProvider);

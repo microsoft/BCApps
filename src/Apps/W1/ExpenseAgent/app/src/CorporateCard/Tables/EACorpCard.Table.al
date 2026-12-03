@@ -26,16 +26,10 @@ table 7421 "EA Corp Card"
             ToolTip = 'Specifies the internal Business Central identifier for the card, not its card number. Leave it blank to assign an ID from the provider''s Corp Card ID No. Series. Manual entry must be allowed by the configured number series. Statement files must not contain this identifier.';
 
             trigger OnValidate()
-            var
-                CorpCardProvider: Record "EA Corp Card Provider";
-                NoSeries: Codeunit "No. Series";
             begin
                 if "Card Id" = xRec."Card Id" then
                     exit;
-                if ("Card Id" <> '') and ("Provider Code" <> '') then begin
-                    CorpCardProvider.Get("Provider Code");
-                    NoSeries.TestManual(CorpCardProvider."Corp Card ID No. Series");
-                end;
+                CheckManualCardId();
                 "No. Series" := '';
             end;
         }
@@ -49,6 +43,8 @@ table 7421 "EA Corp Card"
             trigger OnValidate()
             begin
                 CheckMaskedCardNo();
+                if IsNullGuid(SystemId) then
+                    CheckManualCardId();
             end;
         }
         field(3; "External Card Ref"; Code[50])
@@ -123,7 +119,7 @@ table 7421 "EA Corp Card"
         {
             Caption = 'Description';
             DataClassification = CustomerContent;
-            ToolTip = 'Specifies a description to distinguish this card from others, such as Travel card or Purchasing card.';
+            ToolTip = 'Specifies a description to distinguish this card from others, such as Travel card or Purchasing card. Defaults to the provider, identification digits, and internal card identifier.';
         }
         field(14; "No. Series"; Code[20])
         {
@@ -157,18 +153,18 @@ table 7421 "EA Corp Card"
     begin
         TestField("Masked Card No.");
         CheckMaskedCardNo();
-        if "Card Id" <> '' then
-            exit;
-
-        TestField("Provider Code");
-        CorpCardProvider.Get("Provider Code");
-        CorpCardProvider.TestField("Corp Card ID No. Series");
-        "No. Series" := CorpCardProvider."Corp Card ID No. Series";
-        "Card Id" := NoSeries.GetNextNo("No. Series", WorkDate());
-        CorpCard.ReadIsolation(IsolationLevel::ReadUncommitted);
-        CorpCard.SetLoadFields("Card Id");
-        while CorpCard.Get("Card Id") do
+        if "Card Id" = '' then begin
+            TestField("Provider Code");
+            CorpCardProvider.Get("Provider Code");
+            CorpCardProvider.TestField("Corp Card ID No. Series");
+            "No. Series" := CorpCardProvider."Corp Card ID No. Series";
             "Card Id" := NoSeries.GetNextNo("No. Series", WorkDate());
+            CorpCard.ReadIsolation(IsolationLevel::ReadUncommitted);
+            CorpCard.SetLoadFields("Card Id");
+            while CorpCard.Get("Card Id") do
+                "Card Id" := NoSeries.GetNextNo("No. Series", WorkDate());
+        end;
+        InitializeDescription();
     end;
 
     trigger OnModify()
@@ -199,6 +195,29 @@ table 7421 "EA Corp Card"
         CorpCardTrans.SetRange("Card Id", "Card Id");
         if not CorpCardTrans.IsEmpty() then
             Error(CardHasTransactionsErr, "Card Id");
+    end;
+
+    local procedure InitializeDescription()
+    var
+        CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+    begin
+        if Description <> '' then
+            exit;
+        CalcFields("Provider Short Name");
+        Description := CopyStr(
+            StrSubstNo(DefaultCardDescriptionLbl, CorpCardSelectionMgt.GetCardDisplay(Rec, "Provider Short Name"), "Card Id"),
+            1, MaxStrLen(Description));
+    end;
+
+    local procedure CheckManualCardId()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        NoSeries: Codeunit "No. Series";
+    begin
+        if ("Card Id" = '') or ("Provider Code" = '') then
+            exit;
+        CorpCardProvider.Get("Provider Code");
+        NoSeries.TestManual(CorpCardProvider."Corp Card ID No. Series");
     end;
 
     local procedure CheckMaskedCardNo()
@@ -247,6 +266,7 @@ table 7421 "EA Corp Card"
     end;
 
     var
+        DefaultCardDescriptionLbl: Label '%1 (%2)', Comment = '%1 = provider short name and card identification digits, %2 = internal card identifier';
         MaskedCardNoDigitsOnlyErr: Label 'Masked Card No. must contain only digits, without masking symbols, spaces, or other characters.';
         MaskedCardNoTooManyDigitsErr: Label 'Masked Card No. for corporate card %1 must not contain more than %2 digits for provider %3.', Comment = '%1 = internal corporate card identifier, %2 = maximum number of identification digits, %3 = provider code';
         CardHasTransactionsErr: Label 'Corporate card %1 cannot be deleted because one or more transactions exist.', Comment = '%1 = Card Id';

@@ -185,6 +185,30 @@ codeunit 7447 "EA Corp Card Selection Mgt"
             ExpenseReportLine.Modify(true);
     end;
 
+    internal procedure GetCardExpenseUser(CardId: Code[50]; var ExpenseUserNo: Code[20]; var ExpenseUserFullName: Text[100]; var CardExpenseUserNos: Dictionary of [Code[50], Code[20]]; var CardExpenseUserNames: Dictionary of [Code[50], Text[100]])
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        Clear(ExpenseUserNo);
+        Clear(ExpenseUserFullName);
+        if CardId = '' then
+            exit;
+
+        if CardExpenseUserNos.Get(CardId, ExpenseUserNo) then begin
+            ExpenseUserFullName := CardExpenseUserNames.Get(CardId);
+            exit;
+        end;
+
+        CorpCard.SetLoadFields("Expense User No.");
+        CorpCard.SetAutoCalcFields("Expense User Full Name");
+        if CorpCard.Get(CardId) then begin
+            ExpenseUserNo := CorpCard."Expense User No.";
+            ExpenseUserFullName := CorpCard."Expense User Full Name";
+        end;
+        CardExpenseUserNos.Add(CardId, ExpenseUserNo);
+        CardExpenseUserNames.Add(CardId, ExpenseUserFullName);
+    end;
+
     internal procedure GetCardDisplay(CardId: Code[50]): Text[150]
     var
         CorpCard: Record "EA Corp Card";

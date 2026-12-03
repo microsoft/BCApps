@@ -24,17 +24,31 @@ codeunit 148365 EACorpCardSelectionUITests
         CorpCardProvider: Record "EA Corp Card Provider";
         CorpCardProviders: TestPage "EA Corp Card Providers";
     begin
+        // [SCENARIO] Sample creation is available for enabled CSV and XML providers but disabled for a disabled provider.
+        // [GIVEN] Enabled CSV and XML corporate card providers.
         Initialize();
+
+        // [WHEN] The CSV provider is shown.
         CorpCardProviders.OpenEdit();
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProviders.GoToRecord(CorpCardProvider);
+
+        // [THEN] Sample creation is visible and enabled.
         Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Visible(), 'The CSV provider must expose sample creation.');
         Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Enabled(), 'The enabled CSV provider must allow sample creation.');
+
+        // [WHEN] The XML provider is shown.
         CorpCardProvider.Get('CORPCARDXML');
         CorpCardProviders.GoToRecord(CorpCardProvider);
+
+        // [THEN] Sample creation is visible and enabled.
         Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Visible(), 'The XML provider must expose sample creation.');
         Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Enabled(), 'The enabled XML provider must allow sample creation.');
+
+        // [WHEN] The XML provider is disabled.
         CorpCardProviders.Enabled.SetValue(false);
+
+        // [THEN] Sample creation is disabled.
         Assert.IsFalse(CorpCardProviders.CreateSampleScenario.Enabled(), 'A disabled provider must not allow sample creation.');
         CorpCardProviders.Close();
     end;
@@ -325,6 +339,7 @@ codeunit 148365 EACorpCardSelectionUITests
         ExpenseUserCard: TestPage "Expense User";
         CorporateCards: TestPage "EA Corp Card Cards";
         NewCardId: Code[50];
+        ExpenseUserFilter: Text;
     begin
         // [SCENARIO] Creating and saving a corporate card preserves the expense user defaulted by the originating list.
         Initialize();
@@ -338,8 +353,12 @@ codeunit 148365 EACorpCardSelectionUITests
         CorporateCards.Trap();
         ExpenseUserCard.CorporateCards.Invoke();
 
-        // [WHEN] Editing is enabled and a new card is started in the filtered list.
-        CorporateCards.Edit().Invoke();
+        // [WHEN] The list is reopened explicitly in edit mode with its originating filter and a new inline card is started.
+        ExpenseUserFilter := CorporateCards.Filter.GetFilter("Expense User No.");
+        Assert.AreNotEqual('', ExpenseUserFilter, 'The originating list must be filtered to an expense user.');
+        CorporateCards.Close();
+        CorporateCards.OpenEdit();
+        CorporateCards.Filter.SetFilter("Expense User No.", ExpenseUserFilter);
         CorporateCards.New();
 
         // [THEN] Its expense user is defaulted from the originating user.
@@ -873,6 +892,68 @@ codeunit 148365 EACorpCardSelectionUITests
         ExpensesList."No.".AssertEquals(SecondExpense."No.");
         ExpensesList.CorporateCard.AssertEquals('CSV 0002');
         ExpensesList.Close();
+    end;
+
+    [Test]
+    procedure TransactionListsShowExpenseUserNamesAndNumbers()
+    var
+        FirstCorpCard: Record "EA Corp Card";
+        SecondCorpCard: Record "EA Corp Card";
+        FirstTransaction: Record "EA Corp Card Trans";
+        SecondTransaction: Record "EA Corp Card Trans";
+        UnresolvedTransaction: Record "EA Corp Card Trans";
+        ExpenseUser: Record "Expense User";
+        Transactions: TestPage "EA Corp Card Trans List";
+        StatementTransactions: TestPage "EA Corp Card Statement Trans";
+    begin
+        // [SCENARIO] Both transaction lists identify equal-named expense users by name and number and refresh changed names.
+        Initialize();
+
+        // [GIVEN] Two transactions belong to different users with the same full name, and a third has no resolved card.
+        FirstCorpCard.Get('CORPCARD-0001');
+        SecondCorpCard.Get('CORPCARD-0002');
+        ExpenseUser.Get(FirstCorpCard."Expense User No.");
+        ExpenseUser.Name := 'Alex Example';
+        ExpenseUser.Modify();
+        ExpenseUser.Get(SecondCorpCard."Expense User No.");
+        ExpenseUser.Name := 'Alex Example';
+        ExpenseUser.Modify();
+        CorpCardTestLib.CreateTransaction(FirstTransaction, FirstCorpCard);
+        CorpCardTestLib.CreateTransaction(SecondTransaction, SecondCorpCard);
+        CorpCardTestLib.CreateTransaction(UnresolvedTransaction, FirstCorpCard);
+        UnresolvedTransaction."Card Id" := '';
+        UnresolvedTransaction.Modify();
+
+        // [WHEN] The transactions are shown in both lists.
+        Transactions.OpenView();
+        StatementTransactions.OpenView();
+
+        // [THEN] Each linked user has the correct full name and distinct number; an unresolved card shows neither.
+        AssertTransactionExpenseUser(FirstTransaction, Transactions, StatementTransactions, FirstCorpCard."Expense User No.", 'Alex Example');
+        AssertTransactionExpenseUser(SecondTransaction, Transactions, StatementTransactions, SecondCorpCard."Expense User No.", 'Alex Example');
+        AssertTransactionExpenseUser(UnresolvedTransaction, Transactions, StatementTransactions, '', '');
+
+        // [WHEN] A user's name changes and both lists request a new read.
+        ExpenseUser.Get(FirstCorpCard."Expense User No.");
+        ExpenseUser.Name := 'Alex Updated';
+        ExpenseUser.Modify();
+        Transactions.Filter.SetFilter("Card Id", FirstCorpCard."Card Id");
+        StatementTransactions.Filter.SetFilter("Card Id", FirstCorpCard."Card Id");
+
+        // [THEN] Both lists show the updated name without changing the user number.
+        AssertTransactionExpenseUser(FirstTransaction, Transactions, StatementTransactions, FirstCorpCard."Expense User No.", 'Alex Updated');
+        Transactions.Close();
+        StatementTransactions.Close();
+    end;
+
+    local procedure AssertTransactionExpenseUser(CorpCardTransaction: Record "EA Corp Card Trans"; var Transactions: TestPage "EA Corp Card Trans List"; var StatementTransactions: TestPage "EA Corp Card Statement Trans"; ExpenseUserNo: Code[20]; ExpenseUserFullName: Text[100])
+    begin
+        Transactions.GoToRecord(CorpCardTransaction);
+        Transactions."Expense User No.".AssertEquals(ExpenseUserNo);
+        Transactions."Expense User Full Name".AssertEquals(ExpenseUserFullName);
+        StatementTransactions.GoToRecord(CorpCardTransaction);
+        StatementTransactions."Expense User No.".AssertEquals(ExpenseUserNo);
+        StatementTransactions."Expense User Full Name".AssertEquals(ExpenseUserFullName);
     end;
 
     local procedure Initialize()
