@@ -135,6 +135,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         BeforeOtherComponent: Record "Prod. Order Component";
     begin
         // [SCENARIO 654802] Consignment linked to another order cannot block or be relocated by this operation's vendor choice.
+        // [GIVEN] A different production order has a consignment component at its existing vendor location.
         CreateVendorRoutingFixture(0, 12);
         OtherComponent.SetRange(Status, VROtherOrder.Status);
         OtherComponent.SetRange("Prod. Order No.", VROtherOrder."No.");
@@ -144,8 +145,10 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         OtherComponent.Get(OtherComponent.Status, OtherComponent."Prod. Order No.", OtherComponent."Prod. Order Line No.", OtherComponent."Line No.");
         BeforeOtherComponent := OtherComponent;
 
+        // [WHEN] The worksheet vendor change is accepted for the selected operation.
         ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
 
+        // [THEN] Only the selected operation changes; the other order's consignment and shared masters stay unchanged.
         VerifyWorksheetVendor(VRVendor[2]."No.", VRMain.Code);
         VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
         VerifyPreconfiguredConsignmentComponent(OtherComponent, BeforeOtherComponent, VRVendor[1]."Subc. Location Code");
@@ -7849,13 +7852,13 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VRCarryOutCallbackCount: Integer;
         IsInitialized: Boolean;
         SelectedOperationChangedErr: Label 'The selected operation %1 of production order %2 has changed. Reopen the order and try again.', Comment = '%1 = operation number, %2 = production order number';
-        NativeVariantArtifactCountsTok: Label '|H%1|L%2|C%3|S%4|R%5|D%6|W%7|I%8', Locked = true;
+        NativeVariantArtifactCountsTok: Label '|H%1|L%2|C%3|S%4|R%5|D%6|W%7|I%8', Locked = true, Comment = '%1 = transfer header count, %2 = transfer line count, %3 = production order component count, %4 = transfer shipment line count, %5 = transfer receipt line count, %6 = direct transfer line count, %7 = subcontractor WIP ledger entry count, %8 = item ledger entry count';
         ChangeWorkCenterQst: Label 'If you change the Work Center, you will also change the default location for components with Routing Link Code=%1.\Do you want to continue anyway?', Comment = '%1 = routing link code';
         FinishWithMissingConsumptionQst: Label '%1 %2 has not been finished:\\  * Some consumption is still missing.\\ Do you still want to finish the order?', Comment = '%1 = production order table caption, %2 = production order number';
         ReopenProductionOrderQst: Label 'Do you want to reopen the production order %1 ?', Comment = '%1 = production order number';
         ProductionOrderReopenedQst: Label 'The production order is reopened and moved to the %1 Production Order with status Released.\\Do you want to open the production order?', Comment = '%1 = production order number';
         WIPSourceEvidenceErr: Label 'Cannot verify WIP availability for operation %1 of production order %2 at location %3, document %4. Retain the source documents and reconcile the WIP evidence before creating another transfer.', Comment = '%1 = operation number, %2 = production order number, %3 = source location, %4 = evidence document number';
-        PurchaseArtifactCountsTok: Label '|PH%1|PL%2', Locked = true;
+        PurchaseArtifactCountsTok: Label '|PH%1|PL%2', Locked = true, Comment = '%1 = purchase header count, %2 = purchase line count';
         ChangeRoutingVendorQst: Label 'Do you want to update the subcontractor on operation %1 of production order %2 from %3 to %4?', Comment = '%1 = operation number, %2 = production order number, %3 = previous vendor number, %4 = new vendor number';
         TransferArtifactCountsTok: Label '|H%1|L%2|S%3|R%4|D%5|W%6|I%7', Locked = true;
         ActionNotExistMsg: Label 'Action %1 does not exist on page %2.', Comment = '%1 = action name, %2 = page number';
