@@ -2787,8 +2787,8 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         ObjectOptions: Record "Object Options";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
-        LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Suggest Vendor Payment");
         RestoreGlobalLanguage();
+        LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Suggest Vendor Payment");
         ClearSelectedDim();
         LibraryVariableStorage.Clear();
         ObjectOptions.DeleteAll();
