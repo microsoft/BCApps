@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.AuditFileExport;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Foundation.Company;
 using System.Utilities;
 
@@ -24,6 +25,7 @@ codeunit 10677 "SAF-T Export Check"
         SAFTMappingHelper.VerifyDimensionsHaveAnalysisCode();
         SAFTMappingHelper.VerifyVATPostingSetupHasTaxCodes();
         SAFTMappingHelper.VerifySourceCodesHasSAFTCodes();
+        VerifyCurrenciesHaveISOCodes();
         SAFTExportMgt.CheckNoFilesInFolder(Rec);
         CompanyInformation.Get();
         If CompanyInformation."SAF-T Contact No." = '' then
@@ -35,6 +37,20 @@ codeunit 10677 "SAF-T Export Check"
     var
         SAFTMappingHelper: Codeunit "SAF-T Mapping Helper";
         FieldValueIsNotSpecifiedErr: Label '%1 is not specified';
+
+    local procedure VerifyCurrenciesHaveISOCodes()
+    var
+        Currency: Record Currency;
+        ErrorMessageManagement: Codeunit "Error Message Management";
+    begin
+        Currency.SetRange("ISO Code", '');
+        if Currency.FindSet() then
+            repeat
+                ErrorMessageManagement.LogErrorMessage(
+                    0, StrSubstNo(FieldValueIsNotSpecifiedErr, Currency.FieldCaption("ISO Code")),
+                    Currency, Currency.FieldNo("ISO Code"), '');
+            until Currency.Next() = 0;
+    end;
 
     local procedure VerifyMapping(SAFTExportHeader: Record "SAF-T Export Header")
     var

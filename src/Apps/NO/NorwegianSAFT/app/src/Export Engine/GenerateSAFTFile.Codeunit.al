@@ -94,7 +94,6 @@ codeunit 10673 "Generate SAF-T File"
         GeneralLedgerSetup: Record "General Ledger Setup";
         CompanyInformation: Record "Company Information";
         CountryRegion: Record "Country/Region";
-        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
     begin
         SAFTXMLHelper.Initialize();
         if GuiAllowed() then
@@ -116,7 +115,7 @@ codeunit 10673 "Generate SAF-T File"
         ExportCompanyInfo('Company');
         GeneralLedgerSetup.Get();
 
-        SAFTXMLHelper.AppendXMLNode('DefaultCurrencyCode', SAFTExportMgt.GetISOCurrencyCode(GeneralLedgerSetup."LCY Code"));
+        SAFTXMLHelper.AppendXMLNode('DefaultCurrencyCode', GeneralLedgerSetup."LCY Code");
 
         SAFTXMLHelper.AddNewXMLNode('SelectionCriteria', '');
         SAFTXMLHelper.AppendXMLNode('PeriodStart', Format(Date2DMY(SAFTExportHeader."Starting Date", 2)));
