@@ -17,6 +17,7 @@ codeunit 139187 "CRM Full Synchronization"
         LibraryPriceCalculation: Codeunit "Library - Price Calculation";
         LibrarySales: Codeunit "Library - Sales";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        LibraryUtility: Codeunit "Library - Utility";
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
@@ -1152,8 +1153,9 @@ codeunit 139187 "CRM Full Synchronization"
         // [SCENARIO 637739] Starting the full synchronization review does not schedule match-based coupling for a mapping that is not the coupling mapping of its table
         Initialize();
 
-        // [GIVEN] Integration table mapping 'CUSTOMER' without matching criteria, and its copy 'CUSTOMER-COPY' for the same tables with one field marked "Use For Match-Based Coupling"
-        CopyMapName := 'CUSTOMER-COPY';
+        // [GIVEN] Integration table mapping 'CUSTOMER' without matching criteria, and its copy "M" for the same tables with one field marked "Use For Match-Based Coupling"
+        // [GIVEN] "M" starts with 'CUSTOMER', so 'CUSTOMER' stays the first mapping of the table and is the one used for coupling
+        CopyMapName := CopyStr('CUSTOMER' + LibraryUtility.GenerateGUID(), 1, MaxStrLen(CopyMapName));
         CreateIntegrationTableMappingCopy('CUSTOMER', CopyMapName);
         SetMatchBasedCouplingCriteria('CUSTOMER', false);
         SetMatchBasedCouplingCriteria(CopyMapName, false);
@@ -1161,7 +1163,7 @@ codeunit 139187 "CRM Full Synchronization"
         DeleteCouplingJobQueueEntries();
         LibraryLowerPermissions.SetO365Full();
 
-        // [GIVEN] 'CUSTOMER-COPY' line with "Initial Synch Recommendation" = "Couple Records" and blank "Job Queue Entry Status"
+        // [GIVEN] "M" line with "Initial Synch Recommendation" = "Couple Records" and blank "Job Queue Entry Status"
         CreateCoupleRecordsReviewLine(CRMFullSynchReviewLine, CopyMapName);
 
         // [WHEN] Start the full synchronization
