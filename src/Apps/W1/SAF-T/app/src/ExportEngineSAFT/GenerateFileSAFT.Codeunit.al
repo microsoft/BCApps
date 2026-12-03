@@ -1128,15 +1128,11 @@ codeunit 5289 "Generate File SAF-T"
             XmlHelper.AddNewXmlNode('Assets', '');
 
         repeat
-            if IsFixedAssetExportable(FixedAsset) then begin
+            if IsFixedAssetExportable(FixedAsset, FAPostingGroup, FALedgerEntry) then begin
                 if not AssetsNodeAdded then begin
                     XmlHelper.AddNewXmlNode('Assets', '');
                     AssetsNodeAdded := true;
                 end;
-                FAPostingGroup.SetLoadFields("Acquisition Cost Account");
-                FAPostingGroup.Get(FixedAsset."FA Posting Group");
-
-                SAFTDataMgt.GetFixedAssetAcquisitionLedgerEntry(FALedgerEntry, FixedAsset."No.");
                 VendorNo := SAFTDataMgt.GetFixedAssetAcquisitionVendorNo(FALedgerEntry);
 
                 XmlHelper.SetCurrentRec(FixedAsset);
@@ -1161,20 +1157,25 @@ codeunit 5289 "Generate File SAF-T"
             XmlHelper.FinalizeXmlNode();
     end;
 
-    local procedure IsFixedAssetExportable(var FixedAsset: Record "Fixed Asset"): Boolean
+    local procedure IsFixedAssetExportable(var FixedAsset: Record "Fixed Asset"; var FAPostingGroup: Record "FA Posting Group"; var FALedgerEntry: Record "FA Ledger Entry"): Boolean
     var
-        FAPostingGroup: Record "FA Posting Group";
         FADepreciationBook: Record "FA Depreciation Book";
-        FALedgerEntry: Record "FA Ledger Entry";
     begin
-        // The date of acquisition and the valuations are mandatory for an asset
-        if not SAFTExportOptions.EnforceSchemaCompliance() then
+        // Loads the posting group and the acquisition ledger entry that are exported for the asset
+        FAPostingGroup.SetLoadFields("Acquisition Cost Account");
+        if not SAFTExportOptions.EnforceSchemaCompliance() then begin
+            FAPostingGroup.Get(FixedAsset."FA Posting Group");
+            SAFTDataMgt.GetFixedAssetAcquisitionLedgerEntry(FALedgerEntry, FixedAsset."No.");
             exit(true);
+        end;
+
+        // The date of acquisition and the valuations are mandatory for an asset
         if not FAPostingGroup.Get(FixedAsset."FA Posting Group") then
             exit(false);
         FADepreciationBook.SetRange("FA No.", FixedAsset."No.");
         if FADepreciationBook.IsEmpty() then
             exit(false);
+        Clear(FALedgerEntry);
         SAFTDataMgt.GetFixedAssetAcquisitionLedgerEntry(FALedgerEntry, FixedAsset."No.");
         exit(FALedgerEntry."Posting Date" <> 0D);
     end;
