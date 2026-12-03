@@ -177,8 +177,7 @@ codeunit 7450 "EA Card Receipt Data Apply"
             // a card expense is on one report line, and deleting or moving a line deletes its attachments.
             if HasExpenseReceipt then begin
                 LineReceipt.SetRange("Document Reference ID", ExpenseReceipt."Document Reference ID");
-                while LineReceipt.FindFirst() do
-                    LineReceipt.Delete(false);
+                LineReceipt.DeleteAll(false);
             end;
         end;
 
