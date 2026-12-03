@@ -7,7 +7,7 @@ codeunit 1164 "COHUB API Request"
     Access = Internal;
 
     var
-        ErrorAcquiringTokenTxt: Label 'Could not get an access token. This is required to get the data from the companies in Dynamics 365. Enviroment name:  %1', Locked = true;
+        ErrorAcquiringTokenTxt: Label 'Could not get an access token. This is required to get the data from the companies in Dynamics 365. Tenant: %1', Locked = true;
         ActivityCuesSuffixParmsTxt: Label '/AccountantPortalActivityCues', Locked = true;
         FinanceCuesSuffixParmsTxt: Label '/AccountantPortalFinanceCues', Locked = true;
         UserTasksSuffixParmsTxt: Label '/AccountantPortalUserTasks', Locked = true;
@@ -27,18 +27,16 @@ codeunit 1164 "COHUB API Request"
         CompanyEndpointRecordRef: RecordRef;
         EntityBaseUrl: Text;
         AccessToken: SecretText;
-        EnvironmentName: Text;
-        EnvironmentNameAndEnvironment: Text;
+        Tenant: Text;
         UserTaskUrl: Text;
     begin
-        EntityBaseUrl := GetEntityBaseUrl(COHUBCompanyEndpoint);
         CompanyEndpointRecordRef.GetTable(COHUBCompanyEndpoint);
-        UserTaskUrl := EntityBaseUrl + StrSubstNo(UserTaskCompleteLbl, TaskId);
-
         COHUBEnviroment.Get(COHUBCompanyEndpoint."Enviroment No.");
-        COHUBCore.GetEnviromentNameAndEnviroment(COHUBEnviroment, EnvironmentName, EnvironmentNameAndEnvironment);
+        if not GetCompanyAPIUrl(COHUBEnviroment, CompanyEndpointRecordRef, Tenant, EntityBaseUrl) then
+            exit(false);
+        UserTaskUrl := GetEntityBaseUrl(EntityBaseUrl, COHUBCompanyEndpoint."Company Name") + StrSubstNo(UserTaskCompleteLbl, TaskId);
 
-        if not GetGuestAccessToken(COHUBCore.GetResourceUrl(), EnvironmentName, AccessToken, CompanyEndpointRecordRef) then
+        if not GetGuestAccessToken(COHUBCore.GetResourceUrl(), Tenant, AccessToken, CompanyEndpointRecordRef) then
             exit(false);
 
         exit(InvokeSecuredWebApiPostRequest(UserTaskUrl, AccessToken, APIResponse, CompanyEndpointRecordRef))
@@ -51,15 +49,12 @@ codeunit 1164 "COHUB API Request"
         COHUBCore: Codeunit "COHUB Core";
         COHUBEnvironmentRecordRef: RecordRef;
         AccessToken: SecretText;
-        EnvironmentName: Text;
-        EnvironmentNameAndEnvirnoment: Text;
-        ResourceUrl: Text;
+        Tenant: Text;
     begin
         COHUBEnvironmentRecordRef.GetTable(COHUBEnviroment);
-        ResourceUrl := COHUBCore.GetResourceUrl();
-        COHUBCore.GetEnviromentNameAndEnviroment(COHUBEnviroment, EnvironmentName, EnvironmentNameAndEnvirnoment);
-        CompanyAPIUrl := COHUBCore.GetFixedWebServicesUrl() + 'v2.0/' + EnvironmentNameAndEnvirnoment + '/ODataV4/Company';
-        if not GetGuestAccessToken(ResourceUrl, EnvironmentName, AccessToken, COHUBEnvironmentRecordRef) then
+        if not GetCompanyAPIUrl(COHUBEnviroment, COHUBEnvironmentRecordRef, Tenant, CompanyAPIUrl) then
+            exit(false);
+        if not GetGuestAccessToken(COHUBCore.GetResourceUrl(), Tenant, AccessToken, COHUBEnvironmentRecordRef) then
             exit(false);
 
         exit(InvokeSecuredWebApiGetRequest(CompanyAPIUrl, AccessToken, APIResponse, COHUBEnvironmentRecordRef));
@@ -92,17 +87,15 @@ codeunit 1164 "COHUB API Request"
         EntityBaseUrl: Text;
         CuesAPIUrl: Text;
         AccessToken: SecretText;
-        EnvironmentName: Text;
-        EnvironmentNameAndEnvironment: Text;
+        Tenant: Text;
     begin
-        EntityBaseUrl := GetEntityBaseUrl(COHUBCompanyEndpoint);
         COHUBCompanyEndpointRecordRef.GetTable(COHUBCompanyEndpoint);
-        CuesAPIUrl := EntityBaseUrl + CueAPISuffix;
-
         COHUBEnviroment.Get(COHUBCompanyEndpoint."Enviroment No.");
-        COHUBCore.GetEnviromentNameAndEnviroment(COHUBEnviroment, EnvironmentName, EnvironmentNameAndEnvironment);
+        if not GetCompanyAPIUrl(COHUBEnviroment, COHUBCompanyEndpointRecordRef, Tenant, EntityBaseUrl) then
+            exit(false);
+        CuesAPIUrl := GetEntityBaseUrl(EntityBaseUrl, COHUBCompanyEndpoint."Company Name") + CueAPISuffix;
 
-        if not GetGuestAccessToken(COHUBCore.GetResourceUrl(), EnvironmentName, AccessToken, COHUBCompanyEndpointRecordRef) then
+        if not GetGuestAccessToken(COHUBCore.GetResourceUrl(), Tenant, AccessToken, COHUBCompanyEndpointRecordRef) then
             exit(false);
 
         exit(InvokeSecuredWebApiGetRequest(CuesAPIUrl, AccessToken, APIResponse, COHUBCompanyEndpointRecordRef));
@@ -213,27 +206,35 @@ codeunit 1164 "COHUB API Request"
     end;
 
     [Scope('OnPrem')]
-    local procedure GetEntityBaseUrl(var COHUBCompanyEndpoint: Record "COHUB Company Endpoint"): Text;
+    local procedure GetCompanyAPIUrl(COHUBEnviroment: Record "COHUB Enviroment"; SourceRecordRef: RecordRef; var Tenant: Text; var CompanyAPIUrl: Text): Boolean
     var
-        CompanyName: Text;
-        EntityBaseUrl: Text;
+        COHUBCore: Codeunit "COHUB Core";
+        EnvironmentName: Text;
     begin
-        CompanyName := COHUBCompanyEndpoint."Company Name";
-        CompanyName := CompanyName.Replace('''', '''''');
-        EntityBaseUrl := COHUBCompanyEndpoint."ODATA Company URL" + '(''' + CompanyName + ''')';
+        if not COHUBCore.ParseEnvironmentLink(COHUBEnviroment.Link, COHUBCore.GetFixedClientUrl(), Tenant, EnvironmentName) then begin
+            COHUBCore.LogFailure(GetLastErrorText(), SourceRecordRef);
+            ClearLastError();
+            exit(false);
+        end;
 
-        exit(EntityBaseUrl);
+        CompanyAPIUrl := COHUBCore.GetFixedWebServicesUrl() + 'v2.0/' + Tenant + '/' + EnvironmentName + '/ODataV4/Company';
+        exit(true);
+    end;
+
+    local procedure GetEntityBaseUrl(CompanyAPIUrl: Text; CompanyName: Text): Text
+    begin
+        exit(CompanyAPIUrl + '(''' + CompanyName.Replace('''', '''''') + ''')');
     end;
 
     [Scope('OnPrem')]
-    local procedure GetGuestAccessToken(ResourceUrl: Text; EnvironmentName: Text; var AccessToken: SecretText; SourceRecordRef: RecordRef): Boolean
+    local procedure GetGuestAccessToken(ResourceUrl: Text; Tenant: Text; var AccessToken: SecretText; SourceRecordRef: RecordRef): Boolean
     var
         AzureADMgt: Codeunit "Azure AD Mgt.";
         COHUBCore: Codeunit "COHUB Core";
     begin
-        AccessToken := AzureADMgt.GetGuestAccessToken(ResourceUrl, EnvironmentName);
+        AccessToken := AzureADMgt.GetGuestAccessToken(ResourceUrl, Tenant);
         if AccessToken.IsEmpty() then begin
-            COHUBCore.LogFailure(StrSubstNo(ErrorAcquiringTokenTxt, EnvironmentName), SourceRecordRef);
+            COHUBCore.LogFailure(StrSubstNo(ErrorAcquiringTokenTxt, Tenant), SourceRecordRef);
             exit(false);
         end;
 
