@@ -1505,6 +1505,129 @@ codeunit 139996 "Subc. Planning Test"
         end;
     end;
 
+    [Test]
+    procedure VendorSuppliedCompPurchUoMKeptOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling keeps an unchanged component requirement in the purchase line's own unit of measure.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 8, 0, 2);
+    end;
+
+    [Test]
+    procedure VendorSuppliedCompPurchUoMQtyConvertedOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling converts a changed component requirement into the purchase line's own unit of measure.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 12, 0, 3);
+    end;
+
+    [Test]
+    procedure VendorSuppliedCompPurchUoMRoundedUpOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling rounds a converted component requirement up to the purchase unit's rounding precision.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 9, 1, 3);
+    end;
+
+    local procedure VerifyComponentPurchaseUnitOfMeasureOnReschedule(InitialComponentQty: Decimal; RescheduledComponentQty: Decimal; PurchaseUnitRoundingPrecision: Decimal; ExpectedPurchaseQty: Decimal)
+    var
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseLineComp: Record "Purchase Line";
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+        RequisitionLine: Record "Requisition Line";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        WorkCenter: array[2] of Record "Work Center";
+        ProdOrderQty: Decimal;
+        QtyPerPurchaseUnit: Decimal;
+        ComponentBaseUnitErr: Label 'The component must use its base unit of measure.';
+        InitialComponentPurchaseQtyErr: Label 'The component purchase line must be created with the component quantity.';
+        RescheduleActionErr: Label 'The requisition line should request a quantity change.';
+        PurchaseUnitOfMeasureErr: Label 'Rescheduling must keep the purchase unit of measure of the component purchase line.';
+        PurchaseQuantityErr: Label 'The component purchase quantity must represent the production requirement in the purchase unit of measure.';
+        PurchaseQuantityBaseErr: Label 'The component purchase base quantity must match the converted purchase quantity.';
+    begin
+        Initialize();
+
+        // [GIVEN] A released production order with a vendor-supplied component in its base unit of measure
+        Subcontracting := true;
+        UnitCostCalculation := UnitCostCalculation::Units;
+        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, Subcontracting, UnitCostCalculation);
+        SubcWarehouseLibrary.CreateItemForProductionWithCostOverrides(Item, WorkCenter, MachineCenter);
+        SubcWarehouseLibrary.UpdateProdBomAndRoutingWithRoutingLinkByBOMNo(Item, WorkCenter[2]."No.");
+        SubcontractingMgmtLibrary.UpdateProdBomWithComponentSupplyMethod(Item, "Component Supply Method"::"Vendor-Supplied");
+        SubcontractingMgmtLibrary.UpdateVendorWithSubcontractingLocationCode(WorkCenter[2]);
+        ProdOrderQty := LibraryRandom.RandIntInRange(5, 10);
+        SubcontractingMgmtLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::Released, ProductionOrder."Source Type"::Item, Item."No.", ProdOrderQty);
+
+        // [GIVEN] The component requires InitialComponentQty base units
+        ProdOrderComponent.SetRange(Status, ProductionOrder.Status);
+        ProdOrderComponent.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        ProdOrderComponent.SetRange("Component Supply Method", "Component Supply Method"::"Vendor-Supplied");
+#pragma warning restore AA0210
+        ProdOrderComponent.FindFirst();
+        Assert.AreEqual(1, ProdOrderComponent."Qty. per Unit of Measure", ComponentBaseUnitErr);
+        ProdOrderComponent."Remaining Quantity" := InitialComponentQty;
+        ProdOrderComponent."Remaining Qty. (Base)" := InitialComponentQty;
+        ProdOrderComponent.Modify();
+
+        // [GIVEN] The component item has a purchase unit of measure BOX = 4 base units
+        QtyPerPurchaseUnit := 4;
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, ProdOrderComponent."Item No.", QtyPerPurchaseUnit);
+        ItemUnitOfMeasure.Validate("Qty. Rounding Precision", PurchaseUnitRoundingPrecision);
+        ItemUnitOfMeasure.Modify(true);
+
+        // [GIVEN] A subcontracting purchase order created from the subcontracting worksheet
+        SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, RequisitionWkshName);
+        SubcontractingMgmtLibrary.CalculateSubcontractsAndFindReqLine(RequisitionWkshName, ProductionOrder."No.", RequisitionLine);
+        SubcontractingMgmtLibrary.CarryOutSubcontractingAction(RequisitionLine);
+
+        // [GIVEN] The component purchase line is changed to BOX with the same base quantity
+        SubcontractingMgmtLibrary.FindSubcPurchLineForProdOrder(PurchaseLine, Item."No.", ProductionOrder."No.");
+        SubcontractingMgmtLibrary.FindComponentPurchLine(PurchaseLineComp, PurchaseLine."Document No.", ProdOrderComponent."Item No.");
+#pragma warning disable AA0210
+        PurchaseLineComp.SetRange("Subc. Prod. Comp. Line No.", ProdOrderComponent."Line No.");
+#pragma warning restore AA0210
+        PurchaseLineComp.FindFirst();
+        Assert.AreEqual(InitialComponentQty, PurchaseLineComp.Quantity, InitialComponentPurchaseQtyErr);
+        PurchaseLineComp.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        PurchaseLineComp.Validate(Quantity, InitialComponentQty / QtyPerPurchaseUnit);
+        PurchaseLineComp.Modify(true);
+
+        // [GIVEN] The production order quantity is increased and the component requires RescheduledComponentQty base units
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        ProdOrderLine.Validate(Quantity, ProdOrderQty + 1);
+        ProdOrderLine.Modify(true);
+        ProdOrderComponent.Find();
+        ProdOrderComponent."Remaining Quantity" := RescheduledComponentQty;
+        ProdOrderComponent."Remaining Qty. (Base)" := RescheduledComponentQty;
+        ProdOrderComponent.Modify();
+
+        // [WHEN] Calculate Subcontracts and carry out the quantity change
+        SubcontractingMgmtLibrary.CalculateSubcontractsAndFindReqLine(RequisitionWkshName, ProductionOrder."No.", RequisitionLine);
+        Assert.IsTrue(
+            RequisitionLine."Action Message" in
+                [RequisitionLine."Action Message"::"Change Qty.",
+                 RequisitionLine."Action Message"::"Resched. & Chg. Qty."],
+            RescheduleActionErr);
+        SubcontractingMgmtLibrary.CarryOutSubcontractingAction(RequisitionLine);
+
+        // [THEN] The component purchase line keeps BOX and represents the requirement in base units
+        PurchaseLineComp.Get(PurchaseLineComp."Document Type", PurchaseLineComp."Document No.", PurchaseLineComp."Line No.");
+        Assert.AreEqual(ItemUnitOfMeasure.Code, PurchaseLineComp."Unit of Measure Code", PurchaseUnitOfMeasureErr);
+        Assert.AreEqual(ExpectedPurchaseQty, PurchaseLineComp.Quantity, PurchaseQuantityErr);
+        Assert.AreEqual(ExpectedPurchaseQty * QtyPerPurchaseUnit, PurchaseLineComp."Quantity (Base)", PurchaseQuantityBaseErr);
+    end;
+
     local procedure AssertVendorSuppliedComponentPurchaseDates(ProdOrderComponent: Record "Prod. Order Component"; PurchaseLine: Record "Purchase Line"; Location: Record Location; Vendor: Record Vendor; BaseCalendar: Record "Base Calendar"; ExpectedLeadTime: Text[30])
     var
         CustomizedCalendarChange: array[2] of Record "Customized Calendar Change";
