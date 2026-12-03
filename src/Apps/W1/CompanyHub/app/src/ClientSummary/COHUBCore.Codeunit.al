@@ -24,6 +24,7 @@ codeunit 1151 "COHUB Core"
         UserTxt: Label '"USER ID:  %1.  "', Locked = true;
         ErrorTxt: Label '"ERROR:  %1.  "', Locked = true;
         COHUBTelemetryCategoryTxt: Label 'Company Hub', Locked = true;
+        RequestFailedTelemetryTxt: Label 'Company Hub request failed.', Locked = true;
         COHUBTelemetryGoToCompanyTxt: Label '"EVENT:  Company Hub user logged into company.  "', Locked = true;
         COHUBTelemetryReloadCompaniesTxt: Label '"EVENT:  Company Hub user user reloaded all companies. Current number of enviroments:  "', Locked = true;
         CannotConnectToEnviromentErr: Label 'Failed to fetch the companies. Please verify if you can log in manually by using the following link: %1', Comment = '%1 will be replaced with a url.';
@@ -82,10 +83,13 @@ codeunit 1151 "COHUB Core"
         COHUBCompUrlTaskManager: Codeunit "COHUB Comp. Url Task Manager";
         FeatureTelemetry: Codeunit "Feature Telemetry";
     begin
+        if not COHUBCompanyEndpoint.Get(UserTask."Enviroment No.", UserTask."Company Name", UserTask."Assigned To") then
+            exit;
+        if not COHUBCompUrlTaskManager.SetTaskComplete(COHUBCompanyEndpoint, UserTask) then
+            exit;
+
         FeatureTelemetry.LogUptake('0000IFO', GetFeatureTelemetryName(), Enum::"Feature Uptake Status"::Used);
         FeatureTelemetry.LogUsage('0000IFU', GetFeatureTelemetryName(), 'Setting User Task as completed');
-        if COHUBCompanyEndpoint.Get(UserTask."Enviroment No.", UserTask."Company Name", UserTask."Assigned To") then
-            COHUBCompUrlTaskManager.SetTaskComplete(COHUBCompanyEndpoint, UserTask);
     end;
 
     procedure ShowSetupCompanyHubNotification()
@@ -177,7 +181,7 @@ codeunit 1151 "COHUB Core"
         exit(true);
     end;
 
-    procedure ValidateAndNormalizeEnvironmentLink(var EnvironmentLink: Text[2048])
+    internal procedure ValidateAndNormalizeEnvironmentLink(var EnvironmentLink: Text[2048])
     var
         Tenant: Text;
         EnvironmentName: Text;
@@ -226,7 +230,7 @@ codeunit 1151 "COHUB Core"
              (StrPos(CopyStr(Query, 2), '?') = 0));
     end;
 
-    procedure GetCompanyLink(EnvironmentLink: Text[2048]; Company: Text): Text
+    internal procedure GetCompanyLink(EnvironmentLink: Text[2048]; Company: Text): Text
     begin
         ValidateAndNormalizeEnvironmentLink(EnvironmentLink);
         exit(SetLinkParameter(EnvironmentLink, 'company', Company));
@@ -331,7 +335,7 @@ codeunit 1151 "COHUB Core"
         UserInformation := StrSubstNo(UserTxt, UserId());
         LogInformation := StrSubstNo(ErrorTxt, ErrorText);
         ActivityLog.LogActivity(SourceRecordRef.RecordId(), ActivityLog.Status::Failed, CopyStr(ActivityContextTxt, 1, 30), ActivityDescription, UserInformation + LogInformation);
-        Session.LogMessage('0000CPW', LogInformation, Verbosity::Error, DataClassification::CustomerContent, TelemetryScope::ExtensionPublisher, 'Category', COHUBTelemetryCategoryTxt);
+        Session.LogMessage('0000CPW', RequestFailedTelemetryTxt, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', COHUBTelemetryCategoryTxt);
     end;
 
     procedure IsPPE(): Boolean;

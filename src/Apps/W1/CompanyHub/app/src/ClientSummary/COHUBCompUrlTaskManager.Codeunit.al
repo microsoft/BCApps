@@ -159,18 +159,21 @@ codeunit 1155 "COHUB Comp. Url Task Manager"
                 COHUBCompanyKPI.Modify(true);
     end;
 
-    procedure SetTaskComplete(COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; SelectedTask: Record "COHUB User Task")
+    internal procedure SetTaskComplete(COHUBCompanyEndpoint: Record "COHUB Company Endpoint"; SelectedTask: Record "COHUB User Task"): Boolean
     var
         COHUBUserTask: Record "COHUB User Task";
         COHUBAPIRequest: Codeunit "COHUB API Request";
         UserTaskResponse: Text;
     begin
-        if COHUBAPIRequest.InvokePostUserTaskComplete(COHUBCompanyEndpoint, UserTaskResponse, SelectedTask) then
-            if COHUBUserTask.Get(SelectedTask."Enviroment No.", SelectedTask."Company Name", SelectedTask.ID) then
-                if COHUBUserTask."Source Company Hash" = SelectedTask."Source Company Hash" then begin
-                    COHUBUserTask."Percent Complete" := 100;
-                    COHUBUserTask.Modify();
-                end;
+        if not COHUBAPIRequest.InvokePostUserTaskComplete(COHUBCompanyEndpoint, UserTaskResponse, SelectedTask) then
+            exit(false);
+
+        if COHUBUserTask.Get(SelectedTask."Enviroment No.", SelectedTask."Company Name", SelectedTask.ID) then
+            if COHUBUserTask."Source Company Hash" = SelectedTask."Source Company Hash" then begin
+                COHUBUserTask."Percent Complete" := 100;
+                COHUBUserTask.Modify();
+            end;
+        exit(true);
     end;
 
     local procedure ParseActivityCueFromJSON(ActivityCueResponseJSON: Text; var COHUBCompanyKPI: Record "COHUB Company KPI")
