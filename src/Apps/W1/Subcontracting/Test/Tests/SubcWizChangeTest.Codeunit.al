@@ -216,6 +216,8 @@ codeunit 140007 "Subc. Wiz. Change Test"
         ItemNo: Code[20];
         RoutingNo: Code[20];
     begin
+        // [SCENARIO N4] Clearing the default component's supply method restores its original location
+        // [GIVEN] A subcontracting purchase line for an item with routing but no BOM, and component editing enabled
         Initialize();
 
         RoutingNo := SubCreateProdOrdWizLibrary.CreateRoutingWithTwoLines();
@@ -223,6 +225,7 @@ codeunit 140007 "Subc. Wiz. Change Test"
         SubSetupLibrary.ConfigureSubManagementForPartiallyPresentScenario("Prod. Definition Display"::Show, "Prod. Definition Display"::Edit);
         SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchLine, ItemNo);
 
+        // [WHEN] The user clears the component supply method and finishes the wizard
         WizardWasOpened := false;
         WizardFinishedSuccessfully := false;
         EnqueueComponentSupplyMethodChange();
@@ -230,6 +233,7 @@ codeunit 140007 "Subc. Wiz. Change Test"
         PurchLine.CreateSubcontractingProductionOrder();
         LibraryVariableStorage.AssertEmpty();
 
+        // [THEN] The created component has no supply method and its original location is restored
         Assert.IsTrue(WizardWasOpened, 'Wizard should have opened');
         Assert.IsTrue(WizardFinishedSuccessfully, 'Wizard should have finished successfully');
 

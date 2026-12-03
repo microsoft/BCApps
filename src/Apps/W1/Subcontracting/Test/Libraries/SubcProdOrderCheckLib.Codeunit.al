@@ -125,7 +125,6 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
         LineNo: Integer;
         TempComponentCount: Integer;
     begin
-        // Count temporary components
         TempProdOrderComponent.Reset();
         TempComponentCount := TempProdOrderComponent.Count();
 
@@ -312,7 +311,6 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
         LineNo: Integer;
     begin
         ManufacturingSetup.Get();
-        // Create temporary Production Order Components based on BOM lines
         TempProdOrderComponent.Reset();
         TempProdOrderComponent.DeleteAll();
         if TempProdOrderComponent.FindLast() then
