@@ -10,10 +10,12 @@ pageextension 13688 "Audit File Export Setup DK" extends "Audit File Export Setu
     {
         addafter("Default Payment Method Code")
         {
-            field("SAF-T Version DK"; Rec."SAF-T Version DK")
+            field(SAFTVersionDK; Rec."SAF-T Modification")
             {
                 ApplicationArea = Basic, Suite;
-                ToolTip = 'Specifies the version of the SAF-T format that is used by default for new audit file export documents. You can change the version on each audit file export document.';
+                Caption = 'SAF-T Version';
+                ToolTip = 'Specifies the version of the Danish SAF-T Financial format that is used when you export audit files. The version cannot be changed while an export is in progress. To get the audit files of a completed export in another version, change the version and restart the export.';
+                ValuesAllowed = DK, "DK 2.1";
                 Visible = SAFTModificationDK;
             }
         }
@@ -36,6 +38,6 @@ pageextension 13688 "Audit File Export Setup DK" extends "Audit File Export Setu
     begin
         exit(
             (Rec."Audit File Export Format" = Enum::"Audit File Export Format"::SAFT) and
-            (Rec."SAF-T Modification" = Enum::"SAF-T Modification"::DK));
+            (Rec."SAF-T Modification" in [Enum::"SAF-T Modification"::DK, Enum::"SAF-T Modification"::"DK 2.1"]));
     end;
 }

@@ -50,6 +50,7 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         CompanyInformation: Record "Company Information";
         AuditFileExportSetup: Record "Audit File Export Setup";
         ErrorMessageManagement: Codeunit "Error Message Management";
+        XmlDataHandlingSAFTDK: Codeunit "Xml Data Handling SAF-T DK";
         RecId: RecordId;
     begin
         CompanyInformation.Get();
@@ -71,7 +72,7 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
                     AuditFileExportSetup, AuditFileExportSetup.FieldNo("Default Post Code"), '');
         end;
 
-        if AuditFileExportHeader."SAF-T Version DK" = Enum::"SAF-T Version DK"::"SAF-T 2.1" then
+        if XmlDataHandlingSAFTDK.IsSAFTVersion21() then
             CheckSAFTVersion21Data(AuditFileExportHeader, CompanyInformation);
 
         if (ErrorMessageManagement.GetLastErrorID() <> 0) then
@@ -106,7 +107,7 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
             exit;
 
         ErrorMessageManagement.LogErrorMessage(
-            0, StrSubstNo(DataTypeMustBeEnabledErr, ExportDataType), AuditFileExportHeader, AuditFileExportHeader.FieldNo("SAF-T Version DK"), '');
+            0, StrSubstNo(DataTypeMustBeEnabledErr, ExportDataType), AuditFileExportHeader, AuditFileExportHeader.FieldNo("Audit File Export Format"), '');
     end;
 
     local procedure CheckStandardAccountType(var AuditFileExportHeader: Record "Audit File Export Header")
