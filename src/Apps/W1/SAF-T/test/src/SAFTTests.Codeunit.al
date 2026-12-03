@@ -973,11 +973,15 @@ codeunit 139511 "SAF-T Tests"
     begin
         // [FEATURE] [Export Options]
         // [SCENARIO 650146] Journal type is the SAF-T source code unless a journal type is set for the source code
+        // [GIVEN] Export options with default values
+        // [THEN] Audit file version is 1.0 and the journal type of source code A is A
         Assert.AreEqual('1.0', SAFTExportOptions.GetAuditFileVersion(), 'Default audit file version must be 1.0.');
         Assert.AreEqual('A', SAFTExportOptions.GetJournalType('A'), 'Journal type must default to the SAF-T source code.');
 
+        // [WHEN] Set journal type AJ for source code A
         SAFTExportOptions.SetJournalType('A', 'AJ');
 
+        // [THEN] Journal type of source code A is AJ and journal type of source code GL is still GL
         Assert.AreEqual('AJ', SAFTExportOptions.GetJournalType('A'), 'Journal type must be taken from the export options.');
         Assert.AreEqual('GL', SAFTExportOptions.GetJournalType('GL'), 'Journal type of other source codes must not change.');
     end;

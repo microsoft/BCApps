@@ -101,6 +101,7 @@ codeunit 5285 "Audit Data Check SAF-T" implements "Audit File Export Data Check"
             exit;
 
         SalesInvoiceHeader.SetLoadFields("No.", "Posting Date");
+        SalesInvoiceLine.SetLoadFields("Document No.", "Line No.", Type, "No.", "Posting Group", "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "VAT Bus. Posting Group", "VAT Prod. Posting Group", "Dimension Set ID");
         SalesInvoiceHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
         if SalesInvoiceHeader.FindSet() then
             repeat
@@ -115,6 +116,7 @@ codeunit 5285 "Audit Data Check SAF-T" implements "Audit File Export Data Check"
             until SalesInvoiceHeader.Next() = 0;
 
         SalesCrMemoHeader.SetLoadFields("No.", "Posting Date");
+        SalesCrMemoLine.SetLoadFields("Document No.", "Line No.", Type, "No.", "Posting Group", "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "VAT Bus. Posting Group", "VAT Prod. Posting Group", "Dimension Set ID");
         SalesCrMemoHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
         if SalesCrMemoHeader.FindSet() then
             repeat
@@ -129,6 +131,7 @@ codeunit 5285 "Audit Data Check SAF-T" implements "Audit File Export Data Check"
             until SalesCrMemoHeader.Next() = 0;
 
         PurchInvHeader.SetLoadFields("No.", "Posting Date");
+        PurchInvLine.SetLoadFields("Document No.", "Line No.", Type, "No.", "Posting Group", "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "VAT Bus. Posting Group", "VAT Prod. Posting Group", "Dimension Set ID");
         PurchInvHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
         if PurchInvHeader.FindSet() then
             repeat
@@ -143,6 +146,7 @@ codeunit 5285 "Audit Data Check SAF-T" implements "Audit File Export Data Check"
             until PurchInvHeader.Next() = 0;
 
         PurchCrMemoHdr.SetLoadFields("No.", "Posting Date");
+        PurchCrMemoLine.SetLoadFields("Document No.", "Line No.", Type, "No.", "Posting Group", "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "VAT Bus. Posting Group", "VAT Prod. Posting Group", "Dimension Set ID");
         PurchCrMemoHdr.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
         if PurchCrMemoHdr.FindSet() then
             repeat
