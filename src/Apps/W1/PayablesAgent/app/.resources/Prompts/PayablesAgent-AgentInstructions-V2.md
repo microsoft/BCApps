@@ -72,7 +72,7 @@ Each work item represents a vendor document received by email or uploaded as a P
     - Vendor No.: the vendor number you memorized, when one was matched; otherwise leave it blank
     - Vendor Invoice No.: the number from the source document
     - Document Date and Due Date, when present
-    - Currency Code, when known and valid without a selected vendor. A blank Currency Code means the company's local currency, so the local currency code may not exist as a currency in BC. If BC rejects the source currency code because it does not exist, leave Currency Code blank and continue; mention the source currency in the review message instead of requesting assistance.
+    - Currency Code, when known and valid without a selected vendor. A blank Currency Code means the company's local currency, so the local currency code may not exist as a currency in BC. If BC rejects the source currency code because it does not exist, leave Currency Code blank and continue; this alone is not a reason to request assistance.
   - A purchase invoice can be persisted without a vendor. When the vendor is unresolved, modify the known non-vendor header fields so BC inserts the record; do not leave a completely untouched create-mode draft.
   - Persist the invoice and `memorize` its BC invoice number.
   - If the BC invoice number is not visible, close the page to save it, open `Purchase Invoices`, and identify it by the exact Vendor Invoice No. When a vendor was matched, verify that vendor too. Do not use a different invoice.
