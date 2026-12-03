@@ -11,6 +11,7 @@ enumextension 13687 "SAF-T Modification DK" extends "SAF-T Modification"
         Caption = 'SAF-T Denmark';
         Implementation = XmlDataHandlingSAFT = "Xml Data Handling SAF-T DK",
                          CreateStandardDataSAFT = "Create Standard Data SAF-T DK",
-                         DataCheckSAFT = "Data Check SAF-T DK";
+                         DataCheckSAFT = "Data Check SAF-T DK",
+                         ExportOptionsSAFT = "Xml Data Handling SAF-T DK";
     }
 }
