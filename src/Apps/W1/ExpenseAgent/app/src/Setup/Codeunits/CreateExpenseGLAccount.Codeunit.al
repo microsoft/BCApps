@@ -1698,7 +1698,6 @@ codeunit 6971 "Create Expense GL Account"
 
         GLAccount.SetRange("Account Category", AccountCategory);
         GLAccount.SetRange("Account Type", GLAccount."Account Type"::Posting);
-
         GLAccount.SetFilter(Name, '@*' + SearchDescription + '*');
         if GLAccount.FindFirst() then
             exit(GLAccount."No.");
