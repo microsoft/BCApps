@@ -214,15 +214,6 @@ the approver view, final and single-stage approval, active final alternates,
 policy override, and rejection of inactive approvers. These tests require
 the existing Business Central test environment.
 
-# Deprecated expense setup API properties
-
-Expense Management Setup no longer offers **Allow Prepayment-Cash Advance** or
-**Allow Grouping of Transactions in Report**. Neither setting affects expense
-processing. The read-only `expenseAgentSetup` beta API retains
-`allowPrepaymentCashAdvance` and `allowGrpOfTransInReport` for compatibility
-until `CLEAN30`. Regenerate the service's `bc_odata_metadata` snapshots when
-those properties are removed.
-
 # Reserved codeunit IDs
 
 Do not use codeunit IDs 6913-6921 or 6977 in the Expense Agent apps. They belong to the
