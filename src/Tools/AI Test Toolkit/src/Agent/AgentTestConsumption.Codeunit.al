@@ -89,6 +89,7 @@ codeunit 149047 "Agent Test Consumption"
         // A task can be logged more than once, and the live credits are the task total, so each task is counted only once.
         AgentTestConsumptionLog.SetCurrentKey("Agent Task ID");
         AgentTestConsumptionLog.SetLoadFields("Agent Task ID");
+        PreviousAgentTaskId := 0;
         if AgentTestConsumptionLog.FindSet() then
             repeat
                 if AgentTestConsumptionLog."Agent Task ID" <> PreviousAgentTaskId then begin

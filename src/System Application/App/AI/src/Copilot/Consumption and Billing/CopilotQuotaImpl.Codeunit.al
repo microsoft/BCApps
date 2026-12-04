@@ -20,7 +20,9 @@ codeunit 7786 "Copilot Quota Impl."
         NotAnAgentErr: Label 'The user with security ID %1 is not an agent.', Comment = '%1 = the user security ID';
         CapabilityNotRegisteredTelemetryMsg: Label 'Capability "%1" is not registered in the system but is logging usage.', Locked = true;
         LoggingUsageTelemetryMsg: Label 'Capability "%1" is logging %2 usage of type %3, excluded from billing: %4.', Locked = true;
+#if not CLEAN30
         UnableToRetrieveQuotaDetailsLbl: Label 'Unable to retrieve quota details for tenant', Locked = true;
+#endif
         IsTenantAllowedToConsumeQuotaLbl: Label 'Is tenant allowed to consume quota: %1', Locked = true, Comment = '%1 = true/false';
         UnableToRetrieveAIConsumptionQuotaLbl: Label 'Unable to retrieve the AI consumption quota', Locked = true;
         IsAllowedToConsumeAIConsumptionQuotaLbl: Label 'AI consumption V2 is active. Is consumption allowed: %1, no billable user: %2', Locked = true, Comment = '%1 = true/false, %2 = true/false';
