@@ -228,20 +228,17 @@ codeunit 20516 "Subc. Req. Wksh. Make Ord."
             CountOrphanedComponentPurchaseLines(PurchaseLine."Document No.", ProdOrderRoutingLine));
     end;
 
-    local procedure GetComponentPurchaseQuantity(PurchaseLineComp: Record "Purchase Line"; ProdOrderComponent: Record "Prod. Order Component") ComponentPurchaseQuantity: Decimal
+    local procedure GetComponentPurchaseQuantity(PurchaseLineComp: Record "Purchase Line"; ProdOrderComponent: Record "Prod. Order Component"): Decimal
     var
         UnitofMeasureManagement: Codeunit "Unit of Measure Management";
     begin
         if PurchaseLineComp."Unit of Measure Code" = ProdOrderComponent."Unit of Measure Code" then
             exit(ProdOrderComponent."Remaining Quantity");
 
-        ComponentPurchaseQuantity :=
-            UnitofMeasureManagement.CalcQtyFromBase(
-                PurchaseLineComp."No.", PurchaseLineComp."Variant Code", PurchaseLineComp."Unit of Measure Code",
-                ProdOrderComponent."Remaining Qty. (Base)", PurchaseLineComp."Qty. per Unit of Measure");
-        if PurchaseLineComp."Qty. Rounding Precision" <> 0 then
-            ComponentPurchaseQuantity :=
-                UnitofMeasureManagement.RoundQty(ComponentPurchaseQuantity, PurchaseLineComp."Qty. Rounding Precision", '>');
+        exit(
+            UnitofMeasureManagement.RoundQty(
+                ProdOrderComponent."Remaining Qty. (Base)" / PurchaseLineComp."Qty. per Unit of Measure",
+                PurchaseLineComp."Qty. Rounding Precision", '>'));
     end;
 
     internal procedure SetExactComponentPurchaseLineFilters(var PurchaseLine: Record "Purchase Line"; ProdOrderComponent: Record "Prod. Order Component"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; PurchaseDocumentNo: Code[20])

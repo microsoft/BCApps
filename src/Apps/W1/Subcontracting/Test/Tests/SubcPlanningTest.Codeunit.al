@@ -1510,7 +1510,7 @@ codeunit 139996 "Subc. Planning Test"
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 662060] Rescheduling keeps an unchanged component requirement in the purchase line's own unit of measure.
-        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 8, 0, 2);
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 8, 4, 0, 2);
     end;
 
     [Test]
@@ -1518,7 +1518,7 @@ codeunit 139996 "Subc. Planning Test"
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 662060] Rescheduling converts a changed component requirement into the purchase line's own unit of measure.
-        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 12, 0, 3);
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 12, 4, 0, 3);
     end;
 
     [Test]
@@ -1526,10 +1526,26 @@ codeunit 139996 "Subc. Planning Test"
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 662060] Rescheduling rounds a converted component requirement up to the purchase unit's rounding precision.
-        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 9, 1, 3);
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 9, 4, 1, 3);
     end;
 
-    local procedure VerifyComponentPurchaseUnitOfMeasureOnReschedule(InitialComponentQty: Decimal; RescheduledComponentQty: Decimal; PurchaseUnitRoundingPrecision: Decimal; ExpectedPurchaseQty: Decimal)
+    [Test]
+    procedure VendorSuppliedCompPurchUoMFractionRoundedUpOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling rounds up a converted requirement whose fraction is below the default quantity precision.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 4.00001, 4, 1, 2);
+    end;
+
+    [Test]
+    procedure VendorSuppliedCompPurchUoMLargeFactorNotZeroOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling does not round a positive requirement to zero in a purchase unit with a large conversion factor.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(1000000, 1, 1000000, 0, 0.00001);
+    end;
+
+    local procedure VerifyComponentPurchaseUnitOfMeasureOnReschedule(InitialComponentQty: Decimal; RescheduledComponentQty: Decimal; QtyPerPurchaseUnit: Decimal; PurchaseUnitRoundingPrecision: Decimal; ExpectedPurchaseQty: Decimal)
     var
         Item: Record Item;
         ItemUnitOfMeasure: Record "Item Unit of Measure";
@@ -1544,13 +1560,13 @@ codeunit 139996 "Subc. Planning Test"
         RequisitionWkshName: Record "Requisition Wksh. Name";
         WorkCenter: array[2] of Record "Work Center";
         ProdOrderQty: Decimal;
-        QtyPerPurchaseUnit: Decimal;
         ComponentBaseUnitErr: Label 'The component must use its base unit of measure.';
         InitialComponentPurchaseQtyErr: Label 'The component purchase line must be created with the component quantity.';
         RescheduleActionErr: Label 'The requisition line should request a quantity change.';
         PurchaseUnitOfMeasureErr: Label 'Rescheduling must keep the purchase unit of measure of the component purchase line.';
         PurchaseQuantityErr: Label 'The component purchase quantity must represent the production requirement in the purchase unit of measure.';
         PurchaseQuantityBaseErr: Label 'The component purchase base quantity must match the converted purchase quantity.';
+        PurchaseQuantityCoverageErr: Label 'The component purchase base quantity must cover the production requirement.';
     begin
         Initialize();
 
@@ -1578,8 +1594,7 @@ codeunit 139996 "Subc. Planning Test"
         ProdOrderComponent."Remaining Qty. (Base)" := InitialComponentQty;
         ProdOrderComponent.Modify();
 
-        // [GIVEN] The component item has a purchase unit of measure BOX = 4 base units
-        QtyPerPurchaseUnit := 4;
+        // [GIVEN] The component item has a purchase unit of measure of QtyPerPurchaseUnit base units
         LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, ProdOrderComponent."Item No.", QtyPerPurchaseUnit);
         ItemUnitOfMeasure.Validate("Qty. Rounding Precision", PurchaseUnitRoundingPrecision);
         ItemUnitOfMeasure.Modify(true);
@@ -1589,7 +1604,7 @@ codeunit 139996 "Subc. Planning Test"
         SubcontractingMgmtLibrary.CalculateSubcontractsAndFindReqLine(RequisitionWkshName, ProductionOrder."No.", RequisitionLine);
         SubcontractingMgmtLibrary.CarryOutSubcontractingAction(RequisitionLine);
 
-        // [GIVEN] The component purchase line is changed to BOX with the same base quantity
+        // [GIVEN] The component purchase line is changed to the purchase unit with the same base quantity
         SubcontractingMgmtLibrary.FindSubcPurchLineForProdOrder(PurchaseLine, Item."No.", ProductionOrder."No.");
         SubcontractingMgmtLibrary.FindComponentPurchLine(PurchaseLineComp, PurchaseLine."Document No.", ProdOrderComponent."Item No.");
 #pragma warning disable AA0210
@@ -1621,11 +1636,12 @@ codeunit 139996 "Subc. Planning Test"
             RescheduleActionErr);
         SubcontractingMgmtLibrary.CarryOutSubcontractingAction(RequisitionLine);
 
-        // [THEN] The component purchase line keeps BOX and represents the requirement in base units
+        // [THEN] The component purchase line keeps its purchase unit and its base quantity covers the requirement
         PurchaseLineComp.Get(PurchaseLineComp."Document Type", PurchaseLineComp."Document No.", PurchaseLineComp."Line No.");
         Assert.AreEqual(ItemUnitOfMeasure.Code, PurchaseLineComp."Unit of Measure Code", PurchaseUnitOfMeasureErr);
         Assert.AreEqual(ExpectedPurchaseQty, PurchaseLineComp.Quantity, PurchaseQuantityErr);
         Assert.AreEqual(ExpectedPurchaseQty * QtyPerPurchaseUnit, PurchaseLineComp."Quantity (Base)", PurchaseQuantityBaseErr);
+        Assert.IsTrue(PurchaseLineComp."Quantity (Base)" >= RescheduledComponentQty, PurchaseQuantityCoverageErr);
     end;
 
     local procedure AssertVendorSuppliedComponentPurchaseDates(ProdOrderComponent: Record "Prod. Order Component"; PurchaseLine: Record "Purchase Line"; Location: Record Location; Vendor: Record Vendor; BaseCalendar: Record "Base Calendar"; ExpectedLeadTime: Text[30])
