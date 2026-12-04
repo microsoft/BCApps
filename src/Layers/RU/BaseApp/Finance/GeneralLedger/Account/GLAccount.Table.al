@@ -452,7 +452,7 @@ table 15 "G/L Account"
                                                         "Source Type" = field("Source Type Filter"),
                                                         "Source No." = field("Source No. Filter")));
             Caption = 'Net Change';
-            ToolTip = 'Specifies the net change in the account balance during the time period in the Date Filter field.';
+            ToolTip = 'Specifies the net change in the account balance during the time period in the Date Filter field. Positive amounts indicate net debit movement; negative amounts indicate net credit movement. Income, liability, and equity accounts normally have credit balances; expense and asset accounts normally have debit balances. Interpret the amount using the account category and context, not the sign alone.';
             Editable = false;
             FieldClass = FlowField;
         }
@@ -517,7 +517,7 @@ table 15 "G/L Account"
                                                         "Source Type" = field("Source Type Filter"),
                                                         "Source No." = field("Source No. Filter")));
             Caption = 'Balance';
-            ToolTip = 'Specifies the balance on this account.';
+            ToolTip = 'Specifies the balance on this account. Positive balances are debit balances; negative balances are credit balances. Income, liability, and equity accounts normally have credit balances; expense and asset accounts normally have debit balances. Interpret the balance using the account category and context, not the sign alone.';
             Editable = false;
             FieldClass = FlowField;
         }
