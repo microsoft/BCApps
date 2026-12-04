@@ -1034,6 +1034,7 @@ report 25 "Account Schedule"
                 AccountSchedule.SetFilters(
                     DateFilter, GLBudgetFilter, CostBudgetFilter, BusinessUnitFilter,
                     Dim1Filter, Dim2Filter, Dim3Filter, Dim4Filter, CashFlowFilter, NegativeAmountFormat);
+                AccountSchedule.SetUseAmtsInAddCurr(UseAmtsInAddCurr);
                 AccountSchedule.SetFilteredByDimPerspective(true);
                 AccountSchedule.SetBudgetFilterEnable();
 
