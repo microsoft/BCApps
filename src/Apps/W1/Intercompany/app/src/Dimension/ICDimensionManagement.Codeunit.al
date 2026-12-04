@@ -673,10 +673,10 @@ codeunit 8408 "IC Dimension Management"
         ICDimensionValue: Record "IC Dimension Value";
     begin
         ICDimension.SetRange("Map-to Dimension Code", DimensionCode);
-        if ICDimension.FindSet() then begin
+        if ICDimension.FindSet() then
             repeat
                 ICDimensionValue.SetRange("Dimension Code", ICDimension.Code);
-                if ICDimensionValue.FindSet() then begin
+                if ICDimensionValue.FindSet() then
                     repeat
                         if ICDimensionValue."Map-to Dimension Code" <> '' then begin
                             ICDimensionValue."Map-to Dimension Code" := '';
@@ -684,11 +684,9 @@ codeunit 8408 "IC Dimension Management"
                             ICDimensionValue.Modify();
                         end;
                     until ICDimensionValue.Next() = 0;
-                end;
                 ICDimension."Map-to Dimension Code" := '';
                 ICDimension.Modify();
             until ICDimension.Next() = 0;
-        end;
     end;
 
 }

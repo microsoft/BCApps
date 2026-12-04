@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Intercompany.Setup;
 
+using Microsoft.Foundation.Company;
 using Microsoft.Intercompany.Reports;
 using Microsoft.Upgrade;
 using System.Azure.Identity;
@@ -27,9 +28,19 @@ codeunit 8508 "IC Install"
 
     trigger OnInstallAppPerCompany()
     var
+        ICCompanyInitialize: Codeunit "IC Company Initialize";
         ICUpgradeBaseApp: Codeunit "IC Upgrade - BaseApp";
     begin
+        ICCompanyInitialize.Initialize();
         ICUpgradeBaseApp.UpgradePerCompany();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company-Initialize", 'OnCompanyInitialize', '', false, false)]
+    local procedure OnCompanyInitialize()
+    var
+        ICCompanyInitialize: Codeunit "IC Company Initialize";
+    begin
+        ICCompanyInitialize.Initialize();
     end;
 
     internal procedure MovePermissionSetAssignments()

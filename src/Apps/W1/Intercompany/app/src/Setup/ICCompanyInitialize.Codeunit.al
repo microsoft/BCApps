@@ -16,6 +16,11 @@ codeunit 8504 "IC Company Initialize"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company-Initialize", 'OnAfterInitSetupTables', '', false, false)]
     local procedure OnAfterInitSetupTablesInsertICSetup()
+    begin
+        Initialize();
+    end;
+
+    internal procedure Initialize()
     var
         ICSetup: Record "IC Setup";
     begin
