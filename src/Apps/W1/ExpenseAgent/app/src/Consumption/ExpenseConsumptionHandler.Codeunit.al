@@ -143,12 +143,9 @@ codeunit 6969 "Expense Consumption Handler"
             AgentTurnInteractionId, ConsumptionUsagePayload, ExpenseUserEntraId, ExpenseUserDisplayName,
             ActionsSummary, ExpenseAgentEnvConsumption."Is Feature Trial");
 
-        if QuotaProvider.IsV2ConsumptionRecorded(ExpenseAgentEnvConsumption.SystemId) then begin
-            if ExpenseAgentEnvConsumption."Is Feature Trial" then
-                IncrementTrial(ExpenseAgentEnvConsumption.SystemId, Operation);
-            MarkConsumptionReported(ExpenseAgentEnvConsumption);
-        end else
-            LogPendingConsumption('V2');
+        if ExpenseAgentEnvConsumption."Is Feature Trial" then
+            IncrementTrial(ExpenseAgentEnvConsumption.SystemId, Operation);
+        MarkConsumptionReported(ExpenseAgentEnvConsumption);
 
         exit(ExpenseAgentEnvConsumption.SystemId);
     end;
@@ -181,13 +178,7 @@ codeunit 6969 "Expense Consumption Handler"
     begin
         if not ExpenseAgentEnvConsumption."Consumption Reported" then
             if QuotaProvider.IsConsumptionLogged(ExpenseAgentEnvConsumption."Consumption Unique ID") then
-                MarkConsumptionReported(ExpenseAgentEnvConsumption)
-            else
-                if QuotaProvider.IsV2ConsumptionRecorded(ExpenseAgentEnvConsumption.SystemId) then begin
-                    if ExpenseAgentEnvConsumption."Is Feature Trial" then
-                        IncrementTrial(ExpenseAgentEnvConsumption.SystemId, ExpenseAgentEnvConsumption."Consumption Source Operation");
-                    MarkConsumptionReported(ExpenseAgentEnvConsumption);
-                end;
+                MarkConsumptionReported(ExpenseAgentEnvConsumption);
 
         if ExpenseAgentEnvConsumption."Consumption Reported" then
             Session.LogMessage('0000W46', ConsumptionAlreadyReportedTelemetryMsg, Verbosity::Normal,

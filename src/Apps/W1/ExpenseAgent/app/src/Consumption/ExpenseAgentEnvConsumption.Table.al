@@ -266,29 +266,31 @@ table 6969 "Expense Agent Env. Consumption"
         AIConsumptionLogEntry: Record "AI Consumption Log Entry";
     begin
         Clear(TempUserAIConsumptionData);
-        if not AIConsumptionLogEntry.ReadPermission() then
-            exit(false);
-
         TempUserAIConsumptionData."Company Name" := Rec."Source Company Name";
-        AIConsumptionLogEntry.SetLoadFields("Consumption DateTime", "Executing User Security Id", "App Version", "Resource Name", "AI Credits", "Company Name", "Reporting State");
-        if AIConsumptionLogEntry.GetBySystemId(Rec.SystemId) then begin
-            TempUserAIConsumptionData."Consumption DateTime" := AIConsumptionLogEntry."Consumption DateTime";
-            TempUserAIConsumptionData."User Id" := AIConsumptionLogEntry."Executing User Security Id";
-            TempUserAIConsumptionData."App Version" := AIConsumptionLogEntry."App Version";
-            TempUserAIConsumptionData."Feature Name" := AIConsumptionLogEntry."Resource Name";
-            TempUserAIConsumptionData."Copilot Credits" := AIConsumptionLogEntry."AI Credits";
-            TempUserAIConsumptionData."Company Name" := AIConsumptionLogEntry."Company Name";
-            TempUserAIConsumptionData."Processed For Billing" := AIConsumptionLogEntry."Reporting State" = Enum::"AI Consumption Reporting State"::Completed;
-            exit(true);
+        if AIConsumptionLogEntry.ReadPermission() then begin
+            AIConsumptionLogEntry.SetLoadFields("Consumption DateTime", "Executing User Security Id", "App Version", "Resource Name", "AI Credits", "Company Name", "Reporting State");
+            if AIConsumptionLogEntry.GetBySystemId(Rec.SystemId) then begin
+                TempUserAIConsumptionData."Consumption DateTime" := AIConsumptionLogEntry."Consumption DateTime";
+                TempUserAIConsumptionData."User Id" := AIConsumptionLogEntry."Executing User Security Id";
+                TempUserAIConsumptionData."App Version" := AIConsumptionLogEntry."App Version";
+                TempUserAIConsumptionData."Feature Name" := AIConsumptionLogEntry."Resource Name";
+                TempUserAIConsumptionData."Copilot Credits" := AIConsumptionLogEntry."AI Credits";
+                TempUserAIConsumptionData."Company Name" := AIConsumptionLogEntry."Company Name";
+                TempUserAIConsumptionData."Processed For Billing" := AIConsumptionLogEntry."Reporting State" = Enum::"AI Consumption Reporting State"::Completed;
+                exit(true);
+            end;
         end;
 
-        UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
-        UserAIConsumptionData.SetLoadFields("Consumption DateTime", "Actions", "Copilot Studio Feature", "Copilot Studio Feature Quantity", "Copilot Studio Feature Display Name", "Copilot Credits", "Company Name", "Processed For Billing");
-        if not UserAIConsumptionData.FindFirst() then
-            exit(false);
+        if UserAIConsumptionData.ReadPermission() then begin
+            UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
+            UserAIConsumptionData.SetLoadFields("Consumption DateTime", "Actions", "Copilot Studio Feature", "Copilot Studio Feature Quantity", "Copilot Studio Feature Display Name", "Copilot Credits", "Company Name", "Processed For Billing");
+            if UserAIConsumptionData.FindFirst() then begin
+                TempUserAIConsumptionData := UserAIConsumptionData;
+                exit(true);
+            end;
+        end;
 
-        TempUserAIConsumptionData := UserAIConsumptionData;
-        exit(true);
+        exit(false);
     end;
 
     [NonDebuggable]
@@ -298,21 +300,24 @@ table 6969 "Expense Agent Env. Consumption"
         AIConsumptionLogEntry: Record "AI Consumption Log Entry";
         DescriptionInStream: InStream;
         TextLine: Text;
+        V2EntryFound: Boolean;
     begin
-        if not AIConsumptionLogEntry.ReadPermission() then
-            exit('');
+        if AIConsumptionLogEntry.ReadPermission() then
+            V2EntryFound := AIConsumptionLogEntry.GetBySystemId(Rec.SystemId);
 
-        if AIConsumptionLogEntry.GetBySystemId(Rec.SystemId) then begin
+        if V2EntryFound then begin
             AIConsumptionLogEntry.CalcFields(Description);
             AIConsumptionLogEntry.Description.CreateInStream(DescriptionInStream, TextEncoding::UTF8);
-        end else begin
-            UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
-            if not UserAIConsumptionData.FindFirst() then
-                exit('');
+        end else
+            if UserAIConsumptionData.ReadPermission() then begin
+                UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
+                if not UserAIConsumptionData.FindFirst() then
+                    exit('');
 
-            UserAIConsumptionData.CalcFields(Description);
-            UserAIConsumptionData.Description.CreateInStream(DescriptionInStream, TextEncoding::UTF8);
-        end;
+                UserAIConsumptionData.CalcFields(Description);
+                UserAIConsumptionData.Description.CreateInStream(DescriptionInStream, TextEncoding::UTF8);
+            end else
+                exit('');
 
         while not DescriptionInStream.EOS() do begin
             DescriptionInStream.ReadText(TextLine);

@@ -115,19 +115,6 @@ codeunit 7785 "Copilot Quota"
     end;
 
     /// <summary>
-    /// Checks if AI consumption with the given ConsumptionId has been recorded in the V2 consumption ledger.
-    /// </summary>
-    /// <param name="ConsumptionId">The idempotency key supplied when recording V2 consumption.</param>
-    /// <returns>True if the V2 consumption entry exists; otherwise, false.</returns>
-    /// <remarks>Checks consumption recorded through the V2 consumption pipeline only.</remarks>
-    [Scope('OnPrem')]
-    [NonDebuggable]
-    procedure IsAIConsumptionRecorded(ConsumptionId: Guid): Boolean
-    begin
-        exit(CopilotQuotaImpl.IsAIConsumptionRecorded(ConsumptionId));
-    end;
-
-    /// <summary>
     /// Checks if the Agent usage with the given UniqueID has already been logged.
     /// </summary>
     /// <param name="UniqueID">A unique identifier for this log entry. Parameter is mandatory. This value is used to avoid double charging. Platform will check if we have the entry already logged and will not double charge. If you want to charge always use CreateGuid() or a strategy that will always issue a charge.</param>

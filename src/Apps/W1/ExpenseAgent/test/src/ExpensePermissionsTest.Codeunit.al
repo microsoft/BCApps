@@ -8,7 +8,6 @@ using Microsoft.ExpenseAgent;
 using Microsoft.Finance.SpendRequest;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Setup;
-using System.AI;
 using System.Environment.Configuration;
 using System.Environment.Consumption;
 using System.Security.AccessControl;
@@ -98,33 +97,43 @@ codeunit 148338 "Expense Permissions Test"
     end;
 
     [Test]
-    procedure ExpenseMgmtReadReadsBillingLedgersIndirectly()
+    procedure ExpenseMgmtReadSkipsRestrictedBillingDetails()
     begin
-        // [SCENARIO] Billing viewers can read both ledgers only through supported operations.
+        // [SCENARIO] Billing viewers without ledger access can request details without exposing restricted data.
         // [GIVEN] V1 and V2 entries and the Expense Mgmt. Read role.
-        // [WHEN] Billing details and the recording-existence check are requested.
-        // [THEN] Both lookups succeed without direct ledger read permission.
-        VerifyBillingLedgerPermissions('Expense Mgmt. Read');
+        // [WHEN] Billing details and descriptions are requested.
+        // [THEN] Both ledgers are skipped without errors or returned billing data.
+        VerifyBillingLedgerPermissions('Expense Mgmt. Read', false);
     end;
 
     [Test]
-    procedure ExpenseMgmtAdminReadsBillingLedgersIndirectly()
+    procedure ExpenseMgmtAdminSkipsRestrictedBillingDetails()
     begin
-        // [SCENARIO] Billing administrators inherit indirect ledger reads.
+        // [SCENARIO] The app's admin role doesn't grant access to restricted platform ledgers.
         // [GIVEN] V1 and V2 entries and the Expense Mgmt. Admin role.
-        // [WHEN] Billing details and the recording-existence check are requested.
-        // [THEN] Both lookups succeed without direct ledger read permission.
-        VerifyBillingLedgerPermissions(ExpenseMgmtAdminPermissionSetTok);
+        // [WHEN] Billing details and descriptions are requested.
+        // [THEN] Both ledgers are skipped without errors or returned billing data.
+        VerifyBillingLedgerPermissions(ExpenseMgmtAdminPermissionSetTok, false);
     end;
 
     [Test]
-    procedure ExpenseAgentReadsBillingLedgersIndirectly()
+    procedure ExpenseAgentSkipsRestrictedBillingDetails()
     begin
-        // [SCENARIO] The service inherits indirect ledger reads through D365 READ.
+        // [SCENARIO] The service role doesn't need access to platform ledgers.
         // [GIVEN] V1 and V2 entries and only the Expense Agent role.
-        // [WHEN] Billing details and the recording-existence check are requested.
-        // [THEN] Both lookups succeed without direct ledger read permission.
-        VerifyBillingLedgerPermissions(ExpenseAgentPermissionSetTok);
+        // [WHEN] Billing details and descriptions are requested.
+        // [THEN] Both ledgers are skipped without errors or returned billing data.
+        VerifyBillingLedgerPermissions(ExpenseAgentPermissionSetTok, false);
+    end;
+
+    [Test]
+    procedure BillingDetailsUseReadableLegacyLedger()
+    begin
+        // [SCENARIO] Missing V2 permission doesn't block readable V1 details and descriptions.
+        // [GIVEN] V1 and V2 entries and permission to read only the V1 ledger.
+        // [WHEN] Billing details and descriptions are requested.
+        // [THEN] V1 data is returned while V2 data stays restricted.
+        VerifyBillingLedgerPermissions('Expense Mgmt. Read', true);
     end;
 
     [Test]
@@ -734,17 +743,22 @@ codeunit 148338 "Expense Permissions Test"
         Assert.AreEqual(ExpectedCount, AccessControl.Count(), 'The number of matching Expense Agent permissions is incorrect.');
     end;
 
-    local procedure VerifyBillingLedgerPermissions(PermissionSetId: Code[20])
+    local procedure VerifyBillingLedgerPermissions(PermissionSetId: Code[20]; CanReadLegacy: Boolean)
     var
         V1Companion: Record "Expense Agent Env. Consumption";
         V2Companion: Record "Expense Agent Env. Consumption";
         UserAIConsumptionData: Record "User AI Consumption Data";
         AIConsumptionLogEntry: Record "AI Consumption Log Entry";
-        CopilotQuota: Codeunit "Copilot Quota";
-        BillingOverview: TestPage "EA Billing Overview";
+        TempUserAIConsumptionData: Record "User AI Consumption Data" temporary;
+        DescriptionOutStream: OutStream;
         CanReadV1Directly: Boolean;
         CanReadV2Directly: Boolean;
-        ConsumptionRecorded: Boolean;
+        V1DetailsFound: Boolean;
+        V2DetailsFound: Boolean;
+        V1Credits: Decimal;
+        V2Credits: Decimal;
+        V1Description: Text;
+        V2Description: Text;
     begin
         Initialize();
 
@@ -755,6 +769,9 @@ codeunit 148338 "Expense Permissions Test"
         UserAIConsumptionData."Company Name" := V1Companion."Source Company Name";
         UserAIConsumptionData."Copilot Credits" := 2.5;
         UserAIConsumptionData."Processed For Billing" := true;
+        UserAIConsumptionData.Description.CreateOutStream(DescriptionOutStream, TextEncoding::UTF8);
+        DescriptionOutStream.WriteText('Legacy billing description');
+        Clear(DescriptionOutStream);
         UserAIConsumptionData.Insert();
 
         CreateBillingPermissionCompanion(V2Companion);
@@ -763,31 +780,44 @@ codeunit 148338 "Expense Permissions Test"
         AIConsumptionLogEntry."Company Name" := V2Companion."Source Company Name";
         AIConsumptionLogEntry."AI Credits" := 3.5;
         AIConsumptionLogEntry."Reporting State" := Enum::"AI Consumption Reporting State"::Pending;
+        AIConsumptionLogEntry.Description.CreateOutStream(DescriptionOutStream, TextEncoding::UTF8);
+        DescriptionOutStream.WriteText('V2 billing description');
+        Clear(DescriptionOutStream);
         AIConsumptionLogEntry.Insert(false, true);
 
         LibraryLowerPermissions.StartLoggingNAVPermissions();
         LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
+        if CanReadLegacy then
+            LibraryLowerPermissions.AddPermissionSet('Agent - Diagnostics');
         CanReadV1Directly := UserAIConsumptionData.ReadPermission();
         CanReadV2Directly := AIConsumptionLogEntry.ReadPermission();
 
-        // [WHEN] The facade checks recording and the billing page resolves both pipelines.
-        ConsumptionRecorded := CopilotQuota.IsAIConsumptionRecorded(V2Companion.SystemId);
-        BillingOverview.OpenView();
-        BillingOverview.GoToRecord(V2Companion);
-        BillingOverview.Credits.AssertEquals(3.5);
-        BillingOverview.ProcessedForBilling.AssertEquals(false);
-        BillingOverview.GoToRecord(V1Companion);
-        BillingOverview.Credits.AssertEquals(2.5);
-        BillingOverview.ProcessedForBilling.AssertEquals(true);
-        BillingOverview.Close();
+        // [WHEN] Each companion resolves only the ledgers that the caller can read.
+        TempUserAIConsumptionData."Copilot Credits" := 99;
+        V2DetailsFound := V2Companion.GetBillingDetails(TempUserAIConsumptionData);
+        V2Credits := TempUserAIConsumptionData."Copilot Credits";
+        V2Description := V2Companion.GetBillingDescription();
+        V1DetailsFound := V1Companion.GetBillingDetails(TempUserAIConsumptionData);
+        V1Credits := TempUserAIConsumptionData."Copilot Credits";
+        V1Description := V1Companion.GetBillingDescription();
 
         RestoreFullPermissions();
         LibraryLowerPermissions.StopLoggingNAVPermissions();
 
-        // [THEN] Supported reads succeed without granting direct access to either ledger.
-        Assert.IsTrue(ConsumptionRecorded, 'The role must allow recording confirmation through the quota facade.');
-        Assert.IsFalse(CanReadV1Directly, 'The role must not grant direct read access to the V1 ledger.');
-        Assert.IsFalse(CanReadV2Directly, 'The role must not grant direct read access to the V2 ledger.');
+        // [THEN] Restricted data stays empty, while readable V1 data is still available.
+        Assert.AreEqual(CanReadLegacy, CanReadV1Directly, 'V1 read access must match the assigned permissions.');
+        Assert.IsFalse(CanReadV2Directly, 'The caller must not have V2 ledger read permission.');
+        Assert.IsFalse(V2DetailsFound, 'An unreadable V2 entry must not expose billing details.');
+        Assert.AreEqual(0, V2Credits, 'Restricted billing details must clear previous credits.');
+        Assert.AreEqual('', V2Description, 'An unreadable V2 entry must not expose its description.');
+        Assert.AreEqual(CanReadLegacy, V1DetailsFound, 'V1 details must depend only on V1 read permission.');
+        if CanReadLegacy then begin
+            Assert.AreEqual(2.5, V1Credits, 'Readable V1 billing details must remain available.');
+            Assert.AreEqual('Legacy billing description', V1Description, 'Readable V1 descriptions must remain available.');
+        end else begin
+            Assert.AreEqual(0, V1Credits, 'An unreadable V1 entry must not expose credits.');
+            Assert.AreEqual('', V1Description, 'An unreadable V1 entry must not expose its description.');
+        end;
     end;
 
     local procedure CreateBillingPermissionCompanion(var ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption")

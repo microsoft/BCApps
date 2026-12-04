@@ -5,14 +5,12 @@
 namespace System.AI;
 
 using System;
-using System.Environment.Consumption;
 
 codeunit 7786 "Copilot Quota Impl."
 {
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "AI Consumption Log Entry" = r;
 
     var
         CopilotCapabilityImpl: Codeunit "Copilot Capability Impl";
@@ -171,14 +169,6 @@ codeunit 7786 "Copilot Quota Impl."
             Metadata,
             Description,
             IsFeatureTrial);
-    end;
-
-    [NonDebuggable]
-    procedure IsAIConsumptionRecorded(ConsumptionId: Guid): Boolean
-    var
-        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
-    begin
-        exit(AIConsumptionLogEntry.GetBySystemId(ConsumptionId));
     end;
 
     procedure IsAgentUserAIConsumptionLogged(UniqueID: Text[1024]): Boolean

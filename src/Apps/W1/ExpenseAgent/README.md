@@ -37,22 +37,24 @@ One environment consumption record identifies the event by source type, source
 system ID, and operation. V1 uses its text consumption key; V2 uses its
 `SystemId`. The record and its trial classification are committed before either
 submission because V2 records consumption in a separate system transaction.
-A failed submission can leave a pending companion record. Repeating the request
-reuses both IDs and the original trial classification. A completion flag records
-successful processing, including V1 trials that have no billing-ledger entry.
-Completed events aren't submitted again. Existing V1 and V2 ledger entries
-also prevent duplicate submission. If a V2 ledger entry exists but its trial
-counter failed, the retry finishes the counter using the same consumption ID.
-Pending events use the currently active pipeline when retried, including after
-a change in activation, without changing their identity or trial classification.
+A surfaced submission error can leave a pending companion record. Repeating the
+request reuses both IDs and the original trial classification. For V2, AL trusts
+a normal recorder return as a completed handoff. The platform owns persistence,
+deduplication, and downstream reporting; AL doesn't query the V2 ledger to
+confirm recording. After any required trial accounting succeeds, the companion's
+completion flag prevents further submission. V1 trials also complete without a
+billing-ledger entry, and existing V1 entries prevent legacy replay.
+If trial accounting fails after a V2 handoff, the pending event can be retried;
+V2 retries reuse the same platform idempotency ID. Pending events use the
+currently active pipeline without changing their identity or trial classification.
 
 Only `PROCESS` consumes trial allowance, once per consumption ID.
 V1 trial events update the trial counter without submitting normal V1
 consumption; other V1 trial operations are completed without consuming allowance.
-V2 trial events are always recorded with `IsFeatureTrial = true`, then update
-the trial counter after the V2 ledger entry is confirmed. Paid events use normal
-consumption reporting in the selected pipeline. Failed or ignored V2 recording
-doesn't consume trial allowance.
+V2 trial events are submitted with `IsFeatureTrial = true`, then update the trial
+counter when the recorder returns normally. A surfaced recorder error doesn't
+consume trial allowance. Paid events use normal consumption reporting in the
+selected pipeline.
 
 The billing overview reads V2 details from `AI Consumption Log Entry` by
 `SystemId`, or V1 details from `User AI Consumption Data` by the text key.
@@ -69,15 +71,12 @@ Missing expense sources display "Deleted expense or invalid receipt".
 The companion table's V1 lookup FlowFields are obsolete as of 30.0.
 Use `GetBillingDetails` to read billing details from the active ledger.
 
-If the user can't read `AI Consumption Log Entry`, the billing overview shows
-a message when opened and leaves billing details empty. It doesn't fall back
-to V1 when V2 read permission is missing.
-
-`Expense Mgmt. Read` grants indirect read access to both consumption ledgers.
-The edit and admin roles inherit this grant. The `Expense Agent` service role
-inherits it through `D365 READ`. Billing details and recording-existence checks
-use their existing delegated read permissions; these roles don't grant direct
-access to raw ledger records.
+Billing details and descriptions read each ledger only when the caller has read
+permission. A readable V2 entry takes precedence; otherwise, readable V1 details
+remain available. If neither ledger is readable, billing details stay empty.
+The billing overview warns when V2 details aren't accessible. Expense Management
+roles don't add ledger grants, and V2 recording doesn't require ledger read
+permission.
 
 ## Companion readback for integration tests
 
@@ -117,8 +116,9 @@ Empty identifiers or operation, an unknown expense user, duplicate matches,
 permission failures, and database errors remain errors.
 
 Readback reads only the expense user and companion, not either consumption
-ledger or billing-detail helpers. The reporting flag is indirect confirmation
-of handler completion, not independent evidence of V2 quantities or billing.
+ledger or billing-detail helpers. The reporting flag confirms a completed
+handoff and any required trial accounting, not platform persistence, stored V2
+quantities, or billing completion.
 Use fresh source IDs, confirmed V2 activation, nonzero model tokens, zero legacy
 usage, and zero autonomous-action usage to exclude legacy-path success.
 

@@ -471,6 +471,7 @@ codeunit 148299 "Expense Consumption Test"
     [Test]
     procedure V2ProcessWithZeroV1UsageConsumesTrial()
     var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
         ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
         ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
         AiConsumptionRequestJson: JsonObject;
@@ -497,7 +498,8 @@ codeunit 148299 "Expense Consumption Test"
         // [THEN] V1 is not called and the recorded V2 consumption decrements trial quota
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetV1ReportCount(), 'Zero usage must not be submitted to V1.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetV2ReportCount(), 'Model usage must still be submitted to V2.');
-        Assert.IsTrue(ExpenseAgentQuotaMock.IsV2ConsumptionRecorded(ConsumptionId), 'V2 consumption must be recorded.');
+        ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId);
+        Assert.IsTrue(ExpenseAgentEnvConsumption."Consumption Reported", 'A successful V2 handoff must complete the companion.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Recorded V2 PROCESS consumption must decrement trial quota.');
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'Recorded V2 consumption must consume the remaining trial expense.');
         VerifyLastV2Trial(ExpenseAgentQuotaMock);
@@ -529,37 +531,38 @@ codeunit 148299 "Expense Consumption Test"
     end;
 
     [Test]
-    procedure IgnoredV2ProcessDoesNotConsumeTrial()
+    procedure V2HandoffCompletesWithoutLedgerConfirmation()
     var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
         ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
         ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
-        AiConsumptionRequestJson: JsonObject;
-        V1Json: JsonObject;
+        SourceId: Guid;
         ConsumptionId: Guid;
+        RepeatedId: Guid;
     begin
-        // [SCENARIO] A V2 call that does not record consumption does not decrement trial quota
+        // [SCENARIO] A normal return completes a paid handoff without inspecting platform persistence.
         Initialize();
 
-        // [GIVEN] Trial quota is available, V1 usage is zero, and V2 recording is inactive
-        ExpenseAgentQuotaMock.SetTrialQuota(1);
-        ExpenseAgentQuotaMock.SetV2RecordingEnabled(false);
+        // [GIVEN] V2 is active, trial quota is exhausted, and the recorder returns normally.
         ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
-        AiConsumptionRequestJson := CreateValidConsumptionJson();
-        V1Json := AiConsumptionRequestJson.GetObject('v1');
-        V1Json.Replace('usage', 0);
-        AiConsumptionRequestJson.Replace('v1', V1Json);
+        SourceId := CreateGuid();
 
-        // [WHEN] PROCESS consumption is submitted to V2
-        ConsumptionId := ExpenseConsumptionHandler.LogAIConsumptionV2(AiConsumptionRequestJson, 'Processed expense',
-            Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PROCESS', 'CONSUMPTION TEST',
-            CreateGuid(), CreateGuid(), CreateGuid(), 'Expense user');
+        // [WHEN] PROCESS consumption is handed to the recorder.
+        ConsumptionId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
 
-        // [THEN] No V2 consumption is recorded and trial quota remains unchanged
-        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetV1ReportCount(), 'Zero usage must not be submitted to V1.');
-        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetV2ReportCount(), 'V2 must receive the recording attempt.');
-        Assert.IsFalse(ExpenseAgentQuotaMock.IsV2ConsumptionRecorded(ConsumptionId), 'Inactive V2 recording must not create consumption.');
-        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetTrialReportCount(), 'An ignored V2 call must not decrement trial quota.');
-        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'Unrecorded V2 consumption must preserve trial quota.');
+        // [THEN] The companion records handoff completion without consuming trial quota.
+        ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId);
+        Assert.IsTrue(ExpenseAgentEnvConsumption."Consumption Reported", 'A normal recorder return must complete the handoff.');
+        Assert.AreEqual(ConsumptionId, ExpenseAgentQuotaMock.GetLastV2ConsumptionId(), 'The handoff must use the companion ID.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Paid consumption must not decrement trial quota.');
+
+        // [WHEN] The same source is submitted again.
+        RepeatedId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
+
+        // [THEN] The completed handoff is reused without another recorder call.
+        Assert.AreEqual(ConsumptionId, RepeatedId, 'A retry must reuse the completed companion.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetV2ReportCount(), 'A completed handoff must not be submitted again.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetV1ReportCount(), 'The V2 handoff must not report V1 usage.');
     end;
 
     [Test]
@@ -698,6 +701,7 @@ codeunit 148299 "Expense Consumption Test"
         Assert.AreEqual(1, ExpenseAgentEnvConsumption.Count(), 'The committed companion must survive a reporting failure.');
         ExpenseAgentEnvConsumption.FindFirst();
         OriginalId := ExpenseAgentEnvConsumption.SystemId;
+        Assert.IsFalse(ExpenseAgentEnvConsumption."Consumption Reported", 'A surfaced recorder error must leave the companion pending.');
         Assert.AreEqual(OriginalId, ExpenseAgentQuotaMock.GetLastV2ConsumptionId(), 'The failed attempt must have used the committed ID.');
 
         // [WHEN] The same consumption is retried with reporting available
@@ -706,6 +710,8 @@ codeunit 148299 "Expense Consumption Test"
 
         // [THEN] The committed ID is reused without creating another companion
         Assert.AreEqual(OriginalId, RepeatedId, 'A repeated request must reuse the committed ID.');
+        ExpenseAgentEnvConsumption.GetBySystemId(RepeatedId);
+        Assert.IsTrue(ExpenseAgentEnvConsumption."Consumption Reported", 'A successful retry must complete the handoff.');
         Assert.AreEqual(1, ExpenseAgentEnvConsumption.Count(), 'A repeated request must not create another companion.');
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetV1ReportCount(), 'V2 failures must not fall back to V1.');
         Assert.AreEqual(2, ExpenseAgentQuotaMock.GetV2ReportCount(), 'V2 must be resubmitted after a failure.');
@@ -1115,7 +1121,7 @@ codeunit 148299 "Expense Consumption Test"
     end;
 
     [Test]
-    procedure PendingV2ConsumptionUsesV1AfterRollback()
+    procedure FailedV2ConsumptionUsesV1AfterRollback()
     var
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
         ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
@@ -1124,15 +1130,21 @@ codeunit 148299 "Expense Consumption Test"
         FirstId: Guid;
         RepeatedId: Guid;
     begin
-        // [SCENARIO] A pending paid V2 event uses V1 after activation is rolled back
-        // [GIVEN] A paid V2 submission has no confirmed ledger entry.
+        // [SCENARIO] A paid V2 handoff that raises an error uses V1 after activation is rolled back.
+        // [GIVEN] A surfaced recorder error leaves a committed paid companion pending.
         Initialize();
-        ExpenseAgentQuotaMock.SetV2RecordingEnabled(false);
+        ExpenseAgentQuotaMock.SetFailV2Reporting(true);
         ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
         SourceId := CreateGuid();
-        FirstId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
+        asserterror LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
+        Assert.ExpectedError('V2 consumption reporting failed.');
+        ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", SourceId);
+        ExpenseAgentEnvConsumption.FindFirst();
+        FirstId := ExpenseAgentEnvConsumption.SystemId;
+        Assert.IsFalse(ExpenseAgentEnvConsumption."Consumption Reported", 'A surfaced error must leave the handoff incomplete.');
 
         // [WHEN] The event is retried after rollback with V1 recording enabled.
+        ExpenseAgentQuotaMock.SetFailV2Reporting(false);
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         ExpenseAgentQuotaMock.SetV1RecordingEnabled(true);
         ExpenseAgentQuotaMock.SetTrialQuota(1);
@@ -1206,7 +1218,46 @@ codeunit 148299 "Expense Consumption Test"
     end;
 
     [Test]
-    procedure RecordedV2TrialRetriesOnlyFailedCounterAfterRollback()
+    procedure V2TrialCounterFailureRetriesHandoffWithSameId()
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        SourceId: Guid;
+        FirstId: Guid;
+        RepeatedId: Guid;
+    begin
+        // [SCENARIO] A trial-counter failure retries the V2 handoff with the same platform idempotency ID.
+        Initialize();
+
+        // [GIVEN] The recorder returns normally but trial accounting raises an error.
+        ExpenseAgentQuotaMock.SetTrialQuota(1);
+        ExpenseAgentQuotaMock.SetFailTrialReporting(true);
+        ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
+        SourceId := CreateGuid();
+        asserterror LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
+        Assert.ExpectedError('Trial consumption reporting failed.');
+        ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", SourceId);
+        ExpenseAgentEnvConsumption.FindFirst();
+        FirstId := ExpenseAgentEnvConsumption.SystemId;
+        Assert.IsFalse(ExpenseAgentEnvConsumption."Consumption Reported", 'Failed trial accounting must leave the companion pending.');
+
+        // [WHEN] Trial accounting is restored and the same source is retried in V2.
+        ExpenseAgentQuotaMock.SetFailTrialReporting(false);
+        RepeatedId := LogV2Consumption(ExpenseConsumptionHandler, SourceId, 'PROCESS');
+
+        // [THEN] Platform deduplication can reuse the same ID and trial accounting completes once.
+        Assert.AreEqual(FirstId, RepeatedId, 'The retry must retain the committed consumption ID.');
+        Assert.AreEqual(FirstId, ExpenseAgentQuotaMock.GetLastV2ConsumptionId(), 'The repeated handoff must use the same platform ID.');
+        Assert.AreEqual(2, ExpenseAgentQuotaMock.GetV2ReportCount(), 'The pending event must retry its handoff.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Trial accounting must complete once.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'The trial allowance must be consumed once.');
+        ExpenseAgentEnvConsumption.GetBySystemId(RepeatedId);
+        Assert.IsTrue(ExpenseAgentEnvConsumption."Consumption Reported", 'The retry must complete the companion.');
+    end;
+
+    [Test]
+    procedure V2TrialCounterFailureCompletesAfterRollback()
     var
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
         ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
@@ -1214,8 +1265,8 @@ codeunit 148299 "Expense Consumption Test"
         SourceId: Guid;
         ConsumptionId: Guid;
     begin
-        // [SCENARIO] A trial-counter failure after V2 recording retries the counter without recording again
-        // [GIVEN] V2 recording succeeds but the trial counter fails.
+        // [SCENARIO] A trial-counter failure after a V2 handoff completes through trial accounting after rollback.
+        // [GIVEN] The V2 recorder returns normally but the trial counter fails.
         Initialize();
         ExpenseAgentQuotaMock.SetTrialQuota(1);
         ExpenseAgentQuotaMock.SetFailTrialReporting(true);
@@ -1233,8 +1284,8 @@ codeunit 148299 "Expense Consumption Test"
         // [THEN] Only the failed counter is retried, completing the original event.
         ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId);
         Assert.IsTrue(ExpenseAgentEnvConsumption."Consumption Reported", 'The counter retry must complete the event.');
-        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetV2ReportCount(), 'The existing V2 ledger entry must not be submitted again.');
-        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetV1ReportCount(), 'Rollback must not rebill existing V2 consumption.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetV2ReportCount(), 'Rollback must not repeat the V2 handoff.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetV1ReportCount(), 'The original trial classification must prevent paid V1 reporting.');
         Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The failed trial counter must be retried once.');
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'The trial allowance must be consumed once.');
     end;
