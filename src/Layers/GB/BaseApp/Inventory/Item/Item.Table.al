@@ -1861,6 +1861,7 @@ table 27 Item
             trigger OnValidate()
             var
                 ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+                ItemTrackingChangeLogger: Codeunit "Item Tracking Change Logger";
                 EmptyDateFormula: DateFormula;
             begin
                 if "Item Tracking Code" <> '' then
@@ -1875,6 +1876,7 @@ table 27 Item
                     Clear(ItemTrackingCode2);
 
                 if ItemTrackingCodeChangeMgt.ShouldUseAdvancedValidation(Rec, ItemTrackingCode, ItemTrackingCode2) then begin
+                    ItemTrackingChangeLogger.TestPermission("No.");
                     if (CurrFieldNo <> 0) and GuiAllowed() then
                         if not Confirm(ItemTrackingCodeChangeQst, false) then
                             Error('');
@@ -2633,13 +2635,13 @@ table 27 Item
 
     trigger OnModify()
     var
-        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+        ItemTrackingChangeLogger: Codeunit "Item Tracking Change Logger";
         IsHandled: Boolean;
     begin
         if ItemTrackingCodeChangeLogPending then begin
             ItemTrackingCodeChangeLogPending := false;
             if "Item Tracking Code" <> xRec."Item Tracking Code" then
-                ItemTrackingCodeChangeMgt.LogItemTrackingCodeChange("No.", xRec."Item Tracking Code", "Item Tracking Code");
+                ItemTrackingChangeLogger.LogChange("No.", xRec."Item Tracking Code", "Item Tracking Code");
         end;
 
         UpdateReferencedIds();
