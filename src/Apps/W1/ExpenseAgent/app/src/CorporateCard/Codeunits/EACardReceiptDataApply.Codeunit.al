@@ -123,6 +123,9 @@ codeunit 7450 "EA Card Receipt Data Apply"
             if not (CardReceiptData."Replace Receipt" and ReplaceReportLineReceipt(DocumentAttachment, ExpenseReportLine)) then
                 CopyReceiptToReportLine(DocumentAttachment, ExpenseReportLine);
             ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+            // The receipt file changed, so earlier policy verdicts no longer apply, even when no line field changes.
+            if CardReceiptData."Replace Receipt" then
+                ExpenseReportLine.InvalidatePolicyEvaluation();
             SaveReportLineParticipants(ExpenseReportLine, TempExpenseReportLineParticip);
             FillReportLineFields(CardReceiptData, ExpenseReportLine);
             ExpenseReportLine.Modify(true);

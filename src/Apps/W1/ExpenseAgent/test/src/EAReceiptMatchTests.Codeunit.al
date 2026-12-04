@@ -2104,6 +2104,34 @@ codeunit 148370 EAReceiptMatchTests
         DocumentAttachment.TestField("No Receipt Declaration", false);
     end;
 
+    [Test]
+    procedure ReplaceReceiptMakesEvaluatedLinePolicyStale()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CardReceiptData: Record "EA Card Receipt Data";
+    begin
+        // [SCENARIO] Replacing only the receipt file makes earlier policy verdicts on the report line stale.
+        Initialize();
+
+        // [GIVEN] A card line on an open report with an applied receipt, whose policies were evaluated.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptDataApply.Apply(CardReceiptData);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.MarkPoliciesEvaluated(ExpenseReportLine."Policy Eval Version");
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        Assert.AreNotEqual("Expense Policy Status"::Stale, ExpenseReportLine.GetPolicyStatus(), 'Precondition: the evaluated line must not be Stale.');
+
+        // [WHEN] The receipt is replaced by another file without extracted data.
+        ReplaceReceipt(Expense, 'other.pdf');
+
+        // [THEN] The line's policy evaluation is Stale.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        Assert.AreEqual("Expense Policy Status"::Stale, ExpenseReportLine.GetPolicyStatus(), 'A replaced receipt must make the policy evaluation Stale.');
+    end;
+
     local procedure EnableReceiptNoRule()
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
