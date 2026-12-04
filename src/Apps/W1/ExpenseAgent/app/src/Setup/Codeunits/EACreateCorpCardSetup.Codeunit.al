@@ -611,7 +611,7 @@ codeunit 7442 "EA Create Corp Card Setup"
 
     local procedure FormatDateForSamplePayload(Value: Date): Text
     begin
-        exit(Format(Value, 0, '<Year4>-<Month,2>-<Day,2>'));
+        exit(Format(Value, 0, 9));
     end;
 
     local procedure GetSampleMerchant(TransactionNo: Integer; var MerchantName: Text; var MCC: Code[4])

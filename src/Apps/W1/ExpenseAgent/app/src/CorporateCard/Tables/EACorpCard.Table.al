@@ -62,8 +62,7 @@ table 7421 "EA Corp Card"
             trigger OnValidate()
             begin
                 TestField("Masked Card No.");
-                if StrLen(DelChr("Masked Card No.", '=', '0123456789')) > 0 then
-                    Error(MaskedCardNoDigitsOnlyErr);
+                CheckMaskedCardNoDigitsOnly();
                 CheckMaskedCardNo();
             end;
         }
@@ -152,6 +151,7 @@ table 7421 "EA Corp Card"
         NoSeries: Codeunit "No. Series";
     begin
         TestField("Masked Card No.");
+        CheckMaskedCardNoDigitsOnly();
         CheckMaskedCardNo();
         if "Card Id" = '' then begin
             TestField("Provider Code");
@@ -168,8 +168,14 @@ table 7421 "EA Corp Card"
     end;
 
     trigger OnModify()
+    var
+        StoredCorpCard: Record "EA Corp Card";
     begin
         TestField("Masked Card No.");
+        // Read the stored value because direct assignments do not reliably populate xRec.
+        StoredCorpCard.Get("Card Id");
+        if "Masked Card No." <> StoredCorpCard."Masked Card No." then
+            CheckMaskedCardNoDigitsOnly();
         CheckMaskedCardNo();
     end;
 
@@ -218,6 +224,12 @@ table 7421 "EA Corp Card"
             exit;
         CorpCardProvider.Get("Provider Code");
         NoSeries.TestManual(CorpCardProvider."Corp Card ID No. Series");
+    end;
+
+    local procedure CheckMaskedCardNoDigitsOnly()
+    begin
+        if DelChr("Masked Card No.", '=', '0123456789') <> '' then
+            Error(MaskedCardNoDigitsOnlyErr);
     end;
 
     local procedure CheckMaskedCardNo()

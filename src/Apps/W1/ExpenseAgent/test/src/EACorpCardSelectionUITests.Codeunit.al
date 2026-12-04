@@ -503,6 +503,8 @@ codeunit 148365 EACorpCardSelectionUITests
     begin
         // [SCENARIO] Cards with identical identification digits can be distinguished by ID, description, and expiration date.
         Initialize();
+
+        // [GIVEN] Two cards share identification digits but have different IDs, descriptions, and expiration dates.
         FirstExpirationDate := CalcDate('<1Y>', WorkDate());
         SecondExpirationDate := CalcDate('<2Y>', WorkDate());
         FirstCard.Get('CORPCARD-0001');
@@ -515,12 +517,15 @@ codeunit 148365 EACorpCardSelectionUITests
 
         SecondCard.Get('CORPCARD-0002');
         SecondCard."Expense User No." := FirstCard."Expense User No.";
-        SecondCard."Masked Card No." := FirstCard."Masked Card No.";
+        SecondCard."Masked Card No." := FirstCard.GetIdentificationDigits();
         SecondCard.Description := 'Purchasing card';
         SecondCard."Valid To" := SecondExpirationDate;
         SecondCard.Modify(true);
 
+        // [WHEN] The corporate card lookup is opened.
         CardLookup.OpenView();
+
+        // [THEN] Both cards show their distinct IDs, descriptions, and expiration dates.
         Assert.IsTrue(CardLookup."Card Id".Visible(), 'The internal card ID must be visible to distinguish identical card suffixes.');
         Assert.IsTrue(CardLookup.Description.Visible(), 'The card description must be visible in the selector.');
         Assert.IsTrue(CardLookup."Valid To".Visible(), 'The expiration date must be visible in the selector.');
@@ -846,8 +851,8 @@ codeunit 148365 EACorpCardSelectionUITests
         LinkedExpense."Credit Card Feed No." := CorpCardTrans."Entry No.";
         LinkedExpense.Modify();
 
-        // [WHEN] The linked expense is shown in the expenses list.
-        ExpensesList.OpenView();
+        // [WHEN] The linked expense is shown in the expenses list in edit mode.
+        ExpensesList.OpenEdit();
         ExpensesList.GoToRecord(LinkedExpense);
 
         // [THEN] The card display and feed reference are visible, read-only, and match the linked transaction.

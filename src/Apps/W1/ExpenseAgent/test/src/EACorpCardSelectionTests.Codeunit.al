@@ -162,7 +162,7 @@ codeunit 148364 EACorpCardSelectionTests
             else
                 ConfiguredCard."Provider Code" := 'CORPCARDXML';
             ConfiguredCard."External Card Ref" := 'CONFIGURED-ACCOUNT-REF';
-            ConfiguredCard."Masked Card No." := '****5588';
+            ConfiguredCard."Masked Card No." := '5588';
             ConfiguredCard."Currency Code" := 'EUR';
             ConfiguredCard.Blocked := ProviderIndex = 2;
             ConfiguredCard."Valid From" := WorkDate() - 30;
@@ -206,7 +206,7 @@ codeunit 148364 EACorpCardSelectionTests
         CreateCorpCardSetup.CreateDefaults();
         ConfiguredCard.Get('CORPCARD-0001');
         ConfiguredCard."Card Id" := LibraryUtility.GenerateRandomCodeWithLength(ConfiguredCard.FieldNo("Card Id"), Database::"EA Corp Card", 10);
-        ConfiguredCard."Masked Card No." := '****5588';
+        ConfiguredCard."Masked Card No." := '5588';
         ConfiguredCard.Insert(true);
         CorpCardTestLib.InsertExpense(Expense, ConfiguredCard);
 
@@ -827,6 +827,89 @@ codeunit 148364 EACorpCardSelectionTests
         Assert.ExpectedTestFieldError(CorpCard.FieldCaption("Masked Card No."), '');
         CorpCard.Get('CORPCARD-0001');
         CorpCard.TestField("Masked Card No.");
+    end;
+
+    [Test]
+    procedure CardInsertRejectsNonDigitIdentification()
+    var
+        CorpCard: Record "EA Corp Card";
+        InvalidValues: List of [Text];
+        InvalidValue: Text;
+    begin
+        // [SCENARIO] New cards cannot bypass digits-only validation through direct field assignment.
+        Initialize();
+
+        InvalidValues.Add('12A4');
+        InvalidValues.Add('12 34');
+        InvalidValues.Add('12-34');
+        InvalidValues.Add('****0001');
+        foreach InvalidValue in InvalidValues do begin
+            // [GIVEN] A new card has letters, spaces, punctuation, or masking characters in its identification.
+            CorpCard.Init();
+            CorpCard."Card Id" := 'INVALID-CARD-DIGITS';
+            CorpCard."Provider Code" := 'CORPCARDCSV';
+            CorpCard."Masked Card No." := CopyStr(InvalidValue, 1, MaxStrLen(CorpCard."Masked Card No."));
+
+            // [WHEN] The card is inserted with table triggers.
+            asserterror CorpCard.Insert(true);
+
+            // [THEN] Digits-only validation rejects the write without inserting a card.
+            Assert.ExpectedError('must contain only digits');
+            Assert.IsFalse(CorpCard.Get('INVALID-CARD-DIGITS'), 'A card with non-digit identification must not be inserted.');
+        end;
+    end;
+
+    [Test]
+    procedure CardModifyRejectsChangedNonDigitIdentification()
+    var
+        CorpCard: Record "EA Corp Card";
+        InvalidValues: List of [Text];
+        InvalidValue: Text;
+        OriginalMaskedCardNo: Text[30];
+    begin
+        // [SCENARIO] Changed identification cannot bypass digits-only validation through direct field assignment.
+        Initialize();
+
+        CorpCard.Get('CORPCARD-0001');
+        OriginalMaskedCardNo := CorpCard."Masked Card No.";
+        InvalidValues.Add('12A4');
+        InvalidValues.Add('12 34');
+        InvalidValues.Add('12-34');
+        InvalidValues.Add('****0002');
+        foreach InvalidValue in InvalidValues do begin
+            // [GIVEN] An existing card is assigned different identification containing non-digit characters.
+            CorpCard."Masked Card No." := CopyStr(InvalidValue, 1, MaxStrLen(CorpCard."Masked Card No."));
+
+            // [WHEN] The card is modified with table triggers.
+            asserterror CorpCard.Modify(true);
+
+            // [THEN] Digits-only validation rejects the write and preserves the stored identification.
+            Assert.ExpectedError('must contain only digits');
+            CorpCard.Get('CORPCARD-0001');
+            CorpCard.TestField("Masked Card No.", OriginalMaskedCardNo);
+        end;
+    end;
+
+    [Test]
+    procedure LegacyMaskedCardAllowsUnrelatedChanges()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Existing masked identification does not prevent unrelated edits to a legacy card.
+        Initialize();
+
+        // [GIVEN] A historical card has masked identification.
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.TestField("Masked Card No.", '****0001');
+
+        // [WHEN] Its description is changed without changing the identification.
+        CorpCard.Validate(Description, 'Legacy travel card');
+        CorpCard.Modify(true);
+
+        // [THEN] The description is saved and the legacy masked identification remains unchanged.
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.TestField(Description, 'Legacy travel card');
+        CorpCard.TestField("Masked Card No.", '****0001');
     end;
 
     [Test]

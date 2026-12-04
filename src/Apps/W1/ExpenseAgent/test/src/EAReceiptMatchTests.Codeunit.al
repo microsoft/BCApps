@@ -1848,15 +1848,56 @@ codeunit 148370 EAReceiptMatchTests
     [Test]
     procedure ReceiptUsesEachProvidersIdentificationLength()
     var
-        CorpCard: Record "EA Corp Card";
-        CorpCardProvider: Record "EA Corp Card Provider";
         FiveDigitExpense: Record Expense;
         SixDigitExpense: Record Expense;
     begin
-        // [SCENARIO] Receipt matching uses each card provider's configured identification length even when its card is blocked.
+        // [SCENARIO] Receipt matching uses each card provider's configured identification length.
         Initialize();
 
         // [GIVEN] One employee has expenses on five-digit and six-digit providers with overlapping card suffixes.
+        CreateExpensesWithDifferentProviderLengths(FiveDigitExpense, SixDigitExpense);
+
+        // [WHEN] Receipts identify either card using its provider's configured number of digits.
+        // [THEN] Each receipt finds its own expense, and five digits cannot identify the six-digit card.
+        Assert.AreEqual(FiveDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '23456'), 'Five digits must identify only cards whose provider uses five digits.');
+        Assert.AreEqual(SixDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '123456'), 'Six digits must identify only cards whose provider uses six digits.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '23456')), 'A valid suffix for another provider must not match only the trailing part of this card.');
+    end;
+
+    [Test]
+    procedure BlockedProviderCardDoesNotMatchAnotherProvider()
+    var
+        CorpCard: Record "EA Corp Card";
+        FiveDigitExpense: Record Expense;
+        SixDigitExpense: Record Expense;
+    begin
+        // [SCENARIO] A blocked card's suffix does not fall back to matching an active card from another provider.
+        Initialize();
+
+        // [GIVEN] One employee has expenses on five-digit and six-digit providers with overlapping card suffixes.
+        CreateExpensesWithDifferentProviderLengths(FiveDigitExpense, SixDigitExpense);
+
+        // [GIVEN] The user's only five-digit card is blocked while the six-digit card remains active.
+        CorpCard.Get(FiveDigitExpense."Corporate Card Id");
+        CorpCard.Blocked := true;
+        CorpCard.Modify(true);
+
+        // [WHEN] Receipts are matched using the providers' configured identification digits.
+        // [THEN] Five digits match neither expense, even though merchant, date, and amount match the active six-digit expense.
+        Assert.IsTrue(IsNullGuid(FindMatch(FiveDigitExpense, WorkDate(), 20, '23456')), 'A blocked card suffix must not fall back to merchant matching on another provider.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '23456')), 'A blocked five-digit card must keep the suffix constraint active when checking a six-digit expense.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(FiveDigitExpense, FiveDigitExpense.SystemId, WorkDate(), 20, '23456')), 'The applicable suffix must not validate the blocked card expense.');
+
+        // [THEN] The active six-digit card still matches its full suffix.
+        Assert.AreEqual(SixDigitExpense.SystemId, FindMatch(SixDigitExpense, WorkDate(), 20, '', '123456'), 'Blocking another provider card must not prevent a full six-digit match.');
+        Assert.AreEqual(SixDigitExpense.SystemId, CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '123456'), 'The active six-digit expense must still validate with its own suffix.');
+    end;
+
+    local procedure CreateExpensesWithDifferentProviderLengths(var FiveDigitExpense: Record Expense; var SixDigitExpense: Record Expense)
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"5";
         CorpCardProvider.Modify();
@@ -1872,26 +1913,6 @@ codeunit 148370 EAReceiptMatchTests
         CorpCard."Masked Card No." := '****123456';
         CorpCard.Modify();
         CreateCardExpense(SixDigitExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
-
-        // [WHEN] Receipts identify either card using its provider's configured number of digits.
-        // [THEN] Each receipt finds its own expense, and five digits cannot identify the six-digit card.
-        Assert.AreEqual(FiveDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '23456'), 'Five digits must identify only cards whose provider uses five digits.');
-        Assert.AreEqual(SixDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '123456'), 'Six digits must identify only cards whose provider uses six digits.');
-        Assert.IsTrue(IsNullGuid(CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '23456')), 'A valid suffix for another provider must not match only the trailing part of this card.');
-
-        // [WHEN] The user's only five-digit card is blocked while the six-digit card remains active.
-        CorpCard.Get(FiveDigitExpense."Corporate Card Id");
-        CorpCard.Blocked := true;
-        CorpCard.Modify(true);
-
-        // [THEN] Five digits match neither expense, even though merchant, date, and amount match the active six-digit expense.
-        Assert.IsTrue(IsNullGuid(FindMatch(FiveDigitExpense, WorkDate(), 20, '23456')), 'A blocked card suffix must not fall back to merchant matching on another provider.');
-        Assert.IsTrue(IsNullGuid(CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '23456')), 'A blocked five-digit card must keep the suffix constraint active when checking a six-digit expense.');
-        Assert.IsTrue(IsNullGuid(CheckMatch(FiveDigitExpense, FiveDigitExpense.SystemId, WorkDate(), 20, '23456')), 'The applicable suffix must not validate the blocked card expense.');
-
-        // [THEN] The active six-digit card still matches its full suffix.
-        Assert.AreEqual(SixDigitExpense.SystemId, FindMatch(SixDigitExpense, WorkDate(), 20, '', '123456'), 'Blocking another provider card must not prevent a full six-digit match.');
-        Assert.AreEqual(SixDigitExpense.SystemId, CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '123456'), 'The active six-digit expense must still validate with its own suffix.');
     end;
 
     local procedure CheckConfiguredReceiptSuffix(IdentificationLength: Enum "EA Corp Card ID Length"; FirstSuffix: Text[6]; SecondSuffix: Text[6])

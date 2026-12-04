@@ -8,6 +8,7 @@ using Microsoft.ExpenseAgent;
 using Microsoft.Finance.GeneralLedger.Setup;
 using System.IO;
 
+// [FEATURE] [Expense Agent] [Corporate Card] [Card Resolution]
 codeunit 148362 EACorpCardResolutionTests
 {
     Subtype = Test;
@@ -188,7 +189,7 @@ codeunit 148362 EACorpCardResolutionTests
         BlockedCard.Modify(true);
         ActiveCard.Get('CORPCARD-0003');
         ActiveCard."Expense User No." := BlockedCard."Expense User No.";
-        ActiveCard."Masked Card No." := BlockedCard."Masked Card No.";
+        ActiveCard."Masked Card No." := BlockedCard.GetIdentificationDigits();
         ActiveCard.Modify(true);
         SetCsvPayload('0001', false);
 
@@ -271,7 +272,7 @@ codeunit 148362 EACorpCardResolutionTests
     begin
         Initialize();
         CorpCard.Get('CORPCARD-0003');
-        CorpCard."Masked Card No." := '****0001';
+        CorpCard."Masked Card No." := '0001';
         CorpCard.Modify(true);
         SetCsvPayload('0001', true);
 
@@ -290,7 +291,7 @@ codeunit 148362 EACorpCardResolutionTests
     begin
         Initialize();
         CorpCard.Get('XML-CARD-SAMPLE');
-        CorpCard."Masked Card No." := '****0001';
+        CorpCard."Masked Card No." := '0001';
         CorpCard.Modify(true);
         SetCsvPayload('0001', false);
 
@@ -418,7 +419,7 @@ codeunit 148362 EACorpCardResolutionTests
         CreateMatchingExpense(Expense);
         CorpCard.Get('CORPCARD-0001');
         CorpCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(CorpCard."Card Id"));
-        CorpCard."Masked Card No." := '****7777';
+        CorpCard."Masked Card No." := '7777';
         CorpCard.Insert(true);
         SetCsvPayload('', true);
 

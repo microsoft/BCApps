@@ -211,8 +211,13 @@ codeunit 148357 EACorpCardTestLib
         AdditionalCorpCard := CorpCard;
         AdditionalCorpCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(AdditionalCorpCard."Card Id"));
         AdditionalCorpCard."External Card Ref" := '';
-        AdditionalCorpCard."Masked Card No." := MaskedCardNo;
+        AdditionalCorpCard."Masked Card No." := CopyStr(DelChr(MaskedCardNo, '=', '* '), 1, MaxStrLen(AdditionalCorpCard."Masked Card No."));
         AdditionalCorpCard.Insert(true);
+        // Restore historical masking after exercising current insert validation.
+        if AdditionalCorpCard."Masked Card No." <> MaskedCardNo then begin
+            AdditionalCorpCard."Masked Card No." := MaskedCardNo;
+            AdditionalCorpCard.Modify();
+        end;
         exit(AdditionalCorpCard."Card Id");
     end;
 
@@ -288,6 +293,7 @@ codeunit 148357 EACorpCardTestLib
         ExpenseUser: Record "Expense User";
         CardSequenceNo: Integer;
     begin
+        // Insert valid cards, then restore historical masking without applying current write validation.
         ExpenseUser.FindSet();
         repeat
             CardSequenceNo += 1;
@@ -295,16 +301,20 @@ codeunit 148357 EACorpCardTestLib
             CorpCard."Card Id" := GetCorpCardId(CardSequenceNo);
             CorpCard."Provider Code" := CorpCardCsvProviderCodeTok;
             CorpCard."Expense User No." := ExpenseUser."No.";
-            CorpCard."Masked Card No." := CopyStr('****' + PadNumberLeft(CardSequenceNo, 4), 1, MaxStrLen(CorpCard."Masked Card No."));
+            CorpCard."Masked Card No." := CopyStr(PadNumberLeft(CardSequenceNo, 4), 1, MaxStrLen(CorpCard."Masked Card No."));
             CorpCard.Insert(true);
+            CorpCard."Masked Card No." := CopyStr('****' + CorpCard."Masked Card No.", 1, MaxStrLen(CorpCard."Masked Card No."));
+            CorpCard.Modify();
         until (ExpenseUser.Next() = 0) or (CardSequenceNo = GetCorpCardCount());
 
         CorpCard.Init();
         CorpCard."Card Id" := CorpCardXmlSampleCardIdTok;
         CorpCard."Provider Code" := CorpCardXmlProviderCodeTok;
         CorpCard."Expense User No." := ExpenseUser."No.";
-        CorpCard."Masked Card No." := '****9001';
+        CorpCard."Masked Card No." := '9001';
         CorpCard.Insert(true);
+        CorpCard."Masked Card No." := '****9001';
+        CorpCard.Modify();
     end;
 
     internal procedure SetCsvProviderSourcePayload()

@@ -134,7 +134,10 @@ codeunit 148372 "EA Corporate Cards API Tests"
         Digits: JsonToken;
         ResponseText: Text;
     begin
+        // [SCENARIO] The corporate cards API exposes configured identification digits alongside the legacy last four digits.
         Initialize();
+
+        // [GIVEN] An expense user's card has six identification digits, including leading zeroes.
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
         CorpCardProvider.Modify();
@@ -143,8 +146,10 @@ codeunit 148372 "EA Corporate Cards API Tests"
         CorpCard.Modify();
         Commit();
 
+        // [WHEN] Corporate cards are retrieved through the expense user's API endpoint.
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, GetUserScopedURL(CorpCard."Expense User No."), 200);
 
+        // [THEN] Only that user's card is returned with its full identification, legacy suffix, and configured digit count.
         Response.ReadFrom(ResponseText);
         Response.Get('value', Rows);
         Assert.AreEqual(1, Rows.AsArray().Count(), 'Only the expense user''s card must be returned.');
