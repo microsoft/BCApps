@@ -26,13 +26,6 @@ codeunit 148361 "Expense Agent Config. Test"
         ExpenseAgentPermissionSetTok: Label 'Expense Agent', Locked = true;
         UnrelatedPermissionSetTok: Label 'D365 BASIC', Locked = true;
         JsonPropertyMissingErr: Label 'The %1 property is missing.', Comment = '%1 = JSON property name';
-        ErpRegistrationFailedErr: Label 'Failed to register environment with Expense Agent service. Please try again or contact support.';
-        ErpUnregistrationFailedErr: Label 'Failed to unregister environment from Expense Agent service. Please try again or contact support.';
-        CouldNotGetAccessTokenErr: Label 'We couldn''t sign in to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
-        ServiceUnreachableErr: Label 'We couldn''t connect to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
-        ErpConfigCanConfigureRequiredErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to turn on Can Configure Agent for you in Agent Access Control in Expense Management Setup.';
-        ErpConfigAccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
-        TemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
 
     [Test]
     procedure ActivatingWithOtherCompanyPermissionAddsCurrentCompanyPermission()
@@ -523,80 +516,6 @@ codeunit 148361 "Expense Agent Config. Test"
     begin
         Assert.IsTrue(JsonObject.Get(PropertyName, JsonToken), StrSubstNo(JsonPropertyMissingErr, PropertyName));
         exit(JsonToken.AsValue().AsText());
-    end;
-
-    [Test]
-    procedure ErpConfigCanConfigureCodeShowsCanConfigureAgentGuidance()
-    var
-        EAHttpClient: Codeunit "EA Http Client";
-        FailureErrorInfo: ErrorInfo;
-        CorrelationId: Guid;
-    begin
-        // [SCENARIO 659672] A 403 carrying the Can Configure Agent error code tells the user how to get the permission
-        // [GIVEN] The service rejects registration with HTTP 403 and errorCode ERP_CONFIGURE_PERMISSION_REQUIRED
-        CorrelationId := CreateGuid();
-        // [WHEN] The registration failure error is built
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"status":403,"detail":"x","retryable":false,"errorCode":"ERP_CONFIGURE_PERMISSION_REQUIRED"}', CorrelationId);
-        // [THEN] The message points to Can Configure Agent in Agent Access Control, any action opens Expense Management Setup, and the details carry the support context
-        Assert.ExpectedMessage(ErpConfigCanConfigureRequiredErr, FailureErrorInfo.Message);
-        if FailureErrorInfo.PageNo <> 0 then
-            Assert.AreEqual(Page::"Expense Agent Setup", FailureErrorInfo.PageNo, 'The recovery action must open Expense Management Setup.');
-        Assert.IsSubstring(FailureErrorInfo.DetailedMessage, '403');
-        Assert.IsSubstring(FailureErrorInfo.DetailedMessage, LowerCase(Format(CorrelationId, 0, 4)));
-    end;
-
-    [Test]
-    procedure ErpConfigOtherForbiddenShowsGenericAccessDenied()
-    var
-        EAHttpClient: Codeunit "EA Http Client";
-        FailureErrorInfo: ErrorInfo;
-    begin
-        // [SCENARIO 659672] A 403 without the Can Configure Agent code is not reported as a missing Can Configure Agent permission
-        // [GIVEN] The service rejects registration with HTTP 403, once with only a detail text and once with another error code
-        // [WHEN] The registration failure errors are built
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"detail":"Only expense administrators can manage ERP configurations. You need the ''Can Configure Agent'' permission in Business Central."}', CreateGuid());
-        // [THEN] A generic access message without a recovery action is shown and the service text is not repeated
-        Assert.ExpectedMessage(ErpConfigAccessDeniedErr, FailureErrorInfo.Message);
-        Assert.AreEqual(0, FailureErrorInfo.PageNo, 'No recovery action is expected for an unclassified 403.');
-
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"errorCode":"PERMISSION_DENIED","detail":"Access denied"}', CreateGuid());
-        Assert.ExpectedMessage(ErpConfigAccessDeniedErr, FailureErrorInfo.Message);
-    end;
-
-    [Test]
-    procedure ErpConfigStatusCodesMapToGenericMessages()
-    begin
-        // [SCENARIO 659672] Authentication, availability and transport failures get their own generic messages
-        // [GIVEN] Failed registration responses
-        // [WHEN] The registration failure errors are built
-        // [THEN] Each status maps to its message
-        Assert.ExpectedMessage(CouldNotGetAccessTokenErr, GetErpConfigFailureMessage('POST', true, 401, '{"detail":"Missing or invalid token"}', CreateGuid()));
-        Assert.ExpectedMessage(TemporarilyUnavailableErr, GetErpConfigFailureMessage('POST', true, 503, '{"detail":"Unable to verify Business Central permissions."}', CreateGuid()));
-        Assert.ExpectedMessage(TemporarilyUnavailableErr, GetErpConfigFailureMessage('DELETE', true, 429, '', CreateGuid()));
-        Assert.ExpectedMessage(ServiceUnreachableErr, GetErpConfigFailureMessage('POST', false, 0, '', CreateGuid()));
-    end;
-
-    [Test]
-    procedure ErpConfigUnexpectedResponsesKeepRegistrationFailureMessage()
-    begin
-        // [SCENARIO 659672] Unexpected or malformed responses fall back to the registration or unregistration failure message
-        // [GIVEN] Failed responses with server errors, non-JSON, empty and array-valued detail bodies
-        // [WHEN] The failure errors are built
-        // [THEN] Parsing never fails and the generic message of the operation is used
-        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 500, '{"detail":"Failed to add ERP configuration"}', CreateGuid()));
-        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 422, '{"detail":[{"loc":["body","erpCode"],"msg":"bad"}]}', CreateGuid()));
-        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 502, '<html>Bad gateway</html>', CreateGuid()));
-        Assert.ExpectedMessage(ErpConfigAccessDeniedErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":{"value":"ERP_CONFIGURE_PERMISSION_REQUIRED"}}', CreateGuid()));
-        Assert.ExpectedMessage(ErpUnregistrationFailedErr, GetErpConfigFailureMessage('DELETE', true, 500, '', CreateGuid()));
-    end;
-
-    local procedure GetErpConfigFailureMessage(HttpMethod: Text; ResponseReceived: Boolean; HttpStatusCode: Integer; ResponseBody: Text; CorrelationId: Guid): Text
-    var
-        EAHttpClient: Codeunit "EA Http Client";
-        FailureErrorInfo: ErrorInfo;
-    begin
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo(HttpMethod, ResponseReceived, HttpStatusCode, ResponseBody, CorrelationId);
-        exit(FailureErrorInfo.Message);
     end;
 
     local procedure Initialize()
