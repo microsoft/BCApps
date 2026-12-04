@@ -1881,7 +1881,8 @@ table 27 Item
                         if not Confirm(ItemTrackingCodeChangeQst, false) then
                             Error('');
                     ItemTrackingCodeChangeMgt.ValidateItemTrackingCodeChangeAdvanced(Rec, ItemTrackingCode, ItemTrackingCode2);
-                    ItemTrackingCodeChangeLogPending := true;
+                    if not IsTemporary() then
+                        ItemTrackingChangeLogger.LogChange("No.", xRec."Item Tracking Code", "Item Tracking Code");
                 end else
                     ValidateItemTrackingCodeChangeBasic(ItemTrackingCode, ItemTrackingCode2);
 
@@ -2635,15 +2636,8 @@ table 27 Item
 
     trigger OnModify()
     var
-        ItemTrackingChangeLogger: Codeunit "Item Tracking Change Logger";
         IsHandled: Boolean;
     begin
-        if ItemTrackingCodeChangeLogPending then begin
-            ItemTrackingCodeChangeLogPending := false;
-            if "Item Tracking Code" <> xRec."Item Tracking Code" then
-                ItemTrackingChangeLogger.LogChange("No.", xRec."Item Tracking Code", "Item Tracking Code");
-        end;
-
         UpdateReferencedIds();
         SetLastDateTimeModified();
 
@@ -2748,7 +2742,6 @@ table 27 Item
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         HasInvtSetup: Boolean;
         GLSetupRead: Boolean;
-        ItemTrackingCodeChangeLogPending: Boolean;
 #pragma warning disable AA0074
         Text027: Label 'must be greater than 0.', Comment = 'starts with "Rounding Precision"';
 #pragma warning disable AA0470

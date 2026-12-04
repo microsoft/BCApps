@@ -111,28 +111,31 @@ codeunit 137934 "Item Tracking Code Changes"
     end;
 
     [Test]
-    procedure ValidatedTrackingCodeIsLoggedOnlyWhenItemIsModified()
+    procedure TemporaryItemValidationDoesNotCreateAuditEntry()
     var
         Item: Record Item;
+        TempItem: Record Item temporary;
         ItemTrackingCode: Record "Item Tracking Code";
         ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
     begin
-        // [SCENARIO 435436] The audit entry is created when the item is modified, not when the field is only validated.
+        // [SCENARIO 435436] The audit entry is created on validation, but not for a temporary item record.
         Initialize();
 
         // [GIVEN] Eligible historical item "I" and a lot-tracking code.
         CreateEligibleItemWithHistory(Item);
         LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
 
-        // [WHEN] The tracking code is validated without modifying the item.
-        Item.Validate("Item Tracking Code", ItemTrackingCode.Code);
+        // [WHEN] The tracking code is validated on a temporary copy of the item.
+        TempItem := Item;
+        TempItem.Insert();
+        TempItem.Validate("Item Tracking Code", ItemTrackingCode.Code);
 
         // [THEN] No audit entry is created.
         ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
         Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
 
-        // [WHEN] The item is modified.
-        Item.Modify(true);
+        // [WHEN] The tracking code is validated on the real item.
+        Item.Validate("Item Tracking Code", ItemTrackingCode.Code);
 
         // [THEN] One audit entry is created.
         VerifyChangeLog(Item."No.", '', ItemTrackingCode.Code);
