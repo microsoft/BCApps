@@ -341,7 +341,7 @@ codeunit 5406 "Output Jnl.-Expl. Route"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnInsertOutputJnlLineOnAfterCheckWhse(var ItemJournalLine: Record "Item Journal Line"; ProdOrderLine: Record "Prod. Order Line"; QtyPerLineBeforeCheckWhse: Decimal; var QtyPerLine: Decimal)
+    local procedure OnInsertOutputJnlLineOnAfterCheckWhse(var ItemJournalLine: Record "Item Journal Line"; ProdOrderLine: Record "Prod. Order Line"; QuantityPerLineBeforeCheckWarehouse: Decimal; var QuantityPerLine: Decimal)
     begin
     end;
 
