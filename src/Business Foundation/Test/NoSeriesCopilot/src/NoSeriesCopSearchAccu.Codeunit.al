@@ -19,53 +19,105 @@ codeunit 133691 "No. Series Cop. Search Accu."
         Assert: Codeunit "Library Assert";
         AITTestContext: Codeunit "AIT Test Context";
         NoSeriesCopilotTestLib: Codeunit "Library - No. Series Copilot";
-        FieldNotFoundErr: Label '%1 / %2 was not found.', Comment = '%1 = Setup table name, %2 = Field name';
+        TooFewExpectedErr: Label '%1 of the expected fields were found, at least %2 are required.', Comment = '%1 = Number of found expected fields, %2 = Required number';
+        TooManyUnexpectedErr: Label '%1 unexpected fields were found, at most %2 are tolerated: %3', Comment = '%1 = Number of unexpected fields, %2 = Tolerated number, %3 = List of unexpected fields';
 
     [Test]
     procedure SearchFindsExpectedSetupFields()
     var
         ExpectedData: Codeunit "Test Input Json";
-        ExpectedField: Codeunit "Test Input Json";
+        AcceptableData: Codeunit "Test Input Json";
         Entities: List of [Text];
         Results: JsonArray;
-        i: Integer;
+        Result: JsonToken;
         ResultsText: Text;
+        UnexpectedFields: Text;
+        FoundExpectedCount: Integer;
+        UnexpectedCount: Integer;
     begin
-        // [SCENARIO] Keyword and semantic search together find the setup number series fields for an entity
-        // [GIVEN] An entity from the dataset
-        Entities.Add(AITTestContext.GetQuery().ValueAsText());
+        // [SCENARIO] Keyword and semantic search together find the setup number series fields for the entities of a request
+        // [GIVEN] The entities from the dataset, or the question when the dataset lists no entities
+        GetEntities(Entities);
 
         // [WHEN] All search methods run
         Results := NoSeriesCopilotTestLib.SearchRelevantFields(Entities);
         Results.WriteTo(ResultsText);
         AITTestContext.SetTestOutput(ResultsText);
 
-        // [THEN] Every expected field is found, and an unrelated entity finds nothing
+        // [THEN] Enough expected fields are found, and not more fields outside the expected and acceptable ones than tolerated
         ExpectedData := AITTestContext.GetExpectedData();
-        if ExpectedData.GetElementCount() = 0 then
-            Assert.AreEqual(0, Results.Count(), 'An unrelated entity must not find any setup field.');
+        GetAcceptableData(AcceptableData);
+        foreach Result in Results do
+            if IsListed(Result, ExpectedData) then
+                FoundExpectedCount += 1
+            else
+                if not IsListed(Result, AcceptableData) then begin
+                    UnexpectedCount += 1;
+                    UnexpectedFields += GetResultText(Result, 'tableName') + ' / ' + GetResultText(Result, 'fieldName') + '; ';
+                end;
 
-        for i := 0 to ExpectedData.GetElementCount() - 1 do begin
-            ExpectedField := ExpectedData.ElementAt(i);
-            Assert.IsTrue(
-                ContainsField(Results, ExpectedField.Element('table_name').ValueAsText(), ExpectedField.Element('field_name').ValueAsText()),
-                StrSubstNo(FieldNotFoundErr, ExpectedField.Element('table_name').ValueAsText(), ExpectedField.Element('field_name').ValueAsText()));
-        end;
+        Assert.IsTrue(
+            FoundExpectedCount >= GetLimit('min_expected', ExpectedData.GetElementCount()),
+            StrSubstNo(TooFewExpectedErr, FoundExpectedCount, GetLimit('min_expected', ExpectedData.GetElementCount())));
+        Assert.IsTrue(
+            UnexpectedCount <= GetLimit('max_unexpected', 0),
+            StrSubstNo(TooManyUnexpectedErr, UnexpectedCount, GetLimit('max_unexpected', 0), UnexpectedFields));
     end;
 
-    local procedure ContainsField(Results: JsonArray; TableName: Text; FieldName: Text): Boolean
+    local procedure GetEntities(var Entities: List of [Text])
     var
-        Result: JsonToken;
-        Value: JsonToken;
+        EntitiesInput: Codeunit "Test Input Json";
+        Found: Boolean;
+        i: Integer;
     begin
-        foreach Result in Results do begin
-            Result.AsObject().Get('tableName', Value);
-            if Value.AsValue().AsText() = TableName then begin
-                Result.AsObject().Get('fieldName', Value);
-                if Value.AsValue().AsText() = FieldName then
-                    exit(true);
-            end;
+        EntitiesInput := AITTestContext.GetInput().ElementExists('entities', Found);
+        if not Found then begin
+            Entities.Add(AITTestContext.GetQuery().ValueAsText());
+            exit;
+        end;
+
+        for i := 0 to EntitiesInput.GetElementCount() - 1 do
+            Entities.Add(EntitiesInput.ElementAt(i).ValueAsText());
+    end;
+
+    local procedure GetAcceptableData(var AcceptableData: Codeunit "Test Input Json")
+    var
+        Found: Boolean;
+    begin
+        AcceptableData := AITTestContext.GetInput().ElementExists('acceptable_data', Found);
+    end;
+
+    local procedure GetLimit(Name: Text; DefaultLimit: Integer): Integer
+    var
+        Limit: Codeunit "Test Input Json";
+        Found: Boolean;
+    begin
+        Limit := AITTestContext.GetInput().ElementExists(Name, Found);
+        if not Found then
+            exit(DefaultLimit);
+        exit(Limit.ValueAsInteger());
+    end;
+
+    local procedure IsListed(Result: JsonToken; ListedFields: Codeunit "Test Input Json"): Boolean
+    var
+        ListedField: Codeunit "Test Input Json";
+        i: Integer;
+    begin
+        for i := 0 to ListedFields.GetElementCount() - 1 do begin
+            ListedField := ListedFields.ElementAt(i);
+            if (GetResultText(Result, 'tableName') = ListedField.Element('table_name').ValueAsText()) and
+               (GetResultText(Result, 'fieldName') = ListedField.Element('field_name').ValueAsText())
+            then
+                exit(true);
         end;
         exit(false);
+    end;
+
+    local procedure GetResultText(Result: JsonToken; Name: Text): Text
+    var
+        Value: JsonToken;
+    begin
+        Result.AsObject().Get(Name, Value);
+        exit(Value.AsValue().AsText());
     end;
 }

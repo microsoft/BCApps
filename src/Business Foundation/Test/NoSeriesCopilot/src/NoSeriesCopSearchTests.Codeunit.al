@@ -124,6 +124,40 @@ codeunit 133690 "No. Series Cop. Search Tests"
     end;
 
     [Test]
+    procedure SemanticResultsFarBelowBestOfSameSearchAreRemoved()
+    var
+        Similarities: List of [Decimal];
+        KeptCount: Integer;
+    begin
+        // [SCENARIO] Only results close to the best result of the same semantic search are kept, so one search cannot add many loosely similar fields
+        // [GIVEN] Similarities 0.6, 0.55, 0.54, and 0.4 from one semantic search
+        Similarities.AddRange(0.6, 0.55, 0.54, 0.4);
+
+        // [WHEN] Results below 0.28 or below 90% of the best similarity (0.54) are removed
+        KeptCount := NoSeriesCopilotTestLib.CountStrongSimilarities(Similarities, 0.28, 0.9);
+
+        // [THEN] 0.6, 0.55, and 0.54 are kept
+        Assert.AreEqual(3, KeptCount, 'Only the similarities of at least 90% of the best one must be kept.');
+    end;
+
+    [Test]
+    procedure SemanticResultsBelowRequiredSimilarityAreRemoved()
+    var
+        Similarities: List of [Decimal];
+        KeptCount: Integer;
+    begin
+        // [SCENARIO] Weak results are removed even when they are close to the best result of a weak search
+        // [GIVEN] Similarities 0.3, 0.28, and 0.27 from one semantic search
+        Similarities.AddRange(0.3, 0.28, 0.27);
+
+        // [WHEN] Results below 0.28 or below 90% of the best similarity (0.27) are removed
+        KeptCount := NoSeriesCopilotTestLib.CountStrongSimilarities(Similarities, 0.28, 0.9);
+
+        // [THEN] 0.3 and 0.28 are kept
+        Assert.AreEqual(2, KeptCount, 'Similarities below the required similarity must be removed.');
+    end;
+
+    [Test]
     procedure SemanticSearchTargetHoldsOnlySetupNoSeriesFields()
     var
         SetupNoSeriesFieldCount: Integer;

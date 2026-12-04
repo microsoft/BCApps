@@ -24,7 +24,7 @@ codeunit 350 "No. Series Keyword Search" implements "No. Series Cop. Field Searc
                 if Nearness >= TextMatchImpl.RequiredNearness() then
                     TempSearchResult.AddField(
                         TempFieldToSearchIn.TableNo, TempFieldToSearchIn."No.", Enum::"No. Series Cop. Search Method"::Keyword,
-                        Nearness, TempSearchResult.CalcNormalizedSimilarity(Nearness, TextMatchImpl.RequiredNearness(), StrongNearness()));
+                        Nearness, KeywordMatchSimilarity());
             until TempFieldToSearchIn.Next() = 0;
     end;
 
@@ -44,7 +44,7 @@ codeunit 350 "No. Series Keyword Search" implements "No. Series Cop. Field Searc
         end;
     end;
 
-    local procedure StrongNearness(): Decimal
+    local procedure KeywordMatchSimilarity(): Decimal
     begin
         exit(1);
     end;

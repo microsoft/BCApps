@@ -307,7 +307,7 @@ codeunit 336 "No. Series Cop. Tools Impl."
 
     local procedure MaxDistanceFromBestSimilarity(): Decimal
     begin
-        exit(0.3);
+        exit(0.2);
     end;
 
     procedure GenerateChunkedTablesListInYamlFormat(var TablesYamlList: List of [Text]; var TempSetupTable: Record "Table Metadata" temporary; var TempNoSeriesField: Record "Field" temporary; var NumberOfAddedTables: Integer)

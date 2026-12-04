@@ -75,6 +75,28 @@ codeunit 134520 "Library - No. Series Copilot"
     end;
 
     /// <summary>
+    /// Counts how many results of one semantic search No. Series Copilot keeps.
+    /// </summary>
+    /// <param name="Similarities">The similarities returned by one semantic search.</param>
+    /// <param name="RequiredSimilarity">The lowest similarity that is kept.</param>
+    /// <param name="MinShareOfBest">The share of the highest similarity that a result must reach to be kept.</param>
+    /// <returns>The number of kept results.</returns>
+    procedure CountStrongSimilarities(Similarities: List of [Decimal]; RequiredSimilarity: Decimal; MinShareOfBest: Decimal): Integer
+    var
+        TempSimilarityResult: Record "Similarity Result" temporary;
+        SemanticSearchImpl: Codeunit "No. Series Semantic Search";
+        Similarity: Decimal;
+    begin
+        foreach Similarity in Similarities do begin
+            TempSimilarityResult."No." += 1;
+            TempSimilarityResult.Similarity := Similarity;
+            TempSimilarityResult.Insert();
+        end;
+        SemanticSearchImpl.KeepStrongSimilarities(TempSimilarityResult, RequiredSimilarity, MinShareOfBest);
+        exit(TempSimilarityResult.Count());
+    end;
+
+    /// <summary>
     /// Runs every No. Series Copilot search method for the entities and returns the union of the found setup fields.
     /// Semantic search needs the Azure OpenAI privacy notice to be accepted.
     /// </summary>

@@ -64,10 +64,35 @@ codeunit 348 "No. Series Semantic Search" implements "No. Series Cop. Field Sear
 
     local procedure KeepRelevantResults(var TempSimilarityResult: Record "Similarity Result" temporary; var TempSearchResult: Record "No. Series Cop. Search Result" temporary)
     begin
-        TempSimilarityResult.SetFilter(Similarity, '>=%1', RequiredSimilarity());
+        KeepStrongSimilarities(TempSimilarityResult, RequiredSimilarity(), MinShareOfBestSimilarity());
         if TempSimilarityResult.FindSet() then
             repeat
                 AddSimilarField(TempSimilarityResult, TempSearchResult);
+            until TempSimilarityResult.Next() = 0;
+    end;
+
+    /// <summary>
+    /// Filters the results of one semantic search to the similarities that reach MinSimilarity and MinShareOfBest times the highest similarity of the same search.
+    /// </summary>
+    /// <param name="TempSimilarityResult">The results of one semantic search; a filter on Similarity is set.</param>
+    /// <param name="MinSimilarity">The lowest similarity that is kept.</param>
+    /// <param name="MinShareOfBest">The share of the highest similarity that a result must reach to be kept.</param>
+    procedure KeepStrongSimilarities(var TempSimilarityResult: Record "Similarity Result" temporary; MinSimilarity: Decimal; MinShareOfBest: Decimal)
+    var
+        Threshold: Decimal;
+    begin
+        Threshold := GetBestSimilarity(TempSimilarityResult) * MinShareOfBest;
+        if Threshold < MinSimilarity then
+            Threshold := MinSimilarity;
+        TempSimilarityResult.SetFilter(Similarity, '>=%1', Threshold);
+    end;
+
+    local procedure GetBestSimilarity(var TempSimilarityResult: Record "Similarity Result" temporary) BestSimilarity: Decimal
+    begin
+        if TempSimilarityResult.FindSet() then
+            repeat
+                if TempSimilarityResult.Similarity > BestSimilarity then
+                    BestSimilarity := TempSimilarityResult.Similarity;
             until TempSimilarityResult.Next() = 0;
     end;
 
@@ -118,6 +143,11 @@ codeunit 348 "No. Series Semantic Search" implements "No. Series Cop. Field Sear
     local procedure StrongSimilarity(): Decimal
     begin
         exit(0.7);
+    end;
+
+    local procedure MinShareOfBestSimilarity(): Decimal
+    begin
+        exit(0.9);
     end;
 
     local procedure MaxMatchesPerSearch(): Integer
