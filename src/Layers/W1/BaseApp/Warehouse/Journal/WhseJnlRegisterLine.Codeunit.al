@@ -5,6 +5,7 @@
 namespace Microsoft.Warehouse.Journal;
 
 using Microsoft.Foundation.NoSeries;
+using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
@@ -32,6 +33,7 @@ codeunit 7301 "Whse. Jnl.-Register Line"
         WhseReg: Record "Warehouse Register";
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         WMSMgt: Codeunit "WMS Management";
+        UOMMgt: Codeunit "Unit of Measure Management";
         GlobalWhseEntryNo: Integer;
 #pragma warning disable AA0074
         Text000: Label 'is not sufficient to complete this action. The quantity in the bin is %1. %2 units are not available', Comment = '%1 = the value of the Quantity that is in the bin; %2 = the value of the Quantity that is not available.';
@@ -44,6 +46,7 @@ codeunit 7301 "Whse. Jnl.-Register Line"
     local procedure "Code"()
     var
         GlobalWhseEntry: Record "Warehouse Entry";
+        OutboundWarehouseEntry: Record "Warehouse Entry";
         Item: Record Item;
         xGlobalWhseEntryNo: Integer;
         IsHandled: Boolean;
@@ -70,6 +73,7 @@ codeunit 7301 "Whse. Jnl.-Register Line"
         if WhseJnlLine."From Bin Code" <> '' then begin
             OnCodeBeforeInitWhseEntryFromBinCode(WhseJnlLine, GlobalWhseEntry);
             InitWhseEntry(GlobalWhseEntry, WhseJnlLine."From Zone Code", WhseJnlLine."From Bin Code", -1);
+            OutboundWarehouseEntry := GlobalWhseEntry;
             if WhseJnlLine."To Bin Code" <> '' then begin
                 InsertWhseEntry(GlobalWhseEntry);
                 OnMovement := true;
@@ -83,6 +87,8 @@ codeunit 7301 "Whse. Jnl.-Register Line"
         xGlobalWhseEntryNo := GlobalWhseEntryNo;
         OnAfterCode(WhseJnlLine, GlobalWhseEntryNo, WhseReg);
         ValidateSequenceNo(GlobalWhseEntryNo, xGlobalWhseEntryNo, Database::"Warehouse Entry");
+
+        MoveNonBaseUOMResidualToBaseUOM(OutboundWarehouseEntry);
     end;
 
 
@@ -199,6 +205,51 @@ codeunit 7301 "Whse. Jnl.-Register Line"
             WMSMgt.UseNonBaseUOMBinContent(
                 WarehouseJournalLine."Location Code", BinCode, WarehouseJournalLine."Item No.", WarehouseJournalLine."Variant Code",
                 WarehouseJournalLine."Unit of Measure Code", WarehouseJournalLine."Qty. (Absolute, Base)"));
+    end;
+
+    local procedure MoveNonBaseUOMResidualToBaseUOM(OutboundWarehouseEntry: Record "Warehouse Entry")
+    var
+        BinContent: Record "Bin Content";
+        ResidualWarehouseJournalLine: Record "Warehouse Journal Line";
+        WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line";
+        SmallestQtyBase: Decimal;
+    begin
+        // Without directed put-away and pick, rounding can leave a residual in non-base bin content that no journal line can post:
+        // either no quantity is left, or the base quantity is smaller than the smallest quantity in that unit of measure.
+        // Move it to base unit of measure bin content in the same bin. The warehouse quantity in the bin does not change.
+        if (OutboundWarehouseEntry."Bin Code" = '') or Location."Directed Put-away and Pick" then
+            exit;
+        if OutboundWarehouseEntry."Unit of Measure Code" = WMSMgt.GetBaseUOM(OutboundWarehouseEntry."Item No.") then
+            exit;
+        if not BinContent.Get(
+            OutboundWarehouseEntry."Location Code", OutboundWarehouseEntry."Bin Code", OutboundWarehouseEntry."Item No.",
+            OutboundWarehouseEntry."Variant Code", OutboundWarehouseEntry."Unit of Measure Code")
+        then
+            exit;
+        BinContent.CalcFields(Quantity, "Quantity (Base)");
+        if BinContent."Quantity (Base)" <= 0 then
+            exit;
+        SmallestQtyBase := Round(UOMMgt.QtyRndPrecision() * OutboundWarehouseEntry."Qty. per Unit of Measure", UOMMgt.QtyRndPrecision());
+        if (BinContent.Quantity > 0) and (BinContent."Quantity (Base)" >= SmallestQtyBase) then
+            exit;
+
+        ResidualWarehouseJournalLine := WhseJnlLine;
+        ResidualWarehouseJournalLine."Entry Type" := ResidualWarehouseJournalLine."Entry Type"::Movement;
+        ResidualWarehouseJournalLine."From Zone Code" := OutboundWarehouseEntry."Zone Code";
+        ResidualWarehouseJournalLine."From Bin Code" := OutboundWarehouseEntry."Bin Code";
+        ResidualWarehouseJournalLine."To Zone Code" := OutboundWarehouseEntry."Zone Code";
+        ResidualWarehouseJournalLine."To Bin Code" := OutboundWarehouseEntry."Bin Code";
+        ResidualWarehouseJournalLine."Unit of Measure Code" := OutboundWarehouseEntry."Unit of Measure Code";
+        ResidualWarehouseJournalLine."Qty. per Unit of Measure" := OutboundWarehouseEntry."Qty. per Unit of Measure";
+        ResidualWarehouseJournalLine.Quantity := BinContent.Quantity;
+        ResidualWarehouseJournalLine."Qty. (Absolute)" := Abs(BinContent.Quantity);
+        ResidualWarehouseJournalLine."Qty. (Base)" := BinContent."Quantity (Base)";
+        ResidualWarehouseJournalLine."Qty. (Absolute, Base)" := BinContent."Quantity (Base)";
+        ResidualWarehouseJournalLine.Cubage := 0;
+        ResidualWarehouseJournalLine.Weight := 0;
+        WhseJnlRegisterLine.SetWhseRegister(WhseReg);
+        WhseJnlRegisterLine.Run(ResidualWarehouseJournalLine);
+        WhseJnlRegisterLine.GetWhseRegister(WhseReg);
     end;
 
     local procedure DeleteFromBinContent(var WhseEntry: Record "Warehouse Entry")

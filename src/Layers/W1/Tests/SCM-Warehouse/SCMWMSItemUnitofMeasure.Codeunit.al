@@ -2128,7 +2128,9 @@ codeunit 137423 "SCM WMS Item Unit of Measure"
         LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
 
         // [THEN] Bin "B1" is reduced and bin "B2" is increased by the same base quantity, which is the base quantity of the reclassification.
-        VerifyWhseEntryQtyInBin(Location.Code, Bin[1].Code, Item."No.", ItemUnitOfMeasure.Code, 2 * ReceivedQtyBase - ReclassQtyBase);
+        // [THEN] The rounding residual stays in bin "B1" in "EA".
+        VerifyWhseEntryQtyInBin(Location.Code, Bin[1].Code, Item."No.", ItemUnitOfMeasure.Code, 0);
+        VerifyWhseEntryQtyInBin(Location.Code, Bin[1].Code, Item."No.", Item."Base Unit of Measure", 2 * ReceivedQtyBase - ReclassQtyBase);
         VerifyWhseEntryQtyInBin(Location.Code, Bin[2].Code, Item."No.", Item."Base Unit of Measure", ReclassQtyBase);
 
         // [THEN] Warehouse quantity at the location equals the item ledger quantity at the location.
@@ -2189,6 +2191,116 @@ codeunit 137423 "SCM WMS Item Unit of Measure"
         VerifyWhseEntryQtyInBinForLot(Location.Code, Bin[1].Code, Item."No.", Item."Base Unit of Measure", LotNos[2], 0);
         VerifyWhseEntryQtyInBinForLot(Location.Code, Bin[1].Code, Item."No.", ItemUnitOfMeasure.Code, LotNos[2], 0);
         VerifyWhseEntryQtyInBinForLot(Location.Code, Bin[1].Code, Item."No.", ItemUnitOfMeasure.Code, LotNos[1], Qty * QtyPerUOM);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure NegativeAdjmtCanClearRoundingResidualOfNonBaseUOMBinContent()
+    var
+        Location: Record Location;
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        Bin: array[2] of Record Bin;
+        ItemJournalBatch: Record "Item Journal Batch";
+        ItemJournalLine: Record "Item Journal Line";
+        QtyPerUOM: Decimal;
+        ReceivedQty: Decimal;
+        ReclassQty: Decimal;
+        ResidualQtyBase: Decimal;
+    begin
+        // [FEATURE] [Directed Put-away and Pick] [Bin Content] [Reclassification] [Rounding]
+        // [SCENARIO 9678] A rounding residual that is smaller than the smallest quantity in the non-base unit of measure is moved to base unit of measure bin content and can be adjusted out.
+        Initialize();
+        QtyPerUOM := 2.5;
+        ReceivedQty := 0.33333;
+        ReclassQty := 0.66666;
+        ResidualQtyBase := 2 * Round(ReceivedQty * QtyPerUOM, 0.00001) - Round(ReclassQty * QtyPerUOM, 0.00001);
+
+        // [GIVEN] Location with "Directed Put-away and Pick", item with base unit of measure "EA" and unit of measure "PACK" = 2.5 "EA".
+        // [GIVEN] Two separate registrations of 0.33333 "PACK" in bin "B1".
+        // [GIVEN] "Directed Put-away and Pick" is turned off on the location.
+        CreateFullWMSLocation(Location, false);
+        LibraryInventory.CreateItem(Item);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", QtyPerUOM);
+        CreateBinsInPickZone(Location, Bin);
+        PostWhseJnlPositiveAdjmtInUOM(Location.Code, Bin[1], Item."No.", ItemUnitOfMeasure.Code, ReceivedQty, '');
+        PostWhseJnlPositiveAdjmtInUOM(Location.Code, Bin[1], Item."No.", ItemUnitOfMeasure.Code, ReceivedQty, '');
+        PostWhseAdjmtAndDisableDirectedPutAwayAndPick(Location, Item);
+
+        // [WHEN] Reclassify 0.66666 "PACK" from bin "B1" to bin "B2".
+        LibraryInventory.CreateItemJournalBatchByType(ItemJournalBatch, ItemJournalBatch."Template Type"::Transfer);
+        CreateItemJournalLineWithBinAndUOM(
+          ItemJournalLine, ItemJournalBatch, ItemJournalLine."Entry Type"::Transfer, Item."No.", Location.Code, Bin[1].Code,
+          ItemUnitOfMeasure.Code, ReclassQty);
+        ItemJournalLine.Validate("New Location Code", Location.Code);
+        ItemJournalLine.Validate("New Bin Code", Bin[2].Code);
+        ItemJournalLine.Modify(true);
+        LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
+
+        // [THEN] The "PACK" bin content in bin "B1" is deleted and the residual is in "EA" bin content.
+        VerifyBinContentDoesNotExist(Location.Code, Bin[1].Code, Item."No.", ItemUnitOfMeasure.Code);
+        VerifyBinContentQtyBase(Location.Code, Bin[1].Code, Item."No.", Item."Base Unit of Measure", ResidualQtyBase);
+
+        // [WHEN] Post a negative adjustment of the residual in "EA" from bin "B1".
+        LibraryInventory.CreateItemJournalBatchByType(ItemJournalBatch, ItemJournalBatch."Template Type"::Item);
+        CreateItemJournalLineWithBinAndUOM(
+          ItemJournalLine, ItemJournalBatch, ItemJournalLine."Entry Type"::"Negative Adjmt.", Item."No.", Location.Code, Bin[1].Code,
+          Item."Base Unit of Measure", ResidualQtyBase);
+        LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
+
+        // [THEN] Bin "B1" is empty and the warehouse quantity equals the item ledger quantity.
+        VerifyWhseEntryQtyInBin(Location.Code, Bin[1].Code, Item."No.", Item."Base Unit of Measure", 0);
+        VerifyWhseQtyEqualsItemLedgerQty(Item."No.", Location.Code, Round(ReclassQty * QtyPerUOM, 0.00001));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ReclassFromNonBaseUOMBinContentMovesUnpostableRemainingQtyToBaseUOMBinContent()
+    var
+        Location: Record Location;
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        Bin: array[2] of Record Bin;
+        ItemJournalBatch: Record "Item Journal Batch";
+        ItemJournalLine: Record "Item Journal Line";
+        QtyPerUOM: Decimal;
+        ReceivedQty: Decimal;
+        ReclassQty: Decimal;
+        ResidualQtyBase: Decimal;
+        i: Integer;
+    begin
+        // [FEATURE] [Directed Put-away and Pick] [Bin Content] [Reclassification] [Rounding]
+        // [SCENARIO 9678] A remaining quantity in a non-base unit of measure whose base quantity is smaller than the smallest postable movement is moved to base unit of measure bin content.
+        Initialize();
+        QtyPerUOM := 2.4;
+        ReceivedQty := 0.33333;
+        ReclassQty := 1.66664;
+        ResidualQtyBase := 5 * Round(ReceivedQty * QtyPerUOM, 0.00001) - Round(ReclassQty * QtyPerUOM, 0.00001);
+
+        // [GIVEN] Location with "Directed Put-away and Pick", item with base unit of measure "EA" and unit of measure "PACK" = 2.4 "EA".
+        // [GIVEN] Five separate registrations of 0.33333 "PACK" in bin "B1".
+        // [GIVEN] "Directed Put-away and Pick" is turned off on the location.
+        CreateFullWMSLocation(Location, false);
+        LibraryInventory.CreateItem(Item);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", QtyPerUOM);
+        CreateBinsInPickZone(Location, Bin);
+        for i := 1 to 5 do
+            PostWhseJnlPositiveAdjmtInUOM(Location.Code, Bin[1], Item."No.", ItemUnitOfMeasure.Code, ReceivedQty, '');
+        PostWhseAdjmtAndDisableDirectedPutAwayAndPick(Location, Item);
+
+        // [WHEN] Reclassify 1.66664 "PACK" from bin "B1" to bin "B2", which leaves 0.00001 "PACK" with 0.00001 "EA" in bin "B1".
+        LibraryInventory.CreateItemJournalBatchByType(ItemJournalBatch, ItemJournalBatch."Template Type"::Transfer);
+        CreateItemJournalLineWithBinAndUOM(
+          ItemJournalLine, ItemJournalBatch, ItemJournalLine."Entry Type"::Transfer, Item."No.", Location.Code, Bin[1].Code,
+          ItemUnitOfMeasure.Code, ReclassQty);
+        ItemJournalLine.Validate("New Location Code", Location.Code);
+        ItemJournalLine.Validate("New Bin Code", Bin[2].Code);
+        ItemJournalLine.Modify(true);
+        LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
+
+        // [THEN] The "PACK" bin content in bin "B1" is deleted and the residual is in "EA" bin content.
+        VerifyBinContentDoesNotExist(Location.Code, Bin[1].Code, Item."No.", ItemUnitOfMeasure.Code);
+        VerifyBinContentQtyBase(Location.Code, Bin[1].Code, Item."No.", Item."Base Unit of Measure", ResidualQtyBase);
     end;
 
     local procedure CreateBinsInPickZone(Location: Record Location; var Bin: array[2] of Record Bin)
