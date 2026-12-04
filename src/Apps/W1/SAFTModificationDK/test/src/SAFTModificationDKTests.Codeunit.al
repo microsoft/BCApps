@@ -562,6 +562,8 @@ codeunit 148057 "SAF-T Modification DK Tests"
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
         // [SCENARIO 650146] CVR number is an 8-digit number which does not start with zero
+        // [WHEN] Get the CVR number of valid and invalid registration numbers
+        // [THEN] Valid registration numbers are normalized to the 8-digit CVR number and invalid ones return an empty value
         Assert.AreEqual('12345678', XmlDataHandlingSAFTDK.GetCVRNumber('12345678'), 'Valid CVR number.');
         Assert.AreEqual('12345678', XmlDataHandlingSAFTDK.GetCVRNumber('DK12345678'), 'DK prefix must be removed.');
         Assert.AreEqual('12345678', XmlDataHandlingSAFTDK.GetCVRNumber('dk 12 34 56 78'), 'Spaces must be removed.');
