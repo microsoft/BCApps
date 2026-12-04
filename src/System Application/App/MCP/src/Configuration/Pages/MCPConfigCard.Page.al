@@ -278,7 +278,7 @@ page 8351 "MCP Config Card"
         APIToolsActive: Boolean;
         AgentToolsActive: Boolean;
         DesignatedDefaultCannotBeDeactivatedErr: Label 'The designated default configuration cannot be deactivated. Clear the default designation first.';
-        BillingNoticeLbl: Label 'MCP tools use Copilot credits. Learn More';
+        BillingNoticeLbl: Label 'MCP tools use Copilot credits. Learn more';
         BillingLearnMoreUrlLbl: Label 'https://go.microsoft.com/fwlink/?LinkId=2383165', Locked = true;
 
     local procedure RefreshSubPages()
