@@ -143,6 +143,7 @@ codeunit 9998 "Upgrade Tag Definitions"
         PerCompanyUpgradeTags.Add(GetProductionSourceCodeUpdateTag());
         PerCompanyUpgradeTags.Add(GetPurchaseCreditMemoUpgradeTag());
         PerCompanyUpgradeTags.Add(GetWorkflowDelegatedAdminSetupTemplateUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetVendorBankAccountApprovalEventPredecessorsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetPurchasesPayablesAndSalesReceivablesSetupsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetRestoreOrderQtyOnReturnInSalesAndPurchasesSetupUpgradeTag());
         PerCompanyUpgradeTags.Add(GetLocationBinPolicySetupsUpgradeTag());
@@ -186,6 +187,7 @@ codeunit 9998 "Upgrade Tag Definitions"
         PerCompanyUpgradeTags.Add(GetWarehouseActivitySourceTypeForJobPlanningLineUpgradeTag());
         PerCompanyUpgradeTags.Add(GetRemittanceAdviceReportSelectionUpgradeTag());
         PerCompanyUpgradeTags.Add(GetProdDefinitionDisplaySetupUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetQtyReadyToStartUpgradeTag());
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerDatabaseUpgradeTags', '', false, false)]
@@ -1097,6 +1099,11 @@ codeunit 9998 "Upgrade Tag Definitions"
         exit('MS-473204-GetWorkflowDelegatedAdminSetupTemplateUpgradeTag-20230531');
     end;
 
+    internal procedure GetVendorBankAccountApprovalEventPredecessorsUpgradeTag(): Code[250]
+    begin
+        exit('MS-661281-VendorBankAccountApprovalEventPredecessors-20261130');
+    end;
+
     internal procedure GetLocationBinPolicySetupsUpgradeTag(): Code[250]
     begin
         exit('MS-464698-LocationBinPolicySetupsUpgrade-20230602');
@@ -1302,5 +1309,10 @@ codeunit 9998 "Upgrade Tag Definitions"
     internal procedure GetProdDefinitionDisplaySetupUpgradeTag(): Code[250]
     begin
         exit('MS-629001-ProdDefinitionDisplaySetupUpgradeTag-20260723');
+    end;
+
+    internal procedure GetQtyReadyToStartUpgradeTag(): Code[250]
+    begin
+        exit('MS-619338-QtyReadyToStart-20261104');
     end;
 }

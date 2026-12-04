@@ -438,7 +438,7 @@ table 39 "Purchase Line"
 
                 GetDefaultBin();
                 CheckWMS();
-                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLocation("Location Code") then
+                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
                     Rec.Validate("Receipt on Invoice", false);
 
                 if "Document Type" = "Document Type"::"Return Order" then
@@ -690,7 +690,7 @@ table 39 "Purchase Line"
                     UpdateJobPrices();
                 end;
 
-#if not CLEAN27
+#if not CLEAN28
                 if IsProdOrder() and (Type = Type::Item) and ("No." <> '') then
                     "Pricelist UM Qty/Base UM Qty" := GetQtyBase() / "Base UM Qty/Pricelist UM Qty";
 #endif
@@ -823,7 +823,7 @@ table 39 "Purchase Line"
                 if not IsHandled then
                     Validate("Line Discount %");
 
-#if not CLEAN27
+#if not CLEAN28
                 if IsProdOrder() and (Type = Type::Item) and ("No." <> '') then
                     "Pricelist Cost" := "Direct Unit Cost" / GetQtyPerUOM() * "Base UM Qty/Pricelist UM Qty";
 #endif
@@ -1124,9 +1124,23 @@ table 39 "Purchase Line"
             end;
 
             trigger OnValidate()
+            var
+                ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+                PurchLineReserve: Codeunit "Purch. Line-Reserve";
+                SynchronizeApplication: Boolean;
             begin
                 if "Appl.-to Item Entry" <> 0 then
                     "Location Code" := CheckApplToItemLedgEntry();
+                if "Appl.-to Item Entry" <> xRec."Appl.-to Item Entry" then
+                    if IsCreditDocType() then begin
+                        SynchronizeApplication :=
+                            ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", "Appl.-to Item Entry");
+                        if not SynchronizeApplication then
+                            SynchronizeApplication :=
+                                ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", xRec."Appl.-to Item Entry");
+                    end;
+                if SynchronizeApplication then
+                    PurchLineReserve.SynchronizeApplToItemEntry(Rec, xRec."Appl.-to Item Entry");
             end;
         }
         field(40; "Shortcut Dimension 1 Code"; Code[20])
@@ -4059,21 +4073,21 @@ table 39 "Purchase Line"
                         Error(Text12106, FieldCaption("Prepmt. CM Refers to Period"), FieldCaption("Prepmt. Line Amount"));
             end;
         }
-#if not CLEANSCHEMA30
+#if not CLEANSCHEMA31
         field(12180; "WIP Item"; Boolean)
         {
             Caption = 'WIP Item';
             Editable = false;
             ObsoleteReason = 'Preparation for replacement by Subcontracting app';
-#if not CLEAN27
+#if not CLEAN28
             ObsoleteState = Pending;
             ObsoleteTag = '27.0';
 #else
             ObsoleteState = Removed;
-            ObsoleteTag = '30.0';
+            ObsoleteTag = '31.0';
 #endif
         }
-#if not CLEAN27
+#if not CLEAN28
         field(12182; "WIP Qty at Subc.Loc. (Base)"; Decimal)
         {
             AutoFormatType = 0;
@@ -4094,14 +4108,14 @@ table 39 "Purchase Line"
             Caption = 'Not Proc. WIP Qty to Receive';
             DecimalPlaces = 0 : 5;
             ObsoleteReason = 'Preparation for replacement by Subcontracting app';
-#if not CLEAN27
+#if not CLEAN28
             ObsoleteState = Pending;
             ObsoleteTag = '27.0';
 #else
             ObsoleteState = Removed;
-            ObsoleteTag = '30.0';
+            ObsoleteTag = '31.0';
 #endif
-#if not CLEAN27
+#if not CLEAN28
             trigger OnValidate()
             var
                 LegacySubcFeatureHandler: codeunit "Legacy Subc. Feature Handler";
@@ -4123,12 +4137,12 @@ table 39 "Purchase Line"
             Editable = false;
             InitValue = 1;
             ObsoleteReason = 'Preparation for replacement by Subcontracting app';
-#if not CLEAN27
+#if not CLEAN28
             ObsoleteState = Pending;
             ObsoleteTag = '27.0';
 #else
             ObsoleteState = Removed;
-            ObsoleteTag = '30.0';
+            ObsoleteTag = '31.0';
 #endif
         }
         field(12185; "UoM for Pricelist"; Code[10])
@@ -4137,12 +4151,12 @@ table 39 "Purchase Line"
             Editable = false;
             TableRelation = "Unit of Measure";
             ObsoleteReason = 'Preparation for replacement by Subcontracting app';
-#if not CLEAN27
+#if not CLEAN28
             ObsoleteState = Pending;
             ObsoleteTag = '27.0';
 #else
             ObsoleteState = Removed;
-            ObsoleteTag = '30.0';
+            ObsoleteTag = '31.0';
 #endif
         }
         field(12186; "Pricelist UM Qty/Base UM Qty"; Decimal)
@@ -4152,12 +4166,12 @@ table 39 "Purchase Line"
             DecimalPlaces = 0 : 5;
             Editable = false;
             ObsoleteReason = 'Preparation for replacement by Subcontracting app';
-#if not CLEAN27
+#if not CLEAN28
             ObsoleteState = Pending;
             ObsoleteTag = '27.0';
 #else
             ObsoleteState = Removed;
-            ObsoleteTag = '30.0';
+            ObsoleteTag = '31.0';
 #endif
         }
         field(12187; "Pricelist Cost"; Decimal)
@@ -4167,12 +4181,12 @@ table 39 "Purchase Line"
             Caption = 'Pricelist Cost';
             Editable = false;
             ObsoleteReason = 'Preparation for replacement by Subcontracting app';
-#if not CLEAN27
+#if not CLEAN28
             ObsoleteState = Pending;
             ObsoleteTag = '27.0';
 #else
             ObsoleteState = Removed;
-            ObsoleteTag = '30.0';
+            ObsoleteTag = '31.0';
 #endif
         }
 #endif
@@ -4790,6 +4804,8 @@ table 39 "Purchase Line"
         "Inbound Whse. Handling Time" := PurchHeader."Inbound Whse. Handling Time";
         "Order Date" := PurchHeader."Order Date";
         Rec."Receipt on Invoice" := PurchHeader."Receipt on Invoice";
+        if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
+            Rec."Receipt on Invoice" := false;
 
         OnAfterInitHeaderDefaults(Rec, PurchHeader, TempPurchLine);
     end;
@@ -8243,7 +8259,9 @@ table 39 "Purchase Line"
                 FieldError(Quantity, Text030);
         ItemLedgEntry.Get("Appl.-to Item Entry");
         ItemLedgEntry.TestField(Positive, true);
-        ItemLedgEntry.CheckTrackingDoesNotExist(RecordId, FieldCaption("Appl.-to Item Entry"));
+        ItemLedgEntry.CheckTrackingDoesNotExist(
+            RecordId, FieldCaption("Appl.-to Item Entry"), "No.",
+            "Appl.-to Item Entry", IsCreditDocType());
 
         ItemLedgEntry.TestField("Item No.", "No.");
         ItemLedgEntry.TestField("Variant Code", "Variant Code");
@@ -9831,10 +9849,13 @@ table 39 "Purchase Line"
         if PurchHeader."Document Type" <> PurchHeader."Document Type"::Invoice then begin
             OutstandingAmountExclTax := CalculateOutstandingAmountExclTax();
             "Prepayment VAT Difference" := 0;
-            if not PrePaymentLineAmountEntered then begin
-                "Prepmt. Line Amount" := Round((OutstandingAmountExclTax) * "Prepayment %" / 100, Currency."Amount Rounding Precision");
-                "Prepmt. Line Amount" := "Prepmt. Line Amount" + "Prepmt Amt Deducted";
-            end;
+            if not PrePaymentLineAmountEntered then
+                if IsFullyPrepaidWithUnchangedAmount() then
+                    "Prepmt. Line Amount" := "Prepmt. Amt. Inv."
+                else begin
+                    "Prepmt. Line Amount" := Round((OutstandingAmountExclTax) * "Prepayment %" / 100, Currency."Amount Rounding Precision");
+                    "Prepmt. Line Amount" := "Prepmt. Line Amount" + "Prepmt Amt Deducted";
+                end;
             PrePaymentLineAmountEntered := false;
         end;
 
@@ -10628,11 +10649,21 @@ table 39 "Purchase Line"
         if not ("Copied From Posted Doc." and IsCreditDocType()) then
             exit;
 
+        if "Return Shipment No." <> '' then
+            exit;
+
         if not IsNonInventoriableItem() then
             exit;
 
         if Abs("Quantity (Base)") > Abs(xPurchaseLine."Quantity (Base)") then
             FieldError(Quantity, StrSubstNo(CorrectiveCreditMemoQtyIncreaseErr, xPurchaseLine.Quantity));
+    end;
+
+    local procedure IsFullyPrepaidWithUnchangedAmount(): Boolean
+    begin
+        exit(
+          ("Prepayment %" = 100) and ("Prepmt. Amt. Inv." <> 0) and
+          ("Line Amount" - "Inv. Discount Amount" = "Prepmt. Amt. Inv."));
     end;
 
     [IntegrationEvent(false, false)]
