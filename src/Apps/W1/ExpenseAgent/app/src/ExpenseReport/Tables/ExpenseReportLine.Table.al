@@ -37,7 +37,8 @@ table 6907 "Expense Report Line"
     DrillDownPageId = "Expense Report Lines";
     LookupPageId = "Expense Report Lines";
     Permissions = TableData "Expense Policy Evaluation" = d,
-                  TableData "Expense Split Line" = rmd;
+                  TableData "Expense Split Line" = rmd,
+                  TableData "Posted Expense Report Line" = r;
     ReplicateData = false;
 
     fields
@@ -1302,7 +1303,7 @@ table 6907 "Expense Report Line"
     begin
         ExpenseSplitLine.SetRange("Expense Report No.", Rec."Document No.");
         ExpenseSplitLine.SetRange("Expense Report Line No.", Rec."Line No.");
-        if not ExpenseSplitLine.IsEmpty() then
+        if not ExpenseSplitLine.IsEmpty() and not IsSplitPosted(Rec."Document No.", Rec."Line No.") then
             ExpenseSplitLine.DeleteAll();
 
         ExpenseSplitLine.Reset();
@@ -1311,10 +1312,22 @@ table 6907 "Expense Report Line"
         ExpenseSplitLine.SetRange("New Expense Report Line No.", Rec."Line No.");
         if ExpenseSplitLine.FindSet() then
             repeat
-                ExpenseSplitLine."New Expense Report No." := '';
-                ExpenseSplitLine."New Expense Report Line No." := 0;
-                ExpenseSplitLine.Modify();
+                if not IsSplitPosted(ExpenseSplitLine."Expense Report No.", ExpenseSplitLine."Expense Report Line No.") then begin
+                    ExpenseSplitLine."New Expense Report No." := '';
+                    ExpenseSplitLine."New Expense Report Line No." := 0;
+                    ExpenseSplitLine.Modify();
+                end;
             until ExpenseSplitLine.Next() = 0;
+    end;
+
+    local procedure IsSplitPosted(SplitReportNo: Code[20]; SplitReportLineNo: Integer): Boolean
+    var
+        PostedExpenseReportLine: Record "Posted Expense Report Line";
+    begin
+        PostedExpenseReportLine.SetCurrentKey("Split Expense Report No.", "Split Expense Report Line No.");
+        PostedExpenseReportLine.SetRange("Split Expense Report No.", SplitReportNo);
+        PostedExpenseReportLine.SetRange("Split Expense Report Line No.", SplitReportLineNo);
+        exit(not PostedExpenseReportLine.IsEmpty());
     end;
 
     var

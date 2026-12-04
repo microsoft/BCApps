@@ -607,6 +607,9 @@ table 6916 "Posted Expense Report Line"
         key(CreditCardFeedNo; "Credit Card Feed No.")
         {
         }
+        key(SplitExpenseReportLine; "Split Expense Report No.", "Split Expense Report Line No.")
+        {
+        }
         key(CorporateCard; "Corporate Card Id")
         {
         }
