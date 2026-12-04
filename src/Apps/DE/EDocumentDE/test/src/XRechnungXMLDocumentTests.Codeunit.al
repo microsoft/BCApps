@@ -96,6 +96,9 @@ codeunit 13918 "XRechnung XML Document Tests"
         InvoiceDeliveryTok: Label '/ubl:Invoice/cac:Delivery', Locked = true;
         InvoiceDeliveryAddressTok: Label '/ubl:Invoice/cac:Delivery/cac:DeliveryLocation/cac:Address', Locked = true;
         CreditMemoDeliveryTok: Label '/ns0:CreditNote/cac:Delivery', Locked = true;
+        InvoiceOrderReferenceTok: Label '/ubl:Invoice/cac:OrderReference', Locked = true;
+        CrMemoOrderReferenceTok: Label '/ns0:CreditNote/cac:OrderReference', Locked = true;
+        NotApplicableOrderReferenceTok: Label 'NA', Locked = true;
         IsInitialized: Boolean;
         OriginalCompanyGLN: Code[13];
         OriginalCompanyUsesGLN: Boolean;
@@ -4061,6 +4064,394 @@ codeunit 13918 "XRechnung XML Document Tests"
 
     #endregion
 
+    #region OrderReference
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithoutOrderReferencesOmitsOrderReference()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A sales invoice entered directly without External Document No. has no order reference
+        Initialize();
+
+        // [GIVEN] Sales invoice entered directly (not from a sales order) with blank External Document No. is posted
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Invoice, ''));
+        Assert.AreEqual('', SalesInvoiceHeader."Order No.", 'The posted invoice must not refer to a sales order.');
+        Assert.AreNotEqual('', SalesInvoiceHeader."Pre-Assigned No.", 'The posted invoice must have a Pre-Assigned No.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cac:OrderReference is omitted, neither the invoice no. nor the Pre-Assigned No. stands in for it
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceOrderReferenceTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithExternalDocumentNoOnlyExportsPurchaseOrderReference()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A sales invoice entered directly with External Document No. exports BT-13 without BT-14
+        Initialize();
+
+        // [GIVEN] Sales invoice entered directly with External Document No. "X" is posted
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Invoice, ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is omitted
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, ExternalDocumentNo, '');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceFromOrderInXRechnungFormatWithoutExternalDocumentNoExportsNAAsPurchaseOrderReference()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A sales invoice posted from a sales order without External Document No. exports BT-14 and NA as BT-13
+        Initialize();
+
+        // [GIVEN] Sales order "SO" with blank External Document No. is shipped and invoiced
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Order, ''));
+        Assert.AreNotEqual('', SalesInvoiceHeader."Order No.", 'The posted invoice must refer to the sales order.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is NA and cbc:SalesOrderID (BT-14) is "SO"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, NotApplicableOrderReferenceTok, SalesInvoiceHeader."Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceFromOrderInXRechnungFormatWithExternalDocumentNoExportsBothOrderReferences()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A sales invoice posted from a sales order with External Document No. exports BT-13 and BT-14
+        Initialize();
+
+        // [GIVEN] Sales order "SO" with External Document No. "X" is shipped and invoiced
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Order, ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is "SO"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, ExternalDocumentNo, SalesInvoiceHeader."Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatKeepsOrderReferenceAddedBySubscriber()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        OrderReferenceId: Text;
+    begin
+        // [SCENARIO 13178] A subscriber can still fill the order reference when the document has none
+        Initialize();
+
+        // [GIVEN] Sales invoice entered directly with blank External Document No. is posted
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Invoice, ''));
+
+        // [GIVEN] A subscriber of OnInsertOrderReferenceOnBeforeInsertSalesInvoiceElement adds cbc:ID "R"
+        OrderReferenceId := LibraryUtility.GenerateGUID();
+        LibraryEDocDE.SetOrderReferenceIdToAdd(OrderReferenceId);
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        BindSubscription(LibraryEDocDE);
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+        LibraryEDocDE.SetOrderReferenceIdToAdd('');
+
+        // [THEN] cac:OrderReference is exported with cbc:ID "R"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, OrderReferenceId, '');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatWithoutOrderReferencesOmitsOrderReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A sales credit memo entered directly without External Document No. has no order reference
+        Initialize();
+
+        // [GIVEN] Sales credit memo entered directly (not from a return order) with blank External Document No. is posted
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Credit Memo", ''));
+        Assert.AreEqual('', SalesCrMemoHeader."Return Order No.", 'The posted credit memo must not refer to a return order.');
+        Assert.AreNotEqual('', SalesCrMemoHeader."Pre-Assigned No.", 'The posted credit memo must have a Pre-Assigned No.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cac:OrderReference is omitted, neither the credit memo no. nor the Pre-Assigned No. stands in for it
+        VerifyNodeDoesNotExist(TempXMLBuffer, CrMemoOrderReferenceTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatWithExternalDocumentNoOnlyExportsPurchaseOrderReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A sales credit memo entered directly with External Document No. exports BT-13 without BT-14
+        Initialize();
+
+        // [GIVEN] Sales credit memo entered directly with External Document No. "X" is posted
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Credit Memo", ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is omitted
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, ExternalDocumentNo, '');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoFromReturnOrderInXRechnungFormatWithoutExternalDocumentNoExportsNAAsPurchaseOrderReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A sales credit memo posted from a return order without External Document No. exports BT-14 and NA as BT-13
+        Initialize();
+
+        // [GIVEN] Sales return order "RO" with blank External Document No. is received and invoiced
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Return Order", ''));
+        Assert.AreNotEqual('', SalesCrMemoHeader."Return Order No.", 'The posted credit memo must refer to the return order.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is NA and cbc:SalesOrderID (BT-14) is "RO"
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, NotApplicableOrderReferenceTok, SalesCrMemoHeader."Return Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoFromReturnOrderInXRechnungFormatWithExternalDocumentNoExportsBothOrderReferences()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A sales credit memo posted from a return order with External Document No. exports BT-13 and BT-14
+        Initialize();
+
+        // [GIVEN] Sales return order "RO" with External Document No. "X" is received and invoiced
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Return Order", ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is "RO"
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, ExternalDocumentNo, SalesCrMemoHeader."Return Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatKeepsOrderReferenceAddedBySubscriber()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        OrderReferenceId: Text;
+    begin
+        // [SCENARIO 13178] A subscriber can still fill the order reference when the credit memo has none
+        Initialize();
+
+        // [GIVEN] Sales credit memo entered directly with blank External Document No. is posted
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Credit Memo", ''));
+
+        // [GIVEN] A subscriber of OnInsertOrderReferenceOnBeforeInsertSalesCrMemoElement adds cbc:ID "R"
+        OrderReferenceId := LibraryUtility.GenerateGUID();
+        LibraryEDocDE.SetOrderReferenceIdToAdd(OrderReferenceId);
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        BindSubscription(LibraryEDocDE);
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+        LibraryEDocDE.SetOrderReferenceIdToAdd('');
+
+        // [THEN] cac:OrderReference is exported with cbc:ID "R"
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, OrderReferenceId, '');
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatWithoutOrderReferencesOmitsOrderReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A service invoice entered directly without External Document No. has no order reference
+        Initialize();
+
+        // [GIVEN] Service invoice entered directly (not from a service order) with blank External Document No. is posted
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::Invoice, ''));
+        Assert.AreEqual('', ServiceInvoiceHeader."Order No.", 'The posted service invoice must not refer to a service order.');
+        Assert.AreNotEqual('', ServiceInvoiceHeader."Pre-Assigned No.", 'The posted service invoice must have a Pre-Assigned No.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cac:OrderReference is omitted, neither the invoice no. nor the Pre-Assigned No. stands in for it
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceOrderReferenceTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatWithExternalDocumentNoOnlyExportsPurchaseOrderReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A service invoice entered directly with External Document No. exports BT-13 without BT-14
+        Initialize();
+
+        // [GIVEN] Service invoice entered directly with External Document No. "X" is posted
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::Invoice, ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is omitted
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, ExternalDocumentNo, '');
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceFromOrderInXRechnungFormatWithoutExternalDocumentNoExportsNAAsPurchaseOrderReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A service invoice posted from a service order without External Document No. exports BT-14 and NA as BT-13
+        Initialize();
+
+        // [GIVEN] Service order "SO" with blank External Document No. is shipped and invoiced
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::Order, ''));
+        Assert.AreNotEqual('', ServiceInvoiceHeader."Order No.", 'The posted service invoice must refer to the service order.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is NA and cbc:SalesOrderID (BT-14) is "SO"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, NotApplicableOrderReferenceTok, ServiceInvoiceHeader."Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceFromOrderInXRechnungFormatWithExternalDocumentNoExportsBothOrderReferences()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A service invoice posted from a service order with External Document No. exports BT-13 and BT-14
+        Initialize();
+
+        // [GIVEN] Service order "SO" with External Document No. "X" is shipped and invoiced
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::Order, ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is "SO"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, ExternalDocumentNo, ServiceInvoiceHeader."Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatWithoutOrderReferencesOmitsOrderReference()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A service credit memo without External Document No. has no order reference
+        Initialize();
+
+        // [GIVEN] Service credit memo with blank External Document No. is posted
+        ServiceCrMemoHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::"Credit Memo", ''));
+        Assert.AreNotEqual('', ServiceCrMemoHeader."Pre-Assigned No.", 'The posted service credit memo must have a Pre-Assigned No.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cac:OrderReference is omitted, neither the credit memo no. nor the Pre-Assigned No. stands in for it
+        VerifyNodeDoesNotExist(TempXMLBuffer, CrMemoOrderReferenceTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatWithExternalDocumentNoOnlyExportsPurchaseOrderReference()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A service credit memo with External Document No. exports BT-13 without BT-14
+        Initialize();
+
+        // [GIVEN] Service credit memo with External Document No. "X" is posted
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        ServiceCrMemoHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::"Credit Memo", ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is omitted, a service credit memo has no return order
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, ExternalDocumentNo, '');
+    end;
+
+    local procedure CreateAndPostSalesDocumentWithExternalDocumentNo(DocumentType: Enum "Sales Document Type"; ExternalDocumentNo: Code[35]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        LibrarySales.SetExtDocNo(false);
+        CreateSalesHeader(SalesHeader, DocumentType);
+        SalesHeader.Validate("External Document No.", ExternalDocumentNo);
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateAndPostServiceDocumentWithExternalDocumentNo(DocumentType: Enum "Service Document Type"; ExternalDocumentNo: Code[35]): Code[20]
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceItemLine: Record "Service Item Line";
+    begin
+        CreateServiceHeader(ServiceHeader, DocumentType, CreateCustomer());
+        ServiceHeader.Validate("External Document No.", ExternalDocumentNo);
+        ServiceHeader.Modify(true);
+        if DocumentType = DocumentType::Order then
+            LibraryService.CreateServiceItemLine(ServiceItemLine, ServiceHeader, '');
+        CreateServiceLine(ServiceHeader, ServiceItemLine."Line No.");
+        if DocumentType = DocumentType::"Credit Memo" then
+            exit(PostServiceCrMemoDocument(ServiceHeader));
+        exit(PostServiceDocument(ServiceHeader));
+    end;
+
+    local procedure VerifyOrderReference(var TempXMLBuffer: Record "XML Buffer" temporary; OrderReferencePath: Text; ExpectedPurchaseOrderReference: Text; ExpectedSalesOrderReference: Text)
+    var
+        Path: Text;
+    begin
+        Path := OrderReferencePath + '/cbc:ID';
+        Assert.AreEqual(ExpectedPurchaseOrderReference, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Path := OrderReferencePath + '/cbc:SalesOrderID';
+        if ExpectedSalesOrderReference = '' then
+            VerifyNodeDoesNotExist(TempXMLBuffer, Path)
+        else
+            Assert.AreEqual(ExpectedSalesOrderReference, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    #endregion
+
     local procedure CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
     begin
         exit(CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines, NoOfItemLines, ChargeQuantity, ChargeUnitPrice, ItemChargeNo));
@@ -4929,13 +5320,18 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
+    begin
+        CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CustomerNo);
+    end;
+
+    local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; DocumentType: Enum "Service Document Type"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
         PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
-        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CustomerNo);
+        LibraryService.CreateServiceHeader(ServiceHeader, DocumentType, CustomerNo);
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
         ServiceHeader.Validate("Bill-to City", PostCode.City);
         ServiceHeader.Validate("Ship-to Address", LibraryUtility.GenerateGUID());
@@ -4948,6 +5344,11 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     local procedure CreateServiceLine(ServiceHeader: Record "Service Header")
+    begin
+        CreateServiceLine(ServiceHeader, 0);
+    end;
+
+    local procedure CreateServiceLine(ServiceHeader: Record "Service Header"; ServiceItemLineNo: Integer)
     var
         ServiceLine: Record "Service Line";
         UnitOfMeasure: Record "Unit of Measure";
@@ -4956,6 +5357,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         UnitOfMeasure."International Standard Code" := LibraryUtility.GenerateGUID();
         UnitOfMeasure.Modify(true);
         LibraryService.CreateServiceLine(ServiceLine, ServiceHeader, ServiceLine.Type::Item, LibraryInventory.CreateItemNo());
+        if ServiceItemLineNo <> 0 then
+            ServiceLine.Validate("Service Item Line No.", ServiceItemLineNo);
         ServiceLine.Validate(Quantity, LibraryRandom.RandDecInRange(10, 20, 2));
         ServiceLine.Validate("Unit Price", LibraryRandom.RandDecInRange(100, 200, 2));
         ServiceLine.Validate("Unit of Measure", UnitOfMeasure.Code);
@@ -6345,6 +6748,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure Initialize();
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"XRechnung XML Document Tests");
+        LibraryEDocDE.SetOrderReferenceIdToAdd('');
         if IsInitialized then begin
             // Self-heal: a prior test that asserted (and possibly failed) after inserting a trailing
             // service leaves it behind under codeunit-level isolation. Remove it so every test starts
