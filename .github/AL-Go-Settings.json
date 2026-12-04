@@ -9,7 +9,7 @@
   "usePsSessionForBc28": true,
   "gitHubRunner": "windows-latest",
   "githubRunnerShell": "pwsh",
-  "artifact": "bcinsider/Sandbox/30.0.58887.0//latest",
+  "artifact": "bcinsider/Sandbox/30.0.59217.0//latest",
   "country": "base",
   "useProjectDependencies": true,
   "skipDraftPullRequests": true,
@@ -196,7 +196,7 @@
   "runNumberOffset": 60000,
   "shortLivedArtifactsRetentionDays": 3,
   "incrementalBuilds": {
-    "onPush": true,
+    "onPush": false,
     "onPull_Request": true,
     "onSchedule": false,
     "mode": "modifiedApps"
