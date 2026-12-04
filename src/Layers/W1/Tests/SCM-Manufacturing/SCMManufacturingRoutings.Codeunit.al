@@ -2681,6 +2681,7 @@ codeunit 137082 "SCM Manufacturing - Routings"
     begin
         ProdOrderCapacityNeed.SetRange("Time Type", TimeType);
         Assert.IsTrue(ProdOrderCapacityNeed.FindSet(), ProdOrderCapacityNeed.TableCaption());
+        FirstStartingDateTime := 0DT;
         repeat
             Assert.AreEqual(ExpectedRoutingLine.Type, ProdOrderCapacityNeed.Type, ProdOrderCapacityNeed.FieldCaption(Type));
             Assert.AreEqual(ExpectedRoutingLine."No.", ProdOrderCapacityNeed."No.", ProdOrderCapacityNeed.FieldCaption("No."));
