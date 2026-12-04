@@ -3,9 +3,6 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 
-using Microsoft.Foundation.Registration;
-using System.Environment.Configuration;
-
 codeunit 131012 "Library - Registration No."
 {
     EventSubscriberInstance = Manual;
