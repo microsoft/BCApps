@@ -1441,8 +1441,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateCSVDocumentAttachment(SalesInvoiceHeader, 'othertable.csv');
         DocumentAttachment.SetRange("Table ID", Database::"Sales Invoice Header");
         DocumentAttachment.SetRange("No.", SalesInvoiceHeader."No.");
-        DocumentAttachment.SetRange("File Name", 'othertable');
-        DocumentAttachment.FindFirst();
+        DocumentAttachment.FindLast();
         DocumentAttachment.Rename(Database::"Sales Cr.Memo Header", DocumentAttachment."No.", DocumentAttachment."Document Type", DocumentAttachment."Line No.", DocumentAttachment.ID);
 
         // [WHEN] Export ZUGFeRD Electronic Document for "A"
@@ -6330,8 +6329,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateDocumentAttachment(RecRef, FileName + '.txt', ContentText);
         DocumentAttachment.SetRange("Table ID", Database::"Sales Invoice Header");
         DocumentAttachment.SetRange("No.", SalesInvoiceHeader."No.");
-        DocumentAttachment.SetRange("File Name", FileName);
-        DocumentAttachment.FindFirst();
+        DocumentAttachment.FindLast();
         DocumentAttachment.Validate("File Extension", FileExtension);
         DocumentAttachment.Modify(true);
     end;

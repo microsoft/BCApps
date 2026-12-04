@@ -6443,8 +6443,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         CreateDocumentAttachment(RecRef, FileName + '.txt', ContentText);
         DocumentAttachment.SetRange("Table ID", Database::"Sales Invoice Header");
         DocumentAttachment.SetRange("No.", SalesInvoiceHeader."No.");
-        DocumentAttachment.SetRange("File Name", FileName);
-        DocumentAttachment.FindFirst();
+        DocumentAttachment.FindLast();
         DocumentAttachment.Validate("File Extension", FileExtension);
         DocumentAttachment.Modify(true);
     end;
