@@ -7,12 +7,10 @@ namespace Microsoft.Foundation.PaymentTerms;
 
 #if not CLEAN30
 using Microsoft.Finance.GeneralLedger.Journal;
-#endif
 using Microsoft.Purchases.Document;
-#if not CLEAN30
 using Microsoft.Purchases.Vendor;
-#endif
 using Microsoft.Sales.Document;
+#endif
 
 table 12170 "Payment Lines"
 {
@@ -189,6 +187,7 @@ table 12170 "Payment Lines"
         PaymentPctErr: Label 'The total of Payment % cannot be greater than 100.';
 
     [Scope('OnPrem')]
+    [Obsolete('Replaced by global Payment Installments feature.')]
     procedure FindDocument()
     begin
         OnBeforeFindDocument(Rec, DocumentDate);
@@ -471,7 +470,6 @@ table 12170 "Payment Lines"
         end;
     end;
 
-
     [Scope('OnPrem')]
     procedure DeletePaymentLines(RecVar: Variant)
     var
@@ -546,8 +544,6 @@ table 12170 "Payment Lines"
     begin
     end;
 
-
-
     [IntegrationEvent(false, false)]
     local procedure OnCreatePaymentLiensPurchasesOnAfterPopulatePaymentLines(var PaymentLines: Record "Payment Lines"; PaymentLinesTerms: Record "Payment Lines"; PurchaseHeader: Record "Purchase Header")
     begin
@@ -566,44 +562,6 @@ table 12170 "Payment Lines"
     [IntegrationEvent(false, false)]
     local procedure OnDeletePaymentLinesOnAfterGetDocument(RecRef: RecordRef; var SalesPurchaseType: Option ,Sales,Purchase,Service; var DocumentType: Option; var DocumentNo: Code[20]; IsBlanketOrder: Boolean)
     begin
-    end;
-#else
-    var
-        LegacyPaymentLinesNotSupportedErr: Label 'Legacy Italian payment lines are not supported when global Payment Installments is enabled.';
-
-    [Obsolete('Replaced by global Payment Installments feature.', '30.0')]
-    [Scope('OnPrem')]
-    procedure FindDocument()
-    begin
-        Error(LegacyPaymentLinesNotSupportedErr);
-    end;
-
-    [Obsolete('Replaced by global Payment Installments feature.', '30.0')]
-    [Scope('OnPrem')]
-    procedure CheckTotalPaymentsPerc(NewValue: Decimal)
-    begin
-        Error(LegacyPaymentLinesNotSupportedErr);
-    end;
-
-    [Obsolete('Replaced by global Payment Installments feature.', '30.0')]
-    [Scope('OnPrem')]
-    procedure CreatePaymentLinesSales(SalesHeader: Record "Sales Header")
-    begin
-        Error(LegacyPaymentLinesNotSupportedErr);
-    end;
-
-    [Obsolete('Replaced by global Payment Installments feature.', '30.0')]
-    [Scope('OnPrem')]
-    procedure CreatePaymentLiensPurchases(PurchaseHeader: Record "Purchase Header")
-    begin
-        Error(LegacyPaymentLinesNotSupportedErr);
-    end;
-
-    [Obsolete('Replaced by global Payment Installments feature.', '30.0')]
-    [Scope('OnPrem')]
-    procedure DeletePaymentLines(RecVar: Variant)
-    begin
-        Error(LegacyPaymentLinesNotSupportedErr);
     end;
 #endif
 }

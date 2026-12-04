@@ -449,18 +449,12 @@ table 846 "Cash Flow Worksheet Line"
             exit;
         end;
     end;
-#endif
 
     [Obsolete('Use CalculateCFAmountAndCFDate without parameters instead.', '30.0')]
     procedure CalculateCFAmountAndCFDate(var MaxPmtTolerance: Decimal)
-#if not CLEAN30
     var
         CashFlowForecast: Record "Cash Flow Forecast";
-#endif
     begin
-#if CLEAN30
-        CalculateCFAmountAndCFDate();
-#else
         if FeatureKeyManagement.IsPaymentInstallmentsEnabled() then begin
             CalculateCFAmountAndCFDate();
             exit;
@@ -482,12 +476,10 @@ table 846 "Cash Flow Worksheet Line"
             InsertNewLinesForUnpostedDocuments(CashFlowForecast, MaxPmtTolerance)
         else
             CalculateForPostedDocuments(CashFlowForecast);
-#endif
     end;
 
     [Obsolete('Legacy payment-line splitting is not used by global Payment Installments.', '30.0')]
     procedure InsertNewLinesForUnpostedDocuments(CashFlowForecast: Record "Cash Flow Forecast"; var MaxPmtTolerance: Decimal)
-#if not CLEAN30
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
         PaymentTermsToApply: Code[10];
@@ -500,9 +492,7 @@ table 846 "Cash Flow Worksheet Line"
         CountForPaymentLines: Integer;
         AccumulatedAmount: Decimal;
         IsHandled: Boolean;
-#endif
     begin
-#if not CLEAN30
         if FeatureKeyManagement.IsPaymentInstallmentsEnabled() then
             exit;
         PaymentTermsToApply := "Payment Terms Code";
@@ -572,8 +562,8 @@ table 846 "Cash Flow Worksheet Line"
         until PaymentLines.Next() = 0;
 
         MaxPmtTolerance := 0;
-#endif
     end;
+#endif
 
     procedure CheckForCrMemoCalculation(PaymentTermsToApply: Code[10]): Boolean
     var
