@@ -20,12 +20,95 @@ codeunit 148361 "Expense Agent Config. Test"
 
     var
         Assert: Codeunit Assert;
+        LibraryPermissions: Codeunit "Library - Permissions";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         UserPermissionsLibrary: Codeunit "User Permissions Library";
         ExpenseAgentAppIdTok: Label '66efe10c-8033-403b-a86d-77c0887178ba', Locked = true;
         ExpenseAgentPermissionSetTok: Label 'Expense Agent', Locked = true;
         UnrelatedPermissionSetTok: Label 'D365 BASIC', Locked = true;
         JsonPropertyMissingErr: Label 'The %1 property is missing.', Comment = '%1 = JSON property name';
+
+    [Test]
+    procedure UserWithPermissionOnlyInAnotherCompanyCannotAccessCurrentCompany()
+    var
+        User: Record User;
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 656430] A user with permissions only in another, possibly deleted, company is not treated as belonging to the current company
+        Initialize();
+
+        // [GIVEN] User "U" has the Expense Agent permission only for company "B", which does not exist
+        CreateUserWithExpenseAgentPermission(User, GetOtherCompanyName());
+
+        // [WHEN] / [THEN] "U" cannot access the current company
+        Assert.IsFalse(ExpenseAgentSetup.CanUserAccessCurrentCompany(User."User Security ID"), 'A user without a current-company permission must not access the current company.');
+    end;
+
+    [Test]
+    procedure UserWithCurrentCompanyPermissionCanAccessCurrentCompany()
+    var
+        User: Record User;
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 656430] A user with a current-company permission belongs to the current company
+        Initialize();
+
+        // [GIVEN] User "U" has the Expense Agent permission for the current company
+        CreateUserWithExpenseAgentPermission(User, GetCurrentCompanyName());
+
+        // [WHEN] / [THEN] "U" can access the current company
+        Assert.IsTrue(ExpenseAgentSetup.CanUserAccessCurrentCompany(User."User Security ID"), 'A user with a current-company permission must access the current company.');
+    end;
+
+    [Test]
+    procedure StoredUserThatIsNotAnAgentIsNotReused()
+    var
+        User: Record User;
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 656430] The stored setup pointer is reused only when it is an agent that can access the current company
+        Initialize();
+
+        // [GIVEN] The setup points to user "U", who has current-company access but is not an agent
+        CreateUserWithExpenseAgentPermission(User, GetCurrentCompanyName());
+        ExpenseAgentSetup.InitRecord();
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."User Security ID" := User."User Security ID";
+        ExpenseAgentSetup.Modify();
+
+        // [WHEN] / [THEN] Neither the pointer check nor the resolved company agent returns "U"
+        Assert.IsFalse(ExpenseAgentSetup.CanAgentAccessCurrentCompany(User."User Security ID"), 'A user that is not an agent must not be treated as the company agent.');
+        Assert.AreNotEqual(User."User Security ID", ExpenseAgentSetup.GetCurrentCompanyAgentUserSecurityID(), 'A user that is not an agent must not be resolved as the company agent.');
+    end;
+
+    [Test]
+    procedure ClearingCopiedCompanyStateRemovesAgentAccessControl()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseAgentAccessControl: Record "Expense Agent Access Control";
+        InstallExpenseAgentSetup: Codeunit "Install Expense Agent Setup";
+    begin
+        // [SCENARIO 656430] Copy Company cleanup removes the copied agent access list together with the agent link
+        Initialize();
+
+        // [GIVEN] The setup is linked to an enabled agent and has an owner who can work on behalf of others and another user
+        ExpenseAgentSetup.InitRecord();
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."User Security ID" := CreateGuid();
+        ExpenseAgentSetup."Enable Agent" := true;
+        ExpenseAgentSetup.Modify();
+        InsertAccessControl(ExpenseAgentSetup, true, true);
+        InsertAccessControl(ExpenseAgentSetup, false, false);
+
+        // [WHEN] Clearing the per-company agent state, as done for a copied company
+        InstallExpenseAgentSetup.ClearPerCompanyAgentState('');
+
+        // [THEN] No access control rows remain and the agent link is cleared
+        Assert.IsTrue(ExpenseAgentAccessControl.IsEmpty(), 'Copied Expense Agent access control must be removed.');
+        ExpenseAgentSetup.Get();
+        Assert.IsTrue(IsNullGuid(ExpenseAgentSetup."User Security ID"), 'The agent link must be cleared.');
+        Assert.IsFalse(ExpenseAgentSetup."Enable Agent", 'The agent must be disabled.');
+    end;
 
     [Test]
     procedure ActivatingWithOtherCompanyPermissionAddsCurrentCompanyPermission()
@@ -568,6 +651,33 @@ codeunit 148361 "Expense Agent Config. Test"
     local procedure GetOtherCompanyName(): Text[30]
     begin
         exit(CopyStr(Format(CreateGuid()), 1, 30));
+    end;
+
+    local procedure CreateUserWithExpenseAgentPermission(var User: Record User; CompanyNameValue: Text[30])
+    var
+        AccessControl: Record "Access Control";
+        AggregatePermissionSet: Record "Aggregate Permission Set";
+    begin
+        LibraryPermissions.CreateUser(User, CopyStr(Format(CreateGuid()), 1, 50), false);
+        GetExpenseAgentPermissionSet(AggregatePermissionSet);
+        AccessControl.Init();
+        AccessControl."User Security ID" := User."User Security ID";
+        AccessControl."Role ID" := AggregatePermissionSet."Role ID";
+        AccessControl."Company Name" := CompanyNameValue;
+        AccessControl.Scope := AggregatePermissionSet.Scope;
+        AccessControl."App ID" := AggregatePermissionSet."App ID";
+        AccessControl.Insert(true);
+    end;
+
+    local procedure InsertAccessControl(ExpenseAgentSetup: Record "Expense Agent Setup"; CanConfigureAgent: Boolean; CanWorkOnBehalf: Boolean)
+    var
+        ExpenseAgentAccessControl: Record "Expense Agent Access Control";
+    begin
+        ExpenseAgentAccessControl."Setup System ID" := ExpenseAgentSetup.SystemId;
+        ExpenseAgentAccessControl."User Security ID" := CreateGuid();
+        ExpenseAgentAccessControl."Can Configure Agent" := CanConfigureAgent;
+        ExpenseAgentAccessControl."Can Work on Behalf" := CanWorkOnBehalf;
+        ExpenseAgentAccessControl.Insert();
     end;
 
     local procedure GetCurrentCompanyName(): Text[30]

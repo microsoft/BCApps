@@ -1115,6 +1115,53 @@ table 6930 "Expense Agent Setup"
         exit(User."User Name");
     end;
 
+    /// <summary>
+    /// Returns the Expense Agent that belongs to the current company, or a null GUID when the company has none.
+    /// The Agent table is system-wide, so an agent belongs to this company only when it can access it. The stored
+    /// pointer is preferred; otherwise any Expense Agent with access is recovered so a lost pointer does not lead to
+    /// a duplicate. An agent from another company, including a deleted one, is never returned.
+    /// </summary>
+    internal procedure GetCurrentCompanyAgentUserSecurityID(): Guid
+    var
+        Agent: Record Agent;
+    begin
+        if not IsNullGuid(Rec."User Security ID") then
+            if CanAgentAccessCurrentCompany(Rec."User Security ID") then
+                exit(Rec."User Security ID");
+
+        Agent.SetRange("Agent Metadata Provider", "Agent Metadata Provider"::"Expense Agent");
+        if Agent.FindSet() then
+            repeat
+                if CanUserAccessCurrentCompany(Agent."User Security ID") then
+                    exit(Agent."User Security ID");
+            until Agent.Next() = 0;
+    end;
+
+    /// <summary>
+    /// Specifies whether the agent exists and can access the current company.
+    /// </summary>
+    internal procedure CanAgentAccessCurrentCompany(AgentUserSecurityID: Guid): Boolean
+    var
+        Agent: Record Agent;
+    begin
+        if not Agent.Get(AgentUserSecurityID) then
+            exit(false);
+        exit(CanUserAccessCurrentCompany(AgentUserSecurityID));
+    end;
+
+    /// <summary>
+    /// Specifies whether the user has permissions in the current company. Companies that no longer exist are not allowed.
+    /// </summary>
+    internal procedure CanUserAccessCurrentCompany(UserSecurityID: Guid): Boolean
+    var
+        TempCompany: Record Company temporary;
+        UserSettings: Codeunit "User Settings";
+    begin
+        UserSettings.GetAllowedCompaniesForUser(UserSecurityID, TempCompany);
+        TempCompany.SetRange(Name, CompanyName());
+        exit(not TempCompany.IsEmpty());
+    end;
+
     local procedure RaiseHttpClientErrorIfBlocked()
     var
         NAVAppSettings: Record "NAV App Setting";
