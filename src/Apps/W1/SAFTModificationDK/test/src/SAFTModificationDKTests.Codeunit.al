@@ -1378,7 +1378,6 @@ codeunit 148057 "SAF-T Modification DK Tests"
     var
         AuditFileExportHeader: Record "Audit File Export Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
-        LibraryERM: Codeunit "Library - ERM";
         Assert: Codeunit Assert;
         GLAccountMappingCode: Code[20];
         InvoiceNo: Code[20];
@@ -1390,17 +1389,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         // [GIVEN] Posted sales invoice with a G/L account line "L" without G/L entries, whose G/L account "A" is not mapped
         InvoiceNo := PostSalesDocument(Enum::"Sales Document Type"::Invoice, CreateDanishCustomer(), '', CreateItemWithDescription(), WorkDate(), '');
         GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
-        SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
-        SalesInvoiceLine.FindLast();
-        SalesInvoiceLine."Line No." += 10000;
-        SalesInvoiceLine.Type := SalesInvoiceLine.Type::"G/L Account";
-        SalesInvoiceLine."No." := LibraryERM.CreateGLAccountNo();
-        SalesInvoiceLine."Gen. Bus. Posting Group" := '';
-        SalesInvoiceLine."Gen. Prod. Posting Group" := '';
-        SalesInvoiceLine.Quantity := 0;
-        SalesInvoiceLine.Amount := 0;
-        SalesInvoiceLine."Amount Including VAT" := 0;
-        SalesInvoiceLine.Insert();
+        InsertSalesInvoiceLineWithoutGLEntries(SalesInvoiceLine, InvoiceNo);
 
         // [WHEN] Check the audit file export document with SAF-T version 2.1
         CreateSAFTExportDoc(
@@ -1420,6 +1409,71 @@ codeunit 148057 "SAF-T Modification DK Tests"
             GetDataCheckErrors(AuditFileExportHeader).Contains(
                 StrSubstNo(InvoiceLineAccountNotMappedTxt, SalesInvoiceLine."No.", SalesInvoiceLine."Line No.", InvoiceNo)),
             'Data check must not report the account of the invoice line for SAF-T 1.0.');
+    end;
+
+    [Test]
+    procedure DataCheckIgnoresInvoiceLineAccountWhenSalesInvoicesAreNotExported()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+        InvoiceNo: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] Data check does not report the account of an invoice line when sales invoices are not exported
+        InitializeSAFTExport();
+
+        // [GIVEN] Posted sales invoice with a G/L account line "L" without G/L entries, whose G/L account "A" is not mapped
+        InvoiceNo := PostSalesDocument(Enum::"Sales Document Type"::Invoice, CreateDanishCustomer(), '', CreateItemWithDescription(), WorkDate(), '');
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+        InsertSalesInvoiceLineWithoutGLEntries(SalesInvoiceLine, InvoiceNo);
+
+        // [GIVEN] Export of sales invoices is disabled
+        AuditExportDataTypeSetup.Get(Enum::"Audit File Export Format"::SAFT, Enum::"Audit File Export Data Type"::SalesInvoices);
+        AuditExportDataTypeSetup."Export Enabled" := false;
+        AuditExportDataTypeSetup.Modify();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
+
+        // [THEN] Data check does not report "A" of line "L"
+        Assert.IsFalse(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(
+                StrSubstNo(InvoiceLineAccountNotMappedTxt, SalesInvoiceLine."No.", SalesInvoiceLine."Line No.", InvoiceNo)),
+            'Data check must not report the account of an invoice line that is not exported.');
+    end;
+
+    [Test]
+    procedure RestartOfSingleAuditFileFailsWhenSAFTVersionDiffersFromGeneratedFiles()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        AuditFileExportLine: Record "Audit File Export Line";
+        AuditFileExportMgt: Codeunit "Audit File Export Mgt.";
+        Assert: Codeunit Assert;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] A single audit file cannot be restarted in another SAF-T version than the generated audit files of the export
+        // [GIVEN] Audit file export document "D" with audit file 1 generated in SAF-T 1.0 and failed audit file 2
+        SetupSAFTModificationDK(Enum::"SAF-T Modification"::DK);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
+        AuditFileExportHeader.Status := AuditFileExportHeader.Status::Failed;
+        AuditFileExportHeader.Modify();
+        InsertAuditFileExportLine(AuditFileExportHeader.ID, 1, AuditFileExportLine.Status::Completed, '1.0');
+        InsertAuditFileExportLine(AuditFileExportHeader.ID, 2, AuditFileExportLine.Status::Failed, '');
+
+        // [GIVEN] SAF-T version 2.1 is selected in the setup
+        SetSAFTModification(Enum::"SAF-T Modification"::"DK 2.1");
+
+        // [WHEN] Restart audit file 2
+        AuditFileExportLine.SetRange(ID, AuditFileExportHeader.ID);
+        AuditFileExportLine.SetRange("Line No.", 2);
+        asserterror AuditFileExportMgt.RestartTaskOnExportLine(AuditFileExportLine);
+
+        // [THEN] Error that the audit files of "D" were generated in SAF-T 1.0
+        Assert.ExpectedError(StrSubstNo(SAFTVersionOfExportDiffersTxt, AuditFileExportHeader.ID, '1.0', '2.1'));
     end;
 
     [Test]
@@ -1484,7 +1538,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
         // [WHEN] Validate the file against the Danish SAF-T 2.1 schema
         // [THEN] The file is not valid
-        Assert.IsFalse(IsValidAgainstSAFTSchema(XmlInStream, SchemaResourceTxt), 'An incomplete SAF-T file must not be valid against the schema.');
+        Assert.IsFalse(IsValidAgainstSAFTSchema(XmlInStream, SchemaVersion21ResourceTxt), 'An incomplete SAF-T file must not be valid against the schema.');
     end;
 
     [Test]
@@ -1629,7 +1683,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
     begin
         if SAFTVersion = SAFTVersion::DK then
             exit(SchemaVersion10ResourceTxt);
-        exit(SchemaResourceTxt);
+        exit(SchemaVersion21ResourceTxt);
     end;
 
     local procedure GetTwoMonthPeriod(var StartingDate: Date; var EndingDate: Date)
@@ -1746,6 +1800,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         LibraryHumanResource: Codeunit "Library - Human Resource";
     begin
         // The contact person and telephone of the company are mandatory in SAF-T 1.0
+        LibraryHumanResource.SetupEmployeeNumberSeries();
         Employee.Get(LibraryHumanResource.CreateEmployeeNo());
         Employee."First Name" := 'Anne';
         Employee."Last Name" := 'Hansen';
@@ -2399,6 +2454,42 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFileExportHeader.Modify(true);
     end;
 
+    local procedure InsertSalesInvoiceLineWithoutGLEntries(var SalesInvoiceLine: Record "Sales Invoice Line"; InvoiceNo: Code[20])
+    var
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        // A G/L account line without quantity and amount has no G/L entries, so its own account is exported as the account of the line
+        SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
+        SalesInvoiceLine.FindLast();
+        SalesInvoiceLine."Line No." += 10000;
+        SalesInvoiceLine.Type := SalesInvoiceLine.Type::"G/L Account";
+        SalesInvoiceLine."No." := LibraryERM.CreateGLAccountNo();
+        SalesInvoiceLine."Gen. Bus. Posting Group" := '';
+        SalesInvoiceLine."Gen. Prod. Posting Group" := '';
+        SalesInvoiceLine.Quantity := 0;
+        SalesInvoiceLine.Amount := 0;
+        SalesInvoiceLine."Amount Including VAT" := 0;
+        SalesInvoiceLine.Insert();
+    end;
+
+    local procedure InsertAuditFileExportLine(AuditFileExportHeaderID: Integer; LineNo: Integer; LineStatus: Option; AuditFileVersion: Text)
+    var
+        AuditFileExportLine: Record "Audit File Export Line";
+        AuditFileOutStream: OutStream;
+    begin
+        AuditFileExportLine.Init();
+        AuditFileExportLine.ID := AuditFileExportHeaderID;
+        AuditFileExportLine."Line No." := LineNo;
+        AuditFileExportLine.Status := LineStatus;
+        if AuditFileVersion <> '' then begin
+            AuditFileExportLine."Audit File Content".CreateOutStream(AuditFileOutStream, TextEncoding::UTF8);
+            AuditFileOutStream.WriteText(
+                '<?xml version="1.0" encoding="UTF-8"?><n1:AuditFile xmlns:n1="' + NamespaceUriTxt + '"><n1:Header><n1:AuditFileVersion>' +
+                AuditFileVersion + '</n1:AuditFileVersion></n1:Header></n1:AuditFile>');
+        end;
+        AuditFileExportLine.Insert();
+    end;
+
     local procedure SetSAFTModification(SAFTModification: Enum "SAF-T Modification")
     var
         AuditFileExportSetup: Record "Audit File Export Setup";
@@ -2689,12 +2780,13 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFilesNotCreatedErr: Label 'Expected %1 audit files but %2 were created. %3', Comment = '%1 - expected number, %2 - actual number, %3 - export errors';
         FileNotValidErr: Label 'Audit file %1 (%2) is not valid against the schema %3: %4', Comment = '%1 - file number, %2 - file name, %3 - schema, %4 - validation error';
         ExportLineErrorTxt: Label 'Line %1: %2. ', Comment = '%1 - line number, %2 - error';
-        SchemaResourceTxt: Label 'SAFT/Danish_SAF-T_Financial_Schema_v_2_1.xsd', Locked = true;
+        SchemaVersion21ResourceTxt: Label 'SAFT/Danish_SAF-T_Financial_Schema_v_2_1.xsd', Locked = true;
         SchemaVersion10ResourceTxt: Label 'SAFT/Danish_SAF-T_Financial_Schema_v_1_0.xsd', Locked = true;
         PaymentWithVATDocNoTxt: Label 'AAPAY1', Locked = true;
         XmlSchemaNamespaceTxt: Label 'http://www.w3.org/2001/XMLSchema', Locked = true;
         KeyConstraintsViolatedErr: Label 'The audit files violate %1 key constraints of the schema: %2', Comment = '%1 - number of violations, %2 - violations';
         DuplicateKeyTxt: Label '%1 has duplicate value %2 in file %3.', Comment = '%1 - key name, %2 - value, %3 - file number';
+        SAFTVersionOfExportDiffersTxt: Label 'The audit files of export %1 were generated in SAF-T %2, but SAF-T %3 is selected in the Audit File Export Setup.', Locked = true;
         SAFTVersionCannotBeChangedTxt: Label 'You cannot change the SAF-T version while audit file export %1 is in progress.', Locked = true;
         KeyAnalysisTypeTxt: Label 'KeyAnalysisType', Locked = true;
         KeyAnalysisIDTxt: Label 'KeyAnalysisID', Locked = true;

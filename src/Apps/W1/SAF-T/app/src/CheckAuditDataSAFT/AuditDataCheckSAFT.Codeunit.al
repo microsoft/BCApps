@@ -81,16 +81,7 @@ codeunit 5285 "Audit Data Check SAF-T" implements "Audit File Export Data Check"
 
     local procedure CheckInvoiceLineAccountsMapped(var AuditFileExportHeader: Record "Audit File Export Header"; var AuditFileExportSetup: Record "Audit File Export Setup")
     var
-        SalesInvoiceHeader: Record "Sales Invoice Header";
-        SalesInvoiceLine: Record "Sales Invoice Line";
-        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
-        SalesCrMemoLine: Record "Sales Cr.Memo Line";
-        PurchInvHeader: Record "Purch. Inv. Header";
-        PurchInvLine: Record "Purch. Inv. Line";
-        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
-        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
         ExportOptions: Codeunit "Xml Helper SAF-T Public";
-        SAFTDataMgt: Codeunit "SAF-T Data Mgt.";
         ExportOptionsSAFT: Interface ExportOptionsSAFT;
         CheckedGLAccounts: List of [Code[20]];
     begin
@@ -100,7 +91,31 @@ codeunit 5285 "Audit Data Check SAF-T" implements "Audit File Export Data Check"
         if not ExportOptions.ExportInvoiceLineAccountID() then
             exit;
 
-        SalesInvoiceHeader.SetLoadFields("No.", "Posting Date");
+        if IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::SalesInvoices) then
+            CheckSalesLineAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
+        if IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::PurchaseInvoices) then
+            CheckPurchaseLineAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
+    end;
+
+    local procedure IsExportDataTypeEnabled(ExportDataType: Enum "Audit File Export Data Type"): Boolean
+    var
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+    begin
+        AuditExportDataTypeSetup.SetLoadFields("Export Enabled");
+        if not AuditExportDataTypeSetup.Get(Enum::"Audit File Export Format"::SAFT, ExportDataType) then
+            exit(false);
+        exit(AuditExportDataTypeSetup."Export Enabled");
+    end;
+
+    local procedure CheckSalesLineAccountsMapped(var AuditFileExportHeader: Record "Audit File Export Header"; var CheckedGLAccounts: List of [Code[20]])
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        SAFTDataMgt: Codeunit "SAF-T Data Mgt.";
+    begin
+        // Sales invoices and credit memos are exported in the SalesInvoices section        SalesInvoiceHeader.SetLoadFields("No.", "Posting Date");
         SalesInvoiceLine.SetLoadFields("Document No.", "Line No.", Type, "No.", "Posting Group", "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "VAT Bus. Posting Group", "VAT Prod. Posting Group", "Dimension Set ID");
         SalesInvoiceHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
         if SalesInvoiceHeader.FindSet() then
@@ -129,8 +144,17 @@ codeunit 5285 "Audit Data Check SAF-T" implements "Audit File Export Data Check"
                             SalesCrMemoLine, SalesCrMemoLine."Line No.", SalesCrMemoHeader."No.", CheckedGLAccounts);
                     until SalesCrMemoLine.Next() = 0;
             until SalesCrMemoHeader.Next() = 0;
+    end;
 
-        PurchInvHeader.SetLoadFields("No.", "Posting Date");
+    local procedure CheckPurchaseLineAccountsMapped(var AuditFileExportHeader: Record "Audit File Export Header"; var CheckedGLAccounts: List of [Code[20]])
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        SAFTDataMgt: Codeunit "SAF-T Data Mgt.";
+    begin
+        // Purchase invoices and credit memos are exported in the PurchaseInvoices section        PurchInvHeader.SetLoadFields("No.", "Posting Date");
         PurchInvLine.SetLoadFields("Document No.", "Line No.", Type, "No.", "Posting Group", "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "VAT Bus. Posting Group", "VAT Prod. Posting Group", "Dimension Set ID");
         PurchInvHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
         if PurchInvHeader.FindSet() then
