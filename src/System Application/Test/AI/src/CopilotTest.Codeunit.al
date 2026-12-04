@@ -4,6 +4,7 @@ using System.AI;
 using System.TestLibraries.AI;
 using System.TestLibraries.Utilities;
 
+// [FEATURE] [Copilot]
 codeunit 132683 "Copilot Test"
 {
     Subtype = Test;

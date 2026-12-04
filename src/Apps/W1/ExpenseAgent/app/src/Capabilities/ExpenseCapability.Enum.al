@@ -137,4 +137,12 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Approvals With Outcome', Locked = true;
     }
+
+    /// <summary>
+    /// V2 consumption reporting and principal-aware quota checks are supported.
+    /// </summary>
+    value(14; ConsumptionV2)
+    {
+        Caption = 'Consumption V2', Locked = true;
+    }
 }
