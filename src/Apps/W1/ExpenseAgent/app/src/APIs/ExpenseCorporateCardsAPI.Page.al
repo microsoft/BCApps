@@ -35,7 +35,7 @@ page 7451 "Expense Corporate Cards API"
                 field(expenseUserNumber; Rec."Expense User No.") { Caption = 'Expense User Number'; }
                 field(lastFourDigits; Rec.GetLastFourDigits()) { Caption = 'Last Four Digits'; ToolTip = 'Specifies the last four digits of the corporate card. Use identificationDigits for the provider-configured card suffix.'; }
                 field(identificationDigits; Rec.GetIdentificationDigits()) { Caption = 'Card Identification Digits'; ToolTip = 'Specifies the last card digits used to identify the corporate card, using the length configured on its provider.'; }
-                field(noOfIdentificationDigits; Rec.GetIdentificationLength()) { Caption = 'No. of Identification Digits'; }
+                field(noOfIdentificationDigits; Rec.GetIdentificationLength()) { Caption = 'No. of Identification Digits'; ToolTip = 'Specifies the number of card identification digits configured for the provider.'; }
                 field(providerCode; Rec."Provider Code") { Caption = 'Provider Code'; }
                 field(providerShortName; Rec."Provider Short Name") { Caption = 'Provider Short Name'; }
                 field(currencyCode; Rec."Currency Code") { Caption = 'Currency Code'; }

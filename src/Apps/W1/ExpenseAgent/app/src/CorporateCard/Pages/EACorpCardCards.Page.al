@@ -10,6 +10,7 @@ page 7431 "EA Corp Card Cards"
     Caption = 'Corporate Cards';
     CardPageId = "EA Corp Card Card";
     DelayedInsert = true;
+    Editable = false;
     PageType = List;
     PopulateAllFields = true;
     UsageCategory = Lists;
@@ -21,6 +22,10 @@ page 7431 "EA Corp Card Cards"
         {
             repeater(General)
             {
+                field("Card Id"; Rec."Card Id")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
                 field("Provider Code"; Rec."Provider Code")
                 {
                     ApplicationArea = Basic, Suite;
@@ -31,10 +36,6 @@ page 7431 "EA Corp Card Cards"
                     begin
                         Rec.CalcFields("Provider Short Name");
                     end;
-                }
-                field("Card Id"; Rec."Card Id")
-                {
-                    ApplicationArea = Basic, Suite;
                 }
                 field("Masked Card No."; Rec."Masked Card No.")
                 {

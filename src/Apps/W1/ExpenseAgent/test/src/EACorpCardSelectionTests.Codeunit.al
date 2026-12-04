@@ -453,7 +453,7 @@ codeunit 148364 EACorpCardSelectionTests
         CsvSeriesCode: Code[20];
         XmlSeriesCode: Code[20];
     begin
-        // [SCENARIO] Automatic card numbering uses each provider's own series and does not renumber modified cards.
+        // [SCENARIO] Automatic card numbering uses each provider's own series.
         Initialize();
 
         // [GIVEN] CSV and XML providers have separate card number series.
@@ -471,14 +471,28 @@ codeunit 148364 EACorpCardSelectionTests
         CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
         CorpCard.TestField("Card Id", 'CSV0002');
         CorpCard.TestField("No. Series", CsvSeriesCode);
+    end;
 
-        // [WHEN] The last created card is blocked.
+    [Test]
+    procedure BlockingCorporateCardPreservesAssignedNumber()
+    var
+        CorpCard: Record "EA Corp Card";
+        SeriesCode: Code[20];
+    begin
+        // [SCENARIO] Blocking an automatically numbered card preserves its identifier and number series.
+        Initialize();
+
+        // [GIVEN] A corporate card has an identifier assigned from its provider's number series.
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
+
+        // [WHEN] The card is blocked.
         CorpCard.Blocked := true;
         CorpCard.Modify(true);
 
-        // [THEN] Its assigned card identifier is unchanged.
-        CorpCard.TestField("Card Id", 'CSV0002');
-        CorpCard.TestField("No. Series", CsvSeriesCode);
+        // [THEN] Its saved identifier and assigned number series are unchanged.
+        CorpCard.Get('CSV0001');
+        CorpCard.TestField("No. Series", SeriesCode);
     end;
 
     [Test]
@@ -488,7 +502,7 @@ codeunit 148364 EACorpCardSelectionTests
         SecondCorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
     begin
-        // [SCENARIO] New cards sharing a provider and suffix get distinct descriptions that remain editable.
+        // [SCENARIO] New cards sharing a provider and suffix get distinct descriptions.
         Initialize();
 
         // [GIVEN] A provider uses the CSV short name and automatic card numbering.
@@ -504,16 +518,29 @@ codeunit 148364 EACorpCardSelectionTests
         // [THEN] Each description includes its provider, full suffix, and distinct internal identifier.
         FirstCorpCard.TestField(Description, 'CSV 0001 (CSV0001)');
         SecondCorpCard.TestField(Description, 'CSV 0001 (CSV0002)');
+    end;
 
-        // [WHEN] The user edits a generated description and later changes the card digits.
-        SecondCorpCard.Validate(Description, 'Travel card');
-        SecondCorpCard.Modify(true);
-        SecondCorpCard.Validate("Masked Card No.", '9999');
-        SecondCorpCard.Modify(true);
+    [Test]
+    procedure ChangingCardDigitsPreservesEditedDescription()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Changing card digits does not overwrite a user-edited description.
+        Initialize();
+
+        // [GIVEN] An automatically numbered card has a user-edited description.
+        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        CreateAutoNumberedCorpCard(CorpCard, 'CORPCARDCSV');
+        CorpCard.Validate(Description, 'Travel card');
+        CorpCard.Modify(true);
+
+        // [WHEN] The card's identification digits are changed.
+        CorpCard.Validate("Masked Card No.", '9999');
+        CorpCard.Modify(true);
 
         // [THEN] The edited description is retained.
-        SecondCorpCard.Get(SecondCorpCard."Card Id");
-        SecondCorpCard.TestField(Description, 'Travel card');
+        CorpCard.Get(CorpCard."Card Id");
+        CorpCard.TestField(Description, 'Travel card');
     end;
 
     [Test]

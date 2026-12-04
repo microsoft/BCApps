@@ -122,6 +122,8 @@ codeunit 7438 "EA Receipt Expense Match"
     local procedure GetCardIdsEndingIn(ExpenseUserNo: Code[20]; CardLast4: Text; var CardIds: List of [Code[50]]): Boolean
     var
         CorpCard: Record "EA Corp Card";
+        IdentificationLengths: Dictionary of [Code[20], Integer];
+        IdentificationLength: Integer;
         HasApplicableProvider: Boolean;
     begin
         if (StrLen(CardLast4) < 4) or (StrLen(CardLast4) > 6) or (DelChr(CardLast4, '=', '0123456789') <> '') then
@@ -131,10 +133,14 @@ codeunit 7438 "EA Receipt Expense Match"
         CorpCard.SetLoadFields("Card Id", "Provider Code", "Masked Card No.", Blocked);
         if CorpCard.FindSet() then
             repeat
-                if CorpCard.GetIdentificationLength() = StrLen(CardLast4) then begin
+                if not IdentificationLengths.Get(CorpCard."Provider Code", IdentificationLength) then begin
+                    IdentificationLength := CorpCard.GetIdentificationLength();
+                    IdentificationLengths.Add(CorpCard."Provider Code", IdentificationLength);
+                end;
+                if IdentificationLength = StrLen(CardLast4) then begin
                     HasApplicableProvider := true;
                     if not CorpCard.Blocked then
-                        if CorpCard.GetIdentificationDigits() = CardLast4 then
+                        if CorpCard.GetIdentificationDigits(IdentificationLength) = CardLast4 then
                             CardIds.Add(CorpCard."Card Id");
                 end;
             until CorpCard.Next() = 0;

@@ -240,7 +240,12 @@ table 7421 "EA Corp Card"
 
     internal procedure GetIdentificationDigits(): Text[6]
     begin
-        exit(GetTrailingDigits(GetIdentificationLength()));
+        exit(GetIdentificationDigits(GetIdentificationLength()));
+    end;
+
+    internal procedure GetIdentificationDigits(IdentificationLength: Integer): Text[6]
+    begin
+        exit(GetTrailingDigits(IdentificationLength));
     end;
 
     internal procedure GetIdentificationLength(): Integer
