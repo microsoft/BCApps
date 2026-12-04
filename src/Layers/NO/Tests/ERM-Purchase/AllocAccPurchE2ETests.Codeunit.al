@@ -263,6 +263,92 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
     end;
 
     [Test]
+    procedure PostInvoiceWithInheritedAndExplicitAllocationsPreservesVATTotals()
+    var
+        InheritedAllocationAccount: Record "Allocation Account";
+        ExplicitAllocationAccount: Record "Allocation Account";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        VATEntry: Record "VAT Entry";
+        SourceAccountNo: Code[20];
+        FirstAccountNo: Code[20];
+        SecondAccountNo: Code[20];
+        ExpectedAmount: Decimal;
+        ExpectedGrossAmount: Decimal;
+    begin
+        // [SCENARIO 660491] Whole-document generation does not apply inherited VAT conversion to a following explicit allocation.
+        Initialize();
+
+        // [GIVEN] An inherited allocation and an explicit allocation using the same 19% VAT setup.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 19);
+        SourceAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        FirstAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        SecondAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
+        CreateFixedAllocationAccountWithInheritFromParentShares(InheritedAllocationAccount, 25, 25, 50);
+        CreateFixedAllocationAccountWithTwoDistributions(ExplicitAllocationAccount, FirstAccountNo, 50, SecondAccountNo, 50);
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GeneralPostingSetup."Gen. Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Validate("Prices Including VAT", true);
+        PurchaseHeader.Modify(true);
+        ExpectedAmount := 100;
+        ExpectedGrossAmount := 119;
+
+        // [GIVEN] Two 119 gross source lines, with the inherited allocation preceding the explicit allocation.
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", SourceAccountNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", ExpectedGrossAmount);
+        PurchaseLine.Validate("Selected Alloc. Account No.", InheritedAllocationAccount."No.");
+        PurchaseLine.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", SourceAccountNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", ExpectedGrossAmount);
+        PurchaseLine.Validate("Selected Alloc. Account No.", ExplicitAllocationAccount."No.");
+        PurchaseLine.Modify(true);
+        PurchaseHeader."Doc. Amount Incl. VAT" := 2 * ExpectedGrossAmount;
+        PurchaseHeader."Doc. Amount VAT" := 2 * (ExpectedGrossAmount - ExpectedAmount);
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] Posting generates all allocation lines using the same codeunit instance.
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [THEN] Each explicit destination receives 59.50 gross and 50 net, without another VAT conversion.
+        PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+        PurchInvLine.SetRange(Type, PurchInvLine.Type::"G/L Account");
+        PurchInvLine.SetFilter("No.", '%1|%2', FirstAccountNo, SecondAccountNo);
+        Assert.RecordCount(PurchInvLine, 2);
+        PurchInvLine.FindSet();
+        repeat
+            PurchInvLine.TestField("Line Amount", ExpectedGrossAmount / 2);
+            PurchInvLine.TestField(Amount, ExpectedAmount / 2);
+            PurchInvLine.TestField("Amount Including VAT", ExpectedGrossAmount / 2);
+        until PurchInvLine.Next() = 0;
+
+        // [THEN] The inherited lines retain 100 net and 119 gross.
+        PurchInvLine.SetRange("No.", SourceAccountNo);
+        Assert.RecordCount(PurchInvLine, 3);
+        PurchInvLine.CalcSums(Amount, "Amount Including VAT");
+        PurchInvLine.TestField(Amount, ExpectedAmount);
+        PurchInvLine.TestField("Amount Including VAT", ExpectedGrossAmount);
+
+        // [THEN] The posted invoice and VAT entries total 200 net, 238 gross and 38 VAT.
+        PurchInvHeader.CalcFields(Amount, "Amount Including VAT");
+        PurchInvHeader.TestField(Amount, 2 * ExpectedAmount);
+        PurchInvHeader.TestField("Amount Including VAT", 2 * ExpectedGrossAmount);
+        VATEntry.SetRange("Document Type", VATEntry."Document Type"::Invoice);
+        VATEntry.SetRange("Document No.", PurchInvHeader."No.");
+        VATEntry.SetRange("Posting Date", PurchInvHeader."Posting Date");
+        Assert.RecordIsNotEmpty(VATEntry);
+        VATEntry.CalcSums(Base, Amount);
+        VATEntry.TestField(Base, 2 * ExpectedAmount);
+        VATEntry.TestField(Amount, 2 * (ExpectedGrossAmount - ExpectedAmount));
+    end;
+
+    [Test]
     procedure FullVATAllocationWithoutPricesInclVATGeneratesAndPostsLines()
     var
         AllocationAccount: Record "Allocation Account";

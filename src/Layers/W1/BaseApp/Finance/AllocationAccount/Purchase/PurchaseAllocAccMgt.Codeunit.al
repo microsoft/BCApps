@@ -34,6 +34,7 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         AllocAccountDistribution: Record "Alloc. Account Distribution";
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
     begin
+        IsInheritFromParent := false;
         PurchaseLine.ReadIsolation := IsolationLevel::ReadCommitted;
         PurchaseLine.SetAutoCalcFields("Alloc. Acc. Modified by User");
         PurchaseLine.GetBySystemId(ParentSystemId);
