@@ -1865,25 +1865,59 @@ codeunit 148370 EAReceiptMatchTests
     var
         Expense: Record Expense;
         ExpenseUser: Record "Expense User";
-        CardReceiptData: Record "EA Card Receipt Data";
-        ExpenseReportLine: Record "Expense Report Line";
+        MatchedExpenseId: Guid;
     begin
-        // [SCENARIO] Checking a receipt as a replacement matches a card expense that already has a receipt; a plain check doesn't.
+        // [SCENARIO] Checking a receipt as a replacement matches a card expense that already has a receipt.
         Initialize();
 
         // [GIVEN] A card expense with an applied receipt on an open report.
-        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
-        AddCardExpenseToReport(Expense, ExpenseReportLine);
-        CreateCardReceiptData(CardReceiptData, Expense);
-        CardReceiptDataApply.Apply(CardReceiptData);
-        Expense.Get(Expense."No.");
-        ExpenseUser.Get(Expense."Expense User No.");
+        CreateCardExpenseWithAppliedReceipt(Expense, ExpenseUser);
 
-        // [WHEN] The receipt is checked against the expense with and without replacing.
-        // [THEN] Only the replacement check matches.
-        Assert.AreEqual(Expense.SystemId, ReceiptExpenseMatch.CheckMatchingExpense(ExpenseUser.SystemId, Expense.SystemId, WorkDate(), 20, '', '', true), 'A replacement receipt must match the expense.');
-        Assert.IsTrue(IsNullGuid(CheckMatch(Expense, Expense.SystemId, WorkDate(), 20)), 'A plain check must not match an expense that has a receipt.');
-        Assert.IsTrue(IsNullGuid(ReceiptExpenseMatch.CheckMatchingExpense(ExpenseUser.SystemId, Expense.SystemId, WorkDate(), 21, '', '', true)), 'A replacement receipt with another amount must not match.');
+        // [WHEN] A receipt with the same amount is checked against the expense as a replacement.
+        MatchedExpenseId := ReceiptExpenseMatch.CheckMatchingExpense(ExpenseUser.SystemId, Expense.SystemId, WorkDate(), 20, '', '', true);
+
+        // [THEN] The expense is returned.
+        Assert.AreEqual(Expense.SystemId, MatchedExpenseId, 'A replacement receipt must match the expense.');
+    end;
+
+    [Test]
+    procedure CheckMatchWithoutReplaceRejectsExpenseWithReceipt()
+    var
+        Expense: Record Expense;
+        ExpenseUser: Record "Expense User";
+        MatchedExpenseId: Guid;
+    begin
+        // [SCENARIO] A plain check doesn't match a card expense that already has a receipt.
+        Initialize();
+
+        // [GIVEN] A card expense with an applied receipt on an open report.
+        CreateCardExpenseWithAppliedReceipt(Expense, ExpenseUser);
+
+        // [WHEN] A receipt with the same amount is checked against the expense without replacing.
+        MatchedExpenseId := CheckMatch(Expense, Expense.SystemId, WorkDate(), 20);
+
+        // [THEN] No expense is returned.
+        Assert.IsTrue(IsNullGuid(MatchedExpenseId), 'A plain check must not match an expense that has a receipt.');
+    end;
+
+    [Test]
+    procedure CheckMatchWithReplaceReceiptRejectsDifferentAmount()
+    var
+        Expense: Record Expense;
+        ExpenseUser: Record "Expense User";
+        MatchedExpenseId: Guid;
+    begin
+        // [SCENARIO] Checking a replacement receipt with a different amount doesn't match the card expense.
+        Initialize();
+
+        // [GIVEN] A card expense with an applied receipt on an open report.
+        CreateCardExpenseWithAppliedReceipt(Expense, ExpenseUser);
+
+        // [WHEN] A receipt with another amount is checked against the expense as a replacement.
+        MatchedExpenseId := ReceiptExpenseMatch.CheckMatchingExpense(ExpenseUser.SystemId, Expense.SystemId, WorkDate(), 21, '', '', true);
+
+        // [THEN] No expense is returned.
+        Assert.IsTrue(IsNullGuid(MatchedExpenseId), 'A replacement receipt with another amount must not match.');
     end;
 
     [Test]
@@ -2333,6 +2367,19 @@ codeunit 148370 EAReceiptMatchTests
         CardReceiptItem.Quantity := 1;
         CardReceiptItem."Daily Rate" := ItemAmount;
         CardReceiptItem.Insert(true);
+    end;
+
+    local procedure CreateCardExpenseWithAppliedReceipt(var Expense: Record Expense; var ExpenseUser: Record "Expense User")
+    var
+        CardReceiptData: Record "EA Card Receipt Data";
+        ExpenseReportLine: Record "Expense Report Line";
+    begin
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptDataApply.Apply(CardReceiptData);
+        Expense.Get(Expense."No.");
+        ExpenseUser.Get(Expense."Expense User No.");
     end;
 
     local procedure ReplaceReceipt(var Expense: Record Expense; FileName: Text[250])
