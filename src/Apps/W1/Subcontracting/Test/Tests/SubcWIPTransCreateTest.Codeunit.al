@@ -36,6 +36,29 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
     end;
 
     [Test]
+    procedure WIPSelectionRejectsPersistentBufferBeforeMutation()
+    var
+        PurchaseLine: Record "Purchase Line";
+        TempProductionLine: Record "Prod. Order Line" temporary;
+        TempRouting: Record "Prod. Order Routing Line" temporary;
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+        SourceVersions: Dictionary of [Text, BigInteger];
+    begin
+        // [SCENARIO 654802] Invalid buffer arguments are rejected before clearing any selection buffers.
+        Initialize();
+        TempProductionLine.Insert();
+        TempRouting.Insert();
+
+        // [WHEN] A persistent purchase buffer is supplied alongside temporary output buffers.
+        asserterror SubcontractingManagement.ProtectWIPSelection(PurchaseLine, TempProductionLine, TempRouting, SourceVersions);
+
+        // [THEN] The argument error precedes buffer deletion or persistent selection reads.
+        Assert.ExpectedError('The WIP selection buffers must be temporary.');
+        Assert.AreEqual(1, TempProductionLine.Count(), 'Invalid arguments must not clear the production buffer.');
+        Assert.AreEqual(1, TempRouting.Count(), 'Invalid arguments must not clear the routing buffer.');
+    end;
+
+    [Test]
     [HandlerFunctions('DoNotConfirmShowCreatedPurchOrderForSubcontracting,HandleTransferOrder')]
     [Scope('OnPrem')]
     procedure CoveredWIPExplainsWhyNoTransferIsCreated()
