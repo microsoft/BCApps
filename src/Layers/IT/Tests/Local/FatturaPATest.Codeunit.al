@@ -64,6 +64,8 @@ codeunit 144200 "FatturaPA Test"
         XSDRelativePathTxt: Label '\GDL\IT\App\Test\XMLSchemas\FatturaPA_1_2.xsd', Locked = true;
         InetRootRelativePathTxt: Label '..\', Locked = true;
         BCAppsRelativePathTxt: Label '\App\BCApps\src', Locked = true;
+        RepositorySourcePathTxt: Label 'C:\shared\src', Locked = true;
+        MissingSchemasErr: Label 'Cannot locate both FatturaPA_1_2.xsd and xmldsig-core-schema.xsd. Checked %1 and %2.', Comment = '%1 = application-relative schema directory, %2 = repository schema directory';
         DescriptionTxt: Label 'Description Text';
         MissingRecipientFiscalIdentifiersErr: Label 'Specify either a VAT Registration No. or a Fiscal Code for the domestic FatturaPA recipient.';
 
@@ -3206,20 +3208,43 @@ codeunit 144200 "FatturaPA Test"
     end;
 
     local procedure VerifyXSDSchemaForStream(XmlInStream: InStream)
-    VAR
-        LibraryUtilityOnPrem: Codeunit "Library - Utility OnPrem";
+    var
         LibraryVerifyXMLSchema: Codeunit "Library - Verify XML Schema";
         Message: Text;
         SignatureXsdPath: Text;
         XsdPath: Text;
-        InetRoot: Text;
-    BEGIN
-        InetRoot := LibraryUtilityOnPrem.GetInetRoot() + InetRootRelativePathTxt + BCAppsRelativePathTxt;
-        SignatureXsdPath := InetRoot + SignatureXSDRelativePathTxt;
-        XsdPath := InetRoot + XSDRelativePathTxt;
+        SchemaRoot: Text;
+    begin
+        SchemaRoot := ResolveFatturaPASchemaRoot();
+        SignatureXsdPath := SchemaRoot + SignatureXSDRelativePathTxt;
+        XsdPath := SchemaRoot + XSDRelativePathTxt;
         LibraryVerifyXMLSchema.SetAdditionalSchemaPath(SignatureXsdPath);
         Assert.IsTrue(LibraryVerifyXMLSchema.VerifyXMLStreamAgainstSchema(XmlInStream, XsdPath, Message), Message);
-    END;
+    end;
+
+    local procedure ResolveFatturaPASchemaRoot(): Text
+    var
+        LibraryUtilityOnPrem: Codeunit "Library - Utility OnPrem";
+        ApplicationSchemaRoot: Text;
+    begin
+        ApplicationSchemaRoot := LibraryUtilityOnPrem.GetInetRoot() + InetRootRelativePathTxt + BCAppsRelativePathTxt;
+        if HasFatturaPASchemas(ApplicationSchemaRoot) then
+            exit(ApplicationSchemaRoot);
+
+        // The CI container mounts the repository checkout at C:\shared.
+        if HasFatturaPASchemas(RepositorySourcePathTxt) then
+            exit(RepositorySourcePathTxt);
+
+        Error(MissingSchemasErr, ApplicationSchemaRoot + '\GDL\IT\App\Test\XMLSchemas', RepositorySourcePathTxt + '\GDL\IT\App\Test\XMLSchemas');
+    end;
+
+    local procedure HasFatturaPASchemas(SchemaRoot: Text): Boolean
+    var
+        DotNetFile: DotNet File;
+    begin
+        // AL file methods are restricted by EnforceUserPathForAlFileOperations; the schema validator uses .NET.
+        exit(DotNetFile.Exists(SchemaRoot + XSDRelativePathTxt) and DotNetFile.Exists(SchemaRoot + SignatureXSDRelativePathTxt));
+    end;
 
     local procedure VerifyDatiOrdineAcquistoForMultipleShipments(TempBlob: Codeunit "Temp Blob"; DocumentNo: Text)
     var
