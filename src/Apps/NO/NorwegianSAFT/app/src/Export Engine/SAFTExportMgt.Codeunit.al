@@ -152,6 +152,9 @@ codeunit 10675 "SAF-T Export Mgt."
         end;
         repeat
             SAFTExportLine.SetRange(ID, SAFTExportLine.ID);
+            SAFTExportHeader.Get(SAFTExportLine.ID);
+            if SAFTExportHeader.Version = SAFTExportHeader.Version::"1.40" then
+                SAFTExportCheck.VerifyLCYCodeFor140();
             repeat
                 CancelTask(SAFTExportLine);
                 SAFTExportHeader.Get(SAFTExportLine.ID);

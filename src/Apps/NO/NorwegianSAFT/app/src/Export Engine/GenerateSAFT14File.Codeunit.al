@@ -33,7 +33,9 @@ codeunit 10695 "Generate SAF-T 1.4 File"
     var
         SAFTExportHeader: Record "SAF-T Export Header";
         GLEntry: Record "G/L Entry";
+        SAFTExportCheck: Codeunit "SAF-T Export Check";
     begin
+        SAFTExportCheck.VerifyLCYCodeFor140();
         LockTable();
         Validate("Server Instance ID", ServiceInstanceId());
         Validate("Session ID", SessionId());

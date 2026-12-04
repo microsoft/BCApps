@@ -27,7 +27,7 @@ codeunit 10677 "SAF-T Export Check"
         SAFTMappingHelper.VerifyVATPostingSetupHasTaxCodes();
         SAFTMappingHelper.VerifySourceCodesHasSAFTCodes();
         VerifyCurrenciesHaveISOCodes();
-        if Rec.Version = REc.Version::"1.40" then
+        if Rec.Version = Rec.Version::"1.40" then
             VerifyLCYCodeFor140();
         SAFTExportMgt.CheckNoFilesInFolder(Rec);
         CompanyInformation.Get();
@@ -40,6 +40,8 @@ codeunit 10677 "SAF-T Export Check"
     var
         SAFTMappingHelper: Codeunit "SAF-T Mapping Helper";
         FieldValueIsNotSpecifiedErr: Label '%1 is not specified';
+        LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
+        CurrencyCodeForNorwayTok: Label 'NOK', Locked = true;
 
     procedure VerifyCurrenciesHaveISOCodes()
     var
@@ -55,12 +57,11 @@ codeunit 10677 "SAF-T Export Check"
             until Currency.Next() = 0;
     end;
 
-    Local procedure VerifyLCYCodeFor140()
+    procedure VerifyLCYCodeFor140()
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
-        LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
-        CurrencyCodeForNorwayTok: Label 'NOK', Locked = true;
     begin
+        GeneralLedgerSetup.Get();
         if GeneralLedgerSetup."LCY Code" <> '' then
             if GeneralLedgerSetup."LCY Code" <> CurrencyCodeForNorwayTok then
                 Error(LocalCurrencyMustBeNOKErr);

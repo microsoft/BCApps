@@ -34,8 +34,94 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         Assert: Codeunit Assert;
         IsInitialized: Boolean;
         GenerateSAFTFileImmediatelyQst: Label 'Since you did not schedule the SAF-T file generation, it will be generated immediately which can take a while. Do you want to continue?';
+        RestartExportLineQst: Label 'One or more export lines are in progress or completed.\Do you want to restart the export for this line?';
+        LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
         TaxInformationXPathLbl: Label '/n1:AuditFile/n1:GeneralLedgerEntries/n1:Journal/n1:Transaction/n1:Line/n1:TaxInformation', Locked = true;
         Mapping13NotDoneErr: Label 'One or more G/L accounts do not have a mapping setup. Open the SAF-T Mapping Setup page for the selected mapping range and map each G/L account either to the category code and mapping number.';
+
+    [Test]
+    procedure NonNOKLocalCurrencyBlocksExport()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+    begin
+        // [SCENARIO] SAF-T 1.4 rejects a non-NOK local currency before creating export lines.
+        CreateExportSetup(SAFTExportHeader);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'EUR';
+        GeneralLedgerSetup.Modify();
+
+        asserterror SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
+
+        Assert.ExpectedError(LocalCurrencyMustBeNOKErr);
+        SAFTExportLine.SetRange(ID, SAFTExportHeader.ID);
+        Assert.RecordIsEmpty(SAFTExportLine);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    [HandlerFunctions('ConfirmYesHandler')]
+    procedure NonNOKLocalCurrencyBlocksRestart()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+        OriginalTaskID: Guid;
+    begin
+        // [SCENARIO] Changing LCY after a completed export blocks Restart without changing the existing file.
+        CreateExportSetup(SAFTExportHeader);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
+        LibraryVariableStorage.Enqueue(GenerateSAFTFileImmediatelyQst);
+        SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
+        SAFTExportHeader.Find();
+        SAFTExportHeader.TestField(Status, SAFTExportHeader.Status::Completed);
+        SAFTExportLine.SetRange("Master Data", false);
+        SAFTTestHelper.FindSAFTExportLine(SAFTExportLine, SAFTExportHeader.ID);
+        SAFTExportLine.TestField(Status, SAFTExportLine.Status::Completed);
+        OriginalTaskID := SAFTExportLine."Task ID";
+
+        GeneralLedgerSetup."LCY Code" := 'EUR';
+        GeneralLedgerSetup.Modify();
+        LibraryVariableStorage.Enqueue(RestartExportLineQst);
+        asserterror SAFTExportMgt.RestartTaskOnExportLine(SAFTExportLine);
+
+        Assert.ExpectedError(LocalCurrencyMustBeNOKErr);
+        SAFTExportLine.Find();
+        SAFTExportLine.TestField(Status, SAFTExportLine.Status::Completed);
+        SAFTExportLine.TestField("Task ID", OriginalTaskID);
+        SAFTExportLine.CalcFields("SAF-T File");
+        SAFTExportLine.TestField("SAF-T File");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure NonNOKLocalCurrencyBlocksFileGeneration()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+    begin
+        // [SCENARIO] File generation rechecks LCY in case it changed after foreground validation.
+        CreateExportSetup(SAFTExportHeader);
+        SAFTExportLine.ID := SAFTExportHeader.ID;
+        SAFTExportLine."Line No." := 1;
+        SAFTExportLine.Insert(true);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'EUR';
+        GeneralLedgerSetup.Modify();
+
+        asserterror Codeunit.Run(Codeunit::"Generate SAF-T 1.4 File", SAFTExportLine);
+
+        Assert.ExpectedError(LocalCurrencyMustBeNOKErr);
+        SAFTExportLine.Find();
+        SAFTExportLine.TestField(Status, SAFTExportLine.Status::"Not Started");
+        SAFTExportLine.CalcFields("SAF-T File");
+        Assert.IsFalse(SAFTExportLine."SAF-T File".HasValue(), 'A non-NOK local currency must not produce a file.');
+    end;
 
     [Test]
     [HandlerFunctions('MappingErrorPageHandler')]
