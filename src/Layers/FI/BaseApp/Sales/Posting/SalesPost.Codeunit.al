@@ -11913,48 +11913,50 @@ codeunit 80 "Sales-Post"
         OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader, SalesInvoiceLine);
         if SalesInvoiceLine.FindSet() then
             repeat
-                IsHandled := false;
-                OnCreatePrepaymentLineForCreditMemoOnBeforeGetSalesPrepmtAccount(GLAccount, SalesInvoiceLine, IsHandled);
-                // Reverse to the account posted on the invoice; its posting groups need not map back to the same Sales Prepayments Account.
-                if not IsHandled then
-                    GLAccount.Get(SalesInvoiceLine."No.");
+                if SalesInvoiceLine.Type = SalesInvoiceLine.Type::"G/L Account" then begin
+                    IsHandled := false;
+                    OnCreatePrepaymentLineForCreditMemoOnBeforeGetSalesPrepmtAccount(GLAccount, SalesInvoiceLine, IsHandled);
+                    // Reverse to the account posted on the invoice; its posting groups need not map back to the same Sales Prepayments Account.
+                    if not IsHandled then
+                        GLAccount.Get(SalesInvoiceLine."No.");
 
-                TempPrepmtSalesLine.Init();
-                TempPrepmtSalesLine."Document Type" := SalesHeader."Document Type";
-                TempPrepmtSalesLine."Document No." := SalesHeader."No.";
-                TempPrepmtSalesLine."Line No." := LineNo;
-                TempPrepmtSalesLine."System-Created Entry" := true;
-                TempPrepmtSalesLine.Validate(Type, TempPrepmtSalesLine.Type::"G/L Account");
-                TempPrepmtSalesLine.Validate("No.", GLAccount."No.");
-                TempPrepmtSalesLine."Gen. Prod. Posting Group" := SalesInvoiceLine."Gen. Prod. Posting Group";
-                TempPrepmtSalesLine.Validate(Quantity, -1);
-                TempPrepmtSalesLine.Validate("Qty. to Ship", TempPrepmtSalesLine.Quantity);
-                TempPrepmtSalesLine.Validate("Qty. to Invoice", TempPrepmtSalesLine.Quantity);
-                TempPrepmtSalesLine.Validate("Unit Price", SalesInvoiceLine."Unit Price");
-                TempPrepmtSalesLine.Validate("Prepayment Line", true);
-                TempPrepmtSalesLine.Validate("Shortcut Dimension 1 Code", SalesInvoiceLine."Shortcut Dimension 1 Code");
-                TempPrepmtSalesLine.Validate("Shortcut Dimension 2 Code", SalesInvoiceLine."Shortcut Dimension 2 Code");
-                TempPrepmtSalesLine.Validate("Dimension Set ID", SalesInvoiceLine."Dimension Set ID");
-                LineNo := LineNo + 10000;
-                TempPrepmtSalesLine.Insert(true);
+                    TempPrepmtSalesLine.Init();
+                    TempPrepmtSalesLine."Document Type" := SalesHeader."Document Type";
+                    TempPrepmtSalesLine."Document No." := SalesHeader."No.";
+                    TempPrepmtSalesLine."Line No." := LineNo;
+                    TempPrepmtSalesLine."System-Created Entry" := true;
+                    TempPrepmtSalesLine.Validate(Type, TempPrepmtSalesLine.Type::"G/L Account");
+                    TempPrepmtSalesLine.Validate("No.", GLAccount."No.");
+                    TempPrepmtSalesLine."Gen. Prod. Posting Group" := SalesInvoiceLine."Gen. Prod. Posting Group";
+                    TempPrepmtSalesLine.Validate(Quantity, -1);
+                    TempPrepmtSalesLine.Validate("Qty. to Ship", TempPrepmtSalesLine.Quantity);
+                    TempPrepmtSalesLine.Validate("Qty. to Invoice", TempPrepmtSalesLine.Quantity);
+                    TempPrepmtSalesLine.Validate("Unit Price", SalesInvoiceLine."Unit Price");
+                    TempPrepmtSalesLine.Validate("Prepayment Line", true);
+                    TempPrepmtSalesLine.Validate("Shortcut Dimension 1 Code", SalesInvoiceLine."Shortcut Dimension 1 Code");
+                    TempPrepmtSalesLine.Validate("Shortcut Dimension 2 Code", SalesInvoiceLine."Shortcut Dimension 2 Code");
+                    TempPrepmtSalesLine.Validate("Dimension Set ID", SalesInvoiceLine."Dimension Set ID");
+                    LineNo := LineNo + 10000;
+                    TempPrepmtSalesLine.Insert(true);
 
-                TransferExtendedText.PrepmtGetAnyExtText(
-                    TempPrepmtSalesLine."No.",
-                    DATABASE::"Sales Cr.Memo Line",
-                    SalesHeader."Document Date",
-                    SalesHeader."Language Code",
-                    TempExtendedTextLine);
+                    TransferExtendedText.PrepmtGetAnyExtText(
+                        TempPrepmtSalesLine."No.",
+                        DATABASE::"Sales Cr.Memo Line",
+                        SalesHeader."Document Date",
+                        SalesHeader."Language Code",
+                        TempExtendedTextLine);
 
-                if TempExtendedTextLine.FindSet() then
-                    repeat
-                        TempPrepmtSalesLine.Init();
-                        TempPrepmtSalesLine.Validate(Description, TempExtendedTextLine.Text);
-                        TempPrepmtSalesLine.Validate("System-Created Entry", true);
-                        TempPrepmtSalesLine.Validate("Prepayment Line", true);
-                        TempPrepmtSalesLine.Validate("Line No.", LineNo);
-                        LineNo := LineNo + 10000;
-                        TempPrepmtSalesLine.Insert(true);
-                    until TempExtendedTextLine.Next() = 0;
+                    if TempExtendedTextLine.FindSet() then
+                        repeat
+                            TempPrepmtSalesLine.Init();
+                            TempPrepmtSalesLine.Validate(Description, TempExtendedTextLine.Text);
+                            TempPrepmtSalesLine.Validate("System-Created Entry", true);
+                            TempPrepmtSalesLine.Validate("Prepayment Line", true);
+                            TempPrepmtSalesLine.Validate("Line No.", LineNo);
+                            LineNo := LineNo + 10000;
+                            TempPrepmtSalesLine.Insert(true);
+                        until TempExtendedTextLine.Next() = 0;
+                end;
             until SalesInvoiceLine.Next() = 0;
 
         if TempPrepmtSalesLine.FindSet() then
