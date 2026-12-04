@@ -115,15 +115,15 @@ codeunit 7438 "EA Receipt Expense Match"
     end;
 
     /// <summary>
-    /// Returns true when the card expense has a receipt that can be replaced: either the expense is not on an expense report and
-    /// is open or released, or it is on an open expense report.
+    /// Returns true when the card expense has a receipt or a lost-receipt declaration that can be replaced: either the expense
+    /// is not on an expense report and is open or released, or it is on an open expense report.
     /// </summary>
     internal procedure CanReplaceReceipt(Expense: Record Expense): Boolean
     var
         ExpenseReportHeader: Record "Expense Report Header";
         ExpenseReportLine: Record "Expense Report Line";
     begin
-        if not Expense."Receipt Attached" then
+        if not Expense."Receipt Attached" and (Expense."No Receipt Type" <> Expense."No Receipt Type"::"Lost Receipt") then
             exit(false);
         if Expense."Expense Report No." = '' then
             exit(Expense.Status in [Expense.Status::Open, Expense.Status::Released]);

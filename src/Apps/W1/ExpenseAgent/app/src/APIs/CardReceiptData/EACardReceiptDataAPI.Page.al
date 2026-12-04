@@ -19,7 +19,7 @@ page 7421 "EA Card Receipt Data API"
     DelayedInsert = true;
     Extensible = false;
     AboutTitle = 'Card Receipt Data';
-    AboutText = 'Stages a receipt and its extracted data for a corporate card expense. The apply action attaches the receipt and fills only empty fields on the expense and its expense report line, preserving the expense status. With replaceReceipt, it replaces the current receipt, itemization and VAT specification lines of an expense that is not on a report or is on an open report, and overwrites the fields with every non-blank value. Amount, currency, date, merchant and card always come from the card transaction.';
+    AboutText = 'Stages a receipt and its extracted data for a corporate card expense. The apply action attaches the receipt and fills only empty fields on the expense and its expense report line, preserving the expense status. With replaceReceipt, it replaces the current receipt file in place, or removes a lost-receipt declaration, and replaces the itemization and VAT specification lines of an expense that is not on a report or is on an open report, and overwrites the fields with every non-blank value. Amount, currency, date, merchant and card always come from the card transaction.';
 
     layout
     {

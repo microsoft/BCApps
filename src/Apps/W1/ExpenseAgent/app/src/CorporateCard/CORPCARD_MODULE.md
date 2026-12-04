@@ -600,7 +600,7 @@ POST .../expenseUsers({expenseUserId})/cardExpenseMatches
 
 Only that expense is checked, with the same rules as above, including `cardLast4` when it is sent. The merchant name is not checked, because the expense was chosen explicitly. The response `expenseId` is the same expense when the receipt fits, or an empty GUID when it does not. On a fit, the requirements above apply to that expense.
 
-To check a receipt that replaces the current receipt of a specific card expense, also send `"replaceReceipt": true`. The expense may then already have a receipt, as long as it is open or released and not on a report, or on an open report. `replaceReceipt` is ignored when `expenseId` is blank, so automatic matching never proposes an expense that already has a receipt.
+To check a receipt that replaces the current receipt of a specific card expense, also send `"replaceReceipt": true`. The expense may then already have a receipt or a lost-receipt declaration, as long as it is open or released and not on a report, or on an open report. `replaceReceipt` is ignored when `expenseId` is blank, so automatic matching never proposes an expense that already has a receipt.
 
 ### Applying a Receipt to a Card Expense (Card Receipt Data API)
 
@@ -618,15 +618,17 @@ This action is an exception only for applying a missing receipt. It temporarily 
 
 #### Replacing a Card Receipt
 
-To replace the receipt of a card expense, send `"replaceReceipt": true` when staging the data in step 1; the other steps are the same. The flag must be set when staging, because staging already checks the expense. It is accepted for a card expense that is open or released and not on a report, or that is on an open report; expenses on a submitted, approved or posted report are rejected with 400. An expense that is still waiting for a receipt is also accepted. In one transaction, apply then:
+To replace the receipt of a card expense, send `"replaceReceipt": true` when staging the data in step 1; the other steps are the same. The flag must be set when staging, because staging already checks the expense. It is accepted for a card expense that has a receipt or a lost-receipt declaration and is open or released and not on a report, or that is on an open report; expenses on a submitted, approved or posted report are rejected with 400. An expense that is still waiting for a receipt is also accepted. In one transaction, apply then:
 
-1. Deletes the current receipt of the expense and of its report line, including the line copy that shares its **Document Reference ID**, without the attachment restriction. Other attachments and no receipt declarations are kept.
-2. Deletes all itemization and VAT specification lines of the expense and its report line.
-3. Attaches the new receipt and copies it to the line, as for a missing receipt.
+1. For a lost-receipt declaration, deletes the declaration attachments of the expense and its report line and clears the no receipt fields and compliance status on both, so the user can supply a receipt they found later.
+2. Deletes all itemization and VAT specification lines of the expense and its report line. When the line had VAT specification lines, it is no longer **VAT Liable**; the new receipt's VAT specification lines make it VAT liable again.
+3. Replaces the file of the current receipt in place: the attachment identified by **Receipt Entry** on the expense gets the new file, and the line's **Receipt Entry** attachment is pointed at the same **Document Reference ID**, without the attachment restriction. Both keep their IDs, so they stay the receipt, and other attachments, such as supporting documents added later, are kept. Without a current receipt, the new receipt is attached and copied to the line as for a missing receipt.
 4. Overwrites category, description, justification, receipt number, merchant registration number and merchant VAT registration number on the expense and the line with every non-blank extracted value. Blank values keep the current value. Amount, currency, date, merchant, card and payment method still come from the card transaction.
 5. Adds the new itemization and VAT specification lines with the same rules as for a missing receipt. Participants follow the rules above: the receipt's participants are only added when the target has none.
 
 The report line keeps its line number and its other fields. The expense status is restored as for a missing receipt. The `CardReceiptReplace` capability reports that this backend supports replacing card receipts.
+
+When a new table is filled from receipt data, `DeleteReceiptDetails` in **EA Card Receipt Data Apply** must delete it as well, or a replaced receipt leaves the old receipt's data behind.
 
 ### Deleting and Moving Card Expenses
 

@@ -14,10 +14,11 @@ using System.IO;
 /// Scalar fields are filled only where the target is empty. Participants and VAT specification lines are added only to a
 /// target that has none. Itemization is added to the line when it has none, and to the expense only when its category
 /// requires itemization. Expense policies flag any data that does not fit.
-/// Without Replace Receipt only a missing receipt can be applied. With Replace Receipt the current receipt, itemization and
-/// VAT specification lines of the expense and its line are deleted first, and every non-blank scalar value overwrites the
-/// target. The expense keeps its original status, and subsequent attachment changes follow the normal expense status and
-/// expense report restrictions.
+/// Without Replace Receipt only a missing receipt can be applied. With Replace Receipt the file of the current receipt is
+/// replaced in place on the expense and its line, so other attachments are kept, or a lost-receipt declaration is removed.
+/// The itemization and VAT specification lines of the expense and its line are deleted first, and every non-blank scalar
+/// value overwrites the target. The expense keeps its original status, and subsequent attachment changes follow the normal
+/// expense status and expense report restrictions.
 /// </summary>
 codeunit 7450 "EA Card Receipt Data Apply"
 {
@@ -97,11 +98,13 @@ codeunit 7450 "EA Card Receipt Data Apply"
             SetExpenseStatus(Expense, Expense.Status::Open);
 
         if CardReceiptData."Replace Receipt" then begin
-            DeleteCurrentReceipt(Expense, OnReport, ExpenseReportLine);
+            if Expense."No Receipt Type" = Expense."No Receipt Type"::"Lost Receipt" then
+                ClearLostReceiptDeclaration(Expense, OnReport, ExpenseReportLine);
             DeleteReceiptDetails(Expense, OnReport, ExpenseReportLine);
         end;
 
-        AttachReceiptToExpense(CardReceiptData, Expense, DocumentAttachment);
+        if not (CardReceiptData."Replace Receipt" and ReplaceExpenseReceipt(CardReceiptData, Expense, DocumentAttachment)) then
+            AttachReceiptToExpense(CardReceiptData, Expense, DocumentAttachment);
         Expense.Get(Expense."No.");
         SaveExpenseParticipants(Expense, TempExpenseParticipant);
         FillExpenseFields(CardReceiptData, Expense);
@@ -109,13 +112,16 @@ codeunit 7450 "EA Card Receipt Data Apply"
         RestoreExpenseParticipants(Expense, TempExpenseParticipant);
         if TempExpenseParticipant.IsEmpty() then
             AddExpenseParticipants(CardReceiptData, Expense);
+        // Every table added from receipt data must also be deleted in DeleteReceiptDetails, so a replace doesn't keep old data.
         AddExpenseItemization(CardReceiptData, Expense);
         AddExpenseVATSpecs(CardReceiptData, Expense, ExpenseVATLineNos);
         Expense.Get(Expense."No.");
         Expense.ApplyRule(false, true);
 
         if OnReport then begin
-            CopyReceiptToReportLine(DocumentAttachment, ExpenseReportLine);
+            ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+            if not (CardReceiptData."Replace Receipt" and ReplaceReportLineReceipt(DocumentAttachment, ExpenseReportLine)) then
+                CopyReceiptToReportLine(DocumentAttachment, ExpenseReportLine);
             ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
             SaveReportLineParticipants(ExpenseReportLine, TempExpenseReportLineParticip);
             FillReportLineFields(CardReceiptData, ExpenseReportLine);
@@ -157,44 +163,48 @@ codeunit 7450 "EA Card Receipt Data Apply"
         Expense.Modify(false);
     end;
 
-    // The receipt is the first attachment that isn't a no receipt declaration, as in Expense Attachment Mgt.
-    // Deleting without the trigger skips the attachment restriction, which blocks expenses on a report and the line copy
-    // of an expense receipt. The delete events still update Receipt Attached and Receipt Entry.
-    local procedure DeleteCurrentReceipt(Expense: Record Expense; OnReport: Boolean; ExpenseReportLine: Record "Expense Report Line")
+    // The user found the receipt after declaring it lost, so the declaration no longer applies. Deleting without the trigger
+    // skips the attachment restriction, which blocks expenses on a report and the line copy of an expense attachment.
+    local procedure ClearLostReceiptDeclaration(var Expense: Record Expense; OnReport: Boolean; var ExpenseReportLine: Record "Expense Report Line")
     var
-        ExpenseReceipt: Record "Document Attachment";
-        LineReceipt: Record "Document Attachment";
-        HasExpenseReceipt: Boolean;
+        Declaration: Record "Document Attachment";
     begin
-        SetReceiptFilters(ExpenseReceipt, Database::Expense, Expense."No.", 0);
-        HasExpenseReceipt := ExpenseReceipt.FindFirst();
+        SetDeclarationFilters(Declaration, Database::Expense, Expense."No.", 0);
+        Declaration.DeleteAll(false);
+        Expense.Get(Expense."No.");
+        Clear(Expense."No Receipt Type");
+        Clear(Expense."No Receipt Reason");
+        Clear(Expense."No Receipt Declaration ID");
+        Clear(Expense."Compliance Status");
+        Clear(Expense."No Receipt Generated At");
+        Clear(Expense."No Receipt Generated By");
+        Expense.Modify(false);
 
-        if OnReport then begin
-            SetReceiptFilters(LineReceipt, Database::"Expense Report Line", ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
-            if LineReceipt.FindFirst() then
-                LineReceipt.Delete(false);
-            // Also remove any other attachment on this line that shares the expense receipt file. No other line can share it:
-            // a card expense is on one report line, and deleting or moving a line deletes its attachments.
-            if HasExpenseReceipt then begin
-                LineReceipt.SetRange("Document Reference ID", ExpenseReceipt."Document Reference ID");
-                LineReceipt.DeleteAll(false);
-            end;
-        end;
-
-        if HasExpenseReceipt then
-            ExpenseReceipt.Delete(false);
+        if not OnReport then
+            exit;
+        SetDeclarationFilters(Declaration, Database::"Expense Report Line", ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        Declaration.DeleteAll(false);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        Clear(ExpenseReportLine."No Receipt Type");
+        Clear(ExpenseReportLine."No Receipt Reason");
+        Clear(ExpenseReportLine."No Receipt Declaration ID");
+        Clear(ExpenseReportLine."Compliance Status");
+        Clear(ExpenseReportLine."No Receipt Generated At");
+        Clear(ExpenseReportLine."No Receipt Generated By");
+        ExpenseReportLine.Modify(false);
     end;
 
-    local procedure SetReceiptFilters(var DocumentAttachment: Record "Document Attachment"; TableId: Integer; No: Code[20]; LineNo: Integer)
+    local procedure SetDeclarationFilters(var DocumentAttachment: Record "Document Attachment"; TableId: Integer; No: Code[20]; LineNo: Integer)
     begin
         DocumentAttachment.SetRange("Document Type", DocumentAttachment."Document Type"::Expense);
         DocumentAttachment.SetRange("Table ID", TableId);
         DocumentAttachment.SetRange("No.", No);
         DocumentAttachment.SetRange("Line No.", LineNo);
-        DocumentAttachment.SetRange("No Receipt Declaration", false);
+        DocumentAttachment.SetRange("No Receipt Declaration", true);
     end;
 
-    // Itemization and VAT specifications describe the old receipt, so the new receipt's lines replace them.
+    // Deletes everything Apply derives from a receipt, so the new receipt's data replaces it. When a new table is filled from
+    // receipt data, delete it here and add it again in Apply, or a replaced receipt leaves the old receipt's data behind.
     // VAT specifications from the agent can't be deleted with the trigger.
     local procedure DeleteReceiptDetails(Expense: Record Expense; OnReport: Boolean; ExpenseReportLine: Record "Expense Report Line")
     var
@@ -215,7 +225,64 @@ codeunit 7450 "EA Card Receipt Data Apply"
         ExpenseReportLineItem.DeleteAll(true);
         ExpenseReportLineVATSpec.SetRange("Document No.", ExpenseReportLine."Document No.");
         ExpenseReportLineVATSpec.SetRange("Document Line No.", ExpenseReportLine."Line No.");
+        if ExpenseReportLineVATSpec.IsEmpty() then
+            exit;
         ExpenseReportLineVATSpec.DeleteAll(true);
+
+        // The old VAT specifications made the line VAT liable. AddReportLineVATSpecs sets it again when the new receipt has
+        // VAT specifications. A line the user made VAT liable without VAT specifications is kept.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        if ExpenseReportLine."VAT Liable" then begin
+            ExpenseReportLine.Validate("VAT Liable", false);
+            ExpenseReportLine.Modify(true);
+        end;
+    end;
+
+    // Replaces the file of the current receipt in place, so the attachment keeps its ID, stays the expense's Receipt Entry and
+    // other attachments are never touched. Modifying without the trigger and importing the content directly skip the
+    // attachment restriction, which blocks expenses on a report. Returns false when the expense has no receipt.
+    local procedure ReplaceExpenseReceipt(var CardReceiptData: Record "EA Card Receipt Data"; Expense: Record Expense; var DocumentAttachment: Record "Document Attachment"): Boolean
+    var
+        FileManagement: Codeunit "File Management";
+        ContentInStream: InStream;
+        NewFileExtension: Text[30];
+        NewFileName: Text[250];
+    begin
+        if not Expense."Receipt Attached" or (Expense."Receipt Entry" = 0) then
+            exit(false);
+        if not DocumentAttachment.Get(Database::Expense, Expense."No.", DocumentAttachment."Document Type"::Expense, 0, Expense."Receipt Entry") then
+            exit(false);
+
+        // The duplicate file name check would find this attachment itself when the new file has the same name.
+        NewFileExtension := CopyStr(FileManagement.GetExtension(CardReceiptData."File Name"), 1, MaxStrLen(NewFileExtension));
+        NewFileName := CopyStr(FileManagement.GetFileNameWithoutExtension(CardReceiptData."File Name"), 1, MaxStrLen(NewFileName));
+        if (NewFileName <> DocumentAttachment."File Name") or (NewFileExtension <> DocumentAttachment."File Extension") then begin
+            DocumentAttachment.Validate("File Extension", NewFileExtension);
+            DocumentAttachment.Validate("File Name", NewFileName);
+        end;
+        CardReceiptData."Attachment Content".CreateInStream(ContentInStream);
+        DocumentAttachment."Document Reference ID".ImportStream(ContentInStream, '', '', CardReceiptData."File Name");
+        DocumentAttachment."Attached Date" := CurrentDateTime();
+        DocumentAttachment."Attached By" := UserSecurityId();
+        DocumentAttachment.Modify(false);
+        exit(true);
+    end;
+
+    // Points the line's receipt at the new expense receipt in place, like ReplaceExpenseReceipt. Returns false when the line
+    // has no receipt.
+    local procedure ReplaceReportLineReceipt(ExpenseDocumentAttachment: Record "Document Attachment"; ExpenseReportLine: Record "Expense Report Line"): Boolean
+    var
+        LineDocumentAttachment: Record "Document Attachment";
+    begin
+        if not ExpenseReportLine."Receipt Attached" or (ExpenseReportLine."Receipt Entry" = 0) then
+            exit(false);
+        if not LineDocumentAttachment.Get(Database::"Expense Report Line", ExpenseReportLine."Document No.", LineDocumentAttachment."Document Type"::Expense, ExpenseReportLine."Line No.", ExpenseReportLine."Receipt Entry") then
+            exit(false);
+
+        ExpenseDocumentAttachment.Get(ExpenseDocumentAttachment."Table ID", ExpenseDocumentAttachment."No.", ExpenseDocumentAttachment."Document Type", ExpenseDocumentAttachment."Line No.", ExpenseDocumentAttachment.ID);
+        LineDocumentAttachment.TransferFields(ExpenseDocumentAttachment, false);
+        LineDocumentAttachment.Modify(false);
+        exit(true);
     end;
 
     // Imports the content directly instead of through ImportFromStream, because the attachment restriction on that
