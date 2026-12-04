@@ -1850,6 +1850,7 @@ page 51 "Purchase Invoice"
 
     trigger OnAfterGetCurrRecord()
     begin
+        SalesTaxStatisticsVisible := Rec."Tax Area Code" <> '';
         SetControlAppearance();
         CurrPage.IncomingDocAttachFactBox.PAGE.LoadDataFromRecord(Rec);
         CurrPage.ApprovalFactBox.PAGE.UpdateApprovalEntriesFromSourceRecord(Rec.RecordId);
@@ -1948,7 +1949,6 @@ page 51 "Purchase Invoice"
                     ICInboxOutboxMgt.ShowDuplicateICDocumentWarning(PurchaseHeader, ICIncomingInvoiceFromOriginalOrderMsg);
         end;
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
-        SalesTaxStatisticsVisible := Rec."Tax Area Code" <> '';
         IsVendorInvoiceEditable := not Rec."Self-Billing Invoice";
     end;
 
