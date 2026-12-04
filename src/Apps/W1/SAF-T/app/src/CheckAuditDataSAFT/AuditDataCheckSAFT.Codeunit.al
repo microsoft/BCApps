@@ -115,7 +115,8 @@ codeunit 5285 "Audit Data Check SAF-T" implements "Audit File Export Data Check"
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         SAFTDataMgt: Codeunit "SAF-T Data Mgt.";
     begin
-        // Sales invoices and credit memos are exported in the SalesInvoices section        SalesInvoiceHeader.SetLoadFields("No.", "Posting Date");
+        // Sales invoices and credit memos are exported in the SalesInvoices section
+        SalesInvoiceHeader.SetLoadFields("No.", "Posting Date");
         SalesInvoiceLine.SetLoadFields("Document No.", "Line No.", Type, "No.", "Posting Group", "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "VAT Bus. Posting Group", "VAT Prod. Posting Group", "Dimension Set ID");
         SalesInvoiceHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
         if SalesInvoiceHeader.FindSet() then
@@ -154,7 +155,8 @@ codeunit 5285 "Audit Data Check SAF-T" implements "Audit File Export Data Check"
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
         SAFTDataMgt: Codeunit "SAF-T Data Mgt.";
     begin
-        // Purchase invoices and credit memos are exported in the PurchaseInvoices section        PurchInvHeader.SetLoadFields("No.", "Posting Date");
+        // Purchase invoices and credit memos are exported in the PurchaseInvoices section
+        PurchInvHeader.SetLoadFields("No.", "Posting Date");
         PurchInvLine.SetLoadFields("Document No.", "Line No.", Type, "No.", "Posting Group", "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "VAT Bus. Posting Group", "VAT Prod. Posting Group", "Dimension Set ID");
         PurchInvHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
         if PurchInvHeader.FindSet() then
