@@ -130,6 +130,87 @@ codeunit 133754 "Custom Agent Test"
     end;
 
     [Test]
+    procedure TestGetDescriptionReturnsEachAgentsOwnDescription()
+    var
+        CustomAgentSetup: Record "Custom Agent Setup";
+        CustomAgentMetadataProvider: Codeunit "Custom Agent Metadata Provider";
+        FirstDescription: Text;
+        SecondDescription: Text;
+    begin
+        // [SCENARIO] Discovery returns the saved description of the requested agent instance.
+        // [GIVEN] Two agents with different descriptions share the same metadata provider.
+        Initialize();
+
+        // [WHEN] Both descriptions are requested from that provider.
+        FirstDescription := CustomAgentMetadataProvider.GetDescription(TestAgentId1);
+        SecondDescription := CustomAgentMetadataProvider.GetDescription(TestAgentId2);
+
+        // [THEN] Each result matches the setup for the requested agent.
+        CustomAgentSetup.Get(TestAgentId1);
+        Assert.AreEqual(CustomAgentSetup.Description, FirstDescription, 'The first agent should return its own description.');
+        CustomAgentSetup.Get(TestAgentId2);
+        Assert.AreEqual(CustomAgentSetup.Description, SecondDescription, 'The second agent should return its own description.');
+    end;
+
+    [Test]
+    procedure TestGetDescriptionReturnsSavedEditOnNextRead()
+    var
+        CustomAgentSetup: Record "Custom Agent Setup";
+        CustomAgentMetadataProvider: Codeunit "Custom Agent Metadata Provider";
+        PreviousDescription: Text;
+        CurrentDescription: Text;
+    begin
+        // [SCENARIO] Discovery reflects a saved description edit on the next read.
+        // [GIVEN] An agent's description was read through its metadata provider, and then a new description was saved.
+        Initialize();
+        PreviousDescription := CustomAgentMetadataProvider.GetDescription(TestAgentId2);
+        CustomAgentSetup.Get(TestAgentId2);
+        CustomAgentSetup.Description := 'Updated description';
+        CustomAgentSetup.Modify(true);
+
+        // [WHEN] The description is read again.
+        CurrentDescription := CustomAgentMetadataProvider.GetDescription(TestAgentId2);
+
+        // [THEN] The saved edit is returned instead of the earlier value.
+        Assert.AreNotEqual(PreviousDescription, CurrentDescription, 'The next read should not return the earlier description.');
+        Assert.AreEqual(CustomAgentSetup.Description, CurrentDescription, 'The next read should return the saved edit.');
+    end;
+
+    [Test]
+    procedure TestGetDescriptionReturnsEmptyForMissingOrClearedData()
+    var
+        CustomAgentSetup: Record "Custom Agent Setup";
+        CustomAgentMetadataProvider: Codeunit "Custom Agent Metadata Provider";
+        EmptyGuid: Guid;
+        ClearedDescription: Text;
+        DeletedSetupDescription: Text;
+        NullIdDescription: Text;
+        UnknownIdDescription: Text;
+    begin
+        // [SCENARIO] Discovery returns an empty string when no saved description is available.
+        // [GIVEN] One agent's description is cleared, and the other agent's setup record is deleted.
+        Initialize();
+        CustomAgentSetup.Get(TestAgentId1);
+        Clear(CustomAgentSetup.Description);
+        CustomAgentSetup.Modify(true);
+        CustomAgentSetup.Get(TestAgentId2);
+        CustomAgentSetup.Delete(true);
+        Initialized := false;
+
+        // [WHEN] Descriptions are read for both agents and for a null and an unknown agent ID.
+        ClearedDescription := CustomAgentMetadataProvider.GetDescription(TestAgentId1);
+        DeletedSetupDescription := CustomAgentMetadataProvider.GetDescription(TestAgentId2);
+        NullIdDescription := CustomAgentMetadataProvider.GetDescription(EmptyGuid);
+        UnknownIdDescription := CustomAgentMetadataProvider.GetDescription(CreateGuid());
+
+        // [THEN] All four descriptions are empty.
+        Assert.AreEqual('', ClearedDescription, 'A cleared description should remain empty.');
+        Assert.AreEqual('', DeletedSetupDescription, 'An agent without a setup record should have no description.');
+        Assert.AreEqual('', NullIdDescription, 'A null agent ID should have no description.');
+        Assert.AreEqual('', UnknownIdDescription, 'An unknown agent should have no description.');
+    end;
+
+    [Test]
     [HandlerFunctions('TaskCreationMenuHandler,AgentInstructionEditorPageHandler')]
     procedure TestCreateManualAgentTaskCanOpenTestAgent()
     var
@@ -233,13 +314,15 @@ codeunit 133754 "Custom Agent Test"
         TempAgentAccessControl: Record "Agent Access Control" temporary;
         Agent: Codeunit Agent;
         AgentNewTaskMessage: Page "Agent New Task Message";
+        AgentUserName: Code[50];
     begin
         // [SCENARIO] The simple task page hides Test Agent navigation for other metadata providers.
         // [GIVEN] An agent using a non-custom metadata provider
         Initialize();
+        AgentUserName := CopyStr(Any.AlphanumericText(MaxStrLen(AgentUserName)), 1, MaxStrLen(AgentUserName));
         AgentTask."Agent User Security ID" := Agent.Create(
             Enum::"Agent Metadata Provider"::"Designer Test Agent",
-            CopyStr(Any.AlphanumericText(50), 1, 50),
+            AgentUserName,
             CopyStr(Any.AlphanumericText(80), 1, 80),
             TempAgentAccessControl);
         AgentNewTaskMessage.SetAgentTask(AgentTask, true);
@@ -352,6 +435,7 @@ codeunit 133754 "Custom Agent Test"
         // [GIVEN] A custom agent with saved instructions and history
         Initialize();
         CustomAgentSetup.Get(TestAgentId1);
+        CustomAgentSetup.SetInstructions('# Initial editor instructions');
         OriginalInstructions := CustomAgentSetup.GetInstructions(TestAgentId1);
         OriginalVersion := CustomAgentSetup."Instructions Version";
         InstructionsLog.SetRange("User Security ID", TestAgentId1);
@@ -405,6 +489,7 @@ codeunit 133754 "Custom Agent Test"
         // [GIVEN] A configured agent with existing instructions and history
         Initialize();
         CustomAgentSetup.Get(TestAgentId1);
+        CustomAgentSetup.SetInstructions('# Initial setup instructions');
         OriginalInstructions := CustomAgentSetup.GetInstructions(TestAgentId1);
         OriginalVersion := CustomAgentSetup."Instructions Version";
         InstructionsLog.SetRange("User Security ID", TestAgentId1);
