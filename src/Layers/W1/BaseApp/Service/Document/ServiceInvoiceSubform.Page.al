@@ -703,6 +703,8 @@ page 5934 "Service Invoice Subform"
     protected procedure NoOnAfterValidate()
     begin
         InsertExtendedText(false);
+
+        OnAfterNoOnAfterValidate(Rec, xRec);
     end;
 
     protected procedure QuantityOnAfterValidate()
@@ -742,6 +744,11 @@ page 5934 "Service Invoice Subform"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeInsertExtendedText(var ServiceLine: Record "Service Line")
+    begin
+    end;
+
+    [IntegrationEvent(true, false)]
+    local procedure OnAfterNoOnAfterValidate(var ServiceLine: Record "Service Line"; xServiceLine: Record "Service Line")
     begin
     end;
 }

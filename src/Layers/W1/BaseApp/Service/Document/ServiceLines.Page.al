@@ -1456,6 +1456,8 @@ page 5905 "Service Lines"
             Rec.AutoReserve();
             CurrPage.Update(false);
         end;
+
+        OnAfterNoOnAfterValidate(Rec, xRec);
     end;
 
     procedure LocationCodeOnAfterValidate()
@@ -1540,6 +1542,11 @@ page 5905 "Service Lines"
 
     [IntegrationEvent(false, false)]
     local procedure OnPostOnBeforeInsertTempServiceLine(var ServiceLine: Record "Service Line"; var TempServiceLine: Record "Service Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(true, false)]
+    local procedure OnAfterNoOnAfterValidate(var ServiceLine: Record "Service Line"; xServiceLine: Record "Service Line")
     begin
     end;
 }
