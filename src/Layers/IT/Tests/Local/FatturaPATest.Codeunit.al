@@ -62,7 +62,6 @@ codeunit 144200 "FatturaPA Test"
         FileNameIncrementErr: Label 'File name is incorrect. It should be incremented by one for the next export.';
         SignatureXSDRelativePathTxt: Label '\GDL\IT\App\Test\XMLSchemas\xmldsig-core-schema.xsd', Locked = true;
         XSDRelativePathTxt: Label '\GDL\IT\App\Test\XMLSchemas\FatturaPA_1_2.xsd', Locked = true;
-        InetRootRelativePathTxt: Label '..\', Locked = true;
         BCAppsRelativePathTxt: Label '\App\BCApps\src', Locked = true;
         RepositorySourcePathTxt: Label 'C:\shared\src', Locked = true;
         MissingSchemasErr: Label 'Cannot locate both FatturaPA_1_2.xsd and xmldsig-core-schema.xsd. Checked %1 and %2.', Comment = '%1 = application-relative schema directory, %2 = repository schema directory';
@@ -3225,9 +3224,11 @@ codeunit 144200 "FatturaPA Test"
     local procedure ResolveFatturaPASchemaRoot(): Text
     var
         LibraryUtilityOnPrem: Codeunit "Library - Utility OnPrem";
+        DotNetPath: DotNet Path;
         ApplicationSchemaRoot: Text;
     begin
-        ApplicationSchemaRoot := LibraryUtilityOnPrem.GetInetRoot() + InetRootRelativePathTxt + BCAppsRelativePathTxt;
+        // Resolve the intended application-relative path consistently for file checks and XML loading.
+        ApplicationSchemaRoot := DotNetPath.GetFullPath(LibraryUtilityOnPrem.GetInetRoot() + BCAppsRelativePathTxt);
         if HasFatturaPASchemas(ApplicationSchemaRoot) then
             exit(ApplicationSchemaRoot);
 
