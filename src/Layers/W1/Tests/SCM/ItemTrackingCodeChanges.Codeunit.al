@@ -243,7 +243,6 @@ codeunit 137934 "Item Tracking Code Changes"
     procedure ItemWithHistoryCannotSelectExpirationEnabledTrackingCode()
     var
         Item: Record Item;
-        ItemTrackingCode: Record "Item Tracking Code";
         NewItemTrackingCode: Record "Item Tracking Code";
     begin
         // [SCENARIO 435436] With posting history an expiration-enabled destination code is blocked.

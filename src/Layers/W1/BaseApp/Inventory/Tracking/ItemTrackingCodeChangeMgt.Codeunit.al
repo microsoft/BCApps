@@ -23,8 +23,6 @@ using Microsoft.Warehouse.Document;
 using Microsoft.Warehouse.Journal;
 using Microsoft.Warehouse.Ledger;
 using Microsoft.Warehouse.Structure;
-using System.Security.AccessControl;
-using System.Security.User;
 using System.Utilities;
 
 codeunit 7047 "Item Tracking Code Change Mgt."
@@ -51,7 +49,6 @@ codeunit 7047 "Item Tracking Code Change Mgt."
         ItemTrackingCode: Record "Item Tracking Code";
         PreviousItemTrackingCode: Record "Item Tracking Code")
     begin
-        TestItemTrackingCodeChangePermission(Item);
         TestNoExpirationCalculation(Item);
         TestNoExpirationDates(PreviousItemTrackingCode);
         TestNoExpirationDates(ItemTrackingCode);
@@ -68,19 +65,6 @@ codeunit 7047 "Item Tracking Code Change Mgt."
             ShowCollectedErrors();
             exit;
         end;
-    end;
-
-    local procedure TestItemTrackingCodeChangePermission(Item: Record Item)
-    var
-        TempExpandedPermission: Record "Expanded Permission" temporary;
-        UserPermissions: Codeunit "User Permissions";
-    begin
-        TempExpandedPermission :=
-            UserPermissions.GetEffectivePermission(
-                TempExpandedPermission."Object Type"::"Table Data",
-                Database::"Item Tracking Code Change Log");
-        if TempExpandedPermission."Insert Permission" <> TempExpandedPermission."Insert Permission"::Yes then
-            Error(MissingItemTrackingChangePermissionErr, Item."No.");
     end;
 
     local procedure ShowCollectedErrors()
@@ -429,18 +413,6 @@ codeunit 7047 "Item Tracking Code Change Mgt."
 
     #endregion
 
-    internal procedure LogItemTrackingCodeChange(ItemNo: Code[20]; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
-    var
-        ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
-    begin
-        ItemTrackingCodeChangeLog.Init();
-        ItemTrackingCodeChangeLog.Validate("Item No.", ItemNo);
-        ItemTrackingCodeChangeLog.Validate("Change DateTime", CurrentDateTime());
-        ItemTrackingCodeChangeLog.Validate("Previous Item Tracking Code", PreviousItemTrackingCode);
-        ItemTrackingCodeChangeLog.Validate("New Item Tracking Code", NewItemTrackingCode);
-        ItemTrackingCodeChangeLog.Insert(true);
-    end;
-
     internal procedure IsLinkedApplicationAcrossTrackingPeriods(ItemNo: Code[20]; ItemLedgerEntryNo: BigInteger): Boolean
     var
         HistoricalItemTrackingCode: Code[10];
@@ -589,7 +561,6 @@ codeunit 7047 "Item Tracking Code Change Mgt."
 
     var
         TrackingPeriodAmbiguousErr: Label 'The item tracking code for item %1, item ledger entry %2, cannot be determined because its creation date and time %3 matches an item tracking code change.', Comment = '%1 = Item No., %2 = Item Ledger Entry No., %3 = creation date and time';
-        MissingItemTrackingChangePermissionErr: Label 'You do not have permission to change the Item Tracking Code for item %1. The ITEM TRACKING CHANGE permission set must be assigned to you.', Comment = '%1 = Item No. Do not translate ITEM TRACKING CHANGE.';
         OpenItemLedgerEntriesExistErr: Label 'You cannot change %1 for item %2 because one or more open item ledger entries exist.', Comment = '%1 = Item Tracking Code field caption, %2 = Item No.';
         RecordsExistErr: Label 'You cannot change %1 for item %2 because one or more %3 records exist.', Comment = '%1 = Item Tracking Code field caption, %2 = Item No., %3 = table caption';
 }
