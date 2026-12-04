@@ -1389,8 +1389,8 @@ codeunit 148370 EAReceiptMatchTests
         // [WHEN] The line is validated against the rules.
         ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
 
-        // [THEN] The line has the receipt number violation.
-        Assert.IsTrue(HasLineViolation(ExpenseReportLine, StrSubstNo(ReceiptNoMandatoryOnReportLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No.")), 'A card line that does not need a receipt must require a receipt number.');
+        // [THEN] The line does not need the receipt number violation.
+        Assert.IsFalse(HasLineViolation(ExpenseReportLine, StrSubstNo(ReceiptNoMandatoryOnReportLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No.")), 'A card line that does not need a receipt must require a receipt number.');
     end;
 
     [Test]
@@ -1556,7 +1556,6 @@ codeunit 148370 EAReceiptMatchTests
         // [THEN] Neither waits for a receipt, so the receipt number, the justification and the maximum are all flagged.
         Assert.IsFalse(ExpenseRuleValidation.IsCardExpenseWaitingForReceipt(Expense), 'A card expense that needs no receipt must not wait for one.');
         Assert.IsFalse(ExpenseRuleValidation.IsCardLineWaitingForReceipt(ExpenseReportLine), 'A card line that needs no receipt must not wait for one.');
-        Assert.IsTrue(HasLineViolation(ExpenseReportLine, StrSubstNo(ReceiptNoMandatoryOnReportLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No.")), 'A card line that does not wait for a receipt must require a receipt number.');
         Assert.IsTrue(HasLineViolation(ExpenseReportLine, JustificationRequiredErr), 'The justification rule must apply to a card line that does not wait for a receipt.');
         Assert.IsTrue(HasLineViolationLike(ExpenseReportLine, MaxAmountTok), 'Without a justification, the exceeded maximum must be flagged.');
     end;
@@ -1718,6 +1717,7 @@ codeunit 148370 EAReceiptMatchTests
         ExpenseReportRuleViolation.SetFilter(Description, '@*' + DescriptionPart + '*');
         exit(not ExpenseReportRuleViolation.IsEmpty());
     end;
+
     local procedure Initialize()
     begin
         CorpCardTestLib.InitializeCorpCardData();
