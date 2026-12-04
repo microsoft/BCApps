@@ -112,8 +112,8 @@ pageextension 12456 "Posted Service Invoice IT" extends "Posted Service Invoice"
                 ObsoleteTag = '30.0';
             }
         }
-    }
 #endif
+    }
 #if not CLEAN30
     trigger OnOpenPage()
     begin
