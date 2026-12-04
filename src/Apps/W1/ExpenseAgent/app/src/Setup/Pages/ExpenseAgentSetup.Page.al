@@ -66,12 +66,22 @@ page 6996 "Expense Agent Setup"
                 field("Exchange Rate for Expenses"; Rec."Exchange Rate for Expenses")
                 {
                 }
+#if not CLEAN30
                 field("Allow Prepayment-Cash Advance"; Rec."Allow Prepayment-Cash Advance")
                 {
+                    Visible = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
                 }
                 field("Allow Grp. of Trans. in Report"; Rec."Allow Grp. of Trans. in Report")
                 {
+                    Visible = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
                 }
+#endif
                 field("Allow VAT Reclaim"; Rec."Allow VAT Reclaim")
                 {
                 }
