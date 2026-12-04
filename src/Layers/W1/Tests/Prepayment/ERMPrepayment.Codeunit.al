@@ -46,7 +46,6 @@
         CannotChangePrepmtAccErr: Label 'You cannot change %2 while %1 is pending prepayment.', Comment = '%2- field caption, %1 - "sales order 1001".';
         CannotChangeSetupOnPrepmtAccErr: Label 'You cannot change %2 on account %3 while %1 is pending prepayment.', Comment = '%2 - field caption, %3 - account number, %1 - "sales order 1001".';
         SalesOrderNotCreatedWorksheetLineMsg: Label 'The Sales Order entry not created in Cash Flow Worksheet.';
-        PrepaymentCreditMemoLineNotFoundErr: Label 'Prepayment credit memo line not found.';
         CustomerNo: Code[20];
 
     [Test]
@@ -4360,10 +4359,12 @@
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
         SalesLine: Record "Sales Line";
         CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        ExtendedText: Text;
+        DeductionGenProdPostingGroup: Code[20];
         PrepmtAccountNo: Code[20];
-        PrepmtLineFound: Boolean;
     begin
         // [SCENARIO 657966] Cancelling the final invoice reverses the prepayment deduction to the prepayment account posted on the invoice
         Initialize();
@@ -4376,6 +4377,9 @@
         GenProdPostingGroup.Modify();
         PrepmtGLAccount.Validate("Gen. Prod. Posting Group", GenProdPostingGroup.Code);
         PrepmtGLAccount.Modify(true);
+
+        // [GIVEN] "P" has extended text
+        ExtendedText := CreateGLAccountExtendedText(PrepmtAccountNo);
 
         // [GIVEN] General Posting Setup for "IP" has the accounts needed to cancel the invoice
         GenPostingSetup.Get(LineGLAccount."Gen. Bus. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
@@ -4394,6 +4398,12 @@
         // [GIVEN] Posted final invoice with a prepayment deduction line on "P" with group "GP"
         LibraryERM.CreateGeneralPostingSetup(GenPostingSetup, SalesHeader."Gen. Bus. Posting Group", GenProdPostingGroup.Code);
         SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetRange("Prepayment Line", true);
+        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
+        SalesInvoiceLine.SetRange("No.", PrepmtAccountNo);
+        SalesInvoiceLine.FindFirst();
+        DeductionGenProdPostingGroup := SalesInvoiceLine."Gen. Prod. Posting Group";
 
         // [GIVEN] General Posting Setups for "GP" and "IP" now have a different Sales Prepayments Account "X"
         GenPostingSetup."Sales Prepayments Account" := LineGLAccount."No.";
@@ -4406,85 +4416,27 @@
         // [WHEN] Cancel the posted final invoice
         CorrectPostedSalesInvoice.CancelPostedInvoice(SalesInvoiceHeader);
 
-        // [THEN] The credit memo prepayment line uses "P"
-        SalesCrMemoHeader.SetRange("Sell-to Customer No.", CustomerNo);
-        SalesCrMemoHeader.FindFirst();
-        SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
-        SalesCrMemoLine.FindSet();
-        repeat
-            if SalesCrMemoLine."Prepayment Line" then
-                PrepmtLineFound := true;
-        until (SalesCrMemoLine.Next() = 0) or PrepmtLineFound;
-        Assert.IsTrue(PrepmtLineFound, PrepaymentCreditMemoLineNotFoundErr);
-        SalesCrMemoLine.TestField(Type, SalesCrMemoLine.Type::"G/L Account");
-        SalesCrMemoLine.TestField("No.", PrepmtAccountNo);
-
-        // [THEN] The credit memo posts nothing to "X"
-        GLEntry.SetRange("Document No.", SalesCrMemoHeader."No.");
-        GLEntry.SetRange("G/L Account No.", LineGLAccount."No.");
-        Assert.RecordIsEmpty(GLEntry);
-
-        TearDownVATPostingSetup(SalesHeader."VAT Bus. Posting Group");
-    end;
-
-    [Test]
-    procedure CancelInvoiceWithPrepmtAccountExtendedText()
-    var
-        GenPostingSetup: Record "General Posting Setup";
-        LineGLAccount: Record "G/L Account";
-        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
-        SalesCrMemoLine: Record "Sales Cr.Memo Line";
-        SalesHeader: Record "Sales Header";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
-        SalesInvoiceLine: Record "Sales Invoice Line";
-        SalesLine: Record "Sales Line";
-        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
-        ExtendedText: Text;
-        PrepmtAccountNo: Code[20];
-    begin
-        // [SCENARIO 657966] Cancelling the final invoice reverses the prepayment deduction when the prepayment account has extended text
-        Initialize();
-
-        // [GIVEN] Prepayment account "P" with extended text
-        PrepmtAccountNo := CreatePrepmtVATSetup(LineGLAccount, LineGLAccount."Gen. Posting Type"::Sale);
-        ExtendedText := CreateGLAccountExtendedText(PrepmtAccountNo);
-
-        // [GIVEN] General Posting Setup for the item has the accounts needed to cancel the invoice
-        GenPostingSetup.Get(LineGLAccount."Gen. Bus. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
-        LibraryERM.SetGeneralPostingSetupInvtAccounts(GenPostingSetup);
-        LibraryERM.SetGeneralPostingSetupSalesAccounts(GenPostingSetup);
-        GenPostingSetup.Modify(true);
-
-        // [GIVEN] Posted prepayment invoice and final invoice with a prepayment deduction line on "P" followed by its extended text line
-        CustomerNo := CreateCustomerWithPostingSetup(LineGLAccount);
-        CreateSalesHeaderWithPrepaymentPercentage(SalesHeader, CustomerNo);
-        SalesHeader.Validate("Prepayment %", 50);
-        SalesHeader.Modify(true);
-        CreateSalesLinesWithQtyToShip(SalesLine, SalesHeader, LineGLAccount);
-        LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
-        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
-        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
-        SalesInvoiceLine.SetRange("Prepayment Line", true);
-        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::" ");
-        SalesInvoiceLine.SetRange(Description, ExtendedText);
-        Assert.RecordIsNotEmpty(SalesInvoiceLine);
-        Commit();
-
-        // [WHEN] Cancel the posted final invoice
-        CorrectPostedSalesInvoice.CancelPostedInvoice(SalesInvoiceHeader);
-
-        // [THEN] The credit memo has one prepayment line on "P" and one prepayment extended text line
+        // [THEN] The credit memo has one prepayment line on "P" with the Gen. Prod. Posting Group of the posted deduction line
         SalesCrMemoHeader.SetRange("Sell-to Customer No.", CustomerNo);
         SalesCrMemoHeader.FindFirst();
         SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
         SalesCrMemoLine.SetRange("Prepayment Line", true);
         SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::"G/L Account");
         SalesCrMemoLine.SetRange("No.", PrepmtAccountNo);
+        SalesCrMemoLine.SetRange("Gen. Prod. Posting Group", DeductionGenProdPostingGroup);
         Assert.RecordCount(SalesCrMemoLine, 1);
+
+        // [THEN] The credit memo has one prepayment extended text line
         SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::" ");
         SalesCrMemoLine.SetRange("No.", '');
+        SalesCrMemoLine.SetRange("Gen. Prod. Posting Group");
         SalesCrMemoLine.SetRange(Description, ExtendedText);
         Assert.RecordCount(SalesCrMemoLine, 1);
+
+        // [THEN] The credit memo posts nothing to "X"
+        GLEntry.SetRange("Document No.", SalesCrMemoHeader."No.");
+        GLEntry.SetRange("G/L Account No.", LineGLAccount."No.");
+        Assert.RecordIsEmpty(GLEntry);
 
         TearDownVATPostingSetup(SalesHeader."VAT Bus. Posting Group");
     end;
