@@ -6,9 +6,7 @@ namespace Microsoft.eServices.EDocument.Formats;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
-#if not CLEAN30
 using Microsoft.eServices.EDocument;
-#endif
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
 using System.Reflection;
@@ -23,10 +21,43 @@ codeunit 13925 "Library - E-Doc DE"
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         CapturedPaymentMeansHeaderRecordId: RecordId;
+        CustomerVATRegNoCheckRecordId: RecordId;
         DefaultCoarseRoutingTxt: Label '99', Locked = true;
         SEPADirectDebitMeansCodeTok: Label '59', Locked = true;
         CapturedEDocumentServiceCode: Code[20];
         EDocumentServiceEventCount: Integer;
+        CustomerVATRegNoCheckServiceCode: Code[20];
+        CustomerVATRegNoCheckPhase: Enum "E-Document Processing Phase";
+        SkipCustomerVATRegNoCheckValue: Boolean;
+
+    procedure SetCustomerVATRegNoCheckOverride(HeaderRecordId: RecordId; ServiceCode: Code[20]; ProcessingPhase: Enum "E-Document Processing Phase"; SkipCheck: Boolean)
+    begin
+        CustomerVATRegNoCheckRecordId := HeaderRecordId;
+        CustomerVATRegNoCheckServiceCode := ServiceCode;
+        CustomerVATRegNoCheckPhase := ProcessingPhase;
+        SkipCustomerVATRegNoCheckValue := SkipCheck;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"XRechnung Format", OnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
+    local procedure OverrideXRechnungCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
+    begin
+        OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"ZUGFeRD Format", OnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
+    local procedure OverrideZUGFeRDCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
+    begin
+        OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
+    end;
+
+    local procedure OverrideCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
+    begin
+        if (SourceDocumentHeader.RecordId() = CustomerVATRegNoCheckRecordId) and
+           (EDocumentService.Code = CustomerVATRegNoCheckServiceCode) and
+           (EDocumentProcessingPhase = CustomerVATRegNoCheckPhase)
+        then
+            SkipCustomerVATRegNoCheck := SkipCustomerVATRegNoCheckValue;
+    end;
 
     /// <summary>
     /// Resets the OnAfterFindEDocumentService capture state. Bind this codeunit with

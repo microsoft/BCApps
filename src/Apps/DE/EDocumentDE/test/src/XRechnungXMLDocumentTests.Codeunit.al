@@ -66,6 +66,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         DEXMLDocumentValidator: Codeunit "DE XML Document Validator";
         ExportXRechnungDocument: Codeunit "Export XRechnung Document";
         IncorrectValueErr: Label 'Incorrect value for %1', Locked = true;
+        MissingCustomerIdentifierErr: Label 'You must specify either GLN or VAT Registration No. for Customer %1.', Locked = true;
         AttributeNotFoundErr: Label 'Attribute %1 not found for node: %2', Locked = true, Comment = '%1 = XML attribute name, %2 = XML element XPath';
         SellerContactReasonErr: Label 'must be filled in. It is required for the seller contact (BG-6) of the electronic document', Locked = true;
         UnexpectedNodeErr: Label 'Node %1 must not exist.', Locked = true;
@@ -138,6 +139,86 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         // [WHEN/THEN] Check throws an error - VAT Registration No. is required
         asserterror CheckSalesHeader(SalesHeader);
+        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
+    end;
+
+    [Test]
+    procedure CheckSalesInvoiceCustomerVATRegNoSkippedBySubscriber()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A subscriber can skip only the customer identifier check for a specific document, service and phase.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" without customer identifiers or a routing number and a subscriber that skips the identifier check.
+        SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
+        BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber and checked again after unbinding it.
+        CheckSalesHeader(SalesHeader);
+        UnbindSubscription(CustomerVATRegNoSubscriber);
+        asserterror CheckSalesHeader(SalesHeader);
+
+        // [THEN] Validation succeeds with the subscriber and reports the missing customer identifier without it.
+        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
+    end;
+
+    [Test]
+    procedure CheckSalesInvoiceCustomerVATRegNoRequiredBySubscriber()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A subscriber can require a customer identifier even when a routing number normally skips the check.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" with a routing number but no customer identifiers and a subscriber that requires the identifier check.
+        SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, false);
+        BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound, then the subscriber is unbound.
+        asserterror CheckSalesHeader(SalesHeader);
+        UnbindSubscription(CustomerVATRegNoSubscriber);
+
+        // [THEN] The subscriber requires a customer identifier, while the default routing-number behavior allows validation.
+        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
+        CheckSalesHeader(SalesHeader);
+    end;
+
+    [Test]
+    procedure CheckSalesInvoiceCustomerVATRegNoSkipKeepsOtherChecks()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Skipping the customer identifier check does not skip the remaining PEPPOL validation.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" without customer identifiers, a routing number or sell-to email and a subscriber that skips the identifier check.
+        SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader.Modify();
+
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
+        BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound, then the subscriber is unbound.
+        asserterror CheckSalesHeader(SalesHeader);
+        UnbindSubscription(CustomerVATRegNoSubscriber);
+
+        // [THEN] The missing sell-to email is still reported for "SI".
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Sell-to E-Mail"), '');
     end;
 
     [Test]
@@ -5059,7 +5140,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesHeader: Record "Sales Header";
     begin
         Customer.Get(CreateCustomer());
+        Customer.GLN := '';
         Customer."VAT Registration No." := '';
+        Customer."Registration Number" := '';
+        Customer."Use Reg. No. in E-Document" := false;
         Customer.Modify(true);
         CreateSalesHeader(SalesHeader, DocumentType, Customer."No.");
         CreateSalesLine(SalesHeader, LineType, false);
@@ -5072,7 +5156,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesHeader: Record "Sales Header";
     begin
         Customer.Get(CreateCustomer());
+        Customer.GLN := '';
         Customer."VAT Registration No." := '';
+        Customer."Registration Number" := '';
+        Customer."Use Reg. No. in E-Document" := false;
         Customer."E-Invoice Routing No." := '';
         Customer.Modify(true);
         CreateSalesHeader(SalesHeader, DocumentType, Customer."No.");
