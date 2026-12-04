@@ -517,6 +517,7 @@ page 51 "Purchase Invoice"
                     trigger OnValidate()
                     begin
                         SaveInvoiceDiscountAmount();
+                        SalesTaxStatisticsVisible := Rec."Tax Area Code" <> '';
                     end;
                 }
                 field("Tax Exemption No."; Rec."Tax Exemption No.")
