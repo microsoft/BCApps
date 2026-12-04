@@ -444,6 +444,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
     var
         AuditFileExportSetup: Record "Audit File Export Setup";
         AuditFileExportHeader: Record "Audit File Export Header";
+        AuditFileExportLine: Record "Audit File Export Line";
         XmlDataHandlingSAFTDK: Codeunit "Xml Data Handling SAF-T DK";
         Assert: Codeunit Assert;
     begin
@@ -453,6 +454,8 @@ codeunit 148057 "SAF-T Modification DK Tests"
         SetupSAFTModificationDK(Enum::"SAF-T Modification"::DK);
         AuditFileExportHeader.SetRange(Status, AuditFileExportHeader.Status::"In Progress");
         AuditFileExportHeader.ModifyAll(Status, AuditFileExportHeader.Status::Completed);
+        AuditFileExportLine.SetRange(Status, AuditFileExportLine.Status::"In Progress");
+        AuditFileExportLine.ModifyAll(Status, AuditFileExportLine.Status::Completed);
         CreateAuditFileExportDoc(AuditFileExportHeader);
         AuditFileExportHeader.Status := AuditFileExportHeader.Status::Completed;
         AuditFileExportHeader.Modify();
@@ -495,6 +498,34 @@ codeunit 148057 "SAF-T Modification DK Tests"
         // [THEN] Error that export "D" is in progress
         Assert.ExpectedError(StrSubstNo(SAFTVersionCannotBeChangedTxt, AuditFileExportHeader.ID));
     end;
+
+    [Test]
+    procedure SAFTVersionCannotBeChangedWhileAuditFileOfFailedExportIsInProgress()
+    var
+        AuditFileExportSetup: Record "Audit File Export Setup";
+        AuditFileExportHeader: Record "Audit File Export Header";
+        AuditFileExportLine: Record "Audit File Export Line";
+        Assert: Codeunit Assert;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] SAF-T version in the setup cannot be changed while an audit file of a failed parallel export is still being generated
+        // [GIVEN] Audit File Export Setup with SAF-T version 1.0
+        // [GIVEN] Failed audit file export document "D" with failed audit file 1 and audit file 2 in progress
+        SetupSAFTModificationDK(Enum::"SAF-T Modification"::DK);
+        CreateAuditFileExportDoc(AuditFileExportHeader);
+        AuditFileExportHeader.Status := AuditFileExportHeader.Status::Failed;
+        AuditFileExportHeader.Modify();
+        InsertAuditFileExportLine(AuditFileExportHeader.ID, 1, AuditFileExportLine.Status::Failed, '');
+        InsertAuditFileExportLine(AuditFileExportHeader.ID, 2, AuditFileExportLine.Status::"In Progress", '');
+
+        // [WHEN] Change the SAF-T version in the setup to 2.1
+        AuditFileExportSetup.Get();
+        asserterror AuditFileExportSetup.Validate("SAF-T Modification", Enum::"SAF-T Modification"::"DK 2.1");
+
+        // [THEN] Error that export "D" is in progress
+        Assert.ExpectedError(StrSubstNo(SAFTVersionCannotBeChangedTxt, AuditFileExportHeader.ID));
+    end;
+
     [Test]
     procedure ExportOptionsForSAFTVersion21()
     var

@@ -24,11 +24,18 @@ tableextension 13687 "Audit File Export Setup DK" extends "Audit File Export Set
     local procedure CheckNoExportInProgressDK()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
+        AuditFileExportLine: Record "Audit File Export Line";
     begin
-        // All files of an export must be generated in the same version, and the files are generated with the version from the setup
+        // All files of an export must be generated in the same version, and the files are generated with the version from the setup.
+        // The lines are checked too, because the export gets status Failed when one line fails while other lines are still being generated.
         AuditFileExportHeader.SetLoadFields(ID);
         AuditFileExportHeader.SetRange(Status, AuditFileExportHeader.Status::"In Progress");
         if AuditFileExportHeader.FindFirst() then
             Error(SAFTVersionCannotBeChangedErr, AuditFileExportHeader.ID);
+
+        AuditFileExportLine.SetLoadFields(ID);
+        AuditFileExportLine.SetRange(Status, AuditFileExportLine.Status::"In Progress");
+        if AuditFileExportLine.FindFirst() then
+            Error(SAFTVersionCannotBeChangedErr, AuditFileExportLine.ID);
     end;
 }
