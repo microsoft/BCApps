@@ -3512,34 +3512,44 @@
     end;
 
     [Test]
-    procedure EmployeeBankAccountRejectsInvalidUSRoutingNumber()
+    procedure EmployeeBankAccountRejectsInvalidUSRoutingNumberLength()
     var
         Employee: Record Employee;
         EmployeeBankAccount: Record "Employee Bank Account";
         DummyBankAccount: Record "Bank Account";
     begin
         // [FEATURE] [Employee] [Employee Bank Account]
-        // [SCENARIO 638371] The routing number of a bank account of a US employee must be a valid ABA routing number
+        // [SCENARIO 638371] The routing number of a bank account of a US employee must have nine digits
         Initialize();
-        LibraryHumanResource.CreateEmployee(Employee);
-        Employee.Validate("Country/Region Code", 'US');
-        Employee.Modify(true);
-        EmployeeBankAccount."Employee No." := Employee."No.";
+        CreateEmployeeForACH(Employee, Enum::"Employee Bank Account Type"::Checking);
+        EmployeeBankAccount.GetPreferredBankAccount(Employee."No.");
+
+        // [GIVEN] A valid routing number is accepted
+        EmployeeBankAccount.Validate("Transit No.", GetTransitNo(DummyBankAccount."Export Format"::US));
+        EmployeeBankAccount.TestField("Transit No.", GetTransitNo(DummyBankAccount."Export Format"::US));
 
         // [WHEN] Routing number with an invalid length is entered
         asserterror EmployeeBankAccount.Validate("Transit No.", '12345678');
         // [THEN] An error is shown
         Assert.ExpectedError('9 digits');
+    end;
+
+    [Test]
+    procedure EmployeeBankAccountRejectsInvalidUSRoutingNumberCheckDigit()
+    var
+        Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
+    begin
+        // [FEATURE] [Employee] [Employee Bank Account]
+        // [SCENARIO 638371] The routing number of a bank account of a US employee must have a valid check digit
+        Initialize();
+        CreateEmployeeForACH(Employee, Enum::"Employee Bank Account Type"::Checking);
+        EmployeeBankAccount.GetPreferredBankAccount(Employee."No.");
 
         // [WHEN] Routing number with an invalid check digit is entered
         asserterror EmployeeBankAccount.Validate("Transit No.", '123456789');
         // [THEN] An error is shown
         Assert.ExpectedError('123456789');
-
-        // [WHEN] Valid routing number is entered
-        EmployeeBankAccount.Validate("Transit No.", GetTransitNo(DummyBankAccount."Export Format"::US));
-        // [THEN] The routing number is accepted
-        EmployeeBankAccount.TestField("Transit No.", GetTransitNo(DummyBankAccount."Export Format"::US));
     end;
 
     [Test]
