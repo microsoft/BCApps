@@ -104,12 +104,14 @@ pageextension 20524 "Subc. PO Subform" extends "Purchase Order Subform"
     trigger OnAfterGetCurrRecord()
     begin
         CurrentLineIsSubcontractingLine := SubcontractingManagement.IsSubcontractingPurchaseLine(Rec);
-        SetSubcontractingVisibility();
+        SetSubcontractingVisibility(false);
     end;
 
-    local procedure SetSubcontractingVisibility()
+    procedure SetSubcontractingVisibility(Recalculate: Boolean)
     begin
-        if (Rec."Document No." = PurchaseHeader."No.") and (Rec."Document Type" = PurchaseHeader."Document Type") then
+        if not Recalculate and
+           (Rec."Document No." = PurchaseHeader."No.") and (Rec."Document Type" = PurchaseHeader."Document Type")
+        then
             exit;
         if PurchaseHeader.Get(Rec."Document Type", Rec."Document No.") then
             HasSubcontractingContext := SubcontractingManagement.IsSubcontractingPurchaseDocument(PurchaseHeader)
