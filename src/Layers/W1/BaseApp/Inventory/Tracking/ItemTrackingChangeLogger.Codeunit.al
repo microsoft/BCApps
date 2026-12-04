@@ -26,7 +26,7 @@ codeunit 7050 "Item Tracking Change Logger"
                 TempExpandedPermission."Object Type"::Codeunit,
                 Codeunit::"Item Tracking Change Logger");
         if TempExpandedPermission."Execute Permission" <> TempExpandedPermission."Execute Permission"::Yes then
-            Error(MissingItemTrackingChangePermissionErr, ItemNo);
+            Error(MissingItemTrackingChangePermissionErr, ItemNo, PermissionSetNameTxt);
     end;
 
     internal procedure LogChange(ItemNo: Code[20]; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
@@ -42,5 +42,6 @@ codeunit 7050 "Item Tracking Change Logger"
     end;
 
     var
-        MissingItemTrackingChangePermissionErr: Label 'You do not have permission to change the Item Tracking Code for item %1. The ITEM TRACKING CHANGE permission set must be assigned to you.', Comment = '%1 = Item No. Do not translate ITEM TRACKING CHANGE.';
+        PermissionSetNameTxt: Label 'ITEM TRACKING CHANGE', Locked = true;
+        MissingItemTrackingChangePermissionErr: Label 'You do not have permission to change the Item Tracking Code for item %1. The %2 permission set must be assigned to you.', Comment = '%1 = Item No., %2 = Permission set name';
 }

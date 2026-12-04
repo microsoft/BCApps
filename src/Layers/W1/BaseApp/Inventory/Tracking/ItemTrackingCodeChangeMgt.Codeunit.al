@@ -440,6 +440,7 @@ codeunit 7047 "Item Tracking Code Change Mgt."
     begin
         if ItemLedgerEntryNo = 0 then
             exit(false);
+        ItemLedgerEntry.SetLoadFields("Item No.", SystemId, SystemCreatedAt);
         if not ItemLedgerEntry.Get(ItemLedgerEntryNo) then
             exit(false);
         if ItemLedgerEntry."Item No." <> ItemNo then
