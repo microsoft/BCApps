@@ -621,7 +621,7 @@ codeunit 13917 "Export ZUGFeRD Document"
                     Contact := SalesInvoiceHeader."Bill-to Contact";
                     ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Invoice", CustomerNo, TempBodyReportSelections);
                     CustomerEmail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Invoice".AsInteger(), RecordVariant, CustomerNo, TempBodyReportSelections);
-                    PhoneNumber := GetBuyerPhoneNo(SalesInvoiceHeader."Bill-to Customer No.", SalesInvoiceHeader."Bill-to Contact No.", SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Sell-to Phone No.");
+                    PhoneNumber := GetBuyerPhoneNo(SalesInvoiceHeader."Bill-to Customer No.", SalesInvoiceHeader."Bill-to Contact No.", SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Sell-to Contact No.", SalesInvoiceHeader."Sell-to Phone No.");
                     OrderNo := SalesInvoiceHeader."Order No.";
                     ExternalDocumentNo := SalesInvoiceHeader."External Document No.";
                     RespCentrCode := SalesInvoiceHeader."Responsibility Center";
@@ -642,7 +642,7 @@ codeunit 13917 "Export ZUGFeRD Document"
                     Contact := SalesCrMemoHeader."Bill-to Contact";
                     ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Cr.Memo", CustomerNo, TempBodyReportSelections);
                     CustomerEmail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Cr.Memo".AsInteger(), RecordVariant, CustomerNo, TempBodyReportSelections);
-                    PhoneNumber := GetBuyerPhoneNo(SalesCrMemoHeader."Bill-to Customer No.", SalesCrMemoHeader."Bill-to Contact No.", SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Sell-to Phone No.");
+                    PhoneNumber := GetBuyerPhoneNo(SalesCrMemoHeader."Bill-to Customer No.", SalesCrMemoHeader."Bill-to Contact No.", SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Sell-to Contact No.", SalesCrMemoHeader."Sell-to Phone No.");
                     OrderNo := SalesCrMemoHeader."Return Order No.";
                     ExternalDocumentNo := SalesCrMemoHeader."External Document No.";
                     RespCentrCode := SalesCrMemoHeader."Responsibility Center";
@@ -946,13 +946,13 @@ codeunit 13917 "Export ZUGFeRD Document"
         RootXMLNode.Add(SettlementElement);
     end;
 
-    local procedure GetBuyerPhoneNo(BillToCustomerNo: Code[20]; BillToContactNo: Code[20]; SellToCustomerNo: Code[20]; SellToPhoneNo: Text[30]): Text[30]
+    local procedure GetBuyerPhoneNo(BillToCustomerNo: Code[20]; BillToContactNo: Code[20]; SellToCustomerNo: Code[20]; SellToContactNo: Code[20]; SellToPhoneNo: Text[30]): Text[30]
     var
         BuyerContact: Record Contact;
         BuyerCustomer: Record Customer;
     begin
-        // The document only stores the sell-to phone no.; it belongs to the buyer when the bill-to customer is the sell-to customer
-        if BillToCustomerNo = SellToCustomerNo then
+        // The document only stores the sell-to phone no.; it belongs to the buyer contact only when bill-to customer and bill-to contact are the sell-to ones
+        if (BillToCustomerNo = SellToCustomerNo) and (BillToContactNo = SellToContactNo) then
             exit(SellToPhoneNo);
         if BillToContactNo <> '' then begin
             BuyerContact.SetLoadFields("Phone No.");

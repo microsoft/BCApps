@@ -775,6 +775,54 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatUsesBillToContactPhoneForSameCustomer();
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        BillToContact: Record Contact;
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13173] ZUGFeRD buyer phone no. is the phone no. of the bill-to contact when it differs from the sell-to contact of the same customer
+        Initialize();
+
+        // [GIVEN] Sales invoice for customer "A" with sell-to contact and phone no., bill-to contact "C" of the same customer with phone no. "P"
+        CreateSalesHeaderWithDifferentBillToContact(SalesHeader, "Sales Document Type"::Invoice, BillToContact);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Buyer contact name is "C" and buyer phone no. is "P"
+        VerifyBuyerContactFromBillTo(TempXMLBuffer, BillToContact.Name, BillToContact."Phone No.", SalesInvoiceHeader."Sell-to Contact", SalesInvoiceHeader."Sell-to Phone No.");
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure ExportPostedSalesCrMemoInZUGFeRDFormatUsesBillToContactPhoneForSameCustomer();
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        BillToContact: Record Contact;
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13173] ZUGFeRD buyer phone no. of a credit memo is the phone no. of the bill-to contact when it differs from the sell-to contact of the same customer
+        Initialize();
+
+        // [GIVEN] Sales credit memo for customer "A" with sell-to contact and phone no., bill-to contact "C" of the same customer with phone no. "P"
+        CreateSalesHeaderWithDifferentBillToContact(SalesHeader, "Sales Document Type"::"Credit Memo", BillToContact);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Buyer contact name is "C" and buyer phone no. is "P"
+        VerifyBuyerContactFromBillTo(TempXMLBuffer, BillToContact.Name, BillToContact."Phone No.", SalesCrMemoHeader."Sell-to Contact", SalesCrMemoHeader."Sell-to Phone No.");
+    end;
+
+    [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyPaymentMeans();
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -4797,12 +4845,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
         SalesHeader.Validate("Bill-to City", PostCode.City);
         if WithBillToContactNo then begin
-            BillToContact.Init();
-            BillToContact."No." := LibraryUtility.GenerateRandomCode(BillToContact.FieldNo("No."), Database::Contact);
-            BillToContact.Type := BillToContact.Type::Person;
-            BillToContact.Name := CopyStr(LibraryUtility.GenerateRandomText(30), 1, MaxStrLen(BillToContact.Name));
-            BillToContact."Phone No." := LibraryUtility.GenerateRandomPhoneNo();
-            BillToContact.Insert();
+            CreateContactWithPhoneNo(BillToContact);
             SalesHeader."Bill-to Contact No." := BillToContact."No.";
             SalesHeader."Bill-to Contact" := BillToContact.Name;
         end else begin
@@ -4810,6 +4853,25 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             SalesHeader."Bill-to Contact" := CopyStr(LibraryUtility.GenerateRandomText(30), 1, MaxStrLen(SalesHeader."Bill-to Contact"));
         end;
         SalesHeader.Modify(true);
+    end;
+
+    local procedure CreateSalesHeaderWithDifferentBillToContact(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; var BillToContact: Record Contact)
+    begin
+        CreateSalesHeader(SalesHeader, DocumentType);
+        CreateContactWithPhoneNo(BillToContact);
+        SalesHeader."Bill-to Contact No." := BillToContact."No.";
+        SalesHeader."Bill-to Contact" := BillToContact.Name;
+        SalesHeader.Modify(true);
+    end;
+
+    local procedure CreateContactWithPhoneNo(var Contact: Record Contact)
+    begin
+        Contact.Init();
+        Contact."No." := LibraryUtility.GenerateRandomCode(Contact.FieldNo("No."), Database::Contact);
+        Contact.Type := Contact.Type::Person;
+        Contact.Name := CopyStr(LibraryUtility.GenerateRandomText(30), 1, MaxStrLen(Contact.Name));
+        Contact."Phone No." := LibraryUtility.GenerateRandomPhoneNo();
+        Contact.Insert();
     end;
 
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean; RespCenterCode: Code[20]): Code[20]
