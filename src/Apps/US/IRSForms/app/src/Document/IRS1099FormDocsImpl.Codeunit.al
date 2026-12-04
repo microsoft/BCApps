@@ -126,7 +126,7 @@ codeunit 10036 "IRS 1099 Form Docs Impl." implements "IRS 1099 Create Form Docs"
         TempIRS1099FormDocLine.Insert();
     end;
 
-    local procedure AddFormDocLineDetail(var TempIRS1099FormDocLineDetail: Record "IRS 1099 Form Doc. Line Detail" temporary; IRS1099FormDocLine: Record "IRS 1099 Form Doc. Line"; EntryNo: Integer; CalculatedAmount: Decimal)
+    local procedure AddFormDocLineDetail(var TempIRS1099FormDocLineDetail: Record "IRS 1099 Form Doc. Line Detail" temporary; IRS1099FormDocLine: Record "IRS 1099 Form Doc. Line"; EntryNo: BigInteger; CalculatedAmount: Decimal)
     begin
         TempIRS1099FormDocLineDetail.Validate("Document ID", IRS1099FormDocLine."Document ID");
         TempIRS1099FormDocLineDetail.Validate("Line No.", IRS1099FormDocLine."Line No.");

@@ -83,8 +83,8 @@ codeunit 22200 "Review G/L Entry" implements "G/L Entry Reviewer"
     var
         GLEntrySnapshot: Record "G/L Entry";
         GLEntryReviewLog: Record "G/L Entry Review Log";
-        EntryNos: List of [Integer];
-        EntryNo: Integer;
+        EntryNos: List of [BigInteger];
+        EntryNo: BigInteger;
     begin
         ValidateEntries(GLEntry);
         // Snapshot the selected entry numbers into a List to avoid losing the

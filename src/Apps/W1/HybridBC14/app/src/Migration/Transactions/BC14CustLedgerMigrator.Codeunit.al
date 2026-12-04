@@ -164,7 +164,7 @@ codeunit 46939 "BC14 Cust. Ledger Migrator" implements "BC14 Migrator"
     /// customer ledger entry's detailed entries equals its outstanding (remaining) balance, mirroring
     /// the "Remaining Amount" FlowField on "Cust. Ledger Entry".
     /// </summary>
-    local procedure CalcRemainingAmount(CustLedgerEntryNo: Integer): Decimal
+    local procedure CalcRemainingAmount(CustLedgerEntryNo: BigInteger): Decimal
     var
         BC14DetailedCustLE: Record "BC14 Detailed Cust. LE";
     begin

@@ -19,13 +19,13 @@ table 31110 "VAT Ctrl. Report Ent. Link CZL"
             TableRelation = "VAT Ctrl. Report Header CZL";
             DataClassification = CustomerContent;
         }
-        field(2; "Line No."; Integer)
+        field(2; "Line No."; BigInteger)
         {
             Caption = 'Line No.';
             TableRelation = "VAT Ctrl. Report Line CZL"."Line No." where("VAT Ctrl. Report No." = field("VAT Ctrl. Report No."));
             DataClassification = CustomerContent;
         }
-        field(5; "VAT Entry No."; Integer)
+        field(5; "VAT Entry No."; BigInteger)
         {
             Caption = 'VAT Entry No.';
             TableRelation = "VAT Entry"."Entry No.";

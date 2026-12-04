@@ -848,7 +848,7 @@ codeunit 18001 "GST Base Validation"
         exit(Sign);
     end;
 
-    local procedure GetVendorLedgerEntryNo(TransactionNo: Integer): Integer
+    local procedure GetVendorLedgerEntryNo(TransactionNo: Integer): BigInteger
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -858,7 +858,7 @@ codeunit 18001 "GST Base Validation"
             exit(VendorLedgerEntry."Entry No.")
     end;
 
-    local procedure GetCustomerLedgerEntryNo(TransactionNo: Integer): Integer
+    local procedure GetCustomerLedgerEntryNo(TransactionNo: Integer): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin

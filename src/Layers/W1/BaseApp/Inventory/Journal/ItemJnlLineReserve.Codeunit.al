@@ -482,14 +482,14 @@ codeunit 99000835 "Item Jnl. Line-Reserve"
         CaptionText := ItemJournalLine.GetSourceCaption();
     end;
 
-    local procedure EntryStartNo(): Integer
+    local procedure EntryStartNo(): BigInteger
     begin
-        exit(41);
+        exit(41L);
     end;
 
     local procedure MatchThisEntry(EntryNo: BigInteger): Boolean
     begin
-        exit(EntryNo in [41, 42, 43, 44, 45]);
+        exit(EntryNo in [41L, 42L, 43L, 44L, 45L]);
     end;
 
     local procedure MatchThisTable(TableID: Integer): Boolean

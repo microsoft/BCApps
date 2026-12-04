@@ -15,7 +15,7 @@ codeunit 148004 "Library - Compensation CZC"
     end;
 
     procedure CreateCompensationLine(var CompensationLineCZC: Record "Compensation Line CZC"; CompensationHeaderCZC: Record "Compensation Header CZC";
-                                     SourceType: Enum "Compensation Source Type CZC"; SourceEntryNo: Integer)
+                                     SourceType: Enum "Compensation Source Type CZC"; SourceEntryNo: BigInteger)
     var
         RecordRef: RecordRef;
     begin

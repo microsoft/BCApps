@@ -8997,7 +8997,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
     end;
 
     [Scope('OnPrem')]
-    procedure GetVATEntryNo(): Integer
+    procedure GetVATEntryNo(): BigInteger
     begin
         if GLSetup."GST Report" then
             exit(VATEntry."Entry No.");
@@ -10321,7 +10321,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
     end;
 
     [Scope('OnPrem')]
-    procedure GetNextWHTEntryNo(): Integer
+    procedure GetNextWHTEntryNo(): BigInteger
     begin
         exit(NextWHTEntryNo);
     end;

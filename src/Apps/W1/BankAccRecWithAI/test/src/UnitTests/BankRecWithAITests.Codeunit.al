@@ -89,9 +89,9 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         BankRecLedgerEntriesTxt: Text;
-        CandidateLedgerEntryNos: List of [Integer];
+        CandidateLedgerEntryNos: List of [BigInteger];
     begin
         Initialize();
 
@@ -140,7 +140,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         LineNos: List of [Integer];
     begin
         Initialize();
@@ -661,7 +661,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         LineNos: List of [Integer];
         NumberOfMatches: Integer;
         CompletionAnswerTxt: Text;
@@ -705,7 +705,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         LineNos: List of [Integer];
         NumberOfMatches: Integer;
         CompletionAnswerTxt: Text;
@@ -776,7 +776,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         LineNos: List of [Integer];
         NumberOfMatches: Integer;
         CompletionAnswerTxt: Text;
@@ -813,6 +813,44 @@ codeunit 139777 "Bank Rec. With AI Tests"
         Assert.IsTrue(TempBankStatementMatchingBuffer.Get(LineNos.Get(1), EntryNos.Get(1)), '');
         Assert.IsTrue(TempBankStatementMatchingBuffer.Get(LineNos.Get(1), EntryNos.Get(2)), '');
         Assert.IsTrue(TempBankStatementMatchingBuffer.Get(LineNos.Get(2), EntryNos.Get(3)), '');
+    end;
+
+    [Test]
+    procedure ParseMatchWithBigLedgerEntryNo()
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary;
+        TempLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary;
+        BankRecAIMatchingImpl: Codeunit "Bank Rec. AI Matching Impl.";
+        PostingDate: Date;
+        BankAccountNo: Code[20];
+        StatementNo: Code[20];
+        DocumentNo: Code[20];
+        Description: Text[50];
+        Amount: Decimal;
+        EntryNo: BigInteger;
+        LineNo: Integer;
+        NumberOfMatches: Integer;
+        CompletionAnswerTxt: Text;
+    begin
+        Initialize();
+        CreateInputData(PostingDate, BankAccountNo, StatementNo, DocumentNo, Description, Amount);
+        CreateBankAccRec(BankAccReconciliation, BankAccountNo, StatementNo);
+        LineNo := CreateBankAccRecLine(BankAccReconciliation, PostingDate, Description, '', Amount);
+        BankAccReconciliationLine.Get(BankAccReconciliation."Statement Type", BankAccountNo, StatementNo, LineNo);
+        EntryNo := 2147483648L;
+        TempLedgerEntryMatchingBuffer."Entry No." := EntryNo;
+        TempLedgerEntryMatchingBuffer."Remaining Amount" := Amount;
+        TempLedgerEntryMatchingBuffer.Insert();
+
+        CompletionAnswerTxt := '(' + Format(LineNo) + ', [' + Format(EntryNo) + '])';
+        BankRecAIMatchingImpl.ProcessCompletionAnswer(
+            CompletionAnswerTxt, BankAccReconciliationLine, TempLedgerEntryMatchingBuffer,
+            TempBankStatementMatchingBuffer, NumberOfMatches);
+
+        Assert.AreEqual(1, NumberOfMatches, '');
+        Assert.IsTrue(TempBankStatementMatchingBuffer.Get(LineNo, EntryNo), '');
     end;
 
     local procedure Initialize()
@@ -906,7 +944,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         exit(BankAccReconciliationLine."Statement Line No.");
     end;
 
-    local procedure CreateBankAccLedgerEntry(BankAccountNo: Code[20]; PostingDate: Date; DocumentNo: Code[20]; ExtDocNo: Code[35]; Amount: Decimal; Description: Text[50]): Integer
+    local procedure CreateBankAccLedgerEntry(BankAccountNo: Code[20]; PostingDate: Date; DocumentNo: Code[20]; ExtDocNo: Code[35]; Amount: Decimal; Description: Text[50]): BigInteger
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
     begin

@@ -143,13 +143,13 @@ codeunit 148004 "Library IRS 1099 Form Box"
         IRS1099VendorFormBoxSetupRec.Insert(true);
     end;
 
-    procedure MockConnectedEntriesForVendFormBoxBuffer(var TempIRS1099VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary) Result: List of [Integer]
+    procedure MockConnectedEntriesForVendFormBoxBuffer(var TempIRS1099VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary) Result: List of [BigInteger]
     begin
         Result.Add(MockConnectedEntryForVendFormBoxBuffer(TempIRS1099VendFormBoxBuffer));
         Result.Add(MockConnectedEntryForVendFormBoxBuffer(TempIRS1099VendFormBoxBuffer));
     end;
 
-    procedure MockConnectedEntryForVendFormBoxBuffer(var TempIRS1099VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary) VendLedgEntryNo: Integer
+    procedure MockConnectedEntryForVendFormBoxBuffer(var TempIRS1099VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary) VendLedgEntryNo: BigInteger
     var
         TempCurrIRS1099VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer";
         EntryNo: Integer;
@@ -224,7 +224,7 @@ codeunit 148004 "Library IRS 1099 Form Box"
         TempVendFormBoxBuffer.Reset();
     end;
 
-    procedure VerifyConnectedEntryInVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; ExpectedEntryNo: Integer)
+    procedure VerifyConnectedEntryInVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; ExpectedEntryNo: BigInteger)
     begin
         TempVendFormBoxBuffer.SetRange("Parent Entry No.", TempVendFormBoxBuffer."Entry No.");
         TempVendFormBoxBuffer.SetRange("Buffer Type", TempVendFormBoxBuffer."Buffer Type"::"Ledger Entry");

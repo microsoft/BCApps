@@ -366,7 +366,7 @@ codeunit 148090 "Swiss QR-Bill Test Library"
         exit(SwissQRBillMgt.GetNextReferenceNo(ReferenceType, UpdateLastUsed));
     end;
 
-    internal procedure GetBillInfoString(QRLayoutCode: Code[20]; CustLedgEntryNo: Integer): Text
+    internal procedure GetBillInfoString(QRLayoutCode: Code[20]; CustLedgEntryNo: BigInteger): Text
     var
         SwissQRBillLayout: Record "Swiss QR-Bill Layout";
         SwissQRBillBillingInfo: Record "Swiss QR-Bill Billing Info";

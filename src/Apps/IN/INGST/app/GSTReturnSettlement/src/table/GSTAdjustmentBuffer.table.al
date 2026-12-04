@@ -54,7 +54,8 @@ table 18326 "GST Adjustment Buffer"
         field(7; "No."; Code[20])
         {
             Caption = 'No.';
-            TableRelation = if (Type = const(" ")) "Standard Text"
+            TableRelation =
+            if (Type = const(" ")) "Standard Text"
             else
             if (Type = const("G/L Account")) "G/L Account"
             else
@@ -80,7 +81,8 @@ table 18326 "GST Adjustment Buffer"
         field(10; "Source No."; Code[20])
         {
             Caption = 'Source No.';
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor;
             DataClassification = CustomerContent;
@@ -178,7 +180,7 @@ table 18326 "GST Adjustment Buffer"
             Caption = 'Line No.';
             DataClassification = CustomerContent;
         }
-        field(61; "Item Ledger Entry No."; Integer)
+        field(61; "Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Item Ledger Entry No.';
             TableRelation = "Item Ledger Entry";

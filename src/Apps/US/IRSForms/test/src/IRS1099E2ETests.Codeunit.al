@@ -47,7 +47,7 @@ PeriodNo: Code[20];
         FormBoxNo: array[2, 2, 2] of Code[20];
         VendNo: array[2] of Code[20];
         ExpectedAmount: array[2, 2, 2] of Decimal;
-        ExpectedEntryNo: array[2, 2, 2] of Integer;
+        ExpectedEntryNo: array[2, 2, 2] of BigInteger;
         i, j, k : Integer;
     begin
         // [SCENARIO 495389] Stan can report a single form for a single vendor
