@@ -231,7 +231,9 @@ codeunit 148103 "SAF-T XML Tests"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code);
         EntriesInTransactionNumber := LibraryRandom.RandIntInRange(3, 5);
         JournalsNumber := LibraryRandom.RandInt(5);
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindFirst();
         SAFTTestHelper.SetDimensionForGLAccount(GLAccount."No.", SAFTAnalysisType, DimValueCode, DimSetID);
         SAFTSourceCode.FindSet();
@@ -588,9 +590,11 @@ codeunit 148103 "SAF-T XML Tests"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code);
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
         GLAccount.FindFirst();
         Customer.FindFirst();
+#pragma warning restore AA0210
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
 
         // [GIVEN] A G/L Entry with blank "Last Modified DateTime" and "Posting Date" = "Y"

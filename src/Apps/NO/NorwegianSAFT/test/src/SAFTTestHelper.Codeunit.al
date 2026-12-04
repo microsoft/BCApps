@@ -302,7 +302,9 @@ codeunit 148099 "SAF-T Test Helper"
         Customer: Record Customer;
         Vendor: Record Vendor;
     begin
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", IncomeBalance);
+#pragma warning restore AA0210
         GLAccount.FindFirst();
         Customer.FindFirst();
         Vendor.FindFirst();
