@@ -31,6 +31,7 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
     var
         PurchaseLine: Record "Purchase Line";
         AllocationAccount: Record "Allocation Account";
+        AllocAccountDistribution: Record "Alloc. Account Distribution";
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
     begin
         PurchaseLine.ReadIsolation := IsolationLevel::ReadCommitted;
@@ -44,12 +45,22 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         else
             AmountToAllocate := PurchaseLine.GetLineAmountExclVAT();
 
+        GetAllocationAccount(PurchaseLine, AllocationAccount);
+        if (PurchaseLine.Type = PurchaseLine.Type::"G/L Account") and
+           PurchaseLine.GetPurchHeader()."Prices Including VAT" and
+           (AllocationAccount."Document Lines Split" = AllocationAccount."Document Lines Split"::"Split Amount")
+        then begin
+            AllocAccountDistribution.SetRange("Allocation Account No.", AllocationAccount."No.");
+            AllocAccountDistribution.SetRange("Destination Account Type", AllocAccountDistribution."Destination Account Type"::"Inherit from Parent");
+            if AllocAccountDistribution.IsEmpty() then
+                AmountToAllocate := PurchaseLine."Line Amount";
+        end;
+
         PostingDate := PurchaseLine.GetPurchHeader()."Posting Date";
 
         if PurchaseLine."Alloc. Acc. Modified by User" then
             LoadManualAllocationLines(PurchaseLine, AllocationLine)
         else begin
-            GetAllocationAccount(PurchaseLine, AllocationAccount);
             AllocationAccountMgt.GenerateAllocationLines(AllocationAccount, AllocationLine, AmountToAllocate, PostingDate, PurchaseLine."Dimension Set ID", PurchaseLine."Currency Code");
             AllocationAccountMgt.SplitQuantitiesIfNeeded(PurchaseLine.Quantity, AllocationLine, AllocationAccount);
             ReplaceInheritFromParent(AllocationLine, PurchaseLine);

@@ -18,6 +18,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         Assert: Codeunit Assert;
         Initialized: Boolean;
         AmountMisMatchErr: Label 'Amount must be equal.';
+        ExplicitDestinationErr: Label 'Generated line must use an explicit destination';
 
     [Test]
     procedure TestInheritFromParentRoundingDistributesCorrectly()
@@ -174,6 +175,91 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         Assert.RecordCount(TempAllocationLine, 3);
         TempAllocationLine.CalcSums(Amount);
         TempAllocationLine.TestField(Amount, ExpectedAmountToAllocate);
+    end;
+
+    [Test]
+    procedure ExplicitGLAllocationWithPricesInclVATPreservesTotals()
+    var
+        AllocationAccount: Record "Allocation Account";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        VATEntry: Record "VAT Entry";
+        SourceAccountNo: Code[20];
+        FirstAccountNo: Code[20];
+        SecondAccountNo: Code[20];
+        ExpectedAmount: Decimal;
+        ExpectedGrossAmount: Decimal;
+    begin
+        // [SCENARIO 660491] Explicit G/L destinations preserve VAT-inclusive totals without Inherit from Parent shares.
+        Initialize();
+
+        // [GIVEN] A 119 gross source at 19% VAT and two explicit G/L destinations.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 19);
+        SourceAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        FirstAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        SecondAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
+        CreateFixedAllocationAccountWithTwoDistributions(AllocationAccount, FirstAccountNo, 50, SecondAccountNo, 50);
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GeneralPostingSetup."Gen. Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Validate("Prices Including VAT", true);
+        PurchaseHeader.Modify(true);
+        ExpectedAmount := 100;
+        ExpectedGrossAmount := 119;
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", SourceAccountNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", ExpectedGrossAmount);
+        PurchaseLine.Validate("Selected Alloc. Account No.", AllocationAccount."No.");
+        PurchaseLine.Modify(true);
+        PurchaseLine.TestField(Amount, ExpectedAmount);
+
+        // [WHEN] Lines are generated for the explicit destinations.
+        CreateLinesFromAllocationAccountLine(PurchaseLine);
+        PurchaseLine.Delete();
+
+        // [THEN] Each destination receives 59.50 gross and 50 net.
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::"G/L Account");
+        Assert.RecordCount(PurchaseLine, 2);
+        PurchaseLine.FindSet();
+        repeat
+            Assert.IsTrue(
+                PurchaseLine."No." in [FirstAccountNo, SecondAccountNo],
+                ExplicitDestinationErr);
+            PurchaseLine.TestField("Line Amount", ExpectedGrossAmount / 2);
+            PurchaseLine.TestField(Amount, ExpectedAmount / 2);
+            PurchaseLine.TestField("Amount Including VAT", ExpectedGrossAmount / 2);
+        until PurchaseLine.Next() = 0;
+        PurchaseHeader."Doc. Amount Incl. VAT" := ExpectedGrossAmount;
+        PurchaseHeader."Doc. Amount VAT" := ExpectedGrossAmount - ExpectedAmount;
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] The invoice is posted.
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [THEN] Posted net, gross and VAT totals are 100, 119 and 19.
+        PurchInvHeader.CalcFields(Amount, "Amount Including VAT");
+        PurchInvHeader.TestField(Amount, ExpectedAmount);
+        PurchInvHeader.TestField("Amount Including VAT", ExpectedGrossAmount);
+        PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+        PurchInvLine.SetRange(Type, PurchInvLine.Type::"G/L Account");
+        Assert.RecordCount(PurchInvLine, 2);
+        PurchInvLine.CalcSums(Amount, "Amount Including VAT");
+        PurchInvLine.TestField(Amount, ExpectedAmount);
+        PurchInvLine.TestField("Amount Including VAT", ExpectedGrossAmount);
+        VATEntry.SetRange("Document Type", VATEntry."Document Type"::Invoice);
+        VATEntry.SetRange("Document No.", PurchInvHeader."No.");
+        VATEntry.SetRange("Posting Date", PurchInvHeader."Posting Date");
+        Assert.RecordIsNotEmpty(VATEntry);
+        VATEntry.CalcSums(Base, Amount);
+        VATEntry.TestField(Base, ExpectedAmount);
+        VATEntry.TestField(Amount, ExpectedGrossAmount - ExpectedAmount);
     end;
 
     [Test]
