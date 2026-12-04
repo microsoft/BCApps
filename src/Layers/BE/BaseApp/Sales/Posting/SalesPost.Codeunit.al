@@ -11941,7 +11941,7 @@ codeunit 80 "Sales-Post"
         SalesInvoiceLine.SetRange("Document No.", SalesHeader."Applies-to Doc. No.");
         SalesInvoiceLine.SetRange("Prepayment Line", true);
         SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
-        OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader, SalesInvoiceLine);   
+        OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader, SalesInvoiceLine);
         if SalesInvoiceLine.FindSet() then
             repeat
                 IsHandled := false;
@@ -11957,6 +11957,7 @@ codeunit 80 "Sales-Post"
                 TempPrepmtSalesLine."System-Created Entry" := true;
                 TempPrepmtSalesLine.Validate(Type, TempPrepmtSalesLine.Type::"G/L Account");
                 TempPrepmtSalesLine.Validate("No.", GLAccount."No.");
+                TempPrepmtSalesLine."Gen. Prod. Posting Group" := SalesInvoiceLine."Gen. Prod. Posting Group";
                 TempPrepmtSalesLine.Validate(Quantity, -1);
                 TempPrepmtSalesLine.Validate("Qty. to Ship", TempPrepmtSalesLine.Quantity);
                 TempPrepmtSalesLine.Validate("Qty. to Invoice", TempPrepmtSalesLine.Quantity);

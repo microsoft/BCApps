@@ -11925,6 +11925,7 @@ codeunit 80 "Sales-Post"
                 TempPrepmtSalesLine."System-Created Entry" := true;
                 TempPrepmtSalesLine.Validate(Type, TempPrepmtSalesLine.Type::"G/L Account");
                 TempPrepmtSalesLine.Validate("No.", GLAccount."No.");
+                TempPrepmtSalesLine."Gen. Prod. Posting Group" := SalesInvoiceLine."Gen. Prod. Posting Group";
                 TempPrepmtSalesLine.Validate(Quantity, -1);
                 TempPrepmtSalesLine.Validate("Qty. to Ship", TempPrepmtSalesLine.Quantity);
                 TempPrepmtSalesLine.Validate("Qty. to Invoice", TempPrepmtSalesLine.Quantity);
