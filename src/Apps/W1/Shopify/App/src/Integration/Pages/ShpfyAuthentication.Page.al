@@ -81,7 +81,7 @@ page 30135 "Shpfy Authentication"
         exit(AuthCodeCode);
     end;
 
-    internal procedure State(): Integer
+    internal procedure State(): Text
     begin
         exit(AuthCodeState);
     end;
@@ -113,7 +113,7 @@ page 30135 "Shpfy Authentication"
                 'code':
                     AuthCodeCode := PropertyValue;
                 'state':
-                    Evaluate(AuthCodeState, PropertyValue);
+                    AuthCodeState := PropertyValue;
             end;
         end;
     end;
@@ -129,7 +129,7 @@ page 30135 "Shpfy Authentication"
         AuthCodeHmac: SecretText;
         AuthCodeShop: Text;
         AuthCodeCode: SecretText;
-        AuthCodeState: Integer;
+        AuthCodeState: Text;
         AuthError: Text;
         NoStateErr: Label 'No state has been returned.';
         AuthCodeErrorLbl: Label 'Error: %1, description: %2', Comment = '%1 = The authorization error message, %2 = The authorization error description';

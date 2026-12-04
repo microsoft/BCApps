@@ -4,19 +4,25 @@ This document covers the major processing flows in the Shopify Connector, focusi
 
 ## Authentication and token lifecycle
 
-The connector authenticates to Shopify with **expiring offline access tokens** (public apps must migrate to these by 2027-01-01). An access token lives for 1 hour; a refresh token lives for 90 days and is rotated on each refresh. Tokens are held on `Shpfy Registered Store New` (keyed by store URL) -- the access and refresh tokens as `SecretText` in IsolatedStorage, with `Token Expires At` and `Refresh Token Expires At` as fields.
+The connector uses **application-only access tokens** as its only runtime authentication path. `Shpfy App-Only Auth` creates an RS256 assertion in AL using the RSA XML private key in Key Vault secret `ShopifySigningKey` and the registered public-key ID in `ShopifySigningKeyId`. Every attempt has a fresh nonce and posts a secret-safe form to the store's OAuth token endpoint. The client ID remains the value of `ShopifyApiKey`; `ShopifyApiSecret` is still needed for merchant approval, not application-only acquisition.
 
 `ShpfyCommunicationMgt.GetAccessToken` calls `ShpfyAuthenticationMgt.EnsureValidAccessToken` before every API request, so the following happens transparently in any session, interactive or background:
 
-- **Fast path** -- a valid expiring token is used as-is.
-- **Refresh** -- when the access token is within a 5-minute buffer of expiry, `RefreshAccessToken` exchanges the refresh token (`grant_type=refresh_token`) for a new access + refresh token. On this on-demand path it makes a single attempt (the token is still valid, so a transient failure is left for the next call); a 401 or a lapsed refresh token is terminal and surfaces a "reconnect the store" error.
-- **Migration** -- a legacy non-expiring token (no refresh token stored) is migrated once via token exchange. This is best-effort: if it fails the existing token is kept (it still works until the deadline); on success Shopify revokes the old token, so the exchange is irreversible per shop. Because a legacy store has no refresh token, the fast-path check never short-circuits it, so migration is throttled by a `Last Migration Attempt` timestamp (retried at most once per hour) to avoid re-attempting a failing migration on every API call in a sync loop.
+- **Fast path** -- reuse a token with a non-null generation, valid expiry, required scopes and a renewal threshold still in the future.
+- **Acquisition/renewal** -- acquire another independent token when the cache is absent or renewal is due. Renewal is five minutes before expiry, or halfway through a returned lifetime shorter than ten minutes. Transport failures, HTTP 429 and 5xx receive at most three attempts with one- and two-second backoff. Each token request has a ten-second timeout. Permanent errors and invalid responses stop immediately.
+- **Transient failure** -- only proactive renewal can retain a still-valid application-only token. An old offline cache, expired token or rejected generation is never a fallback.
 
-Refresh and migration are serialized with a table lock plus a double-checked re-read, because Shopify allows only one refreshable token per app and store -- this keeps concurrent sessions (or multiple BC companies sharing a shop) from thrashing the token. As a safety net, an unexpected 401 from a normal API call triggers a single forced refresh and retry.
+Acquisition uses the existing table-lock/double-check pattern within the current company. Companies and environments keep independent caches; there is no cross-company refresh mutex or shared refresh-token chain.
 
-When a refresh token has fully lapsed (90 days idle), refresh is terminal: API calls surface a "reconnect the store" error and the Shop Card shows a reconnect notification.
+An API 401 carries the used generation into `ReacquireAccessToken`. A stale response can use a newer accepted generation without invalidating it. Otherwise the rejected generation is invalidated and committed before acquisition, so an acquisition error cannot restore it. Reactive acquisition has a one-minute cooldown. Retry the API once; a second 401 invalidates that replacement and stops. A 401 after a normal server-error retry receives the same bounded recovery.
 
-*Updated: 2026-07-11 -- Expiring offline access token support (slice 637954)*
+Enable / Request Access still uses merchant OAuth approval and authorization-code exchange. A GUID state replaces the former short random nonce. The returned offline pair is validated but not cached; runtime access comes from application-only acquisition. Required scopes must be covered, but extra grants and corresponding write-to-read permissions are accepted. Missing scopes have a reconnect action; ordinary token expiry does not.
+
+The tagged per-company upgrade clears old access/refresh secrets and active cache metadata without network calls. A null generation also prevents old credentials from being used if the upgrade has not run. `Refresh Token Expires At` and `Last Migration Attempt` are Pending obsolete from 30.0 and have no runtime effect. Existing storage keys/scope and company/environment copy-disable behavior are unchanged.
+
+**Release gate:** This AL implementation does not add an independent trusted connection-association service or prove that app-wide private-key/signing access is isolated from tenant-controlled code. Key provisioning, that authorization boundary and controlled Shopify validation must be approved before production deployment.
+
+*Updated: 2026-11-27 -- Direct application-only cutover and AL signing*
 
 ## Product synchronization
 

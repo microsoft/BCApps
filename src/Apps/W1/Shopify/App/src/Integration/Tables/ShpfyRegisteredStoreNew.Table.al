@@ -50,15 +50,31 @@ table 30138 "Shpfy Registered Store New"
         {
             Caption = 'Refresh Token Expires At';
             DataClassification = SystemMetadata;
+            ObsoleteState = Pending;
+            ObsoleteReason = 'Application-only access tokens do not use refresh tokens.';
+            ObsoleteTag = '30.0';
         }
         field(8; "Last Migration Attempt"; DateTime)
         {
             Caption = 'Last Migration Attempt';
             DataClassification = SystemMetadata;
+            ObsoleteState = Pending;
+            ObsoleteReason = 'Legacy offline tokens are no longer exchanged.';
+            ObsoleteTag = '30.0';
         }
         field(9; "Last Force Refresh At"; DateTime)
         {
             Caption = 'Last Force Refresh At';
+            DataClassification = SystemMetadata;
+        }
+        field(10; "Token Generation"; Guid)
+        {
+            Caption = 'Token Generation';
+            DataClassification = SystemMetadata;
+        }
+        field(11; "Token Renew At"; DateTime)
+        {
+            Caption = 'Token Renew At';
             DataClassification = SystemMetadata;
         }
     }
@@ -85,21 +101,16 @@ table 30138 "Shpfy Registered Store New"
         if not IsolatedStorage.Get('AccessToken(' + Rec.SystemId + ')', DataScope::Module, Result) then;
     end;
 
-    internal procedure SetRefreshToken(RefreshToken: SecretText)
+    internal procedure ClearTokens()
     begin
-        if EncryptionEnabled() then
-            IsolatedStorage.SetEncrypted('RefreshToken(' + Rec.SystemId + ')', RefreshToken, DataScope::Module)
-        else
-            IsolatedStorage.Set('RefreshToken(' + Rec.SystemId + ')', RefreshToken, DataScope::Module);
-    end;
-
-    internal procedure GetRefreshToken() Result: SecretText
-    begin
-        if not IsolatedStorage.Get('RefreshToken(' + Rec.SystemId + ')', DataScope::Module, Result) then;
-    end;
-
-    internal procedure HasRefreshToken(): Boolean
-    begin
-        exit(not GetRefreshToken().IsEmpty());
+        if IsolatedStorage.Contains('AccessToken(' + Rec.SystemId + ')', DataScope::Module) then
+            IsolatedStorage.Delete('AccessToken(' + Rec.SystemId + ')', DataScope::Module);
+        if IsolatedStorage.Contains('RefreshToken(' + Rec.SystemId + ')', DataScope::Module) then
+            IsolatedStorage.Delete('RefreshToken(' + Rec.SystemId + ')', DataScope::Module);
+        Rec."Token Expires At" := 0DT;
+        Rec."Token Renew At" := 0DT;
+        Rec."Last Force Refresh At" := 0DT;
+        Clear(Rec."Token Generation");
+        Rec.Modify();
     end;
 }

@@ -18,9 +18,14 @@ codeunit 30273 "Shpfy Installer"
     Permissions = tabledata "Retention Policy Setup" = ri;
 
     trigger OnInstallAppPerCompany()
+    var
+        UpgradeMgt: Codeunit "Shpfy Upgrade Mgt.";
+        UpgradeTag: Codeunit "Upgrade Tag";
     begin
         AddRetentionPolicyAllowedTables();
         AddShopifyCueSetup();
+        if not UpgradeTag.HasUpgradeTag(UpgradeMgt.GetApplicationOnlyTokensUpgradeTag()) then
+            UpgradeTag.SetUpgradeTag(UpgradeMgt.GetApplicationOnlyTokensUpgradeTag());
     end;
 
     procedure AddRetentionPolicyAllowedTables()

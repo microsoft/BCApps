@@ -122,7 +122,11 @@ flowchart TD
 
 ## Access token registration
 
-Tests that make HTTP calls (even mocked ones) need a registered access token because the connector checks for it before making API calls. `ShpfyInitializeTest.RegisterAccessTokenForShop()` creates a `Shpfy Registered Store New` record with a comprehensive scope string and a random token value. This is called in the `Initialize()` of test codeunits that use `[HttpClientHandler]`, like `ShpfyInventoryExportTest` and `ShpfyBulkOperationsTest`.
+Tests that make HTTP calls (even mocked ones) need a registered access token because the connector checks for it before making API calls. `ShpfyInitializeTest.RegisterAccessTokenForShop()` creates a company-specific `Shpfy Registered Store New` record, uses `AuthenticationMgt.GetScope()` for scope metadata, and seeds a non-null token generation with future renewal/expiry times. It retains the existing Module-scoped access-token key and no longer seeds a refresh token. Domain tests such as `ShpfyInventoryExportTest` and `ShpfyBulkOperationsTest` therefore bypass actual signing/acquisition.
+
+`Shpfy App-Only Auth Test` (139627) instead exercises acquisition with platform HTTP handlers and a generated 2048-bit RSA test key supplied through the existing Key Vault/environment test libraries. Its 16 cases cover JWT signatures/store binding/unique nonce, cache reuse, old-cache rejection, transient and terminal acquisition failures, required/granted scope coverage through acquisition and communication, invalid expiry, stale generation handling, bounded API-401 recovery (including after a server-error retry), persistent invalidation and tagged upgrade idempotency. HTTP request bodies/headers are not exposed by the handler API, so complete wire-contract and multi-company/environment behavior still require controlled integration validation.
+
+The upgrade case deliberately raises an error to roll back its database changes after assertions; it must still run only in an authorized test environment. No live Shopify keys or requests are needed by this suite.
 
 ## Interface mocking via enum extensions
 
