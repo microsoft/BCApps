@@ -46,6 +46,7 @@ codeunit 13926 "E-Document DE Tests"
         IsInitialized: Boolean;
         SEPADirectDebitMeansCodeTok: Label '59', Locked = true;
         UnsupportedMeansCodeTok: Label '48', Locked = true;
+        B2BBuyerReferenceTok: Label 'KST-4711', Locked = true;
         BankAccountNotFoundErr: Label 'Customer bank account %1 on mandate %2 does not exist.', Comment = '%1 = Bank Account Code, %2 = Mandate ID';
         CompanyBankAccountMissingErr: Label 'Set the Company Bank Account Code on the document.';
         CreditorNoMissingErr: Label 'Bank account %1 has no creditor identifier (Creditor No.).', Comment = '%1 = Bank Account Code';
@@ -187,6 +188,126 @@ codeunit 13926 "E-Document DE Tests"
 
         // [THEN] Buyer Reference is updated to Customer 2's E-Invoice Routing No.
         Assert.AreEqual(RoutingNo2, ServiceHeader."Buyer Reference", 'Buyer Reference should update to Customer 2 E-Invoice Routing No.');
+    end;
+
+    [Test]
+    procedure CustomerAcceptsBuyerReferenceThatIsNoLeitwegID()
+    var
+        Customer: Record Customer;
+    begin
+        // [SCENARIO] Without Leitweg-ID validation, the customer accepts any buyer reference, e.g. a cost center of a B2B customer.
+
+        // [GIVEN] Customer without Leitweg-ID validation
+        LibrarySales.CreateCustomer(Customer);
+
+        // [WHEN] A buyer reference that is no Leitweg-ID is entered
+        Customer.Validate("E-Invoice Routing No.", B2BBuyerReferenceTok);
+
+        // [THEN] The buyer reference is accepted
+        Assert.AreEqual(B2BBuyerReferenceTok, Customer."E-Invoice Routing No.", 'The buyer reference should be accepted without Leitweg-ID validation.');
+    end;
+
+    [Test]
+    procedure CustomerRejectsInvalidLeitwegIDWhenValidationIsOn()
+    var
+        Customer: Record Customer;
+    begin
+        // [SCENARIO] With Leitweg-ID validation, the customer only accepts a structurally valid Leitweg-ID.
+
+        // [GIVEN] Customer with Leitweg-ID validation
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("Validate Leitweg-ID", true);
+
+        // [WHEN] A buyer reference that is no Leitweg-ID is entered
+        asserterror Customer.Validate("E-Invoice Routing No.", B2BBuyerReferenceTok);
+
+        // [THEN] An error about the coarse routing is raised
+        Assert.ExpectedError('only digits');
+    end;
+
+    [Test]
+    procedure CustomerTurnOnLeitwegIDValidationChecksExistingValue()
+    var
+        Customer: Record Customer;
+    begin
+        // [SCENARIO] Turning on Leitweg-ID validation checks the buyer reference already entered on the customer.
+
+        // [GIVEN] Customer with a buyer reference that is no Leitweg-ID
+        CreateCustomerWithRoutingNo(Customer, B2BBuyerReferenceTok);
+
+        // [WHEN] Leitweg-ID validation is turned on
+        asserterror Customer.Validate("Validate Leitweg-ID", true);
+
+        // [THEN] An error about the coarse routing is raised
+        Assert.ExpectedError('only digits');
+    end;
+
+    [Test]
+    procedure CustomerTurnOnLeitwegIDValidationAcceptsValidLeitwegID()
+    var
+        Customer: Record Customer;
+        RoutingNo: Text[50];
+    begin
+        // [SCENARIO] Turning on Leitweg-ID validation keeps a valid Leitweg-ID, and a valid Leitweg-ID can still be entered.
+
+        // [GIVEN] Customer with a valid Leitweg-ID
+        CreateCustomerWithRoutingNo(Customer, LibraryEDocDE.CreateValidRoutingNo());
+
+        // [WHEN] Leitweg-ID validation is turned on and another valid Leitweg-ID is entered
+        Customer.Validate("Validate Leitweg-ID", true);
+        RoutingNo := LibraryEDocDE.CreateValidRoutingNo();
+        Customer.Validate("E-Invoice Routing No.", RoutingNo);
+
+        // [THEN] The Leitweg-ID is accepted
+        Assert.AreEqual(RoutingNo, Customer."E-Invoice Routing No.", 'A valid Leitweg-ID should be accepted with Leitweg-ID validation.');
+    end;
+
+    [Test]
+    procedure HasRoutingNoIsFalseForBuyerReferenceThatIsNoLeitwegID()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        EDocumentDEHelper: Codeunit "E-Document DE Helper";
+        SourceDocumentHeader: RecordRef;
+    begin
+        // [SCENARIO] A buyer reference that is no Leitweg-ID does not count as routing number, so the customer's VAT registration number stays mandatory.
+
+        // [GIVEN] Customer with a buyer reference that is no Leitweg-ID
+        CreateCustomerWithRoutingNo(Customer, B2BBuyerReferenceTok);
+
+        // [GIVEN] Sales Invoice for the customer, with the buyer reference copied from the customer
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+        Assert.AreEqual(B2BBuyerReferenceTok, SalesHeader."Buyer Reference", 'Buyer Reference should be set from the customer.');
+
+        // [WHEN] Checking whether the document has a routing number
+        SourceDocumentHeader.GetTable(SalesHeader);
+
+        // [THEN] No routing number is found
+        Assert.IsFalse(EDocumentDEHelper.HasRoutingNo(SourceDocumentHeader), 'A buyer reference that is no Leitweg-ID must not count as routing number.');
+    end;
+
+    [Test]
+    procedure HasRoutingNoIsTrueForCustomerLeitwegID()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        EDocumentDEHelper: Codeunit "E-Document DE Helper";
+        SourceDocumentHeader: RecordRef;
+    begin
+        // [SCENARIO] A valid Leitweg-ID on the bill-to customer counts as routing number when the document has no buyer reference.
+
+        // [GIVEN] Customer with a valid Leitweg-ID
+        CreateCustomerWithRoutingNo(Customer, LibraryEDocDE.CreateValidRoutingNo());
+
+        // [GIVEN] Sales Invoice for the customer without buyer reference
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+        SalesHeader."Buyer Reference" := '';
+
+        // [WHEN] Checking whether the document has a routing number
+        SourceDocumentHeader.GetTable(SalesHeader);
+
+        // [THEN] The routing number of the customer is found
+        Assert.IsTrue(EDocumentDEHelper.HasRoutingNo(SourceDocumentHeader), 'The Leitweg-ID of the bill-to customer should count as routing number.');
     end;
 
     #endregion
