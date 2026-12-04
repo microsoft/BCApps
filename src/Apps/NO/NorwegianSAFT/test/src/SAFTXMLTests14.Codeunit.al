@@ -129,6 +129,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
 
     [Test]
     [HandlerFunctions('MappingErrorPageHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ZeroNetChangeAccountWithoutCategoryBlocksExport()
     begin
         // [SCENARIO] An account with offsetting entries still requires a category for SAF-T 1.4.
@@ -137,6 +138,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
 
     [Test]
     [HandlerFunctions('MappingErrorPageHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ZeroNetChangeAccountWithoutMappingNoBlocksExport()
     begin
         // [SCENARIO] An account with offsetting entries still requires a mapping number for SAF-T 1.4.
@@ -313,6 +315,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
 
     local procedure CreateZeroNetChangeAccount(var SAFTExportHeader: Record "SAF-T Export Header"; var GLAccount: Record "G/L Account"; var UnusedGLAccount: Record "G/L Account")
     var
+        GeneralLedgerSetup: Record "General Ledger Setup";
         SAFTMappingRange: Record "SAF-T Mapping Range";
         SAFTMappingCategory: Record "SAF-T Mapping Category";
         SAFTMapping: Record "SAF-T Mapping";
@@ -324,6 +327,9 @@ codeunit 148111 "SAF-T XML Tests 1.4"
     begin
         Initialize();
         SAFTTestHelper.SetupMasterData(1, false);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
         LibraryERM.CreateGLAccount(GLAccount);
         LibraryERM.CreateGLAccount(UnusedGLAccount);
         StartingDate := SAFTTestHelper.GetWorkDateInYearWithNoGLEntries();
