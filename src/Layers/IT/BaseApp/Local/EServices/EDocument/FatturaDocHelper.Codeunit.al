@@ -97,7 +97,7 @@ codeunit 12184 "Fattura Doc. Helper"
         SelfConsumingInvoiceTxt: Label 'Invoice for self-consuming or free gift without VAT Compensation';
         FatturaDocTypeDiffQst: Label 'There are one or more different values of Fattura document type coming from the VAT posting setup of lines. As it''''s not possible to identify the value, %1 from the header will be used.\\Do you want to continue?', Comment = '%1 = the value of Fattura Document type from the header';
         InvalidCAPErr: Label 'The Post Code must contain exactly five numeric characters for FatturaPA.';
-        InvalidProvinciaErr: Label 'The County must contain exactly two uppercase alphabetic characters for FatturaPA Provincia.';
+        InvalidProvinceErr: Label 'The County must contain exactly two uppercase alphabetic characters for FatturaPA Provincia.';
 
     [Scope('OnPrem')]
     procedure CollectDocumentInformation(var TempFatturaHeader: Record "Fattura Header" temporary; var TempFatturaLine: Record "Fattura Line" temporary; HeaderRecRef: RecordRef)
@@ -438,9 +438,9 @@ codeunit 12184 "Fattura Doc. Helper"
                 ErrorMessage.LogMessage(Customer, Customer.FieldNo("Post Code"), ErrorMessage."Message Type"::Error, InvalidCAPErr);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo(City), ErrorMessage."Message Type"::Error);
         if (Customer."Country/Region Code" = CompanyInformation."Country/Region Code") and
-           (Customer.County <> '') and not IsValidFatturaPAProvincia(Customer.County)
+           (Customer.County <> '') and not IsValidFatturaPAProvince(Customer.County)
         then
-            ErrorMessage.LogMessage(Customer, Customer.FieldNo(County), ErrorMessage."Message Type"::Error, InvalidProvinciaErr);
+            ErrorMessage.LogMessage(Customer, Customer.FieldNo(County), ErrorMessage."Message Type"::Error, InvalidProvinceErr);
         if Customer."Individual Person" then begin
             ErrorMessage.LogIfEmpty(
               Customer, Customer.FieldNo("Last Name"), ErrorMessage."Message Type"::Error);
@@ -492,8 +492,8 @@ codeunit 12184 "Fattura Doc. Helper"
             if not IsValidFatturaPACAP(CompanyInformation."Post Code") then
                 ErrorMessage.LogMessage(CompanyInformation, CompanyInformation.FieldNo("Post Code"), ErrorMessage."Message Type"::Error, InvalidCAPErr);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo(City), ErrorMessage."Message Type"::Error);
-        if (CompanyInformation.County <> '') and not IsValidFatturaPAProvincia(CompanyInformation.County) then
-            ErrorMessage.LogMessage(CompanyInformation, CompanyInformation.FieldNo(County), ErrorMessage."Message Type"::Error, InvalidProvinciaErr);
+        if (CompanyInformation.County <> '') and not IsValidFatturaPAProvince(CompanyInformation.County) then
+            ErrorMessage.LogMessage(CompanyInformation, CompanyInformation.FieldNo(County), ErrorMessage."Message Type"::Error, InvalidProvinceErr);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo("REA No."), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(
           CompanyInformation, CompanyInformation.FieldNo("Registry Office Province"), ErrorMessage."Message Type"::Error);
@@ -507,7 +507,7 @@ codeunit 12184 "Fattura Doc. Helper"
         exit(DelChr(PostCode, '=', '0123456789') = '');
     end;
 
-    local procedure IsValidFatturaPAProvincia(County: Text): Boolean
+    local procedure IsValidFatturaPAProvince(County: Text): Boolean
     begin
         exit((StrLen(County) = 2) and (County = UpperCase(County)) and (DelChr(County, '=', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') = ''));
     end;
