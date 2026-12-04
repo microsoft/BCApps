@@ -269,7 +269,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
         EntriesInTransactionNumber := LibraryRandom.RandIntInRange(3, 5);
         JournalsNumber := LibraryRandom.RandInt(5);
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindFirst();
         SAFTTestHelper.SetDimensionForGLAccount(GLAccount."No.", SAFTAnalysisType, DimValueCode, DimSetID);
         SAFTSourceCode.FindSet();
@@ -338,7 +340,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] G/L account "Y"
         GLAccount.SetFilter("No.", '<>%1', CustomerPostingGroup."Receivables Account");
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
 
@@ -408,7 +412,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] G/L account "Y"
         GLAccount.SETFILTER("No.", '<>%1', VendorPostingGroup."Payables Account");
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
 
@@ -499,7 +505,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         // [GIVEN] SAF-T Mapping Category "C" has Extended No. = "X"
         ExtendedCategoryValue := CopyStr(LibraryUtility.GenerateRandomAlphabeticText(500, 0), 1, 500);
         SAFTGLAccountMapping.SetRange("Mapping Range Code", SAFTMappingRange.Code);
+#pragma warning disable AA0210
         SAFTGLAccountMapping.SetFilter("Category No.", '<>%1', '');
+#pragma warning restore AA0210
         SAFTGLAccountMapping.FindFirst();
         SAFTMappingCategory.Get(SAFTGLAccountMapping."Mapping Type", SAFTGLAccountMapping."Category No.");
         SAFTMappingCategory."Extended No." := ExtendedCategoryValue;
@@ -543,7 +551,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         // [GIVEN] SAF-T Mapping "M" has Extended No. = "X"
         ExtendedCodeValue := CopyStr(LibraryUtility.GenerateRandomAlphabeticText(500, 0), 1, 500);
         SAFTGLAccountMapping.SetRange("Mapping Range Code", SAFTMappingRange.Code);
+#pragma warning disable AA0210
         SAFTGLAccountMapping.SetFilter("No.", '<>%1', '');
+#pragma warning restore AA0210
         SAFTGLAccountMapping.FindFirst();
         SAFTMapping.Get(SAFTGLAccountMapping."Mapping Type", SAFTGLAccountMapping."Category No.", SAFTGLAccountMapping."No.");
         SAFTMapping."Extended No." := ExtendedCodeValue;
@@ -585,7 +595,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] SAF-T Mapping "M" has blank Extended No.
         SAFTGLAccountMapping.SetRange("Mapping Range Code", SAFTMappingRange.Code);
+#pragma warning disable AA0210
         SAFTGLAccountMapping.SetFilter("No.", '<>%1', '');
+#pragma warning restore AA0210
         SAFTGLAccountMapping.FindFirst();
         SAFTMapping.Get(SAFTGLAccountMapping."Mapping Type", SAFTGLAccountMapping."Category No.", SAFTGLAccountMapping."No.");
         SAFTMapping."Extended No." := '';
@@ -629,7 +641,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindFirst();
         Vendor.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -702,7 +716,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindFirst();
         Customer.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -756,7 +772,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindFirst();
         Customer.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -1021,7 +1039,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindSet();
         Vendor.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -1155,7 +1175,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindSet();
         Customer.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -1287,7 +1309,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindSet();
         BankAccount.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -1421,7 +1445,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTExportHeader.Modify(true);
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindSet();
         Vendor.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -1526,7 +1552,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindSet();
         Vendor.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -1598,7 +1626,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindSet();
         Customer.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -1670,7 +1700,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Enum::"SAF-T Version"::"1.30");
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindSet();
         BankAccount.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();
@@ -1803,7 +1835,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTExportLine.SetRange(Status, SAFTExportLine.Status::Completed);
         SAFTTestHelper.FindSAFTExportLine(SAFTExportLine, SAFTExportHeader.ID);
         SAFTTestHelper.LoadXMLBufferFromSAFTExportLine(TempXMLBuffer, SAFTExportLine);
+#pragma warning disable AA0210
         TempXMLBuffer.SetFilter(Name, 'SupplierID');
+#pragma warning restore AA0210
         TempXMLBuffer.FindSet();
         TempXMLBuffer.Reset();
         TempXMLBuffer.Next(); // skip BalanceAccount xml node
@@ -1851,7 +1885,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTExportLine.SetRange(Status, SAFTExportLine.Status::Completed);
         SAFTTestHelper.FindSAFTExportLine(SAFTExportLine, SAFTExportHeader.ID);
         SAFTTestHelper.LoadXMLBufferFromSAFTExportLine(TempXMLBuffer, SAFTExportLine);
+#pragma warning disable AA0210
         TempXMLBuffer.SetFilter(Name, 'SupplierID');
+#pragma warning restore AA0210
         TempXMLBuffer.FindSet();
         TempXMLBuffer.Reset();
         TempXMLBuffer.Next(); // skip BalanceAccount xml node
@@ -3500,7 +3536,9 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         SAFTExportLine.SetRange(Status, SAFTExportLine.Status::Completed);
         SAFTTestHelper.FindSAFTExportLine(SAFTExportLine, SAFTExportHeader.ID);
         SAFTTestHelper.LoadXMLBufferFromSAFTExportLine(TempXMLBuffer, SAFTExportLine);
+#pragma warning disable AA0210
         TempXMLBuffer.SetFilter(Name, XmlName);
+#pragma warning restore AA0210
         TempXMLBuffer.FindFirst();
         TempXMLBuffer.TestField(Value, XmlValue);
     END;
