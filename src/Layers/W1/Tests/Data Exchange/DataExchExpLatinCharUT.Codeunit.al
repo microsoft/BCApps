@@ -18,7 +18,7 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
         Assert: Codeunit Assert;
         LibraryRandom: Codeunit "Library - Random";
         LibraryPaymentFormat: Codeunit "Library - Payment Format";
-        LibraryRegistrationNo: Codeunit "Library - Registration No.";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
         IsInitialized: Boolean;
         StringWithNonLatinChars: Text[20];
 
