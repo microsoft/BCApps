@@ -3460,10 +3460,23 @@
     [Test]
     [HandlerFunctions('HandleEditDimensionSetEntriesPage')]
     procedure PostPurchInvoiceWithAllocationAccountAndInvoiceDiscountIsConsistent()
+    begin
+        VerifyPostPurchInvoiceWithAllocationAndInvDisc(false);
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleEditDimensionSetEntriesPage')]
+    procedure PostPurchInvoiceWithInheritAllocationAndInvDiscPricesInclVAT()
+    begin
+        VerifyPostPurchInvoiceWithAllocationAndInvDisc(true);
+    end;
+
+    local procedure VerifyPostPurchInvoiceWithAllocationAndInvDisc(PricesIncludingVAT: Boolean)
     var
         Vendor: Record Vendor;
         VATPostingSetup: Record "VAT Posting Setup";
         AllocationAccount: Record "Allocation Account";
+        AllocAccountDistribution: Record "Alloc. Account Distribution";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         PurchInvHeader: Record "Purch. Inv. Header";
@@ -3474,6 +3487,7 @@
         VendorNo: Code[20];
         TotalAmount: Decimal;
         TotalAmountInclVAT: Decimal;
+        DirectUnitCost: Decimal;
     begin
         // [SCENARIO 650386] The posted purchase invoice and the resulting ledger entries must stay financially consistent.
         Initialize();
@@ -3482,9 +3496,19 @@
         CreateVATPostingSetupWithRate(VATPostingSetup, 21);
         CreateVendorWithInvoiceDiscount(VendorNo, VATPostingSetup, 10);
         Vendor.Get(VendorNo);
+        Vendor.Validate("Prices Including VAT", PricesIncludingVAT);
+        Vendor.Modify(true);
         CreateAllocationAccountWithTwoDimensionedShares(AllocationAccount, VATPostingSetup, 50, 50);
+        DirectUnitCost := 1100;
+        if PricesIncludingVAT then begin
+            DirectUnitCost := 1331;
+            AllocAccountDistribution.SetRange("Allocation Account No.", AllocationAccount."No.");
+            AllocAccountDistribution.ModifyAll("Destination Account Type", AllocAccountDistribution."Destination Account Type"::"Inherit from Parent");
+            AllocAccountDistribution.ModifyAll("Destination Account Number", '');
+        end;
         GLAccount.Get(CreateGLAccountForPurchase(VATPostingSetup));
-        CreatePurchaseOrderWithAllocationAccount(PurchaseHeader, PurchaseLine, Vendor, GLAccount, AllocationAccount, 1, 1100);
+        CreatePurchaseOrderWithAllocationAccount(PurchaseHeader, PurchaseLine, Vendor, GLAccount, AllocationAccount, 1, DirectUnitCost);
+        PurchaseHeader.TestField("Prices Including VAT", PricesIncludingVAT);
         CalcPurchaseInvoiceDiscount(PurchaseHeader, PurchaseLine);
 
         // [WHEN] The purchase order is posted
