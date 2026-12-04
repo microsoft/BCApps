@@ -101,6 +101,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure NonNOKLocalCurrencyBlocksFileGeneration()
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
@@ -115,6 +116,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         GeneralLedgerSetup.Get();
         GeneralLedgerSetup."LCY Code" := 'EUR';
         GeneralLedgerSetup.Modify();
+        Commit();
 
         asserterror Codeunit.Run(Codeunit::"Generate SAF-T 1.4 File", SAFTExportLine);
 
