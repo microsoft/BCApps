@@ -398,6 +398,9 @@ codeunit 6902 "Expense Rule Validation"
         DuplicateExpense: Record Expense;
         ExpenseRuleViolation: Record "Expense Rule Violation";
     begin
+        if (Expense."Expense Ext. Doc. No." = '') and (Expense."Credit Card Feed No." = 0) then
+            exit;
+
         DuplicateExpense.SetRange("Expense Ext. Doc. No.", Expense."Expense Ext. Doc. No.");
         DuplicateExpense.SetRange("Expense Date", Expense."Expense Date");
         DuplicateExpense.SetRange("Merchant Name", Expense."Merchant Name");
@@ -424,6 +427,9 @@ codeunit 6902 "Expense Rule Validation"
         ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
         DuplicateFound: Boolean;
     begin
+        if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (ExpenseReportLine."Credit Card Feed No." = 0) then
+            exit;
+
         DuplicateFound := ExistDuplicateInExpenseReportLine(ExpenseReportLine);
         if not DuplicateFound then
             DuplicateFound := ExistDuplicateInPostedExpenseReportLine(ExpenseReportLine);
@@ -537,8 +543,8 @@ codeunit 6902 "Expense Rule Validation"
         TravelRequestNo: Code[20];
     begin
         PostedExpenseReportLine.SetRange("Expense Ext. Doc. No.", ExpenseReportLine."Expense Ext. Doc. No.");
-        if TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
-            PostedExpenseReportLine.SetRange("Expense Date", CalcDate(NegativeExpenseDateFormula, Today()), Today())
+        if (ExpenseReportLine."Expense Date" <> 0D) and TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
+            PostedExpenseReportLine.SetRange("Expense Date", CalcDate(NegativeExpenseDateFormula, ExpenseReportLine."Expense Date"), ExpenseReportLine."Expense Date")
         else
             PostedExpenseReportLine.SetRange("Expense Date", ExpenseReportLine."Expense Date");
 
