@@ -41,6 +41,11 @@ page 6928 "Expense Reports API"
                 field(expenseUserSystemId; ExpenseUserSystemId)
                 {
                     Caption = 'Expense User System Id';
+
+                    trigger OnValidate()
+                    begin
+                        ExpenseUserSystemIdSet := true;
+                    end;
                 }
                 field(expenseUserName; Rec."Expense User Name")
                 {
@@ -304,6 +309,7 @@ page 6928 "Expense Reports API"
         CurrencyLCYDisplay: Code[10];
         ReimbursementCurrencyCodeDisplay: Code[10];
         ReimbursementCurrencyCodeSet: Boolean;
+        ExpenseUserSystemIdSet: Boolean;
         ExpenseUserSystemId: Guid;
         ExpenseReportCreatedLbl: Label 'Expense report created via API.', Locked = true;
         UnexpectedApprovalStatusErr: Label 'The expense report has an unexpected status after approval: %1.', Comment = '%1 = Expense report status';
@@ -327,12 +333,14 @@ page 6928 "Expense Reports API"
         ReimbursementCurrencyCodeDisplay := CurrencyHelper.GetCurrencyCodeForAPI(Rec."Reimbursement Currency Code");
         ReimbursementCurrencyCodeSet := false;
         ExpenseUserSystemId := ExpenseUser.GetSystemIdByExpenseUserNo(Rec."Expense User No.");
+        ExpenseUserSystemIdSet := false;
     end;
 
     trigger OnNewRecord(Belowx: Boolean)
     begin
         ReimbursementCurrencyCodeDisplay := '';
         ReimbursementCurrencyCodeSet := false;
+        ExpenseUserSystemIdSet := false;
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
@@ -361,6 +369,9 @@ page 6928 "Expense Reports API"
         ExpenseUser: Record "Expense User";
         NewExpenseUserNo: Code[20];
     begin
+        if not ExpenseUserSystemIdSet then
+            exit;
+
         NewExpenseUserNo := ExpenseUser.GetExpenseUserNoBySystemId(ExpenseUserSystemId);
         if (NewExpenseUserNo <> '') and (Rec."Expense User No." <> NewExpenseUserNo) then
             Rec."Expense User No." := NewExpenseUserNo;

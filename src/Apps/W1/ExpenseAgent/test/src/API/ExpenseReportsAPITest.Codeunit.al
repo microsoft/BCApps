@@ -38,6 +38,8 @@ codeunit 148329 "Expense Reports API Test"
         PolicyEvaluationNotCurrentCodeTok: Label 'PolicyEvaluationNotCurrent', Locked = true;
         ReimbursementCurrencyMismatchLbl: Label 'Expense report %1 has Reimbursement Currency Code ''%2''.', Comment = '%1 = Expense report No., %2 = Actual Reimbursement Currency Code', Locked = true;
         ReimbursementCurrencyFactorMismatchLbl: Label 'The Reimbursement Currency Factor must come from the exchange rate of the reimbursement currency.', Locked = true;
+        ExpenseUserAndCurrencyTok: Label '%1 / %2', Comment = '%1 = Expense User No., %2 = Reimbursement Currency Code', Locked = true;
+        ExpenseUserAndCurrencyMismatchLbl: Label 'The report must keep the requested expense user together with that user''s reimbursement currency.', Locked = true;
 
     [Test]
     procedure ApproverViewReturnsOnlyActivePendingReports()
@@ -480,6 +482,46 @@ codeunit 148329 "Expense Reports API Test"
             RequestedCurrencyCode, ExpenseReportHeader."Reimbursement Currency Code",
             StrSubstNo(ReimbursementCurrencyMismatchLbl, ExpenseReportHeader."No.", ExpenseReportHeader."Reimbursement Currency Code"));
         Assert.AreEqual(0.87, ExpenseReportHeader."Reimbursement Currency Factor", ReimbursementCurrencyFactorMismatchLbl);
+        RestoreApprovalSetup();
+    end;
+
+    [Test]
+    procedure PatchReportUserNumberKeepsUserAndReimbursementCurrencyAligned()
+    var
+        FirstExpenseUser: Record "Expense User";
+        SecondExpenseUser: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        RequestBody: JsonObject;
+        FirstCurrencyCode: Code[10];
+        SecondCurrencyCode: Code[10];
+        RequestText: Text;
+        ResponseText: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661332] Changing only the expense user number of a report through the API keeps the user and its reimbursement currency together.
+        Initialize();
+
+        // [GIVEN] An open report without lines for a first expense user reimbursed in a currency with exchange rate 1.15.
+        FirstCurrencyCode := CreateCurrencyWithHistoricExchangeRate(1.15);
+        CreateExpenseUserWithEmployeeCurrency(FirstExpenseUser, FirstCurrencyCode);
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, FirstExpenseUser."No.", FirstCurrencyCode, '');
+
+        // [GIVEN] A second expense user reimbursed in a currency with exchange rate 0.87.
+        SecondCurrencyCode := CreateCurrencyWithHistoricExchangeRate(0.87);
+        CreateExpenseUserWithEmployeeCurrency(SecondExpenseUser, SecondCurrencyCode);
+        RequestBody.Add('expenseUserNumber', SecondExpenseUser."No.");
+        RequestBody.WriteTo(RequestText);
+        Commit();
+
+        // [WHEN] Only the expense user number is changed to the second user through the API.
+        LibraryGraphMgt.PatchToWebServiceAndCheckResponseCode(GetReportURL(ExpenseReportHeader.SystemId), RequestText, ResponseText, 200);
+
+        // [THEN] The report belongs to the second user and uses the second user's reimbursement currency.
+        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        Assert.AreEqual(
+            StrSubstNo(ExpenseUserAndCurrencyTok, SecondExpenseUser."No.", SecondCurrencyCode),
+            StrSubstNo(ExpenseUserAndCurrencyTok, ExpenseReportHeader."Expense User No.", ExpenseReportHeader."Reimbursement Currency Code"),
+            ExpenseUserAndCurrencyMismatchLbl);
         RestoreApprovalSetup();
     end;
 
