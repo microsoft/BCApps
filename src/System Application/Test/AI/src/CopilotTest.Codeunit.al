@@ -20,6 +20,7 @@ codeunit 132683 "Copilot Test"
         ConsumptionIdMustBeSpecifiedErr: Label 'The consumption ID must be specified.';
         TrialIdMustBeSpecifiedErr: Label 'The trial ID must be specified.';
         QuotaLimitsMustBeNonNegativeErr: Label 'All trial quota limits must be non-negative.';
+        NotAnAgentErr: Label 'The user with security ID %1 is not an agent.', Comment = '%1 = the user security ID';
 
     [Test]
     procedure TestRegisterCapability()
@@ -374,6 +375,24 @@ codeunit 132683 "Copilot Test"
         asserterror CopilotFeatureTrial.ReportMonthlyFeatureTrialQuota(ConsumptionId, 'Trial', Enum::"Copilot Capability"::"Text Capability", 0, 0, 0, -1, '');
         // [THEN] An error is thrown
         LibraryAssert.ExpectedError(QuotaLimitsMustBeNonNegativeErr);
+    end;
+
+    [Test]
+    procedure TestCanAgentConsumeRejectsNonAgent()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        UserSecurityId: Guid;
+    begin
+        // [SCENARIO] Checking the quota of a user that is not an agent fails with a clear error
+
+        // [GIVEN] A user security ID that does not belong to an agent
+        UserSecurityId := CreateGuid();
+
+        // [WHEN] CanAgentConsume is called
+        asserterror CopilotQuota.CanAgentConsume(UserSecurityId);
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(StrSubstNo(NotAnAgentErr, UserSecurityId));
     end;
 
     local procedure Initialize()
