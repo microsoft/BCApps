@@ -209,9 +209,9 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         // [GIVEN] Automatic cost adjustment is disabled
         DisableAutomaticCostPosting();
 
-        // [GIVEN] Two items with zero inventory and residual actual cost
-        FirstCostAmountActual := LibraryRandom.RandDec(100, 2);
-        SecondCostAmountActual := LibraryRandom.RandDec(100, 2);
+        // [GIVEN] Two items with zero inventory and residual actual cost 12.5 and 37.25
+        FirstCostAmountActual := 12.5;
+        SecondCostAmountActual := 37.25;
         CreateItemWithResidualCost(FirstItem, FirstCostAmountActual, 0);
         CreateItemWithResidualCost(SecondItem, SecondCostAmountActual, 0);
 
@@ -243,12 +243,12 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         // [GIVEN] Automatic cost adjustment is disabled
         DisableAutomaticCostPosting();
 
-        // [GIVEN] An item with zero inventory and residual actual cost
-        CostAmountActual := LibraryRandom.RandDec(100, 2);
+        // [GIVEN] An item with zero inventory and residual actual cost 18.4
+        CostAmountActual := 18.4;
         CreateItemWithResidualCost(ActualCostItem, CostAmountActual, 0);
 
-        // [GIVEN] An item with zero inventory and residual expected cost
-        CostAmountExpected := LibraryRandom.RandDec(100, 2);
+        // [GIVEN] An item with zero inventory and residual expected cost 26.75
+        CostAmountExpected := 26.75;
         CreateItemWithResidualCost(ExpectedCostItem, 0, CostAmountExpected);
 
         // [WHEN] Run all checks
@@ -278,9 +278,9 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         // [GIVEN] Automatic cost adjustment is disabled
         DisableAutomaticCostPosting();
 
-        // [GIVEN] An item with zero inventory and both residual actual and expected cost
-        CostAmountActual := LibraryRandom.RandDec(100, 2);
-        CostAmountExpected := LibraryRandom.RandDec(100, 2);
+        // [GIVEN] An item with zero inventory, residual actual cost 42.1 and residual expected cost 15.35
+        CostAmountActual := 42.1;
+        CostAmountExpected := 15.35;
         CreateItemWithResidualCost(Item, CostAmountActual, CostAmountExpected);
 
         // [WHEN] Run all checks
@@ -306,8 +306,9 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         // [GIVEN] Automatic cost adjustment is disabled
         DisableAutomaticCostPosting();
 
-        // [GIVEN] 20 items with long numbers, zero inventory and large residual actual and expected cost
-        CreateItemsWithLongNoAndLargeResidualCost(20);
+        // [GIVEN] 20 items with 20-character numbers, zero inventory, residual actual cost 1,234,567.89 and residual expected cost 7,654,321.98
+        // [GIVEN] Each item adds about 110 characters of details, so all 20 items exceed the 2,048-character field
+        CreateItemsWithLongNoAndLargeResidualCost(20, 1234567.89, 7654321.98);
 
         // [WHEN] Run all checks
         CostAdjmtSignals.RunAllTests();
@@ -460,7 +461,7 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
         exit(StrSubstNo(ResidualAmountDimensionTok, ColumnCaption, ItemIndex));
     end;
 
-    local procedure CreateItemsWithLongNoAndLargeResidualCost(NoOfItems: Integer)
+    local procedure CreateItemsWithLongNoAndLargeResidualCost(NoOfItems: Integer; CostAmountActual: Decimal; CostAmountExpected: Decimal)
     var
         Item: Record Item;
         ValueEntry: Record "Value Entry";
@@ -472,8 +473,8 @@ codeunit 137124 "Cost Adjust Action Msg. Tests"
             ValueEntry.Init();
             ValueEntry."Entry No." := LibraryUtility.GetNewRecNo(ValueEntry, ValueEntry.FieldNo("Entry No."));
             ValueEntry."Item No." := Item."No.";
-            ValueEntry."Cost Amount (Actual)" := LibraryRandom.RandDecInRange(1000000, 9999999, 2);
-            ValueEntry."Cost Amount (Expected)" := LibraryRandom.RandDecInRange(1000000, 9999999, 2);
+            ValueEntry."Cost Amount (Actual)" := CostAmountActual;
+            ValueEntry."Cost Amount (Expected)" := CostAmountExpected;
             ValueEntry.Insert();
         end;
     end;
