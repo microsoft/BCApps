@@ -1175,7 +1175,7 @@ codeunit 6154 "API Webhook Notification Send"
             end;
 
             IsDataverseSubscription := SubscriptionsTypeNotificationUrlDictionary.Get(NotificationUrl) = SubscriptionType::Dataverse;
-            Reschedule := ShouldReschedule(HttpStatusCodeNumber) or IsDataverseSubscription;
+            Reschedule := ShouldReschedule(NotificationUrl, HttpStatusCodeNumber) or IsDataverseSubscription;
             Session.LogMessage('000076N', StrSubstNo(SendingNotificationFailedErr, NotificationUrl, HttpStatusCodeNumber, ErrorMessage, ErrorDetails), Verbosity::Warning, DataClassification::CustomerContent, TelemetryScope::ExtensionPublisher, 'Category', APIWebhookCategoryLbl);
             LogActivity(true, NotificationFailedTitleTxt,
               StrSubstNo(FailedNotificationDetailsTxt, NotificationUrl, HttpStatusCodeNumber, ErrorMessage, ErrorDetails));
@@ -1339,19 +1339,15 @@ codeunit 6154 "API Webhook Notification Send"
         exit(MaskedUrl);
     end;
 
-    local procedure ShouldReschedule(HttpStatusCodeNumber: Integer): Boolean
+    local procedure ShouldReschedule(NotificationUrl: Text; HttpStatusCodeNumber: Integer) Result: Boolean
     begin
-        if HttpStatusCodeNumber = 0 then
-            exit(true);
-
         // 5xx range - Server error
         // 408 - Request Timeout, 429 - Too Many Requests
-        if ((HttpStatusCodeNumber >= 500) and (HttpStatusCodeNumber <= 599)) or
-           (HttpStatusCodeNumber = 408) or (HttpStatusCodeNumber = 429)
-        then
-            exit(true);
+        Result := (HttpStatusCodeNumber = 0) or
+                  ((HttpStatusCodeNumber >= 500) and (HttpStatusCodeNumber <= 599)) or
+                  (HttpStatusCodeNumber = 408) or (HttpStatusCodeNumber = 429);
 
-        exit(false);
+        OnAfterShouldReschedule(NotificationUrl, HttpStatusCodeNumber, Result);
     end;
 
     local procedure GetEntityJObject(var TempAPIWebhookNotificationAggr: Record "API Webhook Notification Aggr" temporary; var JSONObject: DotNet JObject): Boolean
@@ -1969,6 +1965,11 @@ codeunit 6154 "API Webhook Notification Send"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterSendNotificationWithStatusNumber(var ErrorMessage: Text; var ErrorDetails: Text; HttpStatusCode: Integer)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterShouldReschedule(NotificationUrl: Text; HttpStatusCodeNumber: Integer; var Result: Boolean)
     begin
     end;
 
