@@ -39,6 +39,8 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         AccountReceivableSourceCodeTxt: label 'AR', Locked = true;
         AccountPayableSourceCodeTxt: label 'AP', Locked = true;
         AssortedSourceCodeTxt: label 'A', Locked = true;
+        SAFTVersionOfExportDiffersErr: label 'The audit files of export %1 were generated in SAF-T %2, but SAF-T %3 is selected in the Audit File Export Setup. To restart single audit files, select SAF-T %2 in the setup. To generate all audit files in SAF-T %3, start the export again.', Comment = '%1 - ID of the audit file export document, %2 - SAF-T version of the generated audit files, %3 - SAF-T version selected in the setup, e.g. 2.1';
+        AuditFileVersionTagTxt: label 'AuditFileVersion>', Locked = true;
 
     procedure CheckDataToExport(var AuditFileExportHeader: Record "Audit File Export Header") DataCheckStatus: enum "Audit Data Check status"
     begin
@@ -459,5 +461,72 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         if IBAN <> '' then
             exit(false);
         exit((BankAccountNo = '') or ((BankBranchNo = '') and (BankClearingCode = '')));
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Audit File Export Mgt.", 'OnBeforeRestartTaskOnExportLine', '', false, false)]
+    local procedure CheckSAFTVersionOnBeforeRestartTaskOnExportLine(var AuditFileExportLine: Record "Audit File Export Line")
+    var
+        SelectedAuditFileExportLine: Record "Audit File Export Line";
+        GeneratedAuditFileExportLine: Record "Audit File Export Line";
+        AuditFileExportHeader: Record "Audit File Export Header";
+        XmlDataHandlingSAFTDK: Codeunit "Xml Data Handling SAF-T DK";
+        SelectedAuditFileVersion: Text;
+        GeneratedAuditFileVersion: Text;
+    begin
+        // All audit files of an export must have the same SAF-T version, so single audit files can only be restarted in the version of the generated files
+        SelectedAuditFileExportLine.Copy(AuditFileExportLine);
+        if not SelectedAuditFileExportLine.FindFirst() then
+            exit;
+        if not IsSAFTExportDK(SelectedAuditFileExportLine.ID, AuditFileExportHeader) then
+            exit;
+
+        SelectedAuditFileVersion := XmlDataHandlingSAFTDK.GetSelectedAuditFileVersion();
+        GeneratedAuditFileExportLine.SetRange(ID, AuditFileExportHeader.ID);
+        GeneratedAuditFileExportLine.SetRange(Status, GeneratedAuditFileExportLine.Status::Completed);
+        if not GeneratedAuditFileExportLine.FindSet() then
+            exit;
+        repeat
+            GeneratedAuditFileVersion := GetAuditFileVersion(GeneratedAuditFileExportLine);
+            if (GeneratedAuditFileVersion <> '') and (GeneratedAuditFileVersion <> SelectedAuditFileVersion) then
+                Error(SAFTVersionOfExportDiffersErr, AuditFileExportHeader.ID, GeneratedAuditFileVersion, SelectedAuditFileVersion);
+        until GeneratedAuditFileExportLine.Next() = 0;
+    end;
+
+    local procedure IsSAFTExportDK(AuditFileExportHeaderID: Integer; var AuditFileExportHeader: Record "Audit File Export Header"): Boolean
+    var
+        AuditFileExportSetup: Record "Audit File Export Setup";
+    begin
+        AuditFileExportHeader.SetLoadFields(ID, "Audit File Export Format");
+        if not AuditFileExportHeader.Get(AuditFileExportHeaderID) then
+            exit(false);
+        if AuditFileExportHeader."Audit File Export Format" <> Enum::"Audit File Export Format"::SAFT then
+            exit(false);
+        AuditFileExportSetup.SetLoadFields("SAF-T Modification");
+        if not AuditFileExportSetup.Get() then
+            exit(false);
+        exit(AuditFileExportSetup."SAF-T Modification" in [Enum::"SAF-T Modification"::DK, Enum::"SAF-T Modification"::"DK 2.1"]);
+    end;
+
+    local procedure GetAuditFileVersion(var AuditFileExportLine: Record "Audit File Export Line"): Text
+    var
+        AuditFileInStream: InStream;
+        FileStart: Text;
+        VersionStart: Integer;
+        VersionLength: Integer;
+    begin
+        // The header with the audit file version is at the start of each audit file
+        AuditFileExportLine.CalcFields("Audit File Content");
+        if not AuditFileExportLine."Audit File Content".HasValue() then
+            exit('');
+        AuditFileExportLine."Audit File Content".CreateInStream(AuditFileInStream, TextEncoding::UTF8);
+        AuditFileInStream.Read(FileStart, 4096);
+        VersionStart := StrPos(FileStart, AuditFileVersionTagTxt);
+        if VersionStart = 0 then
+            exit('');
+        VersionStart += StrLen(AuditFileVersionTagTxt);
+        VersionLength := StrPos(CopyStr(FileStart, VersionStart), '<') - 1;
+        if VersionLength <= 0 then
+            exit('');
+        exit(CopyStr(FileStart, VersionStart, VersionLength));
     end;
 }

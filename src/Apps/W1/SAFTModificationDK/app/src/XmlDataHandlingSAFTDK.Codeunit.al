@@ -33,6 +33,7 @@ codeunit 13689 "Xml Data Handling SAF-T DK" implements XmlDataHandlingSAFT, Expo
         ProductTxt: label 'Vare', Locked = true;
         ServiceTxt: label 'Service', Locked = true;
         AuditFileVersion21Txt: label '2.1', Locked = true;
+        AuditFileVersion10Txt: label '1.0', Locked = true;
         AuditFileVersionParamTxt: label 'AuditFileVersion', Locked = true;
         AuditFileExportHeaderIDParamTxt: label 'AuditFileExportHeaderID', Locked = true;
         AssortedSourceCodeSAFTTxt: label 'A', Locked = true;
@@ -91,6 +92,16 @@ codeunit 13689 "Xml Data Handling SAF-T DK" implements XmlDataHandlingSAFT, Expo
         if not AuditFileExportSetup.Get() then
             exit(false);
         exit(AuditFileExportSetup."SAF-T Modification" = Enum::"SAF-T Modification"::"DK 2.1");
+    end;
+
+    /// <summary>
+    /// Returns the audit file version of the SAF-T version that the user selected in the Audit File Export Setup.
+    /// </summary>
+    internal procedure GetSelectedAuditFileVersion(): Text
+    begin
+        if IsSAFTVersion21() then
+            exit(AuditFileVersion21Txt);
+        exit(AuditFileVersion10Txt);
     end;
 
     procedure GetHeaderModificationAllowed(var AddPrevSiblingsAllowed: Boolean; var AddNextSiblingsAllowed: Boolean; var AddChildNodesAllowed: Boolean; var SetNameValueAllowed: Boolean; var RemoveNodeAllowed: Boolean)
