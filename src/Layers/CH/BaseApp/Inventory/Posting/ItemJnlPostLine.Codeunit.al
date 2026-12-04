@@ -4092,6 +4092,7 @@ codeunit 22 "Item Jnl.-Post Line"
             exit(false);
         CheckedItemLedgerEntries.Add(ItemLedgerEntryNo, true);
 
+        ItemLedgerEntry.SetLoadFields("Item No.", SystemId, SystemCreatedAt);
         if not ItemLedgerEntry.Get(ItemLedgerEntryNo) then
             exit(false);
         if ItemLedgerEntry."Item No." <> ItemNo then
