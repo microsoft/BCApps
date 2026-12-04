@@ -11940,7 +11940,8 @@ codeunit 80 "Sales-Post"
         TempPrepmtSalesLine.SetHasBeenShown();
         SalesInvoiceLine.SetRange("Document No.", SalesHeader."Applies-to Doc. No.");
         SalesInvoiceLine.SetRange("Prepayment Line", true);
-        OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader, SalesInvoiceLine);
+        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
+        OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader, SalesInvoiceLine);   
         if SalesInvoiceLine.FindSet() then
             repeat
                 IsHandled := false;
