@@ -196,7 +196,7 @@ codeunit 1206 "Pmt Export Mgt Gen. Jnl Line"
         TempPaymentExportData."Data Exch Entry No." := DataExchEntryNo;
         TempPaymentExportData."Sender Bank Account Code" := GenJnlLine."Bal. Account No.";
         TempPaymentExportData."Sender Bank Name" := BankAccount.Name;
-        CompanyRegistrationNo := CompanyInformation.GetRegistrationNumber();
+        CompanyRegistrationNo := RegistrationNoMgt.GetCompanyRegistrationForPaymentExport(CompanyInformation);
         if CompanyRegistrationNo <> '' then begin
             if StrLen(CompanyRegistrationNo) > MaxStrLen(TempPaymentExportData."Sender Reg. No.") then
                 Error(SenderRegistrationNoTooLongErr, MaxStrLen(TempPaymentExportData."Sender Reg. No."), TempPaymentExportData.FieldCaption("Sender Reg. No."));

@@ -33,6 +33,7 @@ codeunit 139935 "Registration No. Foundation"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         HandledDuplicateRecordId: RecordId;
         AfterDuplicateRecordId: RecordId;
         AppendLegacyCompanySuffix: Boolean;
@@ -832,34 +833,8 @@ codeunit 139935 "Registration No. Foundation"
     end;
 
     local procedure SetFeatureEnabled(Enabled: Boolean)
-    var
-        FeatureKey: Record "Feature Key";
-        FeatureDataUpdateStatus: Record "Feature Data Update Status";
-        RegistrationNoFeature: Codeunit "Registration No. Feature";
     begin
-        if not FeatureKey.Get(RegistrationNoFeature.GetFeatureKey()) then begin
-            FeatureKey.Init();
-            FeatureKey.ID := RegistrationNoFeature.GetFeatureKey();
-            FeatureKey.Insert();
-        end;
-        if Enabled then
-            FeatureKey.Enabled := FeatureKey.Enabled::"All Users"
-        else
-            FeatureKey.Enabled := FeatureKey.Enabled::None;
-        FeatureKey."Data Update Required" := true;
-        FeatureKey.Modify();
-        if not FeatureDataUpdateStatus.Get(FeatureKey.ID, CompanyName()) then begin
-            FeatureDataUpdateStatus.Init();
-            FeatureDataUpdateStatus."Feature Key" := FeatureKey.ID;
-            FeatureDataUpdateStatus."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(FeatureDataUpdateStatus."Company Name"));
-            FeatureDataUpdateStatus.Insert();
-        end;
-        FeatureDataUpdateStatus."Data Update Required" := true;
-        if Enabled then
-            FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Complete
-        else
-            FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Disabled;
-        FeatureDataUpdateStatus.Modify();
+        LibraryRegistrationNo.SetFeatureEnabled(Enabled);
     end;
 
     procedure SetHandledDuplicateSearch(DuplicateRecordId: RecordId; AdditionalDuplicateRecordId: RecordId)

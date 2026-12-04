@@ -47,6 +47,13 @@ codeunit 7402 "Registration No. Mgt."
         CountryCode := CompanyInformation."Country/Region Code";
     end;
 
+    procedure GetCompanyRegistrationForPaymentExport(CompanyInformation: Record "Company Information"): Text
+    begin
+        if RegistrationNoFeature.IsEnabled() then
+            exit(CompanyInformation.GetRegistrationNumber());
+        exit(CompanyInformation."Registration No.");
+    end;
+
     procedure ValidateRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId)
     begin
         if not RegistrationNoFeature.IsEnabled() then

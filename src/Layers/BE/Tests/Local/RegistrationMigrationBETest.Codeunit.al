@@ -16,6 +16,7 @@ codeunit 139936 "Registration Migration BE Test"
     var
         Assert: Codeunit Assert;
         LibrarySales: Codeunit "Library - Sales";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         RegistrationNoFeature: Codeunit "Registration No. Feature";
 
     [Test]
@@ -88,21 +89,7 @@ codeunit 139936 "Registration Migration BE Test"
     end;
 
     local procedure DisableFeature()
-    var
-        FeatureKey: Record "Feature Key";
-        FeatureDataUpdateStatus: Record "Feature Data Update Status";
     begin
-        if not FeatureKey.Get(RegistrationNoFeature.GetFeatureKey()) then begin
-            FeatureKey.Init();
-            FeatureKey.ID := RegistrationNoFeature.GetFeatureKey();
-            FeatureKey.Insert();
-        end;
-        FeatureKey.Enabled := FeatureKey.Enabled::None;
-        FeatureKey."Data Update Required" := true;
-        FeatureKey.Modify();
-        if FeatureDataUpdateStatus.Get(FeatureKey.ID, CompanyName()) then begin
-            FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Disabled;
-            FeatureDataUpdateStatus.Modify();
-        end;
+        LibraryRegistrationNo.SetFeatureEnabled(false);
     end;
 }

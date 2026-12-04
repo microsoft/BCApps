@@ -29,19 +29,29 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
 
     procedure IsEnabled(): Boolean
     var
-        FeatureKey: Record "Feature Key";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
-        FeatureManagementFacade: Codeunit "Feature Management Facade";
     begin
-        if not FeatureKey.Get(GetFeatureKey()) then
-            exit(false);
-        if FeatureKey.Enabled <> FeatureKey.Enabled::"All Users" then
-            exit(false);
-        if not FeatureManagementFacade.IsEnabled(GetFeatureKey(), false) then
+        if not IsFeatureKeyEnabled() then
             exit(false);
         if not FeatureDataUpdateStatus.Get(GetFeatureKey(), CompanyName()) then
             exit(false);
         exit(FeatureDataUpdateStatus."Feature Status" = FeatureDataUpdateStatus."Feature Status"::Complete);
+    end;
+
+    local procedure IsFeatureKeyEnabled() Enabled: Boolean
+    var
+        FeatureKey: Record "Feature Key";
+        FeatureManagementFacade: Codeunit "Feature Management Facade";
+    begin
+        if FeatureKey.Get(GetFeatureKey()) then
+            if FeatureKey.Enabled = FeatureKey.Enabled::"All Users" then
+                Enabled := FeatureManagementFacade.IsEnabled(GetFeatureKey(), false);
+        OnAfterIsFeatureKeyEnabled(Enabled);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterIsFeatureKeyEnabled(var Enabled: Boolean)
+    begin
     end;
 
     procedure IsDataUpdateRequired(): Boolean
@@ -122,13 +132,17 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
     local procedure CollectMigrationCandidates(var TempMigration: Record "Registration No. Migration" temporary)
     var
         CompanyInformation: Record "Company Information";
+        LocalFieldNo: Integer;
     begin
         OnBeforeCollectMigrationCandidates(TempMigration);
         if CompanyInformation.Get() then
-            if not TempMigration.Get(CompanyInformation.RecordId) then
+            if not TempMigration.Get(CompanyInformation.RecordId) then begin
+                LocalFieldNo := CompanyInformation.FieldNo("Registration No.");
+                OnGetCompanyMigrationFieldNo(CompanyInformation, LocalFieldNo);
                 AddMigrationCandidate(
-                    TempMigration, CompanyInformation, CompanyInformation.FieldNo("Registration No."),
+                    TempMigration, CompanyInformation, LocalFieldNo,
                     CompanyInformation.FieldNo("Registration Number"), CompanyInformation.FieldNo("Country/Region Code"));
+            end;
     end;
 
     procedure AddMigrationCandidate(var TempMigration: Record "Registration No. Migration" temporary; SourceRecord: Variant; LocalFieldNo: Integer; RegistrationFieldNo: Integer; CountryFieldNo: Integer)
@@ -223,6 +237,11 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeCollectMigrationCandidates(var TempMigration: Record "Registration No. Migration" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetCompanyMigrationFieldNo(CompanyInformation: Record "Company Information"; var LocalFieldNo: Integer)
     begin
     end;
 

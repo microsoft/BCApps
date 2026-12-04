@@ -3,6 +3,7 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
     Permissions = TableData "Data Exch." = i;
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -17,6 +18,7 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
         Assert: Codeunit Assert;
         LibraryRandom: Codeunit "Library - Random";
         LibraryPaymentFormat: Codeunit "Library - Payment Format";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         IsInitialized: Boolean;
         StringWithNonLatinChars: Text[20];
 
@@ -359,6 +361,70 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
     end;
 
     [Test]
+    procedure DisabledFeatureKeepsLegacySenderInLedgerPayments()
+    begin
+        VerifyPaymentSenderRegistrationCutover(false, false);
+    end;
+
+    [Test]
+    procedure PendingMigrationKeepsLegacySenderInLedgerPayments()
+    begin
+        VerifyPaymentSenderRegistrationCutover(true, false);
+    end;
+
+    [Test]
+    procedure CompletedMigrationUsesResolvedSenderInLedgerPayments()
+    begin
+        VerifyPaymentSenderRegistrationCutover(true, true);
+    end;
+
+    local procedure VerifyPaymentSenderRegistrationCutover(FeatureEnabled: Boolean; MigrationComplete: Boolean)
+    var
+        CompanyInformation: Record "Company Information";
+        FeatureDataUpdateStatus: Record "Feature Data Update Status";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        TempPaymentExportData: Record "Payment Export Data" temporary;
+        Feature: Codeunit "Registration No. Feature";
+        PaymentSenderMock: Codeunit "Data Exch. Exp. Latin Char UT";
+        PmtExportMgtVendLedgEntry: Codeunit "Pmt Export Mgt Vend Ledg Entry";
+        PmtExportMgtCustLedgEntry: Codeunit "Pmt Export Mgt Cust Ledg Entry";
+        ExpectedRegistrationNo: Text;
+    begin
+        Initialize();
+        SetRegistrationFeatureEnabled(FeatureEnabled);
+        if FeatureEnabled and not MigrationComplete then begin
+            FeatureDataUpdateStatus.Get(Feature.GetFeatureKey(), CompanyName());
+            FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Pending;
+            FeatureDataUpdateStatus.Modify();
+        end;
+        CompanyInformation.Get();
+        CompanyInformation."Registration No." := 'LEGACY-001';
+        CompanyInformation."Registration Number" := 'GLOBAL-001';
+        CompanyInformation.Modify();
+        CreateVendLedgEntryPaymentWithNonLatinCharsPreserve(VendorLedgerEntry);
+        CreateCustLedgEntryPaymentWithNonLatinCharsPreserve(CustLedgerEntry);
+        ExpectedRegistrationNo := CompanyInformation."Registration No.";
+        if FeatureEnabled and MigrationComplete then
+            ExpectedRegistrationNo := 'RESOLVED-001';
+        BindSubscription(PaymentSenderMock);
+
+        PmtExportMgtVendLedgEntry.PreparePaymentExportDataVLE(TempPaymentExportData, VendorLedgerEntry, 0, 1);
+        TempPaymentExportData.TestField("Sender Reg. No.", ExpectedRegistrationNo);
+        Clear(TempPaymentExportData);
+        PmtExportMgtCustLedgEntry.PreparePaymentExportDataCLE(TempPaymentExportData, CustLedgerEntry, 0, 1);
+        TempPaymentExportData.TestField("Sender Reg. No.", ExpectedRegistrationNo);
+
+        UnbindSubscription(PaymentSenderMock);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Company Information", 'OnAfterGetRegistrationNumber', '', false, false)]
+    local procedure OverrideCompanyRegistrationNumber(var Result: Text)
+    begin
+        Result := 'RESOLVED-001';
+    end;
+
+    [Test]
     procedure LegalSenderRejectsNarrowFixedTextColumnBeforeFormatting()
     var
         TempPaymentExportData: Record "Payment Export Data" temporary;
@@ -397,29 +463,8 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
     end;
 
     local procedure SetRegistrationFeatureEnabled(Enabled: Boolean)
-    var
-        FeatureKey: Record "Feature Key";
-        Status: Record "Feature Data Update Status";
-        Feature: Codeunit "Registration No. Feature";
     begin
-        if not FeatureKey.Get(Feature.GetFeatureKey()) then begin
-            FeatureKey.ID := Feature.GetFeatureKey();
-            FeatureKey.Insert();
-        end;
-        if Enabled then
-            FeatureKey.Enabled := FeatureKey.Enabled::"All Users"
-        else
-            FeatureKey.Enabled := FeatureKey.Enabled::None;
-        FeatureKey."Data Update Required" := true;
-        FeatureKey.Modify();
-        if not Status.Get(FeatureKey.ID, CompanyName()) then begin
-            Status."Feature Key" := FeatureKey.ID;
-            Status."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(Status."Company Name"));
-            Status.Insert();
-        end;
-        Status."Feature Status" := Status."Feature Status"::Complete;
-        Status."Data Update Required" := true;
-        Status.Modify();
+        LibraryRegistrationNo.SetFeatureEnabled(Enabled);
     end;
 
     local procedure CreateVendorPaymentLineWithNonLatinCharsPreserve(var GenJournalLine: Record "Gen. Journal Line")
