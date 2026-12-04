@@ -629,8 +629,10 @@ codeunit 139996 "Subc. Planning Test"
         FirstPurchaseOrderNo := LibraryUtility.GenerateGUID();
         SecondPurchaseOrderNo := LibraryUtility.GenerateGUID();
 
-        // [WHEN] The first order is reported with one missing component and the second order with one orphaned purchase line
+        // [GIVEN] A notification is already shown for the first order, with one missing component
         SubcNotificationMgmt.ShowComponentSynchronizationNotification(FirstPurchaseOrderNo, 1, 0);
+
+        // [WHEN] The second order is reported in the same session, with one orphaned purchase line
         SubcNotificationMgmt.ShowComponentSynchronizationNotification(SecondPurchaseOrderNo, 0, 1);
 
         // [THEN] A notification is sent for each purchase order
