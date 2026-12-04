@@ -127,7 +127,7 @@ codeunit 3352 "Payables Agent Metadata" implements IAgentMetadata, IAgentFactory
     #region IAgentExperimental
     procedure IsOptInFeatureEnabled(AgentUserId: Guid; Feature: Enum "Agent Opt In Feature"): Boolean
     begin
-        exit(Feature = Feature::BusinessIQ);
+        exit(Feature in [Feature::BusinessIQ, Feature::DataQueryTools]);
     end;
     #endregion
     #region Other

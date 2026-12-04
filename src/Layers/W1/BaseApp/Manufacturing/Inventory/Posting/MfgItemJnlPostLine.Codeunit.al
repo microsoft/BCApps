@@ -440,7 +440,8 @@ codeunit 99000822 "Mfg. Item Jnl.-Post Line"
                     ItemJnlLine."Applies-to Entry" := FindOpenOutputEntryNoToApply(ItemJnlLine);
                 ItemJnlLine.TestField("Applies-to Entry");
                 ItemLedgerEntry.Get(ItemJnlLine."Applies-to Entry");
-                ItemJnlLine.CheckTrackingEqualItemLedgEntry(ItemLedgerEntry);
+                if not sender.GetSkipTrackingCodeForLinkedApplication() then
+                    ItemJnlLine.CheckTrackingEqualItemLedgEntry(ItemLedgerEntry);
             end;
 
             IsHandled := false;
