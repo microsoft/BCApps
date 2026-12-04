@@ -868,6 +868,8 @@ codeunit 5289 "Generate File SAF-T"
         ItemsExist: Boolean;
         ResourcesExist: Boolean;
     begin
+        Item.SetLoadFields(Type, "Item Category Code", Description, "Tariff No.", "Base Unit of Measure", "Costing Method", "VAT Prod. Posting Group");
+        Resource.SetLoadFields("Resource Group No.", Name, "Base Unit of Measure", "VAT Prod. Posting Group");
         ItemsExist := Item.FindSet();
         ResourcesExist := Resource.FindSet();
         if not ItemsExist and not ResourcesExist then
@@ -877,7 +879,6 @@ codeunit 5289 "Generate File SAF-T"
 
         XmlHelper.AddNewXmlNode('Products', '');
 
-        Item.SetLoadFields(Type, "Item Category Code", Description, "Tariff No.", "Base Unit of Measure", "Costing Method", "VAT Prod. Posting Group");
         if ItemsExist or not SAFTExportOptions.EnforceSchemaCompliance() then
             repeat
                 IsService := (Item.Type = "Item Type"::Service) or (Item.Type = "Item Type"::"Non-Inventory");
@@ -907,7 +908,6 @@ codeunit 5289 "Generate File SAF-T"
                 XmlHelper.FinalizeXmlNode();
             until Item.Next() = 0;
 
-        Resource.SetLoadFields("Resource Group No.", Name, "Base Unit of Measure", "VAT Prod. Posting Group");
         if ResourcesExist or not SAFTExportOptions.EnforceSchemaCompliance() then
             repeat
                 IsService := true;
