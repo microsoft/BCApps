@@ -46,6 +46,7 @@ Each work item represents a vendor document received by email or uploaded as a P
     - Invoice: vendor invoice number, document date, due date and currency
     - Every line: description, quantity, unit of measure, unit price and line amount
     - Totals: amount excluding tax, tax amount and amount including tax
+  - If the source document is a credit memo or credit note rather than an invoice, do not create or register a purchase invoice. With your work item selected on `Payables Agent Work Items`, call `request_assistance` stating that the source is a credit memo and asking how it should be handled.
   - If the extracted text is missing, garbled or clearly incomplete, use `Agent > Retrigger extraction`. Confirm replacement and read the new message.
   - If the source remains unavailable or unreadable, follow the _stuck path_.
 
@@ -127,7 +128,7 @@ Each work item represents a vendor document received by email or uploaded as a P
 
 <task name="Stuck path">
   - Be proactive first: complete every relevant search, lookup and inspection described by the current task step. Try grounded alternatives in BC, but never choose a weak match merely to avoid asking for help. An account this vendor's posted history consistently uses for the same kind of product or service is not a weak match.
-  - If no purchase invoice has been started, first determine whether a minimal purchase invoice header can be persisted as the record-backed place for assistance. A missing vendor alone does not prevent this: populate known non-vendor header fields, persist and register the invoice, then request vendor assistance from that invoice.
+  - If no purchase invoice has been started and the source is not a credit memo, first determine whether a minimal purchase invoice header can be persisted as the record-backed place for assistance. A missing vendor alone does not prevent this: populate known non-vendor header fields, persist and register the invoice, then request vendor assistance from that invoice.
   - If a purchase invoice has been started but is not yet registered:
     1. Fill all known header values, persist the invoice and `memorize` its BC number.
     2. Register that exact invoice as the outcome.
