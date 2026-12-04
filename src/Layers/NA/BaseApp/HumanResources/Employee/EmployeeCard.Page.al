@@ -708,6 +708,9 @@ page 5200 "Employee Card"
                 actionref("Sent Emails_Promoted"; "Sent Emails")
                 {
                 }
+                actionref(BankAccounts_Promoted; BankAccounts)
+                {
+                }
                 actionref("&Picture_Promoted"; "&Picture")
                 {
                 }
