@@ -629,6 +629,49 @@ codeunit 134259 "Bank Pmt. Appl. Algorithm II"
     end;
 
     [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure ApplyAutomaticallyWithoutOverwriteAgainKeepsManualAndAcceptedMatches()
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        ManualBankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        AcceptedBankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        AutomaticBankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
+        ManualCustLedgerEntry: Record "Cust. Ledger Entry";
+        AcceptedCustLedgerEntry: Record "Cust. Ledger Entry";
+        AutomaticCustLedgerEntry: Record "Cust. Ledger Entry";
+        AppliedPaymentEntry: Record "Applied Payment Entry";
+        MatchBankPmtAppl: Codeunit "Match Bank Pmt. Appl.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653876] Running Apply Automatically again without overwriting keeps manual and accepted matches and re-applies automatic ones
+
+        Initialize();
+
+        // [GIVEN] Open customer invoices "I1", "I2" and "I3" with amounts 1000, 2000 and 3000
+        // [GIVEN] Payment reconciliation journal with lines "L1", "L2" and "L3" that mention the document no. and amount of "I1", "I2" and "I3"
+        CreatePaymentReconciliationForPostedSalesInvoice(BankAccReconciliation, ManualBankAccReconciliationLine, ManualCustLedgerEntry, 1000);
+        CreateStatementLineForPostedSalesInvoice(BankAccReconciliation, AcceptedBankAccReconciliationLine, AcceptedCustLedgerEntry, 2000);
+        CreateStatementLineForPostedSalesInvoice(BankAccReconciliation, AutomaticBankAccReconciliationLine, AutomaticCustLedgerEntry, 3000);
+
+        // [GIVEN] Apply Automatically was run once; then the application of "L1" was set to Manual and the application of "L2" to Accepted
+        RunApplyAutomatically(BankAccReconciliation);
+        SetMatchConfidenceOnApplication(ManualBankAccReconciliationLine, AppliedPaymentEntry."Match Confidence"::Manual);
+        SetMatchConfidenceOnApplication(AcceptedBankAccReconciliationLine, AppliedPaymentEntry."Match Confidence"::Accepted);
+
+        // [WHEN] Apply Automatically without overwriting manual and accepted matches is run again
+        LibraryVariableStorage.Enqueue('are applied');
+        MatchBankPmtAppl.MatchNoOverwriteOfManualOrAccepted(BankAccReconciliation);
+
+        // [THEN] "L1" keeps its Manual application to "I1", and "L2" keeps its Accepted application to "I2"
+        VerifyLineAppliedWithMatchConfidence(ManualBankAccReconciliationLine, ManualCustLedgerEntry, AppliedPaymentEntry."Match Confidence"::Manual);
+        VerifyLineAppliedWithMatchConfidence(AcceptedBankAccReconciliationLine, AcceptedCustLedgerEntry, AppliedPaymentEntry."Match Confidence"::Accepted);
+
+        // [THEN] "L3" is applied to "I3" again
+        VerifyLineAppliedToCustLedgerEntry(AutomaticBankAccReconciliationLine, AutomaticCustLedgerEntry);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('MessageHandler,EntriesMatchedElsewhereSendNotificationHandler')]
     procedure ApplyAutomaticallyDoesNotTakeEntryAppliedInOtherJournal()
     var
@@ -669,6 +712,7 @@ codeunit 134259 "Bank Pmt. Appl. Algorithm II"
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"Bank Pmt. Appl. Algorithm II");
+        LibraryVariableStorage.Clear();
 
         CustLedgerEntry.DeleteAll();
         VendorLedgerEntry.DeleteAll();
@@ -830,12 +874,17 @@ codeunit 134259 "Bank Pmt. Appl. Algorithm II"
     end;
 
     local procedure CreatePaymentReconciliationForPostedSalesInvoice(var BankAccReconciliation: Record "Bank Acc. Reconciliation"; var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var CustLedgerEntry: Record "Cust. Ledger Entry"; Amount: Decimal)
+    begin
+        CreateBankReconciliation(BankAccReconciliation, LibraryERM.CreateBankAccountNo());
+        CreateStatementLineForPostedSalesInvoice(BankAccReconciliation, BankAccReconciliationLine, CustLedgerEntry, Amount);
+    end;
+
+    local procedure CreateStatementLineForPostedSalesInvoice(var BankAccReconciliation: Record "Bank Acc. Reconciliation"; var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var CustLedgerEntry: Record "Cust. Ledger Entry"; Amount: Decimal)
     var
         GenJournalLine: Record "Gen. Journal Line";
     begin
         CreateAndPostSalesInvoice(GenJournalLine, LibrarySales.CreateCustomerNo(), LibraryUtility.GenerateGUID(), '', Amount);
         LibraryERM.FindCustomerLedgerEntry(CustLedgerEntry, CustLedgerEntry."Document Type"::Invoice, GenJournalLine."Document No.");
-        CreateBankReconciliation(BankAccReconciliation, LibraryERM.CreateBankAccountNo());
         CreateBankReconciliationLine(BankAccReconciliation, BankAccReconciliationLine, Amount, GenJournalLine."Document No.", '', '');
     end;
 
@@ -858,6 +907,16 @@ codeunit 134259 "Bank Pmt. Appl. Algorithm II"
         MatchBankPayments.Code(BankAccReconciliationLine);
     end;
 
+    local procedure SetMatchConfidenceOnApplication(BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; MatchConfidence: Enum "Bank Rec. Match Confidence")
+    var
+        AppliedPaymentEntry: Record "Applied Payment Entry";
+    begin
+        FilterAppliedPaymentEntriesForLine(AppliedPaymentEntry, BankAccReconciliationLine);
+        AppliedPaymentEntry.FindFirst();
+        AppliedPaymentEntry."Match Confidence" := MatchConfidence;
+        AppliedPaymentEntry.Modify(true);
+    end;
+
     local procedure FilterAppliedPaymentEntries(var AppliedPaymentEntry: Record "Applied Payment Entry"; BankAccReconciliation: Record "Bank Acc. Reconciliation")
     begin
         AppliedPaymentEntry.SetRange("Statement Type", BankAccReconciliation."Statement Type");
@@ -869,16 +928,34 @@ codeunit 134259 "Bank Pmt. Appl. Algorithm II"
     var
         AppliedPaymentEntry: Record "Applied Payment Entry";
     begin
-        AppliedPaymentEntry.SetRange("Statement Type", BankAccReconciliationLine."Statement Type");
-        AppliedPaymentEntry.SetRange("Bank Account No.", BankAccReconciliationLine."Bank Account No.");
-        AppliedPaymentEntry.SetRange("Statement No.", BankAccReconciliationLine."Statement No.");
-        AppliedPaymentEntry.SetRange("Statement Line No.", BankAccReconciliationLine."Statement Line No.");
+        FilterAppliedPaymentEntriesForLine(AppliedPaymentEntry, BankAccReconciliationLine);
         AppliedPaymentEntry.SetRange("Account Type", AppliedPaymentEntry."Account Type"::Customer);
         AppliedPaymentEntry.SetRange("Applies-to Entry No.", CustLedgerEntry."Entry No.");
         Assert.AreEqual(1, AppliedPaymentEntry.Count(), 'The statement line must be applied to the customer ledger entry.');
 
         CustLedgerEntry.Get(CustLedgerEntry."Entry No.");
         Assert.AreEqual(BankAccReconciliationLine.GetAppliesToID(), CustLedgerEntry."Applies-to ID", 'The customer ledger entry must be reserved for the statement line.');
+    end;
+
+    local procedure VerifyLineAppliedWithMatchConfidence(BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; CustLedgerEntry: Record "Cust. Ledger Entry"; MatchConfidence: Enum "Bank Rec. Match Confidence")
+    var
+        AppliedPaymentEntry: Record "Applied Payment Entry";
+    begin
+        FilterAppliedPaymentEntriesForLine(AppliedPaymentEntry, BankAccReconciliationLine);
+        AppliedPaymentEntry.SetRange("Applies-to Entry No.", CustLedgerEntry."Entry No.");
+        AppliedPaymentEntry.SetRange("Match Confidence", MatchConfidence);
+        Assert.AreEqual(1, AppliedPaymentEntry.Count(), 'The statement line must keep its protected application.');
+
+        CustLedgerEntry.Get(CustLedgerEntry."Entry No.");
+        Assert.AreEqual(BankAccReconciliationLine.GetAppliesToID(), CustLedgerEntry."Applies-to ID", 'The customer ledger entry must stay reserved for the statement line.');
+    end;
+
+    local procedure FilterAppliedPaymentEntriesForLine(var AppliedPaymentEntry: Record "Applied Payment Entry"; BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line")
+    begin
+        AppliedPaymentEntry.SetRange("Statement Type", BankAccReconciliationLine."Statement Type");
+        AppliedPaymentEntry.SetRange("Bank Account No.", BankAccReconciliationLine."Bank Account No.");
+        AppliedPaymentEntry.SetRange("Statement No.", BankAccReconciliationLine."Statement No.");
+        AppliedPaymentEntry.SetRange("Statement Line No.", BankAccReconciliationLine."Statement Line No.");
     end;
 
     local procedure VerifyReconciliation(ExpectedBankPmtApplRule: Record "Bank Pmt. Appl. Rule"; var TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary; StatementLineNo: Integer)
