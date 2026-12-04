@@ -12,6 +12,13 @@
   "logo": "ExtensionLogo.png",
   "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2189535",
   "dependencies": [],
+  "internalsVisibleTo": [
+    {
+      "id": "cbb50af4-5f42-4b8d-a2dc-1afc5034411d",
+      "name": "Sales and Inventory Forecast Tests",
+      "publisher": "Microsoft"
+    }
+  ],
   "screenshots": [],
   "platform": "30.0.0.0",
   "idRanges": [
