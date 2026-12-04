@@ -22,6 +22,7 @@ codeunit 30106 "Shpfy Upgrade Mgt."
     Subtype = Upgrade;
     Permissions = tabledata "Shpfy Shop" = RM,
                   tabledata "Shpfy Tax Area" = rimd,
+                  tabledata "Shpfy Registered Store New" = rm,
                   tabledata "Webhook Subscription" = rimd;
 
     trigger OnUpgradePerDatabase()
@@ -47,6 +48,7 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         StaffMemberAccessUpgrade();
         ItalianSardinianProvinceRenameUpgrade();
         ProcessReturnsAsUpgrade();
+        ApplicationOnlyTokensUpgrade();
     end;
 
     internal procedure UpgradeTemplatesData()
@@ -696,6 +698,25 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         exit('MS-658645-ProcessReturnsAsUpgrade-20261110');
     end;
 
+    internal procedure ApplicationOnlyTokensUpgrade()
+    var
+        RegisteredStore: Record "Shpfy Registered Store New";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetApplicationOnlyTokensUpgradeTag()) then
+            exit;
+        if RegisteredStore.FindSet(true) then
+            repeat
+                RegisteredStore.ClearTokens();
+            until RegisteredStore.Next() = 0;
+        UpgradeTag.SetUpgradeTag(GetApplicationOnlyTokensUpgradeTag());
+    end;
+
+    internal procedure GetApplicationOnlyTokensUpgradeTag(): Code[250]
+    begin
+        exit('MS-Shopify-ApplicationOnlyTokens-20261127');
+    end;
+
     local procedure GetDateBeforeFeature(): DateTime
     begin
         exit(CreateDateTime(DMY2Date(1, 8, 2022), 0T));
@@ -719,5 +740,6 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         PerCompanyUpgradeTags.Add(GetStaffMemberAccessUpgradeTag());
         PerCompanyUpgradeTags.Add(GetItalianSardinianProvinceRenameUpgradeTag());
         PerCompanyUpgradeTags.Add(GetProcessReturnsAsUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetApplicationOnlyTokensUpgradeTag());
     end;
 }

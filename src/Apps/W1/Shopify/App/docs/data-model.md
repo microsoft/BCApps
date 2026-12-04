@@ -14,9 +14,13 @@ The Shop table includes plan-based feature flags. The `"Advanced Shopify Plan"` 
 
 Shop Location maps Shopify fulfillment locations to BC warehouse locations. Each mapping includes a stock calculation enum that determines how to compute available stock for that pairing.
 
-Registered Store (`Shpfy Registered Store New`) holds the OAuth state for each connected shop, keyed by store URL (not Shop Code): the requested and actual scopes, plus expiring-token metadata (`Token Expires At`, `Refresh Token Expires At`, and `Last Migration Attempt` for migration throttling). The access and refresh tokens themselves are not table fields -- they are stored as `SecretText` in IsolatedStorage (module scope), keyed by the record's SystemId (the refresh token via `SetEncrypted`). This is a per-app+store credential, so multiple BC companies connected to the same shop each keep their own copy. See business-logic.md for the token lifecycle.
+Registered Store (`Shpfy Registered Store New`) remains company-specific and keyed by store URL (not Shop Code). It holds required/granted scopes, `Token Expires At`, the new `Token Renew At` (field 11) and `Token Generation` (field 10), plus `Last Force Refresh At` for reactive-acquisition cooldown. A null generation cannot identify a valid application-only cache; zero expiry invalidates a rejected generation.
 
-*Updated: 2026-07-11 -- Expiring offline access token metadata (slice 637954)*
+The application-only access token remains a `SecretText` under `AccessToken(<SystemId>)` with `DataScope::Module`; the existing conditional `SetEncrypted` behavior is preserved. Module scope is not a company security boundary: distinct company-row SystemIds normally separate the keys. There is no new cache key or Company-scope migration. `ClearTokens()` deletes the old access/refresh keys and resets active cache metadata; the tagged upgrade invokes it without network calls. `Refresh Token Expires At` and `Last Migration Attempt` remain schema-compatible, Pending obsolete from 30.0, and unused by authentication. No refresh token is stored for runtime use.
+
+Companies/environments acquire independent tokens rather than keeping copies of one rotating offline pair. Private signing keys and client assertions are not stored in this table or token cache. See business-logic.md for lifecycle and production authorization prerequisites.
+
+*Updated: 2026-11-27 -- Application-only cache metadata; existing IsolatedStorage layout retained*
 
 ```mermaid
 erDiagram
@@ -24,7 +28,7 @@ erDiagram
     SHOP ||--o{ SHOP_LOCATION : maps
     SHOP ||--o{ PRODUCT : contains
     SHOP ||--o{ ORDER_HEADER : contains
-    SHOP ||..|| REGISTERED_STORE : "OAuth tokens (by URL)"
+    SHOP ||..|| REGISTERED_STORE : "Token cache (by URL)"
 ```
 
 The Shop's `GetEmptySyncTime()` returns `2004-01-01` as a sentinel for "never synced" -- not `0DT`. This date is far enough in the past to import all data on first sync but avoids edge cases with zero-date handling in AL. The `SetLastSyncTime()` method stores `CurrentDateTime` after a successful sync. When the next sync runs, it passes this timestamp to Shopify's `updated_at` filter to fetch only changed records.

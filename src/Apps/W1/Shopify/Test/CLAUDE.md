@@ -30,7 +30,7 @@ The app does not test the Shopify admin UI, webhooks delivery, or actual GraphQL
 - **Shipping/** -- Shipping charge, fulfillment, and market-driven shipping method tests. Uses resource-backed responses under `.resources/Shipping/` for market feature detection and method sync
 - **Transactions/** -- Currency and amount mapping tests for Shopify order transactions. This is a small area with one codeunit, so it is documented here rather than in its own docs folder
 - **Order Handling/** -- Order import and processing. `ShpfyOrderHandlingHelper` builds complex JSON order structures programmatically
-- **Integration/** -- The `ShpfyConstToReturn` codeunit and its enum extension. This is the mock stock calculation implementation
+- **Integration/** -- Mock stock calculation plus `ShpfyAppOnlyAuthTest` (codeunit 139627): application-only assertion signatures, cache/cutover, scopes, acquisition failures, bounded API-401 recovery and upgrade invalidation
 - **Helpers/** -- JSON helper tests, Base64/hash tests, and the `ShpfyTestFields` temporary table (used to test the filter codeunit against every AL field type)
 - **.resources/** -- Mock JSON response files organized by domain subfolder, including Products, Bulk Operations, and Shipping
 
@@ -50,6 +50,8 @@ The app does not test the Shopify admin UI, webhooks delivery, or actual GraphQL
 - `TestHttpRequestPolicy = BlockOutboundRequests` is set at the codeunit level. If your test makes HTTP calls and you forget this property, the test will attempt real network calls and fail in CI. Pair it with `[HandlerFunctions('YourHttpHandler')]` on each test method.
 
 - The `[HttpClientHandler]` procedure must return `false` to indicate it handled the request. Returning `true` means "I didn't handle this, let it through" -- which will hit the block policy and fail.
+
+- Application-only authentication tests use a generated test RSA key, `Azure Key Vault Test Library` and `Environment Info Test Library`; never configure a production signing key for them. The handler API cannot inspect bodies/headers, so direct JWT signature tests complement, but do not replace, real wire-contract validation. Domain-test token seeding must include generation and renewal/expiry metadata. Run only in an authorized test environment; upgrade tests exercise token invalidation.
 
 - Manual event subscriber codeunits like `ShpfySkippedRecordLogSub` use `EventSubscriberInstance = Manual` and `SingleInstance = true`; bind and unbind them around the test that needs them. `ShpfyBulkOpSubscriber` is the same kind of subscriber for `OnInvalidUser`, but it is bound in `ShpfyWebhooksTest` rather than in `ShpfyBulkOperationsTest` -- the webhook tests are the ones that drive a bulk operation callback without a real Shopify user context. Look there for the binding pattern.
 
