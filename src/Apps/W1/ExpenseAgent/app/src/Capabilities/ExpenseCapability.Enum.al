@@ -145,4 +145,13 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Card Receipt Replace', Locked = true;
     }
+
+    /// <summary>
+    /// Submitters can assign or change the interim approver on their expense reports. Reported enabled only when the agent,
+    /// "Allow Interim Approvers", and "Can Overwrite Interim Approver" are enabled in the Expense Agent Setup.
+    /// </summary>
+    value(15; InterimApproverOverwrite)
+    {
+        Caption = 'Interim Approver Overwrite', Locked = true;
+    }
 }
