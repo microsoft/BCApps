@@ -3287,6 +3287,46 @@ codeunit 148346 "Expense Interim Approval Test"
     end;
 
     [Test]
+    procedure CanOverwriteInterimApproverRequiresAllowInterimApprovers()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 638116] Can Overwrite Interim Approver cannot be turned on while Allow Interim Approvers is turned off.
+        Initialize();
+
+        // [GIVEN] Allow Interim Approvers and Can Overwrite Interim Approver are turned off.
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(false);
+        ExpenseAgentSetup.Get();
+
+        // [WHEN] Can Overwrite Interim Approver is turned on.
+        asserterror ExpenseAgentSetup.Validate("Can Overwrite Interim Approver", true);
+
+        // [THEN] An error states that Allow Interim Approvers must be turned on.
+        Assert.ExpectedTestFieldError(ExpenseAgentSetup.FieldCaption("Allow Interim Approvers"), Format(true));
+    end;
+
+    [Test]
+    procedure AllowInterimApproversCannotBeTurnedOffWhileOverwriteIsOn()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 638116] Allow Interim Approvers cannot be turned off while Can Overwrite Interim Approver is turned on.
+        Initialize();
+
+        // [GIVEN] Allow Interim Approvers and Can Overwrite Interim Approver are turned on.
+        SetAllowInterimApprovers(true);
+        SetCanOverwriteInterimApprover(true);
+        ExpenseAgentSetup.Get();
+
+        // [WHEN] Allow Interim Approvers is turned off.
+        asserterror ExpenseAgentSetup.Validate("Allow Interim Approvers", false);
+
+        // [THEN] An error states that Can Overwrite Interim Approver must be turned off first.
+        Assert.ExpectedTestFieldError(ExpenseAgentSetup.FieldCaption("Can Overwrite Interim Approver"), Format(false));
+    end;
+
+    [Test]
     [HandlerFunctions('ExpensesModalPageHandler')]
     procedure SubmitRoutesThroughInterimApproverFromApprovalSetup()
     var
