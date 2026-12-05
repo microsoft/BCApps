@@ -15,6 +15,7 @@ codeunit 139752 "Outlook API Helper Tests"
         LibraryAssert: Codeunit "Library Assert";
         SendEmailExternalUserErr: Label 'Could not send the email, because the user is delegated or external.';
         AttachmentsExpanded: Boolean;
+        RecipientMessages: JsonArray;
 
     [Test]
     procedure DefaultRedirectUrlIsAllowed()
@@ -660,6 +661,343 @@ codeunit 139752 "Outlook API Helper Tests"
         LibraryAssert.IsTrue(Body.ToLower().Contains('onerror'), 'Event handler attribute should be preserved when sanitization is bypassed');
     end;
 
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRetrieveEmailPreservesToAndCc()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        MessageObject: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] Original multiple To and third-party Cc recipients survive retrieval and re-opening.
+        Initialize();
+
+        // [GIVEN] Account "A" and message "M" addressed to multiple To and Cc recipients.
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        MessageObject := CreateRecipientMessage('multiple-recipients');
+        AddJsonRecipients(MessageObject, 'toRecipients', 'first@example.com;second@example.com');
+        AddJsonRecipients(MessageObject, 'ccRecipients', 'third@example.com;fourth@example.com');
+        RecipientMessages.Add(MessageObject);
+
+        // [WHEN] "M" is retrieved through the public Outlook API helper.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] Re-opening the stored message returns both original recipient types.
+        VerifyPersistedRecipients(OutlookAccount.Id, 'multiple-recipients', 2, 'first@example.com;second@example.com', 2, 'third@example.com;fourth@example.com');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRetrieveEmailPreservesSenderAndMailboxRecipients()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        MessageObject: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] Incoming Cc retains the sender and receiving mailbox rather than applying reply exclusions.
+        Initialize();
+
+        // [GIVEN] Message "M" copies both its sender and account "A".
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        MessageObject := CreateRecipientMessage('sender-and-mailbox');
+        AddJsonRecipients(MessageObject, 'toRecipients', OutlookAccount."Email Address");
+        AddJsonRecipients(MessageObject, 'ccRecipients', 'sender@test.com;' + OutlookAccount."Email Address");
+        RecipientMessages.Add(MessageObject);
+
+        // [WHEN] "M" is retrieved.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] Incoming recipients are preserved without outgoing reply filtering.
+        VerifyPersistedRecipients(OutlookAccount.Id, 'sender-and-mailbox', 1, OutlookAccount."Email Address", 2, 'sender@test.com;' + OutlookAccount."Email Address");
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRetrieveEmailPreservesRecipientTypeOverlap()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        MessageObject: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] An address appearing in both To and Cc remains in both incoming recipient types.
+        Initialize();
+
+        // [GIVEN] Message "M" has the same address in To and Cc.
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        MessageObject := CreateRecipientMessage('overlapping-recipients');
+        AddJsonRecipients(MessageObject, 'toRecipients', 'overlap@example.com');
+        AddJsonRecipients(MessageObject, 'ccRecipients', 'overlap@example.com');
+        RecipientMessages.Add(MessageObject);
+
+        // [WHEN] "M" is retrieved.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] Deduplication does not remove original cross-type facts.
+        VerifyPersistedRecipients(OutlookAccount.Id, 'overlapping-recipients', 1, 'overlap@example.com', 1, 'overlap@example.com');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRetrieveEmailNormalizesRecipientsPerType()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        MessageObject: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] Standard recipient normalization trims whitespace and deduplicates case-insensitively per type.
+        Initialize();
+
+        // [GIVEN] Message "M" contains padded and differently cased duplicates in each type.
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        MessageObject := CreateRecipientMessage('normalized-recipients');
+        AddJsonRecipients(MessageObject, 'toRecipients', '  Shared@Example.com  ;shared@example.com; ; other@example.com ');
+        AddJsonRecipients(MessageObject, 'ccRecipients', ' Shared@Example.com ;SHARED@EXAMPLE.COM; Copy@Example.com ;copy@example.com; ');
+        RecipientMessages.Add(MessageObject);
+
+        // [WHEN] "M" is retrieved.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] Each type retains trimmed unique addresses, including their first occurrence's casing.
+        VerifyPersistedRecipients(OutlookAccount.Id, 'normalized-recipients', 2, 'Shared@Example.com;other@example.com', 2, 'Shared@Example.com;Copy@Example.com');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRetrieveEmailWithoutRecipientProperties()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] Missing To and Cc properties do not prevent importing a message.
+        Initialize();
+
+        // [GIVEN] Message "M" has no recipient properties.
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        RecipientMessages.Add(CreateRecipientMessage('absent-recipients'));
+
+        // [WHEN] "M" is retrieved.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] The stored message has no recipients.
+        VerifyPersistedRecipients(OutlookAccount.Id, 'absent-recipients', 0, '', 0, '');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRetrieveEmailWithNullRecipientArrays()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        MessageObject: JsonObject;
+        NullRecipients: JsonValue;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] Null To and Cc arrays do not prevent importing a message.
+        Initialize();
+
+        // [GIVEN] Message "M" has null recipient arrays.
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        MessageObject := CreateRecipientMessage('null-recipients');
+        NullRecipients.SetValueToNull();
+        MessageObject.Add('toRecipients', NullRecipients);
+        MessageObject.Add('ccRecipients', NullRecipients);
+        RecipientMessages.Add(MessageObject);
+
+        // [WHEN] "M" is retrieved.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] The stored message has no recipients.
+        VerifyPersistedRecipients(OutlookAccount.Id, 'null-recipients', 0, '', 0, '');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRetrieveEmailWithEmptyRecipientArrays()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        MessageObject: JsonObject;
+        EmptyRecipients: JsonArray;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] Empty To and Cc arrays do not prevent importing a message.
+        Initialize();
+
+        // [GIVEN] Message "M" has empty recipient arrays.
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        MessageObject := CreateRecipientMessage('empty-recipients');
+        MessageObject.Add('toRecipients', EmptyRecipients);
+        MessageObject.Add('ccRecipients', EmptyRecipients);
+        RecipientMessages.Add(MessageObject);
+
+        // [WHEN] "M" is retrieved.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] The stored message has no recipients.
+        VerifyPersistedRecipients(OutlookAccount.Id, 'empty-recipients', 0, '', 0, '');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRetrieveEmailRecipientsAreMessageIsolated()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        FirstMessage: JsonObject;
+        SecondMessage: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] A batch never carries recipients from one message into another.
+        Initialize();
+
+        // [GIVEN] Messages "M1", "M2", and "M3" have distinct or absent recipients.
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        FirstMessage := CreateRecipientMessage('isolated-first');
+        AddJsonRecipients(FirstMessage, 'toRecipients', 'first-to@example.com');
+        AddJsonRecipients(FirstMessage, 'ccRecipients', 'first-cc@example.com');
+        RecipientMessages.Add(FirstMessage);
+        SecondMessage := CreateRecipientMessage('isolated-second');
+        AddJsonRecipients(SecondMessage, 'toRecipients', 'second-to@example.com');
+        AddJsonRecipients(SecondMessage, 'ccRecipients', 'second-cc@example.com');
+        RecipientMessages.Add(SecondMessage);
+        RecipientMessages.Add(CreateRecipientMessage('isolated-empty'));
+
+        // [WHEN] All messages are retrieved in one call.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] Each re-opened message contains only its own original recipients.
+        VerifyIsolatedMessageRecipients(OutlookAccount.Id);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRepeatedRetrievalPreservesOriginalRecipients()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        MessageObject: JsonObject;
+        OriginalMessageId: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] Repeated retrieval does not replace or rewrite recipients on an immutable inbox message.
+        Initialize();
+
+        // [GIVEN] Message "M" was retrieved with original To and Cc recipients.
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        MessageObject := CreateRecipientMessage('repeat-recipients');
+        AddJsonRecipients(MessageObject, 'toRecipients', 'original-to@example.com');
+        AddJsonRecipients(MessageObject, 'ccRecipients', 'original-cc@example.com');
+        RecipientMessages.Add(MessageObject);
+        RetrieveRecipientEmails(OutlookAccount.Id);
+        OriginalMessageId := VerifyRecipientMessage(OutlookAccount.Id, 'repeat-recipients');
+
+        // [GIVEN] Graph now returns different recipients for the same external message.
+        Clear(RecipientMessages);
+        MessageObject := CreateRecipientMessage('repeat-recipients');
+        AddJsonRecipients(MessageObject, 'toRecipients', 'replacement-to@example.com');
+        AddJsonRecipients(MessageObject, 'ccRecipients', 'replacement-cc@example.com');
+        RecipientMessages.Add(MessageObject);
+
+        // [WHEN] "M" is retrieved again.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] The same persisted message retains its original recipients without a duplicate inbox entry.
+        VerifyRepeatedMessageRecipients(OutlookAccount.Id, OriginalMessageId);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveRecipientEmailsHandler')]
+    procedure TestRetrieveEmailDoesNotImportBcc()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        MessageObject: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 632233] Preserving To and Cc does not introduce incoming Bcc storage.
+        Initialize();
+
+        // [GIVEN] Message "M" includes To, Cc, and an unexpected Bcc array.
+        CreateRecipientAccount(OutlookAccount, SkipTokenRequest);
+        MessageObject := CreateRecipientMessage('unchanged-bcc');
+        AddJsonRecipients(MessageObject, 'toRecipients', 'to@example.com');
+        AddJsonRecipients(MessageObject, 'ccRecipients', 'cc@example.com');
+        AddJsonRecipients(MessageObject, 'bccRecipients', 'hidden@example.com');
+        RecipientMessages.Add(MessageObject);
+
+        // [WHEN] "M" is retrieved.
+        RetrieveRecipientEmails(OutlookAccount.Id);
+
+        // [THEN] Only To and Cc are stored; Bcc remains empty.
+        VerifyPersistedRecipients(OutlookAccount.Id, 'unchanged-bcc', 1, 'to@example.com', 1, 'cc@example.com');
+    end;
+
+    local procedure Initialize()
+    begin
+        Clear(RecipientMessages);
+    end;
+
+    local procedure AddJsonRecipients(var MessageObject: JsonObject; PropertyName: Text; Addresses: Text)
+    var
+        AddressObject: JsonObject;
+        RecipientObject: JsonObject;
+        RecipientsArray: JsonArray;
+        Address: Text;
+    begin
+        foreach Address in Addresses.Split(';') do begin
+            Clear(AddressObject);
+            Clear(RecipientObject);
+            AddressObject.Add('address', Address);
+            RecipientObject.Add('emailAddress', AddressObject);
+            RecipientsArray.Add(RecipientObject);
+        end;
+        MessageObject.Add(PropertyName, RecipientsArray);
+    end;
+
+    local procedure CreateRecipientAccount(var OutlookAccount: Record "Email - Outlook Account"; var SkipTokenRequest: Codeunit "Skip Outlook API Token Request")
+    begin
+        OutlookAccount.Init();
+        OutlookAccount.Id := CreateGuid();
+        OutlookAccount."Email Address" := 'recipient-mailbox@example.com';
+        OutlookAccount.Name := 'Recipient Test Mailbox';
+        OutlookAccount."Outlook API Email Connector" := Enum::"Email Connector"::"Test Outlook REST API";
+        OutlookAccount.Insert();
+        BindSubscription(SkipTokenRequest);
+        SkipTokenRequest.SetSkipTokenRequest(true);
+    end;
+
+    local procedure CreateRecipientMessage(ExternalMessageId: Text): JsonObject
+    var
+        ResponseObject: JsonObject;
+        MessageObject: JsonObject;
+        MessagesArray: JsonArray;
+        JsonToken: JsonToken;
+        RetrieveEmailFileTok: Label 'RetrieveEmailWithoutAttachmentsExpanded.txt', Locked = true;
+    begin
+        ResponseObject.ReadFrom(NavApp.GetResourceAsText(RetrieveEmailFileTok, TextEncoding::UTF8));
+        ResponseObject.Get('value', JsonToken);
+        MessagesArray := JsonToken.AsArray();
+        MessagesArray.Get(0, JsonToken);
+        MessageObject := JsonToken.AsObject();
+        MessageObject.Replace('id', ExternalMessageId);
+        exit(MessageObject);
+    end;
+
     local procedure DeleteAllFromTablePlanAndUserPlan()
     var
         AzureADPlanTestLibraries: Codeunit "Azure AD Plan Test Library";
@@ -675,6 +1013,84 @@ codeunit 139752 "Outlook API Helper Tests"
     begin
         LibraryOutlookRestAPI.CreateEmailMessage(true, EmailMessage);
         exit(APIHelper.EmailMessageToJson(EmailMessage));
+    end;
+
+    local procedure RetrieveRecipientEmails(AccountId: Guid)
+    var
+        EmailInbox: Record "Email Inbox";
+        TempFilters: Record "Email Retrieval Filters" temporary;
+        EmailOutlookAPIHelper: Codeunit "Email - Outlook API Helper";
+    begin
+        TempFilters."Max No. of Emails" := 10;
+        TempFilters."Body Type" := TempFilters."Body Type"::HTML;
+        EmailOutlookAPIHelper.RetrieveEmails(AccountId, EmailInbox, TempFilters);
+    end;
+
+    local procedure VerifyIsolatedMessageRecipients(AccountId: Guid)
+    var
+        EmailInbox: Record "Email Inbox";
+    begin
+        EmailInbox.SetRange("Account Id", AccountId);
+        LibraryAssert.AreEqual(3, EmailInbox.Count(), 'Each Graph message must create exactly one inbox entry.');
+        VerifyPersistedRecipients(AccountId, 'isolated-first', 1, 'first-to@example.com', 1, 'first-cc@example.com');
+        VerifyPersistedRecipients(AccountId, 'isolated-second', 1, 'second-to@example.com', 1, 'second-cc@example.com');
+        VerifyPersistedRecipients(AccountId, 'isolated-empty', 0, '', 0, '');
+    end;
+
+    local procedure VerifyPersistedRecipients(AccountId: Guid; ExternalMessageId: Text; ExpectedToCount: Integer; ExpectedTo: Text; ExpectedCcCount: Integer; ExpectedCc: Text)
+    var
+        EmailMessage: Codeunit "Email Message";
+    begin
+        LibraryAssert.IsTrue(EmailMessage.Get(VerifyRecipientMessage(AccountId, ExternalMessageId)), 'The retrieved message must be persisted and re-openable.');
+        VerifyRecipients(EmailMessage, Enum::"Email Recipient Type"::"To", ExpectedToCount, ExpectedTo);
+        VerifyRecipients(EmailMessage, Enum::"Email Recipient Type"::Cc, ExpectedCcCount, ExpectedCc);
+        VerifyRecipients(EmailMessage, Enum::"Email Recipient Type"::Bcc, 0, '');
+    end;
+
+    local procedure VerifyRecipientMessage(AccountId: Guid; ExternalMessageId: Text): Guid
+    var
+        EmailInbox: Record "Email Inbox";
+    begin
+        EmailInbox.SetRange("Account Id", AccountId);
+        EmailInbox.SetRange("External Message Id", ExternalMessageId);
+        LibraryAssert.AreEqual(1, EmailInbox.Count(), 'Expected exactly one inbox entry for the account and external message.');
+        LibraryAssert.IsTrue(EmailInbox.FindFirst(), 'The retrieved inbox entry must exist.');
+        exit(EmailInbox."Message Id");
+    end;
+
+    local procedure VerifyRecipients(EmailMessage: Codeunit "Email Message"; RecipientType: Enum "Email Recipient Type"; ExpectedCount: Integer; ExpectedAddresses: Text)
+    var
+        Recipients: List of [Text];
+        Recipient: Text;
+        UnexpectedRecipientCountErr: Label 'Unexpected persisted %1 recipient count.', Comment = '%1 = recipient type';
+        UnexpectedRecipientErr: Label 'Unexpected persisted %1 recipient: %2.', Comment = '%1 = recipient type, %2 = email address';
+    begin
+        EmailMessage.GetRecipients(RecipientType, Recipients);
+        LibraryAssert.AreEqual(ExpectedCount, Recipients.Count(), StrSubstNo(UnexpectedRecipientCountErr, RecipientType));
+        foreach Recipient in Recipients do
+            LibraryAssert.IsTrue(
+                StrPos(';' + ExpectedAddresses + ';', ';' + Recipient + ';') > 0,
+                StrSubstNo(UnexpectedRecipientErr, RecipientType, Recipient));
+    end;
+
+    local procedure VerifyRepeatedMessageRecipients(AccountId: Guid; OriginalMessageId: Guid)
+    begin
+        LibraryAssert.AreEqual(OriginalMessageId, VerifyRecipientMessage(AccountId, 'repeat-recipients'), 'Repeated retrieval must retain the original message identity.');
+        VerifyPersistedRecipients(AccountId, 'repeat-recipients', 1, 'original-to@example.com', 1, 'original-cc@example.com');
+    end;
+
+    [HttpClientHandler]
+    procedure GraphRetrieveRecipientEmailsHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ResponseObject: JsonObject;
+        ResponseText: Text;
+    begin
+        ResponseObject.Add('@odata.count', RecipientMessages.Count());
+        ResponseObject.Add('value', RecipientMessages);
+        ResponseObject.WriteTo(ResponseText);
+        Response.Content.WriteFrom(ResponseText);
+        Response.HttpStatusCode := 200;
+        exit(false);
     end;
 
     [HttpClientHandler]

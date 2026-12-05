@@ -439,6 +439,8 @@ codeunit 4509 "Email - Outlook API Helper"
         if Filters."Last Message Only" then
             Body := KeepLastMessageOnly(Body);
         EmailMessage.Create('', Subject, Body, HTMLBody, not Filters.GetBypassBodySanitization());
+        EmailMessage.SetRecipients(Enum::"Email Recipient Type"::"To", GetRecipientsFromJsonObject(EmailJsonObject, 'toRecipients'));
+        EmailMessage.SetRecipients(Enum::"Email Recipient Type"::Cc, GetRecipientsFromJsonObject(EmailJsonObject, 'ccRecipients'));
 
         AddAttachmentsToMessage(EmailJsonObject, EmailMessage, false);
 
@@ -657,6 +659,40 @@ codeunit 4509 "Email - Outlook API Helper"
                 GetTextFromJsonObject(HeaderObject, 'value'));
         end;
         EmailMessage.FlushHeaders();
+    end;
+
+    local procedure GetRecipientsFromJsonObject(EmailJsonObject: JsonObject; KeyName: Text): List of [Text]
+    var
+        Recipients: List of [Text];
+        RecipientsArray: JsonArray;
+        RecipientObject: JsonObject;
+        JsonToken: JsonToken;
+        Counter: Integer;
+    begin
+        if not EmailJsonObject.Get(KeyName, JsonToken) then
+            exit(Recipients);
+        if not JsonToken.IsArray() then
+            exit(Recipients);
+        RecipientsArray := JsonToken.AsArray();
+        for Counter := 0 to RecipientsArray.Count() - 1 do begin
+            RecipientsArray.Get(Counter, JsonToken);
+            if not JsonToken.IsObject() then
+                continue;
+            RecipientObject := JsonToken.AsObject();
+            if not RecipientObject.Get('emailAddress', JsonToken) then
+                continue;
+            if not JsonToken.IsObject() then
+                continue;
+            RecipientObject := JsonToken.AsObject();
+            if not RecipientObject.Get('address', JsonToken) then
+                continue;
+            if not JsonToken.IsValue() then
+                continue;
+            if JsonToken.AsValue().IsNull() then
+                continue;
+            Recipients.Add(GetTextFromJsonObject(RecipientObject, 'address'));
+        end;
+        exit(Recipients);
     end;
 
     local procedure GetIntegerFromJsonObject(JsonObject: JsonObject; KeyName: Text): Integer
