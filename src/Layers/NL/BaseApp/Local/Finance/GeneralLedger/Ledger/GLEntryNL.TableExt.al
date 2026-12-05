@@ -47,7 +47,7 @@ tableextension 11417 "G/L Entry NL" extends "G/L Entry"
 
     keys
     {
-        key(Key14; "Closed by Entry No.")
+        key(ClosedByEntryNoNL; "Closed by Entry No.")
         {
         }
     }
