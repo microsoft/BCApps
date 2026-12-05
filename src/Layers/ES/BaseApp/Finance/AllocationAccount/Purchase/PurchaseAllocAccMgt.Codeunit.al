@@ -42,7 +42,7 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         then
             AmountToAllocate := PurchaseLine.CalcLineAmount()
         else
-            AmountToAllocate := PurchaseLine.Amount;
+            AmountToAllocate := PurchaseLine.GetLineAmountExclVAT();
 
         PostingDate := PurchaseLine.GetPurchHeader()."Posting Date";
 
@@ -332,6 +332,7 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         until AllocationLine.Next() = 0;
 
         FixQuantityRounding(CreatedLines, ExistingAccountPurchaseLine, AllocationAccount);
+        TransferInvoiceDiscount(ExistingAccountPurchaseLine, CreatedLines, AllocationSourceLineFilter);
         DeleteManualOverrides(AllocationAccountPurchaseLine);
     end;
 
@@ -426,6 +427,53 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         LastLineNo := PurchaseLine."Line No.";
         RedistributeQuantitiesIfNeededMoveQuantities(PurchaseLine, AllocationPurchaseLine, AllocationLine, AllocationAccount);
         exit(PurchaseLine.SystemId);
+    end;
+
+    local procedure TransferInvoiceDiscount(var AllocationPurchaseLine: Record "Purchase Line"; CreatedLines: List of [Guid]; AllocationSourceLineFilter: Text)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
+        AllocAccHandleDocPost: Codeunit "Alloc. Acc. Handle Doc. Post";
+        CreatedLineSystemId: Guid;
+        TotalLineAmount: Decimal;
+        ExactInvDiscountAmount: Decimal;
+        InvDiscountRounding: Decimal;
+        FixedInvDiscount: Boolean;
+    begin
+        // "No." validation clears the discount; posting restores it only when "Calc. Inv. Discount" is on. Allocation Account lines with prices incl. VAT are already allocated net of it.
+        PurchaseHeader := AllocationPurchaseLine.GetPurchHeader();
+        if (AllocationPurchaseLine."Inv. Discount Amount" = 0) or
+           ((AllocationPurchaseLine.Type = AllocationPurchaseLine.Type::"Allocation Account") and PurchaseHeader."Prices Including VAT")
+        then
+            exit;
+
+        // A fixed discount amount is spread over the eligible lines only; a percentage discount keeps its rate on each eligible line.
+        FixedInvDiscount := PurchaseHeader."Invoice Discount Calculation" = PurchaseHeader."Invoice Discount Calculation"::Amount;
+        foreach CreatedLineSystemId in CreatedLines do begin
+            PurchaseLine.GetBySystemId(CreatedLineSystemId);
+            if PurchaseLine."Allow Invoice Disc." or not FixedInvDiscount then
+                TotalLineAmount += PurchaseLine."Line Amount";
+        end;
+        if TotalLineAmount = 0 then
+            exit;
+
+        AllocAccHandleDocPost.SetPurchaseAllocationSourceLineFilter(AllocationSourceLineFilter);
+        foreach CreatedLineSystemId in CreatedLines do begin
+            PurchaseLine.GetBySystemId(CreatedLineSystemId);
+            if PurchaseLine."Allow Invoice Disc." then begin
+                ExactInvDiscountAmount := AllocationPurchaseLine."Inv. Discount Amount" * PurchaseLine."Line Amount" / TotalLineAmount + InvDiscountRounding;
+                PurchaseLine."Inv. Discount Amount" := Round(ExactInvDiscountAmount, AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code"));
+                InvDiscountRounding := ExactInvDiscountAmount - PurchaseLine."Inv. Discount Amount";
+
+                BindSubscription(AllocAccHandleDocPost);
+                PurchaseLine.UpdateVATAmounts();
+                PurchaseLine.CalcInvDiscToInvoice();
+                PurchaseLine.UpdateDeferralAmounts();
+                UnbindSubscription(AllocAccHandleDocPost);
+                PurchaseLine.Modify();
+            end;
+        end;
     end;
 
     local procedure CopyDeferralSchedule(PurchaseLine: Record "Purchase Line"; AllocationPurchaseLine: Record "Purchase Line")
