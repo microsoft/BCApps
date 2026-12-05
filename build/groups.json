@@ -9540,6 +9540,26 @@
     ]
   },
   {
+    "name": "Delivery Reminders",
+    "groups": [
+      {"name": "AllExtensions", "doNotInstall": true},
+      {"name": "Financials", "doNotInstall": true},
+      {"name": "FinancialsExtensions", "doNotInstall": true},
+      {"name": "OnPrem", "doNotInstall": true},
+      {"name": "OnPremExtensions", "doNotInstall": true}
+    ]
+  },
+  {
+    "name": "Delivery Reminders Tests",
+    "groups": [
+      {"name": "AllExtensions", "doNotInstall": true},
+      {"name": "Financials", "doNotInstall": true},
+      {"name": "FinancialsExtensions", "doNotInstall": true},
+      {"name": "OnPrem", "doNotInstall": true},
+      {"name": "OnPremExtensions", "doNotInstall": true}
+    ]
+  },
+  {
     "name": "Sales FR",
     "groups": [
       {

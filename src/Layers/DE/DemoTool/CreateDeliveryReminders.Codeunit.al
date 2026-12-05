@@ -1,3 +1,5 @@
+#pragma warning disable AL0432
+#if not CLEAN30
 codeunit 161413 "Create Delivery Reminders"
 {
 
@@ -46,4 +48,5 @@ codeunit 161413 "Create Delivery Reminders"
         PurchasesPayablesSetup.Modify();
     end;
 }
-
+#endif
+#pragma warning restore AL0432

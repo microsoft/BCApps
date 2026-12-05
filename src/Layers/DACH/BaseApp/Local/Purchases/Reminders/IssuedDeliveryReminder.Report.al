@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -10,9 +11,12 @@ using System.Utilities;
 
 report 5005273 "Issued Delivery Reminder"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     DefaultLayout = RDLC;
     RDLCLayout = './Local/Purchases/Reminders/IssuedDeliveryReminder.rdlc';
-    ApplicationArea = Basic, Suite;
+    ApplicationArea = LegacyDeliveryReminders;
     Caption = 'Delivery Reminder';
     UsageCategory = ReportsAndAnalysis;
 
@@ -295,6 +299,7 @@ report 5005273 "Issued Delivery Reminder"
     }
 
     var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         CompanyInfo: Record "Company Information";
         IssuedDelivRemindPrintCounter: Codeunit "Iss. Delivery Remind. printed";
         FormatAddr: Codeunit "Format Address";
@@ -322,5 +327,10 @@ report 5005273 "Issued Delivery Reminder"
         Purch__Order_QuantityCaptionLbl: Label 'Purch. Order Quantity';
         Issued_Deliv__Reminder_Line_QuantityCaptionLbl: Label 'Quantity Reminded';
         Issued_Deliv__Reminder_Line_Description_Control34CaptionLbl: Label 'Description';
-}
 
+    trigger OnPreReport()
+    begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+}
+#endif

@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -8,6 +9,9 @@ using Microsoft.Purchases.Vendor;
 
 report 5005340 "Create Delivery Reminder"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     Caption = 'Create Delivery Reminder';
     ProcessingOnly = true;
 
@@ -92,6 +96,7 @@ report 5005340 "Create Delivery Reminder"
 
     trigger OnPreReport()
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         LastVendorNo := '';
         DateOfTheCurrentDay := WorkDate();
         ReminderCounter := 0;
@@ -102,6 +107,7 @@ report 5005340 "Create Delivery Reminder"
     end;
 
     var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DeliveryReminderHeader: Record "Delivery Reminder Header";
         DeliveryReminderTerms: Record "Delivery Reminder Term";
         DeliveryReminderLevel: Record "Delivery Reminder Level";
@@ -121,4 +127,4 @@ report 5005340 "Create Delivery Reminder"
     begin
     end;
 }
-
+#endif
