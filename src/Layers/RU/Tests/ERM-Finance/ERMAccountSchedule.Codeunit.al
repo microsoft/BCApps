@@ -77,6 +77,7 @@ codeunit 134902 "ERM Account Schedule"
         NoTablesAndErrorsMsg: Label '%1 tables are processed.\%2 errors found.\%3 records inserted.\%4 records modified.', Comment = '%1 = number of tables processed, %2 = number of errors, %3 = number of records inserted, %4 = number of records modified';
         RoundingFormatTxt: Label '<Precision,2:2><Standard Format,0>', Locked = true;
         GLAccountFilterErr: Label 'G/L Account Filter should not be empty';
+        FormattedCellTextErr: Label 'Unexpected cell text for Rounding Factor %1. Actual: %2', Comment = '%1 = rounding factor, %2 = formatted cell text';
 
     [Test]
     [Scope('OnPrem')]
@@ -1871,6 +1872,116 @@ codeunit 134902 "ERM Account Schedule"
         // Verify Account Schedule Report with Column Layout Rounding Factor option "1000000".
         LibraryLowerPermissions.SetFinancialReporting();
         AccountScheduleReportRoundingOption(ColumnLayout."Rounding Factor"::"1000000", 1000000, 0.1);  // 1000000 for Rounding Factor Amount and 1 for Precision.
+    end;
+
+    [Test]
+    procedure FormatCellAsTextPercentFormulaIgnoresRoundingFactor1000()
+    var
+        ColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        Value: Decimal;
+        ActualText: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653929] A percentage formula column with Rounding Factor 1000 is not scaled by 1000
+        Initialize();
+
+        // [GIVEN] Formula column "P" = "N%D" with Rounding Factor 1000
+        CreatePercentFormulaColumnLayout(ColumnLayout, ColumnLayout."Rounding Factor"::"1000");
+
+        // [GIVEN] Ratio value 77.59, which scaling by 1000 turns into "0.1%"
+        Value := 77.59;
+
+        // [WHEN] The cell is formatted as text
+        ActualText := AccSchedManagement.FormatCellAsText(ColumnLayout, Value, false);
+
+        // [THEN] The cell shows the unscaled ratio with amount decimals and the % suffix: "77.59%"
+        Assert.AreEqual(
+          Format(77.59, 0, LibraryAccSchedule.GetAutoFormatString()) + '%', ActualText,
+          StrSubstNo(FormattedCellTextErr, ColumnLayout."Rounding Factor", ActualText));
+    end;
+
+    [Test]
+    procedure FormatCellAsTextPercentFormulaIgnoresRoundingFactor1000000()
+    var
+        ColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        Value: Decimal;
+        ActualText: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653929] A percentage formula column with Rounding Factor 1000000 is not scaled to a blank cell
+        Initialize();
+
+        // [GIVEN] Formula column "P" = "N%D" with Rounding Factor 1000000
+        CreatePercentFormulaColumnLayout(ColumnLayout, ColumnLayout."Rounding Factor"::"1000000");
+
+        // [GIVEN] Ratio value 77.59, which scaling by 1000000 turns into a blank cell
+        Value := 77.59;
+
+        // [WHEN] The cell is formatted as text
+        ActualText := AccSchedManagement.FormatCellAsText(ColumnLayout, Value, false);
+
+        // [THEN] The cell shows the unscaled ratio with amount decimals and the % suffix: "77.59%"
+        Assert.AreEqual(
+          Format(77.59, 0, LibraryAccSchedule.GetAutoFormatString()) + '%', ActualText,
+          StrSubstNo(FormattedCellTextErr, ColumnLayout."Rounding Factor", ActualText));
+    end;
+
+    [Test]
+    procedure FormatCellAsTextPercentFormulaRoundingFactor1RoundsToInteger()
+    var
+        ColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        Value: Decimal;
+        ActualText: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653929] A percentage formula column with Rounding Factor 1 is still rounded to an integer
+        Initialize();
+
+        // [GIVEN] Formula column "P" = "N%D" with Rounding Factor 1
+        CreatePercentFormulaColumnLayout(ColumnLayout, ColumnLayout."Rounding Factor"::"1");
+
+        // [GIVEN] Ratio value 77.5 on the rounding boundary
+        Value := 77.5;
+
+        // [WHEN] The cell is formatted as text
+        ActualText := AccSchedManagement.FormatCellAsText(ColumnLayout, Value, false);
+
+        // [THEN] The cell shows the ratio rounded up to an integer with the % suffix: "78%"
+        Assert.AreEqual(
+          Format(78, 0, LibraryAccSchedule.GetCustomFormatString('0')) + '%', ActualText,
+          StrSubstNo(FormattedCellTextErr, ColumnLayout."Rounding Factor", ActualText));
+    end;
+
+    [Test]
+    procedure FormatCellAsTextAmountColumnKeepsRoundingFactor1000()
+    var
+        ColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        Value: Decimal;
+        ActualText: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653929] An amount column with Rounding Factor 1000 is still shown in thousands
+        Initialize();
+
+        // [GIVEN] Net Change column with Rounding Factor 1000
+        ColumnLayout.Init();
+        ColumnLayout."Column Type" := ColumnLayout."Column Type"::"Net Change";
+        ColumnLayout."Rounding Factor" := ColumnLayout."Rounding Factor"::"1000";
+
+        // [GIVEN] Amount 456,750 on the rounding boundary of the thousands
+        Value := 456750;
+
+        // [WHEN] The cell is formatted as text
+        ActualText := AccSchedManagement.FormatCellAsText(ColumnLayout, Value, false);
+
+        // [THEN] The cell shows the amount in thousands rounded up to one decimal: "456.8"
+        Assert.AreEqual(
+          Format(456.8, 0, LibraryAccSchedule.GetCustomFormatString('1')), ActualText,
+          StrSubstNo(FormattedCellTextErr, ColumnLayout."Rounding Factor", ActualText));
     end;
 
     local procedure AccountScheduleReportRoundingOption(RoundingFactor: Enum "Analysis Rounding Factor"; RoundingFactorAmount: Integer; Precision: Decimal)
@@ -7394,6 +7505,14 @@ codeunit 134902 "ERM Account Schedule"
         ColumnLayout.Validate(Show, Show);
         ColumnLayout.Modify(true);
         LibraryVariableStorage.Enqueue(ColumnLayout."Column Layout Name");
+    end;
+
+    local procedure CreatePercentFormulaColumnLayout(var ColumnLayout: Record "Column Layout"; RoundingFactor: Enum "Analysis Rounding Factor")
+    begin
+        ColumnLayout.Init();
+        ColumnLayout."Column Type" := ColumnLayout."Column Type"::Formula;
+        ColumnLayout.Formula := 'N%D';
+        ColumnLayout."Rounding Factor" := RoundingFactor;
     end;
 
     local procedure SetupAccountSchedule(var AccScheduleLine: Record "Acc. Schedule Line"; AccountNo: Code[10]; TotalingType: Enum "Acc. Schedule Line Totaling Type")
