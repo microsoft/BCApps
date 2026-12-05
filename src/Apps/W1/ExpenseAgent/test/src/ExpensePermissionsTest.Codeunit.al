@@ -6,6 +6,7 @@ namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
 using Microsoft.Finance.SpendRequest;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Setup;
 using System.Environment.Configuration;
@@ -109,6 +110,20 @@ codeunit 148338 "Expense Permissions Test"
     begin
         // [SCENARIO] The admin role retains app-owned writes without granting BaseApp request access.
         VerifyExpenseMgmtPermissions('Expense Mgmt. Admin', true);
+    end;
+
+    [Test]
+    procedure ExpenseMgmtEditCreatesAutomaticallyNumberedCard()
+    begin
+        // [SCENARIO] The Expense Management edit role can create an automatically numbered corporate card through the card page.
+        VerifyAutomaticCardCreationWithRole('Expense Mgmt. Edit');
+    end;
+
+    [Test]
+    procedure ExpenseMgmtAdminCreatesAutomaticallyNumberedCard()
+    begin
+        // [SCENARIO] The Expense Management admin role inherits permission to create an automatically numbered corporate card through the card page.
+        VerifyAutomaticCardCreationWithRole('Expense Mgmt. Admin');
     end;
 
     [Test]

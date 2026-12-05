@@ -23,9 +23,9 @@ codeunit 7438 "EA Receipt Expense Match"
 
     /// <summary>
     /// Returns the SystemId of the card expense that the receipt belongs to, or an empty GUID when none matches.
-    /// Candidates must have the same expense user, currency and exact amount, and an expense date within the
-    /// Corp Card Date Match Window. When CardLast4 is four digits, the expense must also be paid with one of the user's cards
-    /// ending in those digits. Otherwise nothing proves the receipt was paid by card, so the merchant name must be similar
+    /// Candidates must use an unblocked card, have the same expense user, currency and exact amount, and an expense date within the
+    /// Corp Card Date Match Window. When CardLast4 has a length configured by one of the user's card providers, the expense
+    /// must also be paid with a card from an applicable provider ending in those digits. Otherwise the merchant name must be similar
     /// enough. The closest date and most similar merchant name win; ties keep the lowest expense number.
     /// </summary>
     internal procedure FindMatchingExpense(ExpenseUserSystemId: Guid; ExpenseDate: Date; Amount: Decimal; CurrencyCode: Code[10]; MerchantName: Text[100]; CardLast4: Text) ExpenseSystemId: Guid
@@ -41,7 +41,7 @@ codeunit 7438 "EA Receipt Expense Match"
     begin
         ExpenseUserNo := GetExpenseUserNo(ExpenseUserSystemId, ExpenseDate, Amount);
         SetCandidateFilters(Expense, ExpenseUserNo, ExpenseDate, GetDateWindow(), Amount, CurrencyCode);
-        FilterByCard := GetCardIdsEndingIn(ExpenseUserNo, CardLast4, CardIds);
+        FilterByCard := GetEligibleCardIds(Expense, ExpenseUserNo, CardLast4, CardIds);
 
         Expense.SetLoadFields(SystemId, "No.", Status, "Expense Report No.", "No Receipt Type", "Expense Date", "Merchant Name", "Corporate Card Id");
         if not Expense.FindSet() then
@@ -50,7 +50,7 @@ codeunit 7438 "EA Receipt Expense Match"
         HasCandidate := false;
         BestScore := 0;
         repeat
-            if IsPaidWithCard(Expense, FilterByCard, CardIds) then
+            if CardIds.Contains(Expense."Corporate Card Id") then
                 if IsWaitingForReceipt(Expense) then begin
                     MerchantSimilarity := GetMerchantSimilarity(MerchantName, Expense."Merchant Name");
                     if FilterByCard or (MerchantSimilarity >= GetMinMerchantSimilarity()) then begin
@@ -82,7 +82,8 @@ codeunit 7438 "EA Receipt Expense Match"
         Expense.SetLoadFields("No.", Status, "Expense Report No.", "No Receipt Type", "Corporate Card Id");
         if not Expense.FindFirst() then
             exit(EmptyGuid);
-        if not IsPaidWithCard(Expense, GetCardIdsEndingIn(ExpenseUserNo, CardLast4, CardIds), CardIds) then
+        GetEligibleCardIds(Expense, ExpenseUserNo, CardLast4, CardIds);
+        if not CardIds.Contains(Expense."Corporate Card Id") then
             exit(EmptyGuid);
         if not IsWaitingForReceipt(Expense) then
             exit(EmptyGuid);
@@ -117,29 +118,51 @@ codeunit 7438 "EA Receipt Expense Match"
         exit(not ExpenseReportLine.IsEmpty());
     end;
 
-    // Returns false when CardLast4 is not exactly four digits, so matching ignores the card.
+    // Invalid suffixes retain merchant-based matching rather than proving a card payment.
     local procedure GetCardIdsEndingIn(ExpenseUserNo: Code[20]; CardLast4: Text; var CardIds: List of [Code[50]]): Boolean
     var
         CorpCard: Record "EA Corp Card";
+        IdentificationLengths: Dictionary of [Code[20], Integer];
+        IdentificationLength: Integer;
+        HasApplicableProvider: Boolean;
     begin
-        if (StrLen(CardLast4) <> 4) or (DelChr(CardLast4, '=', '0123456789') <> '') then
+        if (StrLen(CardLast4) < 4) or (StrLen(CardLast4) > 6) or (DelChr(CardLast4, '=', '0123456789') <> '') then
             exit(false);
 
         CorpCard.SetRange("Expense User No.", ExpenseUserNo);
-        CorpCard.SetLoadFields("Card Id", "Masked Card No.");
+        CorpCard.SetLoadFields("Card Id", "Provider Code", "Masked Card No.", Blocked);
         if CorpCard.FindSet() then
             repeat
-                if CorpCard.GetLastFourDigits() = CardLast4 then
-                    CardIds.Add(CorpCard."Card Id");
+                if not IdentificationLengths.Get(CorpCard."Provider Code", IdentificationLength) then begin
+                    IdentificationLength := CorpCard.GetIdentificationLength();
+                    IdentificationLengths.Add(CorpCard."Provider Code", IdentificationLength);
+                end;
+                if IdentificationLength = StrLen(CardLast4) then begin
+                    HasApplicableProvider := true;
+                    if not CorpCard.Blocked then
+                        if CorpCard.GetIdentificationDigits(IdentificationLength) = CardLast4 then
+                            CardIds.Add(CorpCard."Card Id");
+                end;
             until CorpCard.Next() = 0;
-        exit(true);
+        exit(HasApplicableProvider);
     end;
 
-    local procedure IsPaidWithCard(Expense: Record Expense; FilterByCard: Boolean; CardIds: List of [Code[50]]): Boolean
+    local procedure GetEligibleCardIds(Expense: Record Expense; ExpenseUserNo: Code[20]; CardLast4: Text; var CardIds: List of [Code[50]]): Boolean
+    var
+        ReceiptExpenseCards: Query "EA Receipt Expense Cards";
     begin
-        if not FilterByCard then
+        if GetCardIdsEndingIn(ExpenseUserNo, CardLast4, CardIds) then
             exit(true);
-        exit(CardIds.Contains(Expense."Corporate Card Id"));
+
+        ReceiptExpenseCards.SetRange(ExpenseUserNo, ExpenseUserNo);
+        ReceiptExpenseCards.SetFilter(ExpenseDate, Expense.GetFilter("Expense Date"));
+        ReceiptExpenseCards.SetFilter(ExpenseAmount, Expense.GetFilter(Amount));
+        ReceiptExpenseCards.SetFilter(CurrencyCode, Expense.GetFilter("Currency Code"));
+        ReceiptExpenseCards.Open();
+        while ReceiptExpenseCards.Read() do
+            CardIds.Add(ReceiptExpenseCards.CardId);
+        ReceiptExpenseCards.Close();
+        exit(false);
     end;
 
     local procedure GetExpenseUserNo(ExpenseUserSystemId: Guid; ExpenseDate: Date; Amount: Decimal): Code[20]
