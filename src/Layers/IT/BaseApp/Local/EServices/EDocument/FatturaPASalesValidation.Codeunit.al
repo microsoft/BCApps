@@ -29,7 +29,7 @@ codeunit 12180 "FatturaPA Sales Validation"
         FatturaDocHelper.CheckMandatoryFields(HeaderRecRef, ErrorMessage);
         ValidateSalesHeaderFields(Rec);
 
-        if ErrorMessage.HasErrors(false) then
+        if ErrorMessage.ErrorMessageCount(ErrorMessage."Message Type"::Warning) > 0 then
             ErrorMessage.ShowErrorMessages(true);
     end;
 

@@ -339,8 +339,8 @@ codeunit 12179 "Export FatturaPA Document"
             TempXMLBuffer.AddNonEmptyLastElement('StatoLiquidazione', 'LS');
         // 1.2.5 Contatti
         TempXMLBuffer.AddGroupElement('Contatti');
-        TempXMLBuffer.AddNonEmptyElement('Telefono', DelChr(CompanyInformation."Phone No.", '=', '-'));
-        TempXMLBuffer.AddNonEmptyElement('Fax', DelChr(CompanyInformation."Fax No.", '=', '-'));
+        TempXMLBuffer.AddNonEmptyElement('Telefono', FatturaDocHelper.GetFatturaPATelFaxValue(CompanyInformation."Phone No."));
+        TempXMLBuffer.AddNonEmptyElement('Fax', FatturaDocHelper.GetFatturaPATelFaxValue(CompanyInformation."Fax No."));
         TempXMLBuffer.AddNonEmptyLastElement('Email', CompanyInformation."E-Mail");
         // 1.2.6. RiferimentoAmministrazione
         TempXMLBuffer.AddNonEmptyLastElement('RiferimentoAmministrazione', Customer."Our Account No.");
