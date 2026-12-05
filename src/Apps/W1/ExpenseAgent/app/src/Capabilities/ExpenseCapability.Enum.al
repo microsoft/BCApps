@@ -137,4 +137,12 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Approvals With Outcome', Locked = true;
     }
+
+    /// <summary>
+    /// Card receipt data can replace the current receipt of a corporate card expense and its expense report line.
+    /// </summary>
+    value(14; CardReceiptReplace)
+    {
+        Caption = 'Card Receipt Replace', Locked = true;
+    }
 }
