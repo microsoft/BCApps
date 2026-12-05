@@ -181,6 +181,8 @@ report 7000082 "Settle Docs. in Posted PO"
                               GenJnlLine, VendLedgEntry, PostedDoc, PostedPmtOrd, FromJnl, ExistsNoRealVAT, ExistVATEntry,
                               IsRedrawn, FirstVATEntryNo, LastVATEntryNo, NoRealVATBuffer, BankAccPostBuffer);
                         end;
+                    else
+                        OnPostedDocOnAfterGetRecordOnSettleOtherDocumentType(PostedDoc, PostedPmtOrd, GenJnlLine, GenJnlLineNextNo, SumLCYAmt, GroupAmount, BankAccPostBuffer, PostingDate, SourceCode);
                 end;
             end;
 
@@ -482,6 +484,11 @@ report 7000082 "Settle Docs. in Posted PO"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterGetPostedDocOnBeforePostedPmtOrdGet(var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var BankAccount: Record "Bank Account"; var Delay: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPostedDocOnAfterGetRecordOnSettleOtherDocumentType(var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var TempGenJournalLine: Record "Gen. Journal Line" temporary; var NextGenJournalLineNo: Integer; var TotalLCYAmount: Decimal; var GroupAmount: Decimal; var TempBGPOPostBuffer: Record "BG/PO Post. Buffer" temporary; PostingDate: Date; SourceCode: Code[10])
     begin
     end;
 
