@@ -31,6 +31,7 @@ codeunit 4586 "SOA Dispatcher"
         TelemetryRetrieveEmailsFailedLbl: Label 'Emails failed to be retrieved', Locked = true;
         TelemetrySendEmailRepliesSuccessLbl: Label 'Email replies sent successfully', Locked = true;
         TelemetrySendEmailRepliesFailedLbl: Label 'Email replies failed to be sent', Locked = true;
+        TelemetryUnattendedCheckFailedLbl: Label 'Failed to check whether the sales order agent is unattended', Locked = true;
 
     trigger OnRun()
     begin
@@ -50,6 +51,9 @@ codeunit 4586 "SOA Dispatcher"
         TelemetryDimensions: Dictionary of [Text, Text];
         LastSync: DateTime;
     begin
+        // Runs first so that the check below removes the scheduled tasks of an agent it deactivates.
+        DeactivateAgentIfUnattended(Setup);
+
         // An agent that is deactivated or archived must not keep scheduled tasks alive.
         if SOAImpl.RemoveScheduledTasksIfAgentNotActive(Setup) then
             exit;
@@ -135,6 +139,28 @@ codeunit 4586 "SOA Dispatcher"
         end;
 
         exit(true);
+    end;
+
+    local procedure DeactivateAgentIfUnattended(var Setup: Record "SOA Setup")
+    var
+        TelemetryDimensions: Dictionary of [Text, Text];
+    begin
+        // The outcome only changes over days, so skip the queries on most runs.
+        if Setup."Last Unattended Check At" <> 0DT then
+            if CurrentDateTime() - Setup."Last Unattended Check At" < 24 * 60 * 60 * 1000 then
+                exit;
+        if not Setup.Get(Setup.ID) then
+            exit;
+        Setup."Last Unattended Check At" := CurrentDateTime();
+        Setup.Modify();
+        Commit();
+
+        // Isolated, so that a failure, for example missing permissions to deactivate the agent, does not stop the agent from processing emails.
+        if not Codeunit.Run(Codeunit::"SOA Unattended Check", Setup) then begin
+            TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
+            FeatureTelemetry.LogError('0000V9B', SOASetupCU.GetFeatureName(), 'Deactivate unattended agent', TelemetryUnattendedCheckFailedLbl, GetLastErrorCallStack(), TelemetryDimensions);
+        end;
+        if Setup.Get(Setup.ID) then;
     end;
 
     local procedure UpdateLastSync(var Setup: Record "SOA Setup"; DT: DateTime)
