@@ -37,6 +37,11 @@ page 8379 "MCP Agent Lookup"
                     Caption = 'Display Name';
                     ToolTip = 'Specifies the display name of the agent.';
                 }
+                field(Description; AgentDescription)
+                {
+                    Caption = 'Description';
+                    ToolTip = 'Specifies the description of the agent.';
+                }
             }
         }
     }
@@ -46,8 +51,16 @@ page 8379 "MCP Agent Lookup"
         MCPConfigImplementation.SetEligibleAgentFilters(Rec);
     end;
 
+    trigger OnAfterGetRecord()
+    var
+        Agent: Codeunit Agent;
+    begin
+        AgentDescription := Agent.GetDescription(Rec."User Security ID");
+    end;
+
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
+        AgentDescription: Text;
 
     internal procedure GetSelectedAgents(var SelectedAgent: Record Agent)
     begin

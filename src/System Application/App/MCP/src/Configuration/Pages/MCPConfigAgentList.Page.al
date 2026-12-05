@@ -38,6 +38,12 @@ page 8378 "MCP Config Agent List"
                     Editable = false;
                     ToolTip = 'Specifies the name of the configured agent.';
                 }
+                field(Description; AgentDescription)
+                {
+                    Caption = 'Description';
+                    Editable = false;
+                    ToolTip = 'Specifies the description of the agent.';
+                }
             }
         }
     }
@@ -70,10 +76,12 @@ page 8378 "MCP Config Agent List"
     trigger OnAfterGetRecord()
     var
         User: Record User;
+        Agent: Codeunit Agent;
     begin
         Clear(AgentUserName);
         if User.Get(Rec."Agent ID") then
             AgentUserName := User."User Name";
+        AgentDescription := Agent.GetDescription(Rec."Agent ID");
     end;
 
     internal procedure SetConfigActive(IsActive: Boolean)
@@ -86,6 +94,7 @@ page 8378 "MCP Config Agent List"
         MCPConfig: Codeunit "MCP Config";
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
         AgentUserName: Code[50];
+        AgentDescription: Text;
         IsConfigActive: Boolean;
 
     local procedure AddAgents()
