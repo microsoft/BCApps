@@ -6,6 +6,8 @@ namespace Microsoft.Foundation.Registration.Test;
 
 using Microsoft.CRM.BusinessRelation;
 using Microsoft.CRM.Contact;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Registration;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Registration;
@@ -344,6 +346,7 @@ codeunit 139935 "Registration No. Foundation"
     [Test]
     procedure BillToRegistrationSnapshotDoesNotReplaceSellTo()
     var
+        GeneralLedgerSetup: Record "General Ledger Setup";
         SellToCustomer: Record Customer;
         BillToCustomer: Record Customer;
         SalesHeader: Record "Sales Header";
@@ -352,6 +355,9 @@ codeunit 139935 "Registration No. Foundation"
         BillToRegistrationNo: Text[50];
     begin
         SetFeatureEnabled(true);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Bill-to/Sell-to VAT Calc." := GeneralLedgerSetup."Bill-to/Sell-to VAT Calc."::"Bill-to/Pay-to No.";
+        GeneralLedgerSetup.Modify();
         LibrarySales.CreateCustomer(SellToCustomer);
         LibrarySales.CreateCustomer(BillToCustomer);
         SellToCustomer."Registration Number" := 'SELL-TO LEGAL';
@@ -373,6 +379,25 @@ codeunit 139935 "Registration No. Foundation"
         Assert.AreEqual(BillToCustomer."Country/Region Code", SalesHeader."Bill-to Reg. Country/Region", 'Billing validation must capture the bill-to country.');
         Assert.AreEqual(BillToRegistrationNo, TempSalesInvoiceHeader."Bill-to Registration No.", 'Posting transfer must preserve the bill-to snapshot.');
         Assert.AreEqual(BillToRegistrationNo, TempSalesHeaderArchive."Bill-to Registration No.", 'Archiving transfer must preserve the bill-to snapshot.');
+    end;
+
+    [Test]
+    procedure DisabledFeatureRetainsBillToRegistrationCopy()
+    var
+        TempSalesHeader: Record "Sales Header" temporary;
+        TempBillToCustomer: Record Customer temporary;
+        AltCustVATRegFacade: Codeunit "Alt. Cust. VAT. Reg. Facade";
+    begin
+        SetFeatureEnabled(false);
+        TempSalesHeader."Registration Number" := 'SELL-TO LEGAL';
+        TempSalesHeader."Registration Country/Region" := 'AA';
+        TempBillToCustomer."Registration Number" := 'BILL-TO LEGAL';
+        TempBillToCustomer."Country/Region Code" := 'BB';
+
+        AltCustVATRegFacade.CopyBillToCustomerToSalesHeader(TempSalesHeader, TempBillToCustomer);
+
+        Assert.AreEqual(TempBillToCustomer.GetRegistrationNumber(), TempSalesHeader."Registration Number", 'The disabled feature must preserve the legacy bill-to override.');
+        Assert.AreEqual('BB', TempSalesHeader."Registration Country/Region", 'The legacy registration country must follow bill-to.');
     end;
 
     [Test]

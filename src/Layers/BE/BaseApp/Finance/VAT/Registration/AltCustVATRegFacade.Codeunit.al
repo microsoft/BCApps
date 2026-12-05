@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Registration;
 
+using Microsoft.Foundation.Registration;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using System.Diagnostics;
@@ -195,6 +196,8 @@ codeunit 200 "Alt. Cust. VAT. Reg. Facade"
     /// Copies the bill-to customer data to sales header.
     /// </summary>
     procedure CopyBillToCustomerToSalesHeader(var SalesHeader: Record "Sales Header"; BillToCustomer: Record Customer)
+    var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
     begin
         if (SalesHeader."VAT Bus. Posting Group" <> '') and (SalesHeader."VAT Bus. Posting Group" <> BillToCustomer."VAT Bus. Posting Group") then
             SalesHeader.Validate("VAT Bus. Posting Group", BillToCustomer."VAT Bus. Posting Group")
@@ -202,8 +205,10 @@ codeunit 200 "Alt. Cust. VAT. Reg. Facade"
             SalesHeader."VAT Bus. Posting Group" := BillToCustomer."VAT Bus. Posting Group";
         SalesHeader."VAT Country/Region Code" := BillToCustomer."Country/Region Code";
         SalesHeader."VAT Registration No." := BillToCustomer."VAT Registration No.";
-        SalesHeader."Registration Number" := BillToCustomer.GetRegistrationNumber();
-        SalesHeader."Registration Country/Region" := BillToCustomer."Country/Region Code";
+        if not RegistrationNoFeature.IsEnabled() then begin
+            SalesHeader."Registration Number" := BillToCustomer.GetRegistrationNumber();
+            SalesHeader."Registration Country/Region" := BillToCustomer."Country/Region Code";
+        end;
         SalesHeader."Gen. Bus. Posting Group" := BillToCustomer."Gen. Bus. Posting Group";
         OnAfterCopyBillToCustomerToSalesHeader(SalesHeader, BillToCustomer);
     end;
