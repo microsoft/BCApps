@@ -11,6 +11,7 @@ using Microsoft.eServices.EDocument.Service.Participant;
 using Microsoft.Foundation.Company;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
+using System.Utilities;
 
 codeunit 139799 "E-Doc. Helper Test"
 {
@@ -22,7 +23,15 @@ codeunit 139799 "E-Doc. Helper Test"
         Assert: Codeunit "Assert";
         LibraryEDoc: Codeunit "Library - E-Document";
         LibraryLowerPermission: Codeunit "Library - Lower Permissions";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        IsInitialized: Boolean;
         MultipleVendorsWithRegistrationNoErr: Label 'Multiple vendors match the registration number on the electronic document.';
+        InvalidCompanyGLNErr: Label 'The customer''s GLN %1 on the electronic document does not match the GLN in the Company Information window.', Comment = '%1 = GLN';
+        InvalidCompanyVATErr: Label 'The customer''s VAT registration number %1 on the electronic document does not match the VAT Registration No. in the Company Information window.', Comment = '%1 = VAT registration number';
+        InvalidCompanyRegistrationErr: Label 'The receiving company registration number does not match Company Information.';
+        InvalidCompanyNameErr: Label 'The customer name ''%1'' on the electronic document does not match the name in the Company Information window.', Comment = '%1 = company name';
+        InvalidCompanyAddressErr: Label 'The customer''s address ''%1'' on the electronic document does not match the Address in the Company Information window.', Comment = '%1 = company address';
+        MissingCompanyIdentifiersErr: Label 'You must fill either GLN or VAT Registration No. in the Company Information window.';
 
     trigger OnRun()
     begin
@@ -303,6 +312,393 @@ codeunit 139799 "E-Doc. Helper Test"
 
         // Cleanup
         EDocument.Delete();
+    end;
+
+    [Test]
+    procedure DisabledGLNAcceptsMissingDocumentGLN()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] A disabled company GLN does not reject an absent document GLN when VAT matches.
+        Initialize();
+
+        // [GIVEN] Company "C" disables GLN and document "D" supplies only matching VAT.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', 'VAT123');
+        CreateReceivingDocument(EDocument, CompanyInformation, '', 'VAT123');
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] No recipient error is logged and GLNs are unchanged.
+        VerifyNoReceivingErrors(EDocument);
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '');
+    end;
+
+    [Test]
+    procedure DisabledGLNAcceptsMismatchWithoutServiceParticipant()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocService: Record "E-Document Service";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Service-aware validation ignores disabled GLNs when no participant matches.
+        Initialize();
+
+        // [GIVEN] Company "C" and document "D" have different GLNs but matching VAT and no participant ID.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', 'VAT123');
+        CreateReceivingDocument(EDocument, CompanyInformation, '9876543210982', 'VAT123');
+        LibraryEDoc.CreateTestReceiveServiceForEDoc(EDocService, Enum::"Service Integration"::"Mock");
+
+        // [WHEN] The recipient is validated through the service-aware overload.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument, EDocService);
+
+        // [THEN] VAT matching succeeds without changing either GLN.
+        VerifyNoReceivingErrors(EDocument);
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '9876543210982');
+    end;
+
+    [Test]
+    procedure EnabledGLNRejectsMismatch()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Enabled GLN comparison rejects different GLNs even when VAT matches.
+        Initialize();
+
+        // [GIVEN] Company "C" enables GLN and document "D" has a different GLN.
+        CreateReceivingCompany(CompanyInformation, true, '1234567890128', 'VAT123');
+        CreateReceivingDocument(EDocument, CompanyInformation, '9876543210982', 'VAT123');
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Only the GLN mismatch is logged for document "D".
+        VerifyReceivingError(EDocument, CompanyInformation.FieldNo(GLN), StrSubstNo(InvalidCompanyGLNErr, EDocument."Receiving Company GLN"));
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '9876543210982');
+    end;
+
+    [Test]
+    procedure EnabledGLNRejectsMissingDocumentGLN()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Enabled GLN comparison still requires the document GLN when VAT is supplied.
+        Initialize();
+
+        // [GIVEN] Company "C" enables GLN but document "D" supplies only matching VAT.
+        CreateReceivingCompany(CompanyInformation, true, '1234567890128', 'VAT123');
+        CreateReceivingDocument(EDocument, CompanyInformation, '', 'VAT123');
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Only the missing document GLN mismatch is logged.
+        VerifyReceivingError(EDocument, CompanyInformation.FieldNo(GLN), StrSubstNo(InvalidCompanyGLNErr, ''));
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '');
+    end;
+
+    [Test]
+    procedure EnabledGLNAcceptsMatch()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Enabled GLN comparison accepts matching GLNs.
+        Initialize();
+
+        // [GIVEN] Company "C" and document "D" have matching GLNs and VAT.
+        CreateReceivingCompany(CompanyInformation, true, '1234567890128', 'VAT123');
+        CreateReceivingDocument(EDocument, CompanyInformation, CompanyInformation.GLN, 'VAT123');
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] No recipient error is logged and GLNs are unchanged.
+        VerifyNoReceivingErrors(EDocument);
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '1234567890128');
+    end;
+
+    [Test]
+    procedure DisabledGLNStillRejectsVATMismatch()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Disabling GLN does not suppress VAT validation.
+        Initialize();
+
+        // [GIVEN] Company "C" disables GLN and document "D" has a different GLN and VAT.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', 'VAT123');
+        CreateReceivingDocument(EDocument, CompanyInformation, '9876543210982', 'VAT999');
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Only the VAT mismatch is logged for document "D".
+        VerifyReceivingError(EDocument, CompanyInformation.FieldNo("VAT Registration No."), StrSubstNo(InvalidCompanyVATErr, EDocument."Receiving Company VAT Reg. No."));
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '9876543210982');
+    end;
+
+    [Test]
+    procedure DisabledGLNAcceptsNormalizedVAT()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] VAT normalization remains available when GLNs are ignored.
+        Initialize();
+
+        // [GIVEN] Company "C" and document "D" have differently formatted equivalent VAT numbers.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', 'ab 12-34');
+        CreateReceivingDocument(EDocument, CompanyInformation, '9876543210982', 'AB1234');
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Normalized VAT matches without changing GLNs.
+        VerifyNoReceivingErrors(EDocument);
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '9876543210982');
+    end;
+
+    [Test]
+    procedure DisabledGLNAcceptsRegistrationNumberMatch()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Disabled stored GLNs do not block registration-number fallback.
+        Initialize();
+
+        // [GIVEN] Company "C" enables registration matching and document "D" has the same registration number.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', '');
+        CompanyInformation."Use Reg. No. in E-Document" := true;
+        CompanyInformation.Modify();
+        CreateReceivingDocument(EDocument, CompanyInformation, '9876543210982', '');
+        EDocument."Receiving Company Reg. No." := CompanyInformation."Registration No.";
+        EDocument."Receiving Company Name" := 'ZZZZZZZZZZZZ';
+        EDocument.Modify();
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Registration matching succeeds without falling through to name or GLN comparison.
+        VerifyNoReceivingErrors(EDocument);
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '9876543210982');
+    end;
+
+    [Test]
+    procedure DisabledGLNRejectsRegistrationNumberMismatch()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Registration-number fallback rejects mismatches even when disabled GLNs match.
+        Initialize();
+
+        // [GIVEN] Company "C" enables registration matching and document "D" has a different registration number.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', '');
+        CompanyInformation."Use Reg. No. in E-Document" := true;
+        CompanyInformation.Modify();
+        CreateReceivingDocument(EDocument, CompanyInformation, CompanyInformation.GLN, '');
+        EDocument."Receiving Company Reg. No." := 'REG999';
+        EDocument.Modify();
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Only the registration mismatch is logged.
+        VerifyReceivingError(EDocument, CompanyInformation.FieldNo("Registration No."), InvalidCompanyRegistrationErr);
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '1234567890128');
+    end;
+
+    [Test]
+    procedure DisabledGLNAcceptsNameAndAddressMatch()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Disabled GLNs allow name and address fallback without VAT or registration matching.
+        Initialize();
+
+        // [GIVEN] Company "C" and document "D" have different GLNs but identical names and addresses.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', '');
+        CreateReceivingDocument(EDocument, CompanyInformation, '9876543210982', '');
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Name and address matching succeeds without changing GLNs.
+        VerifyNoReceivingErrors(EDocument);
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '9876543210982');
+    end;
+
+    [Test]
+    procedure DisabledGLNRejectsNameMismatch()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Matching disabled GLNs cannot conceal a name mismatch in fallback validation.
+        Initialize();
+
+        // [GIVEN] Company "C" and document "D" have matching GLNs but different names.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', '');
+        CreateReceivingDocument(EDocument, CompanyInformation, CompanyInformation.GLN, '');
+        EDocument."Receiving Company Name" := 'ZZZZZZZZZZZZ';
+        EDocument.Modify();
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Only the name mismatch is logged.
+        VerifyReceivingError(EDocument, CompanyInformation.FieldNo(Name), StrSubstNo(InvalidCompanyNameErr, EDocument."Receiving Company Name"));
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '1234567890128');
+    end;
+
+    [Test]
+    procedure DisabledGLNRejectsAddressMismatch()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] Matching disabled GLNs cannot conceal an address mismatch in fallback validation.
+        Initialize();
+
+        // [GIVEN] Company "C" and document "D" have matching GLNs but different addresses.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', '');
+        CreateReceivingDocument(EDocument, CompanyInformation, CompanyInformation.GLN, '');
+        EDocument."Receiving Company Address" := 'ZZZZZZZZZZZZ';
+        EDocument.Modify();
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Only the address mismatch is logged.
+        VerifyReceivingError(EDocument, CompanyInformation.FieldNo(Address), StrSubstNo(InvalidCompanyAddressErr, EDocument."Receiving Company Address"));
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '1234567890128');
+    end;
+
+    [Test]
+    procedure DisabledGLNDoesNotSatisfyMissingCompanySetup()
+    var
+        CompanyInformation: Record "Company Information";
+        EDocument: Record "E-Document";
+        EDocumentImportHelper: Codeunit "E-Document Import Helper";
+    begin
+        // [FEATURE] [AI test 0.3] [E-Document]
+        // [SCENARIO] A disabled company GLN is not a configured recipient identifier.
+        Initialize();
+
+        // [GIVEN] Company "C" has only a disabled GLN and document "D" supplies VAT.
+        CreateReceivingCompany(CompanyInformation, false, '1234567890128', '');
+        CreateReceivingDocument(EDocument, CompanyInformation, CompanyInformation.GLN, 'VAT123');
+
+        // [WHEN] The recipient is validated.
+        EDocumentImportHelper.ValidateReceivingCompanyInfo(EDocument);
+
+        // [THEN] Missing company identifier setup is reported despite the stored GLN.
+        VerifyReceivingError(EDocument, CompanyInformation.FieldNo(GLN), MissingCompanyIdentifiersErr);
+        VerifyReceivingGLNsUnchanged(CompanyInformation, EDocument, '1234567890128');
+    end;
+
+    local procedure Initialize()
+    begin
+        LibraryLowerPermission.SetOutsideO365Scope();
+        LibrarySetupStorage.Restore();
+        if IsInitialized then
+            exit;
+        LibrarySetupStorage.SaveCompanyInformation();
+        IsInitialized := true;
+    end;
+
+    local procedure CreateReceivingCompany(var CompanyInformation: Record "Company Information"; UseGLN: Boolean; CompanyGLN: Code[13]; VATRegistrationNo: Text[20])
+    begin
+        CompanyInformation.Get();
+        CompanyInformation.GLN := CompanyGLN;
+        CompanyInformation."Use GLN in Electronic Document" := UseGLN;
+        CompanyInformation."VAT Registration No." := VATRegistrationNo;
+        CompanyInformation."Registration No." := 'REG123';
+        CompanyInformation."Use Reg. No. in E-Document" := false;
+        CompanyInformation.Name := 'Receiving Company';
+        CompanyInformation.Address := '10 Main Street';
+        CompanyInformation.Modify();
+    end;
+
+    local procedure CreateReceivingDocument(var EDocument: Record "E-Document"; CompanyInformation: Record "Company Information"; DocumentGLN: Code[13]; VATRegistrationNo: Text[20])
+    begin
+        EDocument.Init();
+        EDocument.Direction := EDocument.Direction::Incoming;
+        EDocument."Receiving Company GLN" := DocumentGLN;
+        EDocument."Receiving Company VAT Reg. No." := VATRegistrationNo;
+        EDocument."Receiving Company Name" := CompanyInformation.Name;
+        EDocument."Receiving Company Address" := CompanyInformation.Address;
+        EDocument.Insert(true);
+    end;
+
+    local procedure VerifyNoReceivingErrors(EDocument: Record "E-Document")
+    var
+        ErrorMessage: Record "Error Message";
+    begin
+        ErrorMessage.SetRange("Context Record ID", EDocument.RecordId());
+        ErrorMessage.SetRange("Message Type", ErrorMessage."Message Type"::Error);
+        if ErrorMessage.FindFirst() then
+            Assert.Fail(StrSubstNo('Unexpected receiving company error: %1', ErrorMessage."Message"));
+    end;
+
+    local procedure VerifyReceivingError(EDocument: Record "E-Document"; ExpectedFieldNo: Integer; ExpectedMessage: Text)
+    var
+        CompanyInformation: Record "Company Information";
+        ErrorMessage: Record "Error Message";
+    begin
+        CompanyInformation.Get();
+        ErrorMessage.SetRange("Context Record ID", EDocument.RecordId());
+        ErrorMessage.SetRange("Message Type", ErrorMessage."Message Type"::Error);
+        Assert.AreEqual(1, ErrorMessage.Count(), 'Expected exactly one recipient validation error for this document.');
+        ErrorMessage.FindFirst();
+        Assert.AreEqual(CompanyInformation.RecordId(), ErrorMessage."Record ID", 'The error must refer to Company Information.');
+        Assert.AreEqual(ExpectedFieldNo, ErrorMessage."Field Number", 'The wrong recipient field was rejected.');
+        Assert.AreEqual(ExpectedMessage, ErrorMessage."Message", 'Unexpected recipient validation error.');
+    end;
+
+    local procedure VerifyReceivingGLNsUnchanged(CompanyInformation: Record "Company Information"; EDocument: Record "E-Document"; ExpectedDocumentGLN: Code[13])
+    var
+        StoredCompanyInformation: Record "Company Information";
+        StoredEDocument: Record "E-Document";
+    begin
+        StoredCompanyInformation.Get();
+        StoredEDocument.Get(EDocument."Entry No");
+        Assert.AreEqual('1234567890128', CompanyInformation.GLN, 'The caller company GLN must not change.');
+        Assert.AreEqual(CompanyInformation.GLN, StoredCompanyInformation.GLN, 'The stored company GLN must not change.');
+        Assert.AreEqual(ExpectedDocumentGLN, EDocument."Receiving Company GLN", 'The caller document GLN must not change.');
+        Assert.AreEqual(ExpectedDocumentGLN, StoredEDocument."Receiving Company GLN", 'The stored document GLN must not change.');
+        Assert.AreEqual(CompanyInformation."Use GLN in Electronic Document", StoredCompanyInformation."Use GLN in Electronic Document", 'Validation must not change the company GLN setting.');
     end;
 
     local procedure CreateVendorForLookup(var Vendor: Record Vendor)
