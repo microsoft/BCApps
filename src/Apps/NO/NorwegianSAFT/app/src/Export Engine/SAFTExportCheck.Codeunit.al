@@ -4,6 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.AuditFileExport;
 
+using Microsoft.Finance.Currency;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Company;
 using System.Utilities;
 
@@ -24,6 +26,9 @@ codeunit 10677 "SAF-T Export Check"
         SAFTMappingHelper.VerifyDimensionsHaveAnalysisCode();
         SAFTMappingHelper.VerifyVATPostingSetupHasTaxCodes();
         SAFTMappingHelper.VerifySourceCodesHasSAFTCodes();
+        VerifyCurrenciesHaveISOCodes();
+        if Rec.Version = Rec.Version::"1.40" then
+            VerifyLCYCodeFor140();
         SAFTExportMgt.CheckNoFilesInFolder(Rec);
         CompanyInformation.Get();
         If CompanyInformation."SAF-T Contact No." = '' then
@@ -35,6 +40,32 @@ codeunit 10677 "SAF-T Export Check"
     var
         SAFTMappingHelper: Codeunit "SAF-T Mapping Helper";
         FieldValueIsNotSpecifiedErr: Label '%1 is not specified';
+        LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
+        CurrencyCodeForNorwayTok: Label 'NOK', Locked = true;
+
+    procedure VerifyCurrenciesHaveISOCodes()
+    var
+        Currency: Record Currency;
+        ErrorMessageManagement: Codeunit "Error Message Management";
+    begin
+        Currency.SetRange("ISO Code", '');
+        if Currency.FindSet() then
+            repeat
+                ErrorMessageManagement.LogErrorMessage(
+                    0, StrSubstNo(FieldValueIsNotSpecifiedErr, Currency.FieldCaption("ISO Code")),
+                    Currency, Currency.FieldNo("ISO Code"), '');
+            until Currency.Next() = 0;
+    end;
+
+    procedure VerifyLCYCodeFor140()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        GeneralLedgerSetup.Get();
+        if GeneralLedgerSetup."LCY Code" <> '' then
+            if GeneralLedgerSetup."LCY Code" <> CurrencyCodeForNorwayTok then
+                Error(LocalCurrencyMustBeNOKErr);
+    end;
 
     local procedure VerifyMapping(SAFTExportHeader: Record "SAF-T Export Header")
     var
@@ -46,7 +77,7 @@ codeunit 10677 "SAF-T Export Check"
         case SAFTExportHeader.Version of
             SAFTExportHeader.Version::"1.20":
                 SAFTMappingHelper.VerifyMappingIsDone(SAFTExportHeader."Mapping Range Code");
-            SAFTExportHeader.Version::"1.30":
+            SAFTExportHeader.Version::"1.30", SAFTExportHeader.Version::"1.40":
                 SAFTMappingHelper.VerifyMapping13IsDone(SAFTExportHeader."Mapping Range Code");
         end;
     end;
