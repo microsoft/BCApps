@@ -76,6 +76,7 @@ codeunit 137153 "SCM Warehouse - Journal"
         LotNoMustMatchErr: Label 'Lot No. must match.';
         LotNoMustBeBlankErr: Label 'Lot No. must be blank.';
         SerialNoMustBeBlankErr: Label 'Serial No. must be blank.';
+        BinContentQtyBaseMustNotBeErr: Label 'Quantity (Base) must not be %1 in Bin Content Location Code=''%2'',Bin Code=''%3'',Item No.=''%4'',Variant Code='''',Unit of Measure Code=''%5''.', Comment = '%1 = Quantity, %2 = Location Code, %3 = Bin Code, %4 = Item No., %5 = Unit of Measure Code';
 
     [Test]
     [HandlerFunctions('WhseItemTrackingLinesHandler,ConfirmHandler')]
@@ -4240,6 +4241,130 @@ codeunit 137153 "SCM Warehouse - Journal"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferShipmentOfLotFromBinNotBlockedByUnrelatedUntrackedReservation()
+    var
+        FromLocation: Record Location;
+        ToLocation: Record Location;
+        TransitLocation: Record Location;
+        Item: Record Item;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        ReservationEntry: Record "Reservation Entry";
+        LotNo: Code[50];
+        Qty: Decimal;
+    begin
+        // [FEATURE] [Item Tracking] [Transfer] [Bin Content]
+        // [SCENARIO 13635] Shipping a lot of a transfer line from a bin is not blocked by an unrelated untracked reservation entry with the same Source Ref. No.
+        Initialize();
+        Qty := LibraryRandom.RandInt(10);
+
+        // [GIVEN] Lot-tracked item "I" with "Qty" of lot "L" in bin "B" of bin-mandatory location "From"
+        CreateLocationsChain(FromLocation, ToLocation, TransitLocation);
+        CreateItemWithTrackingCode(Item, false, true);
+        LotNo := LibraryUtility.GenerateGUID();
+        PostLotInventoryInBin(Item."No.", FromLocation.Code, FromLocation."Default Bin Code", LotNo, Qty);
+
+        // [GIVEN] Transfer order with a line shipping "Qty" of lot "L" from bin "B"
+        CreateTransferOrderFromBin(TransferHeader, TransferLine, FromLocation, ToLocation, TransitLocation, FromLocation."Default Bin Code", Item."No.", Qty);
+        LibraryItemTracking.CreateTransferOrderItemTracking(ReservationEntry, TransferLine, '', LotNo, Qty);
+
+        // [GIVEN] Unrelated untracked transfer line reservation entry with blank Source ID, the same Source Ref. No. and a larger quantity than bin "B" holds
+        MockUnrelatedUntrackedTransferLineReservEntry(TransferLine."Line No.", -(Qty + LibraryRandom.RandInt(10)));
+
+        // [WHEN] Ship the transfer order
+        LibraryInventory.PostTransferHeader(TransferHeader, true, false);
+
+        // [THEN] The shipment is posted and lot "L" is taken out of bin "B"
+        VerifyLotQtyInBin(Item."No.", FromLocation.Code, FromLocation."Default Bin Code", LotNo, 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferShipmentOfLotFromBinFailsWhenBinHasNotEnoughOfLot()
+    var
+        FromLocation: Record Location;
+        ToLocation: Record Location;
+        TransitLocation: Record Location;
+        Item: Record Item;
+        Bin: Record Bin;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        ReservationEntry: Record "Reservation Entry";
+        LotNo: Code[50];
+        Qty: Decimal;
+    begin
+        // [FEATURE] [Item Tracking] [Transfer] [Bin Content]
+        // [SCENARIO 13635] Shipping a lot of a transfer line from a bin that does not hold enough of the lot still fails
+        Initialize();
+        Qty := LibraryRandom.RandInt(10);
+
+        // [GIVEN] Lot-tracked item "I" with "Qty" of lot "L" in bin "B" and 1 of lot "L" in bin "B2" of bin-mandatory location "From"
+        CreateLocationsChain(FromLocation, ToLocation, TransitLocation);
+        LibraryWarehouse.CreateBin(Bin, FromLocation.Code, '', '', '');
+        CreateItemWithTrackingCode(Item, false, true);
+        LotNo := LibraryUtility.GenerateGUID();
+        PostLotInventoryInBin(Item."No.", FromLocation.Code, FromLocation."Default Bin Code", LotNo, Qty);
+        PostLotInventoryInBin(Item."No.", FromLocation.Code, Bin.Code, LotNo, 1);
+
+        // [GIVEN] Transfer order with a line shipping "Qty" + 1 of lot "L" from bin "B"
+        CreateTransferOrderFromBin(TransferHeader, TransferLine, FromLocation, ToLocation, TransitLocation, FromLocation."Default Bin Code", Item."No.", Qty + 1);
+        LibraryItemTracking.CreateTransferOrderItemTracking(ReservationEntry, TransferLine, '', LotNo, Qty + 1);
+
+        // [WHEN] Ship the transfer order
+        asserterror LibraryInventory.PostTransferHeader(TransferHeader, true, false);
+
+        // [THEN] Error: bin "B" does not hold enough of lot "L"
+        Assert.ExpectedError(
+          StrSubstNo(BinContentQtyBaseMustNotBeErr, -1, FromLocation.Code, FromLocation."Default Bin Code", Item."No.", Item."Base Unit of Measure"));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferShipmentOfMultipleLotsFromBinFailsWhenBinHasNotEnoughOfOneLot()
+    var
+        FromLocation: Record Location;
+        ToLocation: Record Location;
+        TransitLocation: Record Location;
+        Item: Record Item;
+        Bin: Record Bin;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        ReservationEntry: Record "Reservation Entry";
+        LotNo: array[2] of Code[50];
+        Qty: array[2] of Decimal;
+    begin
+        // [FEATURE] [Item Tracking] [Transfer] [Bin Content]
+        // [SCENARIO 13635] Shipping several lots of a transfer line from a bin that does not hold enough of one of the lots still fails
+        Initialize();
+        Qty[1] := LibraryRandom.RandInt(10);
+        Qty[2] := LibraryRandom.RandInt(10);
+
+        // [GIVEN] Lot-tracked item "I" with "Qty1" of lot "L1" and "Qty2" of lot "L2" in bin "B", and 1 of lot "L2" in bin "B2" of bin-mandatory location "From"
+        CreateLocationsChain(FromLocation, ToLocation, TransitLocation);
+        LibraryWarehouse.CreateBin(Bin, FromLocation.Code, '', '', '');
+        CreateItemWithTrackingCode(Item, false, true);
+        LotNo[1] := LibraryUtility.GenerateGUID();
+        LotNo[2] := LibraryUtility.GenerateGUID();
+        PostLotInventoryInBin(Item."No.", FromLocation.Code, FromLocation."Default Bin Code", LotNo[1], Qty[1]);
+        PostLotInventoryInBin(Item."No.", FromLocation.Code, FromLocation."Default Bin Code", LotNo[2], Qty[2]);
+        PostLotInventoryInBin(Item."No.", FromLocation.Code, Bin.Code, LotNo[2], 1);
+
+        // [GIVEN] Transfer order with one line from bin "B" with two reservation entries: "Qty1" of lot "L1" and "Qty2" + 1 of lot "L2"
+        CreateTransferOrderFromBin(
+          TransferHeader, TransferLine, FromLocation, ToLocation, TransitLocation, FromLocation."Default Bin Code", Item."No.", Qty[1] + Qty[2] + 1);
+        LibraryItemTracking.CreateTransferOrderItemTracking(ReservationEntry, TransferLine, '', LotNo[1], Qty[1]);
+        LibraryItemTracking.CreateTransferOrderItemTracking(ReservationEntry, TransferLine, '', LotNo[2], Qty[2] + 1);
+
+        // [WHEN] Ship the transfer order
+        asserterror LibraryInventory.PostTransferHeader(TransferHeader, true, false);
+
+        // [THEN] Error: bin "B" does not hold enough of lot "L2"
+        Assert.ExpectedError(
+          StrSubstNo(BinContentQtyBaseMustNotBeErr, -1, FromLocation.Code, FromLocation."Default Bin Code", Item."No.", Item."Base Unit of Measure"));
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -5009,6 +5134,43 @@ codeunit 137153 "SCM Warehouse - Journal"
         BinContent.Validate(Default, true);
         if not BinContent.Insert() then
             BinContent.Modify();
+    end;
+
+    local procedure PostLotInventoryInBin(ItemNo: Code[20]; LocationCode: Code[10]; BinCode: Code[20]; LotNo: Code[50]; Qty: Decimal)
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, ItemNo, LocationCode, BinCode, Qty);
+        LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNo, Qty);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+    end;
+
+    local procedure CreateTransferOrderFromBin(var TransferHeader: Record "Transfer Header"; var TransferLine: Record "Transfer Line"; FromLocation: Record Location; ToLocation: Record Location; TransitLocation: Record Location; FromBinCode: Code[20]; ItemNo: Code[20]; Qty: Decimal)
+    begin
+        LibraryWarehouse.CreateTransferHeader(TransferHeader, FromLocation.Code, ToLocation.Code, TransitLocation.Code);
+        LibraryWarehouse.CreateTransferLine(TransferHeader, TransferLine, ItemNo, Qty);
+        TransferLine.Validate("Transfer-from Bin Code", FromBinCode);
+        TransferLine.Validate("Transfer-To Bin Code", ToLocation."Default Bin Code");
+        TransferLine.Modify(true);
+    end;
+
+    local procedure MockUnrelatedUntrackedTransferLineReservEntry(SourceRefNo: Integer; QtyBase: Decimal)
+    var
+        Item: Record Item;
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        LibraryInventory.CreateItem(Item);
+        ReservationEntry.Init();
+        ReservationEntry."Entry No." := LibraryUtility.GetNewRecNo(ReservationEntry, ReservationEntry.FieldNo("Entry No."));
+        ReservationEntry.Positive := QtyBase > 0;
+        ReservationEntry."Item No." := Item."No.";
+        ReservationEntry."Reservation Status" := ReservationEntry."Reservation Status"::Surplus;
+        ReservationEntry.SetSource(Database::"Transfer Line", 0, '', SourceRefNo, '', 0);
+        ReservationEntry."Qty. per Unit of Measure" := 1;
+        ReservationEntry.Quantity := QtyBase;
+        ReservationEntry."Quantity (Base)" := QtyBase;
+        ReservationEntry.Insert();
     end;
 
     local procedure CreateLocationsChain(var FromLocation: Record Location; var ToLocation: Record Location; var TransitLocation: Record Location)
@@ -6989,6 +7151,18 @@ codeunit 137153 "SCM Warehouse - Journal"
         WarehouseEntry.SetRange(Quantity, Quantity);
         WarehouseEntry.FindFirst();
         Assert.AreEqual(ExpectedExpirationDate, WarehouseEntry."Expiration Date", 'Expiration Date on Warehouse Entry is incorrect');
+    end;
+
+    local procedure VerifyLotQtyInBin(ItemNo: Code[20]; LocationCode: Code[10]; BinCode: Code[20]; LotNo: Code[50]; ExpectedQtyBase: Decimal)
+    var
+        WarehouseEntry: Record "Warehouse Entry";
+    begin
+        WarehouseEntry.SetRange("Item No.", ItemNo);
+        WarehouseEntry.SetRange("Location Code", LocationCode);
+        WarehouseEntry.SetRange("Bin Code", BinCode);
+        WarehouseEntry.SetRange("Lot No.", LotNo);
+        WarehouseEntry.CalcSums("Qty. (Base)");
+        Assert.AreEqual(ExpectedQtyBase, WarehouseEntry."Qty. (Base)", 'Quantity of the lot in the bin is incorrect');
     end;
 
     local procedure CreatePurchaseItemwithTracking(var Item: Record Item; var ItemTrackingCode: Record "Item Tracking Code")
