@@ -691,6 +691,70 @@ codeunit 139400 "Permissions Test"
     end;
 
     [Test]
+    [HandlerFunctions('CheckObjectTypeInLookup')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure PermOverviewObjectIDLookup()
+    var
+        ExpandedPermission: Record "Expanded Permission";
+        TenantPermissionSet: Record "Tenant Permission Set";
+        PermissionsOverview: TestPage "Permissions Overview";
+    begin
+        // [GIVEN] A permission set with the Customer table and both Customer and Vendor table data permissions
+        CreatePermSetData(TenantPermissionSet, NullGuid);
+        LibraryPermissions.AddTenantPermission(TenantPermissionSet."App ID", TenantPermissionSet."Role ID", ExpandedPermission."Object Type"::Table, Database::Customer);
+        PermissionsOverview.OpenEdit();
+        PermissionsOverview.RoleIDFilter.SetValue(TenantPermissionSet."Role ID");
+
+        // [WHEN] Looking up an ID for Table, then for Table Data
+        PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::Table + 1);
+        LookupPermissionObject(PermissionsOverview, false, true);
+        Assert.AreEqual(Format(Database::Customer), PermissionsOverview.ObjIDFilter.Value, 'Expected the selected table ID.');
+
+        PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::"Table Data" + 1);
+        LookupPermissionObject(PermissionsOverview, true, false);
+        Assert.AreEqual(Format(Database::Vendor), PermissionsOverview.ObjIDFilter.Value, 'Expected the selected table data ID.');
+        Assert.IsTrue(PermissionsOverview.First(), 'The Vendor permission should be visible.');
+        Assert.AreEqual(Format(Database::Vendor), PermissionsOverview.ObjectID.Value, 'The lookup must filter the permission rows.');
+        Assert.IsFalse(PermissionsOverview.Next(), 'The Customer permission should be filtered out.');
+
+        // [WHEN] Clearing the type and cancelling a lookup on another object
+        PermissionsOverview.ObjTypeFilter.SetValue(0);
+        LookupPermissionObject(PermissionsOverview, true, true);
+        Assert.AreEqual(Format(Database::Vendor), PermissionsOverview.ObjIDFilter.Value, 'Cancel must preserve the previous ID filter.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    local procedure LookupPermissionObject(var PermissionsOverview: TestPage "Permissions Overview"; ExpectTableData: Boolean; ExpectTable: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(ExpectTableData);
+        LibraryVariableStorage.Enqueue(ExpectTable);
+        PermissionsOverview.ObjIDFilter.Lookup();
+    end;
+
+    [ModalPageHandler]
+    procedure CheckObjectTypeInLookup(var Objects: TestPage "All Objects with Caption")
+    var
+        AllObjWithCaption: Record AllObjWithCaption;
+        ExpectTableData: Boolean;
+        ExpectTable: Boolean;
+    begin
+        ExpectTableData := LibraryVariableStorage.DequeueBoolean();
+        ExpectTable := LibraryVariableStorage.DequeueBoolean();
+        Objects.Filter.SetFilter("Object ID", StrSubstNo('%1|%2|%3', Database::Customer, Database::Vendor, Page::"Customer Card"));
+        Assert.AreEqual(ExpectTableData, Objects.GoToKey(AllObjWithCaption."Object Type"::TableData, Database::Customer), 'Unexpected availability of Customer table data.');
+        Assert.AreEqual(ExpectTable, Objects.GoToKey(AllObjWithCaption."Object Type"::Table, Database::Customer), 'Unexpected availability of the Customer table.');
+        if ExpectTableData and ExpectTable then begin
+            Assert.IsTrue(Objects.GoToKey(AllObjWithCaption."Object Type"::Page, Page::"Customer Card"), 'Clearing the type filter must also restore non-table objects.');
+            Objects.Cancel().Invoke();
+            exit;
+        end;
+
+        if ExpectTableData then
+            Objects.GoToKey(AllObjWithCaption."Object Type"::TableData, Database::Vendor);
+        Objects.OK().Invoke();
+    end;
+
+    [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure PermOverviewExtensionFilter()
     var
