@@ -1144,6 +1144,26 @@ codeunit 5817 "Undo Posting Management"
         OnAfterRevertPostedItemTracking(TempReservEntry);
     end;
 
+    /// <summary>
+    /// Limits the item ledger entries of a posted document line to the entries whose item tracking was reversed by a corrective document line.
+    /// </summary>
+    /// <param name="TempItemLedgEntry">The item ledger entries of the original posted document line. Only the matching entries remain marked.</param>
+    /// <param name="TempReversingItemLedgEntry">The item ledger entries of the corrective document line.</param>
+    internal procedure FilterItemLedgEntriesByReversedTracking(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; var TempReversingItemLedgEntry: Record "Item Ledger Entry" temporary)
+    begin
+        TempItemLedgEntry.ClearMarks();
+        if TempReversingItemLedgEntry.FindSet() then
+            repeat
+                TempItemLedgEntry.SetTrackingFilterFromItemLedgEntry(TempReversingItemLedgEntry);
+                if TempItemLedgEntry.FindSet() then
+                    repeat
+                        TempItemLedgEntry.Mark(true);
+                    until TempItemLedgEntry.Next() = 0;
+            until TempReversingItemLedgEntry.Next() = 0;
+        TempItemLedgEntry.ClearTrackingFilter();
+        TempItemLedgEntry.MarkedOnly(true);
+    end;
+
     procedure PostItemJnlLine(var ItemJnlLine: Record "Item Journal Line")
     var
         ItemJnlLine2: Record "Item Journal Line";
