@@ -276,19 +276,32 @@ report 99000788 "Prod. Order - Shortage List"
 
     rendering
     {
+#if not CLEAN30
         layout(Word)
         {
             Caption = 'Prod. Order - Shortage List Word';
             Type = Word;
             LayoutFile = './Manufacturing/Reports/ProdOrderShortageList.docx';
             Summary = 'Report layout made for print. Use a Word editor to modify the layout.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '30.0';
         }
+#endif
         layout(Excel)
         {
             Caption = 'Prod. Order - Shortage List Excel';
             Type = Excel;
             LayoutFile = './Manufacturing/Reports/ProdOrderShortageList.xlsx';
             Summary = 'Report layout primarily made for data analysis. Use an Excel editor to modify the layout.';
+        }
+        layout(WordBody)
+        {
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Manufacturing/Reports/ProdOrderShortageListBody.docx';
+            Caption = 'Body-only: Prod. Order - Shortage List Word';
+            Summary = 'Landscape oriented. Shows description, remaining quantity, inventory, scheduled receipt, and need for each production order component, together with the quantities on purchase and sales orders and the needed quantity.';
         }
     }
 
