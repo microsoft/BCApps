@@ -4582,7 +4582,6 @@
         LibraryERM.CreateGeneralPostingSetup(GenPostingSetup, SalesHeader."Gen. Bus. Posting Group", GenProdPostingGroup.Code);
         SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
-        SalesInvoiceLine.SetRange("Prepayment Line", true);
         SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
         SalesInvoiceLine.SetRange("No.", PrepmtAccountNo);
         SalesInvoiceLine.FindFirst();
