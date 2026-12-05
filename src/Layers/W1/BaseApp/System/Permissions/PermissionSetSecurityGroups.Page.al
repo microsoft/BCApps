@@ -45,6 +45,21 @@ page 9884 "Permission Set Security Groups"
     {
         area(Processing)
         {
+            action(AboutPermissionSet)
+            {
+                ApplicationArea = All;
+                Caption = 'About this permission set';
+                Enabled = PermissionRoleId <> '';
+                Image = Info;
+                ToolTip = 'View additional information provided by the publisher of this permission set.';
+
+                trigger OnAction()
+                var
+                    PermissionSetAbout: Codeunit "Permission Set About";
+                begin
+                    PermissionSetAbout.Show(PermissionScope, PermissionAppId, PermissionRoleId);
+                end;
+            }
             action(View)
             {
                 Caption = 'View';
@@ -63,8 +78,23 @@ page 9884 "Permission Set Security Groups"
         }
     }
 
+    var
+        PermissionScope: Option System,Tenant;
+        PermissionAppId: Guid;
+        PermissionRoleId: Code[20];
+
     procedure SetSource(var PermSetAssignmentBuffer: Record "Perm. Set Assignment Buffer")
+    var
+        EmptyAppId: Guid;
     begin
+        SetSource(PermSetAssignmentBuffer, 0, EmptyAppId, '');
+    end;
+
+    internal procedure SetSource(var PermSetAssignmentBuffer: Record "Perm. Set Assignment Buffer"; NewScope: Option System,Tenant; NewAppId: Guid; NewRoleId: Code[20])
+    begin
+        PermissionScope := NewScope;
+        PermissionAppId := NewAppId;
+        PermissionRoleId := NewRoleId;
         Rec.Copy(PermSetAssignmentBuffer, true);
         Rec.SetRange(Type, Rec.Type::SecurityGroup);
         CurrPage.Update(false);
