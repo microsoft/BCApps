@@ -1,4 +1,4 @@
-#pragma warning disable AA0247
+﻿#pragma warning disable AA0247
 codeunit 139511 "SAF-T Tests"
 #pragma warning restore AA0247
 {
@@ -26,6 +26,7 @@ codeunit 139511 "SAF-T Tests"
         SAFTFinancialFileNameLbl: Label 'SAF-T Financial_%1', Comment = '%1: VAT Registration No.';
         FileNameStartErrLbl: Label 'File name must start with %1', Comment = '%1: File name prefix';
         FileNameEndErrLbl: Label 'File name must end with %1', Comment = '%1: File name suffix';
+        SAFTAppIdTxt: Label '4ce93371-6bd6-4027-a78f-021064ad250e', Locked = true;
 
     [Test]
     procedure SAFTVisibilityIsSelectedThroughInterface()
@@ -775,8 +776,236 @@ codeunit 139511 "SAF-T Tests"
             StandardAccountNo);
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
+    procedure ExportWithDefaultExportOptionsKeepsFileContent()
+    var
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        AuditFileExportHeader: Record "Audit File Export Header";
+        GenJournalLine: Record "Gen. Journal Line";
+        ApplicationSystemConstants: Codeunit "Application System Constants";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Export Options]
+        // [SCENARIO 650146] Export options that are not enabled do not change the content of the xml files
+        Initialize();
+        DeleteEntries();
+        ClearSourceCode();
+
+        // [GIVEN] SAF-T modification which does not enable any export option
+        // [GIVEN] Posted G/L entries for a mapped G/L Account
+        SAFTTestsHelper.CreateGLAccMappingWithLine(GLAccountMappingLine);
+        CreateAndPostGenJnlLine(
+            GenJournalLine, "Gen. Journal Account Type"::"G/L Account", GLAccountMappingLine."G/L Account No.", LibraryRandom.RandDecInRange(100, 200, 2));
+        SAFTTestsHelper.CreateAuditFileExportDoc(AuditFileExportHeader, WorkDate(), WorkDate(), false);
+
+        // [WHEN] Start export
+        SAFTTestsHelper.StartExport(AuditFileExportHeader);
+
+        // [THEN] Master data file has audit file version 1.0, no selection dates and no general ledger entries
+        GetAuditFileContent(AuditFileExportHeader.ID, 1, TempBlob);
+        InitializeXmlReader(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/Header/AuditFileVersion', '1.0');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/Header/SoftwareVersion', ApplicationSystemConstants.ApplicationVersion());
+        LibraryXPathXMLReader.VerifyNodeAbsence('/AuditFile/Header/SelectionCriteria/SelectionStartDate');
+        LibraryXPathXMLReader.VerifyNodeAbsence('/AuditFile/GeneralLedgerEntries');
+
+        // [THEN] G/L entries file has no master files, no SystemID and no currency information for amounts in local currency
+        GetAuditFileContent(AuditFileExportHeader.ID, 2, TempBlob);
+        InitializeXmlReader(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeAbsence('/AuditFile/MasterFiles');
+        LibraryXPathXMLReader.VerifyNodeAbsence('/AuditFile/GeneralLedgerEntries/Journal/Transaction/SystemID');
+        LibraryXPathXMLReader.VerifyNodeAbsence('/AuditFile/GeneralLedgerEntries/Journal/Transaction/Line/DebitAmount/CurrencyCode');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
+    procedure ExportWithAllExportOptionsMasterDataAndGLEntries()
+    var
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        AuditFileExportHeader: Record "Audit File Export Header";
+        GenJournalLine: Record "Gen. Journal Line";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Export Options]
+        // [SCENARIO 650146] Every xml file contains master files and general ledger entries when the export options require it
+        Initialize();
+        DeleteEntries();
+        ClearSourceCode();
+
+        // [GIVEN] SAF-T modification which enables all export options with audit file version 2.1
+        XmlDataHandlingSAFTTest.EnableAllExportOptions('2.1', 'AJ');
+
+        // [GIVEN] Posted G/L entries for a mapped G/L Account
+        SAFTTestsHelper.CreateGLAccMappingWithLine(GLAccountMappingLine);
+        CreateAndPostGenJnlLine(
+            GenJournalLine, "Gen. Journal Account Type"::"G/L Account", GLAccountMappingLine."G/L Account No.", LibraryRandom.RandDecInRange(100, 200, 2));
+        SAFTTestsHelper.CreateAuditFileExportDoc(AuditFileExportHeader, WorkDate(), WorkDate(), false);
+
+        // [WHEN] Start export
+        SAFTTestsHelper.StartExport(AuditFileExportHeader);
+
+        // [THEN] Master data file has audit file version 2.1, selection dates and general ledger entries with an empty journal
+        GetAuditFileContent(AuditFileExportHeader.ID, 1, TempBlob);
+        InitializeXmlReader(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/Header/AuditFileVersion', '2.1');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/Header/SoftwareVersion', GetMajorMinorSAFTAppVersion());
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/Header/SelectionCriteria/SelectionStartDate', Format(WorkDate(), 0, 9));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/Header/SelectionCriteria/SelectionEndDate', Format(WorkDate(), 0, 9));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/GeneralLedgerEntries/NumberOfEntries', '0');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/GeneralLedgerEntries/Journal/JournalID', 'GL');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/GeneralLedgerEntries/Journal/Type', 'GL');
+        LibraryXPathXMLReader.VerifyNodeAbsence('/AuditFile/GeneralLedgerEntries/Journal/Transaction');
+
+        // [THEN] G/L entries file has the G/L accounts and the tax table in the master files
+        GetAuditFileContent(AuditFileExportHeader.ID, 2, TempBlob);
+        InitializeXmlReader(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+            '/AuditFile/MasterFiles/GeneralLedgerAccounts/Account[ns:AccountID="' + GLAccountMappingLine."G/L Account No." + '"]/AccountID',
+            GLAccountMappingLine."G/L Account No.");
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/MasterFiles/TaxTable/TaxTableEntry/TaxType', 'VAT');
+
+        // [THEN] Transaction has SystemID with the transaction number
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+            '/AuditFile/GeneralLedgerEntries/Journal/Transaction/SystemID', Format(GetPostedDocTransactionNo(GenJournalLine."Document No.")));
+
+        // [THEN] Amounts in local currency have currency code, currency amount and exchange rate
+        GeneralLedgerSetup.Get();
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+            '/AuditFile/GeneralLedgerEntries/Journal/Transaction/Line/DebitAmount/CurrencyCode', GeneralLedgerSetup."LCY Code");
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+            '/AuditFile/GeneralLedgerEntries/Journal/Transaction/Line/DebitAmount/CurrencyAmount', GetSAFTMonetaryDecimal(Abs(GenJournalLine."Amount (LCY)")));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/GeneralLedgerEntries/Journal/Transaction/Line/DebitAmount/ExchangeRate', '1');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/GeneralLedgerEntries/Journal/Transaction/Line/CreditAmount/ExchangeRate', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
+    procedure ExportWithAllExportOptionsSourceDocuments()
+    var
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        AuditFileExportHeader: Record "Audit File Export Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        PurchInvLine: Record "Purch. Inv. Line";
+        GeneralPostingSetup: Record "General Posting Setup";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Export Options]
+        // [SCENARIO 650146] Source documents file has invoice line accounts and the mandatory sections when the export options require it
+        Initialize();
+        DeleteEntries();
+        SalesInvoiceHeader.DeleteAll();
+        PurchInvHeader.DeleteAll();
+        ClearSourceCode();
+
+        // [GIVEN] SAF-T modification which enables all export options
+        XmlDataHandlingSAFTTest.EnableAllExportOptions('2.1', 'AJ');
+
+        // [GIVEN] Posted sales and purchase invoices
+        SAFTTestsHelper.CreateGLAccMappingWithLine(GLAccountMappingLine);
+        CreateAndPostSalesOrder(SalesInvoiceLine);
+        CreateAndPostPurchaseOrder(PurchInvLine);
+        SAFTTestsHelper.CreateAuditFileExportDoc(AuditFileExportHeader, WorkDate(), WorkDate(), false);
+
+        // [WHEN] Start export
+        SAFTTestsHelper.StartExport(AuditFileExportHeader);
+
+        // [THEN] Source documents file has master files and general ledger entries with an empty journal
+        GetAuditFileContent(AuditFileExportHeader.ID, 3, TempBlob);
+        InitializeXmlReader(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/MasterFiles/TaxTable/TaxTableEntry/TaxType', 'VAT');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/GeneralLedgerEntries/NumberOfEntries', '0');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/GeneralLedgerEntries/Journal/JournalID', 'GL');
+
+        // [THEN] Invoice lines have the G/L account from the posted G/L entries
+        GeneralPostingSetup.Get(SalesInvoiceLine."Gen. Bus. Posting Group", SalesInvoiceLine."Gen. Prod. Posting Group");
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/SourceDocuments/SalesInvoices/Invoice/Line/AccountID', GeneralPostingSetup."Sales Account");
+        GeneralPostingSetup.Get(PurchInvLine."Gen. Bus. Posting Group", PurchInvLine."Gen. Prod. Posting Group");
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/SourceDocuments/PurchaseInvoices/Invoice/Line/AccountID', GeneralPostingSetup."Purch. Account");
+
+        // [THEN] Invoice line amounts in local currency have currency information
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+            '/AuditFile/SourceDocuments/SalesInvoices/Invoice/Line/InvoiceLineAmount/CurrencyAmount', GetSAFTMonetaryDecimal(SalesInvoiceLine.Amount));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/SourceDocuments/SalesInvoices/Invoice/Line/InvoiceLineAmount/ExchangeRate', '1');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('/AuditFile/SourceDocuments/SalesInvoices/Invoice/DocumentTotals/TaxInformationTotals/TaxAmount/ExchangeRate', '1');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
+    procedure InvoiceLineAccountIsTakenFromPostedGLEntries()
+    var
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        GeneralPostingSetup: Record "General Posting Setup";
+        SAFTDataMgt: Codeunit "SAF-T Data Mgt.";
+        PostedSalesAccountNo: Code[20];
+    begin
+        // [FEATURE] [Export Options]
+        // [SCENARIO 650146] Invoice line account is the account of the posted G/L entries when the posting setup was changed after posting
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with the sales account "A" from the general posting setup
+        SAFTTestsHelper.CreateGLAccMappingWithLine(GLAccountMappingLine);
+        CreateAndPostSalesOrder(SalesInvoiceLine);
+        SalesInvoiceHeader.Get(SalesInvoiceLine."Document No.");
+        GeneralPostingSetup.Get(SalesInvoiceLine."Gen. Bus. Posting Group", SalesInvoiceLine."Gen. Prod. Posting Group");
+        PostedSalesAccountNo := GeneralPostingSetup."Sales Account";
+
+        // [GIVEN] Sales account in the general posting setup changed to "B" after posting
+        GeneralPostingSetup.Validate("Sales Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Modify(true);
+
+        // [WHEN] Get the account of the invoice line
+        // [THEN] The account is "A"
+        Assert.AreEqual(
+            PostedSalesAccountNo, SAFTDataMgt.GetSalesInvoiceLineAccount(SalesInvoiceLine, SalesInvoiceHeader."Posting Date"),
+            'Invoice line account must be taken from the posted G/L entries.');
+    end;
+
+    [Test]
+    procedure JournalTypeDefaultsToSAFTSourceCode()
+    var
+        SAFTExportOptions: Codeunit "Xml Helper SAF-T Public";
+    begin
+        // [FEATURE] [Export Options]
+        // [SCENARIO 650146] Journal type is the SAF-T source code unless a journal type is set for the source code
+        // [GIVEN] Export options with default values
+        // [THEN] Audit file version is 1.0 and the journal type of source code A is A
+        Assert.AreEqual('1.0', SAFTExportOptions.GetAuditFileVersion(), 'Default audit file version must be 1.0.');
+        Assert.AreEqual('A', SAFTExportOptions.GetJournalType('A'), 'Journal type must default to the SAF-T source code.');
+
+        // [WHEN] Set journal type AJ for source code A
+        SAFTExportOptions.SetJournalType('A', 'AJ');
+
+        // [THEN] Journal type of source code A is AJ and journal type of source code GL is still GL
+        Assert.AreEqual('AJ', SAFTExportOptions.GetJournalType('A'), 'Journal type must be taken from the export options.');
+        Assert.AreEqual('GL', SAFTExportOptions.GetJournalType('GL'), 'Journal type of other source codes must not change.');
+    end;
+
+    local procedure GetMajorMinorSAFTAppVersion(): Text
+    var
+        SAFTAppInfo: ModuleInfo;
+    begin
+        NavApp.GetModuleInfo(SAFTAppIdTxt, SAFTAppInfo);
+        exit(StrSubstNo('%1.%2', SAFTAppInfo.AppVersion.Major(), SAFTAppInfo.AppVersion.Minor()));
+    end;
+
+    local procedure InitializeXmlReader(var TempBlob: Codeunit "Temp Blob")
+    var
+        NamespacePrefix: Text;
+        NamespaceUri: Text;
+    begin
+        XmlDataHandlingSAFTTest.GetAuditFileNamespace(NamespacePrefix, NamespaceUri);
+        LibraryXPathXMLReader.InitializeWithBlob(TempBlob, NamespaceUri);
+    end;
+
     local procedure Initialize()
     begin
+        XmlDataHandlingSAFTTest.ResetExportOptions();
         if IsInitialized then
             exit;
 
@@ -815,11 +1044,14 @@ codeunit 139511 "SAF-T Tests"
     local procedure CreateGenJnlBatch(var GenJournalBatch: Record "Gen. Journal Batch")
     var
         GenJournalTemplate: Record "Gen. Journal Template";
+        GLAccount: Record "G/L Account";
     begin
         LibraryERM.CreateGenJournalTemplate(GenJournalTemplate);
         LibraryERM.CreateGenJournalBatch(GenJournalBatch, GenJournalTemplate.Name);
         GenJournalBatch.Validate("Bal. Account Type", "Gen. Journal Account Type"::"Bank Account");
-        GenJournalBatch.Validate("Bal. Account No.", LibraryERM.CreateBankAccountNo());
+        // A new posting group with a G/L account is used so the test does not depend on the bank account posting groups in the demo data
+        LibraryERM.CreateGLAccount(GLAccount);
+        GenJournalBatch.Validate("Bal. Account No.", LibraryERM.CreateBankAccountNoWithNewPostingGroup(GLAccount));
         GenJournalBatch.Modify(true);
     end;
 
