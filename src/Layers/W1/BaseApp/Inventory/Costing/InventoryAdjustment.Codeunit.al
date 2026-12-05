@@ -1074,6 +1074,7 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         ValueEntry.SetRange("Item Ledger Entry No.", OutbndValueEntry."Item Ledger Entry No.");
         ValueEntry.SetRange("Document No.", OutbndValueEntry."Document No.");
         ValueEntry.SetRange("Document Line No.", OutbndValueEntry."Document Line No.");
+        OnCalcOutbndDocOldCostOnAfterSetValueEntryFilters(ValueEntry);
         ValueEntry.SetLoadFields(
           "Cost Amount (Expected)", "Cost Amount (Expected) (ACY)", "Cost Amount (Actual)", "Cost Amount (Actual) (ACY)",
           "Expected Cost", "Entry Type", "Invoiced Quantity");
@@ -3382,6 +3383,11 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
 
     [IntegrationEvent(false, false)]
     local procedure OnCalcInbndEntryAdjustedCostOnBeforeAddCost(var Item: Record Item; var InbndValueEntry: Record "Value Entry")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCalcOutbndDocOldCostOnAfterSetValueEntryFilters(var ValueEntry: Record "Value Entry")
     begin
     end;
 
