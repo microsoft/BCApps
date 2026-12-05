@@ -72,9 +72,13 @@ permissionset 1002 "LOCAL READ"
                   tabledata "Item Costing Setup" = R,
                   tabledata "Lifo Band" = R,
                   tabledata "Lifo Category" = R,
+#if not CLEAN30
                   tabledata "Payment Lines" = R,
+#endif
                   tabledata "Periodic VAT Settlement Entry" = R,
+#if not CLEAN30
                   tabledata "Posted Payment Lines" = R,
+#endif
                   tabledata "Posted Vendor Bill Header" = R,
                   tabledata "Posted Vendor Bill Line" = R,
                   tabledata "Purch. Withh. Contribution" = R,

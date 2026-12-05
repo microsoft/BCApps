@@ -686,13 +686,20 @@ codeunit 134914 "ERM Payment Disc Application"
     end;
 
     local procedure CreatePaymentTermsDiscount(var PaymentTerms: Record "Payment Terms"; DiscountPct: Decimal)
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
         LibraryERM.CreatePaymentTermsDiscount(PaymentTerms, true);
+#if not CLEAN30
         LibraryERM.FindPaymentLines(PaymentLines, PaymentTerms.Code);
         PaymentLines.Validate("Discount %", DiscountPct);
         PaymentLines.Modify(true);
+#else
+        PaymentTerms.Validate("Discount %", DiscountPct);
+        PaymentTerms.Modify(true);
+#endif
     end;
 
     local procedure CreatePostPurchaseInvoiceWithSevLines(VATPostingSetup: array[3] of Record "VAT Posting Setup"; VendorNo: Code[20]; PaymentTermsCode: Code[10]; DirectUnitCost: Decimal): Code[20]

@@ -670,15 +670,25 @@ codeunit 144178 "ERM Details Sales"
     local procedure CreatePaymentTermsWithDiscount(Discount: Decimal): Code[10]
     var
         PaymentTerms: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
     begin
         LibraryERM.CreatePaymentTermsIT(PaymentTerms);
+#if not CLEAN30
         LibraryERM.CreatePaymentLines(PaymentLines, PaymentLines."Sales/Purchase"::" ", PaymentLines.Type::"Payment Terms", PaymentTerms.Code, '', 0);
         Evaluate(PaymentLines."Due Date Calculation", '<' + Format(LibraryRandom.RandInt(30)) + 'D>');
         PaymentLines.Validate("Due Date Calculation", PaymentLines."Due Date Calculation");
         PaymentLines.Validate("Discount %", Discount);
         PaymentLines.Modify(true);
         exit(PaymentLines.Code);
+#else
+        Evaluate(PaymentTerms."Due Date Calculation", '<' + Format(LibraryRandom.RandInt(30)) + 'D>');
+        PaymentTerms.Validate("Due Date Calculation", PaymentTerms."Due Date Calculation");
+        PaymentTerms.Validate("Discount %", Discount);
+        PaymentTerms.Modify(true);
+        exit(PaymentTerms.Code);
+#endif
     end;
 
     local procedure CreateVendorWithPaymentTerms(var Vendor: Record Vendor; Discount: Decimal)
@@ -868,14 +878,23 @@ codeunit 144178 "ERM Details Sales"
     local procedure CreatePaymentTerms(): Code[10]
     var
         PaymentTerms: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
     begin
         LibraryERM.CreatePaymentTermsIT(PaymentTerms);
+#if not CLEAN30
         LibraryERM.CreatePaymentLines(PaymentLines, PaymentLines."Sales/Purchase"::" ", PaymentLines.Type::"Payment Terms", PaymentTerms.Code, '', 0);
         Evaluate(PaymentLines."Due Date Calculation", '<' + Format(LibraryRandom.RandInt(30)) + 'D>');
         PaymentLines.Validate("Due Date Calculation", PaymentLines."Due Date Calculation");
         PaymentLines.Modify(true);
         exit(PaymentLines.Code);
+#else
+        Evaluate(PaymentTerms."Due Date Calculation", '<' + Format(LibraryRandom.RandInt(30)) + 'D>');
+        PaymentTerms.Validate("Due Date Calculation", PaymentTerms."Due Date Calculation");
+        PaymentTerms.Modify(true);
+        exit(PaymentTerms.Code);
+#endif
     end;
 
     local procedure VerifyCustomerLedgerEntry(DocumentType: Enum "Gen. Journal Document Type"; CustomerNo: Code[20]; Amount: Decimal; RemainingAmount: Decimal)

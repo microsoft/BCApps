@@ -341,6 +341,7 @@ codeunit 144126 "UT TAB Miscellaneous"
         LibraryReportDataset.AssertElementWithValueExists('CustNo_CustBillLine', CustomerBillLine."Customer No.");
     end;
 
+#if not CLEAN30
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
@@ -359,7 +360,9 @@ codeunit 144126 "UT TAB Miscellaneous"
         // Verify actual error: "Due Date must be greater than or equal to Document Date."
         Assert.ExpectedErrorCode(DialogCap);
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
@@ -379,6 +382,7 @@ codeunit 144126 "UT TAB Miscellaneous"
         // Verify actual error: "Pmt. Discount Date must be greater than or equal to Document Date."
         Assert.ExpectedErrorCode(DialogCap);
     end;
+#endif
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
@@ -848,6 +852,7 @@ codeunit 144126 "UT TAB Miscellaneous"
         exit(DeferringDueDates."No.");
     end;
 
+#if not CLEAN30
     local procedure CreatePaymentLine(var PaymentLines: Record "Payment Lines"; SalesPurchase: Option; "Code": Code[20])
     begin
         PaymentLines."Sales/Purchase" := SalesPurchase;
@@ -855,6 +860,7 @@ codeunit 144126 "UT TAB Miscellaneous"
         PaymentLines.Code := Code;
         PaymentLines.Insert();
     end;
+#endif
 
     local procedure CreatePurchaseHeader(): Code[20]
     var

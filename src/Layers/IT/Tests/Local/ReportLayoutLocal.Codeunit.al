@@ -2751,18 +2751,30 @@ codeunit 144005 "Report Layout - Local"
     local procedure CreatePaymentTermsWithTwoLines(PmtRate: array[2] of Integer; Days: array[2] of Integer): Code[10]
     var
         PaymentTerms: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTermInstallment: Record "Payment Term Installment";
+#endif
         DateFormula: DateFormula;
         Index: Integer;
     begin
         LibraryERM.CreatePaymentTermsIT(PaymentTerms);
         for Index := 1 to ArrayLen(Days) do begin
+#if not CLEAN30
             LibraryERM.CreatePaymentLines(
               PaymentLines, PaymentLines."Sales/Purchase"::" ", PaymentLines.Type::"Payment Terms", PaymentTerms.Code, '', 0);
             Evaluate(DateFormula, StrSubstNo('<%1D>', Days[Index]));
             PaymentLines.Validate("Due Date Calculation", DateFormula);
             PaymentLines.Validate("Payment %", PmtRate[Index]);
             PaymentLines.Modify(true);
+#else
+            LibraryERM.CreatePaymentTermInstallment(PaymentTermInstallment, PaymentTerms.Code);
+            Evaluate(DateFormula, StrSubstNo('<%1D>', Days[Index]));
+            PaymentTermInstallment.Validate("Due Date Calculation", DateFormula);
+            PaymentTermInstallment.Validate("Payment %", PmtRate[Index]);
+            PaymentTermInstallment.Modify(true);
+#endif
         end;
         exit(PaymentTerms.Code);
     end;

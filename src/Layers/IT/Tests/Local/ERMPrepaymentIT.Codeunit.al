@@ -246,6 +246,7 @@ codeunit 144172 "ERM Prepayment IT"
         VerifyVATEntry(DocumentNo);
     end;
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure SalesPostedPaymentLines()
@@ -278,7 +279,9 @@ codeunit 144172 "ERM Prepayment IT"
         // [THEN] TAB 12171 "Posted Payment Lines" record exists for the posted invoice: "Sales/Purchase" = "Sales", Type = "Invoice", Code = "OI"
         VerifySalesPostedPaymentLineExists(DocumentNo);
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure PurchPostedPaymentLines()
@@ -311,7 +314,9 @@ codeunit 144172 "ERM Prepayment IT"
         // [THEN] TAB 12171 "Posted Payment Lines" record exists for the posted invoice: "Sales/Purchase" = "Purchase", Type = "Invoice", Code = "OI"
         VerifyPurchasePostedPaymentLineExists(DocumentNo);
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure PostedPaymentLinesUpdateAmountForPurchInvoice()
@@ -338,7 +343,9 @@ codeunit 144172 "ERM Prepayment IT"
         PurchInvHeader.CalcFields("Amount Including VAT");
         PostedPaymentLines.TestField(Amount, PurchInvHeader."Amount Including VAT");
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure PostedPaymentLinesUpdateAmountForPurchCrMemo()
@@ -365,7 +372,9 @@ codeunit 144172 "ERM Prepayment IT"
         PurchCrMemoHdr.CalcFields("Amount Including VAT");
         PostedPaymentLines.TestField(Amount, PurchCrMemoHdr."Amount Including VAT");
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure PostedPaymentLinesUpdateAmountForSalesInvoice()
@@ -392,7 +401,9 @@ codeunit 144172 "ERM Prepayment IT"
         SalesInvHeader.CalcFields("Amount Including VAT");
         PostedPaymentLines.TestField(Amount, SalesInvHeader."Amount Including VAT");
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure PostedPaymentLinesUpdateAmountForSalesCrMemo()
@@ -419,6 +430,7 @@ codeunit 144172 "ERM Prepayment IT"
         SalesCrMemoHeader.CalcFields("Amount Including VAT");
         PostedPaymentLines.TestField(Amount, SalesCrMemoHeader."Amount Including VAT");
     end;
+#endif
 
     [Test]
     procedure ErrorOnMissingSalesPrepaymentAccountInVATPostingSetup()
@@ -791,6 +803,7 @@ codeunit 144172 "ERM Prepayment IT"
         exit(PurchHeader."Last Prepayment No.");
     end;
 
+#if not CLEAN30
     local procedure RecalcPostedPaymentsLinesThroughPostedPaymentsPage(var PostedPaymentLines: Record "Posted Payment Lines"; SalesPurchase: Option; DocumentType: Option; DocumentNo: Code[20])
     var
         PostedPaymentsPage: TestPage "Posted Payments";
@@ -803,6 +816,7 @@ codeunit 144172 "ERM Prepayment IT"
 
         PostedPaymentLines.Find();
     end;
+#endif
 
     local procedure GetCustomerLedgerEntryAmount(DocumentNo: Code[20]): Decimal
     var
@@ -864,6 +878,7 @@ codeunit 144172 "ERM Prepayment IT"
         exit(PrepmtTotalAmount);
     end;
 
+#if not CLEAN30
     local procedure GetPostedPaymentLineForDocument(var PostedPaymentLines: Record "Posted Payment Lines"; SalesPurchase: Option; DocumentType: Option; DocumentNo: Code[20])
     begin
         PostedPaymentLines.SetRange("Sales/Purchase", SalesPurchase);
@@ -871,6 +886,7 @@ codeunit 144172 "ERM Prepayment IT"
         PostedPaymentLines.SetRange(Code, DocumentNo);
         PostedPaymentLines.FindFirst();
     end;
+#endif
 
     local procedure SetupAndRunPurchasePrepmtDocumentTestReport(var PurchaseLine: Record "Purchase Line"; PurchPrepaymentsAccount: Code[20])
     var
@@ -981,6 +997,7 @@ codeunit 144172 "ERM Prepayment IT"
         until VATEntry.Next() = 0;
     end;
 
+#if not CLEAN30
     local procedure VerifySalesPaymentLineExists(OrderNo: Code[20])
     var
         PaymentLines: Record "Payment Lines";
@@ -991,7 +1008,9 @@ codeunit 144172 "ERM Prepayment IT"
         PaymentLines.SetRange(Code, OrderNo);
         Assert.RecordIsNotEmpty(PaymentLines);
     end;
+#endif
 
+#if not CLEAN30
     local procedure VerifySalesPostedPaymentLineExists(InvoiceNo: Code[20])
     var
         PostedPaymentLines: Record "Posted Payment Lines";
@@ -1002,7 +1021,9 @@ codeunit 144172 "ERM Prepayment IT"
         PostedPaymentLines.SetRange(Code, InvoiceNo);
         Assert.RecordIsNotEmpty(PostedPaymentLines);
     end;
+#endif
 
+#if not CLEAN30
     local procedure VerifyPurchasePaymentLineExists(OrderNo: Code[20])
     var
         PaymentLines: Record "Payment Lines";
@@ -1013,7 +1034,9 @@ codeunit 144172 "ERM Prepayment IT"
         PaymentLines.SetRange(Code, OrderNo);
         Assert.RecordIsNotEmpty(PaymentLines);
     end;
+#endif
 
+#if not CLEAN30
     local procedure VerifyPurchasePostedPaymentLineExists(InvoiceNo: Code[20])
     var
         PostedPaymentLines: Record "Posted Payment Lines";
@@ -1024,6 +1047,7 @@ codeunit 144172 "ERM Prepayment IT"
         PostedPaymentLines.SetRange(Code, InvoiceNo);
         Assert.RecordIsNotEmpty(PostedPaymentLines);
     end;
+#endif
 
     [RequestPageHandler]
     [Scope('OnPrem')]

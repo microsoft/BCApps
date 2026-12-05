@@ -5567,11 +5567,24 @@ codeunit 134393 "ERM Sales Subform"
 
     local procedure CreatePaymentLines(PaymentTermsCode: Code[10]; PaymentPct: Integer)
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTermInstallment: Record "Payment Term Installment";
+#endif
     begin
+#if not CLEAN30
         LibraryERM.CreatePaymentLinesDiscount(PaymentLines, PaymentTermsCode);
         PaymentLines.Validate("Payment %", PaymentPct);
         PaymentLines.Modify(true);
+#else
+        LibraryERM.CreatePaymentTermInstallment(PaymentTermInstallment, PaymentTermsCode);
+        PaymentTermInstallment.Validate("Payment %", PaymentPct);
+        Evaluate(PaymentTermInstallment."Due Date Calculation", '<' + Format(LibraryRandom.RandInt(5)) + 'M>');
+        Evaluate(PaymentTermInstallment."Discount Date Calculation", '<' + Format(LibraryRandom.RandInt(10)) + 'D>');
+        PaymentTermInstallment.Validate("Discount %", LibraryRandom.RandInt(10));
+        PaymentTermInstallment.Modify(true);
+#endif
     end;
 
     local procedure CreateInvoiceDiscForCustWithDiscPctAndMinValue(var Customer: Record Customer; DiscountPct: Decimal; MinValue: Decimal)

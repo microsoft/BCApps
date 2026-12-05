@@ -44,12 +44,24 @@ codeunit 135161 "Cloud Mig Country Tables"
         ListOfTablesToMigrate.Add(Database::"Item Costing Setup");
         ListOfTablesToMigrate.Add(Database::"Lifo Band");
         ListOfTablesToMigrate.Add(Database::"Lifo Category");
+#if not CLEANSCHEMA33
+#if not CLEAN30
         ListOfTablesToMigrate.Add(Database::"Payment Lines");
+#else
+        ListOfTablesToMigrate.Add(12170); // Database::"Payment Lines"
+#endif
+#endif
         ListOfTablesToMigrate.Add(Database::"Periodic VAT Settlement Entry");
 #if not CLEANSCHEMA30
         ListOfTablesToMigrate.Add(12135); //Database::"Periodic Settlement VAT Entry"
 #endif
+#if not CLEANSCHEMA33
+#if not CLEAN30
         ListOfTablesToMigrate.Add(Database::"Posted Payment Lines");
+#else
+        ListOfTablesToMigrate.Add(12171); // Database::"Posted Payment Lines"
+#endif
+#endif
         ListOfTablesToMigrate.Add(Database::"Posted Vendor Bill Header");
         ListOfTablesToMigrate.Add(Database::"Posted Vendor Bill Line");
         ListOfTablesToMigrate.Add(Database::"Purch. Withh. Contribution");
