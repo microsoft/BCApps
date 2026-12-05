@@ -1,3 +1,4 @@
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,7 +11,11 @@ using Microsoft.Purchases.Document;
 
 codeunit 355 "Local Navigate Handler"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         [SecurityFiltering(SecurityFilter::Filtered)]
         IssuedDeliveryReminderHeader: Record "Issued Deliv. Reminder Header";
         [SecurityFiltering(SecurityFilter::Filtered)]
@@ -19,6 +24,9 @@ codeunit 355 "Local Navigate Handler"
     [EventSubscriber(ObjectType::Page, Page::Navigate, 'OnAfterNavigateFindRecords', '', false, false)]
     local procedure OnAfterNavigateFindRecords(var DocumentEntry: Record "Document Entry"; DocNoFilter: Text; PostingDateFilter: Text)
     begin
+        if not DeliveryRemindersMgt.IsLegacyEnabled() then
+            exit;
+
         if DeliveryReminderLedgerEntry.ReadPermission() then begin
             SetDeliveryReminderLedgerEntryFilters(DocNoFilter, PostingDateFilter);
             DocumentEntry.InsertIntoDocEntry(DATABASE::"Delivery Reminder Ledger Entry", DeliveryReminderLedgerEntry.TableCaption(), DeliveryReminderLedgerEntry.Count());
@@ -37,6 +45,9 @@ codeunit 355 "Local Navigate Handler"
         var DocNoFilter: Text; var PostingDateFilter: Text;
         var IsHandled: Boolean)
     begin
+        if not DeliveryRemindersMgt.IsLegacyEnabled() then
+            exit;
+
         SetIssuedDeliveryReminderHeaderFilters(DocNoFilter, PostingDateFilter);
         if NoOfRecords(DocumentEntry, DATABASE::"Issued Deliv. Reminder Header") = 1 then begin
             IssuedDeliveryReminderHeader.FindFirst();
@@ -66,6 +77,9 @@ codeunit 355 "Local Navigate Handler"
     [EventSubscriber(ObjectType::Page, Page::Navigate, 'OnBeforeShowRecords', '', false, false)]
     local procedure OnBeforeShowRecords(var TempDocumentEntry: Record "Document Entry"; DocNoFilter: Text; PostingDateFilter: Text; var IsHandled: Boolean; ContactNo: Code[250])
     begin
+        if not DeliveryRemindersMgt.IsLegacyEnabled() then
+            exit;
+
         case TempDocumentEntry."Table ID" of
             DATABASE::"Issued Deliv. Reminder Header":
                 begin
@@ -95,3 +109,4 @@ codeunit 355 "Local Navigate Handler"
         IssuedDeliveryReminderHeader.SetFilter("Posting Date", PostingDateFilter);
     end;
 }
+#endif

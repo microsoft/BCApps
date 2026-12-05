@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -11,9 +12,12 @@ using System.Utilities;
 
 report 5005272 "Delivery Reminder - Test"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     DefaultLayout = RDLC;
     RDLCLayout = './Local/Purchases/Reminders/DeliveryReminderTest.rdlc';
-    ApplicationArea = Basic, Suite;
+    ApplicationArea = LegacyDeliveryReminders;
     Caption = 'Delivery Reminder - Test';
     UsageCategory = ReportsAndAnalysis;
 
@@ -347,10 +351,12 @@ report 5005272 "Delivery Reminder - Test"
 
     trigger OnPreReport()
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         ReminderHeaderFilter := "Delivery Reminder Header".GetFilters();
     end;
 
     var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         Text1140000: Label '%1 must be specified.';
         Text1140002: Label '%1 must be %2.';
         Text1140003: Label '%1 %2 does not exist.';
@@ -390,4 +396,4 @@ report 5005272 "Delivery Reminder - Test"
         ErrorText[ErrorCounter] := Text;
     end;
 }
-
+#endif

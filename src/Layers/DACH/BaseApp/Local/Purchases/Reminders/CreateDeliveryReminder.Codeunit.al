@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -8,12 +9,17 @@ using Microsoft.Purchases.Setup;
 
 codeunit 5005271 "Create Delivery Reminder"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
 
     trigger OnRun()
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
     end;
 
     var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DeliveryReminderLine: Record "Delivery Reminder Line";
         DeliveryReminderLevel: Record "Delivery Reminder Level";
         DeliveryReminderText: Record "Delivery Reminder Text";
@@ -31,6 +37,7 @@ codeunit 5005271 "Create Delivery Reminder"
         DelivReminLedgerEntries: Record "Delivery Reminder Ledger Entry";
         IsHandled: Boolean;
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         IsHandled := false;
         OnBeforeRemind(PurchLine, DeliveryReminderTerms, DeliveryReminderLevel, DateOfTheCurrentDay, LineLevel, RetValue, IsHandled);
         if IsHandled then
@@ -82,6 +89,7 @@ codeunit 5005271 "Create Delivery Reminder"
 
     procedure CreateDelivReminHeader(var DeliveryReminderHeader: Record "Delivery Reminder Header"; PurchHeader: Record "Purchase Header"; DeliveryReminderTerms: Record "Delivery Reminder Term"; DeliveryReminderLevel: Record "Delivery Reminder Level"; DateOfTheCurrentDay: Date)
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         DeliveryReminderHeader.Init();
         DeliveryReminderHeader."No." := '';
         DeliveryReminderHeader.Insert(true);
@@ -99,6 +107,7 @@ codeunit 5005271 "Create Delivery Reminder"
         NextLineNo: Integer;
         IsHandled: Boolean;
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         PurchaseSetup.Get();
         PurchaseSetup.TestField("Default Del. Rem. Date Field");
 
@@ -154,6 +163,7 @@ codeunit 5005271 "Create Delivery Reminder"
     var
         DeliveryReminderLine: Record "Delivery Reminder Line";
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         DeliveryReminderHeader."Reminder Level" := 0;
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
@@ -175,6 +185,7 @@ codeunit 5005271 "Create Delivery Reminder"
         DateOfTheCurrentDay: Date;
         IsHandled: Boolean;
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         IsHandled := false;
         OnBeforeSuggestLines(DeliveryReminderHeader, IsHandled);
         if IsHandled then
@@ -208,6 +219,7 @@ codeunit 5005271 "Create Delivery Reminder"
 
     procedure UpdateLines(DeliveryReminder: Record "Delivery Reminder Header")
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminder."No.");
         OK := DeliveryReminderLine.Find('-');
@@ -308,6 +320,7 @@ codeunit 5005271 "Create Delivery Reminder"
 
     procedure InsertBlankLine()
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         NextLineNo := NextLineNo + LineOffset;
         DeliveryReminderLine.Init();
         DeliveryReminderLine."Line No." := NextLineNo;
@@ -364,4 +377,4 @@ codeunit 5005271 "Create Delivery Reminder"
     begin
     end;
 }
-
+#endif

@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -6,6 +7,9 @@ namespace Microsoft.Purchases.Document;
 
 report 5005341 "Issue Delivery Reminder"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     Caption = 'Issue Delivery Reminder';
     ProcessingOnly = true;
 
@@ -108,11 +112,13 @@ report 5005341 "Issue Delivery Reminder"
 
     trigger OnPreReport()
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         if ReplacePostingDate and (PostingDateReq = 0D) then
             Error(EnterPostingDateErr);
     end;
 
     var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         IssuedDeliveryReminderHeader: Record "Issued Deliv. Reminder Header";
         IssueDeliveryReminder: Codeunit "Issue Delivery Reminder";
         PrintDocumentProfessional: Codeunit "Print Document Comfort";
@@ -129,4 +135,4 @@ report 5005341 "Issue Delivery Reminder"
     begin
     end;
 }
-
+#endif

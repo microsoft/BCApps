@@ -1,16 +1,21 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEANSCHEMA33
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.Document;
 
-using Microsoft.Finance.GeneralLedger.Account;
-using Microsoft.FixedAssets.FixedAsset;
-using Microsoft.Inventory.Item;
-using Microsoft.Utilities;
 
 table 5005273 "Issued Deliv. Reminder Line"
 {
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+#if CLEAN30
+    ObsoleteState = Removed;
+    ObsoleteTag = '33.0';
+#else
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+#endif
     Caption = 'Issued Deliv. Reminder Line';
     DataClassification = CustomerContent;
 
@@ -136,4 +141,34 @@ table 5005273 "Issued Deliv. Reminder Line"
     fieldgroups
     {
     }
+
+#if not CLEAN30
+    var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
+
+    trigger OnInsert()
+    begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+
+    trigger OnModify()
+    begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+
+    trigger OnDelete()
+    begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+
+    trigger OnRename()
+    begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+#endif
 }
+#endif
