@@ -10,6 +10,7 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
     end;
 
     var
+        ExpectedEmailBodyLayout: Record "Custom Report Selection";
         Assert: Codeunit Assert;
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
@@ -22,6 +23,11 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
         LibraryFileMgtHandler: Codeunit "Library - File Mgt Handler";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         Initialized: Boolean;
+        BodyLayoutType: Option None,Named,Legacy;
+        BodyLayoutSource: Option None,Company,Customer;
+        CheckEmailBodyLayout: Boolean;
+        StatementPdfRendered: Boolean;
+        StatementHtmlRendered: Boolean;
 #pragma warning disable AA0240
         CustomerEmailTxt: Label 'Customer@contoso.com';
 #pragma warning restore AA0240
@@ -2496,6 +2502,193 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
         // [THEN] Email sent successfully by checking Customer statement Count increase to 1
         Customer[1].Find();
         Assert.AreEqual(Customer[1]."Last Statement No.", 1, StatementCountErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardStatementOKRequestPageHandler')]
+    procedure EmailBodyFallsBackToCompanyNamedLayout()
+    begin
+        // [SCENARIO 659821] A blank customer body inherits the company named body layout.
+        VerifyStatementEmailBodyLayout(BodyLayoutType::Named, BodyLayoutType::None, true, true, BodyLayoutSource::Company);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardStatementOKRequestPageHandler')]
+    procedure EmailBodyFallsBackToCompanyLegacyLayout()
+    begin
+        // [SCENARIO 659821] A blank customer body also inherits a legacy company body layout.
+        VerifyStatementEmailBodyLayout(BodyLayoutType::Legacy, BodyLayoutType::None, true, true, BodyLayoutSource::Company);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardStatementOKRequestPageHandler')]
+    procedure EmailBodyCustomerNamedLayoutOverridesCompanyLegacyLayout()
+    begin
+        // [SCENARIO 659821] A customer named body must not be combined with the company legacy body.
+        VerifyStatementEmailBodyLayout(BodyLayoutType::Legacy, BodyLayoutType::Named, true, true, BodyLayoutSource::Customer);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardStatementOKRequestPageHandler')]
+    procedure EmailBodyCustomerLegacyLayoutOverridesCompanyNamedLayout()
+    begin
+        // [SCENARIO 659821] A customer legacy body takes precedence over the company named body.
+        VerifyStatementEmailBodyLayout(BodyLayoutType::Named, BodyLayoutType::Legacy, true, true, BodyLayoutSource::Customer);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardStatementOKRequestPageHandler')]
+    procedure EmailBodyUsesCompanyLayoutWhenCustomerBodyDisabled()
+    begin
+        // [SCENARIO 659821] An attachment-only customer selection still inherits the company body.
+        VerifyStatementEmailBodyLayout(BodyLayoutType::Named, BodyLayoutType::None, true, false, BodyLayoutSource::Company);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardStatementOKRequestPageHandler')]
+    procedure EmailBodyDoesNotUseDisabledCompanyLayout()
+    begin
+        // [SCENARIO 659821] A company selection not enabled for email body does not supply a body.
+        VerifyStatementEmailBodyLayout(BodyLayoutType::Named, BodyLayoutType::None, false, true, BodyLayoutSource::None);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardStatementOKRequestPageHandler')]
+    procedure EmailBodyRemainsBlankWithoutConfiguredLayout()
+    begin
+        // [SCENARIO 659821] No HTML is rendered when neither selection defines a body layout.
+        VerifyStatementEmailBodyLayout(BodyLayoutType::None, BodyLayoutType::None, true, true, BodyLayoutSource::None);
+    end;
+
+    local procedure VerifyStatementEmailBodyLayout(CompanyLayoutType: Option None,Named,Legacy; CustomerLayoutType: Option None,Named,Legacy; CompanyUseBody: Boolean; CustomerUseBody: Boolean; ExpectedSource: Option None,Company,Customer)
+    var
+        Customer: Record Customer;
+        CustomReportSelection: Record "Custom Report Selection";
+        ReportSelections: Record "Report Selections";
+        CustomReportLayout: Record "Custom Report Layout";
+        ReportLayoutList: Record "Report Layout List";
+        ExpectedLayout: Record "Custom Report Selection";
+        RepSelectionsStdStmt: Codeunit "Rep. Selections - Std. Stmt.";
+        LibrarySMTPMailHandler: Codeunit "Library - SMTP Mail Handler";
+        LibraryTempNVBufferHandler: Codeunit "Library - TempNVBufferHandler";
+        LegacyLayoutCode: Code[20];
+    begin
+        Initialize();
+
+        // [GIVEN] A customer with an invoice, a document-layout recipient and a PDF attachment.
+        PrepareCustomerWithEntries(Customer, CustomerEmailTxt, GetStandardStatementReportID());
+        CustomReportSelection.SetRange("Source Type", Database::Customer);
+        CustomReportSelection.SetRange("Source No.", Customer."No.");
+        CustomReportSelection.FindFirst();
+        CustomReportSelection.Validate("Use for Email Body", CustomerUseBody);
+        CustomReportSelection.Validate("Email Body Layout Code", '');
+        LegacyLayoutCode := CustomReportLayout.InitBuiltInLayout(GetStandardStatementReportID(), CustomReportLayout.Type::Word.AsInteger());
+        ReportLayoutList.SetRange("Report ID", GetStandardStatementReportID());
+        ReportLayoutList.SetRange(Name, 'StandardStatement.docx');
+        ReportLayoutList.FindFirst();
+        CustomReportSelection."Email Attachment Layout Name" := ReportLayoutList.Name;
+        CustomReportSelection."Email Attachment Layout AppID" := ReportLayoutList."Application ID";
+        case CustomerLayoutType of
+            CustomerLayoutType::Named:
+                begin
+                    CustomReportSelection."Email Body Layout Name" := ReportLayoutList.Name;
+                    CustomReportSelection."Email Body Layout AppID" := ReportLayoutList."Application ID";
+                end;
+            CustomerLayoutType::Legacy:
+                CustomReportSelection.Validate("Email Body Layout Code", LegacyLayoutCode);
+        end;
+        CustomReportSelection.Modify(true);
+
+        // [GIVEN] A company body selection independent of the customer's body selection.
+        ReportSelections.Get(ReportSelections.Usage::"C.Statement", '1');
+        ReportSelections.Validate("Use for Email Body", CompanyUseBody);
+        case CompanyLayoutType of
+            CompanyLayoutType::Named:
+                begin
+                    ReportLayoutList.SetRange(Name, 'StandardCustomerStatementEmail.docx');
+                    ReportLayoutList.FindFirst();
+                    ReportSelections."Email Body Layout Name" := ReportLayoutList.Name;
+                    ReportSelections."Email Body Layout AppID" := ReportLayoutList."Application ID";
+                end;
+            CompanyLayoutType::Legacy:
+                ReportSelections.Validate("Email Body Layout Code", LegacyLayoutCode);
+        end;
+        ReportSelections.Modify(true);
+
+        case ExpectedSource of
+            ExpectedSource::Company:
+                begin
+                    ExpectedLayout."Email Body Layout Code" := ReportSelections."Email Body Layout Code";
+                    ExpectedLayout."Email Body Layout Name" := ReportSelections."Email Body Layout Name";
+                    ExpectedLayout."Email Body Layout AppID" := ReportSelections."Email Body Layout AppID";
+                end;
+            ExpectedSource::Customer:
+                ExpectedLayout := CustomReportSelection;
+        end;
+        RepSelectionsStdStmt.SetExpectedEmailBodyLayout(ExpectedLayout);
+        BindSubscription(RepSelectionsStdStmt);
+        BindSubscription(LibraryTempNVBufferHandler);
+        LibrarySMTPMailHandler.SetDisableSending(true);
+        BindSubscription(LibrarySMTPMailHandler);
+        Commit();
+
+        // [WHEN] Emailing the statement from the customer card, without sending a real email.
+        RunReportFromCard(Customer, StandardStatementReportOutputType::Email, false);
+
+        // [THEN] PDF generation and the document-layout recipient remain in use; HTML uses only the expected body layout.
+        RepSelectionsStdStmt.AssertStatementEmailRendering(ExpectedSource <> ExpectedSource::None);
+        LibraryTempNVBufferHandler.AssertEntry(Customer.Name);
+        LibraryTempNVBufferHandler.AssertQueueEmpty();
+        CustomReportSelection.Find();
+        CustomReportSelection.TestField("Send To Email", CustomerEmailTxt);
+        CustomReportSelection.TestField("Use for Email Attachment", true);
+        Customer.Find();
+        Customer.TestField("Last Statement No.", 1);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    procedure SetExpectedEmailBodyLayout(ExpectedLayout: Record "Custom Report Selection")
+    begin
+        ExpectedEmailBodyLayout := ExpectedLayout;
+        CheckEmailBodyLayout := true;
+        StatementPdfRendered := false;
+        StatementHtmlRendered := false;
+    end;
+
+    procedure AssertStatementEmailRendering(ExpectBody: Boolean)
+    begin
+        Assert.IsTrue(StatementPdfRendered, 'The statement PDF must still be rendered.');
+        Assert.AreEqual(ExpectBody, StatementHtmlRendered, 'Unexpected statement HTML body generation.');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Layout Reporting", 'OnBeforeCallReportSaveAs', '', false, false)]
+    local procedure VerifySelectedEmailBodyLayout(ReportID: Integer; ReportFormatValue: ReportFormat)
+    var
+        DesignTimeReportSelection: Codeunit "Design-time Report Selection";
+    begin
+        if not CheckEmailBodyLayout or (ReportID <> GetStandardStatementReportID()) or (ReportFormatValue <> ReportFormat::Html) then
+            exit;
+
+        Assert.AreEqual(ExpectedEmailBodyLayout."Email Body Layout Code", DesignTimeReportSelection.GetSelectedCustomLayout(), 'Unexpected legacy body layout.');
+        if ExpectedEmailBodyLayout."Email Body Layout Name" <> '' then begin
+            Assert.AreEqual(ExpectedEmailBodyLayout."Email Body Layout Name", DesignTimeReportSelection.GetSelectedLayout(), 'Unexpected named body layout.');
+            Assert.AreEqual(ExpectedEmailBodyLayout."Email Body Layout AppID", DesignTimeReportSelection.GetSelectedAppID(), 'Unexpected body layout application.');
+        end else
+            Assert.AreEqual(ExpectedEmailBodyLayout."Email Body Layout Code", DesignTimeReportSelection.GetSelectedLayout(), 'The named attachment layout must not override the legacy body.');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Layout Reporting", 'OnCreateReportWithExtensionOnBeforePdfFileClose', '', false, false)]
+    local procedure TrackStatementPdf(ReportID: Integer; RepFormat: ReportFormat; var DataRecRef: RecordRef; var FileStream: OutStream)
+    begin
+        if CheckEmailBodyLayout and (ReportID = GetStandardStatementReportID()) then
+            StatementPdfRendered := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Layout Reporting", 'OnCreateReportWithExtensionOnBeforeHtmlFileClose', '', false, false)]
+    local procedure TrackStatementHtml(ReportID: Integer; RepFormat: ReportFormat; var DataRecRef: RecordRef; var FileStream: OutStream)
+    begin
+        if CheckEmailBodyLayout and (ReportID = GetStandardStatementReportID()) then
+            StatementHtmlRendered := true;
     end;
 
     local procedure Initialize()

@@ -617,6 +617,7 @@ codeunit 8800 "Custom Layout Reporting"
     local procedure EmailReport(var DataRecRef: RecordRef; ReportID: Integer; CustomReportSelection: Record "Custom Report Selection")
     var
         MailManagement: Codeunit "Mail Management";
+        DesignTimeReportSelection: Codeunit "Design-time Report Selection";
         ReceiverRecord: RecordRef;
         FieldRef1: FieldRef;
         FieldRef2: FieldRef;
@@ -627,7 +628,10 @@ codeunit 8800 "Custom Layout Reporting"
         PdfFileName: Text[250];
         TempReportLayoutCode: Code[20];
         EmailBodyLayoutCode: Code[20];
+        EmailBodyLayoutName: Text[250];
+        EmailBodyLayoutAppID: Guid;
         TempReportLayoutName: Text[250];
+        TempReportLayoutAppID: Guid;
     begin
         TempPdfFilePath := CreateReportWithExtension(DataRecRef, ReportID, REPORTFORMAT::Pdf, FileName);
         if TempPdfFilePath = '' then
@@ -645,12 +649,14 @@ codeunit 8800 "Custom Layout Reporting"
             GetNameFieldRef(DataRecRef, FieldRef2);
         end;
 
-        EmailBodyLayoutCode := ResolveEmailBodyLayoutCode(CustomReportSelection, ReportSelections);
-        if (EmailBodyLayoutCode <> '') or (CustomReportSelection."Email Body Layout Name" <> '') then begin
+        ResolveEmailBodyLayout(CustomReportSelection, ReportSelections, EmailBodyLayoutCode, EmailBodyLayoutName, EmailBodyLayoutAppID);
+        if (EmailBodyLayoutCode <> '') or (EmailBodyLayoutName <> '') then begin
             TempReportLayoutCode := ReportLayoutSelection.GetTempLayoutSelected();
             TempReportLayoutName := ReportLayoutSelection.GetTempSelectedLayoutName();
-            if CustomReportSelection."Email Body Layout Name" <> '' then
-                ReportLayoutSelection.SetTempLayoutSelectedName(CustomReportSelection."Email Body Layout Name")
+            TempReportLayoutAppID := DesignTimeReportSelection.GetSelectedAppID();
+            ReportLayoutSelection.ClearTempLayoutSelected();
+            if EmailBodyLayoutName <> '' then
+                ReportLayoutSelection.SetTempLayoutSelectedName(EmailBodyLayoutName, EmailBodyLayoutAppID)
             else
                 ReportLayoutSelection.SetTempLayoutSelected(EmailBodyLayoutCode);
             ReportRecordVariant := DataRecRef;
@@ -659,8 +665,9 @@ codeunit 8800 "Custom Layout Reporting"
             UnbindSubscription(MailManagement);
             if TempEmailBodyFilePath = '' then
                 exit;
+            ReportLayoutSelection.ClearTempLayoutSelected();
             if TempReportLayoutName <> '' then
-                ReportLayoutSelection.SetTempLayoutSelectedName(TempReportLayoutName)
+                ReportLayoutSelection.SetTempLayoutSelectedName(TempReportLayoutName, TempReportLayoutAppID)
             else
                 ReportLayoutSelection.SetTempLayoutSelected(TempReportLayoutCode);
         end;
@@ -1135,15 +1142,26 @@ codeunit 8800 "Custom Layout Reporting"
         exit(''); // We haven't found any custom report layouts
     end;
 
-    local procedure ResolveEmailBodyLayoutCode(var CustomReportSelection: Record "Custom Report Selection"; var ReportSelections: Record "Report Selections"): Code[20]
+    local procedure ResolveEmailBodyLayout(CustomReportSelection: Record "Custom Report Selection"; ReportSelections: Record "Report Selections"; var LayoutCode: Code[20]; var LayoutName: Text[250]; var LayoutAppID: Guid)
     begin
-        if CustomReportSelection."Use for Email Body" then
-            exit(CustomReportSelection."Email Body Layout Code");
+        Clear(LayoutCode);
+        Clear(LayoutName);
+        Clear(LayoutAppID);
 
-        if ReportSelections."Use for Email Body" then
-            exit(ReportSelections."Email Body Layout Code");
+        if CustomReportSelection."Use for Email Body" and
+           ((CustomReportSelection."Email Body Layout Code" <> '') or (CustomReportSelection."Email Body Layout Name" <> ''))
+        then begin
+            LayoutCode := CustomReportSelection."Email Body Layout Code";
+            LayoutName := CustomReportSelection."Email Body Layout Name";
+            LayoutAppID := CustomReportSelection."Email Body Layout AppID";
+            exit;
+        end;
 
-        exit(''); // We haven't found any custom report layouts
+        if ReportSelections."Use for Email Body" then begin
+            LayoutCode := ReportSelections."Email Body Layout Code";
+            LayoutName := ReportSelections."Email Body Layout Name";
+            LayoutAppID := ReportSelections."Email Body Layout AppID";
+        end;
     end;
 
     [Scope('OnPrem')]
