@@ -3461,17 +3461,25 @@
     [HandlerFunctions('HandleEditDimensionSetEntriesPage')]
     procedure PostPurchInvoiceWithAllocationAccountAndInvoiceDiscountIsConsistent()
     begin
-        VerifyPostPurchInvoiceWithAllocationAndInvDisc(false);
+        VerifyPostPurchInvoiceWithAllocationAndInvDisc(false, true);
     end;
 
     [Test]
     [HandlerFunctions('HandleEditDimensionSetEntriesPage')]
     procedure PostPurchInvoiceWithInheritAllocationAndInvDiscPricesInclVAT()
     begin
-        VerifyPostPurchInvoiceWithAllocationAndInvDisc(true);
+        VerifyPostPurchInvoiceWithAllocationAndInvDisc(true, true);
     end;
 
-    local procedure VerifyPostPurchInvoiceWithAllocationAndInvDisc(PricesIncludingVAT: Boolean)
+    [Test]
+    [HandlerFunctions('HandleEditDimensionSetEntriesPage')]
+    procedure PostPurchInvoiceWithAllocationAndInvDiscWithoutAutoCalc()
+    begin
+        // [SCENARIO 661634] An already calculated invoice discount is kept on allocated lines when "Calc. Inv. Discount" is disabled.
+        VerifyPostPurchInvoiceWithAllocationAndInvDisc(false, false);
+    end;
+
+    local procedure VerifyPostPurchInvoiceWithAllocationAndInvDisc(PricesIncludingVAT: Boolean; CalcInvDiscount: Boolean)
     var
         Vendor: Record Vendor;
         VATPostingSetup: Record "VAT Posting Setup";
@@ -3510,6 +3518,7 @@
         CreatePurchaseOrderWithAllocationAccount(PurchaseHeader, PurchaseLine, Vendor, GLAccount, AllocationAccount, 1, DirectUnitCost);
         PurchaseHeader.TestField("Prices Including VAT", PricesIncludingVAT);
         CalcPurchaseInvoiceDiscount(PurchaseHeader, PurchaseLine);
+        UpdatePurchasePayablesSetupCalcInvDisc(CalcInvDiscount);
 
         // [WHEN] The purchase order is posted
         PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
