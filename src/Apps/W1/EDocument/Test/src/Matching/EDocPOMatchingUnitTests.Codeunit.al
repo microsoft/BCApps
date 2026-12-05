@@ -6,6 +6,9 @@ namespace Microsoft.eServices.EDocument.Test;
 
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
+#if not CLEAN29
+using Microsoft.eServices.EDocument.OrderMatch.Copilot;
+#endif
 using Microsoft.eServices.EDocument.Processing;
 using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.eServices.EDocument.Processing.Import.Purchase;
@@ -17,6 +20,11 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
+#if not CLEAN29
+using System.AI;
+using System.Test.Library;
+using System.TestLibraries.Azure.KeyVault;
+#endif
 
 codeunit 133508 "E-Doc. PO Matching Unit Tests"
 {
@@ -35,6 +43,47 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
         LibraryLowerPermission: Codeunit "Library - Lower Permissions";
         EDocPOMatching: Codeunit "E-Doc. PO Matching";
         IsInitialized: Boolean;
+
+#if not CLEAN29
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacyPOModelDeploymentUsesTrimmedOverride()
+    begin
+        VerifyLegacyPOModelDeployment(true, '  gpt-41-latest  ', 'gpt-41-latest');
+        VerifyLegacyPOModelDeployment(true, ' GPT-41-LATEST ', 'gpt-41-latest');
+        VerifyLegacyPOModelDeployment(true, 'gpt-56-ceres-latest', 'gpt-56-ceres-latest');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacyPOModelDeploymentDefaultsToCeres()
+    var
+        AOAIDeployments: Codeunit "AOAI Deployments";
+    begin
+        VerifyLegacyPOModelDeployment(false, '', AOAIDeployments.GetGPT56CeresLatest());
+        VerifyLegacyPOModelDeployment(true, '', AOAIDeployments.GetGPT56CeresLatest());
+        VerifyLegacyPOModelDeployment(true, '   ', AOAIDeployments.GetGPT56CeresLatest());
+        VerifyLegacyPOModelDeployment(true, 'custom-model-deployment', AOAIDeployments.GetGPT56CeresLatest());
+    end;
+
+    local procedure VerifyLegacyPOModelDeployment(SecretExists: Boolean; OverrideValue: Text; ExpectedDeployment: Text)
+    var
+        EDocPOCopilotMatching: Codeunit "E-Doc. PO Copilot Matching";
+        AzureKeyVaultTestLibrary: Codeunit "Azure Key Vault Test Library";
+        MockAzureKeyVaultSecretProvider: DotNet MockAzureKeyVaultSecretProvider;
+        ActualDeployment: Text;
+    begin
+        MockAzureKeyVaultSecretProvider := MockAzureKeyVaultSecretProvider.MockAzureKeyVaultSecretProvider();
+        if SecretExists then
+            MockAzureKeyVaultSecretProvider.AddSecretMapping('EDocLegacyPOModelDeploymentOverride', OverrideValue);
+        AzureKeyVaultTestLibrary.SetAzureKeyVaultSecretProvider(MockAzureKeyVaultSecretProvider);
+
+        ActualDeployment := EDocPOCopilotMatching.GetChatCompletionsDeployment();
+
+        AzureKeyVaultTestLibrary.ClearSecrets();
+        Assert.AreEqual(ExpectedDeployment, ActualDeployment, 'Unexpected deployment for legacy PO matching.');
+    end;
+#endif
 
     [Test]
     procedure LoadAvailablePOLinesForEDocLineWithNoMatchedVendor()
@@ -855,6 +904,46 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
         TempPOMatchWarnings.SetRange("E-Doc. Purchase Line SystemId", EDocumentPurchaseLine.SystemId);
         TempPOMatchWarnings.SetRange("Warning Type", Enum::"E-Doc PO Match Warning"::AmountMismatch);
         Assert.IsTrue(TempPOMatchWarnings.IsEmpty(), 'Did not expect AmountMismatch warning within tolerance');
+        SetMatchingDifferencePct(0);
+    end;
+
+    [Test]
+    [HandlerFunctions('SendNotificationHandler')]
+    procedure PriceDifferenceWarningClearedWhenUnitCostCorrectedOnDraftPage()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Item: Record Item;
+        EDocumentPurchaseDraft: TestPage "E-Document Purchase Draft";
+    begin
+        // [SCENARIO] Correcting the unit cost of a draft line to the order's unit cost clears its price difference warning on the draft page
+        Initialize();
+
+        // [GIVEN] A matching difference of 5% and a draft line invoicing 10 units at 110 matched to a received order line of 10 units at 100
+        SetMatchingDifferencePct(5);
+        CreateMatchedAmountDraftLine(EDocumentPurchaseHeader, EDocumentPurchaseLine, Item, 10, 110, 0);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
+        PurchaseLine := AddOrderLineWithCost(PurchaseHeader, Item."No.", 10, 100, 0);
+        PurchaseLine."Quantity Received" := 10;
+        PurchaseLine.Modify();
+        MatchEDocumentLineToPOLine(EDocumentPurchaseLine, PurchaseLine);
+
+        // [GIVEN] The draft is open and the line shows the price difference warning; the line amount differs from the draft's Sub Total, so the Sub Total mismatch notification is shown too
+        EDocument.Get(EDocumentPurchaseHeader."E-Document Entry No.");
+        EDocumentPurchaseDraft.Trap();
+        Page.Run(Page::"E-Document Purchase Draft", EDocument);
+        EDocumentPurchaseDraft.Lines.First();
+        Assert.AreEqual('Price difference', EDocumentPurchaseDraft.Lines.MatchWarnings.Value(), 'The line must show the price difference warning before the unit cost is corrected.');
+
+        // [WHEN] The unit cost on the line is changed to the order's unit cost
+        EDocumentPurchaseDraft.Lines."Direct Unit Cost".SetValue(100);
+
+        // [THEN] The line no longer shows the price difference warning
+        Assert.AreEqual('No warnings', EDocumentPurchaseDraft.Lines.MatchWarnings.Value(), 'The price difference warning must be cleared after the unit cost is corrected.');
+        EDocumentPurchaseDraft.Close();
         SetMatchingDifferencePct(0);
     end;
 
@@ -3572,4 +3661,9 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
         exit(EDocPurchaseLinePOMatch.Count());
     end;
 
+    [SendNotificationHandler]
+    procedure SendNotificationHandler(var Notification: Notification): Boolean
+    begin
+        exit(true);
+    end;
 }

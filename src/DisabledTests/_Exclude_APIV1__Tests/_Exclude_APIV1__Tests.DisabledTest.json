@@ -23,5 +23,160 @@
     "codeunitId": 139729,
     "codeunitName": "APIV1 - Purchase Invoices E2E",
     "method": "TestPurchaseInvoiceWithPaymentDiscount"
+  },
+  {
+    "codeunitId": 139733,
+    "codeunitName": "APIV1 - Attachments E2E",
+    "method": "TestCreateGLEntryAttachment"
+  },
+  {
+    "codeunitId": 139709,
+    "codeunitName": "Sales Invoices E2E",
+    "method": "TestActionCancelAndSendInvoice"
+  },
+  {
+    "codeunitId": 139709,
+    "codeunitName": "Sales Invoices E2E",
+    "method": "TestActionCancelInvoice"
+  },
+  {
+    "codeunitId": 139709,
+    "codeunitName": "Sales Invoices E2E",
+    "method": "TestActionMakeCorrectiveCreditMemo"
+  },
+  {
+    "codeunitId": 139709,
+    "codeunitName": "Sales Invoices E2E",
+    "method": "TestActionPostAndSendInvoice"
+  },
+  {
+    "codeunitId": 139709,
+    "codeunitName": "Sales Invoices E2E",
+    "method": "TestActionPostInvoice"
+  },
+  {
+    "codeunitId": 139709,
+    "codeunitName": "Sales Invoices E2E",
+    "method": "TestActionSendCancelledInvoice"
+  },
+  {
+    "codeunitId": 139709,
+    "codeunitName": "Sales Invoices E2E",
+    "method": "TestActionSendPostedInvoice"
+  },
+  {
+    "codeunitId": 139709,
+    "codeunitName": "Sales Invoices E2E",
+    "method": "TestGetInvoices"
+  },
+  {
+    "codeunitId": 139711,
+    "codeunitName": "APIV1 - Sales Orders E2E",
+    "method": "TestActionShipAndInvoice"
+  },
+  {
+    "codeunitId": 139728,
+    "codeunitName": "APIV1 - Sales Credit Memos E2E",
+    "method": "TestActionCancelAndSendCorrectiveCreditMemo"
+  },
+  {
+    "codeunitId": 139728,
+    "codeunitName": "APIV1 - Sales Credit Memos E2E",
+    "method": "TestActionCancelCorrectiveCreditMemo"
+  },
+  {
+    "codeunitId": 139728,
+    "codeunitName": "APIV1 - Sales Credit Memos E2E",
+    "method": "TestActionSendCancelledCreditMemo"
+  },
+  {
+    "codeunitId": 139729,
+    "codeunitName": "APIV1 - Purchase Invoices E2E",
+    "method": "TestActionPostPurchaseInvoice"
+  },
+  {
+    "codeunitId": 139733,
+    "codeunitName": "APIV1 - Attachments E2E",
+    "method": "TestCreatePostedInvoiceAttachment"
+  },
+  {
+    "codeunitId": 139733,
+    "codeunitName": "APIV1 - Attachments E2E",
+    "method": "TestDeletePostedInvoiceAttachment"
+  },
+  {
+    "codeunitId": 139733,
+    "codeunitName": "APIV1 - Attachments E2E",
+    "method": "TestGetPostedInvoiceAttachment"
+  },
+  {
+    "codeunitId": 139733,
+    "codeunitName": "APIV1 - Attachments E2E",
+    "method": "TestGetPostedInvoiceAttachments"
+  },
+  {
+    "codeunitId": 139733,
+    "codeunitName": "APIV1 - Attachments E2E",
+    "method": "TestTransferAttachmentFromDraftToPostedInvoice"
+  },
+  {
+    "codeunitId": 139733,
+    "codeunitName": "APIV1 - Attachments E2E",
+    "method": "TestTransferAttachmentFromDraftToPostedPurchaseInvoice"
+  },
+  {
+    "codeunitId": 139734,
+    "codeunitName": "APIV1 - Sales Inv. Lines E2E",
+    "method": "TestDeletePostedInvoiceLine"
+  },
+  {
+    "codeunitId": 139734,
+    "codeunitName": "APIV1 - Sales Inv. Lines E2E",
+    "method": "TestGetPostedInvoiceLines"
+  },
+  {
+    "codeunitId": 139743,
+    "codeunitName": "APIV1 - Customer Payments E2E",
+    "method": "TestAppliesToInvoiceNoAndIdSync"
+  },
+  {
+    "codeunitId": 139743,
+    "codeunitName": "APIV1 - Customer Payments E2E",
+    "method": "TestAppliesToInvoiceNoAndIdSyncErrors"
+  },
+  {
+    "codeunitId": 139743,
+    "codeunitName": "APIV1 - Customer Payments E2E",
+    "method": "TestCreateCustomerPayment"
+  },
+  {
+    "codeunitId": 139743,
+    "codeunitName": "APIV1 - Customer Payments E2E",
+    "method": "TestCreateCustomerPaymentWithInvoiceId"
+  },
+  {
+    "codeunitId": 139743,
+    "codeunitName": "APIV1 - Customer Payments E2E",
+    "method": "TestCustomerAutofillDoesNotOverwrite"
+  },
+  {
+    "codeunitId": 139743,
+    "codeunitName": "APIV1 - Customer Payments E2E",
+    "method": "TestCustomerAutofillWhenGivingInvoiceNumber"
+  },
+  {
+    "codeunitId": 139743,
+    "codeunitName": "APIV1 - Customer Payments E2E",
+    "method": "TestModifyCustomerPayment"
+  },
+  {
+    "codeunitId": 139743,
+    "codeunitName": "APIV1 - Customer Payments E2E",
+    "method": "TestModifyCustomerPaymentWithRandomDocNo"
+  },
+  {
+    "codeunitId": 139744,
+    "codeunitName": "APIV1 - PDF Document E2E",
+    "method": "TestGetPDFSalesInvoice"
   }
 ]
