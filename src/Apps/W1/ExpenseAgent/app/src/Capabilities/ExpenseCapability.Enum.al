@@ -147,10 +147,10 @@ enum 6984 "Expense Capability"
     }
 
     /// <summary>
-    /// Submitters can assign or change the interim approver on their expense reports. Reported enabled only when the agent and
-    /// "Can Overwrite Interim Approver" are enabled in the Expense Agent Setup; otherwise the interim approver comes from the Expense Approval Setup and is read-only.
+    /// Submitters can assign or change the interim approver on their expense reports. Reported enabled only when the agent,
+    /// "Allow Interim Approvers", and "Can Overwrite Interim Approver" are enabled in the Expense Agent Setup.
     /// </summary>
-    value(14; InterimApproverOverwrite)
+    value(15; InterimApproverOverwrite)
     {
         Caption = 'Interim Approver Overwrite', Locked = true;
     }

@@ -44,6 +44,8 @@ page 6939 "Expense Approval Setup"
                 field("Exp. Rep. Interim Approver No."; Rec."Exp. Rep. Interim Approver No.")
                 {
                     ApplicationArea = Basic, Suite;
+                    Editable = AllowInterimApprovers;
+                    ToolTip = 'Specifies the expense user who must approve the expense user''s expense reports before they are routed to the final approver. The interim approver is automatically assigned to the expense report. Cannot be changed when Allow Interim Approvers is turned off in Expense Agent Setup.';
                 }
                 field(ExpRepInterimApproverName; Rec."Exp. Rep. Interim Appr. Name")
                 {
@@ -52,4 +54,15 @@ page 6939 "Expense Approval Setup"
             }
         }
     }
+
+    trigger OnOpenPage()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.GetRecordOnce();
+        AllowInterimApprovers := ExpenseAgentSetup."Allow Interim Approvers";
+    end;
+
+    var
+        AllowInterimApprovers: Boolean;
 }

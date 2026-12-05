@@ -299,15 +299,16 @@ codeunit 148318 "Expense Capabilities API Test"
         ExpenseAgentSetup: Record "Expense Agent Setup";
         ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
     begin
-        // [SCENARIO 638116] The interimApproverOverwrite capability is enabled only when the agent and "Can Overwrite Interim Approver" are enabled.
+        // [SCENARIO 638116] The interimApproverOverwrite capability is enabled only when the agent, "Allow Interim Approvers", and "Can Overwrite Interim Approver" are enabled.
         Initialize();
 
-        // [GIVEN] Expense Agent Setup exists with the agent enabled and Can Overwrite Interim Approver = false.
+        // [GIVEN] Expense Agent Setup exists with the agent enabled, Allow Interim Approvers = true, and Can Overwrite Interim Approver = false.
         if not ExpenseAgentSetup.Get() then begin
             ExpenseAgentSetup.Init();
             ExpenseAgentSetup.Insert();
         end;
         ExpenseAgentSetup."Enable Agent" := true;
+        ExpenseAgentSetup."Allow Interim Approvers" := true;
         ExpenseAgentSetup."Can Overwrite Interim Approver" := false;
         ExpenseAgentSetup.Modify();
 
@@ -321,9 +322,18 @@ codeunit 148318 "Expense Capabilities API Test"
 
         // [THEN] The provider reports interimApproverOverwrite as enabled.
         Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverOverwrite),
-            'interimApproverOverwrite must be enabled when the agent and Can Overwrite Interim Approver are enabled.');
+            'interimApproverOverwrite must be enabled when the agent, Allow Interim Approvers, and Can Overwrite Interim Approver are enabled.');
 
-        // [WHEN] The agent is disabled.
+        // [WHEN] Allow Interim Approvers is turned off.
+        ExpenseAgentSetup."Allow Interim Approvers" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports interimApproverOverwrite as disabled.
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverOverwrite),
+            'interimApproverOverwrite must be disabled when Allow Interim Approvers is false.');
+
+        // [WHEN] Allow Interim Approvers is turned on again and the agent is disabled.
+        ExpenseAgentSetup."Allow Interim Approvers" := true;
         ExpenseAgentSetup."Enable Agent" := false;
         ExpenseAgentSetup.Modify();
 

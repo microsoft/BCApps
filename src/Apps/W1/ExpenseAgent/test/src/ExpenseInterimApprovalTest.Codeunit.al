@@ -3082,6 +3082,212 @@ codeunit 148346 "Expense Interim Approval Test"
 
     [Test]
     [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure ConfiguredInterimApproverIsNotUsedWhenDisabled()
+    var
+        Submitter: Record "Expense User";
+        InterimApprover: Record "Expense User";
+        FinalApprover: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+    begin
+        // [SCENARIO 638116] The interim approver from the Expense Approval Setup is neither prepopulated nor assigned on submission when interim approvers are disabled.
+        Initialize();
+
+        // [GIVEN] Agent is enabled, overwriting is allowed, and the submitter has interim approver "I" and final approver "F".
+        EnableAgent(true);
+        SetCanOverwriteInterimApprover(true);
+        CreateInterimApprovalSetup(Submitter, InterimApprover, FinalApprover);
+        SetInterimApproverInApprovalSetup(Submitter."No.", InterimApprover."No.");
+
+        // [GIVEN] Allow Interim Approvers is turned off.
+        SetAllowInterimApprovers(false);
+
+        // [GIVEN] A released expense report is created for the submitter.
+        CreateAndReleaseExpenseReport(Submitter, ExpenseReportHeader);
+
+        // [THEN] No interim approver is prepopulated and overwriting is not allowed.
+        VerifyInterimApprover(ExpenseReportHeader, '');
+        Assert.IsFalse(ExpenseReportApprovalMgmt.IsInterimApproverOverwriteAllowed(), 'Overwriting must not be allowed when Allow Interim Approvers is turned off.');
+
+        // [WHEN] The submitter submits the report.
+        ExpenseReportHeader.PerformManualPendingApproval(Submitter."No.");
+
+        // [THEN] No interim approver is assigned and "F" is the active approver.
+        VerifyInterimApprover(ExpenseReportHeader, '');
+        VerifyApprovalRouting(ExpenseReportHeader, FinalApprover, FinalApprover);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure DisablingInterimApproversClearsPrefillOnFirstSubmission()
+    var
+        Submitter: Record "Expense User";
+        InterimApprover: Record "Expense User";
+        FinalApprover: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+    begin
+        // [SCENARIO 638116] A prepopulated interim approver is cleared on the first submission when interim approvers were disabled after the report was created.
+        Initialize();
+
+        // [GIVEN] Agent is enabled and a released report prepopulated with interim approver "I" from the Expense Approval Setup.
+        EnableAgent(true);
+        CreateInterimApprovalSetup(Submitter, InterimApprover, FinalApprover);
+        SetInterimApproverInApprovalSetup(Submitter."No.", InterimApprover."No.");
+        CreateAndReleaseExpenseReport(Submitter, ExpenseReportHeader);
+        VerifyInterimApprover(ExpenseReportHeader, InterimApprover."No.");
+
+        // [GIVEN] Allow Interim Approvers is turned off.
+        SetAllowInterimApprovers(false);
+
+        // [WHEN] The submitter submits the report.
+        ExpenseReportHeader.PerformManualPendingApproval(Submitter."No.");
+
+        // [THEN] No interim approver is set and the final approver "F" is the active approver.
+        VerifyInterimApprover(ExpenseReportHeader, '');
+        VerifyApprovalRouting(ExpenseReportHeader, FinalApprover, FinalApprover);
+    end;
+
+    [Test]
+    procedure InterimApproverSetupFieldFollowsAllowSetting()
+    var
+        Submitter: Record "Expense User";
+        InterimApprover: Record "Expense User";
+        FinalApprover: Record "Expense User";
+        ExpenseApprovalSetup: TestPage "Expense Approval Setup";
+    begin
+        // [SCENARIO 638116] The interim approver in the Expense Approval Setup stays visible but read-only while interim approvers are disabled.
+        Initialize();
+
+        // [GIVEN] The submitter has interim approver "I" in the Expense Approval Setup, and Allow Interim Approvers is turned off.
+        CreateInterimApprovalSetup(Submitter, InterimApprover, FinalApprover);
+        SetInterimApproverInApprovalSetup(Submitter."No.", InterimApprover."No.");
+        SetAllowInterimApprovers(false);
+
+        // [WHEN] The Expense Approval Setup page is opened for the submitter.
+        ExpenseApprovalSetup.OpenEdit();
+        ExpenseApprovalSetup.Filter.SetFilter("Expense User No.", Submitter."No.");
+
+        // [THEN] "I" is shown and the interim approver cannot be changed.
+        ExpenseApprovalSetup."Exp. Rep. Interim Approver No.".AssertEquals(InterimApprover."No.");
+        Assert.IsFalse(
+            ExpenseApprovalSetup."Exp. Rep. Interim Approver No.".Editable(),
+            'The interim approver must not be editable when Allow Interim Approvers is turned off.');
+        ExpenseApprovalSetup.Close();
+
+        // [WHEN] Allow Interim Approvers is turned on and the page is opened again.
+        SetAllowInterimApprovers(true);
+        ExpenseApprovalSetup.OpenEdit();
+        ExpenseApprovalSetup.Filter.SetFilter("Expense User No.", Submitter."No.");
+
+        // [THEN] The interim approver can be changed.
+        Assert.IsTrue(
+            ExpenseApprovalSetup."Exp. Rep. Interim Approver No.".Editable(),
+            'The interim approver must be editable when Allow Interim Approvers is turned on.');
+        ExpenseApprovalSetup.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure SubmissionLogsUnchangedPrefilledInterimApprover()
+    var
+        Submitter: Record "Expense User";
+        InterimApprover: Record "Expense User";
+        FinalApprover: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
+    begin
+        // [SCENARIO 638116] Submitting a report with an unchanged interim approver prepopulated from the Expense Approval Setup logs the assignment.
+        Initialize();
+
+        // [GIVEN] Agent is enabled and a released report prepopulated with interim approver "I" from the Expense Approval Setup.
+        EnableAgent(true);
+        CreateInterimApprovalSetup(Submitter, InterimApprover, FinalApprover);
+        SetInterimApproverInApprovalSetup(Submitter."No.", InterimApprover."No.");
+        CreateAndReleaseExpenseReport(Submitter, ExpenseReportHeader);
+
+        // [GIVEN] No interim approver assignment is logged for the report.
+        FilterInterimApproverAssignedEntries(ExpenseActivityLogEntry, ExpenseReportHeader);
+        Assert.RecordIsEmpty(ExpenseActivityLogEntry);
+
+        // [WHEN] The submitter submits the report.
+        ExpenseReportHeader.PerformManualPendingApproval(Submitter."No.");
+
+        // [THEN] "I" is the active approver and the system logs one interim approver assignment.
+        VerifyApprovalRouting(ExpenseReportHeader, InterimApprover, FinalApprover);
+        Assert.RecordCount(ExpenseActivityLogEntry, 1);
+        ExpenseActivityLogEntry.FindFirst();
+        ExpenseActivityLogEntry.TestField("Actor Role", ExpenseActivityLogEntry."Actor Role"::Administrator);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure ResubmissionDoesNotRelogUnchangedPrefilledApprover()
+    var
+        Submitter: Record "Expense User";
+        InterimApprover: Record "Expense User";
+        FinalApprover: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
+        ReleaseExpenseReportDocument: Codeunit "Release Exp. Report Document";
+    begin
+        // [SCENARIO 638116] Resubmitting a report with the same prepopulated interim approver does not log the assignment again.
+        Initialize();
+
+        // [GIVEN] Agent is enabled and the submitter has interim approver "I" in the Expense Approval Setup.
+        EnableAgent(true);
+        CreateInterimApprovalSetup(Submitter, InterimApprover, FinalApprover);
+        SetInterimApproverInApprovalSetup(Submitter."No.", InterimApprover."No.");
+
+        // [GIVEN] A report routed to "I" on submission is reopened and released again.
+        SetCurrentUser(Submitter);
+        CreateSubmittedExpenseReport(Submitter, ExpenseReportHeader);
+        ExpenseReportApprovalMgmt.ReopenSubmitted(ExpenseReportHeader);
+        ReleaseExpenseReportDocument.PerformManualCheckAndRelease(ExpenseReportHeader);
+
+        // [WHEN] The submitter resubmits the report.
+        ExpenseReportApprovalMgmt.Submit(ExpenseReportHeader, Submitter."No.");
+
+        // [THEN] "I" is the active approver and only the assignment from the first submission is logged.
+        VerifyApprovalRouting(ExpenseReportHeader, InterimApprover, FinalApprover);
+        FilterInterimApproverAssignedEntries(ExpenseActivityLogEntry, ExpenseReportHeader);
+        Assert.RecordCount(ExpenseActivityLogEntry, 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure SubmissionDoesNotRelogManualInterimAssignment()
+    var
+        Submitter: Record "Expense User";
+        InterimApprover: Record "Expense User";
+        FinalApprover: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
+    begin
+        // [SCENARIO 638116] Submitting a report whose interim approver was assigned by the submitter does not log the assignment again.
+        Initialize();
+
+        // [GIVEN] Agent is enabled, overwriting is allowed, and a released report prepopulated with interim approver "I".
+        EnableAgent(true);
+        SetCanOverwriteInterimApprover(true);
+        CreateInterimApprovalSetup(Submitter, InterimApprover, FinalApprover);
+        SetInterimApproverInApprovalSetup(Submitter."No.", InterimApprover."No.");
+        CreateAndReleaseExpenseReport(Submitter, ExpenseReportHeader);
+
+        // [GIVEN] The submitter assigns "I" as interim approver.
+        ExpenseReportHeader.AssignInterimApprover(InterimApprover."No.", Submitter."No.");
+
+        // [WHEN] The submitter submits the report.
+        ExpenseReportHeader.PerformManualPendingApproval(Submitter."No.");
+
+        // [THEN] "I" is the active approver and only the submitter's assignment is logged.
+        VerifyApprovalRouting(ExpenseReportHeader, InterimApprover, FinalApprover);
+        FilterInterimApproverAssignedEntries(ExpenseActivityLogEntry, ExpenseReportHeader);
+        Assert.RecordCount(ExpenseActivityLogEntry, 1);
+        ExpenseActivityLogEntry.FindFirst();
+        ExpenseActivityLogEntry.TestField("Actor Role", ExpenseActivityLogEntry."Actor Role"::Submitter);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
     procedure SubmitRoutesThroughInterimApproverFromApprovalSetup()
     var
         Submitter: Record "Expense User";
@@ -3870,6 +4076,13 @@ codeunit 148346 "Expense Interim Approval Test"
         ExpenseApprovalSetup.Get(ExpenseUserNo);
         ExpenseApprovalSetup.Validate("Exp. Rep. Interim Approver No.", InterimApproverNo);
         ExpenseApprovalSetup.Modify(true);
+    end;
+
+    local procedure FilterInterimApproverAssignedEntries(var ExpenseActivityLogEntry: Record "Expense Activity Log Entry"; ExpenseReportHeader: Record "Expense Report Header")
+    begin
+        ExpenseActivityLogEntry.SetRange("Subject Table ID", Database::"Expense Report Header");
+        ExpenseActivityLogEntry.SetRange("Subject System ID", ExpenseReportHeader.SystemId);
+        ExpenseActivityLogEntry.SetRange("Event Type", ExpenseActivityLogEntry."Event Type"::InterimApproverAssigned);
     end;
 
     local procedure VerifyStatus(var ExpenseReportHeader: Record "Expense Report Header"; ExpectedStatus: Enum "Expense Report Status")
