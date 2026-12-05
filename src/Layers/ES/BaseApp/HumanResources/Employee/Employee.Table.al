@@ -49,21 +49,27 @@ table 5200 Employee
                 end;
             end;
         }
-        field(2; Name; Text[30])
+#if not CLEAN30
+#pragma warning disable AS0136
+#endif
+        field(10703; Name; Text[30])
         {
             Caption = 'Name';
             ToolTip = 'Specifies the employee''s first name.';
         }
-        field(3; "Second Family Name"; Text[30])
+        field(10704; "Second Family Name"; Text[30])
         {
             Caption = 'Second Family Name';
             ToolTip = 'Specifies the employee''s middle name.';
         }
-        field(4; "First Family Name"; Text[30])
+        field(10705; "First Family Name"; Text[30])
         {
             Caption = 'First Family Name';
             ToolTip = 'Specifies the employee''s last name.';
         }
+#if not CLEAN30
+#pragma warning restore AS0136
+#endif
         field(5; Initials; Text[30])
         {
             Caption = 'Initials';
@@ -629,18 +635,24 @@ table 5200 Employee
             Caption = 'Cost Object Code';
             TableRelation = "Cost Object";
         }
-        field(10700; "First Name"; Text[30])
+#if not CLEAN30
+#pragma warning disable AS0136
+#endif
+        field(2; "First Name"; Text[30])
         {
             Caption = 'Name';
         }
-        field(10701; "Middle Name"; Text[30])
+        field(3; "Middle Name"; Text[30])
         {
             Caption = 'Second Family Name';
         }
-        field(10702; "Last Name"; Text[30])
+        field(4; "Last Name"; Text[30])
         {
             Caption = 'First Family Name';
         }
+#if not CLEAN30
+#pragma warning restore AS0136
+#endif
     }
 
     keys
