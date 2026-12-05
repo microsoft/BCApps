@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/AL-Go/ea8d8a61e8d3968406c09635951edb7f0f95200a/Actions/.Modules/settings.schema.json",
   "projectName": "Unit Tests (DE)",
-  "gitHubRunner": "GitHub-BCAppsWEU",
+  "gitHubRunner": "GitHub-BCAppsPL3",
   "projectsToTest": [
     "build/projects/Apps DE"
   ],
