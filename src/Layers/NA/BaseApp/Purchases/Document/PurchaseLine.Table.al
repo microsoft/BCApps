@@ -463,7 +463,7 @@ table 39 "Purchase Line"
 
                 GetDefaultBin();
                 CheckWMS();
-                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLocation("Location Code") then
+                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
                     Rec.Validate("Receipt on Invoice", false);
 
                 if "Document Type" = "Document Type"::"Return Order" then
@@ -1142,9 +1142,23 @@ table 39 "Purchase Line"
             end;
 
             trigger OnValidate()
+            var
+                ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+                PurchLineReserve: Codeunit "Purch. Line-Reserve";
+                SynchronizeApplication: Boolean;
             begin
                 if "Appl.-to Item Entry" <> 0 then
                     "Location Code" := CheckApplToItemLedgEntry();
+                if "Appl.-to Item Entry" <> xRec."Appl.-to Item Entry" then
+                    if IsCreditDocType() then begin
+                        SynchronizeApplication :=
+                            ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", "Appl.-to Item Entry");
+                        if not SynchronizeApplication then
+                            SynchronizeApplication :=
+                                ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", xRec."Appl.-to Item Entry");
+                    end;
+                if SynchronizeApplication then
+                    PurchLineReserve.SynchronizeApplToItemEntry(Rec, xRec."Appl.-to Item Entry");
             end;
         }
         field(40; "Shortcut Dimension 1 Code"; Code[20])
@@ -4701,6 +4715,8 @@ table 39 "Purchase Line"
         "Inbound Whse. Handling Time" := PurchHeader."Inbound Whse. Handling Time";
         "Order Date" := PurchHeader."Order Date";
         Rec."Receipt on Invoice" := PurchHeader."Receipt on Invoice";
+        if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
+            Rec."Receipt on Invoice" := false;
 
         OnAfterInitHeaderDefaults(Rec, PurchHeader, TempPurchLine);
     end;
@@ -8204,7 +8220,9 @@ table 39 "Purchase Line"
                 FieldError(Quantity, Text030);
         ItemLedgEntry.Get("Appl.-to Item Entry");
         ItemLedgEntry.TestField(Positive, true);
-        ItemLedgEntry.CheckTrackingDoesNotExist(RecordId, FieldCaption("Appl.-to Item Entry"));
+        ItemLedgEntry.CheckTrackingDoesNotExist(
+            RecordId, FieldCaption("Appl.-to Item Entry"), "No.",
+            "Appl.-to Item Entry", IsCreditDocType());
 
         ItemLedgEntry.TestField("Item No.", "No.");
         ItemLedgEntry.TestField("Variant Code", "Variant Code");
@@ -10686,6 +10704,9 @@ table 39 "Purchase Line"
     local procedure CheckCorrectiveCreditMemoQtyIncrease(xPurchaseLine: Record "Purchase Line")
     begin
         if not ("Copied From Posted Doc." and IsCreditDocType()) then
+            exit;
+
+        if "Return Shipment No." <> '' then
             exit;
 
         if not IsNonInventoriableItem() then
