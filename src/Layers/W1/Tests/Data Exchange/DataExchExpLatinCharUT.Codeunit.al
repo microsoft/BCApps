@@ -3,6 +3,7 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
     Permissions = TableData "Data Exch." = i;
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -17,6 +18,7 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
         Assert: Codeunit Assert;
         LibraryRandom: Codeunit "Library - Random";
         LibraryPaymentFormat: Codeunit "Library - Payment Format";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
         IsInitialized: Boolean;
         StringWithNonLatinChars: Text[20];
 
@@ -247,6 +249,223 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
         Assert.AreEqual(PaymentExportData."Document No.",
           StringConversionManagement.WindowsToASCII(GenJournalLine."Document No."),
           'The non-latin characters were not converted as expected');
+    end;
+
+    [Test]
+    procedure VendorPaymentRejectsLossyLegalSenderConversion()
+    var
+        CompanyInformation: Record "Company Information";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        TempPaymentExportData: Record "Payment Export Data" temporary;
+        PmtExportMgtVendLedgEntry: Codeunit "Pmt Export Mgt Vend Ledg Entry";
+    begin
+        // [SCENARIO] Vendor payment export rejects conversion that changes the legal sender identifier.
+        Initialize();
+
+        // [GIVEN] Registration numbers are enabled and an ASCII payment would change the sender's ampersand.
+        SetRegistrationFeatureEnabled(true);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := 'LEGAL&001';
+        CompanyInformation.Modify();
+        CreateVendLedgEntryPaymentWithNonLatinCharsDoNotPreserve(VendorLedgerEntry);
+
+        // [WHEN] Payment export data is prepared from the vendor ledger entry.
+        asserterror PmtExportMgtVendLedgEntry.PreparePaymentExportDataVLE(TempPaymentExportData, VendorLedgerEntry, 0, 1);
+
+        // [THEN] Export fails rather than changing the legal identifier.
+        Assert.ExpectedError('cannot be exported unchanged');
+    end;
+
+    [Test]
+    procedure CustomerPaymentRejectsLossyLegalSenderConversion()
+    var
+        CompanyInformation: Record "Company Information";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        TempPaymentExportData: Record "Payment Export Data" temporary;
+        PmtExportMgtCustLedgEntry: Codeunit "Pmt Export Mgt Cust Ledg Entry";
+    begin
+        // [SCENARIO] Customer payment export rejects conversion that changes the legal sender identifier.
+        Initialize();
+
+        // [GIVEN] Registration numbers are enabled and an ASCII payment would change the sender's underscore.
+        SetRegistrationFeatureEnabled(true);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := 'LEGAL_001';
+        CompanyInformation.Modify();
+        CreateCustLedgEntryPaymentWithNonLatinCharsDoNotPreserve(CustLedgerEntry);
+
+        // [WHEN] Payment export data is prepared from the customer ledger entry.
+        asserterror PmtExportMgtCustLedgEntry.PreparePaymentExportDataCLE(TempPaymentExportData, CustLedgerEntry, 0, 1);
+
+        // [THEN] Export fails rather than changing the legal identifier.
+        Assert.ExpectedError('cannot be exported unchanged');
+    end;
+
+    [Test]
+    procedure UnicodePaymentPreservesFullLegalSenderAndBankBranch()
+    var
+        CompanyInformation: Record "Company Information";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorBankAccount: Record "Vendor Bank Account";
+        TempPaymentExportData: Record "Payment Export Data" temporary;
+        PmtExportMgtVendLedgEntry: Codeunit "Pmt Export Mgt Vend Ledg Entry";
+        NonLatinCharacter: Char;
+        RegistrationNo: Text[50];
+    begin
+        // [SCENARIO] Unicode payment export preserves the complete legal sender identifier and recipient bank branch.
+        Initialize();
+
+        // [GIVEN] A Unicode payment uses a 50-character legal identifier with non-ASCII text and a bank branch with a leading zero.
+        SetRegistrationFeatureEnabled(true);
+        NonLatinCharacter := 233;
+        RegistrationNo := PadStr('Ab-& /' + Format(NonLatinCharacter), 50, 'x');
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := RegistrationNo;
+        CompanyInformation.Modify();
+        CreateVendLedgEntryPaymentWithNonLatinCharsPreserve(VendorLedgerEntry);
+        VendorBankAccount.Get(VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Recipient Bank Account");
+        VendorBankAccount."Bank Branch No." := '0123';
+        VendorBankAccount.Modify();
+
+        // [WHEN] Payment export data is prepared from the vendor ledger entry.
+        PmtExportMgtVendLedgEntry.PreparePaymentExportDataVLE(TempPaymentExportData, VendorLedgerEntry, 0, 1);
+
+        // [THEN] The full legal identifier and bank branch are copied unchanged.
+        Assert.AreEqual(RegistrationNo, TempPaymentExportData."Sender Reg. No.", 'A Unicode payment must retain the full legal identifier.');
+        TempPaymentExportData.TestField("Recipient Reg. No.", VendorBankAccount."Bank Branch No.");
+    end;
+
+    [Test]
+    procedure DisabledRegistrationFeaturePreservesSenderConversion()
+    var
+        CompanyInformation: Record "Company Information";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        TempPaymentExportData: Record "Payment Export Data" temporary;
+        PmtExportMgtVendLedgEntry: Codeunit "Pmt Export Mgt Vend Ledg Entry";
+    begin
+        // [SCENARIO] Disabling registration numbers preserves the legacy sender conversion.
+        Initialize();
+
+        // [GIVEN] Registration numbers are disabled and an ASCII payment uses a legacy sender number containing an ampersand.
+        SetRegistrationFeatureEnabled(false);
+        CompanyInformation.Get();
+        CompanyInformation."Registration No." := 'LEGAL&001';
+        CompanyInformation.Modify();
+        CreateVendLedgEntryPaymentWithNonLatinCharsDoNotPreserve(VendorLedgerEntry);
+
+        // [WHEN] Payment export data is prepared from the vendor ledger entry.
+        PmtExportMgtVendLedgEntry.PreparePaymentExportDataVLE(TempPaymentExportData, VendorLedgerEntry, 0, 1);
+
+        // [THEN] The existing ampersand-to-plus conversion is retained.
+        TempPaymentExportData.TestField("Sender Reg. No.", 'LEGAL+001');
+    end;
+
+    [Test]
+    procedure DisabledFeatureKeepsLegacySenderInLedgerPayments()
+    begin
+        VerifyPaymentSenderRegistrationCutover(false, false);
+    end;
+
+    [Test]
+    procedure PendingMigrationKeepsLegacySenderInLedgerPayments()
+    begin
+        VerifyPaymentSenderRegistrationCutover(true, false);
+    end;
+
+    [Test]
+    procedure CompletedMigrationUsesResolvedSenderInLedgerPayments()
+    begin
+        VerifyPaymentSenderRegistrationCutover(true, true);
+    end;
+
+    local procedure VerifyPaymentSenderRegistrationCutover(FeatureEnabled: Boolean; MigrationComplete: Boolean)
+    var
+        CompanyInformation: Record "Company Information";
+        FeatureDataUpdateStatus: Record "Feature Data Update Status";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        TempPaymentExportData: Record "Payment Export Data" temporary;
+        Feature: Codeunit "Registration No. Feature";
+        PaymentSenderMock: Codeunit "Data Exch. Exp. Latin Char UT";
+        PmtExportMgtVendLedgEntry: Codeunit "Pmt Export Mgt Vend Ledg Entry";
+        PmtExportMgtCustLedgEntry: Codeunit "Pmt Export Mgt Cust Ledg Entry";
+        ExpectedRegistrationNo: Text;
+    begin
+        Initialize();
+        SetRegistrationFeatureEnabled(FeatureEnabled);
+        if FeatureEnabled and not MigrationComplete then begin
+            FeatureDataUpdateStatus.Get(Feature.GetFeatureKey(), CompanyName());
+            FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Pending;
+            FeatureDataUpdateStatus.Modify();
+        end;
+        CompanyInformation.Get();
+        CompanyInformation."Registration No." := 'LEGACY-001';
+        CompanyInformation."Registration Number" := 'GLOBAL-001';
+        CompanyInformation.Modify();
+        CreateVendLedgEntryPaymentWithNonLatinCharsPreserve(VendorLedgerEntry);
+        CreateCustLedgEntryPaymentWithNonLatinCharsPreserve(CustLedgerEntry);
+        ExpectedRegistrationNo := CompanyInformation."Registration No.";
+        if FeatureEnabled and MigrationComplete then
+            ExpectedRegistrationNo := 'RESOLVED-001';
+        BindSubscription(PaymentSenderMock);
+
+        PmtExportMgtVendLedgEntry.PreparePaymentExportDataVLE(TempPaymentExportData, VendorLedgerEntry, 0, 1);
+        TempPaymentExportData.TestField("Sender Reg. No.", ExpectedRegistrationNo);
+        TempPaymentExportData.DeleteAll();
+        Clear(TempPaymentExportData);
+        PmtExportMgtCustLedgEntry.PreparePaymentExportDataCLE(TempPaymentExportData, CustLedgerEntry, 0, 1);
+        TempPaymentExportData.TestField("Sender Reg. No.", ExpectedRegistrationNo);
+
+        UnbindSubscription(PaymentSenderMock);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Company Information", 'OnAfterGetRegistrationNumber', '', false, false)]
+    local procedure OverrideCompanyRegistrationNumber(var Result: Text)
+    begin
+        Result := 'RESOLVED-001';
+    end;
+
+    [Test]
+    procedure LegalSenderRejectsNarrowFixedTextColumnBeforeFormatting()
+    var
+        TempPaymentExportData: Record "Payment Export Data" temporary;
+        DataExch: Record "Data Exch.";
+        DataExchDef: Record "Data Exch. Def";
+        DataExchMapping: Record "Data Exch. Mapping";
+        DataExchColumnDef: Record "Data Exch. Column Def";
+        RegistrationNoMgt: Codeunit "Registration No. Mgt.";
+    begin
+        // [SCENARIO] Payment export rejects a fixed-text mapping that would truncate the legal sender identifier.
+        Initialize();
+
+        // [GIVEN] Registration numbers are enabled and the sender field maps to a 10-character fixed-text column.
+        SetRegistrationFeatureEnabled(true);
+        LibraryPaymentExport.CreateSimpleDataExchDefWithMapping(
+            DataExchMapping, Database::"Payment Export Data", TempPaymentExportData.FieldNo("Sender Reg. No."));
+        DataExchDef.Get(DataExchMapping."Data Exch. Def Code");
+        DataExchDef."File Type" := DataExchDef."File Type"::"Fixed Text";
+        DataExchDef.Modify();
+        DataExchColumnDef.SetRange("Data Exch. Def Code", DataExchMapping."Data Exch. Def Code");
+        DataExchColumnDef.SetRange("Data Exch. Line Def Code", DataExchMapping."Data Exch. Line Def Code");
+        DataExchColumnDef.FindFirst();
+        DataExchColumnDef.Length := 10;
+        DataExchColumnDef.Modify();
+        DataExch."Data Exch. Def Code" := DataExchDef.Code;
+        DataExch.Insert();
+        TempPaymentExportData."Data Exch Entry No." := DataExch."Entry No.";
+        TempPaymentExportData."Data Exch. Line Def Code" := DataExchMapping."Data Exch. Line Def Code";
+
+        // [WHEN] A 50-character legal sender identifier is validated before formatting.
+        asserterror RegistrationNoMgt.ValidatePaymentExportField(TempPaymentExportData, PadStr('0012', 50, 'X'),
+            TempPaymentExportData.FieldNo("Sender Reg. No."), false, false);
+
+        // [THEN] Export fails with the mapped column's length limit.
+        Assert.ExpectedError('maximum length of 10');
+    end;
+
+    local procedure SetRegistrationFeatureEnabled(Enabled: Boolean)
+    begin
+        LibraryRegistrationNo.SetFeatureEnabled(Enabled);
     end;
 
     local procedure CreateVendorPaymentLineWithNonLatinCharsPreserve(var GenJournalLine: Record "Gen. Journal Line")
