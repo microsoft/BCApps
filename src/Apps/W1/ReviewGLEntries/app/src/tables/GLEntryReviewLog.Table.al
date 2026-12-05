@@ -13,7 +13,7 @@ table 22218 "G/L Entry Review Log"
             AutoIncrement = true;
             ToolTip = 'Specifies the line number of the G/L entry review log.';
         }
-        field(2; "G/L Entry No."; Integer)
+        field(2; "G/L Entry No."; BigInteger)
         {
             DataClassification = SystemMetadata;
             ToolTip = 'Specifies the G/L entry number that is being reviewed.';

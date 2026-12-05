@@ -768,7 +768,7 @@ table 5902 "Service Line"
             Caption = 'Unit Volume';
             DecimalPlaces = 0 : 5;
         }
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';
@@ -2094,7 +2094,7 @@ table 5902 "Service Line"
                     Validate("Shipping Time", "Shipping Time");
             end;
         }
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-from Item Entry';
@@ -2181,7 +2181,7 @@ table 5902 "Service Line"
                 end;
             end;
         }
-        field(5903; "Appl.-to Service Entry"; Integer)
+        field(5903; "Appl.-to Service Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Service Entry';

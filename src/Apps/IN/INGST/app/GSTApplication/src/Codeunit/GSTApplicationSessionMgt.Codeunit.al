@@ -29,9 +29,9 @@ codeunit 18434 "GST Application Session Mgt."
         OnlinePostApplicationLastEntryNo: Integer;
         SubcontractingLastGLEntryNo: Integer;
         GLRegisterLastEntryNo: Integer;
-        LastUsedItemLedgEntryNo: Integer;
-        LastUsedItemApplnEntryNo: Integer;
-        LastUsedValueEntryNo: Integer;
+        LastUsedItemLedgEntryNo: BigInteger;
+        LastUsedItemApplnEntryNo: BigInteger;
+        LastUsedValueEntryNo: BigInteger;
         IsSubcontracting: Boolean;
         SubConReceiving: Boolean;
         SubConReceivingMultiple: Boolean;
@@ -166,24 +166,24 @@ codeunit 18434 "GST Application Session Mgt."
         exit(GLRegisterLastEntryNo);
     end;
 
-    procedure SetSubcontractingEntryNo(ItemLedgEntryNo: Integer; ItemApplnEntryNo: Integer; ValueEntryNo: Integer)
+    procedure SetSubcontractingEntryNo(ItemLedgEntryNo: BigInteger; ItemApplnEntryNo: BigInteger; ValueEntryNo: BigInteger)
     begin
         LastUsedItemLedgEntryNo := ItemLedgEntryNo;
         LastUsedItemApplnEntryNo := ItemApplnEntryNo;
         LastUsedValueEntryNo := ValueEntryNo;
     end;
 
-    procedure SetSubcontractingItemLedgEntryNo(pItemLedgEntryNo: Integer)
+    procedure SetSubcontractingItemLedgEntryNo(pItemLedgEntryNo: BigInteger)
     begin
         LastUsedItemLedgEntryNo := pItemLedgEntryNo;
     end;
 
-    procedure SetSubcontractingItemApplnEntryNo(pItemApplnEntryNo: Integer)
+    procedure SetSubcontractingItemApplnEntryNo(pItemApplnEntryNo: BigInteger)
     begin
         LastUsedItemApplnEntryNo := pItemApplnEntryNo;
     end;
 
-    procedure GetSubcontractingEntryNo(var LastItemLedgEntryNo: Integer; var LastItemApplnEntryNo: Integer; var LastValueEntryNo: Integer)
+    procedure GetSubcontractingEntryNo(var LastItemLedgEntryNo: BigInteger; var LastItemApplnEntryNo: BigInteger; var LastValueEntryNo: BigInteger)
     begin
         LastItemLedgEntryNo := LastUsedItemLedgEntryNo;
         LastItemApplnEntryNo := LastUsedItemApplnEntryNo;

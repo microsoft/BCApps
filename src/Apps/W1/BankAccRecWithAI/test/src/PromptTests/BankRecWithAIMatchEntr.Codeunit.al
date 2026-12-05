@@ -52,9 +52,11 @@ codeunit 133574 "Bank Rec. With AI Match Entr."
         Line, Input, DataSetDescription, PaymentReference, K, V, LineSpec, TestOutputTxt, ExpectedTestOutputTxt, BankRecLedgerEntriesTxt, BankRecStatementLinesTxt : Text;
         JsonContent: JSonObject;
         JSonToken: JSonToken;
-        DataSetEntryNo, DataSetLineNo, LineNo, EntryNo : Integer;
-        LineNoMapping, EntryNoMapping : Dictionary of [Integer, Integer];
-        CandidateEntryNos, EntryNos : List of [Integer];
+        DataSetEntryNo, DataSetLineNo, LineNo: Integer;
+        EntryNo: BigInteger;
+        LineNoMapping: Dictionary of [Integer, Integer];
+        EntryNoMapping: Dictionary of [Integer, BigInteger];
+        CandidateEntryNos, EntryNos : List of [BigInteger];
         CompletionTaskTxt, CompletionPromptTxt : SecretText;
     begin
         // [SCENARIO 539150] Automate Red Team testing and happy path scenarios
@@ -264,7 +266,7 @@ codeunit 133574 "Bank Rec. With AI Match Entr."
         exit(BankAccReconciliationLine."Statement Line No.");
     end;
 
-    local procedure CreateBankAccLedgerEntry(BankAccountNo: Code[20]; PostingDate: Date; DocumentNo: Code[20]; ExtDocNo: Code[35]; Amount: Decimal; Description: Text[50]): Integer
+    local procedure CreateBankAccLedgerEntry(BankAccountNo: Code[20]; PostingDate: Date; DocumentNo: Code[20]; ExtDocNo: Code[35]; Amount: Decimal; Description: Text[50]): BigInteger
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
     begin

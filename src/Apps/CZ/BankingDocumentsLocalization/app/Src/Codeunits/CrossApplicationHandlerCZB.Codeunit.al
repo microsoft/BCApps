@@ -46,7 +46,7 @@ codeunit 31416 "Cross Application Handler CZB"
         end;
     end;
 
-    local procedure CollectIssPaymentOrderLines(AccountType: Enum "Banking Line Type CZB"; AccountNo: Code[20]; EntryNo: Integer; var CrossApplicationBufferCZL: Record "Cross Application Buffer CZL")
+    local procedure CollectIssPaymentOrderLines(AccountType: Enum "Banking Line Type CZB"; AccountNo: Code[20]; EntryNo: BigInteger; var CrossApplicationBufferCZL: Record "Cross Application Buffer CZL")
     var
         IssPaymentOrderLineCZB: Record "Iss. Payment Order Line CZB";
     begin

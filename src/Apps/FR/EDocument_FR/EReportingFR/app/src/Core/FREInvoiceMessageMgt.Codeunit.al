@@ -104,7 +104,7 @@ codeunit 10975 "FR E-Invoice Message Mgt."
             EDocPaymentOccurrence."Detailed Ledger Entry No.", CollectedMessage."Entry No.", '', '');
     end;
 
-    local procedure CreateAndSendMessage(EDocument: Record "E-Document"; MessageType: Enum "FR E-Invoice Message Type"; SourceOccurrenceID: Guid; Amount: Decimal; CurrencyCode: Code[10]; EventDate: Date; DetailedLedgerEntryNo: Integer; OriginalEntryNo: Integer; ReasonCode: Code[20]; ReasonDescription: Text[500])
+    local procedure CreateAndSendMessage(EDocument: Record "E-Document"; MessageType: Enum "FR E-Invoice Message Type"; SourceOccurrenceID: Guid; Amount: Decimal; CurrencyCode: Code[10]; EventDate: Date; DetailedLedgerEntryNo: BigInteger; OriginalEntryNo: Integer; ReasonCode: Code[20]; ReasonDescription: Text[500])
     var
         FREInvoiceMessage: Record "FR E-Invoice Message";
         EDocumentMessageAPI: Codeunit "E-Document Message API";
@@ -246,7 +246,7 @@ codeunit 10975 "FR E-Invoice Message Mgt."
             VATKeys, EligibleGrossAmount, ResolvedCurrencyCode, FREInvoiceMessage."Currency Code");
     end;
 
-    local procedure FindInvoiceVATEntries(var VATEntry: Record "VAT Entry"; EDocument: Record "E-Document"; DetailedLedgerEntryNo: Integer)
+    local procedure FindInvoiceVATEntries(var VATEntry: Record "VAT Entry"; EDocument: Record "E-Document"; DetailedLedgerEntryNo: BigInteger)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
@@ -480,7 +480,7 @@ codeunit 10975 "FR E-Invoice Message Mgt."
         exit(EDocumentService."Document Format" in [EDocumentService."Document Format"::"Peppol BIS 3.0 FR", EDocumentService."Document Format"::"Factur-X FR"]);
     end;
 
-    local procedure IsCollectedReportingRequired(EDocument: Record "E-Document"; DetailedLedgerEntryNo: Integer): Boolean
+    local procedure IsCollectedReportingRequired(EDocument: Record "E-Document"; DetailedLedgerEntryNo: BigInteger): Boolean
     var
         VATEntry: Record "VAT Entry";
     begin

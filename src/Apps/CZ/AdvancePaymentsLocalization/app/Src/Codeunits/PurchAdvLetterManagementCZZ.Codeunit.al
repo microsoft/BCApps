@@ -72,7 +72,7 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         OnAfterInsertAdvEntry(PurchAdvLetterEntryCZZGlob, Preview);
     end;
 
-    procedure AdvEntryInitVAT(VATBusPostGr: Code[20]; VATProdPostGr: Code[20]; VATDate: Date; OriginalDocumentVATDate: Date; VATEntryNo: Integer; VATPer: Decimal; VATIdentifier: Code[20]; VATCalcType: Enum "Tax Calculation Type"; VATAmount: Decimal; VATAmountLCY: Decimal; VATBase: Decimal; VATBaseLCY: Decimal)
+    procedure AdvEntryInitVAT(VATBusPostGr: Code[20]; VATProdPostGr: Code[20]; VATDate: Date; OriginalDocumentVATDate: Date; VATEntryNo: BigInteger; VATPer: Decimal; VATIdentifier: Code[20]; VATCalcType: Enum "Tax Calculation Type"; VATAmount: Decimal; VATAmountLCY: Decimal; VATBase: Decimal; VATBaseLCY: Decimal)
     begin
         PurchAdvLetterEntryCZZGlob."VAT Bus. Posting Group" := VATBusPostGr;
         PurchAdvLetterEntryCZZGlob."VAT Prod. Posting Group" := VATProdPostGr;
@@ -88,12 +88,12 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         PurchAdvLetterEntryCZZGlob."VAT Base Amount (LCY)" := VATBaseLCY;
     end;
 
-    procedure AdvEntryInitVendLedgEntryNo(VendLedgEntryNo: Integer)
+    procedure AdvEntryInitVendLedgEntryNo(VendLedgEntryNo: BigInteger)
     begin
         PurchAdvLetterEntryCZZGlob."Vendor Ledger Entry No." := VendLedgEntryNo;
     end;
 
-    procedure AdvEntryInitDetVendLedgEntryNo(DetVendLedgEntryNo: Integer)
+    procedure AdvEntryInitDetVendLedgEntryNo(DetVendLedgEntryNo: BigInteger)
     begin
         PurchAdvLetterEntryCZZGlob."Det. Vendor Ledger Entry No." := DetVendLedgEntryNo;
     end;
@@ -1165,7 +1165,7 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
             until AdvanceLetterApplicationCZZ.Next() = 0;
     end;
 
-    procedure AdjustVATExchangeRate(var PurchAdvLetterEntryCZZ: Record "Purch. Adv. Letter Entry CZZ"; Amount: Decimal; DetEntryNo: Integer; ToDate: Date; DocumentNo: Code[20]; PostDescription: Text[100])
+    procedure AdjustVATExchangeRate(var PurchAdvLetterEntryCZZ: Record "Purch. Adv. Letter Entry CZZ"; Amount: Decimal; DetEntryNo: BigInteger; ToDate: Date; DocumentNo: Code[20]; PostDescription: Text[100])
     var
         TempAdvancePostingBufferCZZ1: Record "Advance Posting Buffer CZZ" temporary;
         TempAdvancePostingBufferCZZ2: Record "Advance Posting Buffer CZZ" temporary;
@@ -1279,7 +1279,7 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
     end;
 
     local procedure PostUnrealizedExchangeRate(var PurchAdvLetterEntryCZZ: Record "Purch. Adv. Letter Entry CZZ"; var PurchAdvLetterHeaderCZZ: Record "Purch. Adv. Letter Header CZZ"; var VATPostingSetup: Record "VAT Posting Setup";
-        Amount: Decimal; VATAmount: Decimal; RelatedEntryNo: Integer; RelatedDetEntryNo: Integer; DocumentNo: Code[20]; PostingDate: Date; VATDate: Date; PostDescription: Text[100]; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        Amount: Decimal; VATAmount: Decimal; RelatedEntryNo: Integer; RelatedDetEntryNo: BigInteger; DocumentNo: Code[20]; PostingDate: Date; VATDate: Date; PostDescription: Text[100]; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         Correction: Boolean; Preview: Boolean; AuxiliaryEntry: Boolean)
     var
         AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ";

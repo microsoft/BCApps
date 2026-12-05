@@ -575,7 +575,7 @@ table 6916 "Posted Expense Report Line"
             Caption = 'Canceled';
             Editable = false;
         }
-        field(1000; "Job Ledger Entry No."; Integer)
+        field(1000; "Job Ledger Entry No."; BigInteger)
         {
             Caption = 'Project Ledger Entry No.';
             TableRelation = "Job Ledger Entry"."Entry No.";

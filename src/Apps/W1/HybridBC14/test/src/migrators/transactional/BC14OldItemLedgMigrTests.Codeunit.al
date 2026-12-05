@@ -162,7 +162,7 @@ codeunit 148917 "BC14 OldItemLedgMigr Tests"
         BC14ItemLedgerEntry.Insert();
     end;
 
-    local procedure InsertValueEntry(EntryNo: Integer; ItemLedgerEntryNo: Integer; CostAmountActual: Decimal)
+    local procedure InsertValueEntry(EntryNo: Integer; ItemLedgerEntryNo: BigInteger; CostAmountActual: Decimal)
     var
         BC14ValueEntry: Record "BC14 Value Entry";
     begin

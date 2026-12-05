@@ -99,7 +99,7 @@ codeunit 7250 "Bank Rec. AI Matching Impl."
         exit(UserMessageTxt);
     end;
 
-    procedure BuildBankRecLedgerEntries(var LedgerLines: Text; var TempBankAccLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary; var CandidateLedgerEntryNos: List of [Integer]): Text
+    procedure BuildBankRecLedgerEntries(var LedgerLines: Text; var TempBankAccLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary; var CandidateLedgerEntryNos: List of [BigInteger]): Text
     begin
         if (LedgerLines = '') then
             LedgerLines := '**Ledger Entries**:\n"""\n';
@@ -124,12 +124,13 @@ codeunit 7250 "Bank Rec. AI Matching Impl."
         until (TempBankAccLedgerEntryMatchingBuffer.Next() = 0);
     end;
 
-    local procedure FindDateFilterOnLedgerEntryBuffer(LedgerLines: Text; var TempBankAccLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary; CandidateLedgerEntryNos: List of [Integer]; BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var FromDate: Date; var ToDate: Date): Boolean
+    local procedure FindDateFilterOnLedgerEntryBuffer(LedgerLines: Text; var TempBankAccLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary; CandidateLedgerEntryNos: List of [BigInteger]; BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var FromDate: Date; var ToDate: Date): Boolean
     var
         LocaLedgerEntryLines: Text;
-        LocalCandidateEntryNos: List of [Integer];
+        LocalCandidateEntryNos: List of [BigInteger];
         NumberOfDaysBack: array[6] of Text;
-        I, Candidate : integer;
+        I: Integer;
+        Candidate: BigInteger;
         TelemetryDimensions: Dictionary of [Text, Text];
     begin
         // we must set a date filer to reduce the ledger entry candidate list until it gets under the threshold size
@@ -401,7 +402,7 @@ codeunit 7250 "Bank Rec. AI Matching Impl."
         MatchedStatementLineNoTxt: Text;
         LedgerEntryNosTxt: Text;
         MatchTxt: Text;
-        MatchedEntryNo: Integer;
+        MatchedEntryNo: BigInteger;
         MatchedLineNo: Integer;
         OpenBracketPos: Integer;
         ClosedBracketPos: Integer;
@@ -488,7 +489,7 @@ codeunit 7250 "Bank Rec. AI Matching Impl."
         BankRecLineDescription: Text;
         AmountEquals: Boolean;
         EntryAddedToTop5, LedgerEntryBufferFilterSet : Boolean;
-        CandidateLedgerEntryNos: List of [Integer];
+        CandidateLedgerEntryNos: List of [BigInteger];
         FromDate, ToDate : Date;
     begin
         TempBankAccLedgerEntryMatchingBuffer.RESET();
@@ -724,7 +725,7 @@ codeunit 7250 "Bank Rec. AI Matching Impl."
     local procedure MatchIsAcceptable(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var TempLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary; MatchedLineNoTxt: Text; MatchedEntryNoTxt: Text): Boolean
     var
         LocalBankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
-        MatchedEntryNo: Integer;
+        MatchedEntryNo: BigInteger;
         MatchedLineNo: Integer;
     begin
         if not Evaluate(MatchedEntryNo, MatchedEntryNoTxt) then

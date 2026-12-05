@@ -23,7 +23,7 @@ table 46938 "BC14 Detailed Cust. LE"
             Caption = 'Entry No.';
             AutoIncrement = false;
         }
-        field(2; "Cust. Ledger Entry No."; Integer)
+        field(2; "Cust. Ledger Entry No."; BigInteger)
         {
             Caption = 'Cust. Ledger Entry No.';
         }

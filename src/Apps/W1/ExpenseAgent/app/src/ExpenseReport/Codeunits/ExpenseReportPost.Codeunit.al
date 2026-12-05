@@ -1028,13 +1028,13 @@ codeunit 6987 "Expense Report-Post"
         GenJournalLine."Account No." := ExpensePostingGroup."Non-Refundable Debit Account";
     end;
 
-    local procedure PostProjectJnlLine(PostedExpReportLine: Record "Posted Expense Report Line"; PostedExpReportHeader: Record "Posted Expense Report Header"; GenJournalLine: Record "Gen. Journal Line"): Integer
+    local procedure PostProjectJnlLine(PostedExpReportLine: Record "Posted Expense Report Line"; PostedExpReportHeader: Record "Posted Expense Report Header"; GenJournalLine: Record "Gen. Journal Line"): BigInteger
     var
         ProjectJournalLine: Record "Job Journal Line";
         ExpenseCategory: Record "Expense Category";
         ExpensePostingGroup: Record "Expense Posting Group";
         JobPostLine: Codeunit "Job Jnl.-Post Line";
-        JobLedgEntryNo: Integer;
+        JobLedgEntryNo: BigInteger;
     begin
         SourceCodeSetup.TestField("Job Journal");
         PostedExpReportLine.TestField("Job Task No.");

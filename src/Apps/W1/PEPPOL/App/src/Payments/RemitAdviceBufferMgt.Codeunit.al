@@ -368,7 +368,7 @@ codeunit 37207 "Remit. Advice Buffer Mgt."
         DetailedVendLedgEntry1: Record "Detailed Vendor Ledg. Entry";
         DetailedVendLedgEntry2: Record "Detailed Vendor Ledg. Entry";
         RefundVendLedgEntry: Record "Vendor Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         AppliedVendLedgEntry.Reset();
         AppliedVendLedgEntry.SetCurrentKey("Entry No.");
@@ -438,7 +438,7 @@ codeunit 37207 "Remit. Advice Buffer Mgt."
         AppliedVendLedgEntry.SetLoadFields();
     end;
 
-    local procedure IsDiscountAppliedToPayment(VendLedgEntryNo: Integer; DocNo: Code[20]): Boolean
+    local procedure IsDiscountAppliedToPayment(VendLedgEntryNo: BigInteger; DocNo: Code[20]): Boolean
     var
         DetailedVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

@@ -44,7 +44,8 @@ table 31259 "Iss. Payment Order Line CZB"
         field(4; "No."; Code[20])
         {
             Caption = 'No.';
-            TableRelation = if (Type = const(Customer)) Customer."No." else
+            TableRelation =
+            if (Type = const(Customer)) Customer."No." else
             if (Type = const(Vendor)) Vendor."No." else
             if (Type = const("Bank Account")) "Bank Account"."No." else
             if (Type = const(Employee)) Employee."No.";
@@ -53,7 +54,8 @@ table 31259 "Iss. Payment Order Line CZB"
         field(5; "Cust./Vendor Bank Account Code"; Code[20])
         {
             Caption = 'Cust./Vendor Bank Account Code';
-            TableRelation = if (Type = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("No.")) else
+            TableRelation =
+            if (Type = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("No.")) else
             if (Type = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("No."));
             DataClassification = CustomerContent;
         }
@@ -109,11 +111,12 @@ table 31259 "Iss. Payment Order Line CZB"
             Editable = false;
             DataClassification = CustomerContent;
         }
-        field(16; "Applies-to C/V/E Entry No."; Integer)
+        field(16; "Applies-to C/V/E Entry No."; BigInteger)
         {
             Caption = 'Applies-to C/V/E Entry No.';
             BlankZero = true;
-            TableRelation = if (Type = const(Vendor)) "Vendor Ledger Entry"."Entry No." else
+            TableRelation =
+            if (Type = const(Vendor)) "Vendor Ledger Entry"."Entry No." else
             if (Type = const(Customer)) "Cust. Ledger Entry"."Entry No." else
             if (Type = const(Employee)) "Employee Ledger Entry"."Entry No.";
             DataClassification = CustomerContent;

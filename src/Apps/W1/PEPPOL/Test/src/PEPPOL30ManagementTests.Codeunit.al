@@ -4199,7 +4199,7 @@ codeunit 139235 "PEPPOL30 Management Tests"
         Vendor.Modify(true);
     end;
 
-    local procedure CreateRefundDetailedVendorLedgerEntry(RefundVendLedgEntry: Record "Vendor Ledger Entry"; AppliedVendorLedgerEntryNo: Integer): Decimal
+    local procedure CreateRefundDetailedVendorLedgerEntry(RefundVendLedgEntry: Record "Vendor Ledger Entry"; AppliedVendorLedgerEntryNo: BigInteger): Decimal
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         ExistingDetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";

@@ -482,7 +482,7 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
         TempVATCtrlReportBufferCZL.Insert();
     end;
 
-    local procedure InsertVATCtrlReportEntryLink(var TempVATCtrlReportEntLinkCZL: Record "VAT Ctrl. Report Ent. Link CZL" temporary; LineNo: Integer; VATEntryNo: Integer): Boolean
+    local procedure InsertVATCtrlReportEntryLink(var TempVATCtrlReportEntLinkCZL: Record "VAT Ctrl. Report Ent. Link CZL" temporary; LineNo: BigInteger; VATEntryNo: BigInteger): Boolean
     begin
         TempVATCtrlReportEntLinkCZL."Line No." := LineNo;
         TempVATCtrlReportEntLinkCZL."VAT Entry No." := VATEntryNo;

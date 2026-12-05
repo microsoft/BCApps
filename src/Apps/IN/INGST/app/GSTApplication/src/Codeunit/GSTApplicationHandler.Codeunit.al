@@ -249,7 +249,7 @@ codeunit 18430 "GST Application Handler"
         var GenJournalLine: Record "Gen. Journal Line";
         PaymentDocNo: Code[20];
         InvoiceNo: Code[20];
-        PaymentEntryNo: Integer;
+        PaymentEntryNo: BigInteger;
         GSTGroupCode: Code[20])
     var
         SourceCodeSetup: Record "Source Code Setup";
@@ -286,7 +286,7 @@ codeunit 18430 "GST Application Handler"
     local procedure UpdateApplyDetailedGSTLedgerEntryPurchTables(
         var GenJournalLine: Record "Gen. Journal Line";
         InvoiceNo: Code[20];
-        PaymentEntryNo: Integer;
+        PaymentEntryNo: BigInteger;
         GSTApplicationBuffer: Record "GST Application Buffer";
         SourceCodeSetup: Record "Source Code Setup")
     var
@@ -1300,7 +1300,7 @@ codeunit 18430 "GST Application Handler"
         FALedgerEntry: Record "FA Ledger Entry";
         FALedgerEntryNew: Record "FA Ledger Entry";
         ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         Ctr: Integer;
     begin
         case FixedAsset of
@@ -1549,7 +1549,7 @@ codeunit 18430 "GST Application Handler"
         var GenJournalLine: Record "Gen. Journal Line";
         PaymentDocNo: Code[20];
         InvoiceNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         GSTGroupCode: Code[20])
     var
         GSTApplicationBuffer: Record "GST Application Buffer";
@@ -1580,7 +1580,7 @@ codeunit 18430 "GST Application Handler"
     local procedure UpdateApplyDetailedGSTLedgerEntryTables(
         var GenJournalLine: Record "Gen. Journal Line";
         InvoiceNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         GSTApplicationBuffer: Record "GST Application Buffer";
         SourceCodeSetup: Record "Source Code Setup")
     var
@@ -1694,7 +1694,7 @@ codeunit 18430 "GST Application Handler"
     local procedure CreateApplyDetailedGSTLedgerEntryInfo(
         DetailedGSTLedgerEntryInfo: Record "Detailed GST Ledger Entry Info";
         ApplyDetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         var ApplyDetailedGSTLedgerEntryInfo: Record "Detailed GST Ledger Entry Info")
     var
         IsHandled: Boolean;
@@ -1818,7 +1818,7 @@ codeunit 18430 "GST Application Handler"
 
     local procedure UpdateDetailedGSTApplicationEntry(
         var ApplyDetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry";
-        PaymentEntryNo: Integer;
+        PaymentEntryNo: BigInteger;
         RCMExempt: Boolean)
     var
         ApplyDetailedGSTLedgerEntryInfo: Record "Detailed GST Ledger Entry Info";
@@ -2377,7 +2377,7 @@ codeunit 18430 "GST Application Handler"
         FALedgerEntryNew: Record "FA Ledger Entry";
         DetailedGSTLedgerEntryInfo: Record "Detailed GST Ledger Entry Info";
         ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if DetailedGSTLedgerEnt."Forex Fluctuation" and
            (DetailedGSTLedgerEnt."GST Credit" = DetailedGSTLedgerEnt."GST Credit"::"Non-Availment")
@@ -2966,7 +2966,7 @@ codeunit 18430 "GST Application Handler"
         end;
     end;
 
-    local procedure SubcontractingEntryNosAfterPostItemJnlLine(var ItemJournalLine: Record "Item Journal Line"; var ItemLedgEntryNo: Integer; var ItemApplnEntryNo: Integer; var ValueEntryNo: Integer)
+    local procedure SubcontractingEntryNosAfterPostItemJnlLine(var ItemJournalLine: Record "Item Journal Line"; var ItemLedgEntryNo: BigInteger; var ItemApplnEntryNo: BigInteger; var ValueEntryNo: BigInteger)
     begin
         if not GSTApplSessionMgt.GetSubcontracting() then
             exit;
@@ -2976,7 +2976,7 @@ codeunit 18430 "GST Application Handler"
                 GSTApplSessionMgt.SetSubcontractingEntryNo(ItemLedgEntryNo, ItemApplnEntryNo, ValueEntryNo);
     end;
 
-    local procedure SubcontractingEntryNosBeforePostItemJnlLine(var ItemJournalLine: Record "Item Journal Line"; var ItemLedgEntryNo: Integer; var ValueEntryNo: Integer; var ItemApplnEntryNo: Integer)
+    local procedure SubcontractingEntryNosBeforePostItemJnlLine(var ItemJournalLine: Record "Item Journal Line"; var ItemLedgEntryNo: BigInteger; var ValueEntryNo: BigInteger; var ItemApplnEntryNo: BigInteger)
     begin
         if not GSTApplSessionMgt.GetSubcontracting() then
             exit;
@@ -2987,13 +2987,13 @@ codeunit 18430 "GST Application Handler"
         CheckLastEntryNoAndSet(ItemLedgEntryNo, ValueEntryNo, ItemApplnEntryNo);
     end;
 
-    local procedure CheckLastEntryNoAndSet(var ItemLedgEntryNo: Integer;
-        var ValueEntryNo: Integer;
-        var ItemApplnEntryNo: Integer)
+    local procedure CheckLastEntryNoAndSet(var ItemLedgEntryNo: BigInteger;
+        var ValueEntryNo: BigInteger;
+        var ItemApplnEntryNo: BigInteger)
     var
-        LastItemLedgEntryNo: Integer;
-        LastItemApplnEntryNo: Integer;
-        LastValueEntryNo: Integer;
+        LastItemLedgEntryNo: BigInteger;
+        LastItemApplnEntryNo: BigInteger;
+        LastValueEntryNo: BigInteger;
     begin
         GSTApplSessionMgt.GetSubcontractingEntryNo(LastItemLedgEntryNo, LastItemApplnEntryNo, LastValueEntryNo);
 
@@ -3245,7 +3245,7 @@ codeunit 18430 "GST Application Handler"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeUpdateApplyDetailedGSTLedgerEntryTables(var GenJournalLine: Record "Gen. Journal Line"; InvoiceNo: Code[20]; EntryNo: Integer; GSTApplicationBuffer: Record "GST Application Buffer"; var IsHandled: Boolean)
+    local procedure OnBeforeUpdateApplyDetailedGSTLedgerEntryTables(var GenJournalLine: Record "Gen. Journal Line"; InvoiceNo: Code[20]; EntryNo: BigInteger; GSTApplicationBuffer: Record "GST Application Buffer"; var IsHandled: Boolean)
     begin
     end;
 
@@ -3255,7 +3255,7 @@ codeunit 18430 "GST Application Handler"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCreateApplyDetailedGSTLedgerEntryInfo(DetailedGSTLedgerEntryInfo: Record "Detailed GST Ledger Entry Info"; ApplyDetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry"; EntryNo: Integer; var ApplyDetailedGSTLedgerEntryInfo: Record "Detailed GST Ledger Entry Info"; IsHandled: Boolean)
+    local procedure OnBeforeCreateApplyDetailedGSTLedgerEntryInfo(DetailedGSTLedgerEntryInfo: Record "Detailed GST Ledger Entry Info"; ApplyDetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry"; EntryNo: BigInteger; var ApplyDetailedGSTLedgerEntryInfo: Record "Detailed GST Ledger Entry Info"; IsHandled: Boolean)
     begin
     end;
 
@@ -3285,7 +3285,7 @@ codeunit 18430 "GST Application Handler"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeUpdateApplyDetailedGSTLedgerEntryPurchTables(var GenJournalLine: Record "Gen. Journal Line"; InvoiceNo: Code[20]; PaymentEntryNo: Integer; GSTApplicationBuffer: Record "GST Application Buffer"; var IsHandled: Boolean)
+    local procedure OnBeforeUpdateApplyDetailedGSTLedgerEntryPurchTables(var GenJournalLine: Record "Gen. Journal Line"; InvoiceNo: Code[20]; PaymentEntryNo: BigInteger; GSTApplicationBuffer: Record "GST Application Buffer"; var IsHandled: Boolean)
     begin
     end;
 
@@ -3305,7 +3305,7 @@ codeunit 18430 "GST Application Handler"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeUpdateDetailedGSTApplicationEntry(var ApplyDetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry"; PaymentEntryNo: Integer; RCMExempt: Boolean; var IsHandled: Boolean)
+    local procedure OnBeforeUpdateDetailedGSTApplicationEntry(var ApplyDetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry"; PaymentEntryNo: BigInteger; RCMExempt: Boolean; var IsHandled: Boolean)
     begin
     end;
 
@@ -3355,7 +3355,7 @@ codeunit 18430 "GST Application Handler"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforePostPurchaseGSTApplicationGL(var GenJournalLine: Record "Gen. Journal Line"; PaymentDocNo: Code[20]; InvoiceNo: Code[20]; PaymentEntryNo: Integer; GSTGroupCode: Code[20]; var IsHandled: Boolean)
+    local procedure OnBeforePostPurchaseGSTApplicationGL(var GenJournalLine: Record "Gen. Journal Line"; PaymentDocNo: Code[20]; InvoiceNo: Code[20]; PaymentEntryNo: BigInteger; GSTGroupCode: Code[20]; var IsHandled: Boolean)
     begin
     end;
 

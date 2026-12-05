@@ -15,7 +15,7 @@ codeunit 148081 "Applying G/L Entries CZA"
         LibraryRandom: Codeunit "Library - Random";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        FromGLEntryNo: Integer;
+        FromGLEntryNo: BigInteger;
         isInitialized: Boolean;
         UnexpectedRemAmtErr: Label 'Unexpected Remaining Amount.';
 
@@ -375,7 +375,7 @@ codeunit 148081 "Applying G/L Entries CZA"
     var
         ApplyingGLEntry: Record "G/L Entry";
         AppliedGLEntry: array[2] of Record "G/L Entry";
-        ListOfGLEntryNo: List of [Integer];
+        ListOfGLEntryNo: List of [BigInteger];
     begin
         // [SCENARIO] Applying positive G/L entry to multiple negative G/L entries with positive balance
         Initialize();
@@ -419,7 +419,7 @@ codeunit 148081 "Applying G/L Entries CZA"
     var
         ApplyingGLEntry: Record "G/L Entry";
         AppliedGLEntry: array[2] of Record "G/L Entry";
-        ListOfGLEntryNo: List of [Integer];
+        ListOfGLEntryNo: List of [BigInteger];
     begin
         // [SCENARIO] Applying positive G/L entry to multiple negative G/L entries and different posting date with positive balance
         Initialize();
@@ -463,7 +463,7 @@ codeunit 148081 "Applying G/L Entries CZA"
     var
         ApplyingGLEntry: Record "G/L Entry";
         AppliedGLEntry: array[2] of Record "G/L Entry";
-        ListOfGLEntryNo: List of [Integer];
+        ListOfGLEntryNo: List of [BigInteger];
     begin
         // [SCENARIO] Applying negative G/L entry to multiple positive G/L entries with negative balance
         Initialize();
@@ -581,7 +581,7 @@ codeunit 148081 "Applying G/L Entries CZA"
     var
         ApplyingGLEntry: Record "G/L Entry";
         AppliedGLEntry: array[2] of Record "G/L Entry";
-        ListOfGLEntryNo: List of [Integer];
+        ListOfGLEntryNo: List of [BigInteger];
     begin
         // [SCENARIO] Applying positive G/L entry to multiple negative G/L entries
         Initialize();
@@ -623,7 +623,7 @@ codeunit 148081 "Applying G/L Entries CZA"
     var
         ApplyingGLEntry: Record "G/L Entry";
         AppliedGLEntry: array[2] of Record "G/L Entry";
-        ListOfGLEntryNo: List of [Integer];
+        ListOfGLEntryNo: List of [BigInteger];
     begin
         // [SCENARIO] Applying negative G/L entry to multiple positive G/L entries
         Initialize();
@@ -790,14 +790,14 @@ codeunit 148081 "Applying G/L Entries CZA"
         FromGLEntryNo := GetFromGLEntryNo();
     end;
 
-    local procedure GetFromGLEntryNo(): Integer
+    local procedure GetFromGLEntryNo(): BigInteger
     begin
         if FromGLEntryNo = 0 then
             FromGLEntryNo := GetLastGLEntryNo() + 1;
         exit(FromGLEntryNo);
     end;
 
-    local procedure GetLastGLEntryNo(): Integer
+    local procedure GetLastGLEntryNo(): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -853,7 +853,7 @@ codeunit 148081 "Applying G/L Entries CZA"
         GLEntryPostApplicationCZA.ApplyGLEntry(AppplyingGLEntry);
     end;
 
-    local procedure ApplyGLEntryFromGLEntry(var AppplyingGLEntry: Record "G/L Entry"; AppliedGLEntryNoList: List of [Integer])
+    local procedure ApplyGLEntryFromGLEntry(var AppplyingGLEntry: Record "G/L Entry"; AppliedGLEntryNoList: List of [BigInteger])
     var
         GLEntryPostApplicationCZA: Codeunit "G/L Entry Post Application CZA";
     begin
@@ -905,8 +905,8 @@ codeunit 148081 "Applying G/L Entries CZA"
     [ModalPageHandler]
     procedure ModalApplyGLEntriesHandlerMultiple(var ApplyGenLedgerEntriesCZA: TestPage "Apply Gen. Ledger Entries CZA")
     var
-        ListOfGLEntryNo: List of [Integer];
-        GLEntryNo: Integer;
+        ListOfGLEntryNo: List of [BigInteger];
+        GLEntryNo: BigInteger;
         FieldVariant: Variant;
     begin
         LibraryVariableStorage.Dequeue(FieldVariant);
