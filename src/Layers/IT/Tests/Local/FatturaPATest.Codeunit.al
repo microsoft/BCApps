@@ -1457,6 +1457,149 @@ codeunit 144200 "FatturaPA Test"
     end;
 
     [Test]
+    [HandlerFunctions('InvalidProvinceErrorMessagesPageHandler')]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithInvalidDomesticProvince()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        ClientFileName: Text[250];
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] FatturaPA export rejects a domestic Provincia that is not a two-letter uppercase code
+        Initialize();
+
+        // [GIVEN] A posted Sales Invoice for a domestic customer whose County contains a province name
+        SalesInvoiceHeader.SetRange("No.", CreatePostedSalesInvoiceWithCustomerProvince('Milano'));
+
+        // [WHEN] The document is exported to FatturaPA
+        asserterror ElectronicDocumentFormat.SendElectronically(
+          TempBlob, ClientFileName, SalesInvoiceHeader, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+
+        // [THEN] Export reports the invalid Provincia and aborts through the error-message dialog
+        // Error Message.ShowErrorMessages(true) deliberately rolls back with Error('').
+        // The page handler separately verifies the exact invalid-Provincia diagnostic.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('InvalidProvinceErrorMessagesPageHandler')]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithLowercaseDomesticProvince()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        ClientFileName: Text[250];
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] A two-character lowercase customer Provincia is rejected
+        Initialize();
+
+        // [GIVEN] A posted Sales Invoice for a domestic customer whose County contains a lowercase code
+        SalesInvoiceHeader.SetRange("No.", CreatePostedSalesInvoiceWithCustomerProvince('mi'));
+
+        // [WHEN] The document is exported to FatturaPA
+        asserterror ElectronicDocumentFormat.SendElectronically(
+          TempBlob, ClientFileName, SalesInvoiceHeader, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+
+        // [THEN] Export reports the invalid Provincia and aborts through the error-message dialog
+        // Error Message.ShowErrorMessages(true) deliberately rolls back with Error('').
+        // The page handler separately verifies the exact invalid-Provincia diagnostic.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('InvalidProvinceErrorMessagesPageHandler')]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithNonAlphabeticDomesticProvince()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        ClientFileName: Text[250];
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] A two-character customer Provincia containing a digit is rejected
+        Initialize();
+
+        // [GIVEN] A posted Sales Invoice for a domestic customer whose County contains a digit
+        SalesInvoiceHeader.SetRange("No.", CreatePostedSalesInvoiceWithCustomerProvince('M1'));
+
+        // [WHEN] The document is exported to FatturaPA
+        asserterror ElectronicDocumentFormat.SendElectronically(
+          TempBlob, ClientFileName, SalesInvoiceHeader, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+
+        // [THEN] Export reports the invalid Provincia and aborts through the error-message dialog
+        // Error Message.ShowErrorMessages(true) deliberately rolls back with Error('').
+        // The page handler separately verifies the exact invalid-Provincia diagnostic.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('InvalidProvinceErrorMessagesPageHandler')]
+    [Scope('OnPrem')]
+    procedure ExportSalesInvoiceWithInvalidCompanyProvince()
+    var
+        CompanyInformation: Record "Company Information";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        DocumentRecRef: RecordRef;
+        ClientFileName: Text[250];
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] A malformed Company Information Provincia is rejected
+        Initialize();
+
+        // [GIVEN] Company Information has a province name instead of a two-letter code
+        CompanyInformation.Get();
+        CompanyInformation.County := 'Milano';
+        CompanyInformation.Modify();
+
+        // [GIVEN] A posted Sales Invoice
+        SalesInvoiceHeader.SetRange(
+          "No.", CreateAndPostSalesInvoice(DocumentRecRef, CreatePaymentMethod(), CreatePaymentTerms(), CreateCustomer()));
+
+        // [WHEN] The document is exported to FatturaPA
+        asserterror ElectronicDocumentFormat.SendElectronically(
+          TempBlob, ClientFileName, SalesInvoiceHeader, CopyStr(FatturaPA_ElectronicFormatTxt, 1, 20));
+
+        // [THEN] Export reports the invalid Provincia and aborts through the error-message dialog
+        // Error Message.ShowErrorMessages(true) deliberately rolls back with Error('').
+        // The page handler separately verifies the exact invalid-Provincia diagnostic.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    local procedure CreatePostedSalesInvoiceWithCustomerProvince(InvalidCounty: Text[30]): Code[20]
+    var
+        Customer: Record Customer;
+        DocumentRecRef: RecordRef;
+    begin
+        Customer.Get(CreateCustomer());
+        Customer.County := InvalidCounty;
+        Customer.Modify();
+
+        exit(CreateAndPostSalesInvoice(DocumentRecRef, CreatePaymentMethod(), CreatePaymentTerms(), Customer."No."));
+    end;
+
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure InvalidProvinceErrorMessagesPageHandler(var ErrorMessages: TestPage "Error Messages")
+    var
+        ErrorFound: Boolean;
+    begin
+        if ErrorMessages.First() then
+            repeat
+                if ErrorMessages.Description.Value = 'The County must contain exactly two uppercase alphabetic characters for FatturaPA Provincia.' then
+                    ErrorFound := true;
+            until not ErrorMessages.Next();
+
+        Assert.IsTrue(ErrorFound, 'The invalid FatturaPA Provincia validation error was not shown.');
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure ExportSalesInvoiceForLocalCustomer()
     var
