@@ -2124,8 +2124,13 @@ codeunit 134557 "ERM Cash Flow UnitTests"
 
     local procedure SetPaymentTermsDiscountPercentage(PaymentTermsCode: Code[20]; DiscountPercentage: Decimal)
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         PaymentLines.SetRange(Type, PaymentLines.Type::"Payment Terms");
         PaymentLines.SetRange(Code, PaymentTermsCode);
         PaymentLines.FindSet();
@@ -2133,18 +2138,32 @@ codeunit 134557 "ERM Cash Flow UnitTests"
             PaymentLines.Validate("Discount %", DiscountPercentage);
             PaymentLines.Modify();
         until PaymentLines.Next() = 0;
+#else
+        PaymentTerms.Get(PaymentTermsCode);
+        PaymentTerms.Validate("Discount %", DiscountPercentage);
+        PaymentTerms.Modify();
+#endif
     end;
 
     local procedure CreatePaymentTerms(var PaymentTerms: Record "Payment Terms"; DueDateFormula: Text; DiscountDateFormula: Text; DiscountPercentage: Decimal)
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
         LibraryERM.CreatePaymentTerms(PaymentTerms);
+#if not CLEAN30
         LibraryERM.GetPaymentLines(PaymentLines, PaymentTerms.Code);
         Evaluate(PaymentLines."Due Date Calculation", DueDateFormula);
         Evaluate(PaymentLines."Discount Date Calculation", DiscountDateFormula);
         PaymentLines.Validate("Discount %", DiscountPercentage);
         PaymentLines.Modify(true);
+#else
+        Evaluate(PaymentTerms."Due Date Calculation", DueDateFormula);
+        Evaluate(PaymentTerms."Discount Date Calculation", DiscountDateFormula);
+        PaymentTerms.Validate("Discount %", DiscountPercentage);
+        PaymentTerms.Modify(true);
+#endif
     end;
 
     [Test]

@@ -867,6 +867,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         UpdateUnrealizedVATOnGeneralLedgerSetup(UnrealizedVAT);
     end;
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure SalesInvoiceWithMorePaymentNos()
@@ -903,6 +904,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
           CustLedgerEntry."Document Type"::Invoice, PostedDocumentNo, Customer."No.", Customer."Payment Method Code", Amount,
           CalcDate(PaymentLines."Due Date Calculation", WorkDate()));
     end;
+#endif
 
 #if not CLEAN30
     [Test]
@@ -1840,6 +1842,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         ReprintInfoFiscalReports.DeleteAll();
     end;
 
+#if not CLEAN30
     local procedure CreateCustomerWithPaymentMethod(var Customer: Record Customer)
     var
         PaymentTerms: Record "Payment Terms";
@@ -1854,6 +1857,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         Customer.Validate("Payment Method Code", PaymentMethod.Code);
         Customer.Modify(true);
     end;
+#endif
 
     local procedure CreateCustomerWithPaymentTerms(PaymentTermsCode: Code[10]): Code[20]
     var
@@ -2206,6 +2210,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         exit(ReprintInfoFiscalReports."First Page Number");
     end;
 
+#if not CLEAN30
     local procedure CreatePaymentTermsWithThreeLines("Part": array[3] of Decimal): Code[10]
     var
         PaymentTerms: Record "Payment Terms";
@@ -2221,6 +2226,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         end;
         exit(PaymentTerms.Code);
     end;
+#endif
 
     local procedure RunVATRegisterReport(BeginDate: Date; VATRegisterCode: Code[10]; PrintingType: Option; PrintCompInfo: Boolean)
     var
@@ -2289,12 +2295,14 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         LibraryERM.ClearGenJournalLines(GenJournalBatch);
     end;
 
+#if not CLEAN30
     local procedure FindPaymentLines(var PaymentLines: Record "Payment Lines"; Type: Enum "Payment Lines Document Type"; "Code": Code[20])
     begin
         PaymentLines.SetRange(Type, Type);
         PaymentLines.SetRange(Code, Code);
         PaymentLines.FindFirst();
     end;
+#endif
 
     local procedure FindPaymentMethod(): Code[10]
     var

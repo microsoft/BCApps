@@ -1,3 +1,4 @@
+#if not CLEAN30
 codeunit 144164 "ERM Payment Lines"
 {
     // // [FEATURE] [Payment Lines]
@@ -2368,4 +2369,5 @@ codeunit 144164 "ERM Payment Lines"
         PurchaseInvoice.Close();
     end;
 }
+#endif
 

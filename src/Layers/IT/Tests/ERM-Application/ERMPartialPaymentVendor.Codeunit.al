@@ -1926,10 +1926,19 @@ codeunit 134004 "ERM Partial Payment Vendor"
 
     local procedure GetPaymentTermsDiscount("Code": Code[20]): Decimal
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         LibraryERM.GetPaymentLines(PaymentLines, Code);
         exit(PaymentLines."Discount %");
+#else
+        PaymentTerms.Get(Code);
+        exit(PaymentTerms."Discount %");
+#endif
     end;
 
     local procedure FindGeneralJournalTemplate(): Code[10]

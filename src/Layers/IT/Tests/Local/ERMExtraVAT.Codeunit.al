@@ -1830,6 +1830,7 @@ codeunit 144078 "ERM Extra VAT"
           PurchaseLine.Type::"G/L Account", CreateGLAccount(VATPostingSetup));
     end;
 
+#if not CLEAN30
     local procedure CreatePaymentTermsWithThreeLines("Part": array[3] of Decimal): Code[10]
     var
         PaymentTerms: Record "Payment Terms";
@@ -1845,6 +1846,7 @@ codeunit 144078 "ERM Extra VAT"
         end;
         exit(PaymentTerms.Code);
     end;
+#endif
 
     local procedure DeletePeriodicSettlementVATEntry()
     var
@@ -1869,8 +1871,12 @@ codeunit 144078 "ERM Extra VAT"
     var
         PaymentTerms: Record "Payment Terms";
     begin
+#if not CLEAN30
         PaymentTerms.SetFilter("Payment Nos.", '>1');  // Payment Terms Code with multiple Payment Nos. is required for the tests.
         PaymentTerms.FindFirst();
+#else
+        LibraryERM.FindPaymentTermsWithMultipleInstallments(PaymentTerms);
+#endif
         exit(PaymentTerms.Code);
     end;
 
@@ -1904,10 +1910,18 @@ codeunit 144078 "ERM Extra VAT"
     local procedure GetPaymentNosFromPaymentTerms(): Integer
     var
         PaymentTerms: Record "Payment Terms";
+#if CLEAN30
+        PaymentTermInstallment: Record "Payment Term Installment";
+#endif
     begin
         PaymentTerms.Get(FindPaymentTermsCode());
+#if not CLEAN30
         PaymentTerms.CalcFields("Payment Nos.");
         exit(PaymentTerms."Payment Nos.");
+#else
+        PaymentTermInstallment.SetRange("Payment Terms Code", PaymentTerms.Code);
+        exit(PaymentTermInstallment.Count());
+#endif
     end;
 
     local procedure GetPostedServiceDocumentNo(PreAssignedNo: Code[20]): Code[20]

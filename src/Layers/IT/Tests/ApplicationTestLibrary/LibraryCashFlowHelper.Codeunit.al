@@ -249,15 +249,24 @@ codeunit 131332 "Library - Cash Flow Helper"
     end;
 
     procedure CreateDefaultPaymentTerms(var PaymentTerms: Record "Payment Terms")
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
         LibraryERM.CreatePaymentTerms(PaymentTerms);
+#if not CLEAN30
         LibraryERM.GetPaymentLines(PaymentLines, PaymentTerms.Code);
         Evaluate(PaymentLines."Due Date Calculation", '<0D>');
         Evaluate(PaymentLines."Discount Date Calculation", '<0D>');
         PaymentLines.Validate("Discount %", 0);
         PaymentLines.Modify(true);
+#else
+        Evaluate(PaymentTerms."Due Date Calculation", '<0D>');
+        Evaluate(PaymentTerms."Discount Date Calculation", '<0D>');
+        PaymentTerms.Validate("Discount %", 0);
+        PaymentTerms.Modify(true);
+#endif
     end;
 
     procedure CreateCustWithDsctPmtTerm(var Customer: Record Customer; var PaymentTerms: Record "Payment Terms")
@@ -632,12 +641,14 @@ codeunit 131332 "Library - Cash Flow Helper"
         GLAccount.FindFirst();
     end;
 
+#if not CLEAN30
     procedure FilterPaymentLines(var PaymentLines: Record "Payment Lines"; PaymentTermsCode: Code[20])
     begin
         PaymentLines.SetFilter(Type, '%1', PaymentLines.Type::"Payment Terms");
         PaymentLines.SetFilter(Code, '%1', PaymentTermsCode);
         PaymentLines.FindFirst();  // HACK - there might be multiple lines, which one to pick? bug id: 265594
     end;
+#endif
 
     procedure FindCustomerCFPaymentTerms(var PaymentTerms: Record "Payment Terms"; PartnerNo: Code[20])
     var
@@ -706,7 +717,9 @@ codeunit 131332 "Library - Cash Flow Helper"
     procedure GetDifferentDsctPaymentTerms(var PaymentTerms: Record "Payment Terms"; PmtTermsCodeToDifferFrom: Code[20])
     var
         PaymentTermsToDifferFrom: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
         DueDateToDifferFrom: DateFormula;
         DiscountDateToDifferFrom: DateFormula;
         DiscountPercentageToDifferFrom: Integer;
@@ -717,6 +730,7 @@ codeunit 131332 "Library - Cash Flow Helper"
         DiscountPercentageToDifferFrom := GetPmtTermsDiscountPercentage(PaymentTermsToDifferFrom);
 
         LibraryERM.CreatePaymentTerms(PaymentTerms);
+#if not CLEAN30
         LibraryERM.GetPaymentLines(PaymentLines, PaymentTerms.Code);
         Evaluate(PaymentLines."Due Date Calculation", Format(DueDateToDifferFrom) +
           '+<' + Format(LibraryRandom.RandInt(2)) + 'M>');
@@ -725,6 +739,15 @@ codeunit 131332 "Library - Cash Flow Helper"
         PaymentLines.Validate("Discount %", DiscountPercentageToDifferFrom +
           LibraryRandom.RandInt(3));
         PaymentLines.Modify(true);
+#else
+        Evaluate(PaymentTerms."Due Date Calculation", Format(DueDateToDifferFrom) +
+          '+<' + Format(LibraryRandom.RandInt(2)) + 'M>');
+        Evaluate(PaymentTerms."Discount Date Calculation", Format(DiscountDateToDifferFrom) +
+          '+<' + Format(LibraryRandom.RandInt(5)) + 'D>');
+        PaymentTerms.Validate("Discount %", DiscountPercentageToDifferFrom +
+          LibraryRandom.RandInt(3));
+        PaymentTerms.Modify(true);
+#endif
     end;
 
     procedure GetTotalSalesAmount(SalesHeader: Record "Sales Header"; ConsiderDefaultPmtDiscount: Boolean): Decimal
@@ -986,37 +1009,55 @@ codeunit 131332 "Library - Cash Flow Helper"
     end;
 
     procedure GetPmtTermsDiscountPercentage(PaymentTerms: Record "Payment Terms"): Decimal
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
+#if not CLEAN30
         // Special treatment for IT because of different Payment Terms behavior
         // Retrieves the discount % value from the first line found in Payment Lines table.
         // Best used in combination with GetDiscountPaymentTerm function from IT ERM library
 
         FilterPaymentLines(PaymentLines, PaymentTerms.Code);
         exit(PaymentLines."Discount %");
+#else
+        exit(PaymentTerms."Discount %");
+#endif
     end;
 
     procedure GetPmtTermsDueDateCalculation(var Result: DateFormula; PaymentTerms: Record "Payment Terms")
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
+#if not CLEAN30
         // Special treatment for IT because of different Payment Terms behavior
         // Initializes the given dateformula with the due date calculation formula from the first line found in Payment Lines table
 
         FilterPaymentLines(PaymentLines, PaymentTerms.Code);
         Result := PaymentLines."Due Date Calculation";
+#else
+        Result := PaymentTerms."Due Date Calculation";
+#endif
     end;
 
     procedure GetPmtTermsDiscountDateCalculation(var Result: DateFormula; PaymentTerms: Record "Payment Terms")
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
+#if not CLEAN30
         // Special treatment for IT because of different Payment Terms behavior
         // Initializes the given dateformula with the discount date calculation formula from the first line found in Payment Lines table
 
         FilterPaymentLines(PaymentLines, PaymentTerms.Code);
         Result := PaymentLines."Discount Date Calculation";
+#else
+        Result := PaymentTerms."Discount Date Calculation";
+#endif
     end;
 
     local procedure GetCFAccountNo(SourceType: Enum "Cash Flow Source Type"): Code[20]

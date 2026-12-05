@@ -1145,23 +1145,42 @@ codeunit 131300 "Library - ERM"
     end;
 
     procedure CreatePaymentTerms(var PaymentTerms: Record "Payment Terms")
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
         CreatePaymentTermsIT(PaymentTerms);
+#if not CLEAN30
         CreatePaymentLines(PaymentLines, PaymentLines."Sales/Purchase"::" ", PaymentLines.Type::"Payment Terms", PaymentTerms.Code, '', 0);
+#endif
 
         OnAfterCreatePaymentTerms(PaymentTerms);
     end;
 
     procedure CreatePaymentTermsDiscount(var PaymentTerms: Record "Payment Terms"; CalcPmtDiscOnCrMemos: Boolean)
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
+#if not CLEAN30
         CreatePaymentTermsIT(PaymentTerms);
+#else
+        CreatePaymentTerms(PaymentTerms);
+#endif
         PaymentTerms.Validate("Calc. Pmt. Disc. on Cr. Memos", CalcPmtDiscOnCrMemos);
+#if not CLEAN30
         PaymentTerms.Modify(true);
         CreatePaymentLinesDiscount(PaymentLines, PaymentTerms.Code);
+#else
+        Evaluate(PaymentTerms."Due Date Calculation", '<' + Format(LibraryRandom.RandInt(5)) + 'M>');
+        Evaluate(PaymentTerms."Discount Date Calculation", '<' + Format(LibraryRandom.RandInt(10)) + 'D>');
+        PaymentTerms.Validate("Due Date Calculation", PaymentTerms."Due Date Calculation");
+        PaymentTerms.Validate("Discount Date Calculation", PaymentTerms."Discount Date Calculation");
+        PaymentTerms.Validate("Discount %", LibraryRandom.RandInt(10));
+        PaymentTerms.Modify(true);
+#endif
     end;
 
     procedure CreatePostCode(var PostCode: Record "Post Code")
@@ -2362,13 +2381,23 @@ codeunit 131300 "Library - ERM"
     end;
 
     procedure GetDiscountPaymentTerm(var PaymentTerms: Record "Payment Terms")
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
+#if not CLEAN30
         if FindDiscountPaymentLine(PaymentLines) then
             PaymentTerms.Get(PaymentLines.Code)
         else
             CreatePaymentTermsDiscount(PaymentTerms, false);
+#else
+        PaymentTerms.SetFilter("Due Date Calculation", '<>''''');
+        PaymentTerms.SetFilter("Discount Date Calculation", '<>''''');
+        PaymentTerms.SetFilter("Discount %", '>%1', 0);
+        if not PaymentTerms.FindFirst() then
+            CreatePaymentTermsDiscount(PaymentTerms, false);
+#endif
     end;
 
     procedure GetGlobalDimensionCode(DimNo: Integer): Code[20]
@@ -2382,10 +2411,12 @@ codeunit 131300 "Library - ERM"
         end;
     end;
 
+#if not CLEAN30
     procedure GetDiscountPaymentLine(var PaymentLines: Record "Payment Lines"): Boolean
     begin
         exit(FindDiscountPaymentLine(PaymentLines));
     end;
+#endif
 
     procedure GetInvoiceRoundingPrecisionLCY(): Decimal
     begin
@@ -2399,18 +2430,26 @@ codeunit 131300 "Library - ERM"
         exit(GeneralLedgerSetup."LCY Code");
     end;
 
+#if not CLEAN30
     procedure GetPaymentLines(var PaymentLines: Record "Payment Lines"; "Code": Code[10]): Boolean
     begin
         exit(FindPaymentLines(PaymentLines, Code));
     end;
+#endif
 
     procedure GetPaymentTermsDiscountPct(PaymentTerms: Record "Payment Terms"): Decimal
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
+#if not CLEAN30
         if FindPaymentLines(PaymentLines, PaymentTerms.Code) then
             exit(PaymentLines."Discount %");
         exit(0);
+#else
+        exit(PaymentTerms."Discount %");
+#endif
     end;
 
     procedure GetShortcutDimensionCode(DimNo: Integer): Code[20]
@@ -3285,6 +3324,7 @@ codeunit 131300 "Library - ERM"
         exit(PaymentTerms.Code);
     end;
 
+#if not CLEAN30
     procedure CreatePaymentLines(var PaymentLines: Record "Payment Lines"; SalesPurchase: Option; Type: Enum "Payment Lines Document Type"; "Code": Code[20]; JnlTemplateName: Code[10]; JnlLineNo: Integer)
     var
         RecRef: RecordRef;
@@ -3312,20 +3352,32 @@ codeunit 131300 "Library - ERM"
         PaymentLines.Validate("Discount %", LibraryRandom.RandInt(10));
         PaymentLines.Modify(true);
     end;
+#endif
 
     procedure GetNonDuePaymentLineCode(): Code[20]
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
         DateFormular_0D: DateFormula;
     begin
         Evaluate(DateFormular_0D, '<0D>');
+#if not CLEAN30
         PaymentLines.SetRange(Type, PaymentLines.Type::"Payment Terms");
         PaymentLines.SetRange("Due Date Calculation", DateFormular_0D);
         if PaymentLines.FindFirst() then
             exit(PaymentLines.Code);
+#else
+        PaymentTerms.SetRange("Due Date Calculation", DateFormular_0D);
+        if PaymentTerms.FindFirst() then
+            exit(PaymentTerms.Code);
+#endif
         exit('');
     end;
 
+#if not CLEAN30
     procedure FindDiscountPaymentLine(var PaymentLines: Record "Payment Lines"): Boolean
     begin
         PaymentLines.SetRange(Type, PaymentLines.Type::"Payment Terms");
@@ -3341,6 +3393,51 @@ codeunit 131300 "Library - ERM"
         PaymentLines.SetRange(Code, Code);
         exit(PaymentLines.FindFirst())
     end;
+#endif
+
+#if CLEAN30
+    procedure CreatePaymentTermInstallment(var PaymentTermInstallment: Record "Payment Term Installment"; PaymentTermsCode: Code[10])
+    var
+        LibraryInstallments: Codeunit Microsoft.Foundation.PaymentTerms."Library - ERM Installments";
+        RecRef: RecordRef;
+    begin
+        LibraryInstallments.SetFeatureEnabled(true);
+        PaymentTermInstallment.Init();
+        PaymentTermInstallment.SetRange("Payment Terms Code", PaymentTermsCode);
+        PaymentTermInstallment.Validate("Payment Terms Code", PaymentTermsCode);
+        RecRef.GetTable(PaymentTermInstallment);
+        PaymentTermInstallment.Validate("Line No.", LibraryUtility.GetNewLineNo(RecRef, PaymentTermInstallment.FieldNo("Line No.")));
+        PaymentTermInstallment.Validate("Allocation Type", PaymentTermInstallment."Allocation Type"::Percentage);
+        Evaluate(PaymentTermInstallment."Due Date Calculation", '<0D>');
+        PaymentTermInstallment.Insert(true);
+    end;
+
+    procedure FindPaymentTermsWithMultipleInstallments(var PaymentTerms: Record "Payment Terms")
+    var
+        PaymentTermInstallment: Record "Payment Term Installment";
+        LibraryInstallments: Codeunit Microsoft.Foundation.PaymentTerms."Library - ERM Installments";
+    begin
+        LibraryInstallments.SetFeatureEnabled(true);
+        PaymentTerms.SetRange("Has Installments", true);
+        if PaymentTerms.FindSet() then
+            repeat
+                PaymentTermInstallment.SetRange("Payment Terms Code", PaymentTerms.Code);
+                if PaymentTermInstallment.Count() > 1 then
+                    exit;
+            until PaymentTerms.Next() = 0;
+
+        PaymentTerms.Reset();
+        CreatePaymentTerms(PaymentTerms);
+        CreatePaymentTermInstallment(PaymentTermInstallment, PaymentTerms.Code);
+        PaymentTermInstallment.Validate("Payment %", 50);
+        Evaluate(PaymentTermInstallment."Due Date Calculation", '<1M>');
+        PaymentTermInstallment.Modify(true);
+        CreatePaymentTermInstallment(PaymentTermInstallment, PaymentTerms.Code);
+        PaymentTermInstallment.Validate("Payment %", 50);
+        Evaluate(PaymentTermInstallment."Due Date Calculation", '<2M>');
+        PaymentTermInstallment.Modify(true);
+    end;
+#endif
 
     procedure UpdateAmountOnGenJournalLine(GenJournalBatch: Record "Gen. Journal Batch"; var GeneralJournal: TestPage "General Journal")
     var

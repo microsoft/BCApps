@@ -1,3 +1,4 @@
+#if not CLEAN30
 codeunit 144022 "IT - ERM Cash Flow"
 {
     Subtype = Test;
@@ -244,4 +245,5 @@ codeunit 144022 "IT - ERM Cash Flow"
         Assert.RecordIsNotEmpty(CashFlowWorksheetLine);
     end;
 }
+#endif
 

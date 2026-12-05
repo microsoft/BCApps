@@ -2221,13 +2221,22 @@ codeunit 130509 "Library - Sales"
 
     procedure CalculateDueDate("Code": Code[20]; DocumentDate: Date): Date
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         PaymentLines.SetRange("Sales/Purchase", PaymentLines."Sales/Purchase"::" ");
         PaymentLines.SetRange(Type, PaymentLines.Type::"Payment Terms");
         PaymentLines.SetRange(Code, Code);
         PaymentLines.FindFirst();
         exit(CalcDate(PaymentLines."Due Date Calculation", DocumentDate));
+#else
+        PaymentTerms.Get(Code);
+        exit(CalcDate(PaymentTerms."Due Date Calculation", DocumentDate));
+#endif
     end;
 
     /// <summary>

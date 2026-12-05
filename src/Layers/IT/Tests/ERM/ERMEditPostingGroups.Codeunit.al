@@ -46,14 +46,21 @@ codeunit 134069 "ERM Edit Posting Groups"
     procedure CheckCustomerPostingGroupListPmtDiscount()
     var
         PaymentTerms: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
         CustomerPostingGroups: TestPage "Customer Posting Groups";
     begin
         Initialize();
 
         // Payment discount accounts
+#if not CLEAN30
         PaymentLines.SetFilter("Discount %", '<>%1', 0);
         PaymentLines.DeleteAll();
+#else
+        PaymentTerms.SetFilter("Discount %", '<>%1', 0);
+        PaymentTerms.DeleteAll();
+#endif
         CustomerPostingGroups.OpenView();
         Assert.AreEqual(CustomerPostingGroups."Payment Disc. Debit Acc.".Visible(), false, 'Payment discount off');
         Assert.AreEqual(CustomerPostingGroups."Payment Disc. Credit Acc.".Visible(), false, 'Payment discount off');
@@ -133,14 +140,21 @@ codeunit 134069 "ERM Edit Posting Groups"
     procedure CheckCustomerPostingGroupCardPmtDiscount()
     var
         PaymentTerms: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
         CustomerPostingGroupCard: TestPage "Customer Posting Group Card";
     begin
         Initialize();
 
         // Payment discount accounts
+#if not CLEAN30
         PaymentLines.SetFilter("Discount %", '<>%1', 0);
         PaymentLines.DeleteAll();
+#else
+        PaymentTerms.SetFilter("Discount %", '<>%1', 0);
+        PaymentTerms.DeleteAll();
+#endif
         CustomerPostingGroupCard.OpenView();
         Assert.AreEqual(CustomerPostingGroupCard."Payment Disc. Debit Acc.".Visible(), false, 'Payment discount off');
         Assert.AreEqual(CustomerPostingGroupCard."Payment Disc. Credit Acc.".Visible(), false, 'Payment discount off');
@@ -220,14 +234,21 @@ codeunit 134069 "ERM Edit Posting Groups"
     procedure CheckVendorPostingGroupListPmtDiscount()
     var
         PaymentTerms: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
         VendorPostingGroups: TestPage "Vendor Posting Groups";
     begin
         Initialize();
 
         // Payment discount accounts
+#if not CLEAN30
         PaymentLines.SetFilter("Discount %", '<>%1', 0);
         PaymentLines.DeleteAll();
+#else
+        PaymentTerms.SetFilter("Discount %", '<>%1', 0);
+        PaymentTerms.DeleteAll();
+#endif
         VendorPostingGroups.OpenView();
         Assert.AreEqual(VendorPostingGroups."Payment Disc. Debit Acc.".Visible(), false, 'Payment discount off');
         Assert.AreEqual(VendorPostingGroups."Payment Disc. Credit Acc.".Visible(), false, 'Payment discount off');
@@ -307,14 +328,21 @@ codeunit 134069 "ERM Edit Posting Groups"
     procedure CheckVendorPostingGroupCardPmtDiscount()
     var
         PaymentTerms: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
         VendorPostingGroupCard: TestPage "Vendor Posting Group Card";
     begin
         Initialize();
 
         // Payment discount accounts
+#if not CLEAN30
         PaymentLines.SetFilter("Discount %", '<>%1', 0);
         PaymentLines.DeleteAll();
+#else
+        PaymentTerms.SetFilter("Discount %", '<>%1', 0);
+        PaymentTerms.DeleteAll();
+#endif
         VendorPostingGroupCard.OpenView();
         Assert.AreEqual(VendorPostingGroupCard."Payment Disc. Debit Acc.".Visible(), false, 'Payment discount off');
         Assert.AreEqual(VendorPostingGroupCard."Payment Disc. Credit Acc.".Visible(), false, 'Payment discount off');
@@ -453,13 +481,22 @@ codeunit 134069 "ERM Edit Posting Groups"
     [Scope('OnPrem')]
     procedure CheckGenPostingSetupListSalesPmtDiscAccountHidden()
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
         GeneralPostingSetup: TestPage "General Posting Setup";
     begin
         Initialize();
 
+#if not CLEAN30
         PaymentLines.SetFilter("Discount %", '<>%1', 0);
         PaymentLines.DeleteAll();
+#else
+        PaymentTerms.SetFilter("Discount %", '<>%1', 0);
+        PaymentTerms.DeleteAll();
+#endif
         GeneralPostingSetup.OpenView();
         Assert.AreEqual(GeneralPostingSetup."Sales Pmt. Disc. Debit Acc.".Visible(), false, 'Sales payment discount');
         Assert.AreEqual(GeneralPostingSetup."Sales Pmt. Disc. Credit Acc.".Visible(), false, 'Sales payment discount');
@@ -568,13 +605,22 @@ codeunit 134069 "ERM Edit Posting Groups"
     [Scope('OnPrem')]
     procedure CheckGenPostingSetupListPurchPmtDiscAccountHidden()
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
         GeneralPostingSetup: TestPage "General Posting Setup";
     begin
         Initialize();
 
+#if not CLEAN30
         PaymentLines.SetFilter("Discount %", '<>%1', 0);
         PaymentLines.DeleteAll();
+#else
+        PaymentTerms.SetFilter("Discount %", '<>%1', 0);
+        PaymentTerms.DeleteAll();
+#endif
         GeneralPostingSetup.OpenView();
         Assert.AreEqual(GeneralPostingSetup."Purch. Pmt. Disc. Debit Acc.".Visible(), false, 'Purch. payment discount');
         Assert.AreEqual(GeneralPostingSetup."Purch. Pmt. Disc. Credit Acc.".Visible(), false, 'Purch. payment discount');
@@ -683,13 +729,22 @@ codeunit 134069 "ERM Edit Posting Groups"
     [Scope('OnPrem')]
     procedure CheckGenPostingSetupCardSalesPmtDiscAccountHidden()
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
         GeneralPostingSetupCard: TestPage "General Posting Setup Card";
     begin
         Initialize();
 
+#if not CLEAN30
         PaymentLines.SetFilter("Discount %", '<>%1', 0);
         PaymentLines.DeleteAll();
+#else
+        PaymentTerms.SetFilter("Discount %", '<>%1', 0);
+        PaymentTerms.DeleteAll();
+#endif
         GeneralPostingSetupCard.OpenView();
         Assert.AreEqual(GeneralPostingSetupCard."Sales Pmt. Disc. Debit Acc.".Visible(), false, 'Sales payment discount');
         Assert.AreEqual(GeneralPostingSetupCard."Sales Pmt. Disc. Credit Acc.".Visible(), false, 'Sales payment discount');
@@ -798,13 +853,22 @@ codeunit 134069 "ERM Edit Posting Groups"
     [Scope('OnPrem')]
     procedure CheckGenPostingSetupCardPurchPmtDiscAccountHidden()
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
         GeneralPostingSetupCard: TestPage "General Posting Setup Card";
     begin
         Initialize();
 
+#if not CLEAN30
         PaymentLines.SetFilter("Discount %", '<>%1', 0);
         PaymentLines.DeleteAll();
+#else
+        PaymentTerms.SetFilter("Discount %", '<>%1', 0);
+        PaymentTerms.DeleteAll();
+#endif
         GeneralPostingSetupCard.OpenView();
         Assert.AreEqual(GeneralPostingSetupCard."Purch. Pmt. Disc. Debit Acc.".Visible(), false, 'Purch. payment discount');
         Assert.AreEqual(GeneralPostingSetupCard."Purch. Pmt. Disc. Credit Acc.".Visible(), false, 'Purch. payment discount');
@@ -1376,6 +1440,7 @@ codeunit 134069 "ERM Edit Posting Groups"
         VATPostingSetup.TestField(Blocked, true);
     end;
 
+#if not CLEAN30
     [Test]
     procedure PaymentPercentCheckOnPaymentLine()
     var
@@ -1407,6 +1472,7 @@ codeunit 134069 "ERM Edit Posting Groups"
         // [THEN] it should not consider Payment % of previous line and should be updated without any error for percentage increasing over 100.
         Assert.AreEqual(100, NewPaymentLines."Payment %", PaymentPercErr);
     end;
+#endif
 
     local procedure Initialize()
     begin

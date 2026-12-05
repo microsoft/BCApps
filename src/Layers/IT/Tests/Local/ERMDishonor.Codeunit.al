@@ -796,8 +796,12 @@ codeunit 144133 "ERM Dishonor"
     var
         PaymentTerms: Record "Payment Terms";
     begin
+#if not CLEAN30
         PaymentTerms.SetFilter("Payment Nos.", '>%1', 1);  // Payment Term Code with multiple Payments is required.
         PaymentTerms.FindFirst();
+#else
+        LibraryERM.FindPaymentTermsWithMultipleInstallments(PaymentTerms);
+#endif
         exit(PaymentTerms.Code);
     end;
 

@@ -2265,21 +2265,37 @@
 
     local procedure CreatePaymentTermsWithMultiplePmtLines(): Code[10]
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTermInstallment: Record "Payment Term Installment";
+#endif
         PmtTermsCode: Code[10];
         i: Integer;
     begin
         PmtTermsCode := LibraryITLocalization.CreateFatturaPaymentTermsCode();
+#if not CLEAN30
         PaymentLines.SetRange(Type, PaymentLines.Type::"Payment Terms");
         PaymentLines.SetRange(Code, PmtTermsCode);
         PaymentLines.DeleteAll(true);
+#else
+        PaymentTermInstallment.SetRange("Payment Terms Code", PmtTermsCode);
+        PaymentTermInstallment.DeleteAll(true);
+#endif
         for i := 1 to 2 do begin
+#if not CLEAN30
             LibraryERM.CreatePaymentLines(
               PaymentLines, PaymentLines."Sales/Purchase"::" ", PaymentLines.Type::"Payment Terms", PmtTermsCode, '', 0);
             Evaluate(PaymentLines."Due Date Calculation", '<' + Format(LibraryRandom.RandInt(30)) + 'D>');
             PaymentLines.Validate("Due Date Calculation", PaymentLines."Due Date Calculation");
             PaymentLines.Validate("Payment %", 50);
             PaymentLines.Modify(true);
+#else
+            LibraryERM.CreatePaymentTermInstallment(PaymentTermInstallment, PmtTermsCode);
+            Evaluate(PaymentTermInstallment."Due Date Calculation", '<' + Format(LibraryRandom.RandInt(30)) + 'D>');
+            PaymentTermInstallment.Validate("Payment %", 50);
+            PaymentTermInstallment.Modify(true);
+#endif
         end;
         exit(PmtTermsCode);
     end;
