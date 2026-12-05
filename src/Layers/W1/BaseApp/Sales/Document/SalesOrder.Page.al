@@ -1893,7 +1893,7 @@ page 42 "Sales Order"
                         SalesPlanForm: Page "Sales Order Planning";
                     begin
                         SalesPlanForm.SetSalesOrder(Rec."No.");
-                        SalesPlanForm.RunModal();
+                        SalesPlanForm.Run();
                     end;
                 }
             }

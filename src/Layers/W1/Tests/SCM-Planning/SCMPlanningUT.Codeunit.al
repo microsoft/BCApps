@@ -459,7 +459,7 @@ codeunit 137801 "SCM - Planning UT"
         LibrarySales.CreateSalesDocumentWithItem(
           SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", Qty, '', WorkDate());
 
-        // [WHEN] Open Sales Order Planning Page.        
+        // [WHEN] Open Sales Order Planning Page.
         // [THEN] Available items should be equal to 0 on Page Handler SalesOrderPlanningPageHandler.
         LibraryVariableStorage.Enqueue(SalesLine."No.");  // Enqueue value for Verifying Item No on Planning Page.
         LibraryVariableStorage.Enqueue(0);  // Enqueue value for Verifying Available on Planning Page.
@@ -473,7 +473,7 @@ codeunit 137801 "SCM - Planning UT"
         LibrarySales.CreateSalesDocumentWithItem(
           SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", Qty, '', WorkDate());
 
-        // [WHEN] Open Sales Order Planning Page.        
+        // [WHEN] Open Sales Order Planning Page.
         // [THEN] Available items should be equal to 0 on Page Handler SalesOrderPlanningPageHandler.
         LibraryVariableStorage.Enqueue(SalesLine."No.");  // Enqueue value for Verifying Item No on Planning Page.
         LibraryVariableStorage.Enqueue(0);  // Enqueue value for Verifying Available on Planning Page.
@@ -846,7 +846,7 @@ codeunit 137801 "SCM - Planning UT"
         ReqWorksheetTemplateList.OK().Invoke();
     end;
 
-    [ModalPageHandler]
+    [PageHandler]
     [Scope('OnPrem')]
     procedure SalesOrderPlanningModalPageHandler(var SalesOrderPlanning: TestPage "Sales Order Planning")
     begin
@@ -867,4 +867,3 @@ codeunit 137801 "SCM - Planning UT"
     begin
     end;
 }
-
