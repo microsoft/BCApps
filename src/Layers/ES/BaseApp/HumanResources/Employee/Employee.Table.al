@@ -1,4 +1,4 @@
-// ------------------------------------------------------------------------------------------------
+﻿// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -458,14 +458,14 @@ table 5200 Employee
         field(57; "Bank Account No."; Text[30])
         {
             Caption = 'Bank Account No.';
-            MaskType = Concealed;
             ToolTip = 'Specifies the number used by the bank for the bank account.';
+            MaskType = Concealed;
         }
         field(58; IBAN; Code[50])
         {
             Caption = 'IBAN';
-            MaskType = Concealed;
             ToolTip = 'Specifies the bank account''s international bank account number.';
+            MaskType = Concealed;
 
             trigger OnValidate()
             var
@@ -635,24 +635,18 @@ table 5200 Employee
             Caption = 'Cost Object Code';
             TableRelation = "Cost Object";
         }
-#if not CLEAN30
-#pragma warning disable AS0136
-#endif
-        field(2; "First Name"; Text[30])
+        field(10700; "First Name"; Text[30])
         {
             Caption = 'Name';
         }
-        field(3; "Middle Name"; Text[30])
+        field(10701; "Middle Name"; Text[30])
         {
             Caption = 'Second Family Name';
         }
-        field(4; "Last Name"; Text[30])
+        field(10702; "Last Name"; Text[30])
         {
             Caption = 'First Family Name';
         }
-#if not CLEAN30
-#pragma warning restore AS0136
-#endif
     }
 
     keys
