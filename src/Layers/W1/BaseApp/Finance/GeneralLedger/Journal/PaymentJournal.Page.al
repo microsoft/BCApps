@@ -183,6 +183,10 @@ page 256 "Payment Journal"
                     ApplicationArea = Basic, Suite;
                     ShowMandatory = RecipientBankAccountMandatory;
                 }
+                field("Employee Bank Account Code"; Rec."Employee Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
                 field("Message to Recipient"; Rec."Message to Recipient")
                 {
                     ApplicationArea = Basic, Suite;

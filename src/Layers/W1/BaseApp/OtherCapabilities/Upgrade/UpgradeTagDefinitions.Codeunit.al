@@ -20,6 +20,7 @@ codeunit 9998 "Upgrade Tag Definitions"
     local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
     begin
         PerCompanyUpgradeTags.Add(GetTimeRegistrationUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetPaymentMethodPayeeTypesUpgradeTag());
         PerCompanyUpgradeTags.Add(GetJobQueueEntryMergeErrorMessageFieldsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetNotificationEntryMergeErrorMessageFieldsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetNewSalesInvoiceEntityAggregateUpgradeTag());
@@ -232,6 +233,11 @@ codeunit 9998 "Upgrade Tag Definitions"
         APIUpgradeTags.Add(GetSalesOrderShortcutDimensionsUpgradeTag(), 'API Upgrade - SalesOrderShortcutDimensions');
         APIUpgradeTags.Add(GetSalesQuoteShortcutDimensionsUpgradeTag(), 'API Upgrade - SalesQuoteShortcutDimensions');
         APIUpgradeTags.Add(GetSalesCrMemoShortcutDimensionsUpgradeTag(), 'API Upgrade - SalesCrMemoShortcutDimensions');
+    end;
+
+    internal procedure GetPaymentMethodPayeeTypesUpgradeTag(): Code[250]
+    begin
+        exit('MS-638371-PaymentMethodPayeeTypes-20261130')
     end;
 
     internal procedure GetConfigFieldMapUpgradeTag(): Code[250]

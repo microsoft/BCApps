@@ -53,6 +53,10 @@ page 5237 "Employee Ledger Entries"
                 {
                     ApplicationArea = BasicHR;
                 }
+                field("Employee Bank Account Code"; Rec."Employee Bank Account Code")
+                {
+                    ApplicationArea = BasicHR;
+                }
                 field(Description; Rec.Description)
                 {
                     ApplicationArea = BasicHR;
@@ -422,6 +426,12 @@ page 5237 "Employee Ledger Entries"
     trigger OnOpenPage()
     begin
         SetDimVisibility();
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        CODEUNIT.Run(CODEUNIT::"Empl. Entry-Edit", Rec);
+        exit(false);
     end;
 
     var

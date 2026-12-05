@@ -575,6 +575,7 @@ report 394 "Suggest Employee Payments"
     local procedure CopyTempEmpPaymentBuffersToGenJnlLines()
     var
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         NoSeriesBatch: Codeunit "No. Series - Batch";
     begin
         Clear(TempEmployeePaymentBufferOld);
@@ -635,6 +636,8 @@ report 394 "Suggest Employee Payments"
                 GenJnlLine."Applies-to Doc. Type" := TempEmplPaymentBuffer."Employee Ledg. Entry Doc. Type";
                 GenJnlLine."Applies-to Doc. No." := TempEmplPaymentBuffer."Employee Ledg. Entry Doc. No.";
                 GenJnlLine."Payment Method Code" := TempEmplPaymentBuffer."Payment Method Code";
+                if GenJnlLine."Payment Method Code" = '' then
+                    GenJnlLine."Payment Method Code" := EmployeeBankAccount.GetPreferredPaymentMethodCode(Employee."No.");
                 GenJnlLine."Creditor No." := CopyStr(TempEmplPaymentBuffer."Creditor No.", 1, MaxStrLen(GenJnlLine."Creditor No."));
                 GenJnlLine."Payment Reference" := CopyStr(TempEmplPaymentBuffer."Payment Reference", 1, MaxStrLen(GenJnlLine."Payment Reference"));
                 GenJnlLine."Exported to Payment File" := TempEmplPaymentBuffer."Exported to Payment File";

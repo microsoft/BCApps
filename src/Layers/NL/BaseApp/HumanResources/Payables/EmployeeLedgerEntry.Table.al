@@ -438,6 +438,12 @@ table 5222 "Employee Ledger Entry"
             ToolTip = 'Specifies that the entry was created as a result of exporting a payment journal line.';
             Editable = false;
         }
+        field(292; "Employee Bank Account Code"; Code[20])
+        {
+            Caption = 'Employee Bank Account Code';
+            ToolTip = 'Specifies the employee bank account that the payment was transferred to.';
+            TableRelation = "Employee Bank Account".Code where("Employee No." = field("Employee No."));
+        }
         field(480; "Dimension Set ID"; Integer)
         {
             Caption = 'Dimension Set ID';
@@ -602,6 +608,7 @@ table 5222 "Employee Ledger Entry"
         "Applies-to Doc. Type" := GenJnlLine."Applies-to Doc. Type";
         "Applies-to Doc. No." := GenJnlLine."Applies-to Doc. No.";
         "Applies-to ID" := GenJnlLine."Applies-to ID";
+        "Employee Bank Account Code" := GenJnlLine."Employee Bank Account Code";
         "Transaction Mode Code" := GenJnlLine."Transaction Mode Code";
 
         OnAfterCopyEmployeeLedgerEntryFromGenJnlLine(Rec, GenJnlLine);

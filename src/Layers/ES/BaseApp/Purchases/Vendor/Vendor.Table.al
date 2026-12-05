@@ -428,8 +428,14 @@ table 23 Vendor
             TableRelation = "Payment Method";
 
             trigger OnValidate()
+            var
+                PaymentMethod: Record "Payment Method";
             begin
                 UpdatePaymentMethodId();
+
+                if "Payment Method Code" <> '' then
+                    if PaymentMethod.Get("Payment Method Code") then
+                        PaymentMethod.CheckAllowVendorPayments();
             end;
         }
         field(48; "Format Region"; Text[80])
@@ -3097,4 +3103,5 @@ table 23 Vendor
     local procedure OnOpenVendorLedgerEntriesOnBeforeDrillDownEntries(var DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry"; FilterOnDueEntries: Boolean; var IsHandled: Boolean)
     begin
     end;
+
 }

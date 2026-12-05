@@ -1223,6 +1223,16 @@ table 181 "Posted Gen. Journal Line"
             Editable = false;
         }
         /// <summary>
+        /// Code of the employee bank account that the employee payment was transferred to.
+        /// </summary>
+        field(292; "Employee Bank Account Code"; Code[20])
+        {
+            Caption = 'Employee Bank Account Code';
+            TableRelation = if ("Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Account No."))
+            else
+            if ("Bal. Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Bal. Account No."));
+        }
+        /// <summary>
         /// Dimension set identifier linking posted entries to dimension combinations for analytical reporting and financial analysis.
         /// </summary>
         field(480; "Dimension Set ID"; Integer)

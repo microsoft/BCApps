@@ -767,6 +767,7 @@ table 5200 Employee
     trigger OnDelete()
     var
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         EmployeeLedgerEntry.Reset();
         EmployeeLedgerEntry.SetCurrentKey("Employee No.", "Posting Date");
@@ -792,6 +793,9 @@ table 5200 Employee
 
         ConfidentialInformation.SetRange("Employee No.", "No.");
         ConfidentialInformation.DeleteAll();
+
+        EmployeeBankAccount.SetRange("Employee No.", "No.");
+        EmployeeBankAccount.DeleteAll();
 
         HumanResComment.SetRange("No.", "No.");
         HumanResComment.DeleteAll();
