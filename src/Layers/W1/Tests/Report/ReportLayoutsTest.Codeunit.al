@@ -287,8 +287,9 @@ codeunit 139595 "Report Layouts Test"
         TenantMedia: Record "Tenant Media";
         ReportLayoutList: Record "Report Layout List";
         LayoutBlob: Codeunit "Temp Blob";
+        ReportLayoutValidation: Codeunit "Report Layout Validation";
         ReportLayoutsPage: TestPage "Report Layouts";
-        ValidationException: DotNet LayoutValidationDialogException;
+        ValidationError: ErrorInfo;
         LayoutOutStream: OutStream;
     begin
         EnsureNewLayoutsAreCleaned();
@@ -303,19 +304,23 @@ codeunit 139595 "Report Layouts Test"
         OpenFileTestLayout(ReportLayoutsPage, ReportLayoutList);
 
         if not CorruptLayout then begin
+            ValidationError := ErrorInfo.Create('Previous validation error', true);
+            Assert.IsTrue(ReportLayoutValidation.ValidateLayout(ReportLayoutList."Report ID", ReportLayoutList.SystemId, ValidationError), 'The native API must accept valid layouts.');
+            Assert.AreEqual('', ValidationError.Message(), 'Successful validation must clear previous error information.');
             ReportLayoutsPage.ValidateLayout.Invoke();
             ReportLayoutsPage.Close();
             exit;
         end;
 
+        Assert.IsFalse(ReportLayoutValidation.ValidateLayout(ReportLayoutList."Report ID", ReportLayoutList.SystemId, ValidationError), 'The native API must reject malformed layouts.');
+        Assert.IsTrue(ValidationError.DetailedMessage() <> '', 'Technical validation details must be retained.');
+        Assert.AreNotEqual(ValidationError.Message(), ValidationError.DetailedMessage(), 'Technical details must not replace the friendly message.');
+        Assert.IsFalse(ValidationError.Collectible(), 'Layout validation errors must not be collectible.');
+
         asserterror ReportLayoutsPage.ValidateLayout.Invoke();
 
         Assert.ExpectedError(StrSubstNo('Errors were detected in the %1 layout.', LayoutFormat));
-        ValidationException := GetLastErrorObject();
-        Assert.IsFalse(IsNull(ValidationException.ErrorInfo), 'Validation must raise ErrorInfo rather than a plain text error.');
-        Assert.AreEqual(GetLastErrorText(), ValidationException.ErrorInfo.Message, 'The friendly message must be shown to the user.');
-        Assert.IsTrue(ValidationException.ErrorInfo.DetailedMessage <> '', 'Technical validation details must be retained.');
-        Assert.AreNotEqual(ValidationException.ErrorInfo.Message, ValidationException.ErrorInfo.DetailedMessage, 'Technical details must not replace the friendly message.');
+        Assert.AreEqual(GetLastErrorText(), ValidationError.Message(), 'The friendly message must be shown to the user.');
         ReportLayoutsPage.Close();
     end;
 

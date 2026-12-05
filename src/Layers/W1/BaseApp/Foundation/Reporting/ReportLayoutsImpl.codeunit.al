@@ -694,10 +694,7 @@ codeunit 9660 "Report Layouts Impl."
 
     internal procedure ValidateLayout(SelectedReportLayoutList: Record "Report Layout List")
     var
-        RdlcReportManager: DotNet RdlcReportManager;
-        WordReportManager: DotNet WordReportManager;
-        ExcelReportManager: DotNet ExcelReportManager;
-        ReportLayoutErrorInfo: DotNet ReportLayoutErrorInfo;
+        ReportLayoutValidation: Codeunit "Report Layout Validation";
         LayoutValidationError: ErrorInfo;
         IsValid: Boolean;
         CompositeWarnings: Text;
@@ -706,12 +703,10 @@ codeunit 9660 "Report Layouts Impl."
         LayoutFormatNotSupportedLbl: Label 'Layout validation is not supported for this layout format.';
     begin
         case SelectedReportLayoutList."Layout Format" of
-            SelectedReportLayoutList."Layout Format"::RDLC:
-                IsValid := RdlcReportManager.ValidateReportLayoutWithErrorInfo(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, ReportLayoutErrorInfo);
-            SelectedReportLayoutList."Layout Format"::Word:
-                IsValid := WordReportManager.ValidateReportLayoutWithErrorInfo(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, ReportLayoutErrorInfo);
+            SelectedReportLayoutList."Layout Format"::RDLC,
+            SelectedReportLayoutList."Layout Format"::Word,
             SelectedReportLayoutList."Layout Format"::Excel:
-                IsValid := ExcelReportManager.ValidateReportLayoutWithErrorInfo(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, ReportLayoutErrorInfo);
+                IsValid := ReportLayoutValidation.ValidateLayout(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, LayoutValidationError);
             else
                 Error(ErrorInfo.Create(LayoutFormatNotSupportedLbl, false));
         end;
@@ -721,11 +716,8 @@ codeunit 9660 "Report Layouts Impl."
                 Message(ValidLayoutWithWarningsMsg, CompositeWarnings)
             else
                 Message(ValidLayoutLbl);
-        end else begin
-            LayoutValidationError := ErrorInfo.Create(ReportLayoutErrorInfo.Message, false);
-            LayoutValidationError.DetailedMessage(ReportLayoutErrorInfo.DetailedMessage);
+        end else
             Error(LayoutValidationError);
-        end;
     end;
 
     local procedure ValidateCompositePartReferences(SelectedReportLayoutList: Record "Report Layout List"): Text
