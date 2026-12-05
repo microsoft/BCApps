@@ -3,6 +3,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
 #pragma warning restore AA0247
 {
     Subtype = Test;
+    TestType = IntegrationTest;
     TestPermissions = Disabled;
 
     trigger OnRun()
