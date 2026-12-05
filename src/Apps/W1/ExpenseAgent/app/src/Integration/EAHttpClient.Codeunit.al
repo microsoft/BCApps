@@ -6,6 +6,7 @@
 namespace Microsoft.ExpenseAgent;
 
 using System;
+using System.Agents;
 using System.Apps;
 using System.Azure.Identity;
 using System.Azure.KeyVault;
@@ -30,7 +31,20 @@ codeunit 6941 "EA Http Client"
         ContentTypeLbl: Label 'multipart/form-data; boundary=%1', Locked = true;
         ErpRegistrationFailedErr: Label 'Failed to register environment with Expense Agent service. Please try again or contact support.';
         ErpUnregistrationFailedErr: Label 'Failed to unregister environment from Expense Agent service. Please try again or contact support.';
-        CouldNotGetAccessTokenErr: Label 'Could not acquire access token for Expense Agent service.';
+        CouldNotGetAccessTokenErr: Label 'We couldn''t sign in to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
+        ErpConfigServiceUnreachableErr: Label 'We couldn''t connect to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
+        ErpConfigCanConfigureRequiredErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to turn on Can Configure Agent for you in Agent Access Control in Expense Management Setup.';
+        ErpConfigAccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
+        ErpConfigTemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
+        ErpConfigFailureDetailsTxt: Label 'Operation: %1, HTTP status: %2, correlation ID: %3, time (UTC): %4', Comment = '%1 = HTTP method, such as POST or DELETE; %2 = HTTP status code or the text "No response"; %3 = correlation ID; %4 = UTC date and time';
+        ErpConfigNoResponseTxt: Label 'No response';
+        OpenExpenseManagementSetupLbl: Label 'Open Expense Management Setup';
+        ErpConfigurePermissionRequiredCodeTok: Label 'ERP_CONFIGURE_PERMISSION_REQUIRED', Locked = true;
+        ServiceErrorCodePropertyTok: Label 'errorCode', Locked = true;
+        ServiceErrorCodeCharactersTok: Label 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_', Locked = true;
+        HttpMethodDimensionTok: Label 'HttpMethod', Locked = true;
+        HttpStatusCodeDimensionTok: Label 'HttpStatusCode', Locked = true;
+        ServiceErrorCodeDimensionTok: Label 'ServiceErrorCode', Locked = true;
         AttachmentDispositionLbl: Label 'Content-Disposition: form-data; name="attachments"; filename="%1"', Locked = true;
         AttachmentContentTypeLbl: Label 'Content-Type: %1', Locked = true;
         FormFieldDispositionLbl: Label 'Content-Disposition: form-data; name="%1"', Locked = true;
@@ -507,17 +521,17 @@ codeunit 6941 "EA Http Client"
     [NonDebuggable]
     procedure RegisterErpConfiguration(UseCanaryEndpoint: Boolean): Boolean
     begin
-        exit(SendErpConfigRequest('POST', ErpRegistrationFailedErr, UseCanaryEndpoint));
+        exit(SendErpConfigRequest('POST', UseCanaryEndpoint));
     end;
 
     [NonDebuggable]
     procedure UnregisterErpConfiguration(UseCanaryEndpoint: Boolean): Boolean
     begin
-        exit(SendErpConfigRequest('DELETE', ErpUnregistrationFailedErr, UseCanaryEndpoint));
+        exit(SendErpConfigRequest('DELETE', UseCanaryEndpoint));
     end;
 
     [NonDebuggable]
-    local procedure SendErpConfigRequest(HttpMethod: Text; FailureError: Text; UseCanaryEndpoint: Boolean): Boolean
+    local procedure SendErpConfigRequest(HttpMethod: Text; UseCanaryEndpoint: Boolean): Boolean
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
         Client: HttpClient;
@@ -525,13 +539,19 @@ codeunit 6941 "EA Http Client"
         ResponseMessage: HttpResponseMessage;
         Content: HttpContent;
         Headers: HttpHeaders;
+        TelemetryDimensions: Dictionary of [Text, Text];
+        FailureErrorInfo: ErrorInfo;
+        CorrelationId: Guid;
         JsonBody: Text;
+        ResponseBody: Text;
         Url: Text;
         BaseUrl: SecretText;
     begin
+        CorrelationId := CreateGuid();
         if not GetExpenseAgentBaseUrl(UseCanaryEndpoint, BaseUrl) then begin
-            Message(FailureError);
-            exit(false);
+            FailureErrorInfo := GetErpConfigFailureErrorInfo(HttpMethod, false, 0, '', CorrelationId);
+            FailureErrorInfo.Message := GetErpConfigGenericFailureMessage(HttpMethod);
+            Error(FailureErrorInfo);
         end;
 
         Url := BaseUrl.Unwrap() + RegisterErpConfigEndpointLbl;
@@ -553,27 +573,117 @@ codeunit 6941 "EA Http Client"
         // Add headers
         RequestMessage.GetHeaders(Headers);
         Headers.Add('Accept', 'application/json');
+        AddCorrelationHeader(Headers, CorrelationId);
         AddAuthHeaders(Headers);
+
+        TelemetryDimensions.Add(CorrelationIdDimensionLbl, LowercaseGuid(CorrelationId));
+        TelemetryDimensions.Add(HttpMethodDimensionTok, HttpMethod);
 
         // Send request
         if not Client.Send(RequestMessage, ResponseMessage) then begin
-            FeatureTelemetry.LogError('0000RIC', ExpenseAgentSetup.GetFeatureName(), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod));
-            Message(FailureError);
-            exit(false);
+            FeatureTelemetry.LogError('0000RIC', ExpenseAgentSetup.GetFeatureName(), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod), '', TelemetryDimensions);
+            Error(GetErpConfigFailureErrorInfo(HttpMethod, false, 0, '', CorrelationId));
         end;
 
         if not ResponseMessage.IsSuccessStatusCode() then begin
-            FeatureTelemetry.LogError('0000RID', ExpenseAgentSetup.GetFeatureName(), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod));
-            Message(FailureError);
-            exit(false);
+            if not ResponseMessage.Content.ReadAs(ResponseBody) then
+                ResponseBody := '';
+            TelemetryDimensions.Add(HttpStatusCodeDimensionTok, Format(ResponseMessage.HttpStatusCode(), 0, 9));
+            TelemetryDimensions.Add(ServiceErrorCodeDimensionTok, GetServiceErrorCode(ResponseBody));
+            FeatureTelemetry.LogError('0000RID', ExpenseAgentSetup.GetFeatureName(), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod), '', TelemetryDimensions);
+            Error(GetErpConfigFailureErrorInfo(HttpMethod, true, ResponseMessage.HttpStatusCode(), ResponseBody, CorrelationId));
         end;
 
         if HttpMethod = 'POST' then
-            FeatureTelemetry.LogUsage('0000RIG', ExpenseAgentSetup.GetFeatureName(), ErpConfigRegisteredTxt)
+            FeatureTelemetry.LogUsage('0000RIG', ExpenseAgentSetup.GetFeatureName(), ErpConfigRegisteredTxt, TelemetryDimensions)
         else
-            FeatureTelemetry.LogUsage('0000RIH', ExpenseAgentSetup.GetFeatureName(), ErpConfigUnregisteredTxt);
+            FeatureTelemetry.LogUsage('0000RIH', ExpenseAgentSetup.GetFeatureName(), ErpConfigUnregisteredTxt, TelemetryDimensions);
 
         exit(true);
+    end;
+
+    /// <summary>
+    /// Builds the error shown when registering or unregistering the environment with the Expense Agent service fails.
+    /// The message is chosen from the HTTP status and the service error code only; the service's own text is never shown.
+    /// </summary>
+    internal procedure GetErpConfigFailureErrorInfo(HttpMethod: Text; ResponseReceived: Boolean; HttpStatusCode: Integer; ResponseBody: Text; CorrelationId: Guid) FailureErrorInfo: ErrorInfo
+    var
+        AgentSystemPermissions: Codeunit "Agent System Permissions";
+        StatusText: Text;
+    begin
+        FailureErrorInfo.ErrorType := ErrorType::Client;
+        FailureErrorInfo.DataClassification := DataClassification::SystemMetadata;
+        StatusText := ErpConfigNoResponseTxt;
+        if ResponseReceived then
+            StatusText := Format(HttpStatusCode, 0, 9);
+        FailureErrorInfo.DetailedMessage := StrSubstNo(ErpConfigFailureDetailsTxt, HttpMethod, StatusText, LowercaseGuid(CorrelationId), Format(CurrentDateTime(), 0, 9));
+
+        if not ResponseReceived then begin
+            FailureErrorInfo.Message := ErpConfigServiceUnreachableErr;
+            exit;
+        end;
+
+        case HttpStatusCode of
+            401:
+                FailureErrorInfo.Message := CouldNotGetAccessTokenErr;
+            403:
+                if GetServiceErrorCode(ResponseBody) = ErpConfigurePermissionRequiredCodeTok then begin
+                    FailureErrorInfo.Message := ErpConfigCanConfigureRequiredErr;
+                    if AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then begin
+                        FailureErrorInfo.PageNo := Page::"Expense Agent Setup";
+                        FailureErrorInfo.AddNavigationAction(OpenExpenseManagementSetupLbl);
+                    end;
+                end else
+                    FailureErrorInfo.Message := ErpConfigAccessDeniedErr;
+            429, 503:
+                FailureErrorInfo.Message := ErpConfigTemporarilyUnavailableErr;
+            else
+                FailureErrorInfo.Message := GetErpConfigGenericFailureMessage(HttpMethod);
+        end;
+    end;
+
+    local procedure GetErpConfigGenericFailureMessage(HttpMethod: Text): Text
+    begin
+        if HttpMethod = 'DELETE' then
+            exit(ErpUnregistrationFailedErr);
+        exit(ErpRegistrationFailedErr);
+    end;
+
+    /// <summary>
+    /// Returns the errorCode of an RFC 9457 problem response, or an empty text when the body has no well-formed code.
+    /// Only upper-case letters, digits and underscores are accepted so that free text from the body never reaches telemetry or the UI.
+    /// </summary>
+    local procedure GetServiceErrorCode(ResponseBody: Text): Text
+    var
+        ServiceErrorCode: Text;
+    begin
+        if ResponseBody = '' then
+            exit('');
+        if not TryReadServiceErrorCode(ResponseBody, ServiceErrorCode) then
+            exit('');
+        if (ServiceErrorCode = '') or (StrLen(ServiceErrorCode) > 100) then
+            exit('');
+        if DelChr(ServiceErrorCode, '=', ServiceErrorCodeCharactersTok) <> '' then
+            exit('');
+        exit(ServiceErrorCode);
+    end;
+
+    [TryFunction]
+    local procedure TryReadServiceErrorCode(ResponseBody: Text; var ServiceErrorCode: Text)
+    var
+        ResponseJson: JsonObject;
+        ErrorCodeToken: JsonToken;
+    begin
+        ServiceErrorCode := '';
+        if not ResponseJson.ReadFrom(ResponseBody) then
+            exit;
+        if not ResponseJson.Get(ServiceErrorCodePropertyTok, ErrorCodeToken) then
+            exit;
+        if not ErrorCodeToken.IsValue() then
+            exit;
+        if ErrorCodeToken.AsValue().IsNull() then
+            exit;
+        ServiceErrorCode := ErrorCodeToken.AsValue().AsText();
     end;
 
     local procedure BuildErpConfigJson(): Text
