@@ -2318,11 +2318,11 @@ codeunit 13916 "Export XRechnung Document"
     var
         UnitofMeasure: Record "Unit of Measure";
     begin
-        if not UnitofMeasure.Get(UoMCode) then
-            exit(Format(UoMCode));
-        if UnitofMeasure."International Standard Code" <> '' then
-            exit(UnitofMeasure."International Standard Code");
-        exit(UoMCode);
+        // A unit of measure is optional on G/L Account and Fixed Asset lines, and a BC unit code is not a UN/ECE Rec. 20 code (BR-23, BR-CL-23).
+        if UnitofMeasure.Get(UoMCode) then
+            if UnitofMeasure."International Standard Code" <> '' then
+                exit(UnitofMeasure."International Standard Code");
+        exit(EDocItemChargeMapping.GetFallbackUnitOfMeasureCode());
     end;
 
     local procedure GetTotalTaxAmount(var SalesInvLine: Record "Sales Invoice Line"): Decimal
