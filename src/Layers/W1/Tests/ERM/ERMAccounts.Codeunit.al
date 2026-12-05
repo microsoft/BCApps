@@ -25,6 +25,7 @@ codeunit 134020 "ERM Accounts"
         TotalAmount2: Decimal;
         GlobalOption: Option " ","No Limitation",Limited,Blocked;
         IncorrectColumnCaptionErr: Label 'Incorrect Column Caption';
+        SummaryFieldNotFoundErr: Label 'The page summary does not include field %1.', Comment = '%1 = field caption';
 
     [Test]
     [Scope('OnPrem')]
@@ -738,6 +739,90 @@ codeunit 134020 "ERM Accounts"
             until GLEntry.Next() = 0;
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure ChartOfAccountsSummaryExplainsCreditNetChange()
+    var
+        GLAccount: Record "G/L Account";
+        Summary: JsonObject;
+    begin
+        // [FEATURE] [AI test 0.3] [G/L Account] [Page Summary]
+        // [SCENARIO] An income credit retains its sign and accounting context in the chart summary.
+        Initialize();
+
+        // [GIVEN] Income account "A" with a credit entry of 100.
+        CreateSummaryGLAccount(GLAccount, GLAccount."Account Category"::Income, -100);
+
+        // [WHEN] The summary provider reads the Chart of Accounts.
+        GetGLAccountSummary(Page::"Chart of Accounts", GLAccount.SystemId, Summary);
+
+        // [THEN] Net Change retains its negative value and includes debit, credit and category context.
+        VerifyGLAccountSummary(Summary, GLAccount, 'Net Change', -100, GLAccount."Account Category"::Income);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ChartOfAccountsSummaryExplainsDebitBalance()
+    var
+        GLAccount: Record "G/L Account";
+        Summary: JsonObject;
+    begin
+        // [FEATURE] [AI test 0.3] [G/L Account] [Page Summary]
+        // [SCENARIO] An expense debit is not mistaken for income in the chart summary.
+        Initialize();
+
+        // [GIVEN] Expense account "A" with a debit entry of 100.
+        CreateSummaryGLAccount(GLAccount, GLAccount."Account Category"::Expense, 100);
+
+        // [WHEN] The summary provider reads the Chart of Accounts.
+        GetGLAccountSummary(Page::"Chart of Accounts", GLAccount.SystemId, Summary);
+
+        // [THEN] Balance retains its positive value and includes account-category context.
+        VerifyGLAccountSummary(Summary, GLAccount, 'Balance', 100, GLAccount."Account Category"::Expense);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GLAccountCardSummaryExplainsCreditBalance()
+    var
+        GLAccount: Record "G/L Account";
+        Summary: JsonObject;
+    begin
+        // [FEATURE] [AI test 0.3] [G/L Account] [Page Summary]
+        // [SCENARIO] The account card summary includes accounting sign context for an income credit.
+        Initialize();
+
+        // [GIVEN] Income account "A" with a credit entry of 100.
+        CreateSummaryGLAccount(GLAccount, GLAccount."Account Category"::Income, -100);
+
+        // [WHEN] The summary provider reads the G/L Account Card.
+        GetGLAccountSummary(Page::"G/L Account Card", GLAccount.SystemId, Summary);
+
+        // [THEN] The negative balance retains its value and has debit, credit and category context.
+        VerifyGLAccountSummary(Summary, GLAccount, 'Balance', -100, GLAccount."Account Category"::Income);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GLAccountCardSummaryPreservesIncomeDebit()
+    var
+        GLAccount: Record "G/L Account";
+        Summary: JsonObject;
+    begin
+        // [FEATURE] [AI test 0.3] [G/L Account] [Page Summary]
+        // [SCENARIO] An income account can have a debit balance without changing its category.
+        Initialize();
+
+        // [GIVEN] Income account "A" with a debit entry of 100 instead of its normal credit.
+        CreateSummaryGLAccount(GLAccount, GLAccount."Account Category"::Income, 100);
+
+        // [WHEN] The summary provider reads the G/L Account Card.
+        GetGLAccountSummary(Page::"G/L Account Card", GLAccount.SystemId, Summary);
+
+        // [THEN] The debit balance and income category are preserved with accounting context.
+        VerifyGLAccountSummary(Summary, GLAccount, 'Balance', 100, GLAccount."Account Category"::Income);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -761,6 +846,95 @@ codeunit 134020 "ERM Accounts"
         isInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"ERM Accounts");
+    end;
+
+    local procedure CreateSummaryGLAccount(var GLAccount: Record "G/L Account"; AccountCategory: Enum "G/L Account Category"; Amount: Decimal)
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount.Validate("Account Category", AccountCategory);
+        GLAccount.Modify(true);
+        SelectGeneralJournalBatch(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLine(
+          GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::" ",
+          GenJournalLine."Account Type"::"G/L Account", GLAccount."No.", Amount);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
+    local procedure GetGLAccountSummary(PageId: Integer; AccountSystemId: Guid; var Summary: JsonObject)
+    var
+        PageSummaryProvider: Codeunit "Page Summary Provider";
+        PreviousLanguage: Integer;
+        SummaryText: Text;
+    begin
+        PreviousLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        SummaryText := PageSummaryProvider.GetPageSummaryBySystemID(PageId, AccountSystemId);
+        GlobalLanguage(PreviousLanguage);
+        Assert.IsTrue(Summary.ReadFrom(SummaryText), 'The page summary must be valid JSON.');
+        Assert.IsFalse(Summary.Contains('error'), StrSubstNo('The page summary must not contain an error: %1', SummaryText));
+    end;
+
+    local procedure VerifyGLAccountSummary(Summary: JsonObject; GLAccount: Record "G/L Account"; AmountCaption: Text; ExpectedAmount: Decimal; ExpectedCategory: Enum "G/L Account Category")
+    var
+        AmountField: JsonObject;
+        CategoryField: JsonObject;
+        ValueToken: JsonToken;
+        Amount: Decimal;
+        Tooltip: Text;
+    begin
+        GLAccount.Get(GLAccount."No.");
+        GLAccount.CalcFields(Balance, "Net Change");
+        Assert.AreEqual(ExpectedAmount, GLAccount.Balance, 'The account balance must retain its signed amount.');
+        Assert.AreEqual(ExpectedAmount, GLAccount."Net Change", 'The net change must retain its signed amount.');
+        Assert.AreEqual(ExpectedCategory, GLAccount."Account Category", 'The account category must not change.');
+        Assert.AreEqual(GLAccount."Income/Balance"::"Income Statement", GLAccount."Income/Balance", 'Both income and expense accounts belong to the income statement.');
+        CategoryField := GetSummaryRecordField(Summary, 'Account Category');
+        CategoryField.Get('fieldValue', ValueToken);
+        Assert.AreEqual(
+          LowerCase(ExpectedCategory.Names().Get(ExpectedCategory.Ordinals().IndexOf(ExpectedCategory.AsInteger()))),
+          LowerCase(ValueToken.AsValue().AsText()), 'The summary must preserve the account category.');
+        AmountField := GetSummaryRecordField(Summary, AmountCaption);
+        AmountField.Get('fieldValue', ValueToken);
+        Evaluate(Amount, ValueToken.AsValue().AsText());
+        Assert.AreEqual(ExpectedAmount, Amount, 'The summary must preserve the signed amount.');
+        AmountField.Get('tooltip', ValueToken);
+        Tooltip := LowerCase(ValueToken.AsValue().AsText());
+        if AmountCaption = 'Net Change' then begin
+            VerifySummaryTooltipContains(Tooltip, 'positive amounts indicate net debit movement', AmountCaption);
+            VerifySummaryTooltipContains(Tooltip, 'negative amounts indicate net credit movement', AmountCaption);
+        end else begin
+            VerifySummaryTooltipContains(Tooltip, 'positive balances are debit balances', AmountCaption);
+            VerifySummaryTooltipContains(Tooltip, 'negative balances are credit balances', AmountCaption);
+        end;
+        VerifySummaryTooltipContains(Tooltip, 'income', AmountCaption);
+        VerifySummaryTooltipContains(Tooltip, 'expense', AmountCaption);
+        VerifySummaryTooltipContains(Tooltip, 'categor', AmountCaption);
+    end;
+
+    local procedure GetSummaryRecordField(Summary: JsonObject; FieldCaption: Text): JsonObject
+    var
+        FieldsToken: JsonToken;
+        FieldToken: JsonToken;
+        CaptionToken: JsonToken;
+        Field: JsonObject;
+    begin
+        Assert.IsTrue(Summary.Get('recordFields', FieldsToken), 'The page summary must include recordFields.');
+        foreach FieldToken in FieldsToken.AsArray() do begin
+            Field := FieldToken.AsObject();
+            Field.Get('caption', CaptionToken);
+            if CaptionToken.AsValue().AsText() = FieldCaption then
+                exit(Field);
+        end;
+        Error(SummaryFieldNotFoundErr, FieldCaption);
+    end;
+
+    local procedure VerifySummaryTooltipContains(Tooltip: Text; ExpectedContext: Text; FieldCaption: Text)
+    begin
+        Assert.IsTrue(StrPos(Tooltip, ExpectedContext) > 0,
+          StrSubstNo('The %1 summary tooltip must include accounting context "%2". Actual tooltip: %3', FieldCaption, ExpectedContext, Tooltip));
     end;
 
     local procedure CreateAnalysisView(AccountFilter: Code[20]): Code[10]
