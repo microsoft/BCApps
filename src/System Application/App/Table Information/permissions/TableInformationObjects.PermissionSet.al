@@ -15,6 +15,8 @@ permissionset 8702 "Table Information - Objects"
                   page "Table Information Cache Part" = X,
                   page "Table Information Card" = X,
                   page "Indexes List Part" = X,
+#if not CLEAN30
                   page "Index Details" = X,
+#endif
                   page "Table Information" = X;
 }
