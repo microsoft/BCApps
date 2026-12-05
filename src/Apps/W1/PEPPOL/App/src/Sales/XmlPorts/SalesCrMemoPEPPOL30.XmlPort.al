@@ -198,24 +198,23 @@ xmlport 37200 "Sales Cr.Memo - PEPPOL30"
 
                 trigger OnBeforePassVariable()
                 var
-                    PEPPOL30: Codeunit "PEPPOL30";
                     PEPPOLDocumentInfoProvider: Interface "PEPPOL Document Info Provider";
                     ProcessedDocType: Option Sale,Service;
                 begin
                     Clear(InvoiceDocRefID);
                     Clear(InvoiceDocRefIssueDate);
                     Clear(SalesCrMemoHeader);
-                    if PostedSourceRecRef.Number = Database::"Sales Cr.Memo Header" then begin
-                        PostedSourceRecRef.SetTable(SalesCrMemoHeader);
-                        PEPPOLDocumentInfoProvider := GetFormat();
-                        PEPPOLDocumentInfoProvider.GetCrMemoBillingReferenceInfo(
-                          SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate);
-                    end else
+                    if PostedSourceRecRef.Number = Database::"Sales Cr.Memo Header" then
+                        PostedSourceRecRef.SetTable(SalesCrMemoHeader)
+                    else
                         if PostedSourceRecRef.Number = Database::"Service Cr.Memo Header" then begin
                             SalesCrMemoHeader.TransferFields(SalesHeader);
-                            PEPPOL30.GetCrMemoBillingReferenceInfo(
-                              SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate, ProcessedDocType::Service);
+                            ProcessedDocType := ProcessedDocType::Service;
                         end;
+
+                    PEPPOLDocumentInfoProvider := GetFormat();
+                    PEPPOLDocumentInfoProvider.GetCrMemoBillingReferenceInfo(
+                      SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate, ProcessedDocType);
 
                     if InvoiceDocRefID = '' then
                         currXMLport.Skip();

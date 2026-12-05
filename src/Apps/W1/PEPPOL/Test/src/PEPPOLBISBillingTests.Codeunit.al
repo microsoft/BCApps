@@ -571,9 +571,9 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         SalesCrMemoHeader.Modify();
         SetShipToAddressOnCreditMemo(SalesCrMemoHeader);
 
-        // [WHEN] The credit memo is exported as PEPPOL BIS 3.0.
+        // [WHEN] The credit memo XML is generated without document validation.
         SalesCrMemoHeader.SetRecFilter();
-        PEPPOLXMLExportToBlob(SalesCrMemoHeader, CreateBISElectronicDocumentFormatSalesCrMemo(), TempBlob);
+        ExportCreditMemoWithFormatToBlob(SalesCrMemoHeader, Enum::"PEPPOL 3.0 Format"::"PEPPOL 3.0 - Sales", TempBlob);
 
         // [THEN] The XML does not contain a billing reference.
         InitXPathXMLReaderForCreditNote(TempBlob);
@@ -1035,15 +1035,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         Initialize();
 
         // [GIVEN] Customer "C" has a posted service invoice and a posted service credit memo referring to it.
-        CreatePostServiceInvoice(ServiceInvoiceHeader, '');
-        ServiceCrMemoHeader.SetRange(
-          "Pre-Assigned No.",
-          CreatePostServiceDoc(Enum::"Service Document Type"::"Credit Memo", '', ServiceInvoiceHeader."Customer No."));
-        ServiceCrMemoHeader.FindFirst();
-        ServiceCrMemoHeader."Applies-to Doc. Type" := ServiceCrMemoHeader."Applies-to Doc. Type"::Invoice;
-        ServiceCrMemoHeader."Applies-to Doc. No." := ServiceInvoiceHeader."No.";
-        ServiceCrMemoHeader.Modify();
-        SetShipToAddressOnCreditMemo(ServiceCrMemoHeader);
+        CreateServiceCreditMemoWithInvoiceReference(ServiceCrMemoHeader, ServiceInvoiceHeader);
 
         // [WHEN] The service credit memo is exported as PEPPOL BIS 3.0.
         ServiceCrMemoHeader.SetRecFilter();
@@ -1052,6 +1044,54 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         // [THEN] The billing reference contains the service invoice number and posting date.
         InitXPathXMLReaderForCreditNote(TempBlob);
         VerifyCreditMemoBillingReference(ServiceInvoiceHeader."No.", ServiceInvoiceHeader."Posting Date");
+    end;
+
+    [Test]
+    procedure ExportXmlServiceCreditMemoUsesCustomBillingReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        PEPPOLTestDocumentProvider: Codeunit "PEPPOL Test Document Provider";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A legacy document provider supplies the service credit memo billing reference.
+        Initialize();
+
+        // [GIVEN] A service credit memo and a custom provider with a different invoice reference.
+        CreateServiceCreditMemoWithInvoiceReference(ServiceCrMemoHeader, ServiceInvoiceHeader);
+        PEPPOLTestDocumentProvider.SetBillingReference('CUSTOM-INVOICE', WorkDate());
+
+        // [WHEN] The credit memo is exported using the custom provider.
+        ExportServiceCreditMemoWithCustomProvider(ServiceCrMemoHeader, TempBlob);
+
+        // [THEN] The billing reference comes from the custom provider.
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        VerifyCreditMemoBillingReference('CUSTOM-INVOICE', WorkDate());
+    end;
+
+    [Test]
+    procedure ExportXmlServiceCreditMemoProviderSuppressesBillingReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        PEPPOLTestDocumentProvider: Codeunit "PEPPOL Test Document Provider";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A legacy document provider can omit a valid service invoice reference.
+        Initialize();
+
+        // [GIVEN] A linked service credit memo and a custom provider returning no reference.
+        CreateServiceCreditMemoWithInvoiceReference(ServiceCrMemoHeader, ServiceInvoiceHeader);
+        PEPPOLTestDocumentProvider.SetBillingReference('', 0D);
+
+        // [WHEN] The credit memo is exported using the custom provider.
+        ExportServiceCreditMemoWithCustomProvider(ServiceCrMemoHeader, TempBlob);
+
+        // [THEN] The provider suppresses the billing reference.
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeAbsence('cac:BillingReference');
     end;
 
     [Test]
@@ -1918,6 +1958,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         ServiceInvLine: Record "Service Invoice Line";
         ServiceCrMemoHeader: Record "Service Cr.Memo Line";
         VATRegistrationNoFormat: Record "VAT Registration No. Format";
+        PEPPOLSetup: Record "PEPPOL 3.0 Setup";
     begin
         LibrarySetupStorage.Restore();
         LibraryTestInitialize.OnTestInitialize(Codeunit::"PEPPOL BIS BillingTests");
@@ -1940,6 +1981,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         CompanyInfo.City := 'Test';
         CompanyInfo."Post Code" := '1234';
         CompanyInfo."Country/Region Code" := 'DK';
+        PEPPOLSetup.GetSetup();
 
         if not IsInitialized then begin
             LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"PEPPOL BIS BillingTests");
@@ -1964,11 +2006,15 @@ codeunit 139236 "PEPPOL BIS BillingTests"
             LibraryService.SetupServiceMgtNoSeries();
             LibrarySetupStorage.Save(DATABASE::"Company Information");
             LibrarySetupStorage.Save(DATABASE::"General Ledger Setup");
+            LibrarySetupStorage.Save(Database::"PEPPOL 3.0 Setup");
 
             IsInitialized := true;
             LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"PEPPOL BIS BillingTests");
         end;
 
+        PEPPOLSetup."PEPPOL 3.0 Sales Format" := Enum::"PEPPOL 3.0 Format"::"PEPPOL 3.0 - Sales";
+        PEPPOLSetup."PEPPOL 3.0 Service Format" := Enum::"PEPPOL 3.0 Format"::"PEPPOL 3.0 - Service";
+        PEPPOLSetup.Modify();
         ConfigureVATPostingSetup();
     end;
 
@@ -2137,6 +2183,35 @@ codeunit 139236 "PEPPOL BIS BillingTests"
           CreateVATPostingSetupWithTaxCategoryReverseVAT(SalesHeader."VAT Bus. Posting Group", TaxCategory, VATPct));
         SalesLine.Modify(true);
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateServiceCreditMemoWithInvoiceReference(var ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var ServiceInvoiceHeader: Record "Service Invoice Header")
+    begin
+        CreatePostServiceInvoice(ServiceInvoiceHeader, '');
+        LibraryService.FindServiceCrMemoHeader(
+          ServiceCrMemoHeader,
+          CreatePostServiceDoc(Enum::"Service Document Type"::"Credit Memo", '', ServiceInvoiceHeader."Customer No."));
+        ServiceCrMemoHeader."Applies-to Doc. Type" := ServiceCrMemoHeader."Applies-to Doc. Type"::Invoice;
+        ServiceCrMemoHeader."Applies-to Doc. No." := ServiceInvoiceHeader."No.";
+        ServiceCrMemoHeader.Modify();
+        SetShipToAddressOnCreditMemo(ServiceCrMemoHeader);
+    end;
+
+    local procedure ExportServiceCreditMemoWithCustomProvider(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempBlob: Codeunit "Temp Blob")
+    begin
+        ServiceCrMemoHeader.SetRecFilter();
+        ExportCreditMemoWithFormatToBlob(ServiceCrMemoHeader, Enum::"PEPPOL 3.0 Format"::"PEPPOL Test Service", TempBlob);
+    end;
+
+    local procedure ExportCreditMemoWithFormatToBlob(CreditMemo: Variant; PEPPOLFormat: Enum "PEPPOL 3.0 Format"; var TempBlob: Codeunit "Temp Blob")
+    var
+        SalesCrMemoPEPPOL30: XmlPort "Sales Cr.Memo - PEPPOL30";
+        XMLOutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(XMLOutStream);
+        SalesCrMemoPEPPOL30.Initialize(CreditMemo, PEPPOLFormat);
+        SalesCrMemoPEPPOL30.SetDestination(XMLOutStream);
+        SalesCrMemoPEPPOL30.Export();
     end;
 
     local procedure CreatePostServiceInvoice(var ServiceInvoiceHeader: Record "Service Invoice Header"; CurrencyCode: Code[10])

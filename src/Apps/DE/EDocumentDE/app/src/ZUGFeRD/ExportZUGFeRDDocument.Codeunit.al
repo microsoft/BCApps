@@ -427,8 +427,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempSalesCrMemoLine: Record "Sales Cr.Memo Line" temporary;
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
-        ProcessedDocType: Option Sale,Service;
         Currency: Record Currency;
+        ProcessedDocType: Option Sale,Service;
         CurrencyCode: Code[10];
         ReferencedInvoiceNo: Text;
         ReferencedInvoiceIssueDate: Text;
