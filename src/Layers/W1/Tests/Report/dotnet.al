@@ -5,6 +5,13 @@
 
 dotnet
 {
+    assembly("Microsoft.Dynamics.Nav.Types")
+    {
+        type("Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException"; "LayoutValidationDialogException")
+        {
+        }
+    }
+
     assembly("netstandard")
     {
         type("System.Security.SecurityElement"; "System.Security.SecurityElement")

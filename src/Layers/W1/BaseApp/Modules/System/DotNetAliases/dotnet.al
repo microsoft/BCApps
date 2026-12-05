@@ -14,6 +14,16 @@ dotnet
         {
         }
     }
+    assembly("Microsoft.Dynamics.Nav.Types")
+    {
+        Culture = 'neutral';
+        PublicKeyToken = '31bf3856ad364e35';
+
+        type("Microsoft.Dynamics.Nav.Types.ErrorInfoData"; "ReportLayoutErrorInfo")
+        {
+        }
+    }
+
     assembly(Microsoft.Dynamics.Nav.MX)
     {
         type(Microsoft.Dynamics.QRCode.ErrorCorrectionLevel; "QRCode Error Correction Level") { }

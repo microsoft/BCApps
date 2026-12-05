@@ -697,8 +697,9 @@ codeunit 9660 "Report Layouts Impl."
         RdlcReportManager: DotNet RdlcReportManager;
         WordReportManager: DotNet WordReportManager;
         ExcelReportManager: DotNet ExcelReportManager;
+        ReportLayoutErrorInfo: DotNet ReportLayoutErrorInfo;
+        LayoutValidationError: ErrorInfo;
         IsValid: Boolean;
-        ErrorMessage: Text;
         CompositeWarnings: Text;
         ValidLayoutLbl: Label 'The report layout is valid.';
         ValidLayoutWithWarningsMsg: Label 'The report layout is valid.\%1', Comment = '%1 = composite part warnings';
@@ -706,15 +707,13 @@ codeunit 9660 "Report Layouts Impl."
     begin
         case SelectedReportLayoutList."Layout Format" of
             SelectedReportLayoutList."Layout Format"::RDLC:
-                IsValid := RdlcReportManager.ValidateReportLayout(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, ErrorMessage);
+                IsValid := RdlcReportManager.ValidateReportLayoutWithErrorInfo(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, ReportLayoutErrorInfo);
             SelectedReportLayoutList."Layout Format"::Word:
-                IsValid := WordReportManager.ValidateReportLayout(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, ErrorMessage);
+                IsValid := WordReportManager.ValidateReportLayoutWithErrorInfo(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, ReportLayoutErrorInfo);
             SelectedReportLayoutList."Layout Format"::Excel:
-                IsValid := ExcelReportManager.ValidateReportLayout(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, ErrorMessage);
-            else begin
-                IsValid := false;
-                ErrorMessage := LayoutFormatNotSupportedLbl;
-            end;
+                IsValid := ExcelReportManager.ValidateReportLayoutWithErrorInfo(SelectedReportLayoutList."Report ID", SelectedReportLayoutList.SystemId, ReportLayoutErrorInfo);
+            else
+                Error(ErrorInfo.Create(LayoutFormatNotSupportedLbl, false));
         end;
         if IsValid then begin
             CompositeWarnings := ValidateCompositePartReferences(SelectedReportLayoutList);
@@ -722,8 +721,11 @@ codeunit 9660 "Report Layouts Impl."
                 Message(ValidLayoutWithWarningsMsg, CompositeWarnings)
             else
                 Message(ValidLayoutLbl);
-        end else
-            Error(ErrorMessage);
+        end else begin
+            LayoutValidationError := ErrorInfo.Create(ReportLayoutErrorInfo.Message, false);
+            LayoutValidationError.DetailedMessage(ReportLayoutErrorInfo.DetailedMessage);
+            Error(LayoutValidationError);
+        end;
     end;
 
     local procedure ValidateCompositePartReferences(SelectedReportLayoutList: Record "Report Layout List"): Text
