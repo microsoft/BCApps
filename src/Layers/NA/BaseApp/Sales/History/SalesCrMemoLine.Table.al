@@ -905,13 +905,7 @@ table 115 "Sales Cr.Memo Line"
             Editable = false;
             FieldClass = FlowField;
         }
-#if not CLEAN27
-#pragma warning disable AS0086
-#endif
         field(10000; "Package Tracking No."; Text[50])
-#if not CLEAN27
-#pragma warning restore AS0086
-#endif
         {
             Caption = 'Package Tracking No.';
         }
@@ -1268,7 +1262,9 @@ table 115 "Sales Cr.Memo Line"
         ItemLedgerEntry.TestField(Positive, false);
         ItemLedgerEntry.TestField("Item No.", "No.");
         ItemLedgerEntry.TestField("Variant Code", "Variant Code");
-        ItemLedgerEntry.CheckTrackingDoesNotExist(RecordId, FieldCaption("Appl.-from Item Entry"));
+        ItemLedgerEntry.CheckTrackingDoesNotExist(
+            RecordId, FieldCaption("Appl.-from Item Entry"), "No.",
+            "Appl.-from Item Entry", true);
     end;
 
     /// <summary>
