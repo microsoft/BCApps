@@ -1124,7 +1124,7 @@ codeunit 12184 "Fattura Doc. Helper"
             Error(MissingShipmentReferenceErr, ShipmentNo);
 
         InsertShipmentBuffer(
-            TempShptFatturaLine, GetOptionCaptionValue(SalesLine.Type::Item.AsInteger()),
+            TempShptFatturaLine, CopyStr(GetOptionCaptionValue(SalesLine.Type::Item.AsInteger()), 1, MaxStrLen(TempShptFatturaLine.Type)),
             FatturaLineNo, SalesShipmentHeader."No.", SalesShipmentHeader."Shipment Date",
             SalesShipmentHeader."Fattura Project Code", SalesShipmentHeader."Fattura Tender Code",
             SalesShipmentHeader."Customer Purchase Order No.", SplitLine);

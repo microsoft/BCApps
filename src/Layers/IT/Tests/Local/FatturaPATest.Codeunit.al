@@ -64,6 +64,12 @@ codeunit 144200 "FatturaPA Test"
         XSDRelativePathTxt: Label '\GDL\IT\App\Test\XMLSchemas\FatturaPA_1_2.xsd', Locked = true;
         InetRootRelativePathTxt: Label '..\', Locked = true;
         BCAppsRelativePathTxt: Label '\App\BCApps\src', Locked = true;
+        PostedInvoiceMissingPACodeErr: Label 'Posted invoice %1 references customer %2 with blank PA Code (source sell-to %3, bill-to %4).', Comment = '%1 = posted invoice number; %2 = recipient customer number; %3 = source sell-to customer number; %4 = source bill-to customer number';
+        OptionalXMLNodeCountErr: Label 'Optional preview/posted XML node counts differ at %1', Comment = '%1 = XPath';
+        OptionalXMLValueErr: Label 'Optional preview/posted XML values differ at %1', Comment = '%1 = XPath';
+        MissingPreviewXMLNodeErr: Label 'Missing preview XML node %1', Comment = '%1 = XPath';
+        XMLNodeCountErr: Label 'Preview and posted XML node counts differ at %1', Comment = '%1 = XPath';
+        XMLValueErr: Label 'Preview and posted FatturaPA differ at %1', Comment = '%1 = XPath';
         DescriptionTxt: Label 'Description Text';
 
     [Test]
@@ -324,7 +330,6 @@ codeunit 144200 "FatturaPA Test"
     var
         SalesHeader: Record "Sales Header";
         FatturaPANoSeries: Record "No. Series Line";
-        SalesReceivablesSetup: Record "Sales & Receivables Setup";
         TempFatturaHeader: Record "Fattura Header" temporary;
         TempFatturaLine: Record "Fattura Line" temporary;
         PreviewBlob: Codeunit "Temp Blob";
@@ -729,11 +734,11 @@ codeunit 144200 "FatturaPA Test"
     procedure PreviewIncludesKnownCustomerOrderMetadata()
     var
         SalesHeader: Record "Sales Header";
-        FatturaProjectCode: Code[15];
-        FatturaTenderCode: Code[15];
         TempFatturaHeader: Record "Fattura Header" temporary;
         TempFatturaLine: Record "Fattura Line" temporary;
         FatturaPAPreviewMgt: Codeunit "FatturaPA Preview Mgt.";
+        FatturaProjectCode: Code[15];
+        FatturaTenderCode: Code[15];
     begin
         // [SCENARIO] The expected metadata appears without invented shipment references.
         // [GIVEN] an order with customer PO and CUP/CIG references
@@ -890,7 +895,7 @@ codeunit 144200 "FatturaPA Test"
         LibrarySales.PostSalesDocument(SalesHeader, true, false);
 
         SalesShipmentLine.SetRange("Order No.", SalesHeader."No.");
-        Assert.IsTrue(SalesShipmentLine.FindFirst(), 'Fixture did not post a shipment.');
+        Assert.IsFalse(SalesShipmentLine.IsEmpty(), 'Fixture did not post a shipment.');
 
         SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
         SalesLine.SetRange("Document Type", SalesHeader."Document Type");
@@ -1037,9 +1042,9 @@ codeunit 144200 "FatturaPA Test"
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         SalesShipmentLine: Record "Sales Shipment Line";
-        UndoSalesShipmentLine: Codeunit "Undo Sales Shipment Line";
         TempFatturaHeader: Record "Fattura Header" temporary;
         TempFatturaLine: Record "Fattura Line" temporary;
+        UndoSalesShipmentLine: Codeunit "Undo Sales Shipment Line";
         FatturaPAPreviewMgt: Codeunit "FatturaPA Preview Mgt.";
         UndoneShipmentNo: Code[20];
         ReplacementShipmentNo: Code[20];
@@ -1200,7 +1205,6 @@ codeunit 144200 "FatturaPA Test"
         TempFatturaHeader: Record "Fattura Header" temporary;
         TempFatturaLine: Record "Fattura Line" temporary;
         FatturaPAPreviewMgt: Codeunit "FatturaPA Preview Mgt.";
-        LibraryInventory: Codeunit "Library - Inventory";
     begin
         // [SCENARIO] Shipment references retain their line associations.
         // [GIVEN] an invoice containing two separate shipment-linked lines
@@ -1242,7 +1246,7 @@ codeunit 144200 "FatturaPA Test"
         FatturaPAPreviewMgt.PreparePreview(SalesHeader, 'PREVIEW', TempFatturaHeader, TempFatturaLine);
         TempFatturaLine.SetRange("Line Type", TempFatturaLine."Line Type"::Shipment);
         Assert.AreEqual(2, TempFatturaLine.Count(), 'Expected one shipment reference per invoice line.');
-        Assert.IsTrue(TempFatturaLine.FindFirst(), 'First shipment reference is missing.');
+        Assert.IsTrue(TempFatturaLine.FindSet(), 'First shipment reference is missing.');
         Assert.AreEqual(1, TempFatturaLine."Related Line No.", 'First shipment references the wrong invoice line.');
         Assert.IsTrue(TempFatturaLine.Next() <> 0, 'Second shipment reference is missing.');
         Assert.AreEqual(2, TempFatturaLine."Related Line No.", 'Second shipment references the wrong invoice line.');
@@ -1258,10 +1262,10 @@ codeunit 144200 "FatturaPA Test"
         AppliedInvoice: Record "Sales Invoice Header";
         TempFatturaHeader: Record "Fattura Header" temporary;
         TempFatturaLine: Record "Fattura Line" temporary;
+        TempXMLBuffer: Record "XML Buffer" temporary;
         FatturaPAPreviewMgt: Codeunit "FatturaPA Preview Mgt.";
         ExportFatturaPADocument: Codeunit "Export FatturaPA Document";
         TempBlob: Codeunit "Temp Blob";
-        TempXMLBuffer: Record "XML Buffer" temporary;
         ClientFileName: Text[250];
         PostedInvoiceNo: Code[20];
     begin
@@ -1406,7 +1410,7 @@ codeunit 144200 "FatturaPA Test"
         TempFatturaHeader: Record "Fattura Header" temporary;
         TempFatturaLine: Record "Fattura Line" temporary;
         TempPreviewXML: Record "XML Buffer" temporary;
-        PostedXML: Record "XML Buffer" temporary;
+        TempPostedXML: Record "XML Buffer" temporary;
         PreviewBlob: Codeunit "Temp Blob";
         PostedBlob: Codeunit "Temp Blob";
         FatturaPAPreviewMgt: Codeunit "FatturaPA Preview Mgt.";
@@ -1430,7 +1434,7 @@ codeunit 144200 "FatturaPA Test"
             Assert.IsTrue(RecipientCustomer.Get(SalesInvoiceHeader."Bill-to Customer No."),
                 'Posted invoice bill-to customer is missing.');
             Assert.IsTrue(RecipientCustomer."PA Code" <> '',
-                StrSubstNo('Posted invoice %1 references customer %2 with blank PA Code (source sell-to %3, bill-to %4).',
+                StrSubstNo(PostedInvoiceMissingPACodeErr,
                     DocumentNo, RecipientCustomer."No.", SalesHeader."Sell-to Customer No.", SalesHeader."Bill-to Customer No."));
             ElectronicDocumentFormat.SendElectronically(
                 PostedBlob, ClientFileName, SalesInvoiceHeader,
@@ -1444,52 +1448,52 @@ codeunit 144200 "FatturaPA Test"
         end;
 
         LibraryITLocalization.LoadTempXMLBufferFromTempBlob(TempPreviewXML, PreviewBlob);
-        LibraryITLocalization.LoadTempXMLBufferFromTempBlob(PostedXML, PostedBlob);
+        LibraryITLocalization.LoadTempXMLBufferFromTempBlob(TempPostedXML, PostedBlob);
 
         // Compare fiscally significant values produced by the same serializer,
         // rather than identifiers assigned by the posting/export workflow.
-        AssertPreviewAndPostedElementEqual(TempPreviewXML, PostedXML,
+        AssertPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML,
             '/p:FatturaElettronica/FatturaElettronicaBody/DatiGenerali/DatiGeneraliDocumento/TipoDocumento');
-        AssertPreviewAndPostedElementEqual(TempPreviewXML, PostedXML,
+        AssertPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML,
             '/p:FatturaElettronica/FatturaElettronicaBody/DatiBeniServizi/DettaglioLinee/PrezzoUnitario');
-        AssertPreviewAndPostedElementEqual(TempPreviewXML, PostedXML,
+        AssertPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML,
             '/p:FatturaElettronica/FatturaElettronicaBody/DatiBeniServizi/DettaglioLinee/PrezzoTotale');
-        AssertPreviewAndPostedElementEqual(TempPreviewXML, PostedXML,
+        AssertPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML,
             '/p:FatturaElettronica/FatturaElettronicaBody/DatiBeniServizi/DettaglioLinee/AliquotaIVA');
-        AssertPreviewAndPostedElementEqual(TempPreviewXML, PostedXML,
+        AssertPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML,
             '/p:FatturaElettronica/FatturaElettronicaBody/DatiBeniServizi/DatiRiepilogo/ImponibileImporto');
-        AssertPreviewAndPostedElementEqual(TempPreviewXML, PostedXML,
+        AssertPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML,
             '/p:FatturaElettronica/FatturaElettronicaBody/DatiBeniServizi/DatiRiepilogo/Imposta');
-        CompareAdditionalPreviewAndPostedFields(TempPreviewXML, PostedXML);
+        CompareAdditionalPreviewAndPostedFields(TempPreviewXML, TempPostedXML);
         // A shipment created by this posting run has no DDT number at preview time.
         // Compare DDTs only when no new shipment is being posted.
         CompareOrderAndShipmentMetadata(
-            TempPreviewXML, PostedXML,
+            TempPreviewXML, TempPostedXML,
             (SalesHeader."Document Type" <> SalesHeader."Document Type"::Order) or not SalesHeader.Ship);
     end;
 
     local procedure CompareOrderAndShipmentMetadata(
         var TempPreviewXML: Record "XML Buffer" temporary;
-        var PostedXML: Record "XML Buffer" temporary;
+        var TempPostedXML: Record "XML Buffer" temporary;
         CompareShipmentData: Boolean)
     var
         GeneralDataPath: Text;
     begin
         GeneralDataPath := '/p:FatturaElettronica/FatturaElettronicaBody/DatiGenerali';
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, GeneralDataPath + '/DatiOrdineAcquisto/IdDocumento');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, GeneralDataPath + '/DatiOrdineAcquisto/CodiceCUP');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, GeneralDataPath + '/DatiOrdineAcquisto/CodiceCIG');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, GeneralDataPath + '/DatiOrdineAcquisto/RiferimentoNumeroLinea');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, GeneralDataPath + '/DatiOrdineAcquisto/IdDocumento');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, GeneralDataPath + '/DatiOrdineAcquisto/CodiceCUP');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, GeneralDataPath + '/DatiOrdineAcquisto/CodiceCIG');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, GeneralDataPath + '/DatiOrdineAcquisto/RiferimentoNumeroLinea');
         if not CompareShipmentData then
             exit;
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, GeneralDataPath + '/DatiDDT/NumeroDDT');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, GeneralDataPath + '/DatiDDT/DataDDT');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, GeneralDataPath + '/DatiDDT/RiferimentoNumeroLinea');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, GeneralDataPath + '/DatiDDT/NumeroDDT');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, GeneralDataPath + '/DatiDDT/DataDDT');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, GeneralDataPath + '/DatiDDT/RiferimentoNumeroLinea');
     end;
 
     local procedure CompareAdditionalPreviewAndPostedFields(
         var TempPreviewXML: Record "XML Buffer" temporary;
-        var PostedXML: Record "XML Buffer" temporary)
+        var TempPostedXML: Record "XML Buffer" temporary)
     var
         BodyPath: Text;
         LinePath: Text;
@@ -1501,65 +1505,65 @@ codeunit 144200 "FatturaPA Test"
         VATPath := BodyPath + '/DatiBeniServizi/DatiRiepilogo';
         PaymentPath := BodyPath + '/DatiPagamento/DettaglioPagamento';
 
-        AssertPreviewAndPostedElementEqual(TempPreviewXML, PostedXML,
+        AssertPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML,
             BodyPath + '/DatiGenerali/DatiGeneraliDocumento/Divisa');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML,
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML,
             BodyPath + '/DatiGenerali/DatiGeneraliDocumento/ImportoTotaleDocumento');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML,
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML,
             BodyPath + '/DatiGenerali/DatiGeneraliDocumento/ScontoMaggiorazione/Importo');
-        AssertPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, LinePath + '/Descrizione');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, LinePath + '/Quantita');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, LinePath + '/UnitaMisura');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, LinePath + '/ScontoMaggiorazione/Percentuale');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, LinePath + '/ScontoMaggiorazione/Importo');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, LinePath + '/Natura');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, VATPath + '/Natura');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, VATPath + '/EsigibilitaIVA');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, VATPath + '/RiferimentoNormativo');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, PaymentPath + '/DataScadenzaPagamento');
-        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, PostedXML, PaymentPath + '/ImportoPagamento');
+        AssertPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, LinePath + '/Descrizione');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, LinePath + '/Quantita');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, LinePath + '/UnitaMisura');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, LinePath + '/ScontoMaggiorazione/Percentuale');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, LinePath + '/ScontoMaggiorazione/Importo');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, LinePath + '/Natura');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, VATPath + '/Natura');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, VATPath + '/EsigibilitaIVA');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, VATPath + '/RiferimentoNormativo');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, PaymentPath + '/DataScadenzaPagamento');
+        AssertOptionalPreviewAndPostedElementEqual(TempPreviewXML, TempPostedXML, PaymentPath + '/ImportoPagamento');
     end;
 
     local procedure AssertOptionalPreviewAndPostedElementEqual(
         var TempPreviewXML: Record "XML Buffer" temporary;
-        var PostedXML: Record "XML Buffer" temporary;
+        var TempPostedXML: Record "XML Buffer" temporary;
         XPath: Text)
     begin
         TempPreviewXML.Reset();
-        PostedXML.Reset();
+        TempPostedXML.Reset();
         TempPreviewXML.FindNodesByXPath(TempPreviewXML, XPath);
-        PostedXML.FindNodesByXPath(PostedXML, XPath);
-        Assert.AreEqual(PostedXML.Count(), TempPreviewXML.Count(),
-            StrSubstNo('Optional preview/posted XML node counts differ at %1', XPath));
-        if PostedXML.IsEmpty() then
+        TempPostedXML.FindNodesByXPath(TempPostedXML, XPath);
+        Assert.AreEqual(TempPostedXML.Count(), TempPreviewXML.Count(),
+            StrSubstNo(OptionalXMLNodeCountErr, XPath));
+        if TempPostedXML.IsEmpty() then
             exit;
         TempPreviewXML.FindSet();
-        PostedXML.FindSet();
+        TempPostedXML.FindSet();
         repeat
-            Assert.AreEqual(PostedXML.Value, TempPreviewXML.Value,
-                StrSubstNo('Optional preview/posted XML values differ at %1', XPath));
-            PostedXML.Next();
+            Assert.AreEqual(TempPostedXML.Value, TempPreviewXML.Value,
+                StrSubstNo(OptionalXMLValueErr, XPath));
+            TempPostedXML.Next();
         until TempPreviewXML.Next() = 0;
     end;
 
     local procedure AssertPreviewAndPostedElementEqual(
         var TempPreviewXML: Record "XML Buffer" temporary;
-        var PostedXML: Record "XML Buffer" temporary;
+        var TempPostedXML: Record "XML Buffer" temporary;
         XPath: Text)
     begin
         TempPreviewXML.Reset();
-        PostedXML.Reset();
+        TempPostedXML.Reset();
         TempPreviewXML.FindNodesByXPath(TempPreviewXML, XPath);
-        PostedXML.FindNodesByXPath(PostedXML, XPath);
-        Assert.IsTrue(TempPreviewXML.Count() > 0, StrSubstNo('Missing preview XML node %1', XPath));
-        Assert.AreEqual(PostedXML.Count(), TempPreviewXML.Count(),
-            StrSubstNo('Preview and posted XML node counts differ at %1', XPath));
+        TempPostedXML.FindNodesByXPath(TempPostedXML, XPath);
+        Assert.IsTrue(TempPreviewXML.Count() > 0, StrSubstNo(MissingPreviewXMLNodeErr, XPath));
+        Assert.AreEqual(TempPostedXML.Count(), TempPreviewXML.Count(),
+            StrSubstNo(XMLNodeCountErr, XPath));
         TempPreviewXML.FindSet();
-        PostedXML.FindSet();
+        TempPostedXML.FindSet();
         repeat
-            Assert.AreEqual(PostedXML.Value, TempPreviewXML.Value,
-                StrSubstNo('Preview and posted FatturaPA differ at %1', XPath));
-            PostedXML.Next();
+            Assert.AreEqual(TempPostedXML.Value, TempPreviewXML.Value,
+                StrSubstNo(XMLValueErr, XPath));
+            TempPostedXML.Next();
         until TempPreviewXML.Next() = 0;
     end;
 
@@ -1590,7 +1594,7 @@ codeunit 144200 "FatturaPA Test"
         Assert.IsTrue(TempFatturaHeader.FindFirst(), 'FatturaPA header was not prepared.');
         Assert.AreEqual('PREVIEW', TempFatturaHeader."Progressive No.", 'Preview progressive number was not preserved.');
         TempFatturaLine.SetRange("Line Type", TempFatturaLine."Line Type"::Document);
-        Assert.IsTrue(TempFatturaLine.FindFirst(), 'FatturaPA document lines were not prepared.');
+        Assert.IsFalse(TempFatturaLine.IsEmpty(), 'FatturaPA document lines were not prepared.');
         TempFatturaLine.Reset();
 
         ExportFatturaPADocument.GenerateXMLFile(TempBlob, TempFatturaLine, TempFatturaHeader, ClientFileName);
@@ -1650,7 +1654,7 @@ codeunit 144200 "FatturaPA Test"
         Assert.AreEqual('PREVIEW', TempFatturaHeader."Progressive No.", 'Incorrect preview progressive number.');
         Assert.AreEqual(ExpectedFatturaDocumentType, TempFatturaHeader."Fattura Document Type", 'Incorrect Fattura document type.');
         TempFatturaLine.SetRange("Line Type", TempFatturaLine."Line Type"::Document);
-        Assert.IsTrue(TempFatturaLine.FindFirst(), 'No preview document lines were prepared.');
+        Assert.IsFalse(TempFatturaLine.IsEmpty(), 'No preview document lines were prepared.');
         TempFatturaLine.Reset();
 
         ExportFatturaPADocument.GenerateXMLFile(TempBlob, TempFatturaLine, TempFatturaHeader, ClientFileName);
@@ -1667,7 +1671,6 @@ codeunit 144200 "FatturaPA Test"
     var
         SalesHeader: Record "Sales Header";
         FatturaPANoSeries: Record "No. Series Line";
-        SalesReceivablesSetup: Record "Sales & Receivables Setup";
         TempFatturaHeader: Record "Fattura Header" temporary;
         TempFatturaLine: Record "Fattura Line" temporary;
         FatturaPAPreviewMgt: Codeunit "FatturaPA Preview Mgt.";

@@ -46,8 +46,8 @@ codeunit 12280 "FatturaPA Preview Collector"
         var PreviewHandler: Codeunit "Posting Preview Event Handler";
         var TempVATEntry: Record "VAT Entry" temporary)
     var
-        EntryRef: RecordRef;
         VATEntry: Record "VAT Entry";
+        EntryRef: RecordRef;
     begin
         PreviewHandler.GetEntries(TableNo, EntryRef);
         if EntryRef.FindSet() then
@@ -63,8 +63,8 @@ codeunit 12280 "FatturaPA Preview Collector"
         var PreviewHandler: Codeunit "Posting Preview Event Handler";
         var TempCustLedgEntry: Record "Cust. Ledger Entry" temporary)
     var
-        EntryRef: RecordRef;
         CustLedgEntry: Record "Cust. Ledger Entry";
+        EntryRef: RecordRef;
     begin
         PreviewHandler.GetEntries(TableNo, EntryRef);
         if EntryRef.FindSet() then
@@ -80,8 +80,8 @@ codeunit 12280 "FatturaPA Preview Collector"
         var PreviewHandler: Codeunit "Posting Preview Event Handler";
         var TempDtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary)
     var
-        EntryRef: RecordRef;
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
+        EntryRef: RecordRef;
     begin
         PreviewHandler.GetEntries(TableNo, EntryRef);
         if EntryRef.FindSet() then

@@ -17,10 +17,10 @@ codeunit 12281 "FatturaPA Preview Accounting"
         CustomerNo: Code[20];
         IsInvoice: Boolean)
     var
-        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
         TempAggregatedVATEntries: Record "VAT Entry" temporary;
         VATPostingSetup: Record "VAT Posting Setup";
         TempVATPostingSetup: Record "VAT Posting Setup" temporary;
+        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
         IsSplitPayment: Boolean;
         VATEntryCount: Integer;
     begin
@@ -53,9 +53,9 @@ codeunit 12281 "FatturaPA Preview Accounting"
         var TempCustLedgEntry: Record "Cust. Ledger Entry" temporary;
         var TempDtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary)
     var
+        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
         InitialEntryAmounts: Dictionary of [Integer, Decimal];
         Amount: Decimal;
-        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
     begin
         // Aggregate the initial detailed entries once; a separate scan for each
         // customer ledger entry repeats work for multi-installment documents.

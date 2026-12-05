@@ -21,11 +21,11 @@ codeunit 12285 "FatturaPA Preview Mgt."
         var TempFatturaLine: Record "Fattura Line" temporary)
     var
         SourceSalesHeader: Record "Sales Header";
-        PreviewCollector: Codeunit "FatturaPA Preview Collector";
-        PreviewAccounting: Codeunit "FatturaPA Preview Accounting";
         TempVATEntry: Record "VAT Entry" temporary;
         TempCustLedgEntry: Record "Cust. Ledger Entry" temporary;
         TempDtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary;
+        PreviewCollector: Codeunit "FatturaPA Preview Collector";
+        PreviewAccounting: Codeunit "FatturaPA Preview Accounting";
     begin
         // Always use the stored source, never uncommitted fields or a temporary caller record.
         // This Get also applies the caller's normal Sales Header read permissions.
@@ -249,10 +249,10 @@ codeunit 12285 "FatturaPA Preview Mgt."
         var TempFatturaLine: Record "Fattura Line" temporary)
     var
         SalesLine: Record "Sales Line";
+        TempFatturaHeader: Record "Fattura Header" temporary;
+        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
         DocumentLineNo: Integer;
         EffectiveQty: Decimal;
-        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
-        TempFatturaHeader: Record "Fattura Header" temporary;
     begin
         SalesLine.SetRange("Document Type", SalesHeader."Document Type");
         SalesLine.SetRange("Document No.", SalesHeader."No.");
@@ -304,8 +304,8 @@ codeunit 12285 "FatturaPA Preview Mgt."
     local procedure GetOrderInvoiceDiscountToInvoice(SalesHeader: Record "Sales Header"): Decimal
     var
         SalesLine: Record "Sales Line";
-        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
         Currency: Record Currency;
+        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
         EffectiveQuantity: Decimal;
         TotalDiscount: Decimal;
     begin
@@ -394,8 +394,8 @@ codeunit 12285 "FatturaPA Preview Mgt."
 
     local procedure ConvertToLCY(SalesHeader: Record "Sales Header"; Amount: Decimal): Decimal
     var
-        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
         TempFatturaHeader: Record "Fattura Header" temporary;
+        FatturaDocHelper: Codeunit "Fattura Doc. Helper";
     begin
         TempFatturaHeader."Currency Code" := SalesHeader."Currency Code";
         TempFatturaHeader."Currency Factor" := SalesHeader."Currency Factor";
