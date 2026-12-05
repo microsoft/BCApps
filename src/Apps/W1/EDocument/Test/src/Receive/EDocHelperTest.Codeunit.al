@@ -578,7 +578,7 @@ codeunit 139799 "E-Doc. Helper Test"
         foreach EndpointElement in EndpointElements do begin
             // [GIVEN] A supplier has a legal registration number but no endpoint value.
             Clear(Header);
-            Payload := LegalPartyXML(false, 'LEGAL-001');
+            Payload := LegalPartyXML(false, 'LEGAL-001', 'NL123456789B01');
             Payload := Payload.Replace(
                 '<cbc:EndpointID schemeID="0208">SUPPLIER-ENDPOINT</cbc:EndpointID>', EndpointElement);
             XmlDocument.ReadFrom(Payload, ParsedXmlDocument);
@@ -607,7 +607,7 @@ codeunit 139799 "E-Doc. Helper Test"
         asserterror Helper.FindVendorByLegalRegistrationNo(PadStr(Vendor."Registration Number", 51, 'x'), 'NL');
         Assert.ExpectedError('exceeds the maximum length of 50');
 
-        XmlDocument.ReadFrom(LegalPartyXML(false, PadStr(Vendor."Registration Number", 51, 'x')), ParsedXmlDocument);
+        XmlDocument.ReadFrom(LegalPartyXML(false, PadStr(Vendor."Registration Number", 51, 'x'), 'NL123456789B01'), ParsedXmlDocument);
         Utility.InitializePEPPOL3Namespaces(Namespaces);
         asserterror Utility.PopulateSupplierInfo(ParsedXmlDocument, Namespaces, '/inv:Invoice', Header);
         Assert.ExpectedError('exceeds the maximum length of 50');
@@ -622,12 +622,13 @@ codeunit 139799 "E-Doc. Helper Test"
         LegacyImport: Codeunit "EDoc Import PEPPOL BIS 3.0";
         StructuredImport: Codeunit "E-Document PEPPOL Handler";
         Providers: Codeunit "E-Doc. Providers";
+        LibraryUtility: Codeunit "Library - Utility";
         Blob: Codeunit "Temp Blob";
         Stream: OutStream;
     begin
         SetRegistrationFeatureEnabled(true);
         CreateLegalVendor(Vendor, 'NL');
-        Vendor."VAT Registration No." := 'NL123456789B01';
+        Vendor."VAT Registration No." := CopyStr('NL' + DelChr(LibraryUtility.GenerateGUID(), '=', '{}-'), 1, MaxStrLen(Vendor."VAT Registration No."));
         Vendor.Modify();
         LibraryEDoc.CreateTestReceiveServiceForEDoc(Service, Enum::"Service Integration"::"Mock");
         EDocument.Service := Service.Code;
@@ -635,7 +636,7 @@ codeunit 139799 "E-Doc. Helper Test"
         EDocument."Receiving Company Reg. No." := 'LEGACY RECEIVER';
         EDocument.Insert(true);
         Blob.CreateOutStream(Stream, TextEncoding::UTF8);
-        Stream.WriteText(LegalPartyXML(CreditNote, Vendor."Registration Number"));
+        Stream.WriteText(LegalPartyXML(CreditNote, Vendor."Registration Number", Vendor."VAT Registration No."));
 
         LegacyImport.ParseBasicInfo(EDocument, Blob);
         Assert.AreEqual(Vendor."No.", EDocument."Bill-to/Pay-to No.", 'The legacy parser must resolve the supplier by its legal identity.');
@@ -657,7 +658,7 @@ codeunit 139799 "E-Doc. Helper Test"
         Assert.AreEqual(EDocument."Bill-to/Pay-to No.", Vendor."No.", 'Both import paths must resolve the same supplier.');
     end;
 
-    local procedure LegalPartyXML(CreditNote: Boolean; RegistrationNo: Text): Text
+    local procedure LegalPartyXML(CreditNote: Boolean; RegistrationNo: Text; VATRegistrationNo: Text): Text
     var
         RootName: Text;
     begin
@@ -669,7 +670,7 @@ codeunit 139799 "E-Doc. Helper Test"
             '<cbc:ID>LEGAL-INVOICE</cbc:ID><cbc:IssueDate>2026-11-26</cbc:IssueDate>' +
             '<cac:AccountingSupplierParty><cac:Party><cbc:EndpointID schemeID="0208">SUPPLIER-ENDPOINT</cbc:EndpointID><cac:PartyName><cbc:Name>Supplier</cbc:Name></cac:PartyName>' +
             '<cac:PostalAddress><cac:Country><cbc:IdentificationCode>NL</cbc:IdentificationCode></cac:Country></cac:PostalAddress>' +
-            '<cac:PartyTaxScheme><cbc:CompanyID>NL123456789B01</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>' +
+            '<cac:PartyTaxScheme><cbc:CompanyID>' + VATRegistrationNo + '</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>' +
             '<cac:PartyLegalEntity><cbc:CompanyID schemeID="0208">' + RegistrationNo + '</cbc:CompanyID></cac:PartyLegalEntity></cac:Party></cac:AccountingSupplierParty>' +
             '<cac:AccountingCustomerParty><cac:Party><cbc:EndpointID schemeID="0208">CUSTOMER-ENDPOINT</cbc:EndpointID>' +
             '<cac:PostalAddress><cac:Country><cbc:IdentificationCode>NL</cbc:IdentificationCode></cac:Country></cac:PostalAddress>' +

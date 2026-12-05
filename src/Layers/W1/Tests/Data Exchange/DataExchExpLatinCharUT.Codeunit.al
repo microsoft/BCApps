@@ -411,6 +411,7 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
 
         PmtExportMgtVendLedgEntry.PreparePaymentExportDataVLE(TempPaymentExportData, VendorLedgerEntry, 0, 1);
         TempPaymentExportData.TestField("Sender Reg. No.", ExpectedRegistrationNo);
+        TempPaymentExportData.DeleteAll();
         Clear(TempPaymentExportData);
         PmtExportMgtCustLedgEntry.PreparePaymentExportDataCLE(TempPaymentExportData, CustLedgerEntry, 0, 1);
         TempPaymentExportData.TestField("Sender Reg. No.", ExpectedRegistrationNo);

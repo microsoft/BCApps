@@ -111,13 +111,15 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         Migration.LockTable();
         if Migration.FindSet(true) then
             repeat
-                if not TempMigration.Get(Migration."Record ID") then
+                TempMigration.SetRange("Record ID", Migration."Record ID");
+                if TempMigration.IsEmpty() then
                     Migration.Delete();
             until Migration.Next() = 0;
         TempMigration.Reset();
         if TempMigration.FindSet() then
             repeat
-                if Migration.Get(TempMigration."Record ID") then begin
+                Migration.SetRange("Record ID", TempMigration."Record ID");
+                if Migration.FindFirst() then begin
                     if not SameValues(Migration, TempMigration) then begin
                         Migration := TempMigration;
                         Migration.Modify();
@@ -135,14 +137,17 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         LocalFieldNo: Integer;
     begin
         OnBeforeCollectMigrationCandidates(TempMigration);
-        if CompanyInformation.Get() then
-            if not TempMigration.Get(CompanyInformation.RecordId) then begin
+        if CompanyInformation.Get() then begin
+            TempMigration.SetRange("Record ID", CompanyInformation.RecordId);
+            if TempMigration.IsEmpty() then begin
                 LocalFieldNo := CompanyInformation.FieldNo("Registration No.");
                 OnGetCompanyMigrationFieldNo(CompanyInformation, LocalFieldNo);
                 AddMigrationCandidate(
                     TempMigration, CompanyInformation, LocalFieldNo,
                     CompanyInformation.FieldNo("Registration Number"), CompanyInformation.FieldNo("Country/Region Code"));
             end;
+            TempMigration.SetRange("Record ID");
+        end;
     end;
 
     procedure AddMigrationCandidate(var TempMigration: Record "Registration No. Migration" temporary; SourceRecord: Variant; LocalFieldNo: Integer; RegistrationFieldNo: Integer; CountryFieldNo: Integer)
@@ -216,7 +221,8 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         SourceRecordRef.LockTable();
         if not SourceRecordRef.Get(Migration."Record ID") then
             Error(ChangedRecordErr, Migration."Record ID");
-        if not TempCurrentMigration.Get(Migration."Record ID") then
+        TempCurrentMigration.SetRange("Record ID", Migration."Record ID");
+        if not TempCurrentMigration.FindFirst() then
             Error(InvalidMappingErr, Migration."Record ID");
         if not SameValues(Migration, TempCurrentMigration) then
             Error(ChangedRecordErr, Migration."Record ID");

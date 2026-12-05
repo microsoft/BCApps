@@ -521,6 +521,11 @@ codeunit 139897 "E-Doc Data Exch Tests"
         ColumnDef.SetRange("Data Exch. Def Code", 'EDOCPEPINVPURCHDRAFT');
         ColumnDef.SetRange("Data Exch. Line Def Code", 'PEPPOLINVHEADER');
         FindDataExchColumnByName(ColumnDef, 'InboundSupplierRegistrationNo');
+        Mapping.SetRange("Data Exch. Def Code", ColumnDef."Data Exch. Def Code");
+        Mapping.SetRange("Data Exch. Line Def Code", ColumnDef."Data Exch. Line Def Code");
+        Mapping.SetRange("Column No.", ColumnDef."Column No.");
+        Mapping.DeleteAll();
+        Mapping.Reset();
         ColumnDef.Delete(true);
         ColumnDef.Reset();
         ColumnDef.Get('EDOCPEPINVPURCHDRAFT', 'PEPPOLINVHEADER', 8);

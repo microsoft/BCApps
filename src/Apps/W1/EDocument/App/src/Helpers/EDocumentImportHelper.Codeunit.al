@@ -375,6 +375,10 @@ codeunit 6109 "E-Document Import Helper"
             exit;
 
         Vendor.SetCurrentKey("Country/Region Code");
+        if StrLen(CountryCode) > MaxStrLen(CountryRegion."ISO Code") then begin
+            Vendor.SetRange("Country/Region Code", CountryCode);
+            exit;
+        end;
         CountryFilter.Append(SelectionFilterManagement.AddQuotes(CountryCode));
         CountryRegion.SetRange("ISO Code", CountryCode);
         CountryRegion.SetLoadFields(Code);

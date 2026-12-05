@@ -109,10 +109,13 @@ codeunit 139935 "Registration No. Foundation"
 
         RegistrationNoFeature.RefreshMigration();
 
-        Migration.Get(CompanyInformation.RecordId);
+        Migration.SetRange("Record ID", CompanyInformation.RecordId);
+        Migration.FindFirst();
         Assert.AreEqual(Migration.Resolution::Pending, Migration.Resolution, 'A legacy company number must require an explicit migration decision.');
+        Migration.Reset();
         Migration.ModifyAll(Resolution, Migration.Resolution::"Keep W1");
-        Migration.Get(CompanyInformation.RecordId);
+        Migration.SetRange("Record ID", CompanyInformation.RecordId);
+        Migration.FindFirst();
         Migration.Resolution := Migration.Resolution::"Use Local";
         Migration.Modify();
         FeatureDataUpdateStatus."Feature Key" := RegistrationNoFeature.GetFeatureKey();
@@ -358,6 +361,7 @@ codeunit 139935 "Registration No. Foundation"
         BillToCustomer.Modify();
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, SellToCustomer."No.");
 
+        SalesHeader.SetHideValidationDialog(true);
         SalesHeader.Validate("Bill-to Customer No.", BillToCustomer."No.");
         BillToCustomer."Registration Number" := 'Changed after capture';
         BillToCustomer.Modify();

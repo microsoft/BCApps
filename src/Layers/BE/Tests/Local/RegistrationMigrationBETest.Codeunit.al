@@ -29,7 +29,8 @@ codeunit 139936 "Registration Migration BE Test"
         DisableFeature();
         CreateCustomer(Customer);
         RegistrationNoFeature.RefreshMigration();
-        Migration.Get(Customer.RecordId);
+        Migration.SetRange("Record ID", Customer.RecordId);
+        Migration.FindFirst();
         Assert.AreEqual(Migration.Resolution::Pending, Migration.Resolution, 'Different values must not be approved automatically.');
         FeatureDataUpdateStatus."Feature Key" := RegistrationNoFeature.GetFeatureKey();
         FeatureDataUpdateStatus."Task Id" := CreateGuid();
@@ -40,13 +41,13 @@ codeunit 139936 "Registration Migration BE Test"
         Customer.Get(Customer."No.");
         Assert.AreEqual('Existing W1', Customer."Registration Number", 'Pending migration must not overwrite existing W1 data.');
 
-        Migration.Get(Customer.RecordId);
+        Migration.FindFirst();
         Migration.Resolution := Migration.Resolution::"Keep W1";
         Migration.Modify();
         Customer."Enterprise No." := 'Changed since review';
         Customer.Modify(false);
         RegistrationNoFeature.RefreshMigration();
-        Migration.Get(Customer.RecordId);
+        Migration.FindFirst();
         Assert.AreEqual(Migration.Resolution::Pending, Migration.Resolution, 'Changing the local value must invalidate its earlier approval.');
     end;
 
@@ -63,7 +64,8 @@ codeunit 139936 "Registration Migration BE Test"
         LocalRegistrationNo := Customer."Enterprise No.";
         RegistrationNoFeature.RefreshMigration();
         Migration.ModifyAll(Resolution, Migration.Resolution::"Keep W1");
-        Migration.Get(Customer.RecordId);
+        Migration.SetRange("Record ID", Customer.RecordId);
+        Migration.FindFirst();
         Migration.Resolution := Migration.Resolution::"Use Local";
         Migration.Modify();
         FeatureDataUpdateStatus."Feature Key" := RegistrationNoFeature.GetFeatureKey();

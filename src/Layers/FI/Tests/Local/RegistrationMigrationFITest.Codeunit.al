@@ -34,7 +34,8 @@ codeunit 139937 "Registration Migration FI Test"
 
         RegistrationNoFeature.RefreshMigration();
 
-        Migration.Get(CompanyInformation.RecordId);
+        Migration.SetRange("Record ID", CompanyInformation.RecordId);
+        Migration.FindFirst();
         Migration.TestField("Local Field No.", CompanyInformation.FieldNo("Business Identity Code"));
         Migration.TestField("Local Registration No.", CompanyInformation."Business Identity Code");
         Migration.TestField(Resolution, Migration.Resolution::Pending);
@@ -64,7 +65,8 @@ codeunit 139937 "Registration Migration FI Test"
         CompanyInformation.Modify(false);
         RegistrationNoFeature.RefreshMigration();
         Migration.ModifyAll(Resolution, Migration.Resolution::"Keep W1");
-        Migration.Get(CompanyInformation.RecordId);
+        Migration.SetRange("Record ID", CompanyInformation.RecordId);
+        Migration.FindFirst();
         Migration.Resolution := Migration.Resolution::"Use Local";
         Migration.Modify();
         FeatureDataUpdateStatus."Feature Key" := RegistrationNoFeature.GetFeatureKey();
@@ -102,13 +104,14 @@ codeunit 139937 "Registration Migration FI Test"
 
         RegistrationNoFeature.RefreshMigration();
 
-        Assert.IsFalse(Migration.Get(CompanyInformation.RecordId), 'An already migrated business identity must not fall back to a different legacy field.');
+        Migration.SetRange("Record ID", CompanyInformation.RecordId);
+        Assert.IsTrue(Migration.IsEmpty(), 'An already migrated business identity must not fall back to a different legacy field.');
 
         CompanyInformation."Business Identity Code" := '';
         CompanyInformation.Modify(false);
 
         RegistrationNoFeature.RefreshMigration();
 
-        Assert.IsFalse(Migration.Get(CompanyInformation.RecordId), 'An empty business identity must not migrate a different legacy field.');
+        Assert.IsTrue(Migration.IsEmpty(), 'An empty business identity must not migrate a different legacy field.');
     end;
 }
