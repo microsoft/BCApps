@@ -3479,6 +3479,105 @@
         VerifyPostPurchInvoiceWithAllocationAndInvDisc(false, false);
     end;
 
+    [Test]
+    [HandlerFunctions('HandleEditDimensionSetEntriesPage')]
+    procedure PostPurchInvoiceWithAllocationAndFixedInvDiscExcludedDestination()
+    var
+        Vendor: Record Vendor;
+        VATPostingSetup: Record "VAT Posting Setup";
+        AllocationAccount: Record "Allocation Account";
+        AllocAccountDistribution: Record "Alloc. Account Distribution";
+        GLAccount: Record "G/L Account";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvLine: Record "Purch. Inv. Line";
+        PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
+        PostedDocumentNo: Code[20];
+        ExcludedGLAccountNo: Code[20];
+    begin
+        // [SCENARIO 661634] A fixed invoice discount amount is kept in full on the allocated lines that allow invoice discount when "Calc. Inv. Discount" is disabled.
+        Initialize();
+        SetupInvoiceDiscountPosting();
+        UpdatePurchasePayablesSetupCalcInvDisc(false);
+        CreateVATPostingSetupWithRate(VATPostingSetup, 21);
+        Vendor.Get(LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+
+        // [GIVEN] Allocation account splitting 50/50, where the second destination G/L account ignores discounts
+        CreateAllocationAccountWithTwoDimensionedShares(AllocationAccount, VATPostingSetup, 50, 50);
+        AllocAccountDistribution.SetRange("Allocation Account No.", AllocationAccount."No.");
+        AllocAccountDistribution.FindLast();
+        ExcludedGLAccountNo := AllocAccountDistribution."Destination Account Number";
+        GLAccount.Get(ExcludedGLAccountNo);
+        GLAccount.Validate("Ignore Discounts", true);
+        GLAccount.Modify(true);
+
+        // [GIVEN] Purchase order line of 1100 with a fixed invoice discount amount of 110
+        GLAccount.Get(CreateGLAccountForPurchase(VATPostingSetup));
+        CreatePurchaseOrderWithAllocationAccount(PurchaseHeader, PurchaseLine, Vendor, GLAccount, AllocationAccount, 1, 1100);
+        PurchCalcDiscByType.ApplyInvDiscBasedOnAmt(110, PurchaseHeader);
+
+        // [WHEN] The purchase order is posted
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The excluded destination gets no invoice discount
+        PurchInvLine.SetRange("Document No.", PostedDocumentNo);
+        PurchInvLine.SetRange(Type, PurchInvLine.Type::"G/L Account");
+        PurchInvLine.SetRange("No.", ExcludedGLAccountNo);
+        PurchInvLine.FindFirst();
+        Assert.AreEqual(0, PurchInvLine."Inv. Discount Amount", StrSubstNo(WrongAmountErr, PurchInvLine.FieldCaption("Inv. Discount Amount"), PurchInvLine.TableCaption()));
+
+        // [THEN] The full discount of 110 is applied to the other destination: 990 net and 1197.90 including VAT
+        PurchInvLine.SetRange("No.");
+        PurchInvLine.CalcSums(Amount, "Amount Including VAT");
+        Assert.AreNearlyEqual(990, PurchInvLine.Amount, LibraryERM.GetAmountRoundingPrecision(), StrSubstNo(WrongAmountErr, PurchInvLine.FieldCaption(Amount), PurchInvLine.TableCaption()));
+        Assert.AreNearlyEqual(1197.9, PurchInvLine."Amount Including VAT", LibraryERM.GetAmountRoundingPrecision(), StrSubstNo(WrongAmountErr, PurchInvLine.FieldCaption("Amount Including VAT"), PurchInvLine.TableCaption()));
+        VerifyGLEntriesAreBalanced(PostedDocumentNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleEditDimensionSetEntriesPage')]
+    procedure PostPurchInvoiceWithAllocationInvDiscAndDeferralWithoutAutoCalc()
+    var
+        Vendor: Record Vendor;
+        VATPostingSetup: Record "VAT Posting Setup";
+        AllocationAccount: Record "Allocation Account";
+        GLAccount: Record "G/L Account";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PostedDeferralHeader: Record "Posted Deferral Header";
+        PostedDocumentNo: Code[20];
+        VendorNo: Code[20];
+    begin
+        // [SCENARIO 661634] Deferral schedules of allocated lines use the amount after the transferred invoice discount when "Calc. Inv. Discount" is disabled.
+        Initialize();
+        SetupInvoiceDiscountPosting();
+        CreateVATPostingSetupWithRate(VATPostingSetup, 21);
+        CreateVendorWithInvoiceDiscount(VendorNo, VATPostingSetup, 10);
+        Vendor.Get(VendorNo);
+        CreateAllocationAccountWithTwoDimensionedShares(AllocationAccount, VATPostingSetup, 50, 50);
+
+        // [GIVEN] Purchase order line of 1100 with a 100% deferral, allocated 50/50, and a calculated 10% invoice discount
+        GLAccount.Get(CreateGLAccountForPurchase(VATPostingSetup));
+        CreatePurchaseOrderWithAllocationAccount(PurchaseHeader, PurchaseLine, Vendor, GLAccount, AllocationAccount, 1, 1100);
+        PurchaseLine.Validate("Deferral Code", CreateDeferralTemplate());
+        PurchaseLine.Modify(true);
+        CalcPurchaseInvoiceDiscount(PurchaseHeader, PurchaseLine);
+        UpdatePurchasePayablesSetupCalcInvDisc(false);
+
+        // [WHEN] The purchase order is posted
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] Each allocated line defers 495 (550 less its 55 discount), 990 in total
+        PostedDeferralHeader.SetRange("Deferral Doc. Type", PostedDeferralHeader."Deferral Doc. Type"::Purchase);
+        PostedDeferralHeader.SetRange("Document No.", PostedDocumentNo);
+        Assert.RecordCount(PostedDeferralHeader, 2);
+        PostedDeferralHeader.FindSet();
+        repeat
+            Assert.AreNearlyEqual(495, PostedDeferralHeader."Amount to Defer", LibraryERM.GetAmountRoundingPrecision(), StrSubstNo(WrongAmountErr, PostedDeferralHeader.FieldCaption("Amount to Defer"), PostedDeferralHeader.TableCaption()));
+        until PostedDeferralHeader.Next() = 0;
+        VerifyGLEntriesAreBalanced(PostedDocumentNo);
+    end;
+
     local procedure VerifyPostPurchInvoiceWithAllocationAndInvDisc(PricesIncludingVAT: Boolean; CalcInvDiscount: Boolean)
     var
         Vendor: Record Vendor;
