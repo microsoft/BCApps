@@ -1068,7 +1068,13 @@ table 15 "G/L Account"
             Caption = 'API Account Type';
             Editable = false;
         }
-        field(11400; "Omit Default Descr. in Jnl."; Boolean)
+#if not CLEAN30
+#pragma warning disable AS0136
+#endif
+        field(70; "Omit Default Descr. in Jnl."; Boolean)
+#if not CLEAN30
+#pragma warning restore AS0136
+#endif
         {
             Caption = 'Omit Default Descr. in Jnl.';
         }
