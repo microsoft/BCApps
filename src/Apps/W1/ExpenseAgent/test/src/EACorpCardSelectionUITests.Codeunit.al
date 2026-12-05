@@ -265,6 +265,7 @@ codeunit 148365 EACorpCardSelectionUITests
         UnassignedCorpCard := CorpCard;
         UnassignedCorpCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(UnassignedCorpCard."Card Id"));
         UnassignedCorpCard."Expense User No." := '';
+        UnassignedCorpCard."Masked Card No." := CorpCard.GetIdentificationDigits();
         UnassignedCorpCard.Insert(true);
         ExpenseUser.Get(CorpCard."Expense User No.");
         ExpenseUserCard.OpenView();

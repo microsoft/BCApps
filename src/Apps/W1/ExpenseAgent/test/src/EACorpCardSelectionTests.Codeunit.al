@@ -579,6 +579,7 @@ codeunit 148364 EACorpCardSelectionTests
         ExistingCorpCard.Get('CORPCARD-0001');
         ExistingCorpCard."Card Id" := 'CSV0001';
         ExistingCorpCard."Provider Code" := 'CORPCARDXML';
+        ExistingCorpCard."Masked Card No." := ExistingCorpCard.GetIdentificationDigits();
         ExistingCorpCard.Insert(true);
 
         // [WHEN] A CSV card is automatically numbered.
@@ -2968,6 +2969,7 @@ codeunit 148364 EACorpCardSelectionTests
     begin
         OtherCard := CorpCard;
         OtherCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(OtherCard."Card Id"));
+        OtherCard."Masked Card No." := CorpCard.GetIdentificationDigits();
         OtherCard.Insert(true);
     end;
 }
