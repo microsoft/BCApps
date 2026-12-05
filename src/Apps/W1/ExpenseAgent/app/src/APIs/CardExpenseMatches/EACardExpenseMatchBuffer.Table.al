@@ -55,6 +55,11 @@ table 7420 "EA Card Expense Match Buffer"
             Caption = 'Expense System Id';
             ToolTip = 'Specifies the card expense to check the receipt against. Leave blank to find the best match. Returns the matching card expense, or an empty GUID when there is no match.';
         }
+        field(21; "Replace Receipt"; Boolean)
+        {
+            Caption = 'Replace Receipt';
+            ToolTip = 'Specifies that the receipt is checked as a replacement, so the card expense set in Expense System Id may already have a receipt. Ignored when Expense System Id is blank.';
+        }
     }
 
     keys
