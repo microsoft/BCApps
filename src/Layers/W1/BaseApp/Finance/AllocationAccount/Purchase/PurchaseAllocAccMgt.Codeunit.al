@@ -31,24 +31,37 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
     var
         PurchaseLine: Record "Purchase Line";
         AllocationAccount: Record "Allocation Account";
+        AllocAccountDistribution: Record "Alloc. Account Distribution";
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
     begin
+        IsInheritFromParent := false;
         PurchaseLine.ReadIsolation := IsolationLevel::ReadCommitted;
         PurchaseLine.SetAutoCalcFields("Alloc. Acc. Modified by User");
         PurchaseLine.GetBySystemId(ParentSystemId);
-        if (PurchaseLine.Type = PurchaseLine.Type::"Allocation Account") and
-           PurchaseLine.GetPurchHeader()."Prices Including VAT"
+        if ((PurchaseLine.Type = PurchaseLine.Type::"Allocation Account") and
+            PurchaseLine.GetPurchHeader()."Prices Including VAT") or
+           (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT")
         then
             AmountToAllocate := PurchaseLine.CalcLineAmount()
         else
-            AmountToAllocate := PurchaseLine.Amount;
+            AmountToAllocate := PurchaseLine.GetLineAmountExclVAT();
+
+        GetAllocationAccount(PurchaseLine, AllocationAccount);
+        if (PurchaseLine.Type = PurchaseLine.Type::"G/L Account") and
+           PurchaseLine.GetPurchHeader()."Prices Including VAT" and
+           (AllocationAccount."Document Lines Split" = AllocationAccount."Document Lines Split"::"Split Amount")
+        then begin
+            AllocAccountDistribution.SetRange("Allocation Account No.", AllocationAccount."No.");
+            AllocAccountDistribution.SetRange("Destination Account Type", AllocAccountDistribution."Destination Account Type"::"Inherit from Parent");
+            if AllocAccountDistribution.IsEmpty() then
+                AmountToAllocate := PurchaseLine."Line Amount";
+        end;
 
         PostingDate := PurchaseLine.GetPurchHeader()."Posting Date";
 
         if PurchaseLine."Alloc. Acc. Modified by User" then
             LoadManualAllocationLines(PurchaseLine, AllocationLine)
         else begin
-            GetAllocationAccount(PurchaseLine, AllocationAccount);
             AllocationAccountMgt.GenerateAllocationLines(AllocationAccount, AllocationLine, AmountToAllocate, PostingDate, PurchaseLine."Dimension Set ID", PurchaseLine."Currency Code");
             AllocationAccountMgt.SplitQuantitiesIfNeeded(PurchaseLine.Quantity, AllocationLine, AllocationAccount);
             ReplaceInheritFromParent(AllocationLine, PurchaseLine);
@@ -406,7 +419,9 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
 
         PurchaseLine."VAT Difference" := AllocationLine.Percentage * AllocationPurchaseLine."VAT Difference" / 100;
         PurchaseLine."Deferral Code" := AllocationPurchaseLine."Deferral Code";
-        if PurchaseLine.GetPurchHeader()."Prices Including VAT" then begin
+        if PurchaseLine.GetPurchHeader()."Prices Including VAT" or
+           (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT")
+        then begin
             BindSubscription(AllocAccHandleDocPost);
             PurchaseLine.UpdateVATAmounts();
             UnbindSubscription(AllocAccHandleDocPost);
