@@ -14,7 +14,7 @@ using System.TestLibraries.Upgrade;
 using System.Upgrade;
 using System.Utilities;
 
-codeunit 11850 "Delivery Reminders Lifecycle"
+codeunit 148850 "Delivery Reminders Lifecycle"
 {
     Subtype = Test;
     TestType = IntegrationTest;

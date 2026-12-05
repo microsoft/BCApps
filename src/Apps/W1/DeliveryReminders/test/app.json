@@ -18,7 +18,7 @@
   ],
   "platform": "30.0.0.0",
   "application": "30.0.0.0",
-  "idRanges": [{"from": 11850, "to": 11899}],
+  "idRanges": [{"from": 148850, "to": 148899}],
   "resourceExposurePolicy": {
     "allowDebugging": true,
     "allowDownloadingSource": true,

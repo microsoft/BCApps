@@ -8,7 +8,7 @@ namespace Microsoft.Purchases.DeliveryReminders;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Purchases.Vendor;
 
-codeunit 11862 "UT REP DELIVREM"
+codeunit 148862 "Delivery Reminder Report Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

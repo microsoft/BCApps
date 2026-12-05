@@ -11,7 +11,7 @@ using Microsoft.Foundation.Reporting;
 using Microsoft.Purchases.Setup;
 using Microsoft.Utilities;
 
-codeunit 11861 "UT PAG DELIVREM"
+codeunit 148861 "Delivery Reminder Page Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

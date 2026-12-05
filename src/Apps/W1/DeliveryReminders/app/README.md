@@ -6,7 +6,8 @@ Application ID: `afb77181-fe15-4f8d-b142-771be8cda4aa`.
 ## Allocation
 
 The application uses object range **11800–11849**. The test application uses
-**11850–11899**. Legacy DACH object and field IDs are unchanged.
+**148850–148899**, within the required 130000–149999 test range.
+Legacy DACH object and field IDs are unchanged.
 The application and test application IDs are stable.
 
 ## Activation and lifecycle

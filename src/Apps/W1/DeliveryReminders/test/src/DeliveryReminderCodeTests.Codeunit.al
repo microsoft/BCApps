@@ -10,7 +10,7 @@ using Microsoft.Foundation.ExtendedText;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Setup;
 
-codeunit 11860 "UT COD DELIVREM"
+codeunit 148860 "Delivery Reminder Code Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

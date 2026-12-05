@@ -6,7 +6,7 @@
 namespace Microsoft.Purchases.DeliveryReminders;
 
 
-codeunit 11863 "UT TAB DELIVREM"
+codeunit 148863 "Delivery Reminder Table Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

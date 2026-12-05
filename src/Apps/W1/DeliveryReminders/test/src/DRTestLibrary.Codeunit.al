@@ -5,7 +5,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.DeliveryReminders;
 
-codeunit 11859 "DR Test Library"
+codeunit 148859 "DR Test Library"
 {
     Access = Internal;
 
