@@ -13,6 +13,7 @@ codeunit 137410 "Extended Text Documents"
         LibrarySales: Codeunit "Library - Sales";
         LibraryJob: Codeunit "Library - Job";
         LibraryInventory: Codeunit "Library - Inventory";
+        LibraryItemTracking: Codeunit "Library - Item Tracking";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryService: Codeunit "Library - Service";
         LibraryERM: Codeunit "Library - ERM";
@@ -46,6 +47,7 @@ codeunit 137410 "Extended Text Documents"
         ExtTextUpdatedOnSalesInvoiceErr: Label 'Extended text lines were updated after editing description on the sales invoice line.';
         ExtTextUpdatedOnSalesCreditMemoErr: Label 'Extended text lines were updated after editing description on the sales credit memo line.';
         ExtTextNotLoadedOnSalesQuoteErr: Label 'Extended text lines were not loaded when setting an item on the sales quote line.';
+        CorrectiveCreditMemoNotCreatedErr: Label 'The corrective credit memo was not created.';
         IsInitialzied: Boolean;
 
     local procedure Initialize()
@@ -1723,6 +1725,144 @@ codeunit 137410 "Extended Text Documents"
         SalesLine.SetRange("Document No.", SalesHeader."No.");
         SalesLine.SetRange(Description, ExtendedTextLine2.Text);
         Assert.AreEqual(1, SalesLine.Count(), ExtTextNotLoadedOnSalesQuoteErr);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CorrectiveCreditMemoPreservesTrackedItemExtendedText()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesHeaderCorrection: Record "Sales Header";
+        ReservationEntry: Record "Reservation Entry";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        SerialNos: array[2] of Code[50];
+        i: Integer;
+    begin
+        // [SCENARIO 656437] Extended text remains attached when a serial-tracked invoice is copied to a corrective credit memo.
+        Initialize();
+
+        // [GIVEN] A posted invoice for two serial-tracked units with attached extended text and exact cost reversing enabled.
+        LibrarySales.SetExactCostReversingMandatory(true);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        CreateTrackedSalesLineWithExtText(SalesLine, SalesHeader, SerialNos);
+        for i := 1 to ArrayLen(SerialNos) do
+            LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, SerialNos[i], '', 1);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] A corrective credit memo is created from the posted invoice.
+        Assert.IsTrue(
+            CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesHeaderCorrection),
+            CorrectiveCreditMemoNotCreatedErr);
+
+        // [THEN] One item line has quantity two and retains its attached extended text.
+        VerifyCorrectiveCreditMemoExtendedText(SalesInvoiceHeader, SalesHeaderCorrection, SalesLine."No.", 1);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CorrectiveCreditMemoPreservesExtendedTextAcrossTrackedShipments()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesHeaderCorrection: Record "Sales Header";
+        ReservationEntry: Record "Reservation Entry";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        SerialNos: array[2] of Code[50];
+    begin
+        // [SCENARIO 656437] Text stays attached to the first copied item line when one invoice line is split by shipment.
+        Initialize();
+
+        // [GIVEN] A sales order for two serial-tracked units with attached extended text and exact cost reversing enabled.
+        LibrarySales.SetExactCostReversingMandatory(true);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        CreateTrackedSalesLineWithExtText(SalesLine, SalesHeader, SerialNos);
+
+        // [GIVEN] Each unit is shipped separately and both shipments are invoiced together.
+        SalesLine.Validate("Qty. to Ship", 1);
+        SalesLine.Modify(true);
+        LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, SerialNos[1], '', 1);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.Validate("Qty. to Ship", 1);
+        SalesLine.Modify(true);
+        LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, SerialNos[2], '', 1);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, false, true));
+
+        // [WHEN] A corrective credit memo is created from the posted invoice.
+        Assert.IsTrue(
+            CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesHeaderCorrection),
+            CorrectiveCreditMemoNotCreatedErr);
+
+        // [THEN] Two item lines each have quantity one, with extended text attached only to the first line.
+        VerifyCorrectiveCreditMemoExtendedText(SalesInvoiceHeader, SalesHeaderCorrection, SalesLine."No.", 2);
+    end;
+
+    local procedure CreateTrackedSalesLineWithExtText(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; var SerialNos: array[2] of Code[50])
+    var
+        Item: Record Item;
+        ReservationEntry: Record "Reservation Entry";
+        i: Integer;
+    begin
+        LibraryInventory.CreateItemWithExtendedText(Item, ExtendedTxt, Item."Costing Method"::FIFO, 10);
+        LibraryItemTracking.AddSerialNoTrackingInfo(Item);
+        for i := 1 to ArrayLen(SerialNos) do begin
+            SerialNos[i] := LibraryUtility.GenerateRandomCode(ReservationEntry.FieldNo("Serial No."), DATABASE::"Reservation Entry");
+            LibraryItemTracking.PostPositiveAdjustmentWithItemTracking(Item, '', '', 1, WorkDate(), SerialNos[i], '');
+        end;
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", ArrayLen(SerialNos));
+        SalesLine.Validate("Unit Price", 10);
+        SalesLine.Modify(true);
+        if TransferExtendedText.SalesCheckIfAnyExtText(SalesLine, false) then
+            TransferExtendedText.InsertSalesExtText(SalesLine);
+        Assert.AreEqual(1, CountAttachedSalesLines(SalesHeader, SalesLine."Line No."), NotFoundErr);
+    end;
+
+    local procedure VerifyCorrectiveCreditMemoExtendedText(SalesInvoiceHeader: Record "Sales Invoice Header"; SalesHeader: Record "Sales Header"; ItemNo: Code[20]; ExpectedItemLineCount: Integer)
+    var
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        ExtendedTextSalesInvoiceLine: Record "Sales Invoice Line";
+        ItemSalesLine: Record "Sales Line";
+        ExtendedTextSalesLine: Record "Sales Line";
+    begin
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::Item);
+        SalesInvoiceLine.SetRange("No.", ItemNo);
+        Assert.RecordCount(SalesInvoiceLine, 1);
+        SalesInvoiceLine.FindFirst();
+        SalesInvoiceLine.TestField(Quantity, 2);
+        ExtendedTextSalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        ExtendedTextSalesInvoiceLine.SetRange(Type, ExtendedTextSalesInvoiceLine.Type::" ");
+        ExtendedTextSalesInvoiceLine.SetRange(Description, ExtendedTxt);
+        Assert.RecordCount(ExtendedTextSalesInvoiceLine, 1);
+        ExtendedTextSalesInvoiceLine.FindFirst();
+        ExtendedTextSalesInvoiceLine.TestField("Attached to Line No.", SalesInvoiceLine."Line No.");
+
+        ItemSalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        ItemSalesLine.SetRange("Document No.", SalesHeader."No.");
+        ItemSalesLine.SetRange(Type, ItemSalesLine.Type::Item);
+        ItemSalesLine.SetRange("No.", ItemNo);
+        Assert.RecordCount(ItemSalesLine, ExpectedItemLineCount);
+        ItemSalesLine.FindFirst();
+
+        ExtendedTextSalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        ExtendedTextSalesLine.SetRange("Document No.", SalesHeader."No.");
+        ExtendedTextSalesLine.SetRange(Type, ExtendedTextSalesLine.Type::" ");
+        ExtendedTextSalesLine.SetRange(Description, ExtendedTxt);
+        Assert.RecordCount(ExtendedTextSalesLine, 1);
+        ExtendedTextSalesLine.FindFirst();
+        ExtendedTextSalesLine.TestField("Attached to Line No.", ItemSalesLine."Line No.");
+
+        ItemSalesLine.FindSet();
+        repeat
+            ItemSalesLine.TestField(Quantity, SalesInvoiceLine.Quantity / ExpectedItemLineCount);
+        until ItemSalesLine.Next() = 0;
+        ItemSalesLine.CalcSums(Quantity);
+        ItemSalesLine.TestField(Quantity, SalesInvoiceLine.Quantity);
     end;
 
     local procedure CreateJobPlanningLine(LineType: Enum "Job Planning Line Line Type"; Type: Enum "Job Planning Line Type"; No: Code[20]; JobTask: Record "Job Task"; var JobPlanningLine: Record "Job Planning Line")

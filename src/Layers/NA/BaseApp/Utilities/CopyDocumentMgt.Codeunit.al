@@ -1713,7 +1713,7 @@ codeunit 6620 "Copy Document Mgt."
         if CopyJobData then
             CopySalesJobFields(ToSalesLine, ToSalesHeader, FromSalesLine);
 
-        CopySalesLineExtText(ToSalesHeader, ToSalesLine, FromSalesHeader, FromSalesLine, DocLineNo, NextLineNo);
+        CopySalesLineExtText(ToSalesHeader, ToSalesLine, FromSalesHeader, FromSalesLine, FromSalesDocType, DocLineNo, NextLineNo);
 
         if not RecalculateLines then begin
             ToSalesLine."Dimension Set ID" := FromSalesLine."Dimension Set ID";
@@ -3338,8 +3338,8 @@ codeunit 6620 "Copy Document Mgt."
                 end;
 
                 InitFromSalesLine(FromSalesLine2, TempSalesLineBuf);
-                if GetSalesDocNo(TempDocSalesLine, TempSalesLineBuf."Line No.") <> OldBufDocNo then begin
-                    OldBufDocNo := GetSalesDocNo(TempDocSalesLine, TempSalesLineBuf."Line No.");
+                if TempSalesLineBuf."Shipment No." <> OldBufDocNo then begin
+                    OldBufDocNo := TempSalesLineBuf."Shipment No.";
                     TransferOldExtLines.ClearLineNumbers();
                 end;
 
@@ -3353,7 +3353,7 @@ codeunit 6620 "Copy Document Mgt."
 
                 if CopySalesDocLine(
                     ToSalesHeader, ToSalesLine, FromSalesHeader, FromSalesLine2, NextLineNo, LinesNotCopied, TempSalesLineBuf."Return Receipt No." = '',
-                    "Sales Document Type From"::"Posted Invoice", CopyPostedDeferral, GetSalesLineNo(TempDocSalesLine, FromSalesLine2."Line No."))
+                    "Sales Document Type From"::"Posted Invoice", CopyPostedDeferral, TempSalesLineBuf."Return Receipt Line No.")
                 then begin
                     if CopyPostedDeferral then
                         CopySalesPostedDeferrals(ToSalesLine, "Deferral Document Type"::Sales,
@@ -8044,7 +8044,7 @@ codeunit 6620 "Copy Document Mgt."
             ToSalesLine."Job Contract Entry No." := FromSalesLine."Job Contract Entry No.";
     end;
 
-    local procedure CopySalesLineExtText(ToSalesHeader: Record "Sales Header"; var ToSalesLine: Record "Sales Line"; FromSalesHeader: Record "Sales Header"; FromSalesLine: Record "Sales Line"; DocLineNo: Integer; var NextLineNo: Integer)
+    local procedure CopySalesLineExtText(ToSalesHeader: Record "Sales Header"; var ToSalesLine: Record "Sales Line"; FromSalesHeader: Record "Sales Header"; FromSalesLine: Record "Sales Line"; FromSalesDocType: Enum "Sales Document Type From"; DocLineNo: Integer; var NextLineNo: Integer)
     var
         LastInsertedSalesLine: Record "Sales Line";
         IsHandled: Boolean;
@@ -8061,8 +8061,14 @@ codeunit 6620 "Copy Document Mgt."
                 exit;
             end;
 
-        ToSalesLine."Attached to Line No." :=
-          TransferOldExtLines.TransferExtendedText(DocLineNo, NextLineNo, FromSalesLine."Attached to Line No.");
+        // A posted invoice line can be split into several destination lines; keep its first mapping.
+        if (FromSalesDocType = "Sales Document Type From"::"Posted Invoice") and
+           (TransferOldExtLines.GetNewLineNumber(DocLineNo) <> 0)
+        then
+            ToSalesLine."Attached to Line No." := TransferOldExtLines.GetNewLineNumber(FromSalesLine."Attached to Line No.")
+        else
+            ToSalesLine."Attached to Line No." :=
+              TransferOldExtLines.TransferExtendedText(DocLineNo, NextLineNo, FromSalesLine."Attached to Line No.");
 
         OnAfterCopySalesLineExtText(ToSalesHeader, ToSalesLine, FromSalesHeader, FromSalesLine, DocLineNo, NextLineNo, TransferOldExtLines, RecalculateLines);
     end;
