@@ -3198,7 +3198,7 @@ tests:
   max_unexpected: 0
 
 - name: SEARCH_170
-  description: Search finds the number series for every entity in a request with several entities (customers and suppliers).
+  description: Search finds the number series for every entity in a request with several entities (customers and suppliers). The search still returns Firm Planned Order Nos. and Resource Nos., which is not related to the request, so up to 2 other fields are tolerated.
   question: customers and suppliers
   entities:
     - customers
@@ -3221,7 +3221,7 @@ tests:
   max_unexpected: 2
 
 - name: SEARCH_171
-  description: Search finds the number series for every entity in a request with several entities (products and vendors).
+  description: Search finds the number series for every entity in a request with several entities (products and vendors). The search still returns Customer Nos., which is not related to the request, so up to 2 other fields are tolerated.
   question: products and vendors
   entities:
     - products
@@ -3272,7 +3272,7 @@ tests:
     - table_name: Expense Agent Setup
       field_name: Expense User Nos.
   min_expected: 2
-  max_unexpected: 2
+  max_unexpected: 0
 
 - name: SEARCH_173
   description: Search finds the number series for every entity in a request with several entities (sales invoices and purchase orders).
@@ -3317,10 +3317,10 @@ tests:
     - table_name: Service Mgt. Setup
       field_name: Contract Invoice Nos.
   min_expected: 2
-  max_unexpected: 2
+  max_unexpected: 0
 
 - name: SEARCH_174
-  description: Search finds the number series for every entity in a request with several entities (service orders and service items).
+  description: Search finds the number series for every entity in a request with several entities (service orders and service items). The search still returns Service Credit Memo Nos. and Contract Credit Memo Nos. (keyword matches of "service items"), which is not related to the request, so up to 2 other fields are tolerated.
   question: service orders and service items
   entities:
     - service orders
@@ -3375,10 +3375,10 @@ tests:
     - table_name: Warehouse Setup
       field_name: Whse. Internal Put-away Nos.
   min_expected: 2
-  max_unexpected: 2
+  max_unexpected: 0
 
 - name: SEARCH_176
-  description: Search finds the number series for every entity in a request with several entities (transfer orders and production orders).
+  description: Search finds the number series for every entity in a request with several entities (transfer orders and production orders). The search still returns Posted Phys. Invt. Order Nos., which is not related to the request, so up to 2 other fields are tolerated.
   question: transfer orders and production orders
   entities:
     - transfer orders
@@ -3459,4 +3459,4 @@ tests:
     - table_name: Marketing Setup
       field_name: To-do Nos.
   min_expected: 2
-  max_unexpected: 2
+  max_unexpected: 0
