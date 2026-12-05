@@ -70,6 +70,14 @@ codeunit 7438 "EA Receipt Expense Match"
     /// Uses the same rules as FindMatchingExpense, except the merchant name: the user picked the expense, so it is not checked.
     /// </summary>
     internal procedure CheckMatchingExpense(ExpenseUserSystemId: Guid; ExpenseSystemId: Guid; ExpenseDate: Date; Amount: Decimal; CurrencyCode: Code[10]; CardLast4: Text): Guid
+    begin
+        exit(CheckMatchingExpense(ExpenseUserSystemId, ExpenseSystemId, ExpenseDate, Amount, CurrencyCode, CardLast4, false));
+    end;
+
+    /// <summary>
+    /// Like CheckMatchingExpense, but when ReplaceReceipt is true the expense may also already have a receipt that can be replaced.
+    /// </summary>
+    internal procedure CheckMatchingExpense(ExpenseUserSystemId: Guid; ExpenseSystemId: Guid; ExpenseDate: Date; Amount: Decimal; CurrencyCode: Code[10]; CardLast4: Text; ReplaceReceipt: Boolean): Guid
     var
         Expense: Record Expense;
         CardIds: List of [Code[50]];
@@ -78,15 +86,59 @@ codeunit 7438 "EA Receipt Expense Match"
     begin
         ExpenseUserNo := GetExpenseUserNo(ExpenseUserSystemId, ExpenseDate, Amount);
         SetCandidateFilters(Expense, ExpenseUserNo, ExpenseDate, GetDateWindow(), Amount, CurrencyCode);
+        if ReplaceReceipt then begin
+            Expense.SetRange("Receipt Attached");
+            Expense.SetRange("No Receipt Type");
+        end;
         Expense.SetRange(SystemId, ExpenseSystemId);
-        Expense.SetLoadFields("No.", Status, "Expense Report No.", "No Receipt Type", "Corporate Card Id");
+        Expense.SetLoadFields("No.", Status, "Expense Report No.", "No Receipt Type", "Corporate Card Id", "Receipt Attached");
         if not Expense.FindFirst() then
             exit(EmptyGuid);
         if not IsPaidWithCard(Expense, GetCardIdsEndingIn(ExpenseUserNo, CardLast4, CardIds), CardIds) then
             exit(EmptyGuid);
-        if not IsWaitingForReceipt(Expense) then
+        if not CanReceiveReceipt(Expense, ReplaceReceipt) then
             exit(EmptyGuid);
         exit(ExpenseSystemId);
+    end;
+
+    /// <summary>
+    /// Returns true when a receipt can be applied to the card expense: it is waiting for a receipt or, when ReplaceReceipt is
+    /// true, its current receipt can be replaced.
+    /// </summary>
+    internal procedure CanReceiveReceipt(Expense: Record Expense; ReplaceReceipt: Boolean): Boolean
+    begin
+        if IsWaitingForReceipt(Expense) then
+            exit(true);
+        if ReplaceReceipt then
+            exit(CanReplaceReceipt(Expense));
+        exit(false);
+    end;
+
+    /// <summary>
+    /// Returns true when the card expense has a receipt or a lost-receipt declaration that can be replaced: either the expense
+    /// is not on an expense report and is open or released, or it is on an open expense report.
+    /// </summary>
+    internal procedure CanReplaceReceipt(Expense: Record Expense): Boolean
+    var
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+    begin
+        if not Expense."Receipt Attached" and (Expense."No Receipt Type" <> Expense."No Receipt Type"::"Lost Receipt") then
+            exit(false);
+        if Expense."Expense Report No." = '' then
+            exit(Expense.Status in [Expense.Status::Open, Expense.Status::Released]);
+
+        if Expense.Status <> Expense.Status::Submitted then
+            exit(false);
+        ExpenseReportHeader.SetLoadFields(Status);
+        if not ExpenseReportHeader.Get(Expense."Expense Report No.") then
+            exit(false);
+        if ExpenseReportHeader.Status <> ExpenseReportHeader.Status::Open then
+            exit(false);
+
+        ExpenseReportLine.SetRange("Document No.", Expense."Expense Report No.");
+        ExpenseReportLine.SetRange("Expense No.", Expense."No.");
+        exit(not ExpenseReportLine.IsEmpty());
     end;
 
     /// <summary>
