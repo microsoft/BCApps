@@ -278,6 +278,9 @@ codeunit 6103 "E-Document Subscribers"
         if not EDocumentHelper.IsElectronicDocument(SourceDocumentHeader, DocumentSendingProfile) then
             exit;
 
+        if EDocExport.SkipCreateEDocumentOnReleasePurchaseOrder(PurchaseHeader, DocumentSendingProfile) then
+            exit;
+
         CreateEDocumentFromPostedDocument(SourceDocumentHeader, DocumentSendingProfile, Enum::"E-Document Type"::"Purchase Order", true);
     end;
     #endregion Release events

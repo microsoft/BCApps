@@ -651,6 +651,11 @@ codeunit 6102 "E-Doc. Export"
         exit(false);
     end;
 
+    internal procedure SkipCreateEDocumentOnReleasePurchaseOrder(var PurchaseHeader: Record "Purchase Header"; DocumentSendingProfile: Record "Document Sending Profile") SkipCreateEDocument: Boolean
+    begin
+        OnBeforeCreateEDocumentOnReleasePurchaseOrder(PurchaseHeader, DocumentSendingProfile, SkipCreateEDocument);
+    end;
+
     local procedure IsDocumentTypeSupportedForDirection(EDocService: Record "E-Document Service"; EDocumentType: Enum "E-Document Type"; QueriedDirection: Enum "E-Doc. Supp. Type Direction"): Boolean
     var
         EDocSourceType: Enum "E-Document Type";
@@ -749,6 +754,19 @@ codeunit 6102 "E-Doc. Export"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterCreateEDocument(var EDocument: Record "E-Document"; var SourceDocumentHeader: RecordRef)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised when a released purchase order is about to be created and exported as an E-Document.
+    /// Set SkipCreateEDocument to true to release the order without creating or exporting the E-Document for this release.
+    /// Subscribers should only set SkipCreateEDocument to true and never reset it to false.
+    /// </summary>
+    /// <param name="PurchaseHeader">The released purchase order.</param>
+    /// <param name="DocumentSendingProfile">The vendor's document sending profile.</param>
+    /// <param name="SkipCreateEDocument">Set to true to skip creating and exporting the E-Document.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeCreateEDocumentOnReleasePurchaseOrder(var PurchaseHeader: Record "Purchase Header"; DocumentSendingProfile: Record "Document Sending Profile"; var SkipCreateEDocument: Boolean)
     begin
     end;
 

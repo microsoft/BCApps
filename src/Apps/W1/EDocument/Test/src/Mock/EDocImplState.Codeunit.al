@@ -23,6 +23,7 @@ codeunit 139630 "E-Doc. Impl. State"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         EnableOnCheck, DisableOnCreateOutput, DisableOnCreateBatch, IsAsync2, EnableHttpData, ThrowIntegrationRuntimeError, ThrowIntegrationLoggedError : Boolean;
         ThrowPaymentOccurrenceProcessingError: Boolean;
+        SkipCreateEDocumentOnReleasePurchaseOrder: Boolean;
         EnableSourceDocumentHeaderCapture: Boolean;
         ThrowRuntimeError, ThrowLoggedError, ThrowBasicInfoError, ThrowCompleteInfoError, OnGetResponseSuccess, ActionHasUpdate : Boolean;
 #if not CLEAN26
@@ -48,6 +49,13 @@ codeunit 139630 "E-Doc. Impl. State"
     local procedure OnBeforeCreatedEDocument(var EDocument: Record "E-Document")
     begin
         LibraryVariableStorage.Enqueue(EDocument);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Export", 'OnBeforeCreateEDocumentOnReleasePurchaseOrder', '', false, false)]
+    local procedure OnBeforeCreateEDocumentOnReleasePurchaseOrder(var SkipCreateEDocument: Boolean)
+    begin
+        if SkipCreateEDocumentOnReleasePurchaseOrder then
+            SkipCreateEDocument := true;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Format Mock", 'OnCheck', '', false, false)]
@@ -502,6 +510,11 @@ codeunit 139630 "E-Doc. Impl. State"
     internal procedure SetThrowPaymentOccurrenceProcessingError()
     begin
         ThrowPaymentOccurrenceProcessingError := true;
+    end;
+
+    internal procedure SetSkipCreateEDocumentOnReleasePurchaseOrder()
+    begin
+        SkipCreateEDocumentOnReleasePurchaseOrder := true;
     end;
 
     internal procedure SetHttpResponse(HttpResponse: HttpResponseMessage)
