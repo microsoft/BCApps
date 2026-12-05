@@ -117,12 +117,15 @@ page 1154 "COHUB My User Tasks"
                 trigger OnAction();
                 var
                     COHUBEnviroment: Record "COHUB Enviroment";
+                    COHUBCore: Codeunit "COHUB Core";
+                    Link: Text;
                 begin
                     if COHUBEnviroment.Get(Rec."Enviroment No.") then
-                        if COHUBEnviroment.Link <> '' then
-                            HyperLink(
-                              COHUBEnviroment.Link +
-                              '&company=' + Rec."Company Name" + '&page=1170' + FilterForMyUserTasksListTxt);
+                        if COHUBEnviroment.Link <> '' then begin
+                            Link := COHUBCore.GetCompanyLink(COHUBEnviroment.Link, Rec."Company Name");
+                            Link := COHUBCore.SetLinkParameter(Link, 'page', '1170');
+                            HyperLink(COHUBCore.SetLinkParameter(Link, 'filter', FilterForMyUserTasksListTxt));
+                        end;
                 end;
             }
             action(RefreshCurrentCompany)
@@ -162,7 +165,7 @@ page 1154 "COHUB My User Tasks"
                 var
                     COHUBCore: Codeunit "COHUB Core";
                 begin
-                    COHUBCore.SetUserTaskComplete(Rec."Enviroment No.", Rec."Company Name", Rec."Assigned To", Rec.ID);
+                    COHUBCore.SetUserTaskComplete(Rec);
                     CurrPage.Update(false);
                 end;
             }
@@ -204,7 +207,7 @@ page 1154 "COHUB My User Tasks"
         StyleTxt: Text;
         EnvironmentName: Text;
         GoToCompanyIsEnabled: Boolean;
-        FilterForMyUserTasksListTxt: Label '&filter=''ShouldShowPendingTasks'' IS ''1''', Locked = true;
+        FilterForMyUserTasksListTxt: Label '''ShouldShowPendingTasks'' IS ''1''', Locked = true;
 
 
     local procedure SetStyle(): Text;
