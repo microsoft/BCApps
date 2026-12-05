@@ -25,6 +25,7 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         isInitialized: Boolean;
+        SavedGlobalLanguageId: Integer;
         AmountErrorMessageMsg: Label '%1 must be %2 in Gen. Journal Line Template Name=''''%3'''',Journal Batch Name=''''%4'''',Line No.=''''%5''''.';
         SumErrorMessageMsg: Label 'Suggested amount is incorrect.';
         RecordExistsMessageMsg: Label 'Report shouldn''t suggest any payments.';
@@ -2012,7 +2013,6 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         BankAccount: Record "Bank Account";
         PaymentJournal: TestPage "Payment Journal";
-        OriginalLanguageId: Integer;
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO] Create Payment for Vendor Ledger Entries filtered by "Remaining Amount" succeeds when the language is Spanish
@@ -2036,13 +2036,12 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         VendorLedgerEntry.SetFilter("Remaining Amount", '<>0');
 
         // [GIVEN] Language is Spanish (Spain)
-        OriginalLanguageId := GlobalLanguage();
-        GlobalLanguage(3082);
+        SetGlobalLanguage(3082);
 
         // [WHEN] Run "Create Payment" for the filtered Vendor Ledger Entries
         PaymentJournal.Trap();
         InvokeCreatePayment(VendorLedgerEntry);
-        GlobalLanguage(OriginalLanguageId);
+        RestoreGlobalLanguage();
 
         // [THEN] Payment Journal Line is created for Vendor "V"
         PaymentJournal."Account No.".AssertEquals(PurchaseHeader."Buy-from Vendor No.");
@@ -2858,6 +2857,7 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         ObjectOptions: Record "Object Options";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
+        RestoreGlobalLanguage();
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Suggest Vendor Payment");
         ClearSelectedDim();
         LibraryVariableStorage.Clear();
@@ -2876,6 +2876,22 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         isInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"ERM Suggest Vendor Payment");
+    end;
+
+    local procedure SetGlobalLanguage(LanguageId: Integer)
+    begin
+        // The original language is restored by the next Initialize() if the test fails before RestoreGlobalLanguage() runs
+        if SavedGlobalLanguageId = 0 then
+            SavedGlobalLanguageId := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+    end;
+
+    local procedure RestoreGlobalLanguage()
+    begin
+        if SavedGlobalLanguageId = 0 then
+            exit;
+        GlobalLanguage(SavedGlobalLanguageId);
+        SavedGlobalLanguageId := 0;
     end;
 
     local procedure AddRandomDaysToWorkDate(): Date
