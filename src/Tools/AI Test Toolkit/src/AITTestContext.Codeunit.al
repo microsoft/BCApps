@@ -231,6 +231,48 @@ codeunit 149044 "AIT Test Context"
     end;
 
     /// <summary>
+    /// Sets a named quality score for the current eval. The score is stored with the eval's log entry, shown in the toolkit and exported with the results.
+    /// Scores are kept even if the eval fails afterwards, so set them before asserting.
+    /// </summary>
+    /// <param name="Name">The name of the score, for example 'Precision'. Setting the same name again replaces the value.</param>
+    /// <param name="Value">The score as a decimal between 0 and 1.</param>
+    procedure SetScore(Name: Text; Value: Decimal)
+    begin
+        AITTestContextImpl.SetScore(Name, Value);
+    end;
+
+    /// <summary>
+    /// Sets the main quality score of the current eval. It works like SetScore and also marks the score as the core score, which the toolkit averages per eval line.
+    /// An eval has at most one core score; setting another one replaces the mark.
+    /// </summary>
+    /// <param name="Name">The name of the score, for example 'MatchRate'.</param>
+    /// <param name="Value">The score as a decimal between 0 and 1.</param>
+    procedure SetCoreScore(Name: Text; Value: Decimal)
+    begin
+        AITTestContextImpl.SetCoreScore(Name, Value);
+    end;
+
+    /// <summary>
+    /// Sets a named numeric metric for the current eval, such as a count or a duration. Metrics have no fixed range.
+    /// </summary>
+    /// <param name="Name">The name of the metric. Setting the same name again replaces the value.</param>
+    /// <param name="Value">The value of the metric.</param>
+    procedure SetMetric(Name: Text; Value: Decimal)
+    begin
+        AITTestContextImpl.SetMetric(Name, Value);
+    end;
+
+    /// <summary>
+    /// Sets a named tag for the current eval, so results can be segmented, for example by document type.
+    /// </summary>
+    /// <param name="Name">The name of the tag. Setting the same name again replaces the value.</param>
+    /// <param name="Value">The value of the tag.</param>
+    procedure SetTag(Name: Text; Value: Text)
+    begin
+        AITTestContextImpl.SetTag(Name, Value);
+    end;
+
+    /// <summary>
     /// Gets the AITTestSuite associated with the run.
     /// </summary>
     /// <param name="AITTestSuite">AITTestSuite associated with the run.</param>

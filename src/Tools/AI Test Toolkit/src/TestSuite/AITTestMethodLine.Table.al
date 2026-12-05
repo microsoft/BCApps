@@ -209,6 +209,16 @@ table 149032 "AIT Test Method Line"
             CalcFormula = average("AIT Log Entry"."Test Method Line Accuracy" where("Test Suite Code" = field("Test Suite Code"), "Test Method Line No." = field("Line No."), Version = field("Version Filter"), Operation = const('Run Procedure'), "Procedure Name" = filter(<> ''), Status = filter(<> 2)));
             AutoFormatType = 0;
         }
+        field(46; "Avg. Core Score"; Decimal)
+        {
+            Caption = 'Core Score';
+            ToolTip = 'Specifies the average of the main quality score that the evals of the line reported.';
+            Editable = false;
+            FieldClass = FlowField;
+            CalcFormula = average("AIT Eval Score".Value where("Test Suite Code" = field("Test Suite Code"), "Test Method Line No." = field("Line No."), Version = field("Version Filter"), "Core Score" = const(true)));
+            AutoFormatType = 0;
+            DecimalPlaces = 0 : 5;
+        }
         field(101; "AL Test Suite"; Code[10])
         {
             Caption = 'AL Test Suite';
