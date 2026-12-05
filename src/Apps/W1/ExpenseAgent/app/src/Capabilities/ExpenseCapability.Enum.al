@@ -139,6 +139,14 @@ enum 6984 "Expense Capability"
     }
 
     /// <summary>
+    /// Card receipt data can replace the current receipt of a corporate card expense and its expense report line.
+    /// </summary>
+    value(14; CardReceiptReplace)
+    {
+        Caption = 'Card Receipt Replace', Locked = true;
+    }
+
+    /// <summary>
     /// Submitters can assign or change the interim approver on their expense reports. Reported enabled only when the agent and
     /// "Can Overwrite Interim Approver" are enabled in the Expense Agent Setup; otherwise the interim approver comes from the Expense Approval Setup and is read-only.
     /// </summary>
