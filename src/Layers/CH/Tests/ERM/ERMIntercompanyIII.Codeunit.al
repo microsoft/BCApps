@@ -37,7 +37,354 @@ codeunit 134154 "ERM Intercompany III"
         DirectUnitCostErr: Label 'Direct Unit Cost should be %1 but is %2';
         InsufficientQtyErr: Label 'You have insufficient quantity of Item';
         LineAmountErr: Label 'Line Amount should be %1 but is %2';
+        BaseApplicationIdTok: Label '437dbf0e-84ff-417a-965d-ed2bb9650972', Locked = true;
+        IntercompanyAppIdTok: Label '74676280-1b87-43cc-8ca2-3b2b17a5b81d', Locked = true;
+        UnexpectedSendICDocumentEventErr: Label 'OnBeforeSendICDocument should not be called', Locked = true;
         SendAgainQst: Label '%1 %2 has already been sent to intercompany partner %3. Resending it will create a duplicate %1 for them. Do you want to send it again?';
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure IncomingNotificationPageDisplaysAndClearsErrorMessage()
+    var
+        ICIncomingNotification: Record "IC Incoming Notification";
+        ICIncomingNotificationWithoutError: Record "IC Incoming Notification";
+        ICIncomingNotifications: TestPage "IC Incoming Notifications";
+        ExpectedErrorMessage: Text;
+    begin
+        // [SCENARIO] Incoming notifications display stored errors without retaining them on rows without errors.
+        Initialize();
+
+        // [GIVEN] A failed notification with an error message and a notification without an error.
+        ExpectedErrorMessage := LibraryUtility.GenerateGUID();
+        ICIncomingNotification."Operation ID" := CreateGuid();
+        ICIncomingNotification.Status := ICIncomingNotification.Status::Failed;
+        ICIncomingNotification.SetErrorMessage(ExpectedErrorMessage);
+        ICIncomingNotification.Insert();
+        ICIncomingNotificationWithoutError."Operation ID" := CreateGuid();
+        ICIncomingNotificationWithoutError.Insert();
+
+        // [WHEN] The failed notification is displayed.
+        ICIncomingNotifications.OpenView();
+        ICIncomingNotifications.GoToRecord(ICIncomingNotification);
+
+        // [THEN] The stored error message is shown.
+        ICIncomingNotifications.ErrorMessage.AssertEquals(ExpectedErrorMessage);
+
+        // [WHEN] A notification without an error is displayed on the same page.
+        ICIncomingNotifications.GoToRecord(ICIncomingNotificationWithoutError);
+
+        // [THEN] The error message is blank rather than the previous notification's error.
+        ICIncomingNotifications.ErrorMessage.AssertEquals('');
+        ICIncomingNotifications.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure OutgoingNotificationPageDisplaysAndClearsErrorMessage()
+    var
+        ICOutgoingNotification: Record "IC Outgoing Notification";
+        ICOutgoingNotificationWithoutError: Record "IC Outgoing Notification";
+        ICOutgoingNotifications: TestPage "IC Outgoing Notifications";
+        ExpectedErrorMessage: Text;
+    begin
+        // [SCENARIO] Outgoing notifications display stored errors without retaining them on rows without errors.
+        Initialize();
+
+        // [GIVEN] A failed notification with an error message and a notification without an error.
+        ExpectedErrorMessage := LibraryUtility.GenerateGUID();
+        ICOutgoingNotification."Operation ID" := CreateGuid();
+        ICOutgoingNotification.Status := ICOutgoingNotification.Status::Failed;
+        ICOutgoingNotification.SetErrorMessage(ExpectedErrorMessage);
+        ICOutgoingNotification.Insert();
+        ICOutgoingNotificationWithoutError."Operation ID" := CreateGuid();
+        ICOutgoingNotificationWithoutError.Insert();
+
+        // [WHEN] The failed notification is displayed.
+        ICOutgoingNotifications.OpenView();
+        ICOutgoingNotifications.GoToRecord(ICOutgoingNotification);
+
+        // [THEN] The stored error message is shown.
+        ICOutgoingNotifications.ErrorMessage.AssertEquals(ExpectedErrorMessage);
+
+        // [WHEN] A notification without an error is displayed on the same page.
+        ICOutgoingNotifications.GoToRecord(ICOutgoingNotificationWithoutError);
+
+        // [THEN] The error message is blank rather than the previous notification's error.
+        ICOutgoingNotifications.ErrorMessage.AssertEquals('');
+        ICOutgoingNotifications.Close();
+    end;
+
+#if not CLEAN30
+    [Test]
+    [NonDebuggable]
+    [Scope('OnPrem')]
+    procedure LegacyICPartnerSecretsAreReadAndCached()
+    var
+        ICPartner: Record "IC Partner";
+        IsolatedStorageManagement: Codeunit "Isolated Storage Management";
+        ICPartnerRef: RecordRef;
+        SecretField: FieldRef;
+        ActualValue: SecretText;
+        ExpectedValue: Text;
+        SecretKey: Guid;
+        SecretFieldNo: Integer;
+    begin
+        Initialize();
+        LibraryERM.CreateICPartner(ICPartner);
+        ICPartnerRef.GetTable(ICPartner);
+
+        for SecretFieldNo := 100 to 108 do
+            if SecretFieldNo in [100, 101, 102, 103, 105, 106, 108] then begin
+                SecretKey := CreateGuid();
+                ExpectedValue := LibraryUtility.GenerateGUID();
+                Assert.IsTrue(
+                    IsolatedStorageManagement.Set(Format(SecretKey), ExpectedValue, DataScope::Company),
+                    'The fixture must store the legacy value in Base Application.');
+                SecretField := ICPartnerRef.Field(SecretFieldNo);
+                SecretField.Value := SecretKey;
+                ICPartnerRef.Modify();
+
+                ActualValue := ICPartner.GetSecret(SecretKey);
+                Assert.AreEqual(ExpectedValue, ActualValue.Unwrap(), 'Every supported partner credential must remain readable after extraction.');
+
+                Assert.IsTrue(
+                    IsolatedStorageManagement.Delete(Format(SecretKey), DataScope::Company),
+                    'The legacy fixture must be removed before checking the Intercompany cache.');
+                ActualValue := ICPartner.GetSecret(SecretKey);
+                Assert.AreEqual(ExpectedValue, ActualValue.Unwrap(), 'The migrated value must remain readable without the Base Application copy.');
+            end;
+    end;
+
+    [Test]
+    [NonDebuggable]
+    [Scope('OnPrem')]
+    procedure LegacyICPartnerSecretReaderRejectsUnrelatedKeys()
+    var
+        ICPartner: Record "IC Partner";
+        IsolatedStorageManagement: Codeunit "Isolated Storage Management";
+        ActualValue: SecretText;
+        SecretKey: Guid;
+        EmptyGuid: Guid;
+    begin
+        SecretKey := CreateGuid();
+        Assert.IsTrue(
+            IsolatedStorageManagement.Set(Format(SecretKey), LibraryUtility.GenerateGUID(), DataScope::Company),
+            'The fixture must store an unrelated Base Application value.');
+
+        ActualValue := ICPartner.GetSecret(SecretKey);
+        Assert.IsTrue(ActualValue.IsEmpty(), 'The bridge must not expose Base Application values that are not referenced by an IC Partner.');
+        ActualValue := ICPartner.GetSecret(EmptyGuid);
+        Assert.IsTrue(ActualValue.IsEmpty(), 'An empty key must not access legacy storage.');
+
+        Assert.IsTrue(IsolatedStorageManagement.Delete(Format(SecretKey), DataScope::Company), 'The unrelated fixture must be removed.');
+    end;
+
+    [Test]
+    [NonDebuggable]
+    [Scope('OnPrem')]
+    procedure LegacyICPartnerSecretDoesNotReplaceCurrentValue()
+    var
+        ICPartner: Record "IC Partner";
+        IsolatedStorageManagement: Codeunit "Isolated Storage Management";
+        ActualValue: SecretText;
+        ExpectedValue: Text;
+        EmptyGuid: Guid;
+    begin
+        Initialize();
+        LibraryERM.CreateICPartner(ICPartner);
+        ExpectedValue := LibraryUtility.GenerateGUID();
+        ICPartner."Client Secret Key" := ICPartner.SetSecret(EmptyGuid, ExpectedValue);
+        ICPartner.Modify();
+        Assert.IsTrue(
+            IsolatedStorageManagement.Set(Format(ICPartner."Client Secret Key"), LibraryUtility.GenerateGUID(), DataScope::Company),
+            'The fixture must store a different legacy value for the same key.');
+
+        ActualValue := ICPartner.GetSecret(ICPartner."Client Secret Key");
+
+        Assert.AreEqual(ExpectedValue, ActualValue.Unwrap(), 'An existing Intercompany value must take precedence over legacy storage.');
+        Assert.IsTrue(
+            IsolatedStorageManagement.Delete(Format(ICPartner."Client Secret Key"), DataScope::Company),
+            'The legacy fixture must be removed.');
+    end;
+#endif
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure MoveICPermissionAssignmentsPreservesCompaniesAndExistingAssignments()
+    var
+        AccessControl: Record "Access Control";
+        ICInstall: Codeunit "IC Install";
+        PermissionSetIds: List of [Code[20]];
+        PermissionSetId: Code[20];
+        SelectedCompany: Text[30];
+        UserSecurityId: Guid;
+        BaseApplicationId: Guid;
+        IntercompanyAppId: Guid;
+        EmptyGuid: Guid;
+    begin
+        Initialize();
+        UserSecurityId := CreateGuid();
+        BaseApplicationId := BaseApplicationIdTok;
+        IntercompanyAppId := IntercompanyAppIdTok;
+        SelectedCompany := CopyStr(CompanyName(), 1, MaxStrLen(SelectedCompany));
+        PermissionSetIds := GetMovedICPermissionSetIds();
+        foreach PermissionSetId in PermissionSetIds do begin
+            InsertICPermissionAssignment(UserSecurityId, PermissionSetId, '', BaseApplicationId, AccessControl.Scope::System);
+            InsertICPermissionAssignment(UserSecurityId, PermissionSetId, SelectedCompany, BaseApplicationId, AccessControl.Scope::System);
+        end;
+        InsertICPermissionAssignment(UserSecurityId, 'D365 IC, EDIT', '', IntercompanyAppId, AccessControl.Scope::System);
+        InsertICPermissionAssignment(UserSecurityId, 'D365 IC, EDIT', '', EmptyGuid, AccessControl.Scope::Tenant);
+        InsertICPermissionAssignment(UserSecurityId, 'D365 BASIC', '', BaseApplicationId, AccessControl.Scope::System);
+
+        ICInstall.MovePermissionSetAssignments();
+        ICInstall.MovePermissionSetAssignments();
+
+        foreach PermissionSetId in PermissionSetIds do begin
+            Assert.IsTrue(
+                AccessControl.Get(UserSecurityId, PermissionSetId, '', AccessControl.Scope::System, IntercompanyAppId),
+                'The all-company assignment must move to Intercompany.');
+            Assert.IsTrue(
+                AccessControl.Get(UserSecurityId, PermissionSetId, SelectedCompany, AccessControl.Scope::System, IntercompanyAppId),
+                'The company-specific assignment must move to Intercompany.');
+            Assert.IsFalse(
+                AccessControl.Get(UserSecurityId, PermissionSetId, '', AccessControl.Scope::System, BaseApplicationId),
+                'The old all-company assignment must be removed.');
+            Assert.IsFalse(
+                AccessControl.Get(UserSecurityId, PermissionSetId, SelectedCompany, AccessControl.Scope::System, BaseApplicationId),
+                'The old company-specific assignment must be removed.');
+        end;
+        Assert.IsTrue(
+            AccessControl.Get(UserSecurityId, 'D365 IC, EDIT', '', AccessControl.Scope::Tenant, EmptyGuid),
+            'A tenant permission set with the same role ID must remain unchanged.');
+        Assert.IsTrue(
+            AccessControl.Get(UserSecurityId, 'D365 BASIC', '', AccessControl.Scope::System, BaseApplicationId),
+            'Unrelated Base Application assignments must remain unchanged.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure MoveICPermissionRelationsPreservesExclusions()
+    var
+        TenantPermissionSetRel: Record "Tenant Permission Set Rel.";
+        ICInstall: Codeunit "IC Install";
+        OwnerRoleId: Code[30];
+        BaseApplicationId: Guid;
+        IntercompanyAppId: Guid;
+        OtherAppId: Guid;
+        EmptyGuid: Guid;
+    begin
+        Initialize();
+        OwnerRoleId := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(OwnerRoleId));
+        BaseApplicationId := BaseApplicationIdTok;
+        IntercompanyAppId := IntercompanyAppIdTok;
+        OtherAppId := CreateGuid();
+        InsertICPermissionSetRelation(OwnerRoleId, 'D365 IC, EDIT', BaseApplicationId, TenantPermissionSetRel.Type::Exclude);
+        InsertICPermissionSetRelation(OwnerRoleId, 'D365 IC, EDIT', IntercompanyAppId, TenantPermissionSetRel.Type::Include);
+        InsertICPermissionSetRelation(OwnerRoleId, 'D365 IC, SETUP', BaseApplicationId, TenantPermissionSetRel.Type::Include);
+        InsertICPermissionSetRelation(OwnerRoleId, 'D365 IC, SETUP', IntercompanyAppId, TenantPermissionSetRel.Type::Exclude);
+        InsertICPermissionSetRelation(OwnerRoleId, 'D365 IC, VIEW', BaseApplicationId, TenantPermissionSetRel.Type::Exclude);
+        InsertICPermissionSetRelation(OwnerRoleId, 'D365 IC Partner Edit', OtherAppId, TenantPermissionSetRel.Type::Include);
+
+        ICInstall.MovePermissionSetAssignments();
+        ICInstall.MovePermissionSetAssignments();
+
+        TenantPermissionSetRel.Get(EmptyGuid, OwnerRoleId, IntercompanyAppId, 'D365 IC, EDIT');
+        TenantPermissionSetRel.TestField(Type, TenantPermissionSetRel.Type::Exclude);
+        TenantPermissionSetRel.Get(EmptyGuid, OwnerRoleId, IntercompanyAppId, 'D365 IC, SETUP');
+        TenantPermissionSetRel.TestField(Type, TenantPermissionSetRel.Type::Exclude);
+        TenantPermissionSetRel.Get(EmptyGuid, OwnerRoleId, IntercompanyAppId, 'D365 IC, VIEW');
+        TenantPermissionSetRel.TestField(Type, TenantPermissionSetRel.Type::Exclude);
+        TenantPermissionSetRel.Get(EmptyGuid, OwnerRoleId, OtherAppId, 'D365 IC Partner Edit');
+        TenantPermissionSetRel.TestField(Type, TenantPermissionSetRel.Type::Include);
+        TenantPermissionSetRel.SetRange("Role ID", OwnerRoleId);
+        TenantPermissionSetRel.SetRange("Related App ID", BaseApplicationId);
+        Assert.RecordIsEmpty(TenantPermissionSetRel);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure MoveICPlanPermissionSetsPreservesCustomizationsAndExistingAssignments()
+    var
+        PermissionSetInPlanBuffer: Record "Permission Set In Plan Buffer";
+        PlanConfiguration: Codeunit "Plan Configuration";
+        ICInstall: Codeunit "IC Install";
+        PermissionSetIds: List of [Code[20]];
+        PermissionSetId: Code[20];
+        SelectedCompany: Text[30];
+        PlanId: Guid;
+        BaseApplicationId: Guid;
+        IntercompanyAppId: Guid;
+    begin
+        Initialize();
+        PlanId := CreateGuid();
+        BaseApplicationId := BaseApplicationIdTok;
+        IntercompanyAppId := IntercompanyAppIdTok;
+        SelectedCompany := CopyStr(CompanyName(), 1, MaxStrLen(SelectedCompany));
+        PermissionSetIds := GetMovedICPermissionSetIds();
+        foreach PermissionSetId in PermissionSetIds do
+            PlanConfiguration.AddCustomPermissionSetToPlan(
+                PlanId, PermissionSetId, BaseApplicationId, PermissionSetInPlanBuffer.Scope::System, SelectedCompany);
+        PlanConfiguration.AddCustomPermissionSetToPlan(
+            PlanId, 'D365 IC, EDIT', IntercompanyAppId, PermissionSetInPlanBuffer.Scope::System, SelectedCompany);
+        PlanConfiguration.AddCustomPermissionSetToPlan(
+            PlanId, 'D365 IC, EDIT', BaseApplicationId, PermissionSetInPlanBuffer.Scope::Tenant, SelectedCompany);
+        PlanConfiguration.AddCustomPermissionSetToPlan(
+            PlanId, 'D365 BASIC', BaseApplicationId, PermissionSetInPlanBuffer.Scope::System, SelectedCompany);
+
+        ICInstall.MovePermissionSetAssignments();
+        ICInstall.MovePermissionSetAssignments();
+
+        PlanConfiguration.GetCustomPermissions(PermissionSetInPlanBuffer);
+        foreach PermissionSetId in PermissionSetIds do begin
+            Assert.IsTrue(
+                PermissionSetInPlanBuffer.Get(PlanId, PermissionSetId, SelectedCompany, PermissionSetInPlanBuffer.Scope::System, IntercompanyAppId),
+                'Custom license permissions must move to Intercompany.');
+            Assert.IsFalse(
+                PermissionSetInPlanBuffer.Get(PlanId, PermissionSetId, SelectedCompany, PermissionSetInPlanBuffer.Scope::System, BaseApplicationId),
+                'The old custom license permission must be removed.');
+        end;
+        Assert.IsTrue(
+            PermissionSetInPlanBuffer.Get(PlanId, 'D365 IC, EDIT', SelectedCompany, PermissionSetInPlanBuffer.Scope::Tenant, BaseApplicationId),
+            'Tenant-scoped license customizations must remain unchanged.');
+        Assert.IsTrue(
+            PermissionSetInPlanBuffer.Get(PlanId, 'D365 BASIC', SelectedCompany, PermissionSetInPlanBuffer.Scope::System, BaseApplicationId),
+            'Unrelated license customizations must remain unchanged.');
+    end;
+
+    local procedure GetMovedICPermissionSetIds() PermissionSetIds: List of [Code[20]]
+    begin
+        PermissionSetIds.Add('D365 IC, EDIT');
+        PermissionSetIds.Add('D365 IC, SETUP');
+        PermissionSetIds.Add('D365 IC, VIEW');
+        PermissionSetIds.Add('D365 IC Partner Edit');
+        PermissionSetIds.Add('Intercompany - Edit');
+    end;
+
+    local procedure InsertICPermissionAssignment(UserSecurityId: Guid; RoleId: Code[20]; SelectedCompany: Text[30]; AppId: Guid; PermissionScope: Option)
+    var
+        AccessControl: Record "Access Control";
+    begin
+        AccessControl.Init();
+        AccessControl."User Security ID" := UserSecurityId;
+        AccessControl."Role ID" := RoleId;
+        AccessControl."Company Name" := SelectedCompany;
+        AccessControl."App ID" := AppId;
+        AccessControl.Scope := PermissionScope;
+        AccessControl.Insert();
+    end;
+
+    local procedure InsertICPermissionSetRelation(OwnerRoleId: Code[30]; RelatedRoleId: Code[20]; RelatedAppId: Guid; PermissionType: Option)
+    var
+        TenantPermissionSetRel: Record "Tenant Permission Set Rel.";
+    begin
+        TenantPermissionSetRel.Init();
+        TenantPermissionSetRel."Role ID" := OwnerRoleId;
+        TenantPermissionSetRel."Related Role ID" := RelatedRoleId;
+        TenantPermissionSetRel."Related App ID" := RelatedAppId;
+        TenantPermissionSetRel."Related Scope" := TenantPermissionSetRel."Related Scope"::System;
+        TenantPermissionSetRel.Type := PermissionType;
+        TenantPermissionSetRel.Insert();
+    end;
 
     [Test]
     [HandlerFunctions('ComfirmHandlerNo')]
@@ -3191,12 +3538,12 @@ codeunit 134154 "ERM Intercompany III"
     procedure VerifyICReferenceDocNoOnSalesHeader()
     var
         ICInboxSalesHeader: Record "IC Inbox Sales Header";
-        ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         Location: Record Location;
         SalesShipmentHeader: Record "Sales Shipment Header";
+        ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
     begin
         // [SCENARIO 450015] Verify no Error message "The length of the string is X, but it must be less than or equal to 20 characters." when posting Warehouse Shipment from an IC Sales Order
         Initialize();
@@ -3307,8 +3654,8 @@ codeunit 134154 "ERM Intercompany III"
         SalesHeader: Record "Sales Header";
         ICInboxTransaction: Record "IC Inbox Transaction";
         ICOutboxTransaction: Record "IC Outbox Transaction";
-        ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
         DimensionValue: array[5] of Record "Dimension Value";
+        ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
     begin
         // [SCENARIO] A sales order received from intercompany is posted.
         Initialize();
@@ -3340,8 +3687,8 @@ codeunit 134154 "ERM Intercompany III"
         SalesLine: Record "Sales Line";
         ICInboxSalesHeader: Record "IC Inbox Sales Header";
         ICInboxSalesLine: Record "IC Inbox Sales Line";
-        ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
         DimensionValue: array[5] of Record "Dimension Value";
+        ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
         CustomerNo: Code[20];
     begin
         // [SCENARIO] A sales order with a discount amount and prices including VAT is received from intercompany. The amounts are preserved
@@ -3386,8 +3733,8 @@ codeunit 134154 "ERM Intercompany III"
         SalesLine: Record "Sales Line";
         ICInboxSalesHeader: Record "IC Inbox Sales Header";
         ICInboxSalesLine: Record "IC Inbox Sales Line";
-        ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
         DimensionValue: array[5] of Record "Dimension Value";
+        ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
         CustomerNo: Code[20];
     begin
         // [SCENARIO] A sales order with a discount amount is received from intercompany. The amounts are preserved
@@ -4343,8 +4690,8 @@ codeunit 134154 "ERM Intercompany III"
 
     local procedure RunCopyICDimensionsFromDimensions()
     var
-        ICDimensionsSelector: TestPage "IC Dimensions Selector";
         ERMIntercompanyIII: Codeunit "ERM Intercompany III";
+        ICDimensionsSelector: TestPage "IC Dimensions Selector";
     begin
         ICDimensionsSelector.OpenView();
         BindSubscription(ERMIntercompanyIII);
@@ -4845,11 +5192,19 @@ codeunit 134154 "ERM Intercompany III"
         GLPostingPreview.Close();
     end;
 
+#if not CLEAN30
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", 'OnBeforeSendICDocument', '', false, false)]
     local procedure OnBeforeSendICDocument(var SalesHeader: Record "Sales Header"; var ModifyHeader: Boolean; var IsHandled: Boolean)
     begin
-        Error('OnBeforeSendICDocument should not be called');
+        Error(UnexpectedSendICDocumentEventErr);
     end;
+#else
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"IC Sales-Post", 'OnBeforeSendICDocument', '', false, false)]
+    local procedure OnBeforeSendICDocument(var SalesHeader: Record "Sales Header"; var ModifyHeader: Boolean; var IsHandled: Boolean)
+    begin
+        Error(UnexpectedSendICDocumentEventErr);
+    end;
+#endif
 
     [EventSubscriber(ObjectType::Page, Page::"IC Dimensions Selector", 'OnBeforeSelectingDimensions', '', false, false)]
     local procedure OnBeforeSelectingDimensions(var IsHandled: Boolean; var Dimension: Record Dimension)

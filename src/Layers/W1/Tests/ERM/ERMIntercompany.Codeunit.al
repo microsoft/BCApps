@@ -49,6 +49,542 @@ codeunit 134151 "ERM Intercompany"
         WrongFieldValueErr: Label 'Field %1 must be %2. Current value is %3', Locked = true;
         UnexpectedEntryErr: Label 'Entry with field %1 and value %2 must not exist in %3', Locked = true;
         MissingICGLAccountEntry: Label 'IC G/L Account with No. %1 is missing', Locked = true;
+        InvalidICPartnerDestinationUrlErr: Label 'The intercompany connection URL must use the trusted Business Central API host.', Locked = true;
+#if not CLEAN30
+        VerifyLegacyICEvents: Boolean;
+        LegacyICPostingEventCalls: Integer;
+        LegacyICIndentEventErr: Label 'Legacy intercompany indentation event invoked.', Locked = true;
+        LegacySalesLineICEventMode: Integer;
+        LegacySalesLineICEventCalls: array[5] of Integer;
+        LegacySalesLineICDescriptionLbl: Label 'Changed by legacy IC subscriber', Locked = true;
+        VerifyLegacyPurchaseLineICEvents: Boolean;
+        LegacyPurchaseLineICEventCalls: array[2] of Integer;
+        LegacyPurchaseLineICDescriptionLbl: Label 'Changed by legacy purchase IC subscriber', Locked = true;
+        VerifyLegacyPurchaseHeaderICEvent: Boolean;
+        LegacyPurchaseHeaderICEventCalls: Integer;
+        LegacyPurchaseHeaderICDescriptionLbl: Label 'Changed by legacy purchase header IC subscriber', Locked = true;
+        VerifyLegacyGenJournalICEvents: Boolean;
+        LegacyGenJournalICEventCalls: array[3] of Integer;
+#if not CLEANSCHEMA30
+        LegacyGenJournalICDescriptionLbl: Label 'Changed by legacy journal IC subscriber', Locked = true;
+#endif
+#endif
+#if not CLEAN30 and not CLEANSCHEMA30
+        RejectLegacyICDimensionValue: Boolean;
+        UpdateLegacyHandledICInboxTrans: Boolean;
+#endif
+
+#if not CLEAN30 and not CLEANSCHEMA30
+#pragma warning disable AL0432
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacyICDimensionCopiesTemporaryRecords()
+    var
+        FromICDocDim: Record "IC Document Dimension";
+        TempToICDocDim: Record "IC Document Dimension" temporary;
+        TempFromICJnlDim: Record "IC Inbox/Outbox Jnl. Line Dim." temporary;
+        TempToICJnlDim: Record "IC Inbox/Outbox Jnl. Line Dim." temporary;
+        DimensionManagement: Codeunit DimensionManagement;
+    begin
+        // [SCENARIO] Legacy dimension APIs preserve temporary destinations and source filters when copying or moving dimensions.
+        // [GIVEN] Two persisted document dimensions and a temporary destination.
+        Initialize();
+
+        // The legacy document APIs take the source by value, so it must not be temporary.
+        FromICDocDim."Table ID" := Database::"IC Inbox Sales Header";
+        FromICDocDim."Transaction No." := 1;
+        FromICDocDim."Dimension Code" := 'A';
+        FromICDocDim.Insert();
+        FromICDocDim."Dimension Code" := 'B';
+        FromICDocDim.Insert();
+        DimensionManagement.SetICDocDimFilters(
+            FromICDocDim, FromICDocDim."Table ID", 1, '', FromICDocDim."Transaction Source", 0);
+
+        // [WHEN] The document dimensions are copied through the legacy API.
+        DimensionManagement.CopyICDocDimtoICDocDim(
+            FromICDocDim, TempToICDocDim, Database::"IC Outbox Sales Header", 1);
+        // [THEN] Both dimensions reach the temporary destination with the requested table and transaction source.
+        TempToICDocDim.TestField("Table ID", Database::"IC Outbox Sales Header");
+        TempToICDocDim.TestField("Transaction Source", 1);
+        Assert.AreEqual(2, TempToICDocDim.Count(), 'Both document dimensions must be copied into the temporary destination.');
+        TempToICDocDim.DeleteAll();
+
+        // [WHEN] The same document dimensions are moved through the legacy API.
+        DimensionManagement.MoveICDocDimtoICDocDim(
+            FromICDocDim, TempToICDocDim, Database::"IC Outbox Sales Header", 1);
+        // [THEN] The source records are deleted and both dimensions remain in the temporary destination.
+        Assert.IsTrue(FromICDocDim.IsEmpty(), 'Moving dimensions must delete the original records.');
+        Assert.AreEqual(2, TempToICDocDim.Count(), 'Moving dimensions must retain the temporary destination table.');
+
+        // [GIVEN] Two temporary journal dimensions with the source filtered to one dimension.
+        TempFromICJnlDim."Dimension Code" := 'A';
+        TempFromICJnlDim.Insert();
+        TempFromICJnlDim."Dimension Code" := 'B';
+        TempFromICJnlDim.Insert();
+        TempFromICJnlDim.SetRange("Dimension Code", 'A');
+
+        // [WHEN] The journal dimensions are copied through the legacy API.
+        DimensionManagement.CopyICJnlDimToICJnlDim(TempFromICJnlDim, TempToICJnlDim);
+        // [THEN] Only the filtered dimension is copied and the source filter is preserved.
+        TempFromICJnlDim.TestField("Dimension Code", 'A');
+        TempToICJnlDim.TestField("Dimension Code", 'A');
+        Assert.AreEqual(1, TempToICJnlDim.Count(), 'Only filtered journal dimensions must be copied.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacyICDimensionValidationPreservesErrorState()
+    var
+        ICDimension: Record "IC Dimension";
+        ICDimensionValue: Record "IC Dimension Value";
+        LibraryDimension: Codeunit "Library - Dimension";
+        DimensionManagement: Codeunit DimensionManagement;
+    begin
+        // [SCENARIO] Legacy dimension validation retains error details in the calling DimensionManagement instance.
+        // [GIVEN] A blocked intercompany dimension and a blocked value.
+        Initialize();
+        LibraryDimension.CreateICDimension(ICDimension);
+        ICDimension.Blocked := true;
+        ICDimension.Modify();
+        LibraryDimension.CreateICDimensionValue(ICDimensionValue, ICDimension.Code);
+        ICDimensionValue.Blocked := true;
+        ICDimensionValue.Modify();
+
+        // [WHEN] The blocked dimension is checked through the legacy API.
+        Assert.IsFalse(DimensionManagement.CheckICDim(ICDimension.Code), 'A blocked intercompany dimension must be rejected.');
+        // [THEN] The caller retains the dimension error.
+        Assert.AreEqual(
+            StrSubstNo(BlockedDimensionErr, ICDimension.TableCaption(), ICDimension.Code),
+            DimensionManagement.GetDimErr(), 'The original DimensionManagement instance must retain the error.');
+        // [WHEN] The blocked dimension value is checked through the legacy API.
+        Assert.IsFalse(
+            DimensionManagement.CheckICDimValue(ICDimension.Code, ICDimensionValue.Code),
+            'A blocked intercompany dimension value must be rejected.');
+        // [THEN] The caller retains the dimension-value error.
+        Assert.AreEqual(
+            StrSubstNo(BlockedDimValueErr, ICDimensionValue.TableCaption(), ICDimension.Code, ICDimensionValue.Code),
+            DimensionManagement.GetDimErr(), 'The original DimensionManagement instance must retain the value error.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacyICDimensionValueEventAffectsValidation()
+    var
+        ICDimension: Record "IC Dimension";
+        ICDimensionValue: Record "IC Dimension Value";
+        LibraryDimension: Codeunit "Library - Dimension";
+        DimensionManagement: Codeunit DimensionManagement;
+        ERMIntercompany: Codeunit "ERM Intercompany";
+    begin
+        // [SCENARIO] A legacy dimension-value subscriber can still reject an otherwise valid value.
+        // [GIVEN] A valid dimension value and a bound legacy subscriber that rejects it.
+        Initialize();
+        LibraryDimension.CreateICDimension(ICDimension);
+        LibraryDimension.CreateICDimensionValue(ICDimensionValue, ICDimension.Code);
+        Assert.IsTrue(
+            DimensionManagement.CheckICDimValue(ICDimension.Code, ICDimensionValue.Code),
+            'A standard dimension value must be accepted before binding the legacy subscriber.');
+        ERMIntercompany.EnableLegacyICDimensionEvent();
+        BindSubscription(ERMIntercompany);
+
+        // [WHEN] The dimension value is checked through the legacy API.
+        // [THEN] The subscriber causes validation to fail.
+        Assert.IsFalse(
+            DimensionManagement.CheckICDimValue(ICDimension.Code, ICDimensionValue.Code),
+            'The original OnCheckICDimValueAllowed subscriber must still be able to reject a dimension value.');
+        UnbindSubscription(ERMIntercompany);
+    end;
+
+    procedure EnableLegacyICDimensionEvent()
+    begin
+        RejectLegacyICDimensionValue := true;
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacyHandledICInboxEventUpdatesRecord()
+    var
+        TempHandledICInboxTrans: Record "Handled IC Inbox Trans." temporary;
+        GenJournalLine: Record "Gen. Journal Line";
+        GenJnlPostBatch: Codeunit "Gen. Jnl.-Post Batch";
+        ERMIntercompany: Codeunit "ERM Intercompany";
+    begin
+        // [SCENARIO] The legacy handled-inbox event preserves subscriber changes to a temporary record.
+        // [GIVEN] A temporary handled-inbox transaction and a bound legacy subscriber.
+        ERMIntercompany.EnableLegacyHandledICInboxEvent();
+        BindSubscription(ERMIntercompany);
+
+        // [WHEN] The original journal-posting event wrapper is invoked.
+        GenJnlPostBatch.RunOnProcessICLinesOnBeforeHandledICInboxTransModify(TempHandledICInboxTrans, GenJournalLine);
+
+        // [THEN] The subscriber changes the transaction status to Posted.
+        TempHandledICInboxTrans.TestField(Status, TempHandledICInboxTrans.Status::Posted);
+        UnbindSubscription(ERMIntercompany);
+    end;
+
+    procedure EnableLegacyHandledICInboxEvent()
+    begin
+        UpdateLegacyHandledICInboxTrans := true;
+    end;
+#pragma warning restore AL0432
+#endif
+
+#if not CLEAN30
+#if not CLEANSCHEMA30
+    [Test]
+    [TestPermissions(TestPermissions::Disabled)]
+    [Scope('OnPrem')]
+    procedure LegacyGenJournalICAccountEventsPreserveSubscriberChanges()
+    var
+        ICPartner: Record "IC Partner";
+        GenJournalLine: Record "Gen. Journal Line";
+        ERMIntercompany: Codeunit "ERM Intercompany";
+    begin
+        // [SCENARIO] Legacy journal account events preserve subscriber changes for both account lookups.
+        // [GIVEN] A journal line with an intercompany partner account and bound legacy subscribers.
+        Initialize();
+        LibraryERM.CreateICPartner(ICPartner);
+        GenJournalLine."Account Type" := GenJournalLine."Account Type"::"IC Partner";
+        GenJournalLine."Account No." := ICPartner.Code;
+        ERMIntercompany.EnableLegacyGenJournalICEvents();
+        BindSubscription(ERMIntercompany);
+
+        // [WHEN] The intercompany partner account is looked up.
+        GenJournalLine.GetICPartnerAccount();
+
+        // [THEN] The account subscriber changes the journal-line description.
+        GenJournalLine.TestField(Description, LegacyGenJournalICDescriptionLbl);
+        // [GIVEN] The journal line instead uses the partner as its balancing account.
+        Clear(GenJournalLine);
+        GenJournalLine."Bal. Account Type" := GenJournalLine."Bal. Account Type"::"IC Partner";
+        GenJournalLine."Bal. Account No." := ICPartner.Code;
+
+        // [WHEN] The intercompany partner balancing account is looked up.
+        GenJournalLine.GetICPartnerBalAccount();
+
+        // [THEN] The balancing subscriber changes the description and each lookup event runs once.
+        UnbindSubscription(ERMIntercompany);
+        GenJournalLine.TestField(Description, LegacyGenJournalICDescriptionLbl);
+        ERMIntercompany.VerifyLegacyGenJournalICEventCounts(1, 1, 0);
+    end;
+#endif
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacyGenJournalICAddedEventPreservesHandledResult()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        TempBaselineGenJournalLine: Record "Gen. Journal Line" temporary;
+        TempGenJournalLine: Record "Gen. Journal Line" temporary;
+        ERMIntercompany: Codeunit "ERM Intercompany";
+    begin
+        // [SCENARIO] Handling the legacy partner-added event prevents insertion and preserves the false return value.
+        // [GIVEN] A partner that the unhandled operation would add and a bound subscriber that handles the check.
+        GenJournalLine."Account Type" := GenJournalLine."Account Type"::"IC Partner";
+        GenJournalLine."Account No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(GenJournalLine."Account No."));
+        Assert.IsTrue(TempBaselineGenJournalLine.IsCustVendICAdded(GenJournalLine), 'The unhandled operation must add the partner.');
+        ERMIntercompany.EnableLegacyGenJournalICEvents();
+        BindSubscription(ERMIntercompany);
+
+        // [WHEN] The partner-added check is handled by the legacy subscriber.
+        Assert.IsFalse(TempGenJournalLine.IsCustVendICAdded(GenJournalLine), 'A handled operation must retain its false return value.');
+
+        // [THEN] No partner is added and the legacy event runs once.
+        UnbindSubscription(ERMIntercompany);
+        TempGenJournalLine.Reset();
+        Assert.IsTrue(TempGenJournalLine.IsEmpty(), 'The handled operation must not add a partner.');
+        ERMIntercompany.VerifyLegacyGenJournalICEventCounts(0, 0, 1);
+    end;
+
+    procedure EnableLegacyGenJournalICEvents()
+    begin
+        VerifyLegacyGenJournalICEvents := true;
+        Clear(LegacyGenJournalICEventCalls);
+    end;
+
+    procedure VerifyLegacyGenJournalICEventCounts(AccountCalls: Integer; BalAccountCalls: Integer; AddedCalls: Integer)
+    begin
+        Assert.AreEqual(AccountCalls, LegacyGenJournalICEventCalls[1], 'The legacy journal account event must run once per lookup.');
+        Assert.AreEqual(BalAccountCalls, LegacyGenJournalICEventCalls[2], 'The legacy balancing account event must run once per lookup.');
+        Assert.AreEqual(AddedCalls, LegacyGenJournalICEventCalls[3], 'The legacy partner-added event must run once per check.');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Disabled)]
+    [Scope('OnPrem')]
+    procedure LegacyPurchaseHeaderSendICDocumentPreservesSubscriberChanges()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        ERMIntercompany: Codeunit "ERM Intercompany";
+    begin
+        // [SCENARIO] The legacy purchase-header event preserves subscriber changes when validating Send IC Document.
+        // [GIVEN] An incoming purchase header and a bound legacy validation subscriber.
+        Initialize();
+        PurchaseHeader."IC Direction" := PurchaseHeader."IC Direction"::Incoming;
+        ERMIntercompany.EnableLegacyPurchaseHeaderICEvent();
+        BindSubscription(ERMIntercompany);
+
+        // [WHEN] Send IC Document is enabled.
+        PurchaseHeader.Validate("Send IC Document", true);
+
+        // [THEN] The value is enabled, the subscriber changes the posting description, and the event runs once.
+        UnbindSubscription(ERMIntercompany);
+        PurchaseHeader.TestField("Send IC Document", true);
+        PurchaseHeader.TestField("Posting Description", LegacyPurchaseHeaderICDescriptionLbl);
+        ERMIntercompany.VerifyLegacyPurchaseHeaderICEventCall();
+    end;
+
+    procedure EnableLegacyPurchaseHeaderICEvent()
+    begin
+        VerifyLegacyPurchaseHeaderICEvent := true;
+        LegacyPurchaseHeaderICEventCalls := 0;
+    end;
+
+    procedure VerifyLegacyPurchaseHeaderICEventCall()
+    begin
+        Assert.AreEqual(1, LegacyPurchaseHeaderICEventCalls, 'The legacy purchase header validation event must run once.');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Disabled)]
+    [Scope('OnPrem')]
+    procedure LegacyPurchaseLineICUpdateEventsPreserveSubscriberChanges()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ERMIntercompany: Codeunit "ERM Intercompany";
+    begin
+        // [SCENARIO] Legacy purchase-line events preserve subscriber changes and raise the post-event for handled updates.
+        // [GIVEN] An outgoing intercompany purchase order, a G/L account line, and bound legacy subscribers.
+        Initialize();
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchaseHeader."No."));
+        PurchaseHeader."Send IC Document" := true;
+        PurchaseHeader."IC Direction" := PurchaseHeader."IC Direction"::Outgoing;
+        PurchaseHeader.Insert();
+        PurchaseLine."Document Type" := PurchaseHeader."Document Type";
+        PurchaseLine."Document No." := PurchaseHeader."No.";
+        PurchaseLine.Type := PurchaseLine.Type::"G/L Account";
+        ERMIntercompany.EnableLegacyPurchaseLineICEvents();
+        BindSubscription(ERMIntercompany);
+
+        // [WHEN] The purchase line's intercompany partner is updated.
+        PurchaseLine.UpdateICPartner();
+
+        // [THEN] The subscriber changes the description and both update events run once.
+        UnbindSubscription(ERMIntercompany);
+        PurchaseLine.TestField(Description, LegacyPurchaseLineICDescriptionLbl);
+        ERMIntercompany.VerifyLegacyPurchaseLineICUpdateEvents();
+    end;
+
+    procedure EnableLegacyPurchaseLineICEvents()
+    begin
+        VerifyLegacyPurchaseLineICEvents := true;
+        Clear(LegacyPurchaseLineICEventCalls);
+    end;
+
+    procedure VerifyLegacyPurchaseLineICUpdateEvents()
+    begin
+        Assert.AreEqual(1, LegacyPurchaseLineICEventCalls[1], 'The legacy purchase pre-update event must run once.');
+        Assert.AreEqual(1, LegacyPurchaseLineICEventCalls[2], 'The legacy purchase post-update event must run once, including handled updates.');
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Disabled)]
+    [Scope('OnPrem')]
+    procedure LegacySalesLineICUpdateEventsPreserveSubscriberChanges()
+    var
+        ICPartner: Record "IC Partner";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        ERMIntercompany: Codeunit "ERM Intercompany";
+        EventMode: Integer;
+    begin
+        // [SCENARIO] Legacy sales-line events preserve subscriber changes for handled, skipped, and reference-type updates.
+        // [GIVEN] An outgoing intercompany sales order.
+        Initialize();
+        LibraryERM.CreateICPartner(ICPartner);
+        ICPartner."Outbound Sales Item No. Type" := ICPartner."Outbound Sales Item No. Type"::"Common Item No.";
+        ICPartner.Modify();
+        SalesHeader."Document Type" := SalesHeader."Document Type"::Order;
+        SalesHeader."No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(SalesHeader."No."));
+        SalesHeader."Send IC Document" := true;
+        SalesHeader."IC Direction" := SalesHeader."IC Direction"::Outgoing;
+        SalesHeader."Bill-to IC Partner Code" := ICPartner.Code;
+        SalesHeader.Insert();
+
+        for EventMode := 1 to 3 do begin
+            // [GIVEN] An item line and legacy subscribers configured for the current update path.
+            Clear(SalesLine);
+            SalesLine."Document Type" := SalesHeader."Document Type";
+            SalesLine."Document No." := SalesHeader."No.";
+            SalesLine.Type := SalesLine.Type::Item;
+            ERMIntercompany.EnableLegacySalesLineICEvents(EventMode);
+            BindSubscription(ERMIntercompany);
+
+            // [WHEN] The sales line's intercompany partner is updated.
+            SalesLine.UpdateICPartner();
+
+            // [THEN] Subscriber changes are retained and only the events expected for this path are raised.
+            UnbindSubscription(ERMIntercompany);
+            SalesLine.TestField(Description, LegacySalesLineICDescriptionLbl);
+            if EventMode = 3 then
+                SalesLine.TestField("IC Partner Ref. Type", SalesLine."IC Partner Ref. Type"::"G/L Account");
+            ERMIntercompany.VerifyLegacySalesLineICUpdateEvents();
+        end;
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacySalesLineICLookupPreservesSender()
+    var
+        SalesLine: Record "Sales Line";
+        ERMIntercompany: Codeunit "ERM Intercompany";
+    begin
+        // [SCENARIO] The legacy sales-line lookup event exposes the original sender to its subscriber.
+        // [GIVEN] A bound legacy lookup subscriber that changes the sender's description.
+        ERMIntercompany.EnableLegacySalesLineICEvents(4);
+        BindSubscription(ERMIntercompany);
+
+        // [WHEN] The original lookup event wrapper is invoked.
+        SalesLine.RunOnLookUpICPartnerReferenceTypeCaseElse();
+
+        // [THEN] The original sales line contains the subscriber's change and the event runs once.
+        UnbindSubscription(ERMIntercompany);
+        SalesLine.TestField(Description, LegacySalesLineICDescriptionLbl);
+        ERMIntercompany.VerifyLegacySalesLineICLookupEvent();
+    end;
+
+    procedure EnableLegacySalesLineICEvents(EventMode: Integer)
+    begin
+        LegacySalesLineICEventMode := EventMode;
+        Clear(LegacySalesLineICEventCalls);
+    end;
+
+    procedure VerifyLegacySalesLineICUpdateEvents()
+    begin
+        Assert.AreEqual(1, LegacySalesLineICEventCalls[1], 'The legacy pre-update event must run once.');
+        if LegacySalesLineICEventMode = 1 then
+            Assert.AreEqual(0, LegacySalesLineICEventCalls[2], 'Handled updates must not run the legacy update-condition event.')
+        else
+            Assert.AreEqual(1, LegacySalesLineICEventCalls[2], 'The legacy update-condition event must run once.');
+        if LegacySalesLineICEventMode = 3 then
+            Assert.AreEqual(1, LegacySalesLineICEventCalls[3], 'The legacy reference-type event must run once.')
+        else
+            Assert.AreEqual(0, LegacySalesLineICEventCalls[3], 'Skipped updates must not run the legacy reference-type event.');
+        Assert.AreEqual(1, LegacySalesLineICEventCalls[4], 'The legacy post-update event must run once, including handled updates.');
+    end;
+
+    procedure VerifyLegacySalesLineICLookupEvent()
+    begin
+        Assert.AreEqual(1, LegacySalesLineICEventCalls[5], 'The legacy lookup event must run once.');
+    end;
+
+    [Test]
+    [HandlerFunctions('YesConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure LegacyICAccountIndentInvokesOriginalEvent()
+    var
+        GLAccountIndent: Codeunit "G/L Account-Indent";
+        ERMIntercompany: Codeunit "ERM Intercompany";
+    begin
+        // [SCENARIO] The legacy intercompany account-indentation API still invokes its original event.
+        // [GIVEN] A bound legacy indentation subscriber that raises a recognizable error.
+        ERMIntercompany.EnableLegacyICEvents();
+        BindSubscription(ERMIntercompany);
+
+        // [WHEN] Account indentation is run through the legacy API.
+#pragma warning disable AL0432
+        asserterror GLAccountIndent.RunICAccountIndent();
+#pragma warning restore AL0432
+        // [THEN] The error raised by the original event subscriber is propagated.
+        Assert.ExpectedError(LegacyICIndentEventErr);
+        UnbindSubscription(ERMIntercompany);
+    end;
+
+    procedure EnableLegacyICEvents()
+    begin
+        VerifyLegacyICEvents := true;
+        LegacyICPostingEventCalls := 0;
+    end;
+
+    procedure VerifyLegacyICPostingEvents()
+    begin
+        Assert.AreEqual(2, LegacyICPostingEventCalls, 'The legacy posting event must run once for each journal line.');
+    end;
+#endif
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure WorkflowCustomerEntityICPartnerCode()
+    var
+        Customer: Record Customer;
+        CustomerWithoutPartner: Record Customer;
+        ICPartner: Record "IC Partner";
+        WorkflowCustomerEntity: TestPage "Workflow - Customer Entity";
+        NewICPartnerCode: Code[20];
+    begin
+        // [SCENARIO] The workflow customer page displays and updates intercompany partner relationships.
+        // [GIVEN] A customer linked to a partner, a customer without a partner, and a replacement partner.
+        Initialize();
+        Customer.Get(CreateCustomer(Customer.Blocked::" ", CreateICPartner()));
+        LibrarySales.CreateCustomer(CustomerWithoutPartner);
+        NewICPartnerCode := CreateICPartner();
+
+        // [WHEN] The linked customer is opened on the workflow page.
+        WorkflowCustomerEntity.OpenEdit();
+        WorkflowCustomerEntity.GoToRecord(Customer);
+        // [THEN] The existing partner code is displayed.
+        WorkflowCustomerEntity.icPartnerCode.AssertEquals(Customer."IC Partner Code");
+        // [WHEN] The partner is changed and the unlinked customer is displayed.
+        WorkflowCustomerEntity.icPartnerCode.SetValue(NewICPartnerCode);
+        WorkflowCustomerEntity.GoToRecord(CustomerWithoutPartner);
+        // [THEN] The unlinked customer's partner code is blank.
+        WorkflowCustomerEntity.icPartnerCode.AssertEquals('');
+        WorkflowCustomerEntity.Close();
+
+        // [THEN] The changed relationship is saved on both the customer and its new partner.
+        Customer.Get(Customer."No.");
+        Customer.TestField("IC Partner Code", NewICPartnerCode);
+        ICPartner.Get(NewICPartnerCode);
+        ICPartner.TestField("Customer No.", Customer."No.");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure WorkflowVendorEntityICPartnerCode()
+    var
+        Vendor: Record Vendor;
+        VendorWithoutPartner: Record Vendor;
+        ICPartner: Record "IC Partner";
+        WorkflowVendorEntity: TestPage "Workflow - Vendor Entity";
+        NewICPartnerCode: Code[20];
+    begin
+        // [SCENARIO] The workflow vendor page displays and updates intercompany partner relationships.
+        // [GIVEN] A vendor linked to a partner, a vendor without a partner, and a replacement partner.
+        Initialize();
+        Vendor.Get(CreateVendor(Vendor.Blocked::" ", CreateICPartner()));
+        LibraryPurchase.CreateVendor(VendorWithoutPartner);
+        NewICPartnerCode := CreateICPartner();
+
+        // [WHEN] The linked vendor is opened on the workflow page.
+        WorkflowVendorEntity.OpenEdit();
+        WorkflowVendorEntity.GoToRecord(Vendor);
+        // [THEN] The existing partner code is displayed.
+        WorkflowVendorEntity.icPartnerCode.AssertEquals(Vendor."IC Partner Code");
+        // [WHEN] The partner is changed and the unlinked vendor is displayed.
+        WorkflowVendorEntity.icPartnerCode.SetValue(NewICPartnerCode);
+        WorkflowVendorEntity.GoToRecord(VendorWithoutPartner);
+        // [THEN] The unlinked vendor's partner code is blank.
+        WorkflowVendorEntity.icPartnerCode.AssertEquals('');
+        WorkflowVendorEntity.Close();
+
+        // [THEN] The changed relationship is saved on both the vendor and its new partner.
+        Vendor.Get(Vendor."No.");
+        Vendor.TestField("IC Partner Code", NewICPartnerCode);
+        ICPartner.Get(NewICPartnerCode);
+        ICPartner.TestField("Vendor No.", Vendor."No.");
+    end;
 
     [Test]
     [Scope('OnPrem')]
@@ -212,6 +748,9 @@ codeunit 134151 "ERM Intercompany"
         DocumentNo: Code[20];
         ICPartnerCode: Code[20];
         Amount: Decimal;
+#if not CLEAN30
+        ERMIntercompany: Codeunit "ERM Intercompany";
+#endif
     begin
         // Check values on the IC Outbox Transaction after posting of two General Journal Lines with Balance Account No. blank.
 
@@ -238,7 +777,15 @@ codeunit 134151 "ERM Intercompany"
         // Exercise: Post the General Journal Line.
         LibraryLowerPermissions.SetJournalsPost();
         LibraryLowerPermissions.AddIntercompanyPostingsEdit();
+#if not CLEAN30
+        ERMIntercompany.EnableLegacyICEvents();
+        BindSubscription(ERMIntercompany);
+#endif
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
+#if not CLEAN30
+        UnbindSubscription(ERMIntercompany);
+        ERMIntercompany.VerifyLegacyICPostingEvents();
+#endif
 
         // Verify: Verify Account and IC Partner GL Account Entries in IC Outbox Journal Line.
         VerifyICOutboxJournalLine(
@@ -1122,6 +1669,29 @@ codeunit 134151 "ERM Intercompany"
 
         // Verify: Verify Error Message.
         Assert.ExpectedTestFieldError(FieldCaption, ICPartner.Code);
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Disabled)]
+    [Scope('OnPrem')]
+    procedure SubmitJobQueueEntryReturnsFalseWhenPostRequestFails()
+    var
+        TempICPartner: Record "IC Partner" temporary;
+        CrossIntercompanyConnector: Codeunit "CrossIntercompany Connector";
+        EmptyGuid: Guid;
+    begin
+        // [SCENARIO] A failed job-queue POST returns false and retains the underlying error for the caller.
+        // [GIVEN] A partner with an untrusted destination that must be rejected before any HTTP request.
+        TempICPartner."Connection Url Key" := TempICPartner.SetSecret(EmptyGuid, 'https://example.invalid/');
+        TempICPartner."Company Id Key" := TempICPartner.SetSecret(EmptyGuid, Format(CreateGuid()));
+        ClearLastError();
+
+        // [WHEN] A job queue entry is submitted to the partner.
+        // [THEN] Submission returns false instead of raising, and the destination-validation error is retained.
+        Assert.IsFalse(
+            CrossIntercompanyConnector.SubmitJobQueueEntryToICPartner(TempICPartner, '{}', 'id', ''),
+            'A failed POST must return false without attempting to parse the response.');
+        Assert.ExpectedError(InvalidICPartnerDestinationUrlErr);
     end;
 
     [Test]
@@ -2056,8 +2626,8 @@ codeunit 134151 "ERM Intercompany"
         ICGLAccountBegin: Record "IC G/L Account";
         ICGLAccountPosting: Record "IC G/L Account";
         ICGLAccountEnd: Record "IC G/L Account";
-        ICChartOfAccounts: TestPage "IC Chart of Accounts";
         ERMIntercompany: Codeunit "ERM Intercompany";
+        ICChartOfAccounts: TestPage "IC Chart of Accounts";
     begin
         // [SCENARIO] Synchronize IC G/L Accounts from IC Partner.
         Initialize();
@@ -2146,14 +2716,18 @@ codeunit 134151 "ERM Intercompany"
 
         // [THEN] The two G/L Account entries are not mapped.
         GLAccount.Reset();
+#pragma warning disable AA0210
         GLAccount.SetRange("Default IC Partner G/L Acc. No", ICGLAccountNo);
+#pragma warning restore AA0210
         Assert.IsTrue(GLAccount.IsEmpty(), StrSubstNo(UnexpectedEntryErr, GLAccount.FieldCaption("Default IC Partner G/L Acc. No"), ICGLAccountNo, GLAccount.TableCaption));
 
         // [GIVEN] Bind to the integration event to avoid checks on GLEntries
         BindSubscription(ERMIntercompany);
 
         // [WHEN] The G/L Account is deleted
+#pragma warning disable AA0210
         GLAccount.SetRange("Default IC Partner G/L Acc. No");
+#pragma warning restore AA0210
         GLAccount.SetRange("Account Type", "G/L Account Type"::Heading);
         GLAccount.FindFirst();
         GLAccount.Delete(true);
@@ -2174,8 +2748,8 @@ codeunit 134151 "ERM Intercompany"
         DimensionValue: Record "Dimension Value";
         ICDimension: Record "IC Dimension";
         ICDimensionValue: Record "IC Dimension Value";
-        ICDimensionsSelector: TestPage "IC Dimensions Selector";
         ERMIntercompany: Codeunit "ERM Intercompany";
+        ICDimensionsSelector: TestPage "IC Dimensions Selector";
         ICDimensionCode: Code[20];
         InitialICDimensionsNumber: Integer;
         FinalICDimensionsNumber: Integer;
@@ -2273,14 +2847,18 @@ codeunit 134151 "ERM Intercompany"
 
         // [THEN] The two Dimension entries are not mapped.
         Dimension.Reset();
+#pragma warning disable AA0210
         Dimension.SetRange("Map-to IC Dimension Code", ICDimensionCode);
+#pragma warning restore AA0210
         Assert.IsTrue(Dimension.IsEmpty(), StrSubstNo(UnexpectedEntryErr, Dimension.FieldCaption("Map-to IC Dimension Code"), ICDimensionCode, Dimension.TableCaption));
 
         // [GIVEN] Bind to the integration event to avoid unnnecesary checks.
         BindSubscription(ERMIntercompany);
 
         // [WHEN] The Dimension is deleted
+#pragma warning disable AA0210
         Dimension.SetRange("Map-to IC Dimension Code");
+#pragma warning restore AA0210
         Dimension.SetRange("Code", DimensionCode);
         Dimension.FindFirst();
         Dimension.Delete(true);
@@ -2372,8 +2950,8 @@ codeunit 134151 "ERM Intercompany"
 
     local procedure Initialize()
     var
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         ICSetup: Record "IC Setup";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Intercompany");
         if not ICSetup.Get() then begin
@@ -2980,6 +3558,181 @@ codeunit 134151 "ERM Intercompany"
     begin
 
     end;
+
+#if not CLEAN30 and not CLEANSCHEMA30
+#pragma warning disable AL0432
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::DimensionManagement, 'OnCheckICDimValueAllowed', '', false, false)]
+    local procedure OnCheckICDimValueAllowed(ICDimVal: Record "IC Dimension Value"; var DimValueAllowed: Boolean)
+    begin
+        if RejectLegacyICDimensionValue then
+            DimValueAllowed := false;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Batch", 'OnProcessICLinesOnBeforeHandledICInboxTransModify', '', false, false)]
+    local procedure OnProcessICLinesOnBeforeHandledICInboxTransModify(var HandledICInboxTrans: Record "Handled IC Inbox Trans."; GenJournalLine: Record "Gen. Journal Line")
+    begin
+        if UpdateLegacyHandledICInboxTrans then
+            HandledICInboxTrans.Status := HandledICInboxTrans.Status::Posted;
+    end;
+#pragma warning restore AL0432
+#endif
+
+#if not CLEAN30
+#pragma warning disable AL0432
+#if not CLEANSCHEMA30
+    [EventSubscriber(ObjectType::Table, Database::"Gen. Journal Line", 'OnAfterAccountNoOnValidateGetICPartnerAccount', '', false, false)]
+    local procedure LegacyGenJournalOnAfterGetICPartnerAccount(var GenJournalLine: Record "Gen. Journal Line"; var ICPartner: Record "IC Partner")
+    begin
+        if not VerifyLegacyGenJournalICEvents then
+            exit;
+
+        LegacyGenJournalICEventCalls[1] += 1;
+        GenJournalLine.TestField("Account No.", ICPartner.Code);
+        GenJournalLine.TestField("IC Partner Code", ICPartner.Code);
+        GenJournalLine.Description := LegacyGenJournalICDescriptionLbl;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Gen. Journal Line", 'OnAfterAccountNoOnValidateGetICPartnerBalAccount', '', false, false)]
+    local procedure LegacyGenJournalOnAfterGetICPartnerBalAccount(var GenJournalLine: Record "Gen. Journal Line"; var ICPartner: Record "IC Partner")
+    begin
+        if not VerifyLegacyGenJournalICEvents then
+            exit;
+
+        LegacyGenJournalICEventCalls[2] += 1;
+        GenJournalLine.TestField("Bal. Account No.", ICPartner.Code);
+        GenJournalLine.TestField("IC Partner Code", ICPartner.Code);
+        GenJournalLine.Description := LegacyGenJournalICDescriptionLbl;
+    end;
+#endif
+
+    [EventSubscriber(ObjectType::Table, Database::"Gen. Journal Line", 'OnBeforeIsCustVendICAdded', '', false, false)]
+    local procedure LegacyGenJournalOnBeforeIsCustVendICAdded(GenJournalLine: Record "Gen. Journal Line"; var IsHandled: Boolean)
+    begin
+        if not VerifyLegacyGenJournalICEvents then
+            exit;
+
+        LegacyGenJournalICEventCalls[3] += 1;
+        GenJournalLine.TestField("Account Type", GenJournalLine."Account Type"::"IC Partner");
+        GenJournalLine.TestField("Account No.");
+        IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchase Header", 'OnBeforeValidateSendICDocument', '', false, false)]
+    local procedure LegacyPurchaseHeaderOnBeforeValidateSendICDocument(var PurchaseHeader: Record "Purchase Header"; xPurchaseHeader: Record "Purchase Header"; var IsHandled: Boolean)
+    begin
+        if not VerifyLegacyPurchaseHeaderICEvent then
+            exit;
+
+        LegacyPurchaseHeaderICEventCalls += 1;
+        Assert.IsFalse(xPurchaseHeader."Send IC Document", 'The legacy event must receive the previous purchase header.');
+        PurchaseHeader."Posting Description" := LegacyPurchaseHeaderICDescriptionLbl;
+        IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchase Line", 'OnBeforeUpdateICPartner', '', false, false)]
+    local procedure LegacyPurchaseLineOnBeforeUpdateICPartner(var PurchLine: Record "Purchase Line"; GLAcc: Record "G/L Account"; var PurchHeader: Record "Purchase Header"; var IsHandled: Boolean)
+    begin
+        if not VerifyLegacyPurchaseLineICEvents then
+            exit;
+
+        LegacyPurchaseLineICEventCalls[1] += 1;
+        Assert.AreEqual(PurchLine."Document No.", PurchHeader."No.", 'The legacy event must receive the current purchase header.');
+        PurchLine.Description := LegacyPurchaseLineICDescriptionLbl;
+        PurchHeader."Posting Description" := LegacyPurchaseLineICDescriptionLbl;
+        IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchase Line", 'OnAfterUpdateICPartner', '', false, false)]
+    local procedure LegacyPurchaseLineOnAfterUpdateICPartner(var PurchaseLine: Record "Purchase Line"; PurchaseHeader: Record "Purchase Header")
+    begin
+        if not VerifyLegacyPurchaseLineICEvents then
+            exit;
+
+        LegacyPurchaseLineICEventCalls[2] += 1;
+        Assert.AreEqual(
+            LegacyPurchaseLineICDescriptionLbl, PurchaseHeader."Posting Description",
+            'The legacy post-update event must receive the purchase header changed by the pre-update subscriber.');
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Line", 'OnBeforeDoUpdateICPartner', '', false, false)]
+    local procedure LegacySalesLineOnBeforeDoUpdateICPartner(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; var IsHandled: Boolean)
+    begin
+        if LegacySalesLineICEventMode = 0 then
+            exit;
+
+        LegacySalesLineICEventCalls[1] += 1;
+        Assert.AreEqual(SalesLine."Document No.", SalesHeader."No.", 'The legacy event must receive the current sales header.');
+        if LegacySalesLineICEventMode = 1 then begin
+            SalesLine.Description := LegacySalesLineICDescriptionLbl;
+            IsHandled := true;
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Line", 'OnBeforeUpdateICPartner', '', false, false)]
+    local procedure LegacySalesLineOnBeforeUpdateICPartner(SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; var ShouldUpdateICPartner: Boolean)
+    begin
+        if LegacySalesLineICEventMode = 0 then
+            exit;
+
+        LegacySalesLineICEventCalls[2] += 1;
+        if LegacySalesLineICEventMode = 2 then begin
+            SalesLine.Description := LegacySalesLineICDescriptionLbl;
+            ShouldUpdateICPartner := false;
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Line", 'OnBeforeSetICPartnerRefType', '', false, false)]
+    local procedure LegacySalesLineOnBeforeSetICPartnerRefType(var SalesLine: Record "Sales Line"; NewType: Enum "IC Partner Reference Type"; FieldNo: Integer; var IsHandled: Boolean)
+    begin
+        if LegacySalesLineICEventMode = 0 then
+            exit;
+
+        LegacySalesLineICEventCalls[3] += 1;
+        if LegacySalesLineICEventMode = 3 then begin
+            SalesLine.Description := LegacySalesLineICDescriptionLbl;
+            SalesLine."IC Partner Ref. Type" := SalesLine."IC Partner Ref. Type"::"G/L Account";
+            IsHandled := true;
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Line", 'OnAfterUpdateICPartner', '', false, false)]
+    local procedure LegacySalesLineOnAfterUpdateICPartner(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
+    begin
+        if LegacySalesLineICEventMode <> 0 then
+            LegacySalesLineICEventCalls[4] += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Line", 'OnLookUpICPartnerReferenceTypeCaseElse', '', false, false)]
+    local procedure LegacySalesLineOnLookUpICPartnerReferenceTypeCaseElse(var Sender: Record "Sales Line")
+    begin
+        if LegacySalesLineICEventMode <> 4 then
+            exit;
+
+        LegacySalesLineICEventCalls[5] += 1;
+        Sender.Description := LegacySalesLineICDescriptionLbl;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"G/L Account-Indent", 'OnBeforeIndentICAccount', '', false, false)]
+    local procedure OnBeforeIndentICAccount(var GLAcc: Record "G/L Account"; var IsHandled: Boolean)
+    begin
+        if VerifyLegacyICEvents then
+            Error(LegacyICIndentEventErr);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Batch", 'OnProcessLinesOnAfterPostGenJournalLine', '', false, false)]
+    local procedure OnProcessLinesOnAfterPostGenJournalLine(var GenJournalLine: Record "Gen. Journal Line"; CurrentICPartner: Code[20]; ICTransactionNo: Integer; var LastTaxLineNo: Integer)
+    var
+        ICGenJnlPostBatch: Codeunit "IC Gen. Jnl.-Post Batch";
+    begin
+        if not VerifyLegacyICEvents then
+            exit;
+        Assert.AreEqual(ICGenJnlPostBatch.GetICPartnerCode(), CurrentICPartner, 'The legacy event must receive the current IC partner.');
+        Assert.AreEqual(ICGenJnlPostBatch.GetICTransactionNo(), ICTransactionNo, 'The legacy event must receive the current IC transaction.');
+        Assert.IsTrue(ICTransactionNo > 0, 'The legacy posting event must receive a populated IC transaction.');
+        LegacyICPostingEventCalls += 1;
+    end;
+#pragma warning restore AL0432
+#endif
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"IC Mapping", 'OnAllowChangeCompanyForTempICAccounts', '', false, false)]
     local procedure OnAllowChangeCompanyForICAccounts(var IsChangeCompanyAllowed: Boolean; var TempPartnersICAccounts: Record "IC G/L Account" temporary)

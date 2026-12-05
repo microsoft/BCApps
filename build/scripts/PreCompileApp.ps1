@@ -2,7 +2,8 @@
 .SYNOPSIS
     Prepares workspace compilation and API-compatibility baselines.
 .DESCRIPTION
-    Clean builds first compile a no-symbol, analyzer-free comparison baseline.
+    Clean builds first compile an analyzer-free comparison baseline without cleanup symbols,
+    retaining localization and other feature symbols.
     The actual app/test compilation retains its configured analyzers. The temporary
     baseline pass reports elapsed seconds and success even when compilation fails.
 #>
@@ -17,6 +18,7 @@ Param(
 
 Import-Module $PSScriptRoot\EnlistmentHelperFunctions.psm1
 Import-Module $PSScriptRoot\AppExtensionsHelper.psm1
+Import-Module "$PSScriptRoot\CountryPreprocessorSymbols.psm1"
 
 function Get-IncrementalBuildBaselineAppNames {
     <#
@@ -258,10 +260,10 @@ if($appType -eq 'app')
             Import-Module $PSScriptRoot\GuardingV2ExtensionsHelper.psm1
 
             if($appBuildMode -eq 'Clean') {
-                Write-Host "Compile the app without any preprocessor symbols to generate a baseline app to use for breaking changes check"
+                Write-Host "Compile the app without cleanup symbols, retaining localization symbols, to generate a baseline app for breaking changes check"
 
                 $tempParameters = $parameters.Value.Clone()
-                $tempParameters["PreprocessorSymbols"] = @() # Wipe the preprocessor symbols to ensure that the baseline is generated without any preprocessor symbols
+                $tempParameters["PreprocessorSymbols"] = @(Get-DefaultBuildPreprocessorSymbols -PreprocessorSymbols $parameters.Value["PreprocessorSymbols"])
                 # This pass produces comparison symbols only. The actual compilation retains
                 # all analyzers, including AppSourceCop against the baseline generated here.
                 $tempParameters["Analyzers"] = @()
@@ -313,6 +315,11 @@ if($appType -eq 'app')
             }
 
             Enable-BreakingChangesCheckForWorkspace -AppSymbolsFolder $parameters.Value["PackageCachePath"] -WorkspaceFile $parameters.Value["WorkspaceFile"] -BuildMode $appBuildMode -CountryCode $countryCode | Out-Null
+
+            if ($env:BC_APPLICATION_API_VALIDATION -eq 'true' -and $countryCode -ne 'RU') {
+                Import-Module "$PSScriptRoot\ApplicationApiValidation.psm1"
+                Initialize-ApplicationApiValidation -CompilationParameters $parameters.Value -CountryCode $countryCode -BuildMode $appBuildMode
+            }
         }
     }
 }
