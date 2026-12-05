@@ -12021,9 +12021,13 @@ codeunit 80 "Sales-Post"
             else begin
                 if SalesHeader."Correction Type" in [SalesHeader."Correction Type"::Replacement, SalesHeader."Correction Type"::Removal] then
                     SalesHeader.TestField("Corrected Invoice No.");
-                if SalesHeader."Corrected Invoice No." = '' then
-                    if not ConfirmManagement.GetResponseOrDefault(Text1100000, true) then
-                        Error(Text1100011);
+                if SalesHeader."Corrected Invoice No." = '' then begin
+                    IsHandled := false;
+                    OnCheckCorrectedInvoiceOnBeforeConfirmEmptyCorrectedInvoiceNo(SalesHeader, IsHandled);
+                    if not IsHandled then
+                        if not ConfirmManagement.GetResponseOrDefault(Text1100000, true) then
+                            Error(Text1100011);
+                end;
             end;
             if (SalesHeader."Corrected Invoice No." <> '') and (SalesHeader."Posting Description" = '') then
                 SalesHeader."Posting Description" := Format(Text1100104) + ' ' + SalesHeader."No."
@@ -12055,6 +12059,7 @@ codeunit 80 "Sales-Post"
         TempPrepmtSalesLine.SetHasBeenShown();
         SalesInvoiceLine.SetRange("Document No.", SalesHeader."Applies-to Doc. No.");
         SalesInvoiceLine.SetRange("Prepayment Line", true);
+        OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader, SalesInvoiceLine);
         if SalesInvoiceLine.FindSet() then
             repeat
                 IsHandled := false;
@@ -13470,6 +13475,11 @@ codeunit 80 "Sales-Post"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnCheckCorrectedInvoiceOnBeforeConfirmEmptyCorrectedInvoiceNo(var SalesHeader: Record "Sales Header"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnAfterPostItemChargeLine(var SalesLine: Record "Sales Line"; SalesLineACY: Record "Sales Line")
     begin
     end;
@@ -14158,6 +14168,11 @@ codeunit 80 "Sales-Post"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeUpdateRemainingQtyToBeInvoiced(SalesShptLine: Record "Sales Shipment Line"; var RemQtyToInvoiceCurrLine: Decimal; var RemQtyToInvoiceCurrLineBase: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader: Record "Sales Header"; var SalesInvoiceLine: Record "Sales Invoice Line")
     begin
     end;
 
