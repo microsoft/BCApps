@@ -30,7 +30,7 @@ permissionset 3814 "D365 IC, VIEW"
                   tabledata "IC Comment Line" = R,
                   tabledata "IC Dimension" = R,
                   tabledata "IC Dimension Value" = R,
-                  tabledata "IC Document Dimension" = R,
+                  tabledata "IC Document Dimension" = RIMD,
                   tabledata "IC G/L Account" = R,
                   tabledata "IC Inbox Jnl. Line" = R,
                   tabledata "IC Inbox Purchase Header" = R,

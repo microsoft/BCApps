@@ -24,7 +24,8 @@ using System.Utilities;
 /// </remarks>
 report 512 "IC Transactions"
 {
-    DefaultRenderingLayout = "ICTransactions.rdlc";
+    DefaultLayout = RDLC;
+    RDLCLayout = './src/Reports/ICTransactions.rdlc';
     ApplicationArea = Intercompany;
     Caption = 'Intercompany Transactions';
     UsageCategory = ReportsAndAnalysis;
@@ -519,17 +520,6 @@ report 512 "IC Transactions"
 
         actions
         {
-        }
-    }
-
-    rendering
-    {
-        layout("ICTransactions.rdlc")
-        {
-            Type = RDLC;
-            LayoutFile = './src/Reports/ICTransactions.rdlc';
-            Caption = 'Intercompany Transactions';
-            Summary = 'Lists posted intercompany transactions and balances by partner and account.';
         }
     }
 

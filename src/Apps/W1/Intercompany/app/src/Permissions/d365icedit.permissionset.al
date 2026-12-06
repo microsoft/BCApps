@@ -30,7 +30,6 @@ permissionset 1562 "D365 IC, EDIT"
                   tabledata "Handled IC Outbox Sales Line" = IMD,
                   tabledata "Handled IC Outbox Trans." = IMD,
                   tabledata "IC Comment Line" = IMD,
-                  tabledata "IC Document Dimension" = IMD,
                   tabledata "IC Inbox Jnl. Line" = IMD,
                   tabledata "IC Inbox Purchase Header" = IMD,
                   tabledata "IC Inbox Purchase Line" = IMD,
