@@ -11,6 +11,7 @@ namespace Microsoft.Agent.SalesOrderAgent;
 using Microsoft.Inventory.Availability;
 using System.Agents;
 using System.AI;
+using System.AI.BusinessSkills;
 using System.Email;
 using System.Security.AccessControl;
 using System.Telemetry;
@@ -265,6 +266,36 @@ page 4400 "SOA Setup"
                             end;
                         }
                     }
+                }
+            }
+            group(BusinessIQCard)
+            {
+                Caption = 'Business Skills (preview)';
+                InstructionalText = 'Let the agent use available business skills that are relevant to its tasks. Your existing settings and review requirements still apply.';
+
+                field(UseBusinessIQ; Rec."Use Business IQ")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Use business skills';
+
+                    trigger OnValidate()
+                    begin
+                        ConfigUpdated();
+                    end;
+                }
+                field(ViewBusinessSkills; ViewBusinessSkillsLbl)
+                {
+                    ApplicationArea = All;
+                    ShowCaption = false;
+                    Editable = false;
+                    Style = StandardAccent;
+                    StyleExpr = true;
+                    ToolTip = 'View the business skills available to the agent.';
+
+                    trigger OnDrillDown()
+                    begin
+                        Page.Run(Page::"Business Skills");
+                    end;
                 }
             }
             group(SOASalesDocConfigCard)
@@ -901,6 +932,7 @@ page 4400 "SOA Setup"
         DailyEmailLimit: Integer;
         NoFolderInboxWarningThreshold: Integer;
         LearnMoreTxt: Label 'Learn more';
+        ViewBusinessSkillsLbl: Label 'View available business skills';
         LearnMoreBillingDocumentationLinkTxt: Label 'https://go.microsoft.com/fwlink/?linkid=2333517';
         DailyEmailLimitErr: Label 'The daily email limit must be greater than zero.';
         EmailSignatureModifyLbl: Label 'Edit signature';
