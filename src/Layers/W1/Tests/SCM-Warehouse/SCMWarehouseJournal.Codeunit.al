@@ -49,6 +49,7 @@ codeunit 137153 "SCM Warehouse - Journal"
         ItemReclassificationErrorWithNewSerialNo: Label 'Validation error for Field: New Serial No.,  Message = ''You cannot change item tracking because the item is set';
         WarehouseLineMustExistErr: Label 'Warehouse Journal Line with Zone Code %1, Bin Code %2, Item No. %3 must be exist.';
         QtyCalculatedErr: Label 'Qty. Calculated is not correct.';
+        WhseScopeQuantityErr: Label 'The warehouse quantity in the exact bin and variant scope is incorrect.';
         BinContentErr: Label 'Bin Content should be deleted by registration Whse Journal Line';
         BinContentQuantityErr: Label 'Quantity (Base) available must not be less';
         UnitOfMeasureMustHaveValueErr: Label '%1 must have a value in Warehouse Journal Line', Comment = '%1=field name (Unit of Measure Code must have a value in Warehouse Journal Line)';
@@ -4247,31 +4248,90 @@ codeunit 137153 "SCM Warehouse - Journal"
         Bin: Record Bin;
         Item: Record Item;
         Location: Record Location;
-        WarehouseJournalLine: Record "Warehouse Journal Line";
-        WarehouseJournalTemplate: Record "Warehouse Journal Template";
-        Quantity: Decimal;
     begin
         // [FEATURE] [AI test 0.3] [Warehouse Item Journal]
         // [SCENARIO 653899] An outbound warehouse journal registers at a location whose code contains a filter character
         Initialize();
-        Quantity := 10;
 
         // [GIVEN] Full WMS location "L" whose code contains ">" and item "I"
-        LibraryWarehouse.CreateFullWMSLocation(Location, 1);
-        Location.Rename('LOC>LOC1');
+        CreateFullWMSLocationWithFilterCharacter(Location);
         FindBin(Bin, Location.Code, true);
         LibraryInventory.CreateItem(Item);
 
         // [GIVEN] Warehouse and item ledger inventory of 10 is synchronized for item "I" in bin "B"
-        CreateWarehouseJournalAndRegister(
-          WarehouseJournalLine, Bin, WarehouseJournalTemplate.Type::Item, Item."No.", Quantity, false);
+        RegisterWhseJournalLineForVariant(Bin, Item."No.", '', 10);
         CalculateAndPostWhseAdjustment(Item);
 
         // [WHEN] A warehouse negative adjustment of 1 is registered for item "I" at location "L"
-        CreateWarehouseJournalAndRegister(
-          WarehouseJournalLine, Bin, WarehouseJournalTemplate.Type::Item, Item."No.", -1, false);
+        RegisterWhseJournalLineForVariant(Bin, Item."No.", '', -1);
 
-        // [THEN] Registration completes and all expected handlers have been consumed
+        // [THEN] Bin "B" at location "L" holds 9 units of item "I"
+        VerifyWarehouseQuantityInBin(Item."No.", '', Bin, 9);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandler')]
+    procedure RegisterOutboundWhseJournalForVariantWithFilterCharacter()
+    var
+        Bin: Record Bin;
+        Item: Record Item;
+        ItemVariant: Record "Item Variant";
+        Location: Record Location;
+    begin
+        // [FEATURE] [AI test 0.3] [Warehouse Item Journal]
+        // [SCENARIO 653899] An outbound warehouse journal registers for a variant whose code contains a filter character
+        Initialize();
+
+        // [GIVEN] Full WMS location "L", item "I" and its variant "V" whose code contains ">"
+        LibraryWarehouse.CreateFullWMSLocation(Location, 1);
+        FindBin(Bin, Location.Code, true);
+        LibraryInventory.CreateItem(Item);
+        CreateItemVariantWithFilterCharacter(ItemVariant, Item."No.");
+
+        // [GIVEN] Warehouse and item ledger inventory of 10 is synchronized for variant "V" in bin "B"
+        RegisterWhseJournalLineForVariant(Bin, Item."No.", ItemVariant.Code, 10);
+        CalculateAndPostWhseAdjustment(Item);
+
+        // [WHEN] A warehouse negative adjustment of 1 is registered for variant "V"
+        RegisterWhseJournalLineForVariant(Bin, Item."No.", ItemVariant.Code, -1);
+
+        // [THEN] Bin "B" holds 9 units of variant "V"
+        VerifyWarehouseQuantityInBin(Item."No.", ItemVariant.Code, Bin, 9);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandler')]
+    procedure RegisterOutboundWhseJournalForBlankVariantIgnoresReservationsOfOtherVariant()
+    var
+        Bin: Record Bin;
+        Item: Record Item;
+        ItemVariant: Record "Item Variant";
+        Location: Record Location;
+    begin
+        // [FEATURE] [AI test 0.3] [Warehouse Item Journal] [Reservation]
+        // [SCENARIO 653899] Reserved inventory of another variant does not block an outbound warehouse journal for the blank variant
+        Initialize();
+
+        // [GIVEN] Full WMS location "L", item "I" with variant "V", and 10 units of each of the blank variant and "V" in bin "B"
+        LibraryWarehouse.CreateFullWMSLocation(Location, 1);
+        FindBin(Bin, Location.Code, true);
+        LibraryInventory.CreateItem(Item);
+        LibraryInventory.CreateItemVariant(ItemVariant, Item."No.");
+        RegisterWhseJournalLineForVariant(Bin, Item."No.", '', 10);
+        RegisterWhseJournalLineForVariant(Bin, Item."No.", ItemVariant.Code, 10);
+        CalculateAndPostWhseAdjustment(Item);
+
+        // [GIVEN] All 10 units of variant "V" are reserved for a sales order
+        CreateReservedSalesDemand(Item."No.", ItemVariant.Code, Location.Code, 10);
+
+        // [WHEN] A warehouse negative adjustment of 5 is registered for the blank variant
+        RegisterWhseJournalLineForVariant(Bin, Item."No.", '', -5);
+
+        // [THEN] Registration completes without a reservation warning, and bin "B" holds 5 blank-variant units
+        VerifyWarehouseQuantityInBin(Item."No.", '', Bin, 5);
+        VerifyWarehouseQuantityInBin(Item."No.", ItemVariant.Code, Bin, 10);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -4820,6 +4880,75 @@ codeunit 137153 "SCM Warehouse - Journal"
           Bin."Zone Code", Bin.Code, WarehouseJournalLine."Entry Type"::"Positive Adjmt.", ItemNo, Quantity);
         if IsTracking then
             WarehouseJournalLine.OpenItemTrackingLines();
+    end;
+
+    local procedure RegisterWhseJournalLineForVariant(Bin: Record Bin; ItemNo: Code[20]; VariantCode: Code[10]; Quantity: Decimal)
+    var
+        WarehouseJournalBatch: Record "Warehouse Journal Batch";
+        WarehouseJournalLine: Record "Warehouse Journal Line";
+        WarehouseJournalTemplate: Record "Warehouse Journal Template";
+    begin
+        LibraryWarehouse.CreateWarehouseJournalBatch(WarehouseJournalBatch, WarehouseJournalTemplate.Type::Item, Bin."Location Code");
+        LibraryWarehouse.CreateWhseJournalLine(
+          WarehouseJournalLine, WarehouseJournalBatch."Journal Template Name", WarehouseJournalBatch.Name, Bin."Location Code",
+          Bin."Zone Code", Bin.Code, WarehouseJournalLine."Entry Type"::"Positive Adjmt.", ItemNo, Quantity);
+        WarehouseJournalLine.Validate("Variant Code", VariantCode);
+        WarehouseJournalLine.Modify(true);
+
+        LibraryVariableStorage.Enqueue(RegisterJournalLines); // Enqueue for ConfirmHandler.
+        LibraryVariableStorage.Enqueue(JournalLinesRegistered); // Enqueue for MessageHandler.
+        LibraryWarehouse.RegisterWhseJournalLine(
+          WarehouseJournalLine."Journal Template Name", WarehouseJournalLine."Journal Batch Name", Bin."Location Code", false);
+    end;
+
+    local procedure CreateFullWMSLocationWithFilterCharacter(var Location: Record Location)
+    var
+        ExistingLocation: Record Location;
+        NewLocationCode: Code[10];
+    begin
+        LibraryWarehouse.CreateFullWMSLocation(Location, 1);
+        repeat
+            NewLocationCode :=
+              CopyStr('L>' + LibraryUtility.GenerateRandomCode(Location.FieldNo(Code), Database::Location), 1, MaxStrLen(Location.Code));
+        until not ExistingLocation.Get(NewLocationCode);
+        Location.Rename(NewLocationCode);
+    end;
+
+    local procedure CreateItemVariantWithFilterCharacter(var ItemVariant: Record "Item Variant"; ItemNo: Code[20])
+    var
+        ExistingItemVariant: Record "Item Variant";
+        NewVariantCode: Code[10];
+    begin
+        LibraryInventory.CreateItemVariant(ItemVariant, ItemNo);
+        repeat
+            NewVariantCode :=
+              CopyStr('V>' + LibraryUtility.GenerateRandomCode(ItemVariant.FieldNo(Code), Database::"Item Variant"), 1, MaxStrLen(ItemVariant.Code));
+        until not ExistingItemVariant.Get(ItemNo, NewVariantCode);
+        ItemVariant.Rename(ItemNo, NewVariantCode);
+    end;
+
+    local procedure CreateReservedSalesDemand(ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; Quantity: Decimal)
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', ItemNo, Quantity, LocationCode, WorkDate());
+        SalesLine.Validate("Variant Code", VariantCode);
+        SalesLine.Modify(true);
+        LibrarySales.AutoReserveSalesLine(SalesLine);
+    end;
+
+    local procedure VerifyWarehouseQuantityInBin(ItemNo: Code[20]; VariantCode: Code[10]; Bin: Record Bin; ExpectedQuantity: Decimal)
+    var
+        WarehouseEntry: Record "Warehouse Entry";
+    begin
+        WarehouseEntry.SetRange("Item No.", ItemNo);
+        WarehouseEntry.SetRange("Variant Code", VariantCode);
+        WarehouseEntry.SetRange("Location Code", Bin."Location Code");
+        WarehouseEntry.SetRange("Bin Code", Bin.Code);
+        WarehouseEntry.CalcSums("Qty. (Base)");
+        Assert.AreEqual(ExpectedQuantity, WarehouseEntry."Qty. (Base)", WhseScopeQuantityErr);
     end;
 
     local procedure CreateWhseJournalLineWithTracking(var WarehouseJournalLine: Record "Warehouse Journal Line"; WarehouseJournalBatch: Record "Warehouse Journal Batch"; Bin: Record Bin; EntryType: Option "Negative Adjmt.","Positive Adjmt.",Movement; ItemNo: Code[20]; Quantity: Decimal)
