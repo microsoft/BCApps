@@ -255,6 +255,32 @@ codeunit 134028 "ERM Change VAT On VAT Amt Line"
     end;
 
     [Test]
+    [HandlerFunctions('PurchaseStatisticsChangeVATAmountHandler')]
+    [Scope('OnPrem')]
+    procedure UnitCostLCYAfterVATAmountChangedInStatisticsOnPurchInvoicePricesInclVATQty2()
+    begin
+        // [FEATURE] [Statistics] [Purchase] [Prices Including VAT] [Unit Cost]
+        // [SCENARIO 660871] VAT Difference set from Statistics is spread across the line quantity when recalculating "Unit Cost (LCY)".
+        // [GIVEN] Purchase Invoice with "Prices Including VAT", VAT % = 13, Quantity = 2, "Direct Unit Cost" = 0.75
+        // [WHEN] "VAT Amount" is increased by 0.01 on Purchase Statistics
+        // [THEN] "Unit Cost (LCY)" = 0.75 / 1.13 - 0.01 / 2 = 0.6587168
+        UnitCostLCYAfterVATAmountChangedInStatisticsOnPurchInvoicePricesInclVAT(2, 0.6587168);
+    end;
+
+    [Test]
+    [HandlerFunctions('PurchaseStatisticsChangeVATAmountHandler')]
+    [Scope('OnPrem')]
+    procedure UnitCostLCYAfterVATAmountChangedInStatisticsOnPurchInvoicePricesInclVATQty2000()
+    begin
+        // [FEATURE] [Statistics] [Purchase] [Prices Including VAT] [Unit Cost]
+        // [SCENARIO 660871] VAT Difference set from Statistics is spread across a large line quantity when recalculating "Unit Cost (LCY)".
+        // [GIVEN] Purchase Invoice with "Prices Including VAT", VAT % = 13, Quantity = 2000, "Direct Unit Cost" = 0.75
+        // [WHEN] "VAT Amount" is increased by 0.01 on Purchase Statistics
+        // [THEN] "Unit Cost (LCY)" = 0.75 / 1.13 - 0.01 / 2000 = 0.6637118
+        UnitCostLCYAfterVATAmountChangedInStatisticsOnPurchInvoicePricesInclVAT(2000, 0.6637118);
+    end;
+
+    [Test]
     [HandlerFunctions('ServiceStatisticsHandler')]
     [Scope('OnPrem')]
     procedure StatisticsVATAmountLineUpdatesGeneralTabForServiceInvoice()
@@ -508,6 +534,7 @@ codeunit 134028 "ERM Change VAT On VAT Amt Line"
         LibraryERMCountryData.UpdateGeneralPostingSetup();
         LibrarySetupStorage.Save(DATABASE::"General Ledger Setup");
         LibrarySetupStorage.Save(DATABASE::"Sales & Receivables Setup");
+        LibrarySetupStorage.Save(DATABASE::"Purchases & Payables Setup");
 
         IsInitialized := true;
         Commit();
@@ -601,6 +628,47 @@ codeunit 134028 "ERM Change VAT On VAT Amt Line"
 
         // Verify: Verify the Error Message after updating VAT Amount on VAT Amount Lines.
         VerifyVATAmountDifference(VATAmountLine, PurchaseHeader."Currency Code");
+    end;
+
+    local procedure UnitCostLCYAfterVATAmountChangedInStatisticsOnPurchInvoicePricesInclVAT(LineQuantity: Decimal; ExpectedUnitCostLCY: Decimal)
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        VATDifference: Decimal;
+    begin
+        Initialize();
+        VATDifference := 0.01;
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := 0.0000001;
+        GeneralLedgerSetup."Unit-Amount Decimal Places" := '2:7';
+        GeneralLedgerSetup.Modify();
+        LibraryERM.SetMaxVATDifferenceAllowed(0.05);
+        LibraryPurchase.SetAllowVATDifference(true);
+        LibraryPurchase.SetInvoiceRounding(false);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 13);
+
+        LibraryPurchase.CreatePurchHeader(
+          PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+          LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Prices Including VAT", true);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(
+          PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item,
+          LibraryInventory.CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group"), LineQuantity);
+        PurchaseLine.Validate("Direct Unit Cost", 0.75);
+        PurchaseLine.Modify(true);
+
+        LibraryVariableStorage.Enqueue(VATDifference);
+        PAGE.RunModal(PAGE::"Purchase Statistics", PurchaseHeader);
+
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        Assert.AreEqual(VATDifference, PurchaseLine."VAT Difference", PurchaseLine.FieldCaption("VAT Difference"));
+        Assert.AreEqual(ExpectedUnitCostLCY, PurchaseLine."Unit Cost (LCY)", PurchaseLine.FieldCaption("Unit Cost (LCY)"));
+        Assert.AreNearlyEqual(
+          PurchaseLine.Amount, PurchaseLine."Unit Cost (LCY)" * PurchaseLine.Quantity, 0.01, PurchaseLine.FieldCaption(Amount));
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     local procedure UpdateGeneralPostingSetupWithDirectCostAppliedAccount(GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20])
@@ -940,6 +1008,15 @@ codeunit 134028 "ERM Change VAT On VAT Amt Line"
         PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, LibraryVariableStorage.DequeueText());
         PurchaseStatistics.GotoRecord(PurchaseHeader); // Refresh
         PurchaseStatistics.VATAmount.AssertEquals(PurchaseStatistics.SubForm."VAT Amount".AsDecimal());
+    end;
+
+    [ModalPageHandler]
+    [Scope('OnPrem')]
+    procedure PurchaseStatisticsChangeVATAmountHandler(var PurchaseStatistics: TestPage "Purchase Statistics")
+    begin
+        PurchaseStatistics.SubForm."VAT Amount".SetValue(
+          PurchaseStatistics.SubForm."VAT Amount".AsDecimal() + LibraryVariableStorage.DequeueDecimal());
+        PurchaseStatistics.OK().Invoke();
     end;
 
     [ModalPageHandler]
