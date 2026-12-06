@@ -3936,7 +3936,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceInvoiceHeader: Record "Service Invoice Header";
     begin
         LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
-        ServiceInvoiceHeader.FindLast();
+        LibraryService.FindServiceInvoiceHeader(ServiceInvoiceHeader, ServiceHeader."No.");
         exit(ServiceInvoiceHeader."No.");
     end;
 
