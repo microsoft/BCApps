@@ -4,8 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.DeliveryReminders;
 
-using Microsoft.Purchases.Document;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using System.Security.User;
 using System.Utilities;

@@ -4,8 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.DeliveryReminders;
 
-using Microsoft.Purchases.Setup;
 using Microsoft.Foundation.NoSeries;
+using Microsoft.Purchases.Setup;
 
 tableextension 11812 DRPurchSetup extends "Purchases & Payables Setup"
 {
