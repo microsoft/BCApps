@@ -618,14 +618,15 @@ table 38 "Purchase Header"
                         Error(Text1130012, FieldCaption("Posting Date"), FieldCaption("Posting No."));
 
                 if ("Document Type" = "Document Type"::Order) and (Status = Status::Released) and
-                   ("Posting Date" <> xRec."Posting Date") and DeferralHeadersExist()
-                then begin
-                    DeferralDateUpdateConfirmed := ConfirmDeferralDateUpdate();
-                    if not DeferralDateUpdateConfirmed then begin
-                        "Posting Date" := xRec."Posting Date";
-                        exit;
+                   ("Posting Date" <> xRec."Posting Date")
+                then
+                    if DeferralHeadersExist() then begin
+                        DeferralDateUpdateConfirmed := ConfirmDeferralDateUpdate();
+                        if not DeferralDateUpdateConfirmed then begin
+                            "Posting Date" := xRec."Posting Date";
+                            exit;
+                        end;
                     end;
-                end;
 
                 GLSetup.Get();
                 GLSetup.UpdateVATDate("Posting Date", Enum::"VAT Reporting Date"::"Posting Date", "VAT Reporting Date");
