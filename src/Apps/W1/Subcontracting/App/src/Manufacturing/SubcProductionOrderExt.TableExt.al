@@ -11,6 +11,13 @@ tableextension 20505 "Subc. Production Order Ext." extends "Production Order"
     AllowInCustomizations = AsReadOnly;
     fields
     {
+        field(20565; "Subc. WIP Provenance Root"; Guid)
+        {
+            Access = Internal;
+            Caption = 'Subcontracting WIP Provenance Root';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
         field(20552; "Created from Purch. Order"; Boolean)
         {
             Caption = 'Created from Purchase Order';

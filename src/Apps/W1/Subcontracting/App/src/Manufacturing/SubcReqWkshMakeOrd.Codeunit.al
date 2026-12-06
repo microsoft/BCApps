@@ -17,6 +17,14 @@ codeunit 20516 "Subc. Req. Wksh. Make Ord."
 #pragma warning restore AL0432
 
 #endif
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Req. Wksh.-Make Order", OnBeforeInsertPurchOrderLine, '', false, false)]
+    local procedure CheckRequisitionBeforeHeaderSelection(var RequisitionLine: Record "Requisition Line")
+    var
+        ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
+    begin
+        ProvenanceMgt.AssertRequisitionProducer(RequisitionLine);
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Req. Wksh.-Make Order", OnAfterInsertPurchOrderLine, '', false, false)]
     local procedure OnAfterInsertPurchOrderLine(var PurchOrderLine: Record "Purchase Line"; var NextLineNo: Integer; var RequisitionLine: Record "Requisition Line")
     begin
@@ -31,7 +39,10 @@ codeunit 20516 "Subc. Req. Wksh. Make Ord."
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Req. Wksh.-Make Order", OnAfterInitPurchOrderLine, '', false, false)]
     local procedure OnAfterInitPurchOrderLine(var PurchaseLine: Record "Purchase Line"; RequisitionLine: Record "Requisition Line")
+    var
+        ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
     begin
+        ProvenanceMgt.AssertRequisitionProducer(RequisitionLine);
 #if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
@@ -42,6 +53,14 @@ codeunit 20516 "Subc. Req. Wksh. Make Ord."
             exit;
 
         SetSubcontractingPurchaseDates(PurchaseLine, RequisitionLine);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Req. Wksh.-Make Order", OnAfterPurchOrderLineInsert, '', false, false)]
+    local procedure CertifyInsertedPurchase(var PurchOrderLine: Record "Purchase Line"; var RequisitionLine: Record "Requisition Line"; var NextLineNo: Integer)
+    var
+        ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
+    begin
+        ProvenanceMgt.CertifyRequisitionPurchase(PurchOrderLine, RequisitionLine);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Req. Wksh.-Make Order", OnBeforeCopyOrderDateFromPurchHeader, '', false, false)]

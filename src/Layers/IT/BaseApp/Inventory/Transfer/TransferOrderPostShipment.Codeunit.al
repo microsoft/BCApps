@@ -69,6 +69,7 @@ codeunit 5704 "TransferOrder-Post Shipment"
         IsHandled := false;
         OnBeforeOnRun(TransferHeader2, HideValidationDialog, SuppressCommit, PreviewMode, IsHandled);
         if not IsHandled then begin
+            CheckPostingSelection(TransferHeader2);
             ReleaseDocument(TransferHeader2);
             TransHeader := TransferHeader2;
             TransHeader.SetHideValidationDialog(HideValidationDialog);
@@ -887,6 +888,30 @@ codeunit 5704 "TransferOrder-Post Shipment"
     end;
 
 #pragma warning disable AA0228
+    procedure CheckPostingSelection(TransferHeader: Record "Transfer Header")
+    var
+        SelectedLine: Record "Transfer Line";
+    begin
+        SelectedLine.SetRange("Document No.", TransferHeader."No.");
+        SelectedLine.SetRange("Derived From Line No.", 0);
+        if SelectedLine.FindSet() then
+            repeat
+                if SelectedLine."Qty. to Ship" <> 0 then
+                    OnBeforeRunWithCheckLine(SelectedLine);
+#if not CLEAN28
+                if (SelectedLine."Qty. to Ship" = 0) and LegacySubcFeatureHandler.IsLegacySubcontractingEnabled() and
+                   (SelectedLine."WIP Qty. To Ship" <> 0)
+                then
+                    OnBeforeRunWithCheckLine(SelectedLine);
+#endif
+            until SelectedLine.Next() = 0;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeRunWithCheckLine(TransferLine: Record "Transfer Line")
+    begin
+    end;
+
     local procedure CheckLines(TransHeader: Record "Transfer Header"; var TransLine: Record "Transfer Line")
     begin
         TransLine.Reset();
@@ -953,6 +978,7 @@ codeunit 5704 "TransferOrder-Post Shipment"
         NewTransferLine."Outstanding Qty. (Base)" := NewTransferLine."Quantity (Base)";
         OnBeforeNewTransferLineInsert(NewTransferLine, TransferLine, NextLineNo);
         NewTransferLine.Insert();
+        OnAfterNewTransferLineInsert(NewTransferLine, TransferLine);
         OnAfterCopyTransLine(NewTransferLine, TransferLine);
     end;
 
@@ -1198,6 +1224,11 @@ codeunit 5704 "TransferOrder-Post Shipment"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeNewTransferLineInsert(var NewTransferLine: Record "Transfer Line"; TransferLine: Record "Transfer Line"; var NextLineNo: Integer)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterNewTransferLineInsert(NewTransferLine: Record "Transfer Line"; TransferLine: Record "Transfer Line")
     begin
     end;
 

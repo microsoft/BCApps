@@ -22,10 +22,11 @@ tableextension 20511 "Subc. Purchase Header Arch" extends "Purchase Header Archi
         }
         field(20521; "Subc. Order"; Boolean)
         {
-            CalcFormula = exist("Purchase Line" where("Document Type" = const(Order),
+            CalcFormula = exist("Purchase Line Archive" where("Document Type" = field("Document Type"),
                                                        "Document No." = field("No."),
-                                                       "Prod. Order No." = filter(<> ''),
-                                                       "Prod. Order Line No." = filter(<> 0)));
+                                                       "Doc. No. Occurrence" = field("Doc. No. Occurrence"),
+                                                       "Version No." = field("Version No."),
+                                                       "Subc. Purchase Line Type" = filter(<> None)));
             Caption = 'Subcontracting Order';
             Editable = false;
             FieldClass = FlowField;

@@ -954,6 +954,8 @@ codeunit 6620 "Copy Document Mgt."
         if IsHandled then
             exit;
 
+        OnBeforePurchCopySourcePreflight(FromDocType, FromDocNo, FromDocOccurrenceNo, FromDocVersionNo,
+            ToPurchHeader, IncludeHeader, RecalculateLines, MoveNegLines, CreateToHeader);
         TransferOldExtLines.ClearLineNumbers();
 
         if not InitAndCheckPurchaseDocuments(
@@ -2013,11 +2015,21 @@ codeunit 6620 "Copy Document Mgt."
 
     procedure CopyPurchDocLine(var ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; var FromPurchHeader: Record "Purchase Header"; var FromPurchLine: Record "Purchase Line"; var NextLineNo: Integer; var LinesNotCopied: Integer; RecalculateAmount: Boolean; FromPurchDocType: Enum "Purchase Document Type From"; var CopyPostedDeferral: Boolean; DocLineNo: Integer) Result: Boolean
     var
+        NoPostedSource: Guid;
+    begin
+        exit(CopyPurchDocLineWithSource(ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine, NextLineNo,
+            LinesNotCopied, RecalculateAmount, FromPurchDocType, CopyPostedDeferral, DocLineNo, 0, NoPostedSource));
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure CopyPurchDocLineWithSource(var ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; var FromPurchHeader: Record "Purchase Header"; var FromPurchLine: Record "Purchase Line"; var NextLineNo: Integer; var LinesNotCopied: Integer; RecalculateAmount: Boolean; FromPurchDocType: Enum "Purchase Document Type From"; var CopyPostedDeferral: Boolean; DocLineNo: Integer; SourceTableID: Integer; SourceSystemId: Guid) Result: Boolean
+    var
         RoundingLineInserted: Boolean;
         CopyThisLine: Boolean;
         ShouldRevertQuantitySign: Boolean;
         IsHandled: Boolean;
     begin
+        OnBeforePurchLineCopyWithSource(FromPurchDocType, FromPurchLine, SourceTableID, SourceSystemId);
         CopyThisLine := true;
         IsHandled := false;
         OnBeforeCopyPurchLine(
@@ -2109,6 +2121,7 @@ codeunit 6620 "Copy Document Mgt."
             OnBeforeInsertToPurchLine(
                 ToPurchLine, FromPurchLine, FromPurchDocType.AsInteger(), RecalculateLines, ToPurchHeader, DocLineNo, NextLineNo);
             ToPurchLine.Insert();
+            OnAfterPurchLineCopyWithSource(FromPurchDocType, FromPurchLine, ToPurchLine, SourceTableID, SourceSystemId);
             OnAfterInsertToPurchLine(ToPurchLine, FromPurchLine, RecalculateLines, DocLineNo, FromPurchDocType, ToPurchHeader, MoveNegLines, FromPurchHeader);
         end else
             LinesNotCopied := LinesNotCopied + 1;
@@ -4049,9 +4062,10 @@ codeunit 6620 "Copy Document Mgt."
 
                         OnCopyPurchRcptLinesToDocOnBeforeCopyPurchLine(ToPurchHeader, TempFromPurchLineBuf, CopyItemTrkg);
 
-                        if CopyPurchDocLine(
+                        if CopyPurchDocLineWithSource(
                              ToPurchHeader, ToPurchLine, FromPurchHeader, TempFromPurchLineBuf, NextLineNo, LinesNotCopied, false,
-                             "Purchase Document Type From"::"Posted Receipt", CopyPostedDeferral, TempFromPurchLineBuf."Line No.")
+                             "Purchase Document Type From"::"Posted Receipt", CopyPostedDeferral, TempFromPurchLineBuf."Line No.",
+                             Database::"Purch. Rcpt. Line", FromPurchRcptLine.SystemId)
                         then begin
                             OnCopyPurchRcptLinesToDocOnBeforeCopyItemTrkg(ToPurchHeader, ToPurchLine, TempFromPurchLineBuf, RecalculateLines);
                             if CopyItemTrkg then begin
@@ -4226,10 +4240,12 @@ codeunit 6620 "Copy Document Mgt."
 
                 OnCopyPurchInvLinesToDocOnBeforeCopyPurchLine(ToPurchHeader, FromPurchLine2, TempFromPurchLineBuf);
 
-                if CopyPurchDocLine(
+                FromPurchInvLine.Get(TempFromPurchLineBuf."Receipt No.", TempFromPurchLineBuf."Return Shipment Line No.");
+                if CopyPurchDocLineWithSource(
                     ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine2, NextLineNo, LinesNotCopied,
                     TempFromPurchLineBuf."Return Shipment No." = '',
-                    "Purchase Document Type From"::"Posted Invoice", CopyPostedDeferral, GetPurchLineNo(TempDocPurchaseLine, FromPurchLine2."Line No."))
+                    "Purchase Document Type From"::"Posted Invoice", CopyPostedDeferral, GetPurchLineNo(TempDocPurchaseLine, FromPurchLine2."Line No."),
+                    Database::"Purch. Inv. Line", FromPurchInvLine.SystemId)
                 then begin
                     if CopyPostedDeferral then
                         CopyPurchPostedDeferrals(
@@ -4400,9 +4416,11 @@ codeunit 6620 "Copy Document Mgt."
 
                 OnCopyPurchCrMemoLinesToDocOnBeforeCopyPurchLine(ToPurchHeader, FromPurchLine2);
 
-                if CopyPurchDocLine(
+                FromPurchCrMemoLine.Get(TempFromPurchLineBuf."Receipt No.", TempFromPurchLineBuf."Return Shipment Line No.");
+                if CopyPurchDocLineWithSource(
                     ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine2, NextLineNo, LinesNotCopied, TempFromPurchLineBuf."Return Shipment No." = '',
-                    "Purchase Document Type From"::"Posted Credit Memo", CopyPostedDeferral, GetPurchLineNo(TempDocPurchaseLine, FromPurchLine2."Line No."))
+                    "Purchase Document Type From"::"Posted Credit Memo", CopyPostedDeferral, GetPurchLineNo(TempDocPurchaseLine, FromPurchLine2."Line No."),
+                    Database::"Purch. Cr. Memo Line", FromPurchCrMemoLine.SystemId)
                 then begin
                     if CopyPostedDeferral then
                         CopyPurchPostedDeferrals(
@@ -4546,9 +4564,10 @@ codeunit 6620 "Copy Document Mgt."
 
                         OnCopyPurchReturnShptLinesToDocOnBeforeCopyPurchLine(ToPurchHeader, TempFromPurchLineBuf, CopyItemTrkg);
 
-                        if CopyPurchDocLine(
+                        if CopyPurchDocLineWithSource(
                             ToPurchHeader, ToPurchLine, FromPurchHeader, TempFromPurchLineBuf, NextLineNo, LinesNotCopied, false,
-                            "Purchase Document Type From"::"Posted Return Shipment", CopyPostedDeferral, TempFromPurchLineBuf."Line No.")
+                            "Purchase Document Type From"::"Posted Return Shipment", CopyPostedDeferral, TempFromPurchLineBuf."Line No.",
+                            Database::"Return Shipment Line", FromReturnShptLine.SystemId)
                         then begin
                             OnCopyPurchReturnShptLinesToDocOnBeforeCopyItemTrkg(ToPurchLine, TempFromPurchLineBuf, RecalculateLines);
                             if CopyItemTrkg then begin
@@ -7652,6 +7671,8 @@ codeunit 6620 "Copy Document Mgt."
         FromDocType2: Enum "Purchase Document Type From";
     begin
         FromDocType2 := "Purchase Document Type From".FromInteger(FromDocType);
+        OnBeforePurchCopySourcePreflight(FromDocType2, FromDocNo, FromDocOccurrenceNo, FromDocVersionNo,
+            ToPurchaseHeader, IncludeHeader, RecalculateLines, MoveNegLines, CreateToHeader);
         case FromDocType2 of
             "Purchase Document Type From"::Quote,
             "Purchase Document Type From"::"Blanket Order",
@@ -10087,6 +10108,21 @@ codeunit 6620 "Copy Document Mgt."
     /// <param name="FromPurchaseHeader">The purchase header of the source document.</param>
     [IntegrationEvent(true, false)]
     local procedure OnAfterInsertToPurchLine(var ToPurchLine: Record "Purchase Line"; var FromPurchLine: Record "Purchase Line"; RecalculateLines: Boolean; DocLineNo: Integer; FromPurchDocType: Enum "Purchase Document Type From"; var ToPurchHeader: Record "Purchase Header"; MoveNegLines: Boolean; FromPurchaseHeader: Record "Purchase Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforePurchCopySourcePreflight(FromDocType: Enum "Purchase Document Type From"; FromDocNo: Code[20]; FromDocOccurrenceNo: Integer; FromDocVersionNo: Integer; ToPurchaseHeader: Record "Purchase Header"; IncludeHeader: Boolean; RecalculateLines: Boolean; MoveNegLines: Boolean; CreateToHeader: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforePurchLineCopyWithSource(FromDocType: Enum "Purchase Document Type From"; FromPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterPurchLineCopyWithSource(FromDocType: Enum "Purchase Document Type From"; FromPurchaseLine: Record "Purchase Line"; ToPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
     begin
     end;
 

@@ -374,6 +374,7 @@ codeunit 22 "Item Jnl.-Post Line"
     var
         IgnoreCommit: Boolean;
     begin
+        OnBeforePostSplitJnlLine(ItemJnlLineToPost);
         IgnoreCommit := true;
         OnSetCommitBehavior(IgnoreCommit);
 
@@ -6487,6 +6488,11 @@ codeunit 22 "Item Jnl.-Post Line"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeRetrieveCostPerUnit(ItemJournalLine: Record "Item Journal Line"; SKU: Record "Stockkeeping Unit"; SKUExists: Boolean; var UnitCost: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforePostSplitJnlLine(var ItemJournalLine: Record "Item Journal Line")
     begin
     end;
 

@@ -619,6 +619,7 @@ codeunit 99000773 "Calculate Prod. Order"
         ShouldCheckIfEntriesExist: Boolean;
         SkipCalcComponents: Boolean;
     begin
+        OnBeforeProductionCalculation(ProdOrderLine2, CalcRouting, DeleteRelations);
         ProdOrderLine := ProdOrderLine2;
 
         IsHandled := false;
@@ -656,8 +657,10 @@ codeunit 99000773 "Calculate Prod. Order"
         else
             ProdOrderLine.TestField("Starting Date");
 
-        if DeleteRelations then
+        if DeleteRelations then begin
+            OnBeforeProductionRelationsDelete(ProdOrderLine, CalcRouting);
             ProdOrderLine.DeleteRelations();
+        end;
 
         if CalcRouting then begin
             TransferRouting();
@@ -1293,6 +1296,16 @@ codeunit 99000773 "Calculate Prod. Order"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterSetPlanningLevelCode(var ProdOrderComponent: Record "Prod. Order Component"; var ProductionBOMLine: Record "Production BOM Line"; var SKU: Record "Stockkeeping Unit"; var ComponentSKU: Record "Stockkeeping Unit"; var Result: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeProductionCalculation(ProductionLine: Record "Prod. Order Line"; CalcRouting: Boolean; DeleteRelations: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeProductionRelationsDelete(ProductionLine: Record "Prod. Order Line"; CalcRouting: Boolean)
     begin
     end;
 

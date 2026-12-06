@@ -36,7 +36,6 @@ codeunit 149956 "IT Subc. Migration Tests"
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryUtility: Codeunit "Library - Utility";
         Initialized: Boolean;
-        GuardedProductionBOMNo: Code[20];
         SubcontractingLocationsBlockedErr: Label 'Migration can''t start because one or more subcontracting locations are invalid.';
         UnsupportedSubcontractingLocationErr: Label 'Migration can''t start because subcontracting location %1 uses unsupported warehouse settings: %2. Update the location or subcontracting setup, and then run the precheck again.', Comment = '%1 = location code, %2 = unsupported warehouse settings';
         MissingSubcontractingLocationErr: Label 'Migration can''t start because legacy subcontracting data references location %1, but that location doesn''t exist. Update the legacy vendor or purchase document, and then run the precheck again.', Comment = '%1 = location code';
@@ -269,6 +268,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         PurchaseLine."Routing Reference No." := ProdOrderRoutingLine."Routing Reference No.";
 #pragma warning disable AL0432
         PurchaseLine."WIP Item" := false;
+        PurchaseLine."Pricelist Cost" := 8;
 #pragma warning restore AL0432
         PurchaseLine."Subc. Purchase Line Type" := SubcPurchaseLineType::None;
         PurchaseLine.Modify(false);
@@ -316,6 +316,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         PurchaseLine."Routing Reference No." := ProdOrderRoutingLine."Routing Reference No.";
 #pragma warning disable AL0432
         PurchaseLine."WIP Item" := false;
+        PurchaseLine."Pricelist Cost" := 8;
 #pragma warning restore AL0432
         PurchaseLine."Subc. Purchase Line Type" := SubcPurchaseLineType::None;
         PurchaseLine.Modify(false);
@@ -332,8 +333,7 @@ codeunit 149956 "IT Subc. Migration Tests"
     end;
 
     [Test]
-    [Scope('OnPrem')]
-    procedure MigratePurchaseLines_SetsNoneWhenNoProdOrder()
+    procedure MigratePurchaseLines_RejectsMissingHistoricalRouting()
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -342,7 +342,8 @@ codeunit 149956 "IT Subc. Migration Tests"
         ITSubcMigration: Codeunit "IT Subc. Migration";
         SubcPurchaseLineType: Enum "Subc. Purchase Line Type";
     begin
-        // [SCENARIO] MigratePurchaseLines sets "Subc. Purchase Line Type" = None when no matching released production order/ prod order line / prod oder routing line exists
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Required historical classification cannot fall back to None.
         Initialize();
 
         // [GIVEN] A purchase order line with "Operation No." set but referencing a non-existent production order
@@ -354,56 +355,66 @@ codeunit 149956 "IT Subc. Migration Tests"
         PurchaseLine."Prod. Order No." := LibraryUtility.GenerateGUID();
 #pragma warning disable AL0432
         PurchaseLine."WIP Item" := false;
+        PurchaseLine."Pricelist Cost" := 8;
 #pragma warning restore AL0432
         PurchaseLine."Subc. Purchase Line Type" := SubcPurchaseLineType::None;
         PurchaseLine.Modify(false);
 
-        // [WHEN] MigratePurchaseLines is called
-        ITSubcMigration.MigratePurchaseLines();
+        // [WHEN] Required historical classification is captured before migration writes.
+        asserterror ITSubcMigration.MigratePurchaseLines();
 
-        // [THEN] "Subc. Purchase Line Type" remains None
-        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
-        Assert.AreEqual(
-            SubcPurchaseLineType::None,
-            PurchaseLine."Subc. Purchase Line Type",
-            'MigratePurchaseLines should set None when no matching released production order exists.');
+        // [THEN] The exact document is rejected and its original classification is unchanged.
+        VerifyMissingHistoricalClassification(PurchaseLine);
     end;
 
     [Test]
-    [Scope('OnPrem')]
-    procedure MigratePurchaseLines_SkipsWIPItemLines()
+    procedure MigratePurchaseLines_ClassifiesCompletedWIP()
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         Vendor: Record Vendor;
         Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         ITSubcMigration: Codeunit "IT Subc. Migration";
         SubcPurchaseLineType: Enum "Subc. Purchase Line Type";
     begin
-        // [SCENARIO] MigratePurchaseLines does not process lines where "WIP Item" = true
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Completed WIP purchase classification and operational metadata map without posting.
         Initialize();
 
-        // [GIVEN] A purchase order line with "WIP Item" = true and "Operation No." set
+        // [GIVEN] P is fully received WIP with its exact retained production operation.
+        InsertReleasedProdOrderSetup(ProductionOrder, ProdOrderLine, ProdOrderRoutingLine, '');
         LibraryPurchase.CreateVendor(Vendor);
         LibraryInventory.CreateItem(Item);
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
         LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 1);
-        PurchaseLine."Operation No." := '10';
+        PurchaseLine."Operation No." := ProdOrderRoutingLine."Operation No.";
+        PurchaseLine."Prod. Order No." := ProductionOrder."No.";
+        PurchaseLine."Prod. Order Line No." := ProdOrderLine."Line No.";
+        PurchaseLine."Routing No." := ProdOrderRoutingLine."Routing No.";
+        PurchaseLine."Routing Reference No." := ProdOrderRoutingLine."Routing Reference No.";
 #pragma warning disable AL0432
         PurchaseLine."WIP Item" := true;
 #pragma warning restore AL0432
+        PurchaseLine."Quantity Received" := PurchaseLine.Quantity;
+        PurchaseLine."Qty. Received (Base)" := PurchaseLine."Quantity (Base)";
+        PurchaseLine."Outstanding Quantity" := 0;
+        PurchaseLine."Outstanding Qty. (Base)" := 0;
         PurchaseLine."Subc. Purchase Line Type" := SubcPurchaseLineType::NotLastOperation;
         PurchaseLine.Modify(false);
 
         // [WHEN] MigratePurchaseLines is called
         ITSubcMigration.MigratePurchaseLines();
 
-        // [THEN] "Subc. Purchase Line Type" remains NotLastOperation (line was filtered out)
+        // [THEN] P's classification is source-derived, not preserved because it was WIP.
         PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
         Assert.AreEqual(
-            SubcPurchaseLineType::NotLastOperation,
+            SubcPurchaseLineType::LastOperation,
             PurchaseLine."Subc. Purchase Line Type",
-            'MigratePurchaseLines should skip lines with WIP Item = true.');
+            'Completed WIP requires exact historical classification.');
+        Assert.IsTrue(PurchaseLine."Transfer WIP Item", 'Completed legacy WIP metadata must map.');
     end;
 
     [Test]
@@ -469,8 +480,7 @@ codeunit 149956 "IT Subc. Migration Tests"
     end;
 
     [Test]
-    [Scope('OnPrem')]
-    procedure MigrateTransferLines_SkipsWIPItemLines()
+    procedure MigrateTransferLines_MapsCompletedWIPHistory()
     var
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
@@ -479,10 +489,11 @@ codeunit 149956 "IT Subc. Migration Tests"
         LocationInTransit: Record Location;
         ITSubcMigration: Codeunit "IT Subc. Migration";
     begin
-        // [SCENARIO] MigrateTransferLines does not modify transfer lines where "WIP Item" = true
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Retained completed WIP transfer references map without creating balances.
         Initialize();
 
-        // [GIVEN] A transfer header and a WIP transfer line with "Subcontr. Purch. Order No." set
+        // [GIVEN] T has a completed WIP line and a persisted original purchase relationship.
         LibraryWarehouse.CreateLocation(LocationFrom);
         LibraryWarehouse.CreateLocation(LocationTo);
         LibraryWarehouse.CreateInTransitLocation(LocationInTransit);
@@ -493,15 +504,20 @@ codeunit 149956 "IT Subc. Migration Tests"
         TransferLine."Line No." := 10000;
         TransferLine."WIP Item" := true;
         TransferLine."Subcontr. Purch. Order No." := LibraryUtility.GenerateRandomCode20(TransferLine.FieldNo("Subcontr. Purch. Order No."), TransferLine.RecordId().TableNo());
+        TransferLine.Quantity := 3;
+        TransferLine."Quantity Shipped" := 3;
+        TransferLine."Quantity Received" := 3;
         TransferLine.Insert(false);
 
         // [WHEN] MigrateTransferLines is called
         ITSubcMigration.MigrateTransferLines();
 
-        // [THEN] "Subc. Purch. Order No." remains empty (line was filtered out)
+        // [THEN] Original references and WIP metadata map while completed quantities remain unchanged.
         TransferLine.Get(TransferHeader."No.", 10000);
-        Assert.AreEqual('', TransferLine."Subc. Purch. Order No.",
-            'MigrateTransferLines should skip transfer lines with WIP Item = true.');
+        Assert.AreEqual(TransferLine."Subcontr. Purch. Order No.", TransferLine."Subc. Purch. Order No.",
+            'Completed WIP references must map.');
+        Assert.IsTrue(TransferLine."Transfer WIP Item", 'Completed WIP flag maps directly.');
+        Assert.AreEqual(3, TransferLine."Quantity Received", 'Migration does not receive quantities.');
     end;
 
     // *** 11-13. Transfer Headers ***
@@ -511,12 +527,14 @@ codeunit 149956 "IT Subc. Migration Tests"
     procedure MigrateTransferHeaders_CopiesReturnOrder()
     var
         TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
         LocationFrom: Record Location;
         LocationTo: Record Location;
         LocationInTransit: Record Location;
         ITSubcMigration: Codeunit "IT Subc. Migration";
     begin
-        // [SCENARIO] MigrateTransferHeaders copies "Return Order" to "Subc. Return Order"
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A legacy-owned header copies its return direction from original evidence.
         Initialize();
 
         // [GIVEN] A transfer header with "Return Order" = true and "Subc. Return Order" = false
@@ -527,6 +545,12 @@ codeunit 149956 "IT Subc. Migration Tests"
         TransferHeader."Return Order" := true;
         TransferHeader."Subc. Return Order" := false;
         TransferHeader.Modify(false);
+
+        TransferLine."Document No." := TransferHeader."No.";
+        TransferLine."Line No." := 10000;
+        TransferLine."Subcontr. Purch. Order No." := LibraryUtility.GenerateGUID();
+        TransferLine."Return Order" := true;
+        TransferLine.Insert(false);
 
         // [WHEN] MigrateTransferHeaders is called
         ITSubcMigration.MigrateTransferHeaders();
@@ -552,10 +576,11 @@ codeunit 149956 "IT Subc. Migration Tests"
         ITSubcMigration: Codeunit "IT Subc. Migration";
         TransferSourceType: Enum "Transfer Source Type";
     begin
-        // [SCENARIO] MigrateTransferHeaders sets "Subc. Source Type" = Subcontracting when at least one line has "Subc. Purch. Order No." set
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Transfer header classification uses original legacy child evidence.
         Initialize();
 
-        // [GIVEN] A transfer header with a line that has "Subc. Purch. Order No." already populated
+        // [GIVEN] A transfer header with a legacy subcontracting line.
         LibraryWarehouse.CreateLocation(LocationFrom);
         LibraryWarehouse.CreateLocation(LocationTo);
         LibraryWarehouse.CreateInTransitLocation(LocationInTransit);
@@ -565,7 +590,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         TransferLine."Document No." := TransferHeader."No.";
         TransferLine."Line No." := 10000;
         TransferLine."WIP Item" := false;
-        TransferLine."Subc. Purch. Order No." := LibraryUtility.GenerateRandomCode20(TransferLine.FieldNo("Subc. Purch. Order No."), TransferLine.RecordId().TableNo());
+        TransferLine."Subcontr. Purch. Order No." := LibraryUtility.GenerateGUID();
         TransferLine.Insert(false);
 
         // [WHEN] MigrateTransferHeaders is called
@@ -576,12 +601,12 @@ codeunit 149956 "IT Subc. Migration Tests"
         Assert.AreEqual(
             TransferSourceType::Subcontracting,
             TransferHeader."Subc. Source Type",
-            '"Subc. Source Type" should be Subcontracting when a line has "Subc. Purch. Order No." set.');
+            '"Subc. Source Type" should be Subcontracting from original legacy child references.');
     end;
 
     [Test]
     [Scope('OnPrem')]
-    procedure MigrateTransferHeaders_SetsEmptySourceTypeWhenNoSubcLines()
+    procedure MigrateTransferHeaders_PreservesNativeSourceTypeWhenNoLegacyLines()
     var
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
@@ -591,7 +616,8 @@ codeunit 149956 "IT Subc. Migration Tests"
         ITSubcMigration: Codeunit "IT Subc. Migration";
         TransferSourceType: Enum "Transfer Source Type";
     begin
-        // [SCENARIO] MigrateTransferHeaders sets "Subc. Source Type" = Empty when no line has "Subc. Purch. Order No." set
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] New-only transfer headers are preserved, not reclassified from new fields.
         Initialize();
 
         // [GIVEN] A transfer header with a line that has no "Subc. Purch. Order No."
@@ -599,6 +625,8 @@ codeunit 149956 "IT Subc. Migration Tests"
         LibraryWarehouse.CreateLocation(LocationTo);
         LibraryWarehouse.CreateInTransitLocation(LocationInTransit);
         LibraryWarehouse.CreateTransferHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, LocationInTransit.Code);
+        TransferHeader."Subc. Source Type" := TransferSourceType::Subcontracting;
+        TransferHeader.Modify(false);
 
         TransferLine.Init();
         TransferLine."Document No." := TransferHeader."No.";
@@ -610,12 +638,12 @@ codeunit 149956 "IT Subc. Migration Tests"
         // [WHEN] MigrateTransferHeaders is called
         ITSubcMigration.MigrateTransferHeaders();
 
-        // [THEN] "Subc. Source Type" = Empty
+        // [THEN] The captured native source type is preserved.
         TransferHeader.Get(TransferHeader."No.");
         Assert.AreEqual(
-            TransferSourceType::Empty,
+            TransferSourceType::Subcontracting,
             TransferHeader."Subc. Source Type",
-            '"Subc. Source Type" should be Empty when no line has "Subc. Purch. Order No." set.');
+            'New-only transfer classification must remain unchanged.');
     end;
 
     [Test]
@@ -718,32 +746,28 @@ codeunit 149956 "IT Subc. Migration Tests"
 
     [Test]
     [Scope('OnPrem')]
-    procedure MigrateProductionBOMLines_SkipsAlreadyMigratedComponents()
+    procedure MigrateProductionBOMLines_OverwritesConflictingMappedMethod()
     var
         ProductionBOMLine: Record "Production BOM Line";
         ProdOrderComponent: Record "Prod. Order Component";
         ITSubcMigration: Codeunit "IT Subc. Migration";
-        ITSubcMigrationTests: Codeunit "IT Subc. Migration Tests";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 649440] Already migrated BOM components do not resolve versions or routing again.
+        // [SCENARIO 658782] Legacy evidence remains authoritative over populated mapped fields.
         Initialize();
 
         // [GIVEN] A linked BOM component already has a supply method.
         CreateComponentSupplyMethodMigrationScenario(ProductionBOMLine, ProdOrderComponent, true);
         ProductionBOMLine."Component Supply Method" := "Component Supply Method"::"Vendor-Supplied";
         ProductionBOMLine.Modify(false);
-        ITSubcMigrationTests.SetGuardedProductionBOMNo(ProductionBOMLine."Production BOM No.");
-        BindSubscription(ITSubcMigrationTests);
 
         // [WHEN] The BOM supply methods are migrated.
         ITSubcMigration.MigrateProductionBOMLines();
 
-        // [THEN] Its method is preserved without performing version resolution.
-        UnbindSubscription(ITSubcMigrationTests);
+        // [THEN] The method is overwritten from the justified legacy evidence.
         ProductionBOMLine.Get(ProductionBOMLine."Production BOM No.", ProductionBOMLine."Version Code", ProductionBOMLine."Line No.");
-        Assert.AreEqual("Component Supply Method"::"Vendor-Supplied", ProductionBOMLine."Component Supply Method",
-            'An existing component supply method must be preserved.');
+        Assert.AreEqual("Component Supply Method"::"Consignment at Vendor", ProductionBOMLine."Component Supply Method",
+            'A conflicting mapped component supply method must be overwritten.');
     end;
 
     [Test]
@@ -1195,22 +1219,29 @@ codeunit 149956 "IT Subc. Migration Tests"
 
     [Test]
     [Scope('OnPrem')]
-    procedure SupplyMethods_PreserveExistingOrderMethod()
+    procedure SupplyMethods_OverwriteConflictingMappedOrderMethod()
     var
         ProductionBOMLine: Record "Production BOM Line";
         ProdOrderComponent: Record "Prod. Order Component";
         ITSubcMigration: Codeunit "IT Subc. Migration";
     begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A populated mapped order method does not replace legacy authority.
         Initialize();
+
+        // [GIVEN] C has a conflicting populated destination.
         CreateComponentSupplyMethodMigrationScenario(ProductionBOMLine, ProdOrderComponent, true);
         ProdOrderComponent."Component Supply Method" := "Component Supply Method"::"Vendor-Supplied";
         ProdOrderComponent.Modify(false);
 
+        // [WHEN] The scoped phase consumes its immutable legacy-derived expectation.
         ITSubcMigration.MigrateProdOrderComponentSupplyMethods();
+
+        // [THEN] The mapped destination is overwritten, not preserved because it was populated.
         ProdOrderComponent.Get(ProdOrderComponent.Status, ProdOrderComponent."Prod. Order No.",
             ProdOrderComponent."Prod. Order Line No.", ProdOrderComponent."Line No.");
-        Assert.AreEqual("Component Supply Method"::"Vendor-Supplied", ProdOrderComponent."Component Supply Method",
-            'An explicit order component method must not be overwritten.');
+        Assert.AreEqual("Component Supply Method"::"Consignment at Vendor", ProdOrderComponent."Component Supply Method",
+            'A conflicting mapped order component method must be overwritten from legacy evidence.');
     end;
 
     [Test]
@@ -1758,6 +1789,17 @@ codeunit 149956 "IT Subc. Migration Tests"
         LegacyPrice.Insert(false);
     end;
 
+    local procedure VerifyMissingHistoricalClassification(Original: Record "Purchase Line")
+    var
+        Actual: Record "Purchase Line";
+    begin
+        Assert.ExpectedError('classification');
+        Assert.ExpectedError(Original."Document No.");
+        Assert.ExpectedErrorCode('Dialog');
+        Actual.Get(Original."Document Type", Original."Document No.", Original."Line No.");
+        Assert.AreEqual(Original."Subc. Purchase Line Type", Actual."Subc. Purchase Line Type", 'Rejected classification cannot write.');
+    end;
+
     local procedure InsertReleasedProdOrderSetup(
         var ProductionOrder: Record "Production Order";
         var ProdOrderLine: Record "Prod. Order Line";
@@ -1854,11 +1896,6 @@ codeunit 149956 "IT Subc. Migration Tests"
 #pragma warning restore AL0432
         ProdOrderComponent."Component Supply Method" := "Component Supply Method"::Empty;
         ProdOrderComponent.Modify(false);
-    end;
-
-    procedure SetGuardedProductionBOMNo(ProductionBOMNo: Code[20])
-    begin
-        GuardedProductionBOMNo := ProductionBOMNo;
     end;
 
     local procedure VerifyNonInventorySupplyMethods(Procurement: Boolean; ServiceItem: Boolean)
@@ -2071,15 +2108,6 @@ codeunit 149956 "IT Subc. Migration Tests"
             ProdOrderComponent."Prod. Order Line No.", ProdOrderComponent."Line No.");
         Assert.AreEqual(ExpectedMethod, ProductionBOMLine."Component Supply Method", 'BOM migration must preserve eligibility and ambiguity rules.');
         Assert.AreEqual(ExpectedMethod, ProdOrderComponent."Component Supply Method", 'Order migration must preserve eligibility and ambiguity rules.');
-    end;
-
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::VersionManagement, 'OnBeforeGetBOMVersion', '', false, false)]
-    local procedure RejectAlreadyMigratedBOMLookup(BOMHeaderNo: Code[20])
-    var
-        AlreadyMigratedBOMLookupErr: Label 'Already migrated BOM components must not resolve their BOM version.', Locked = true;
-    begin
-        if BOMHeaderNo = GuardedProductionBOMNo then
-            Error(AlreadyMigratedBOMLookupErr);
     end;
 
     local procedure AssertLegacySubcontractingFlag(ExpectedValue: Boolean)

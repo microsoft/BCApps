@@ -57,6 +57,7 @@ codeunit 5856 "TransferOrder-Post Transfer"
         LineCount: Integer;
         RequireReceiveValueToTest: Boolean;
     begin
+        OnBeforeRunWithCheck(TransferHeader2);
         if TransferHeader2.Status = TransferHeader2.Status::Open then begin
             ReleaseTransferDocument.Release(TransferHeader2);
             TransferHeader2.Status := TransferHeader2.Status::Open;
@@ -737,6 +738,11 @@ codeunit 5856 "TransferOrder-Post Transfer"
 
     [IntegrationEvent(false, false)]
     local procedure OnPostWhseJnlLineOnBeforeSplitWhseJnlLine(var WhseJnlLine: Record "Warehouse Journal Line"; var TempWhseJnlLine2: Record "Warehouse Journal Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeRunWithCheck(var TransferHeader: Record "Transfer Header")
     begin
     end;
 

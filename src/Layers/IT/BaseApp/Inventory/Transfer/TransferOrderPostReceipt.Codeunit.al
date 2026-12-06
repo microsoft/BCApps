@@ -74,6 +74,8 @@ codeunit 5705 "TransferOrder-Post Receipt"
         DeleteOne: Boolean;
         IsHandled: Boolean;
     begin
+        OnBeforeRunWithCheck(TransferHeader2);
+        CheckPostingSelection(TransferHeader2);
         ReleaseDocument(TransferHeader2);
         TransHeader := TransferHeader2;
         TransHeader.SetHideValidationDialog(HideValidationDialog);
@@ -696,6 +698,41 @@ codeunit 5705 "TransferOrder-Post Receipt"
           WhseRcptLine, PostedWhseRcptHeader, PostedWhseRcptLine, TempWhseSplitSpecification);
     end;
 
+    procedure CheckPostingSelection(TransferHeader: Record "Transfer Header")
+    var
+        SelectedLine: Record "Transfer Line";
+    begin
+        SelectedLine.SetRange("Document No.", TransferHeader."No.");
+        SelectedLine.SetRange("Derived From Line No.", 0);
+        if SelectedLine.FindSet() then
+            repeat
+                CheckPostingLine(SelectedLine);
+            until SelectedLine.Next() = 0;
+    end;
+
+    procedure CheckPostingLine(TransferLine: Record "Transfer Line")
+#if not CLEAN28
+    var
+        PurchaseLine: Record "Purchase Line";
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+#endif
+    begin
+        if TransferLine."Qty. to Receive" <> 0 then
+            OnBeforeRunWithCheckLine(TransferLine);
+#if not CLEAN28
+        if (TransferLine."Qty. to Receive" = 0) and LegacySubcFeatureHandler.IsLegacySubcontractingEnabled() then
+            if PurchaseLine.Get(PurchaseLine."Document Type"::Order,
+                 TransferLine."Subcontr. Purch. Order No.", TransferLine."Subcontr. Purch. Order Line")
+            then
+                OnBeforeRunWithCheckLine(TransferLine);
+#endif
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeRunWithCheckLine(TransferLine: Record "Transfer Line")
+    begin
+    end;
+
     local procedure CheckLines(TransHeader: Record "Transfer Header"; var TransLine: Record "Transfer Line")
     var
         IsHandled: Boolean;
@@ -959,6 +996,11 @@ codeunit 5705 "TransferOrder-Post Receipt"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeCreatePostedRcptLineFromWhseRcptLine(var TransRcptLine: Record "Transfer Receipt Line"; var WhseRcptLine: Record "Warehouse Receipt Line"; var PostedWhseRcptHeader: Record "Posted Whse. Receipt Header"; var PostedWhseRcptLine: Record "Posted Whse. Receipt Line"; var TempWhseSplitSpecification: Record "Tracking Specification" temporary; var IsHandled: Boolean; var WhsePostReceipt: Codeunit "Whse.-Post Receipt"; var TempItemEntryRelation2: Record "Item Entry Relation" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeRunWithCheck(var TransferHeader: Record "Transfer Header")
     begin
     end;
 

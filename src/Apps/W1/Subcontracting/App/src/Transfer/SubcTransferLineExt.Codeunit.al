@@ -30,9 +30,12 @@ codeunit 20544 "Subc. Transfer Line Ext."
 
     [EventSubscriber(ObjectType::Table, Database::"Transfer Line", OnBeforeCheckItemAvailable, '', false, false)]
     local procedure OnBeforeCheckItemAvailable(var TransferLine: Record "Transfer Line"; CalledByFieldNo: Integer; CurrentFieldNo: Integer; var IsHandled: Boolean)
+    var
+        ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
     begin
         if TransferLine.IsTemporary() then
             exit;
+        ProvenanceMgt.AssertTransferCanOperate(TransferLine, 'bypass transfer availability');
 
 #if not CLEAN28
 #pragma warning disable AL0432
@@ -147,7 +150,10 @@ codeunit 20544 "Subc. Transfer Line Ext."
 
     [EventSubscriber(ObjectType::Table, Database::"Transfer Line", OnValidateUnitofMeasureCodeOnBeforeValidateQuantity, '', false, false)]
     local procedure OnValidateUnitofMeasureCodeOnBeforeValidateQuantity(var TransferLine: Record "Transfer Line"; Item: Record Item; xTransferLine: Record "Transfer Line")
+    var
+        ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
     begin
+        ProvenanceMgt.AssertTransferCanOperate(TransferLine, 'set WIP unit quantity');
 #if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then

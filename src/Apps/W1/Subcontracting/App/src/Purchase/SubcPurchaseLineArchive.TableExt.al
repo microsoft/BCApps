@@ -58,6 +58,18 @@ tableextension 20516 "Subc. Purchase Line Archive" extends "Purchase Line Archiv
             Editable = false;
             TableRelation = "Work Center";
         }
+        field(20549; "Subc. Purchase Line Type"; Enum "Subc. Purchase Line Type")
+        {
+            Caption = 'Subcontracting Line Type';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
+        field(20560; "Transfer WIP Item"; Boolean)
+        {
+            Caption = 'Transfer WIP Item';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
         field(20551; "Subc. Prod. Comp. Line No."; Integer)
         {
             Caption = 'Prod. Order Comp. Line No. (Sub)';

@@ -7,14 +7,21 @@ namespace Microsoft.Manufacturing.Test;
 
 using Microsoft.Finance.Currency;
 using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Journal;
+using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
+using Microsoft.Inventory.Planning;
+using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
+using Microsoft.Manufacturing.ProductionBOM;
 using Microsoft.Manufacturing.Routing;
 using Microsoft.Manufacturing.Setup;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Archive;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
 using System.Environment.Configuration;
 
@@ -42,9 +49,13 @@ codeunit 137500 "SCM Legacy Subcontracting"
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryITLocalization: Codeunit "Library - IT Localization";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryPlanning: Codeunit "Library - Planning";
+        LibraryUtility: Codeunit "Library - Utility";
 
         Initialized: Boolean;
         SubcontractingAppNotInstalled: Boolean;
+        ITMigrationAppNotInstalled: Boolean;
 
     [Test]
     [Scope('OnPrem')]
@@ -257,7 +268,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
         Item: Record Item;
         LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
     begin
-        // [SCENARIO] DatabaseHasLegacySubcontractingData returns true when a subcontracting purchase order (a purchase line linked to a production order) exists, even when "WIP Item" is not set
+        // [SCENARIO] Non-WIP subcontracting purchases require original legacy evidence, not just standard production links.
         Initialize();
 
         // [GIVEN] ManufacturingSetup."Legacy Subcontracting" = true
@@ -271,6 +282,8 @@ codeunit 137500 "SCM Legacy Subcontracting"
         PurchaseLine."WIP Item" := false;
         PurchaseLine."Prod. Order No." := 'TEST-LEGACYSUBC';
         PurchaseLine."Prod. Order Line No." := 10000;
+        PurchaseLine."Operation No." := '10';
+        PurchaseLine."Pricelist Cost" := 20;
         PurchaseLine.Modify();
 
         // [WHEN] Check if data exists
@@ -790,6 +803,833 @@ codeunit 137500 "SCM Legacy Subcontracting"
         UnbindSubscription(SCMLegacySubcontracting);
     end;
 
+    [Test]
+    procedure DisableAssertionRequiresSubcontractingWithoutPrompt()
+    var
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+        SCMLegacySubcontracting: Codeunit "SCM Legacy Subcontracting";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] The authoritative assertion never offers installation.
+        Initialize();
+
+        // [GIVEN] The Subcontracting app is unavailable.
+        SetLegacySubcontracting(true);
+        SCMLegacySubcontracting.SetSubcontractingAppNotInstalled(true);
+        BindSubscription(SCMLegacySubcontracting);
+
+        // [WHEN] The noninteractive assertion checks prerequisites.
+        asserterror LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
+
+        // [THEN] A conclusive installation/retry error replaces any confirmation prompt.
+        Assert.ExpectedError('Install the Subcontracting app before disabling Legacy Subcontracting');
+        Assert.ExpectedErrorCode('Dialog');
+        UnbindSubscription(SCMLegacySubcontracting);
+    end;
+
+    [Test]
+    procedure DisableAssertionRequiresMigrationWithoutPrompt()
+    var
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+        SCMLegacySubcontracting: Codeunit "SCM Legacy Subcontracting";
+        Vendor: Record Vendor;
+        Item: Record Item;
+        WorkCenter: Record "Work Center";
+        LegacyPrice: Record "Subcontractor Prices";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A missing migration app is a throwing prerequisite, not a false result.
+        Initialize();
+
+        // [GIVEN] Legacy data exists but the migration app is unavailable.
+        SetLegacySubcontracting(true);
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryInventory.CreateItem(Item);
+        LibraryManufacturing.CreateWorkCenter(WorkCenter);
+        LegacyPrice."Vendor No." := Vendor."No.";
+        LegacyPrice."Item No." := Item."No.";
+        LegacyPrice."Work Center No." := WorkCenter."No.";
+        LegacyPrice.Insert(false);
+        SCMLegacySubcontracting.SetITMigrationAppNotInstalled(true);
+        BindSubscription(SCMLegacySubcontracting);
+
+        // [WHEN] The noninteractive assertion checks prerequisites.
+        asserterror LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
+
+        // [THEN] No installation or confirmation handler is required.
+        Assert.ExpectedError('Install the IT Subcontracting Migration app before disabling Legacy Subcontracting');
+        Assert.ExpectedErrorCode('Dialog');
+        UnbindSubscription(SCMLegacySubcontracting);
+    end;
+
+    [Test]
+    procedure DisableRereadsStaleCallerAndPreservesUnrelatedSetup()
+    var
+        ManufacturingSetup: Record "Manufacturing Setup";
+        CurrentManufacturingSetup: Record "Manufacturing Setup";
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+        SCMLegacySubcontracting: Codeunit "SCM Legacy Subcontracting";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A stale caller cannot overwrite unrelated settings on the no-data path.
+        Initialize();
+
+        // [GIVEN] A caller buffer predates an unrelated persisted setup change.
+        LibrarySetupStorage.Save(Database::"Manufacturing Setup");
+        SetLegacySubcontracting(true);
+        CurrentManufacturingSetup.Get();
+        CurrentManufacturingSetup."Normal Starting Time" := 080000T;
+        CurrentManufacturingSetup.Modify(false);
+        ManufacturingSetup.Get();
+        CurrentManufacturingSetup.Get();
+        CurrentManufacturingSetup."Normal Starting Time" := 090000T;
+        CurrentManufacturingSetup.Modify(false);
+        BindSubscription(SCMLegacySubcontracting);
+        Assert.IsFalse(LegacySubcFeatureHandler.DatabaseHasLegacySubcontractingData(), 'An empty migration fixture is required.');
+
+        // [WHEN] Disable is called with the stale buffer.
+        LegacySubcFeatureHandler.SetLegacySubcontracting(ManufacturingSetup, false);
+
+        // [THEN] Only the legacy flag changes, retaining the fresh unrelated setting.
+        VerifyFreshManufacturingSetup();
+        UnbindSubscription(SCMLegacySubcontracting);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure OrdinaryProductionRoutingDoesNotRequireMigration()
+    var
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+        SCMLegacySubcontracting: Codeunit "SCM Legacy Subcontracting";
+        HasLegacyData: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] An ordinary linked production component does not require the migration app.
+        Initialize();
+
+        // [GIVEN] C belongs to a production order with an internal operation and no legacy source values.
+        SetLegacySubcontracting(true);
+        CreateInternalProductionComponent();
+        SCMLegacySubcontracting.SetITMigrationAppNotInstalled(true);
+        BindSubscription(SCMLegacySubcontracting);
+
+        // [WHEN] Detection and the throwing public precheck run without the migration app.
+        HasLegacyData := LegacySubcFeatureHandler.DatabaseHasLegacySubcontractingData();
+        LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
+
+        // [THEN] Ordinary manufacturing is not classified as legacy subcontracting.
+        VerifyOrdinaryManufacturingNotDetected(HasLegacyData);
+        UnbindSubscription(SCMLegacySubcontracting);
+    end;
+
+    [Test]
+    procedure OrdinaryBOMRoutingDoesNotRequireMigration()
+    var
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+        SCMLegacySubcontracting: Codeunit "SCM Legacy Subcontracting";
+        HasLegacyData: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] An ordinary certified BOM link does not establish legacy ownership.
+        Initialize();
+
+        // [GIVEN] B has a certified internal routing and no subcontractor evidence.
+        SetLegacySubcontracting(true);
+        CreateInternalBOMComponent();
+        SCMLegacySubcontracting.SetITMigrationAppNotInstalled(true);
+        BindSubscription(SCMLegacySubcontracting);
+
+        // [WHEN] Detection and the throwing public precheck run without the migration app.
+        HasLegacyData := LegacySubcFeatureHandler.DatabaseHasLegacySubcontractingData();
+        LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
+
+        // [THEN] The BOM alone neither requires the migration app nor changes the flag.
+        VerifyOrdinaryManufacturingNotDetected(HasLegacyData);
+        UnbindSubscription(SCMLegacySubcontracting);
+    end;
+
+    [Test]
+    procedure OrdinaryPlanningRoutingDoesNotRequireMigration()
+    var
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+        SCMLegacySubcontracting: Codeunit "SCM Legacy Subcontracting";
+        HasLegacyData: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] An ordinary own-worksheet internal operation needs no subcontracting resolution.
+        Initialize();
+
+        // [GIVEN] C has an exact own worksheet routing through an internal work center.
+        SetLegacySubcontracting(true);
+        CreateInternalPlanningComponent();
+        SCMLegacySubcontracting.SetITMigrationAppNotInstalled(true);
+        BindSubscription(SCMLegacySubcontracting);
+
+        // [WHEN] Detection and the shared read-only public precheck run without the migration app.
+        HasLegacyData := LegacySubcFeatureHandler.DatabaseHasLegacySubcontractingData();
+        LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
+
+        // [THEN] No legacy data or required migration semantics are inferred merely from a link.
+        VerifyOrdinaryManufacturingNotDetected(HasLegacyData);
+        UnbindSubscription(SCMLegacySubcontracting);
+    end;
+
+    [Test]
+    procedure AssessmentOnlyReceiptRequiresMigrationAppAtPublicGate()
+    var
+        Receipt: Record "Purch. Rcpt. Line";
+        WorkCenter: Record "Work Center";
+        Handler: Codeunit "Legacy Subc. Feature Handler";
+        Subscribers: Codeunit "SCM Legacy Subcontracting";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A partial assessment-only receipt reaches the actual public prerequisite path.
+        Initialize();
+
+        // [GIVEN] R has only a standard work center member and the migration app is unavailable.
+        CreateAssessmentReceipt(Receipt);
+        LibraryManufacturing.CreateWorkCenter(WorkCenter);
+        Receipt."Work Center No." := WorkCenter."No.";
+        Receipt.Modify(false);
+        SetLegacySubcontracting(true);
+        Subscribers.SetITMigrationAppNotInstalled(true);
+        BindSubscription(Subscribers);
+
+        // [WHEN] The real public disable assertion determines its required apps.
+        asserterror Handler.AssertCanDisableLegacySubcontracting();
+
+        // [THEN] Even assessment-only history cannot take the no-data shortcut.
+        Assert.ExpectedError('Install the IT Subcontracting Migration app');
+        Assert.ExpectedErrorCode('Dialog');
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure OrdinaryReceiptDoesNotRequireAssessment()
+    var
+        Receipt: Record "Purch. Rcpt. Line";
+        Handler: Codeunit "Legacy Subc. Feature Handler";
+        HasCandidates: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A receipt without any standard manufacturing tuple keeps ordinary behavior.
+        Initialize();
+
+        // [GIVEN] R is an ordinary Item receipt with none of the six candidate members.
+        CreateAssessmentReceipt(Receipt);
+
+        // [WHEN] The shared existence source examines the persisted receipts.
+        HasCandidates := Handler.ReceiptAssessmentCandidatesExist();
+
+        // [THEN] An ordinary receipt is not a new migration prerequisite.
+        Assert.IsFalse(HasCandidates, 'Ordinary receipts are outside assessment.');
+    end;
+
+    [Test]
+    procedure ItemPurchaseNumberAloneRequiresMigration()
+    var
+        Entry: Record "Item Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A historical PO number alone reaches migration without current documents.
+        Initialize();
+
+        // [GIVEN] I has no legacy history.
+        CreateDetectorItem(Entry);
+
+        // [WHEN] Only the old PO number is persisted.
+        Entry."Subcontr. Purch. Order No." := 'DELETED-PO';
+        Entry.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure ItemPurchaseLineAloneRequiresMigration()
+    var
+        Entry: Record "Item Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A historical PO line alone cannot take the empty-company path.
+        Initialize();
+
+        // [GIVEN] I has no legacy history.
+        CreateDetectorItem(Entry);
+
+        // [WHEN] Only the old PO line number is persisted.
+        Entry."Subcontr. Purch. Order Line" := 10000;
+        Entry.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure ItemProductionNumberAloneRequiresMigration()
+    var
+        Entry: Record "Item Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A historical production number alone cannot take the empty-company path.
+        Initialize();
+
+        // [GIVEN] I has no legacy history.
+        CreateDetectorItem(Entry);
+
+        // [WHEN] Only the old production number is persisted.
+        Entry."Prod. Order No." := 'DELETED-PRODUCTION';
+        Entry.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure ItemProductionLineAloneRequiresMigration()
+    var
+        Entry: Record "Item Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A historical production line alone cannot take the empty-company path.
+        Initialize();
+
+        // [GIVEN] I has no legacy history.
+        CreateDetectorItem(Entry);
+
+        // [WHEN] Only the old production line number is persisted.
+        Entry."Prod. Order Line No." := 10000;
+        Entry.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure CapacityVendorAloneWithoutWIPRequiresMigration()
+    var
+        Entry: Record "Capacity Ledger Entry";
+        Vendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Capacity history does not require WIP quantity or a PO number.
+        Initialize();
+
+        // [GIVEN] C is ordinary capacity and V exists.
+        CreateDetectorCapacity(Entry);
+        LibraryPurchase.CreateVendor(Vendor);
+
+        // [WHEN] C retains only its old subcontractor.
+        Entry."Subcontractor No." := Vendor."No.";
+        Entry.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure CapacityPurchaseNumberAloneWithoutWIPRequiresMigration()
+    var
+        Entry: Record "Capacity Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Capacity PO history does not require WIP quantity or vendor.
+        Initialize();
+
+        // [GIVEN] C is ordinary capacity.
+        CreateDetectorCapacity(Entry);
+
+        // [WHEN] C retains only its old PO number.
+        Entry."Subcontr. Purch. Order No." := 'DELETED-PO';
+        Entry.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure CapacityPurchaseLineAloneWithoutWIPRequiresMigration()
+    var
+        Entry: Record "Capacity Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A retained capacity PO line alone is legacy evidence.
+        Initialize();
+
+        // [GIVEN] C is ordinary capacity.
+        CreateDetectorCapacity(Entry);
+
+        // [WHEN] C retains only its old PO line number.
+        Entry."Subcontr. Purch. Order Line" := 10000;
+        Entry.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure CapacityWIPExecutionAloneRequiresAssessment()
+    var
+        Entry: Record "Capacity Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Old signed WIP execution requires assessment without direct reference mappings.
+        Initialize();
+
+        // [GIVEN] C is ordinary capacity.
+        CreateDetectorCapacity(Entry);
+
+        // [WHEN] C retains only its negative old WIP execution quantity.
+        Entry."WIP Item Qty." := -3;
+        Entry.Modify(false);
+
+        // [THEN] The public detector requires historical assessment.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure OrdinaryItemAndCapacityDoNotRequireMigration()
+    var
+        ItemEntry: Record "Item Ledger Entry";
+        CapacityEntry: Record "Capacity Ledger Entry";
+        Handler: Codeunit "Legacy Subc. Feature Handler";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Ordinary signed inventory and capacity are not legacy authority.
+        Initialize();
+
+        // [GIVEN] I and C have only standard historical identity and quantities.
+        CreateDetectorItem(ItemEntry);
+        CreateDetectorCapacity(CapacityEntry);
+        ItemEntry."Order Type" := ItemEntry."Order Type"::Production;
+        ItemEntry."Order No." := 'ORDINARY-PRODUCTION';
+        ItemEntry."Order Line No." := 10000;
+        ItemEntry.Modify(false);
+        CapacityEntry."Order No." := ItemEntry."Order No.";
+        CapacityEntry."Order Line No." := ItemEntry."Order Line No.";
+        CapacityEntry.Modify(false);
+
+        // [WHEN] The detector reads the original rows.
+        // [THEN] Standard manufacturing history alone does not require migration.
+        Assert.IsFalse(Handler.DatabaseHasLegacySubcontractingData(), 'Ordinary ledgers must not establish legacy authority.');
+    end;
+
+    [Test]
+    procedure ShipmentReturnFlagAloneRequiresMigration()
+    var
+        Header: Record "Transfer Shipment Header";
+        Line: Record "Transfer Shipment Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Posted return history alone is an exclusive mapping source.
+        Initialize();
+
+        // [GIVEN] S is a retained posted document, without open orders or prices.
+        VerifyNoLegacyData();
+        Header."No." := LibraryUtility.GenerateGUID();
+        Header.Insert(false);
+        Line."Document No." := Header."No.";
+        Line."Line No." := 10000;
+        Line.Insert(false);
+
+        // [WHEN] Its only old reference is the persisted return flag.
+        Line."Return Order" := true;
+        Line.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure ReceiptComponentReferenceAloneRequiresMigration()
+    var
+        Header: Record "Transfer Receipt Header";
+        Line: Record "Transfer Receipt Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A posted transfer component reference alone requires migration.
+        Initialize();
+
+        // [GIVEN] R is a retained posted document, without live production.
+        VerifyNoLegacyData();
+        Header."No." := LibraryUtility.GenerateGUID();
+        Header.Insert(false);
+        Line."Document No." := Header."No.";
+        Line."Line No." := 10000;
+        Line.Insert(false);
+
+        // [WHEN] Its only old reference is a deleted production component number.
+        Line."Prod. Order Comp. Line No." := 10000;
+        Line.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure ArchiveHeaderLocationAloneRequiresMigration()
+    var
+        Header: Record "Purchase Header Archive";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] An archived location snapshot does not need a live order or location.
+        Initialize();
+
+        // [GIVEN] A is a retained exact archived occurrence/version.
+        VerifyNoLegacyData();
+        Header."Document Type" := Header."Document Type"::Order;
+        Header."No." := LibraryUtility.GenerateGUID();
+        Header."Doc. No. Occurrence" := 2;
+        Header."Version No." := 3;
+        Header.Insert(false);
+
+        // [WHEN] A retains an old deleted location snapshot.
+        Header."Subcontracting Location Code" := 'DELETED';
+        Header.Modify(false);
+
+        // [THEN] The public detector requires migration, without current-location validation.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure ArchiveLinePriceEvidenceAloneRequiresMigration()
+    var
+        Line: Record "Purchase Line Archive";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Archived non-WIP pricing owns classification independently of live orders.
+        Initialize();
+
+        // [GIVEN] A retains standard operation identity but no old ownership facts.
+        CreateDetectorArchiveLine(Line);
+        VerifyNoLegacyData();
+
+        // [WHEN] A has positive original legacy price evidence.
+        Line."Pricelist Cost" := 20;
+        Line.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure NativePurchaseAndArchiveDefaultsDoNotRequireMigration()
+    var
+        Line: Record "Purchase Line";
+        Archive: Record "Purchase Line Archive";
+        Header: Record "Purchase Header";
+        Vendor: Record Vendor;
+        Item: Record Item;
+        Handler: Codeunit "Legacy Subc. Feature Handler";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Standard purchase references and initialized ratio one are not ownership.
+        Initialize();
+
+        // [GIVEN] P and A have only standard manufacturing references and default old fields.
+        VerifyNoLegacyData();
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryPurchase.CreatePurchHeader(Header, Header."Document Type"::Order, Vendor."No.");
+        LibraryInventory.CreateItem(Item);
+        LibraryPurchase.CreatePurchaseLine(Line, Header, Line.Type::Item, Item."No.", 3);
+        Line."Prod. Order No." := 'NATIVE-PRODUCTION';
+        Line."Prod. Order Line No." := 10000;
+        Line."Operation No." := '10';
+        Line."Base UM Qty/Pricelist UM Qty" := 1;
+        Line."Pricelist UM Qty/Base UM Qty" := 1;
+        Line.Modify(false);
+        CreateDetectorArchiveLine(Archive);
+
+        // [WHEN] The detector reads both rows.
+        // [THEN] Neither row requires a legacy classification lookup or migration.
+        Assert.IsFalse(Handler.DatabaseHasLegacySubcontractingData(), 'Native purchase/defaults must not be legacy evidence.');
+    end;
+
+    [Test]
+    procedure FinishedWIPRoutingAloneRequiresAssessment()
+    var
+        Routing: Record "Prod. Order Routing Line";
+        Component: Record "Prod. Order Component";
+        Production: Record "Production Order";
+        ProductionLine: Record "Prod. Order Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Finished routing capability/history must not be limited to Released status.
+        Initialize();
+
+        // [GIVEN] P has an internal production routing and no legacy source.
+        CreateInternalProductionComponent(Component);
+        VerifyNoLegacyData();
+        Production.Get(Component.Status, Component."Prod. Order No.");
+        Production.Status := Production.Status::Finished;
+        Production.Insert(false);
+        ProductionLine.Get(Component.Status, Component."Prod. Order No.", Component."Prod. Order Line No.");
+        Routing.Get(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Routing Reference No.",
+            ProductionLine."Routing No.", '10');
+        ProductionLine.Status := ProductionLine.Status::Finished;
+        ProductionLine.Insert(false);
+        Routing.Rename(Routing.Status::Finished, Routing."Prod. Order No.", Routing."Routing Reference No.",
+            Routing."Routing No.", Routing."Operation No.");
+
+        // [WHEN] The retained Finished operation has old WIP capability.
+        Routing."WIP Item" := true;
+        Routing.Modify(false);
+
+        // [THEN] The public detector requires assessment.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure ComponentOriginalLocationAloneRequiresMigration()
+    var
+        Component: Record "Prod. Order Component";
+        Location: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] An original component location is legacy evidence without external routing or prices.
+        Initialize();
+
+        // [GIVEN] C belongs to ordinary internal production.
+        CreateInternalProductionComponent(Component);
+        VerifyNoLegacyData();
+        LibraryWarehouse.CreateLocation(Location);
+
+        // [WHEN] C retains a legacy original location.
+        Component."Original Location" := Location.Code;
+        Component.Modify(false);
+
+        // [THEN] The public detector requires its snapshot mapping.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure VendorLocationAloneRequiresMigration()
+    var
+        Vendor: Record Vendor;
+        Location: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Vendor setup alone requires mapping without work centers or documents.
+        Initialize();
+
+        // [GIVEN] V is ordinary and L exists.
+        VerifyNoLegacyData();
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryWarehouse.CreateLocation(Location);
+
+        // [WHEN] V has explicit original legacy subcontracting setup.
+        Vendor."Subcontracting Location Code" := Location.Code;
+        Vendor.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure PurchaseHeaderLocationAloneRequiresMigration()
+    var
+        Header: Record "Purchase Header";
+        Vendor: Record Vendor;
+        Location: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A purchase location snapshot alone requires migration without operation lines.
+        Initialize();
+
+        // [GIVEN] P has no lines and V has no legacy setup.
+        VerifyNoLegacyData();
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryPurchase.CreatePurchHeader(Header, Header."Document Type"::Order, Vendor."No.");
+        LibraryWarehouse.CreateLocation(Location);
+
+        // [WHEN] P retains an explicit original legacy location.
+        Header."Subcontracting Location Code" := Location.Code;
+        Header.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure RequisitionPriceAloneRequiresMigration()
+    var
+        Template: Record "Req. Wksh. Template";
+        Batch: Record "Requisition Wksh. Name";
+        Line: Record "Requisition Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A persisted old worksheet price alone requires mapping.
+        Initialize();
+
+        // [GIVEN] R has no manufacturing operation or legacy references.
+        VerifyNoLegacyData();
+        Template.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(Template.Name));
+        Template.Type := Template.Type::Planning;
+        Template.Insert(false);
+        LibraryPlanning.CreateRequisitionWkshName(Batch, Template.Name);
+        LibraryPlanning.CreateRequisitionLine(Line, Template.Name, Batch.Name);
+
+        // [WHEN] An old worksheet price is persisted.
+        Line."Pricelist Cost" := 20;
+        Line.Modify(false);
+
+        // [THEN] The public detector requires migration without ordinary-default authority.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure JournalProductionLineAloneRequiresMigration()
+    var
+        Journal: Record "Item Journal Line";
+        Template: Record "Item Journal Template";
+        Batch: Record "Item Journal Batch";
+        Item: Record Item;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Partial persisted journal history requires direct mapping.
+        Initialize();
+
+        // [GIVEN] No other legacy evidence exists.
+        VerifyNoLegacyData();
+        LibraryInventory.CreateItem(Item);
+        LibraryInventory.CreateItemJournalTemplate(Template);
+        LibraryInventory.CreateItemJournalBatch(Batch, Template.Name);
+        LibraryInventory.CreateItemJournalLine(Journal, Template.Name, Batch.Name,
+            Journal."Entry Type"::"Positive Adjmt.", Item."No.", 3);
+
+        // [WHEN] Only the old production line reference is persisted.
+        Journal."Prod. Order Line No." := 10000;
+        Journal.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure NoDataRaceRejectsBeforeFlagAssignment()
+    var
+        Setup: Record "Manufacturing Setup";
+        Handler: Codeunit "Legacy Subc. Feature Handler";
+        Subscribers: Codeunit "SCM Legacy Subcontracting";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Initially empty disable cannot approve data first appearing at final read-only checks.
+        Initialize();
+
+        // [GIVEN] No migration is scheduled; the final check receives newly persisted old history.
+        SetLegacySubcontracting(true);
+        VerifyNoLegacyData();
+        Subscribers.InsertHistoryAtFinalCheck();
+        BindSubscription(Subscribers);
+        Setup.Get();
+
+        // [WHEN] The real public disable path reaches its final freshness gate.
+        asserterror Handler.SetLegacySubcontracting(Setup, false);
+
+        // [THEN] It rejects rather than marking unconverted data complete.
+        Assert.ExpectedError('setup or data changed');
+        Assert.ExpectedErrorCode('Dialog');
+        UnbindSubscription(Subscribers);
+        VerifyLegacyStillEnabled();
+    end;
+
+    [Test]
+    [HandlerFunctions('DeclineInstallConfirmHandler')]
+    procedure InteractivePrecheckDeclinedMigrationInstallDoesNotReportPassed()
+    var
+        Entry: Record "Item Ledger Entry";
+        SetupPage: TestPage "Manufacturing Setup";
+        Subscribers: Codeunit "SCM Legacy Subcontracting";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Actual Pre-Check cannot report success when migration-app installation is declined.
+        Initialize();
+
+        // [GIVEN] I has exclusive old history and the migration app is unavailable.
+        SetLegacySubcontracting(true);
+        CreateDetectorItem(Entry);
+        Entry."Subcontr. Purch. Order Line" := 10000;
+        Entry.Modify(false);
+        Subscribers.SetITMigrationAppNotInstalled(true);
+        BindSubscription(Subscribers);
+
+        // [WHEN] The real Pre-Check action offers installation and it is declined.
+        SetupPage.OpenEdit();
+        SetupPage."Pre Check Disable Legacy Subcontracting".Invoke();
+        SetupPage.Close();
+
+        // [THEN] No unhandled passed message, migration confirmation or disable occurs.
+        UnbindSubscription(Subscribers);
+        VerifyLegacyStillEnabled();
+        Entry.Get(Entry."Entry No.");
+        Assert.AreEqual(10000, Entry."Subcontr. Purch. Order Line", 'Declined installation must preserve old history.');
+    end;
+
+    [Test]
+    procedure BOMRoutingWIPAloneRequiresMigration()
+    var
+        Routing: Record "Routing Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A routing master WIP source is detected without live production or other legacy facts.
+        Initialize();
+
+        // [GIVEN] R is an ordinary internal routing master.
+        CreateInternalRouting(Routing);
+        VerifyNoLegacyData();
+
+        // [WHEN] R retains only its old WIP capability.
+        Routing."WIP Item" := true;
+        Routing.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure PlanningRoutingWIPAloneRequiresMigration()
+    var
+        Routing: Record "Planning Routing Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] An exact worksheet routing WIP source requires migration independently of production.
+        Initialize();
+
+        // [GIVEN] P has an ordinary internal worksheet component and its own routing.
+        CreateInternalPlanningComponent(Routing);
+        VerifyNoLegacyData();
+
+        // [WHEN] P's routing retains only its old WIP capability.
+        Routing."WIP Item" := true;
+        Routing.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
+    [Test]
+    procedure WorkCenterSubcontractorAloneRequiresMigration()
+    var
+        WorkCenter: Record "Work Center";
+        Vendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Old work center subcontractor setup is an exclusive mapping source.
+        Initialize();
+
+        // [GIVEN] W and V have no original legacy source facts.
+        LibraryManufacturing.CreateWorkCenter(WorkCenter);
+        LibraryPurchase.CreateVendor(Vendor);
+        VerifyNoLegacyData();
+
+        // [WHEN] W retains its original subcontractor only.
+        WorkCenter."Subcontractor No." := Vendor."No.";
+        WorkCenter.Modify(false);
+
+        // [THEN] The public detector requires migration.
+        VerifyLegacyDataDetected();
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"SCM Legacy Subcontracting");
@@ -804,6 +1644,107 @@ codeunit 137500 "SCM Legacy Subcontracting"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"SCM Legacy Subcontracting");
     end;
 
+    local procedure CreateAssessmentReceipt(var Receipt: Record "Purch. Rcpt. Line")
+    var
+        Item: Record Item;
+        Vendor: Record Vendor;
+        Header: Record "Purch. Rcpt. Header";
+    begin
+        LibraryInventory.CreateItem(Item);
+        LibraryPurchase.CreateVendor(Vendor);
+        Header."No." := LibraryUtility.GenerateGUID();
+        Header."Buy-from Vendor No." := Vendor."No.";
+        Header.Insert(false);
+        Receipt."Document No." := Header."No.";
+        Receipt."Line No." := 10000;
+        Receipt.Type := Receipt.Type::Item;
+        Receipt."No." := Item."No.";
+        Receipt."Buy-from Vendor No." := Vendor."No.";
+        Receipt.Quantity := 3;
+        Receipt.Insert(false);
+    end;
+
+    local procedure CreateDetectorArchiveLine(var Line: Record "Purchase Line Archive")
+    begin
+        Line."Document Type" := Line."Document Type"::Order;
+        Line."Document No." := LibraryUtility.GenerateGUID();
+        Line."Doc. No. Occurrence" := 2;
+        Line."Version No." := 3;
+        Line."Line No." := 10000;
+        Line."Prod. Order No." := 'RETAINED-PRODUCTION';
+        Line."Prod. Order Line No." := 10000;
+        Line."Operation No." := '10';
+        Line."Base UM Qty/Pricelist UM Qty" := 1;
+        Line."Pricelist UM Qty/Base UM Qty" := 1;
+        Line.Insert(false);
+    end;
+
+    local procedure CreateDetectorCapacity(var Entry: Record "Capacity Ledger Entry")
+    begin
+        VerifyNoLegacyData();
+        Entry."Entry No." := Entry.GetLastEntryNo() + 1;
+        Entry.Quantity := -3;
+        Entry."Posting Date" := DMY2Date(10, 3, 2020);
+        Entry.Insert(false);
+    end;
+
+    local procedure CreateDetectorItem(var Entry: Record "Item Ledger Entry")
+    var
+        Item: Record Item;
+    begin
+        VerifyNoLegacyData();
+        LibraryInventory.CreateItem(Item);
+        Entry."Entry No." := Entry.GetLastEntryNo() + 1;
+        Entry."Item No." := Item."No.";
+        Entry.Quantity := -3;
+        Entry."Remaining Quantity" := -2;
+        Entry."Posting Date" := DMY2Date(10, 3, 2020);
+        Entry.Insert(false);
+    end;
+
+    local procedure VerifyLegacyDataDetected()
+    var
+        Handler: Codeunit "Legacy Subc. Feature Handler";
+    begin
+        Assert.IsTrue(Handler.DatabaseHasLegacySubcontractingData(), 'The exclusive original source must reach migration.');
+    end;
+
+    local procedure VerifyLegacyStillEnabled()
+    var
+        Setup: Record "Manufacturing Setup";
+    begin
+        Setup.Get();
+        Assert.IsTrue(Setup."Legacy Subcontracting", 'Failed disable must retain legacy mode.');
+    end;
+
+    local procedure VerifyNoLegacyData()
+    var
+        Handler: Codeunit "Legacy Subc. Feature Handler";
+    begin
+        Assert.IsFalse(Handler.DatabaseHasLegacySubcontractingData(), 'The detector fixture must not have unrelated legacy evidence.');
+    end;
+
+    internal procedure InsertHistoryAtFinalCheck()
+    begin
+        InsertFinalCheckHistory := true;
+        ReadOnlyCheckCount := 0;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Legacy Subc. Feature Handler", 'OnCheckLegacySubcontractingMigrationData', '', false, false)]
+    local procedure IntroduceHistoryAtFinalCheck()
+    var
+        Entry: Record "Item Ledger Entry";
+    begin
+        if not InsertFinalCheckHistory then
+            exit;
+        ReadOnlyCheckCount += 1;
+        if ReadOnlyCheckCount <> 2 then
+            exit;
+        Entry."Entry No." := Entry.GetLastEntryNo() + 1;
+        Entry."Subcontr. Purch. Order Line" := 10000;
+        Entry.Insert(false);
+    end;
+
     local procedure SetLegacySubcontracting(Enabled: Boolean)
     var
         ManufacturingSetup: Record "Manufacturing Setup";
@@ -816,10 +1757,146 @@ codeunit 137500 "SCM Legacy Subcontracting"
         ManufacturingSetup.Modify();
     end;
 
+    local procedure CreateInternalRouting(var RoutingLine: Record "Routing Line")
+    var
+        WorkCenter: Record "Work Center";
+        RoutingHeader: Record "Routing Header";
+        RoutingLink: Record "Routing Link";
+    begin
+        LibraryManufacturing.CreateWorkCenter(WorkCenter);
+        LibraryManufacturing.CreateRoutingLink(RoutingLink);
+        LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
+        LibraryManufacturing.CreateRoutingLine(
+            RoutingHeader, RoutingLine, '', '10', RoutingLine.Type::"Work Center", WorkCenter."No.");
+        RoutingLine."Routing Link Code" := RoutingLink.Code;
+        RoutingLine.Modify(false);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+        RoutingHeader.Modify(true);
+    end;
+
+    local procedure CreateInternalProductionComponent()
+    var
+        Component: Record "Prod. Order Component";
+    begin
+        CreateInternalProductionComponent(Component);
+    end;
+
+    local procedure CreateInternalProductionComponent(var ProdOrderComponent: Record "Prod. Order Component")
+    var
+        Item: Record Item;
+        RoutingLine: Record "Routing Line";
+        ProductionOrder: Record "Production Order";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+    begin
+        CreateInternalRouting(RoutingLine);
+        LibraryInventory.CreateItem(Item);
+        ProductionOrder.Status := ProductionOrder.Status::Released;
+        ProductionOrder."No." := LibraryUtility.GenerateGUID();
+        ProductionOrder."Source Type" := ProductionOrder."Source Type"::Item;
+        ProductionOrder."Source No." := Item."No.";
+        ProductionOrder.Insert(false);
+        ProdOrderLine.Status := ProductionOrder.Status;
+        ProdOrderLine."Prod. Order No." := ProductionOrder."No.";
+        ProdOrderLine."Line No." := 10000;
+        ProdOrderLine."Item No." := Item."No.";
+        ProdOrderLine."Routing No." := RoutingLine."Routing No.";
+        ProdOrderLine."Routing Reference No." := 70000;
+        ProdOrderLine.Insert(false);
+        ProdOrderRoutingLine.Status := ProductionOrder.Status;
+        ProdOrderRoutingLine."Prod. Order No." := ProductionOrder."No.";
+        ProdOrderRoutingLine."Routing No." := RoutingLine."Routing No.";
+        ProdOrderRoutingLine."Routing Reference No." := ProdOrderLine."Routing Reference No.";
+        ProdOrderRoutingLine."Operation No." := RoutingLine."Operation No.";
+        ProdOrderRoutingLine.Type := ProdOrderRoutingLine.Type::"Work Center";
+        ProdOrderRoutingLine."No." := RoutingLine."No.";
+        ProdOrderRoutingLine."Routing Link Code" := RoutingLine."Routing Link Code";
+        ProdOrderRoutingLine.Insert(false);
+        ProdOrderComponent.Status := ProductionOrder.Status;
+        ProdOrderComponent."Prod. Order No." := ProductionOrder."No.";
+        ProdOrderComponent."Prod. Order Line No." := ProdOrderLine."Line No.";
+        ProdOrderComponent."Line No." := 10000;
+        ProdOrderComponent."Item No." := Item."No.";
+        ProdOrderComponent."Routing Link Code" := RoutingLine."Routing Link Code";
+        ProdOrderComponent.Insert(false);
+    end;
+
+    local procedure CreateInternalBOMComponent()
+    var
+        ComponentItem: Record Item;
+        OutputItem: Record Item;
+        RoutingLine: Record "Routing Line";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+    begin
+        CreateInternalRouting(RoutingLine);
+        LibraryInventory.CreateItem(ComponentItem);
+        LibraryInventory.CreateItem(OutputItem);
+        LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, OutputItem."Base Unit of Measure");
+        LibraryManufacturing.CreateProductionBOMLine(
+            ProductionBOMHeader, ProductionBOMLine, '', ProductionBOMLine.Type::Item, ComponentItem."No.", 1);
+        ProductionBOMLine."Routing Link Code" := RoutingLine."Routing Link Code";
+        ProductionBOMLine.Modify(false);
+        ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::Certified);
+        ProductionBOMHeader.Modify(true);
+        OutputItem.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        OutputItem.Validate("Routing No.", RoutingLine."Routing No.");
+        OutputItem.Modify(true);
+    end;
+
+    local procedure CreateInternalPlanningComponent()
+    var
+        PlanningRoutingLine: Record "Planning Routing Line";
+    begin
+        CreateInternalPlanningComponent(PlanningRoutingLine);
+    end;
+
+    local procedure CreateInternalPlanningComponent(var PlanningRoutingLine: Record "Planning Routing Line")
+    var
+        Item: Record Item;
+        RoutingLine: Record "Routing Line";
+        WorksheetTemplate: Record "Req. Wksh. Template";
+        WorksheetBatch: Record "Requisition Wksh. Name";
+        RequisitionLine: Record "Requisition Line";
+        PlanningComponent: Record "Planning Component";
+    begin
+        CreateInternalRouting(RoutingLine);
+        LibraryInventory.CreateItem(Item);
+        WorksheetTemplate.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(WorksheetTemplate.Name));
+        WorksheetTemplate.Type := WorksheetTemplate.Type::Planning;
+        WorksheetTemplate.Insert(false);
+        LibraryPlanning.CreateRequisitionWkshName(WorksheetBatch, WorksheetTemplate.Name);
+        LibraryPlanning.CreateRequisitionLine(RequisitionLine, WorksheetTemplate.Name, WorksheetBatch.Name);
+        PlanningComponent."Worksheet Template Name" := WorksheetTemplate.Name;
+        PlanningComponent."Worksheet Batch Name" := WorksheetBatch.Name;
+        PlanningComponent."Worksheet Line No." := RequisitionLine."Line No.";
+        PlanningComponent."Line No." := 10000;
+        PlanningComponent."Item No." := Item."No.";
+        PlanningComponent."Routing Link Code" := RoutingLine."Routing Link Code";
+        PlanningComponent.Insert(false);
+        PlanningRoutingLine."Worksheet Template Name" := WorksheetTemplate.Name;
+        PlanningRoutingLine."Worksheet Batch Name" := WorksheetBatch.Name;
+        PlanningRoutingLine."Worksheet Line No." := RequisitionLine."Line No.";
+        PlanningRoutingLine."Operation No." := RoutingLine."Operation No.";
+        PlanningRoutingLine.Type := PlanningRoutingLine.Type::"Work Center";
+        PlanningRoutingLine."No." := RoutingLine."No.";
+        PlanningRoutingLine."Routing Link Code" := RoutingLine."Routing Link Code";
+        PlanningRoutingLine.Insert(false);
+    end;
+
+    local procedure VerifyOrdinaryManufacturingNotDetected(HasLegacyData: Boolean)
+    var
+        ManufacturingSetup: Record "Manufacturing Setup";
+    begin
+        ManufacturingSetup.Get();
+        Assert.IsFalse(HasLegacyData, 'An ordinary internal routing link is not legacy subcontracting data.');
+        Assert.IsTrue(ManufacturingSetup."Legacy Subcontracting", 'Read-only precheck must retain the legacy flag.');
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Legacy Subc. Feature Handler", 'OnCheckIsITMigrationAppInstalled', '', false, false)]
     local procedure MockITMigrationAppInstalled(var Result: Boolean)
     begin
-        Result := true;
+        Result := not ITMigrationAppNotInstalled;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Legacy Subc. Feature Handler", 'OnCheckIsSubcontractingAppInstalled', '', false, false)]
@@ -831,6 +1908,20 @@ codeunit 137500 "SCM Legacy Subcontracting"
     internal procedure SetSubcontractingAppNotInstalled(NotInstalled: Boolean)
     begin
         SubcontractingAppNotInstalled := NotInstalled;
+    end;
+
+    internal procedure SetITMigrationAppNotInstalled(NotInstalled: Boolean)
+    begin
+        ITMigrationAppNotInstalled := NotInstalled;
+    end;
+
+    local procedure VerifyFreshManufacturingSetup()
+    var
+        ManufacturingSetup: Record "Manufacturing Setup";
+    begin
+        ManufacturingSetup.Get();
+        Assert.IsFalse(ManufacturingSetup."Legacy Subcontracting", 'The no-data disable should complete.');
+        Assert.AreEqual(090000T, ManufacturingSetup."Normal Starting Time", 'The fresh unrelated setting must survive.');
     end;
 
     [ConfirmHandler]
@@ -856,5 +1947,9 @@ codeunit 137500 "SCM Legacy Subcontracting"
         LibraryERM.CreateRandomExchangeRate(Currency.Code);
         exit(Currency);
     end;
+
+    var
+        InsertFinalCheckHistory: Boolean;
+        ReadOnlyCheckCount: Integer;
 }
 #endif
