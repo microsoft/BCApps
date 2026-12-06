@@ -1582,6 +1582,8 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFileExportHeader: Record "Audit File Export Header";
         DimensionValue: Record "Dimension Value";
         ForeignCustomer: Record Customer;
+        Resource: Record Resource;
+        LibraryResource: Codeunit "Library - Resource";
         CustomerNo: Code[20];
         VendorNo: Code[20];
         ItemNo: Code[20];
@@ -1613,6 +1615,9 @@ codeunit 148057 "SAF-T Modification DK Tests"
         ForeignCustomer."Registration Number" := 'HRB 12345';
         ForeignCustomer.Modify();
         PostSalesDocument(Enum::"Sales Document Type"::Invoice, ForeignCustomer."No.", '', ItemNo, PostingDate, '');
+
+        // [GIVEN] Resource, because SAF-T 1.0 exports a product without product code when there are items but no resources
+        LibraryResource.CreateResourceNew(Resource);
 
         // [WHEN] Export the audit file in SAF-T 1.0
         // [THEN] Three xml files are created and every file is valid against the Danish SAF-T 1.0 schema
