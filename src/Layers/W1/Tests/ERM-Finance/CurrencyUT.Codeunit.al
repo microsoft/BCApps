@@ -19,6 +19,7 @@ codeunit 134275 "Currency UT"
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         CurrencyCodeShouldNotBeClearedErr: Label 'Currency Code should not be cleared when Currency Id is blank';
+        InvoicePrecisionMustBeRoundedErr: Label 'must be rounded to the nearest %1', Comment = '%1 = Amount Rounding Precision';
 
     [Test]
     [Scope('OnPrem')]
@@ -478,13 +479,13 @@ codeunit 134275 "Currency UT"
 
     [Test]
     [Scope('OnPrem')]
-    procedure CurrencyCardRetainsEnteredFiveDecimalPrecisions()
+    procedure CurrencyCardRetainsEnteredSmallestPrecisions()
     var
         Currency: Record Currency;
         CurrencyCard: TestPage "Currency Card";
     begin
         // [FEATURE] [AI test 0.3] [Currency] [UI]
-        // [SCENARIO 413] Five-decimal rounding precisions entered on the card persist after reopening.
+        // [SCENARIO 413] The smallest rounding precisions entered on the card persist after reopening.
         Initialize();
 
         // [GIVEN] Currency "C" with two-decimal amount formatting.
@@ -498,6 +499,21 @@ codeunit 134275 "Currency UT"
             Currency, 0.00001, CurrencyCard."Amount Rounding Precision".Value(),
             CurrencyCard."Invoice Rounding Precision".Value());
         CurrencyCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CurrencyCardRetainsEnteredFiveDecimalPrecisions()
+    var
+        Currency: Record Currency;
+        CurrencyCard: TestPage "Currency Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Currency] [UI]
+        // [SCENARIO 413] Nontrivial five-decimal rounding precisions entered on the card persist after reopening.
+        Initialize();
+
+        // [GIVEN] Currency "C" with two-decimal amount formatting.
+        CreateCurrencyWithTwoDecimalAmounts(Currency, 0.01);
 
         // [WHEN] Nontrivial five-decimal rounding precisions are entered and the card is reopened.
         EnterRoundingPrecisionsOnCurrencyCard(Currency, CurrencyCard, 0.12345);
@@ -511,13 +527,13 @@ codeunit 134275 "Currency UT"
 
     [Test]
     [Scope('OnPrem')]
-    procedure CurrenciesRetainsEnteredFiveDecimalPrecisions()
+    procedure CurrenciesRetainsEnteredSmallestPrecisions()
     var
         Currency: Record Currency;
         Currencies: TestPage Currencies;
     begin
         // [FEATURE] [AI test 0.3] [Currency] [UI]
-        // [SCENARIO 413] Five-decimal rounding precisions entered on the list persist after reopening.
+        // [SCENARIO 413] The smallest rounding precisions entered on the list persist after reopening.
         Initialize();
 
         // [GIVEN] Currency "C" with two-decimal amount formatting.
@@ -531,6 +547,21 @@ codeunit 134275 "Currency UT"
             Currency, 0.00001, Currencies."Amount Rounding Precision".Value(),
             Currencies."Invoice Rounding Precision".Value());
         Currencies.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CurrenciesRetainsEnteredFiveDecimalPrecisions()
+    var
+        Currency: Record Currency;
+        Currencies: TestPage Currencies;
+    begin
+        // [FEATURE] [AI test 0.3] [Currency] [UI]
+        // [SCENARIO 413] Nontrivial five-decimal rounding precisions entered on the list persist after reopening.
+        Initialize();
+
+        // [GIVEN] Currency "C" with two-decimal amount formatting.
+        CreateCurrencyWithTwoDecimalAmounts(Currency, 0.01);
 
         // [WHEN] Nontrivial five-decimal rounding precisions are entered and the list is reopened.
         EnterRoundingPrecisionsOnCurrencies(Currency, Currencies, 0.12345);
@@ -600,7 +631,7 @@ codeunit 134275 "Currency UT"
 
     local procedure VerifyIncompatibleInvoicePrecisionError()
     begin
-        Assert.ExpectedError(StrSubstNo('must be rounded to the nearest %1', Format(0.05)));
+        Assert.ExpectedError(StrSubstNo(InvoicePrecisionMustBeRoundedErr, Format(0.05)));
         Assert.ExpectedErrorCode('TestValidation');
     end;
 
