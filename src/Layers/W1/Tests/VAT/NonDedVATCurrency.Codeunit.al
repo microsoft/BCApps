@@ -103,7 +103,8 @@ codeunit 134286 "Non. Ded. VAT Currency"
         // [THEN] Amount ACY = 2000 + 4000 = 6000
         // [THEN] "Non-Deductible Base ACY" = 1000 + 2000 = 3000
         // [THEN] "Non-Deductible Amount ACY" = 100 + 200 = 300
-        VerifyVATEntry(DocNo, PurchHeader."Posting Date", Base[1], Amount[1], NDBase[1], NDAmount[1]);
+        // Expected values are rounded per line, posting rounds the totals: allow one rounding unit per line
+        VerifyVATEntry(DocNo, PurchHeader."Posting Date", Base[1], Amount[1], NDBase[1], NDAmount[1], 2 * LibraryERM.GetAmountRoundingPrecision());
     end;
 
     [Test]
@@ -134,7 +135,7 @@ codeunit 134286 "Non. Ded. VAT Currency"
         // [THEN] Amount = 2000
         // [THEN] "Non-Deductible Base LCY" = 1000
         // [THEN] "Non-Deductible Amount LCY" = 100
-        VerifyVATEntry(GenJournalLine."Document No.", GenJournalLine."Posting Date", Base, Amount, NDBase, NDAmount);
+        VerifyVATEntry(GenJournalLine."Document No.", GenJournalLine."Posting Date", Base, Amount, NDBase, NDAmount, LibraryERM.GetAmountRoundingPrecision());
     end;
 
     [Test]
@@ -402,7 +403,7 @@ codeunit 134286 "Non. Ded. VAT Currency"
           NDAmount, VATEntry."Non-Deductible VAT Amount ACY", LibraryERM.GetAmountRoundingPrecision(), AmountMustBeEqualErr);
     end;
 
-    local procedure VerifyVATEntry(DocumentNo: Code[20]; PostingDate: Date; Base: Decimal; Amount: Decimal; NDBase: Decimal; NDAmount: Decimal)
+    local procedure VerifyVATEntry(DocumentNo: Code[20]; PostingDate: Date; Base: Decimal; Amount: Decimal; NDBase: Decimal; NDAmount: Decimal; Tolerance: Decimal)
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -410,13 +411,13 @@ codeunit 134286 "Non. Ded. VAT Currency"
         VATEntry.SetRange("Posting Date", PostingDate);
         VATEntry.FindFirst();
         Assert.AreNearlyEqual(
-          Base, VATEntry.Base, LibraryERM.GetAmountRoundingPrecision(), AmountMustBeEqualErr);
+          Base, VATEntry.Base, Tolerance, AmountMustBeEqualErr);
         Assert.AreNearlyEqual(
-          Amount, VATEntry.Amount, LibraryERM.GetAmountRoundingPrecision(), AmountMustBeEqualErr);
+          Amount, VATEntry.Amount, Tolerance, AmountMustBeEqualErr);
         Assert.AreNearlyEqual(
-          NDBase, VATEntry."Non-Deductible VAT Base", LibraryERM.GetAmountRoundingPrecision(), AmountMustBeEqualErr);
+          NDBase, VATEntry."Non-Deductible VAT Base", Tolerance, AmountMustBeEqualErr);
         Assert.AreNearlyEqual(
-          NDAmount, VATEntry."Non-Deductible VAT Amount", LibraryERM.GetAmountRoundingPrecision(), AmountMustBeEqualErr);
+          NDAmount, VATEntry."Non-Deductible VAT Amount", Tolerance, AmountMustBeEqualErr);
     end;
 
     local procedure VerifyGLEntriesBalanced(DocumentNo: Code[20]; PostingDate: Date)
