@@ -6,7 +6,6 @@ namespace Microsoft.Finance.VAT.Reporting;
 
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
-using System.Utilities;
 
 codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Calc."
 {
