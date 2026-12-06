@@ -99,7 +99,7 @@ report 211 "Customer - Payment Receipt"
                 column(CompanyInfoHomePage; CompanyInfo."Home Page")
                 {
                 }
-                column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                column(CompanyInfoEnterpriseNo; CompanyInfo.GetRegistrationNumber())
                 {
                 }
                 column(CompanyInfoGiroNo; CompanyInfo."Giro No.")
@@ -156,7 +156,7 @@ report 211 "Customer - Payment Receipt"
                 column(CompanyInfoHomePageCptn; CompanyInfoHomePageCptnLbl)
                 {
                 }
-                column(CompanyInfoEnterpriseNoCaption; CompanyInfoEnterpriseNoCaptionLbl)
+                column(CompanyInfoEnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                 {
                 }
                 dataitem(DetailedCustLedgEntry1; "Detailed Cust. Ledg. Entry")
@@ -413,7 +413,6 @@ report 211 "Customer - Payment Receipt"
         PaymAmtNotAllocatedCptnLbl: Label 'Payment Amount Not Allocated';
         CustLedgEntryOrgAmtCptnLbl: Label 'Payment Amount';
         ExternalDocumentNoCaptionLbl: Label 'External Document No.';
-        CompanyInfoEnterpriseNoCaptionLbl: Label 'Enterprise No.';
 
     protected var
         CompanyInfo: Record "Company Information";

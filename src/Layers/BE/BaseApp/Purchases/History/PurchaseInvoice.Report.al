@@ -15,6 +15,7 @@ using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Foundation.Registration;
 using Microsoft.Foundation.Shipping;
 using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Remittance;
@@ -137,7 +138,7 @@ report 406 "Purchase - Invoice"
                     column(CompanyInfoEMail; CompanyInfo."E-Mail")
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(CompanyInfo, "Purch. Inv. Header".GetCompanyRegistrationNumber()))
                     {
                     }
                     column(CompanyPicture; DummyCompanyInfo.Picture)
@@ -236,7 +237,7 @@ report 406 "Purchase - Invoice"
                     column(EMailCaption; EMailCaptionLbl)
                     {
                     }
-                    column(EnterpriseNoCaption; EnterpriseNoLbl)
+                    column(EnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
                     column(GiroNoCaption; GiroNoCaptionLbl)
@@ -965,6 +966,7 @@ report 406 "Purchase - Invoice"
         LanguageMgt: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         SegManagement: Codeunit SegManagement;
         VendAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
@@ -1020,7 +1022,6 @@ report 406 "Purchase - Invoice"
         PhoneNoCaptionLbl: Label 'Phone No.';
         HomePageCaptionLbl: Label 'Home Page';
         EMailCaptionLbl: Label 'Email';
-        EnterpriseNoLbl: Label 'Enterprise No.';
         GiroNoCaptionLbl: Label 'Giro No.';
         BankNameCaptionLbl: Label 'Bank';
         BankAccNoCaptionLbl: Label 'Account No.';

@@ -5,6 +5,7 @@
 namespace Microsoft.CRM.Segment;
 
 using Microsoft.CRM.Contact;
+using Microsoft.Foundation.Registration;
 using System.Utilities;
 
 xmlport 5051 "Export Segment Contact"
@@ -180,7 +181,10 @@ xmlport 5051 "Export Segment Contact"
 
                     trigger OnBeforePassVariable()
                     begin
-                        ContEnterpriseNoTitle := Cont.FieldCaption("Enterprise No.");
+                        if RegistrationNoFeature.IsEnabled() then
+                            ContEnterpriseNoTitle := Cont.FieldCaption("Registration Number")
+                        else
+                            ContEnterpriseNoTitle := Cont.FieldCaption("Enterprise No.");
                     end;
                 }
                 textelement("ContE-MailTitle")
@@ -481,7 +485,10 @@ xmlport 5051 "Export Segment Contact"
 
                     trigger OnBeforePassVariable()
                     begin
-                        ContEnterpriseNo := Cont."Enterprise No.";
+                        if RegistrationNoFeature.IsEnabled() then
+                            ContEnterpriseNo := Cont.GetRegistrationNumber()
+                        else
+                            ContEnterpriseNo := Cont."Enterprise No.";
                     end;
                 }
                 textelement(ContEMail)
@@ -643,5 +650,6 @@ xmlport 5051 "Export Segment Contact"
 
     var
         Cont: Record Contact;
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
 }
 

@@ -291,11 +291,31 @@ column before activation.
 - A changed local value, W1 value, country, or mapping invalidates the decision.
   Migration rechecks approved source data under update locks, runs atomically,
   validates copied registration values, and is safe to retry.
-- Preserve BE enterprise fields, MOD97 checks, VAT interactions, and national
-  consumers. Migration writes only the selected W1 master fields. The BE company
-  accessor and caption switch from Enterprise No. to W1 only after activation.
-  Migration is one-time; it does not introduce automatic synchronization between
-  the W1 legal number and the locally maintained enterprise/tax fields.
+- After activation, the W1 `Registration Number` is authoritative for BE legal
+  registration on Customer, Vendor, Contact, and Company Information. A BE
+  validation adapter applies the existing 10-digit MOD97 check when the record
+  has an explicit country whose ISO code is BE, including during **Use Local**
+  migration. Blank numbers remain optional; blank and foreign countries do not
+  inherit Belgian rules. Validation preserves the entered representation.
+- Preserve BE enterprise fields, field IDs, validation events, VAT interactions,
+  national tax/payment consumers, and existing document enterprise snapshots.
+  Legal validation must not clear VAT numbers, update accountant identity, or
+  synchronize enterprise/tax storage. The existing enterprise controls remain
+  available for tax maintenance and are captioned **Enterprise No. (Tax)** after
+  activation; the global field is the legal-registration entry point.
+- BE commercial report company-registration columns use the shared company
+  accessor for drafts, price lists, statements, and payment receipts. Posted
+  sales/purchase reports use only their stored company-registration snapshot,
+  including a deliberately empty historical snapshot. Existing dataset column
+  names and layouts remain compatible. VAT identity columns and national
+  exports retain their enterprise/tax semantics. Contact and segment-contact
+  exports use the legal accessor and caption after activation without adding
+  or reordering export columns. Service, reminder, and
+  finance-charge document families remain outside this snapshot slice.
+- Migration writes only the explicitly selected W1 master fields. It is
+  one-time and does not introduce automatic synchronization between the W1
+  legal number and the locally maintained enterprise/tax fields. Before
+  activation, legacy BE behavior is unchanged.
 - Assign `Registration Migrate` alongside the appropriate existing master-data
   permissions for review and update. This role includes Feature Management
   administration but does not grant extra master-data modification rights.

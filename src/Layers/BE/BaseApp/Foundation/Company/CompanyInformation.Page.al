@@ -432,7 +432,8 @@ page 1 "Company Information"
                 field("Enterprise No."; Rec."Enterprise No.")
                 {
                     ApplicationArea = Basic, Suite;
-                    ToolTip = 'Specifies the company''s enterprise number.';
+                    CaptionClass = '3,' + RegistrationNoMgtBE.GetEnterpriseNoCaption();
+                    ToolTip = 'Specifies the company''s enterprise number for Belgian VAT and national reporting. After enabling global registration numbers, use Registration No. for legal registration. The two values are maintained separately.';
                 }
                 field("Branch No."; Rec."Branch No.")
                 {
@@ -836,6 +837,7 @@ page 1 "Company Information"
         FormatAddress: Codeunit "Format Address";
         LookupHelper: Codeunit "Composite Layout Lookup Helper";
         EnvironmentInformation: Codeunit "Environment Information";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         Experience: Text;
         CompanyDescription: Text;
         EnvironmentDescription: Text;

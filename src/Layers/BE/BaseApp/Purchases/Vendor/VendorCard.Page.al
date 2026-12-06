@@ -18,6 +18,7 @@ using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Calendar;
 using Microsoft.Foundation.Comment;
+using Microsoft.Foundation.Registration;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Integration.Dataverse;
 using Microsoft.Integration.SyncEngine;
@@ -422,7 +423,8 @@ page 26 "Vendor Card"
                 field("Enterprise No."; Rec."Enterprise No.")
                 {
                     ApplicationArea = Basic, Suite;
-                    ToolTip = 'Specifies the vendor''s enterprise number.';
+                    CaptionClass = '3,' + RegistrationNoMgtBE.GetEnterpriseNoCaption();
+                    ToolTip = 'Specifies the vendor''s enterprise number for Belgian VAT and national reporting. After enabling global registration numbers, use Registration No. for legal registration. The two values are maintained separately.';
                 }
             }
             group(Payments)
@@ -1891,6 +1893,7 @@ page 26 "Vendor Card"
 
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         OfficeMgt: Codeunit "Office Management";
         CalendarMgmt: Codeunit "Calendar Management";
         PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
