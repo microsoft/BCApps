@@ -5,6 +5,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.RoleCenters;
 
+using Microsoft.Purchases.Document;
+
 pageextension 5005275 DRPurchAgentRoleCenter extends "Purchasing Agent Role Center"
 {
     actions

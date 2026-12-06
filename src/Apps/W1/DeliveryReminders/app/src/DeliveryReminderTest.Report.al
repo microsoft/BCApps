@@ -8,6 +8,7 @@ using Microsoft.Purchases.Document;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Purchases.Vendor;
 using System.Security.User;
+using System.Utilities;
 
 report 11800 "Delivery Reminder - Test"
 {

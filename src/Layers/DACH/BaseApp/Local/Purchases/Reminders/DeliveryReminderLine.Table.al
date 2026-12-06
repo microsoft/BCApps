@@ -5,9 +5,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.Document;
 
-#if not CLEAN30
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.FixedAssets.FixedAsset;
+using Microsoft.Inventory.Item;
 using Microsoft.Utilities;
-#endif
 
 table 5005271 "Delivery Reminder Line"
 {

@@ -6,6 +6,7 @@ namespace Microsoft.Purchases.DeliveryReminders;
 
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using System.Utilities;
 
 report 11801 "Issued Delivery Reminder"
 {

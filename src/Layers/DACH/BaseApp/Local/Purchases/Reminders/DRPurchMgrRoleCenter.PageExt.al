@@ -5,6 +5,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.RoleCenters;
 
+using Microsoft.Purchases.Document;
+
 pageextension 5005274 DRPurchMgrRoleCenter extends "Purchasing Manager Role Center"
 {
     actions

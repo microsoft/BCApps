@@ -4,6 +4,11 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.DeliveryReminders;
 
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.FixedAssets.FixedAsset;
+using Microsoft.Inventory.Item;
+using Microsoft.Utilities;
+
 table 11803 "Issued Deliv. Reminder Line"
 {
     Caption = 'Issued Deliv. Reminder Line';
