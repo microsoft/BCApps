@@ -53,7 +53,8 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         then begin
             AllocAccountDistribution.SetRange("Allocation Account No.", AllocationAccount."No.");
             AllocAccountDistribution.SetRange("Destination Account Type", AllocAccountDistribution."Destination Account Type"::"Inherit from Parent");
-            if AllocAccountDistribution.IsEmpty() then
+            IsInheritFromParent := not AllocAccountDistribution.IsEmpty();
+            if not IsInheritFromParent then
                 AmountToAllocate := PurchaseLine."Line Amount";
         end;
 
@@ -615,7 +616,9 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         AmountRoundingPrecision: Decimal;
         Amount: Decimal;
     begin
-        if PurchaseLine.GetPurchHeader()."Prices Including VAT" then
+        if PurchaseLine.GetPurchHeader()."Prices Including VAT" and
+           (PurchaseLine."VAT Calculation Type" <> PurchaseLine."VAT Calculation Type"::"Full VAT")
+        then
             AllocationLineAmount += AllocationLineAmount * PurchaseLine."VAT %" / 100;
 
         AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
@@ -630,7 +633,9 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
         AmountRoundingPrecision: Decimal;
     begin
-        if PurchaseLine.GetPurchHeader()."Prices Including VAT" then begin
+        if PurchaseLine.GetPurchHeader()."Prices Including VAT" and
+           (PurchaseLine."VAT Calculation Type" <> PurchaseLine."VAT Calculation Type"::"Full VAT")
+        then begin
             AllocationLineAmount += AllocationLineAmount * PurchaseLine."VAT %" / 100;
             AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
             exit(Round(AllocationLineAmount / PurchaseLine.Quantity, AmountRoundingPrecision));

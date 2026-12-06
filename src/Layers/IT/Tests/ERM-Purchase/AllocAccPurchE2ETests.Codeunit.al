@@ -349,7 +349,134 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
     end;
 
     [Test]
+    procedure PostInvoiceWithAutomaticAndManualInheritedAllocationsPreservesVATTotals()
+    var
+        AllocationAccount: Record "Allocation Account";
+        TempAllocationLine: Record "Allocation Line" temporary;
+        AllocAccManualOverride: Record "Alloc. Acc. Manual Override";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        VATEntry: Record "VAT Entry";
+        SourceAccountNo: array[2] of Code[20];
+        ManualAmounts: array[3] of Decimal;
+        AmountToAllocate: Decimal;
+        PostingDate: Date;
+        i: Integer;
+    begin
+        // [SCENARIO 660491] A manually saved inherited allocation retains net-to-gross conversion after an automatic inherited source.
+        Initialize();
+
+        // [GIVEN] A VAT-inclusive invoice with two 119 gross sources at 19% VAT and inherited shares.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 19);
+        LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
+        CreateFixedAllocationAccountWithInheritFromParentShares(AllocationAccount, 25, 25, 50);
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GeneralPostingSetup."Gen. Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Validate("Prices Including VAT", true);
+        PurchaseHeader.Modify(true);
+        for i := 1 to ArrayLen(SourceAccountNo) do begin
+            SourceAccountNo[i] := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+            LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", SourceAccountNo[i], 1);
+            PurchaseLine.Validate("Direct Unit Cost", 119);
+            PurchaseLine.Validate("Selected Alloc. Account No.", AllocationAccount."No.");
+            PurchaseLine.Modify(true);
+        end;
+
+        // [GIVEN] The second source's resolved inherited distributions are redistributed and saved as 20, 30 and 50 net.
+        TempAllocationLine.GetOrGenerateAllocationLines(
+            TempAllocationLine, PurchaseLine.SystemId, Database::"Purchase Line", AmountToAllocate, PostingDate);
+        Assert.AreEqual(100, AmountToAllocate, PurchaseLine.FieldCaption(Amount));
+        ManualAmounts[1] := 20;
+        ManualAmounts[2] := 30;
+        ManualAmounts[3] := 50;
+        Assert.RecordCount(TempAllocationLine, ArrayLen(ManualAmounts));
+        TempAllocationLine.FindSet();
+        for i := 1 to ArrayLen(ManualAmounts) do begin
+            TempAllocationLine.TestField("Destination Account Type", TempAllocationLine."Destination Account Type"::"G/L Account");
+            TempAllocationLine.TestField("Destination Account Number", SourceAccountNo[2]);
+            TempAllocationLine.Amount := ManualAmounts[i];
+            TempAllocationLine.Modify();
+            TempAllocationLine.Next();
+        end;
+        TempAllocationLine.SaveChangesToAllocationLines(TempAllocationLine, PurchaseLine.SystemId, Database::"Purchase Line", AmountToAllocate);
+        PurchaseLine.CalcFields("Alloc. Acc. Modified by User");
+        PurchaseLine.TestField("Alloc. Acc. Modified by User", true);
+        AllocAccManualOverride.SetRange("Parent System Id", PurchaseLine.SystemId);
+        AllocAccManualOverride.SetRange("Parent Table Id", Database::"Purchase Line");
+        AllocAccManualOverride.CalcSums(Amount);
+        AllocAccManualOverride.TestField(Amount, 100);
+        PurchaseHeader."Doc. Amount Incl. VAT" := 238;
+        PurchaseHeader."Doc. Amount VAT" := 38;
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] Whole-document posting generates the automatic source followed by the manually redistributed source.
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [THEN] The manual source posts 20, 30 and 50 net, with VAT converted exactly once.
+        PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+        PurchInvLine.SetRange(Type, PurchInvLine.Type::"G/L Account");
+        PurchInvLine.SetRange("No.", SourceAccountNo[2]);
+        Assert.RecordCount(PurchInvLine, ArrayLen(ManualAmounts));
+        PurchInvLine.FindSet();
+        for i := 1 to ArrayLen(ManualAmounts) do begin
+            PurchInvLine.TestField(Amount, ManualAmounts[i]);
+            PurchInvLine.TestField("Line Amount", ManualAmounts[i] * 1.19);
+            PurchInvLine.TestField("Amount Including VAT", ManualAmounts[i] * 1.19);
+            PurchInvLine.Next();
+        end;
+        PurchInvLine.CalcSums(Amount, "Amount Including VAT");
+        PurchInvLine.TestField(Amount, 100);
+        PurchInvLine.TestField("Amount Including VAT", 119);
+
+        // [THEN] The automatic source remains 100 net / 119 gross and the invoice totals 200 net / 238 gross / 38 VAT.
+        PurchInvLine.SetRange("No.", SourceAccountNo[1]);
+        Assert.RecordCount(PurchInvLine, 3);
+        PurchInvLine.CalcSums(Amount, "Amount Including VAT");
+        PurchInvLine.TestField(Amount, 100);
+        PurchInvLine.TestField("Amount Including VAT", 119);
+        PurchInvHeader.CalcFields(Amount, "Amount Including VAT");
+        PurchInvHeader.TestField(Amount, 200);
+        PurchInvHeader.TestField("Amount Including VAT", 238);
+        VATEntry.SetRange("Document Type", VATEntry."Document Type"::Invoice);
+        VATEntry.SetRange("Document No.", PurchInvHeader."No.");
+        VATEntry.SetRange("Posting Date", PurchInvHeader."Posting Date");
+        Assert.RecordIsNotEmpty(VATEntry);
+        VATEntry.CalcSums(Base, Amount);
+        VATEntry.TestField(Base, 200);
+        VATEntry.TestField(Amount, 38);
+    end;
+
+    [Test]
     procedure FullVATAllocationWithoutPricesInclVATGeneratesAndPostsLines()
+    begin
+        VerifyFullVATAllocationGeneratesAndPostsLines(false, false);
+    end;
+
+    [Test]
+    procedure FullVATAllocationWithPricesInclVATGeneratesAndPostsLines()
+    begin
+        VerifyFullVATAllocationGeneratesAndPostsLines(true, false);
+    end;
+
+    [Test]
+    procedure ManualFullVATAllocationWithoutPricesInclVATGeneratesAndPostsLines()
+    begin
+        VerifyFullVATAllocationGeneratesAndPostsLines(false, true);
+    end;
+
+    [Test]
+    procedure ManualFullVATAllocationWithPricesInclVATGeneratesAndPostsLines()
+    begin
+        VerifyFullVATAllocationGeneratesAndPostsLines(true, true);
+    end;
+
+    local procedure VerifyFullVATAllocationGeneratesAndPostsLines(PricesIncludingVAT: Boolean; SaveManualAllocation: Boolean)
     var
         AllocationAccount: Record "Allocation Account";
         TempAllocationLine: Record "Allocation Line";
@@ -366,7 +493,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         AmountToAllocate: Decimal;
         ExpectedVATAmount: Decimal;
     begin
-        // [SCENARIO 660491] Full VAT allocations retain the VAT-only amount when prices exclude VAT.
+        // [SCENARIO 660491] Full VAT allocations retain the VAT-only amount with either setting for VAT-inclusive prices.
         Initialize();
 
         // [GIVEN] A Full VAT purchase account and three Inherit from Parent distributions.
@@ -377,12 +504,12 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
         CreateFixedAllocationAccountWithInheritFromParentShares(AllocationAccount, 25, 25, 50);
 
-        // [GIVEN] Prices Including VAT is disabled and the source line has Line Amount 100 and Amount zero.
+        // [GIVEN] The source line has Line Amount 100 and Amount zero with the selected Prices Including VAT setting.
         LibraryPurchase.CreatePurchHeader(
             PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
             LibraryPurchase.CreateVendorWithBusPostingGroups(GeneralPostingSetup."Gen. Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group"));
         PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
-        PurchaseHeader.Validate("Prices Including VAT", false);
+        PurchaseHeader.Validate("Prices Including VAT", PricesIncludingVAT);
         PurchaseHeader.Modify(true);
         ExpectedVATAmount := 100;
         LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccountNo, 1);
@@ -402,6 +529,19 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         Assert.RecordCount(TempAllocationLine, 3);
         TempAllocationLine.CalcSums(Amount);
         TempAllocationLine.TestField(Amount, ExpectedVATAmount);
+
+        // [GIVEN] When using manual overrides, inherited shares are redistributed and saved before generation.
+        if SaveManualAllocation then begin
+            TempAllocationLine.FindFirst();
+            TempAllocationLine.Amount := 20;
+            TempAllocationLine.Modify();
+            TempAllocationLine.Next();
+            TempAllocationLine.Amount := 30;
+            TempAllocationLine.Modify();
+            TempAllocationLine.SaveChangesToAllocationLines(TempAllocationLine, PurchaseLine.SystemId, Database::"Purchase Line", AmountToAllocate);
+            PurchaseLine.CalcFields("Alloc. Acc. Modified by User");
+            PurchaseLine.TestField("Alloc. Acc. Modified by User", true);
+        end;
 
         // [WHEN] Purchase lines are generated from the allocation.
         CreateLinesFromAllocationAccountLine(PurchaseLine);
