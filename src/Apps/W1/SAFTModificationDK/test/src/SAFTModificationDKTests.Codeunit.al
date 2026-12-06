@@ -790,8 +790,10 @@ codeunit 148057 "SAF-T Modification DK Tests"
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
         // [SCENARIO 650146] Values with predefined enumerations in SAF-T 2.1 are exported
+        // [GIVEN] Export parameters for SAF-T 2.1
         Params.Set(AuditFileVersionParamTxt, '2.1');
 
+        // [WHEN] Set the name and value of the company registration number, tax table description, goods and services and payment indicators
         // [THEN] Company registration number is exported as CVR
         CompanyInformation.Get();
         CompanyInformation."Registration No." := '87654321';
@@ -838,6 +840,9 @@ codeunit 148057 "SAF-T Modification DK Tests"
     begin
         // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
         // [SCENARIO 650146] Values are exported as before in SAF-T 1.0
+        // [GIVEN] Export parameters for SAF-T 1.0
+        // [WHEN] Set the name and value of the company registration number, tax table description, goods and payment indicators
+        // [THEN] The names and values are not changed
         Params.Set(AuditFileVersionParamTxt, '1.0');
         CompanyInformation.Get();
         CompanyInformation."Registration No." := '87654321';
@@ -2369,7 +2374,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFile.SetRange("File No.", FileNo);
         AuditFile.FindFirst();
         AuditFile.CalcFields("File Content");
-        AuditFile."File Content".CreateInStream(XmlInStream);
+        AuditFile."File Content".CreateInStream(XmlInStream, TextEncoding::UTF8);
         XmlDocument.ReadFrom(XmlInStream, AuditFileDocument);
         AuditFileNamespaceManager.NameTable(AuditFileDocument.NameTable());
         AuditFileNamespaceManager.AddNamespace('n', NamespaceUriTxt);
@@ -2389,7 +2394,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFile.SetRange("File No.", FileNo);
         AuditFile.FindFirst();
         AuditFile.CalcFields("File Content");
-        AuditFile."File Content".CreateInStream(XmlInStream);
+        AuditFile."File Content".CreateInStream(XmlInStream, TextEncoding::UTF8);
         XmlDocument.ReadFrom(XmlInStream, AuditFileDocument);
         AuditFileNamespaceManager.NameTable(AuditFileDocument.NameTable());
         AuditFileNamespaceManager.AddNamespace('n', NamespaceUriTxt);
@@ -2580,7 +2585,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFile.FindSet();
         repeat
             AuditFile.CalcFields("File Content");
-            AuditFile."File Content".CreateInStream(XmlInStream);
+            AuditFile."File Content".CreateInStream(XmlInStream, TextEncoding::UTF8);
             if not IsValidAgainstSAFTSchema(XmlInStream, SchemaResource) then
                 Assert.Fail(StrSubstNo(FileNotValidErr, AuditFile."File No.", AuditFile."File Name", SchemaResource, GetLastErrorText()));
         until AuditFile.Next() = 0;
@@ -2632,7 +2637,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFile.FindSet();
         repeat
             AuditFile.CalcFields("File Content");
-            AuditFile."File Content".CreateInStream(XmlInStream);
+            AuditFile."File Content".CreateInStream(XmlInStream, TextEncoding::UTF8);
             XmlDocument.ReadFrom(XmlInStream, AuditFileDocument);
             foreach ConstraintNode in KeyNodes do
                 CollectKeyValues(AuditFileDocument, ConstraintNode.AsXmlElement(), AuditFile."File No.", KeyValues, Violations);
