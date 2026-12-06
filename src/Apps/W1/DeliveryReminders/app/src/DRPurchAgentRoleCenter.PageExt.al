@@ -41,7 +41,7 @@ pageextension 11805 DRPurchAgentRoleCenter extends "Purchasing Agent Role Center
                 ToolTip = 'Create a reminder to a vendor about late delivery.';
             }
         }
-        addafter(Administration)
+        addbefore(History)
         {
             action("Delivery Reminder Terms DR")
             {
