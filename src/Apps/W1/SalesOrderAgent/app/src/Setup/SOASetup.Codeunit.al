@@ -63,6 +63,7 @@ codeunit 4400 "SOA Setup"
     local procedure CreateAgent(var AgentSetupBuffer: Record "Agent Setup Buffer"; var TempSOASetup: Record "SOA Setup" temporary)
     var
         AgentSetup: Codeunit "Agent Setup";
+        AgentFeatureMgt: Codeunit "SOA Agent Feature Mgt.";
     begin
         EnsureAgentIdentityDefaults(TempSOASetup);
         ValidateAgentIdentity(TempSOASetup);
@@ -70,6 +71,7 @@ codeunit 4400 "SOA Setup"
         AgentSetupBuffer."Display Name" := GetSOAUserDisplayName(TempSOASetup."Agent Name");
         AgentSetupBuffer."User Name" := GetSOAUsername();
         TempSOASetup."User Security ID" := AgentSetup.SaveChanges(AgentSetupBuffer);
+        AgentFeatureMgt.SetBusinessIQEnabled(TempSOASetup."User Security ID", TempSOASetup."Use Business IQ");
         UpdateInstructions(TempSOASetup);
 
         if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then begin
@@ -280,6 +282,8 @@ codeunit 4400 "SOA Setup"
         ExistingSOASetup: Record "SOA Setup";
         AzureADGraphUser: Codeunit "Azure AD Graph User";
         AgentSetup: Codeunit "Agent Setup";
+        AgentFeatureMgt: Codeunit "SOA Agent Feature Mgt.";
+        SOAInstructions: Codeunit "SOA Instructions";
     begin
         if AzureADGraphUser.IsUserDelegatedAdmin() or AzureADGraphUser.IsUserDelegatedHelpdesk() then
             Error(DelegateAdminErr);
@@ -294,6 +298,9 @@ codeunit 4400 "SOA Setup"
 
         EnsureAgentIdentityDefaults(TempSOASetup);
 
+        if TempSOASetup."Use Business IQ" then
+            SOAInstructions.UpdateBusinessSkills(true);
+
         if IsNullGuid(AgentSetupBuffer."User Security ID") then
             CreateAgent(AgentSetupBuffer, TempSOASetup)
         else begin
@@ -305,13 +312,16 @@ codeunit 4400 "SOA Setup"
             ValidateAgentIdentity(TempSOASetup);
             CheckMailboxUnique(TempSOASetup);
             AgentSetupBuffer."Display Name" := GetSOAUserDisplayName(TempSOASetup."Agent Name");
+            AgentFeatureMgt.SetBusinessIQEnabled(TempSOASetup."User Security ID", TempSOASetup."Use Business IQ");
             AgentSetup.SaveChanges(AgentSetupBuffer);
             if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then begin
                 UpdateSOASetupActivationDT(TempSOASetup);
                 UpdateInstructions(TempSOASetup);
                 if TempSOASetup."Email Monitoring" and (TempSOASetup."Earliest Sync At" = 0DT) then
                     UpdateSyncDateTime(TempSOASetup, false);
-            end;
+            end else
+                if ExistingSOASetup."Use Business IQ" <> TempSOASetup."Use Business IQ" then
+                    UpdateInstructions(TempSOASetup);
 
             if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then begin
                 EnableItemSearch();
@@ -361,13 +371,11 @@ codeunit 4400 "SOA Setup"
         if SOASetup.GetBasedOnAgentUserSecurityID(TempSOASetup."User Security ID", false) then begin
             SOASetup."Incoming Monitoring" := TempSOASetup."Incoming Monitoring";
             SOASetup."Email Monitoring" := TempSOASetup."Email Monitoring";
-            if SOASetup."Email Monitoring" then begin
-                SOASetup."Email Account ID" := TempSOASetup."Email Account ID";
-                SOASetup."Email Connector" := TempSOASetup."Email Connector";
-                SOASetup."Email Address" := TempSOASetup."Email Address";
-                SOASetup."Email Folder" := TempSOASetup."Email Folder";
-                SOASetup."Email Folder Id" := TempSOASetup."Email Folder Id";
-            end;
+            SOASetup."Email Account ID" := TempSOASetup."Email Account ID";
+            SOASetup."Email Connector" := TempSOASetup."Email Connector";
+            SOASetup."Email Address" := TempSOASetup."Email Address";
+            SOASetup."Email Folder" := TempSOASetup."Email Folder";
+            SOASetup."Email Folder Id" := TempSOASetup."Email Folder Id";
             SOASetup."Analyze Attachments" := TempSOASetup."Analyze Attachments";
             SOASetup."Activated At" := TempSOASetup."Activated At";
             SOASetup."Earliest Sync At" := TempSOASetup."Earliest Sync At";
@@ -390,6 +398,7 @@ codeunit 4400 "SOA Setup"
             SOASetup."Send Sales Quote" := TempSOASetup."Send Sales Quote";
             SOASetup."Agent Name" := TempSOASetup."Agent Name";
             SOASetup."Agent Initials" := TempSOASetup."Agent Initials";
+            SOASetup."Use Business IQ" := TempSOASetup."Use Business IQ";
 
             SOASetup.Modify();
         end
@@ -427,6 +436,7 @@ codeunit 4400 "SOA Setup"
         TelemetryCustomDimension.Add('IncomingMonitoring', Format(TempSOASetup."Incoming Monitoring"));
         TelemetryCustomDimension.Add('EmailMonitoring', Format(TempSOASetup."Email Monitoring"));
         TelemetryCustomDimension.Add('AnalyzeAttachments', Format(TempSOASetup."Analyze Attachments"));
+        TelemetryCustomDimension.Add('UseBusinessIQ', Format(TempSOASetup."Use Business IQ"));
         TelemetryCustomDimension.Add('SalesDocConfiguration', Format(TempSOASetup."Sales Doc. Configuration"));
         TelemetryCustomDimension.Add('QuoteReview', Format(TempSOASetup."Quote Review"));
         TelemetryCustomDimension.Add('OrderReview', Format(TempSOASetup."Order Review"));
@@ -484,17 +494,20 @@ codeunit 4400 "SOA Setup"
 
     internal procedure GetDefaultEmailSignatureAsTxt(): Text
     begin
-        exit(StrSubstNo(EmailSignatureLbl, SignatureClosingLbl, CompanyName(), SignatureNoteLbl));
+        exit(StrSubstNo(EmailSignatureLbl, SignatureClosingLbl, CompanyProperty.DisplayName(), SignatureNoteLbl));
     end;
 
     internal procedure UpdateInstructions(var TempSOASetup: Record "SOA Setup" temporary)
     var
+        SOAInstructions: Codeunit "SOA Instructions";
         SOAPromptBuilder: Codeunit "SOA Prompt Builder";
         InstructionsSecret: SecretText;
     begin
         CheckAgentNotArchived(TempSOASetup."User Security ID");
 
         SOAPromptBuilder.PrepareInstructions(InstructionsSecret, TempSOASetup);
+        if TempSOASetup."Use Business IQ" then
+            SOAInstructions.UpdateBusinessSkills();
         Agent.SetInstructions(TempSOASetup."User Security ID", InstructionsSecret);
         TempSOASetup."Instructions Last Sync At" := CurrentDateTime();
     end;
@@ -523,8 +536,8 @@ codeunit 4400 "SOA Setup"
         if not CurrentSOASetup.Get(SOASetup.RecordId) then
             exit;
 
-        CurrentSOASetup."Instructions Last Sync At" := SOASetup."Instructions Last Sync At";
-        CurrentSOASetup.Modify();
+        // Keep the caller's row version current for the later scheduling update.
+        SOASetup.Modify();
     end;
 
     local procedure GetSOAInstructionsSyncPeriod(): Integer
@@ -575,6 +588,7 @@ codeunit 4400 "SOA Setup"
     internal procedure GetSOASetup(var TempSOASetup: Record "SOA Setup" temporary; AgentUserSecurityID: Guid)
     var
         SOASetup: Record "SOA Setup";
+        AgentFeatureMgt: Codeunit "SOA Agent Feature Mgt.";
     begin
         if IsNullGuid(AgentUserSecurityID) then begin
             SetSOASetupDefaults(TempSOASetup, AgentUserSecurityID);
@@ -586,6 +600,7 @@ codeunit 4400 "SOA Setup"
             if SOASetup.FindFirst() then begin
                 SOASetup.CalcFields("Email Template");
                 TempSOASetup := SOASetup;
+                TempSOASetup."Use Business IQ" := AgentFeatureMgt.IsBusinessIQEnabled(TempSOASetup."User Security ID");
                 TempSOASetup.Insert();
                 exit;
             end;
@@ -597,6 +612,7 @@ codeunit 4400 "SOA Setup"
         if SOASetup.GetBasedOnAgentUserSecurityID(TempSOASetup."User Security ID", false) then begin
             SOASetup.CalcFields("Email Template");
             TempSOASetup := SOASetup;
+            TempSOASetup."Use Business IQ" := AgentFeatureMgt.IsBusinessIQEnabled(TempSOASetup."User Security ID");
             TempSOASetup.Insert();
         end
         else
@@ -616,6 +632,8 @@ codeunit 4400 "SOA Setup"
             exit(false);
 
         if SOASetup."Email Account ID" <> CurrentSOASetup."Email Account ID" then
+            exit(false);
+        if SOASetup."Use Business IQ" <> CurrentSOASetup."Use Business IQ" then
             exit(false);
 
         exit(true);
@@ -1186,6 +1204,14 @@ codeunit 4400 "SOA Setup"
         exit(10)
     end;
 
+    internal procedure GetMaxAttachmentSizeInBytes(): Integer
+    var
+        MaxAttachmentSizeInMB: Integer;
+    begin
+        MaxAttachmentSizeInMB := 25;
+        exit(MaxAttachmentSizeInMB * 1024 * 1024);
+    end;
+
     internal procedure GetFeatureName(): Text
     begin
         exit('Sales Order Agent');
@@ -1228,11 +1254,11 @@ codeunit 4400 "SOA Setup"
         SOACustomerInterventionSuggestionCodeLbl: Label 'SOA-CUSTOMER-ADDED', Locked = true;
         SOACustomerInterventionSuggestionSummaryLbl: Label 'I have added the customer', MaxLength = 100;
         SOACustomerInterventionSuggestionDescriptionLbl: Label 'Used to indicate that a user has done some manual updates to add the customer information. Rerun the customer information check', Locked = true, MaxLength = 1024;
-        SOACustomerInterventionSuggestionInstructionsLbl: Label 'I have updated the customer information. Rerun the customer information check and proceed further.', Locked = true, MaxLength = 1024;
+        SOACustomerInterventionSuggestionInstructionsLbl: Label 'I have updated the customer information. Navigate to the customer list page, search for the customer again, and then proceed.', Locked = true, MaxLength = 1024;
         SOAContactInterventionSuggestionCodeLbl: Label 'SOA-CONTACT-ADDED', Locked = true;
         SOAContactInterventionSuggestionSummaryLbl: Label 'I have added the contact', MaxLength = 100;
         SOAContactInterventionSuggestionDescriptionLbl: Label 'Used to indicate that a user has done some manual updates to add the contact information. Rerun the contact information check', Locked = true, MaxLength = 1024;
-        SOAContactInterventionSuggestionInstructionsLbl: Label 'I have updated the contact information. Rerun the contact information check on the contact list page and proceed further.', Locked = true, MaxLength = 1024;
+        SOAContactInterventionSuggestionInstructionsLbl: Label 'I have updated the contact information. Navigate to the contact list page and search for the contact again. If the contact is found, proceed with it, and only search the customer list if the contact is still not found.', Locked = true, MaxLength = 1024;
         NewEmailsSinceDeactivationLbl: Label 'New e-mails (%1) have arrived since %2 but haven''t been processed yet. Should Sales Order Agent also process these?', Comment = '%1 - Number of emails, %2 - Date and time of deactivation.';
         SOAAttemptedConnectionFailedErr: Label 'The agent can''t be activated because the connection to the selected Microsoft 365 mailbox failed. Ask your Microsoft 365 administrator to check if the user configuring the agent has permission to access the mailbox.';
         SOAAttemptedConnectionHttpRequestFailedErr: Label 'The agent can''t be activated because its settings don''t allow Http Requests. Ask your administrator to update this setting and try again.';

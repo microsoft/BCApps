@@ -62,6 +62,14 @@ page 6918 "Expense Users API"
                 {
                     Caption = 'Employee Status';
                 }
+                field(approvalLimitLCY; Rec."Approval Limit (LCY)")
+                {
+                    Caption = 'Approval Limit (LCY)';
+                }
+                field(unlimitedApproval; Rec."Unlimited Approval")
+                {
+                    Caption = 'Unlimited Approval';
+                }
 
                 part(employees; "Employees API")
                 {
@@ -107,6 +115,12 @@ page 6918 "Expense Users API"
                     Multiplicity = ZeroOrOne;
                 }
 
+                part(availableApprovers; "Available Approvers API")
+                {
+                    EntityName = 'availableApprover';
+                    EntitySetName = 'availableApprovers';
+                }
+
                 part(expenseApprovalSetup; "Expense Approval Setup API")
                 {
                     EntityName = 'expenseApprovalSetup';
@@ -120,6 +134,20 @@ page 6918 "Expense Users API"
                     EntityName = 'expenseProject';
                     EntitySetName = 'expenseProjects';
                     SubPageLink = "Expense User SystemId" = field(SystemId);
+                }
+
+                part(cardExpenseMatches; "EA Card Expense Matches API")
+                {
+                    EntityName = 'cardExpenseMatch';
+                    EntitySetName = 'cardExpenseMatches';
+                    SubPageLink = "Expense User SystemId" = field(SystemId);
+                }
+
+                part(corporateCards; "Expense Corporate Cards API")
+                {
+                    EntityName = 'corporateCard';
+                    EntitySetName = 'corporateCards';
+                    SubPageLink = "Expense User No." = field("No.");
                 }
             }
         }
