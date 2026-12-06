@@ -18,6 +18,41 @@ codeunit 134313 "Workflow Designer Page Tests"
         DueDateFormulaErr: Label 'Due Date Formula must be a positive value.';
         LibraryRandom: Codeunit "Library - Random";
         ResponseDeletedLbl: Label 'Response are Deleted.';
+        ApprovalEventMissingErr: Label 'The deleted vendor bank account approval event must be available in the When Event lookup.';
+        ApprovalEventNotDeletedErr: Label 'The vendor bank account approval event must be deleted before adding it again.';
+
+    [Test]
+    [HandlerFunctions('VendorBankApprovalEventLookupHandler')]
+    [Scope('OnPrem')]
+    procedure ReAddDeletedVendorBankAccountApprovedEvent()
+    var
+        WorkflowEventHandling: Codeunit "Workflow Event Handling";
+    begin
+        // [SCENARIO 661394] An approved event can be re-added after deletion from a vendor bank account approval workflow.
+        VerifyReAddDeletedVendorBankAccountApprovalEvent(WorkflowEventHandling.RunWorkflowOnApproveApprovalRequestCode());
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorBankApprovalEventLookupHandler')]
+    [Scope('OnPrem')]
+    procedure ReAddDeletedVendorBankAccountRejectedEvent()
+    var
+        WorkflowEventHandling: Codeunit "Workflow Event Handling";
+    begin
+        // [SCENARIO 661394] A rejected event can be re-added after deletion from a vendor bank account approval workflow.
+        VerifyReAddDeletedVendorBankAccountApprovalEvent(WorkflowEventHandling.RunWorkflowOnRejectApprovalRequestCode());
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorBankApprovalEventLookupHandler')]
+    [Scope('OnPrem')]
+    procedure ReAddDeletedVendorBankAccountDelegatedEvent()
+    var
+        WorkflowEventHandling: Codeunit "Workflow Event Handling";
+    begin
+        // [SCENARIO 661394] A delegated event can be re-added after deletion from a vendor bank account approval workflow.
+        VerifyReAddDeletedVendorBankAccountApprovalEvent(WorkflowEventHandling.RunWorkflowOnDelegateApprovalRequestCode());
+    end;
 
     [Test]
     [HandlerFunctions('WhenModalPageHandler,UIConfirmHandler')]
@@ -852,6 +887,67 @@ codeunit 134313 "Workflow Designer Page Tests"
         Assert.AreEqual(ResponseTxtBefore, ResponseTxtAfter, ResponseDeletedLbl);
     end;
 
+    local procedure VerifyReAddDeletedVendorBankAccountApprovalEvent(EventFunctionName: Code[128])
+    var
+        Workflow: Record Workflow;
+        WorkflowEvent: Record "Workflow Event";
+        WorkflowStep: Record "Workflow Step";
+        ParentWorkflowStep: Record "Workflow Step";
+        TempWorkflowStepBuffer: Record "Workflow Step Buffer" temporary;
+        WorkflowSetup: Codeunit "Workflow Setup";
+        WorkflowEventHandling: Codeunit "Workflow Event Handling";
+        WorkflowPage: TestPage Workflow;
+    begin
+        Initialize();
+        SetApplicationArea();
+
+        // [GIVEN] A disabled workflow copied from the vendor bank account approval template.
+        LibraryWorkflow.CopyWorkflowTemplate(Workflow, WorkflowSetup.VendorBankWorkflowCode());
+        Workflow.TestField(Enabled, false);
+        WorkflowEvent.Get(EventFunctionName);
+        ParentWorkflowStep.SetRange("Workflow Code", Workflow.Code);
+        ParentWorkflowStep.SetRange("Function Name", WorkflowEventHandling.RunWorkflowOnSendVendorBankAccountForApprovalCode());
+        ParentWorkflowStep.FindFirst();
+
+        // [GIVEN] All steps for the tested approval event have been deleted.
+        TempWorkflowStepBuffer.PopulateTable(Workflow.Code);
+#pragma warning disable AA0210 // This temporary buffer contains only the workflow test fixture.
+        TempWorkflowStepBuffer.SetRange("Event Description", WorkflowEvent.Description);
+#pragma warning restore AA0210
+        Assert.IsFalse(TempWorkflowStepBuffer.IsEmpty(), ApprovalEventNotDeletedErr);
+        TempWorkflowStepBuffer.DeleteAll(true);
+        WorkflowStep.SetRange("Workflow Code", Workflow.Code);
+        WorkflowStep.SetRange("Function Name", EventFunctionName);
+        Assert.IsTrue(WorkflowStep.IsEmpty(), ApprovalEventNotDeletedErr);
+
+        // [WHEN] A new indented step selects the deleted event from the When Event lookup.
+        WorkflowPage.OpenEdit();
+        WorkflowPage.GotoKey(Workflow.Code);
+        WorkflowPage.WorkflowSubpage.First();
+        WorkflowPage.WorkflowSubpage.Next();
+        WorkflowPage.WorkflowSubpage.New();
+        LibraryVariableStorage.Enqueue(WorkflowEvent.Description);
+        WorkflowPage.WorkflowSubpage."Event Description".Lookup();
+        WorkflowPage.WorkflowSubpage."Event Description".AssertEquals(WorkflowEvent.Description);
+        WorkflowPage.Close();
+
+        // [THEN] The event is restored under the vendor bank account approval request.
+        WorkflowStep.FindFirst();
+        TempWorkflowStepBuffer.Reset();
+        TempWorkflowStepBuffer.ClearBuffer();
+        TempWorkflowStepBuffer.PopulateTable(Workflow.Code);
+#pragma warning disable AA0210 // This temporary buffer contains only the workflow test fixture.
+        TempWorkflowStepBuffer.SetRange("Event Step ID", WorkflowStep.ID);
+#pragma warning restore AA0210
+        TempWorkflowStepBuffer.FindFirst();
+        TempWorkflowStepBuffer.TestField(Indent, 1);
+        repeat
+            WorkflowStep.Get(Workflow.Code, WorkflowStep."Previous Workflow Step ID");
+        until WorkflowStep.Type = WorkflowStep.Type::"Event";
+        WorkflowStep.TestField(ID, ParentWorkflowStep.ID);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         WorkflowEvent: Record "Workflow Event";
@@ -865,6 +961,19 @@ codeunit 134313 "Workflow Designer Page Tests"
 
         WorkflowResponse.DeleteAll();
         WorkflowResponseHandling.CreateResponsesLibrary();
+    end;
+
+    [ModalPageHandler]
+    [Scope('OnPrem')]
+    procedure VendorBankApprovalEventLookupHandler(var WhenLookup: TestPage "Workflow Events")
+    var
+        EventDescription: Text;
+    begin
+        EventDescription := LibraryVariableStorage.DequeueText();
+        WhenLookup.FILTER.SetFilter(Description, EventDescription);
+        Assert.IsTrue(WhenLookup.First(), ApprovalEventMissingErr);
+        WhenLookup.Description.AssertEquals(EventDescription);
+        WhenLookup.OK().Invoke();
     end;
 
     [ModalPageHandler]
