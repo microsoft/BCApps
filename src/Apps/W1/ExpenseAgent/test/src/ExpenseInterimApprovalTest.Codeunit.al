@@ -3303,7 +3303,7 @@ codeunit 148346 "Expense Interim Approval Test"
         asserterror ExpenseAgentSetup.Validate("Can Overwrite Interim Approver", true);
 
         // [THEN] An error states that Allow Interim Approvers must be turned on.
-        Assert.ExpectedTestFieldError(ExpenseAgentSetup.FieldCaption("Allow Interim Approvers"), Format(true));
+        Assert.ExpectedTestFieldError(ExpenseAgentSetup.FieldCaption("Allow Interim Approvers"), '');
     end;
 
     [Test]
