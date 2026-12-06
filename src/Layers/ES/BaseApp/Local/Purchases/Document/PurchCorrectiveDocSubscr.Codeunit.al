@@ -49,6 +49,7 @@ codeunit 7000095 "Purch. Corrective Doc. Subscr."
         MissingCorrectedInvoiceQst: Label 'The Credit Memo doesn''t have a Corrected Invoice No. Do you want to continue?';
         PostingCancelledErr: Label 'The posting process has been cancelled by the user.';
         CorrectiveInvoiceLbl: Label 'Corrective Invoice';
+        IsHandled: Boolean;
     begin
         if PurchaseHeader.IsCreditDocType() and PurchaseHeader.Invoice then begin
             if PurchSetup."Correct. Doc. No. Mandatory" then
@@ -57,9 +58,13 @@ codeunit 7000095 "Purch. Corrective Doc. Subscr."
                 if PurchaseHeader."Correction Type" = PurchaseHeader."Correction Type"::Removal then
                     PurchaseHeader.TestField("Corrected Invoice No.");
                 PurchPost.OnCheckCorrectedInvoiceNoOnBeforeConfirm(PurchaseHeader);
-                if PurchaseHeader."Corrected Invoice No." = '' then
-                    if not ConfirmManagement.GetResponseOrDefault(MissingCorrectedInvoiceQst, false) then
-                        Error(PostingCancelledErr);
+                if PurchaseHeader."Corrected Invoice No." = '' then begin
+                    IsHandled := false;
+                    PurchPost.OnCheckCorrectedInvoiceNoOnBeforeConfirmEmptyCorrectedInvoiceNo(PurchaseHeader, IsHandled);
+                    if not IsHandled then
+                        if not ConfirmManagement.GetResponseOrDefault(MissingCorrectedInvoiceQst, false) then
+                            Error(PostingCancelledErr);
+                end;
             end;
             if (PurchaseHeader."Corrected Invoice No." <> '') and (PurchaseHeader."Posting Description" = '') then
                 PurchaseHeader."Posting Description" := Format(CorrectiveInvoiceLbl) + ' ' + PurchaseHeader."No."

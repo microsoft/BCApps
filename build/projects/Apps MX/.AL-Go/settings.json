@@ -1,5 +1,5 @@
 {
-    "$schema":  "https://raw.githubusercontent.com/microsoft/AL-Go/a946346885b3c762fcbadb265823e70150c3e2f1/Actions/.Modules/settings.schema.json",
+    "$schema":  "https://raw.githubusercontent.com/microsoft/AL-Go/ea8d8a61e8d3968406c09635951edb7f0f95200a/Actions/.Modules/settings.schema.json",
     "projectName":  "Apps MX",
     "country":  "MX",
     "appFolders":  [
@@ -119,6 +119,7 @@
                        "../../../src/Tools/Test Framework/Test Libraries/Any",
                        "../../../src/Tools/Test Framework/Test Libraries/Assert",
                        "../../../src/Tools/Test Framework/Test Libraries/LibraryAgent",
+                       "../../../src/Tools/Test Framework/Test Libraries/LibraryBusinessSkill",
                        "../../../src/Tools/Test Framework/Test Libraries/Permissions Mock",
                        "../../../src/Tools/Test Framework/Test Libraries/Variable Storage",
                        "../../../src/Tools/Test Framework/Test Runner",
@@ -159,6 +160,7 @@
                         "../../../src/Apps/W1/ExcelReports/Test",
                         "../../../src/Apps/W1/ExciseTaxes/test",
                         "../../../src/Apps/W1/ExpenseAgent/test",
+                        "../../../src/Apps/W1/ExpenseWithholdingTax/test",
                         "../../../src/Apps/W1/External Storage - Document Attachments/Test",
                         "../../../src/Apps/W1/ExternalEvents/test",
                         "../../../src/Apps/W1/FieldServiceIntegration/test",
@@ -175,6 +177,7 @@
                         "../../../src/Apps/W1/MicrosoftFabricMirroring/test",
                         "../../../src/Apps/W1/OnboardingSignals/test",
                         "../../../src/Apps/W1/Onprem Permissions/test",
+                        "../../../src/Apps/W1/PayablesAgent/test",
                         "../../../src/Apps/W1/PaymentPractices/Test",
                         "../../../src/Apps/W1/PaymentPractices/Test Library",
                         "../../../src/Apps/W1/PayPalPaymentsStandard/test",
