@@ -26,6 +26,8 @@ codeunit 134020 "ERM Accounts"
         GlobalOption: Option " ","No Limitation",Limited,Blocked;
         IncorrectColumnCaptionErr: Label 'Incorrect Column Caption';
         SummaryFieldNotFoundErr: Label 'The page summary does not include field %1.', Comment = '%1 = field caption';
+        SummaryContainsErrorErr: Label 'The page summary must not contain an error: %1', Comment = '%1 = page summary JSON';
+        SummaryTooltipMissingContextErr: Label 'The %1 summary tooltip must include accounting context "%2". Actual tooltip: %3', Comment = '%1 = field caption, %2 = expected text, %3 = actual tooltip';
 
     [Test]
     [Scope('OnPrem')]
@@ -874,7 +876,7 @@ codeunit 134020 "ERM Accounts"
         SummaryText := PageSummaryProvider.GetPageSummaryBySystemID(PageId, AccountSystemId);
         GlobalLanguage(PreviousLanguage);
         Assert.IsTrue(Summary.ReadFrom(SummaryText), 'The page summary must be valid JSON.');
-        Assert.IsFalse(Summary.Contains('error'), StrSubstNo('The page summary must not contain an error: %1', SummaryText));
+        Assert.IsFalse(Summary.Contains('error'), StrSubstNo(SummaryContainsErrorErr, SummaryText));
     end;
 
     local procedure VerifyGLAccountSummary(Summary: JsonObject; GLAccount: Record "G/L Account"; AmountCaption: Text; ExpectedAmount: Decimal; ExpectedCategory: Enum "G/L Account Category")
@@ -928,13 +930,13 @@ codeunit 134020 "ERM Accounts"
             if CaptionToken.AsValue().AsText() = FieldCaption then
                 exit(Field);
         end;
-        Error(SummaryFieldNotFoundErr, FieldCaption);
+        Assert.Fail(StrSubstNo(SummaryFieldNotFoundErr, FieldCaption));
     end;
 
     local procedure VerifySummaryTooltipContains(Tooltip: Text; ExpectedContext: Text; FieldCaption: Text)
     begin
         Assert.IsTrue(StrPos(Tooltip, ExpectedContext) > 0,
-          StrSubstNo('The %1 summary tooltip must include accounting context "%2". Actual tooltip: %3', FieldCaption, ExpectedContext, Tooltip));
+          StrSubstNo(SummaryTooltipMissingContextErr, FieldCaption, ExpectedContext, Tooltip));
     end;
 
     local procedure CreateAnalysisView(AccountFilter: Code[20]): Code[10]
