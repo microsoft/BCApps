@@ -39,10 +39,12 @@ codeunit 101003 "Create Payment Terms"
         "Payment Terms".Init();
         "Payment Terms".Validate(Code, Code);
         "Payment Terms".Validate(Description, Description);
+#if not CLEAN30
         // BEGIN IT
         "Payment Terms"."Payment Nos." := "Payment Nos.";
         "Payment Terms"."Payment %" := "Payment %";
         // END IT
+#endif
         "Payment Terms".Insert();
     end;
 
