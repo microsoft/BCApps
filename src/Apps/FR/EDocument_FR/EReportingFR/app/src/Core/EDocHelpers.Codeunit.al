@@ -8,6 +8,7 @@ using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Service.Participant;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.FinanceCharge;
 using Microsoft.Sales.History;
@@ -76,7 +77,7 @@ codeunit 10991 "EDoc. Helpers"
         CompanyInformation: Record "Company Information";
     begin
         CompanyInformation.Get();
-        if CompanyInformation."Registration No." = '' then
+        if CompanyInformation.GetRegistrationNumber() = '' then
             RaiseCompanyInformationError(GetSIRENRequiredError(), CompanyInformation);
     end;
 
@@ -99,7 +100,7 @@ codeunit 10991 "EDoc. Helpers"
         CompanyInformation.Get();
         if CompanyInformation."SIRET No." <> '' then
             exit;
-        if CompanyInformation."Registration No." <> '' then
+        if CompanyInformation.GetRegistrationNumber() <> '' then
             exit;
         if (CompanyInformation.GetVATRegistrationNumber() <> '') and IsFrenchCompany(CompanyInformation) then
             exit;
@@ -189,12 +190,18 @@ codeunit 10991 "EDoc. Helpers"
     end;
 
     local procedure GetBuyerElectronicAddressCore(Customer: Record Customer; var BuyerElectronicAddress: Text[250]): Boolean
+    var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
     begin
         BuyerElectronicAddress := Customer."FR Electronic Address";
         if BuyerElectronicAddress <> '' then
             exit(true);
 
-        BuyerElectronicAddress := CopyStr(Customer."Registration Number", 1, 9);
+        if RegistrationNoFeature.IsEnabled() then
+            BuyerElectronicAddress := RegistrationNoMgtFR.GetSIREN(Customer.GetRegistrationNumber())
+        else
+            BuyerElectronicAddress := CopyStr(Customer."Registration Number", 1, 9);
         if BuyerElectronicAddress <> '' then
             exit(true);
 
@@ -204,8 +211,12 @@ codeunit 10991 "EDoc. Helpers"
 
     internal procedure GetBuyerSIREN(Customer: Record Customer): Text
     var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
         SIRENNo: Text;
     begin
+        if RegistrationNoFeature.IsEnabled() then
+            exit(RegistrationNoMgtFR.GetSIREN(Customer.GetRegistrationNumber()));
         SIRENNo := GetSIRENNo(Customer."Registration Number", Customer."Registration Number");
         if SIRENNo <> '' then
             exit(SIRENNo);
@@ -218,11 +229,37 @@ codeunit 10991 "EDoc. Helpers"
     end;
 
     internal procedure GetSIRENNo(RegistrationNo: Text; SIRETNo: Text): Text
+    var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
     begin
+        if RegistrationNoFeature.IsEnabled() then
+            exit(RegistrationNoMgtFR.GetSIREN(RegistrationNo));
         if IsNumericIdentifier(SIRETNo, 14) then
             exit(CopyStr(SIRETNo, 1, 9));
         if IsNumericIdentifier(RegistrationNo, 9) then
             exit(RegistrationNo);
+    end;
+
+    internal procedure TryGetDocumentSIREN(SourceDocumentHeader: RecordRef; CompanyIdentity: Boolean; var SIRENNo: Text): Boolean
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
+        RegistrationFieldNo: Integer;
+    begin
+        if not RegistrationNoFeature.IsEnabled() then
+            exit(false);
+        if not (SourceDocumentHeader.Number in [Database::"Sales Invoice Header", Database::"Sales Cr.Memo Header"]) then
+            exit(false);
+
+        // The supported sales headers share the registration snapshot field IDs.
+        if CompanyIdentity then
+            RegistrationFieldNo := SalesInvoiceHeader.FieldNo("Company Registration No.")
+        else
+            RegistrationFieldNo := SalesInvoiceHeader.FieldNo("Registration Number");
+        SIRENNo := RegistrationNoMgtFR.GetSIREN(Format(SourceDocumentHeader.Field(RegistrationFieldNo).Value));
+        exit(true);
     end;
 
     local procedure IsNumericIdentifier(Identifier: Text; RequiredLength: Integer): Boolean
@@ -352,7 +389,7 @@ codeunit 10991 "EDoc. Helpers"
     var
         CompanyInformation: Record "Company Information";
     begin
-        exit(StrSubstNo(SIRENRequiredErr, CompanyInformation.FieldCaption("Registration No."), CompanyInformation.TableCaption()));
+        exit(StrSubstNo(SIRENRequiredErr, CompanyInformation.GetRegistrationNumberLbl(), CompanyInformation.TableCaption()));
     end;
 
     internal procedure GetSIRETRequiredError(): Text
@@ -367,7 +404,7 @@ codeunit 10991 "EDoc. Helpers"
         CompanyInformation: Record "Company Information";
         ServiceParticipant: Record "Service Participant";
     begin
-        exit(StrSubstNo(SellerElectronicAddressRequiredErr, CompanyInformation.FieldCaption("SIRET No."), CompanyInformation.FieldCaption("Registration No."), CompanyInformation.FieldCaption("VAT Registration No."), ServiceParticipant.TableCaption(), CompanyInformation.TableCaption()));
+        exit(StrSubstNo(SellerElectronicAddressRequiredErr, CompanyInformation.FieldCaption("SIRET No."), CompanyInformation.GetRegistrationNumberLbl(), CompanyInformation.FieldCaption("VAT Registration No."), ServiceParticipant.TableCaption(), CompanyInformation.TableCaption()));
     end;
 
     internal procedure GetSellerCountryCodeRequiredError(): Text

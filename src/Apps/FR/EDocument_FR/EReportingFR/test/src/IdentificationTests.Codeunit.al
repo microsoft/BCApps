@@ -6,7 +6,9 @@ namespace Microsoft.eServices.EDocument.Formats.Test;
 
 using Microsoft.eServices.EDocument.Formats;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration.Test;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.History;
 
 codeunit 148146 "Identification Tests"
 {
@@ -20,6 +22,7 @@ codeunit 148146 "Identification Tests"
     var
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Assert: Codeunit Assert;
         EDocHelpers: Codeunit "EDoc. Helpers";
         DialogErrorCodeTok: Label 'Dialog', Locked = true;
@@ -211,6 +214,80 @@ codeunit 148146 "Identification Tests"
             'Unusable identifiers and non-French VAT must not supply a legal SIREN.');
     end;
 
+    [Test]
+    procedure GlobalBuyerSIRENDoesNotFallBackToRoutingOrVAT()
+    var
+        Customer: Record Customer;
+        ElectronicAddress: Text[250];
+    begin
+        Initialize();
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+        Customer."Registration Number" := '012 345 678';
+        Customer."FR Electronic Address" := '987654321_001';
+        Customer."VAT Registration No." := 'FR12123456789';
+        Assert.AreEqual('012345678', EDocHelpers.GetBuyerSIREN(Customer), 'Legal export conversion must preserve leading zeroes.');
+
+        Customer."Registration Number" := '';
+        Assert.AreEqual('', EDocHelpers.GetBuyerSIREN(Customer), 'Blank global legal identity must not be inferred from tax or routing identity.');
+        Assert.IsTrue(EDocHelpers.GetBuyerElectronicAddress(Customer, ElectronicAddress), 'Explicit routing must remain independent of legal registration.');
+        Assert.AreEqual('987654321_001', ElectronicAddress, 'Explicit routing must not change.');
+        Customer."Registration Number" := '01234567800012';
+        asserterror EDocHelpers.GetBuyerSIREN(Customer);
+        Assert.ExpectedError('nine-digit SIREN');
+    end;
+
+    [Test]
+    procedure GlobalSellerSIRENDoesNotUseEstablishmentOrLegacyIdentity()
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        Initialize();
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+        CompanyInformation.Get();
+        CompanyInformation."Registration No." := '987654321';
+        CompanyInformation."Registration Number" := '012 345 678';
+        CompanyInformation."SIRET No." := '12345678900012';
+        CompanyInformation.Modify(false);
+        EDocHelpers.CheckSIRENNotEmpty();
+        Assert.AreEqual(
+            '012345678', EDocHelpers.GetSIRENNo(CompanyInformation.GetRegistrationNumber(), CompanyInformation."SIRET No."),
+            'After activation, a different SIRET prefix must not override legal identity.');
+        CompanyInformation.TestField("SIRET No.", '12345678900012');
+        CompanyInformation.TestField("Registration No.", '987654321');
+        CompanyInformation."Registration Number" := '';
+        CompanyInformation.Modify(false);
+        asserterror EDocHelpers.CheckSIRENNotEmpty();
+        Assert.ExpectedError(CompanyInformation.FieldCaption("Registration Number"));
+    end;
+
+    [Test]
+    procedure GlobalDocumentSIRENUsesStoredValuesIncludingBlanks()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        SourceDocument: RecordRef;
+        SIRENNo: Text;
+    begin
+        Initialize();
+        SalesInvoiceHeader."Registration Number" := '012 345 678';
+        SalesInvoiceHeader."Company Registration No." := '001234567';
+        SourceDocument.GetTable(SalesInvoiceHeader);
+        Assert.IsFalse(EDocHelpers.TryGetDocumentSIREN(SourceDocument, false, SIRENNo), 'Disabled feature must preserve legacy format-specific readers.');
+
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+        Assert.IsTrue(EDocHelpers.TryGetDocumentSIREN(SourceDocument, false, SIRENNo), 'The posted sales document must supply the buyer legal snapshot.');
+        Assert.AreEqual('012345678', SIRENNo, 'Buyer conversion must preserve leading zeroes.');
+        Assert.IsTrue(EDocHelpers.TryGetDocumentSIREN(SourceDocument, true, SIRENNo), 'The posted sales document must supply the seller legal snapshot.');
+        Assert.AreEqual('001234567', SIRENNo, 'The seller snapshot must remain distinct from the buyer.');
+
+        SalesInvoiceHeader."Registration Number" := '';
+        SalesInvoiceHeader."Company Registration No." := '';
+        SourceDocument.GetTable(SalesInvoiceHeader);
+        Assert.IsTrue(EDocHelpers.TryGetDocumentSIREN(SourceDocument, false, SIRENNo), 'An empty buyer snapshot is still authoritative.');
+        Assert.AreEqual('', SIRENNo, 'Empty historical buyer identity must not be filled from current master data.');
+        Assert.IsTrue(EDocHelpers.TryGetDocumentSIREN(SourceDocument, true, SIRENNo), 'An empty seller snapshot is still authoritative.');
+        Assert.AreEqual('', SIRENNo, 'Empty historical seller identity must not be filled from current master data.');
+    end;
+
     local procedure AssertExpectedDialogError(ExpectedErrorText: Text)
     begin
         Assert.ExpectedError(ExpectedErrorText);
@@ -219,6 +296,7 @@ codeunit 148146 "Identification Tests"
 
     local procedure Initialize()
     begin
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Identification Tests");
         LibrarySetupStorage.Restore();
         if IsInitialized then

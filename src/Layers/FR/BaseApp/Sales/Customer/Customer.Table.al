@@ -3003,8 +3003,11 @@ table 18 Customer
 #if not CLEAN30
     [Obsolete('GetSIRENNoWithCaption() moved to Sales FR app', '30.0')]
     procedure GetSIRENNoWithCaption() SIRENNoWithCaption: Text
+    var
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
     begin
-        SIRENNoWithCaption := StrSubstNo(SirenNoTemplateTxt, Rec.FieldCaption("Siren No."), Rec."Siren No.");
+        SIRENNoWithCaption := RegistrationNoMgtFR.GetRegistrationNoForReport(
+            Rec.GetRegistrationNumber(), StrSubstNo(SirenNoTemplateTxt, Rec.FieldCaption("Siren No."), Rec."Siren No."));
         OnAfterGetSIRENNoWithCaption(Rec, SIRENNoWithCaption);
     end;
 

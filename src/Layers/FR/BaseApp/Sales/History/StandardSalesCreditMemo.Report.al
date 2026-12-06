@@ -285,7 +285,7 @@ report 1307 "Standard Sales - Credit Memo"
             {
             }
 #if not CLEAN30
-            column(CustomerSirenNo; Cust.GetSIRENNoWithCaption())
+            column(CustomerSirenNo; RegistrationNoMgtFR.GetRegistrationNoForReport(Header."Bill-to Registration No.", Cust.GetSIRENNoWithCaption()))
             {
             }
             column(GoodsAndServices_Lbl; GetGoodsAndServicesText())
@@ -1116,6 +1116,9 @@ report 1307 "Standard Sales - Credit Memo"
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
+#if not CLEAN30
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
+#endif
         SegManagement: Codeunit SegManagement;
         AutoFormat: Codeunit "Auto Format";
         WorkDescriptionInstream: InStream;

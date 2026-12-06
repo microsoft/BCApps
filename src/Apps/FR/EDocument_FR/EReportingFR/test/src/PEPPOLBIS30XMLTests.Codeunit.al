@@ -12,6 +12,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration.Test;
 using Microsoft.Sales.Comment;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
@@ -49,6 +50,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Assert: Codeunit Assert;
         EDocHelpers: Codeunit "EDoc. Helpers";
         PeppolBIS30FRFormat: Codeunit "Peppol BIS 3.0 FR Format";
@@ -58,6 +60,40 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
         IsInitialized: Boolean;
 
     #region SalesInvoice
+    [Test]
+    procedure GlobalInvoiceLegalIdentityUsesSnapshotsIncludingBlanks()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        XmlDoc: XmlDocument;
+    begin
+        Initialize();
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := '001234567';
+        CompanyInformation.Modify(false);
+        Customer.Get(CreateCustomer('987654321_001', "Electronic Address Scheme"::"0225"));
+        Customer."Registration Number" := '012 345 678';
+        Customer.Modify(false);
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(Customer."No."));
+        Customer.Get(Customer."No.");
+        Customer."Registration Number" := '987654321';
+        Customer.Modify(false);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := '987654321';
+        CompanyInformation.Modify(false);
+
+        ExportInvoice(SalesInvoiceHeader, XmlDoc);
+        Assert.AreEqual('001234567', GetNodeByPath(XmlDoc, '/Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID'), 'Seller legal identity must use the posted snapshot.');
+        Assert.AreEqual('012345678', GetNodeByPath(XmlDoc, '/Invoice/cac:AccountingCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID'), 'Buyer legal identity must use the posted snapshot.');
+
+        SalesInvoiceHeader."Registration Number" := '';
+        SalesInvoiceHeader."Company Registration No." := '';
+        ExportInvoice(SalesInvoiceHeader, XmlDoc);
+        Assert.AreEqual('', GetNodeByPath(XmlDoc, '/Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID'), 'Blank seller snapshots must remove any live legal CompanyID.');
+        Assert.AreEqual('', GetNodeByPath(XmlDoc, '/Invoice/cac:AccountingCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID'), 'Blank buyer snapshots must remove any live legal CompanyID.');
+    end;
+
     [Test]
     procedure ExportSalesInvInjectsSupplierPartyIdentificationSIRET()
     var
@@ -1496,6 +1532,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
         ServiceParticipant: Record "Service Participant";
         ServiceCode: Code[20];
     begin
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         LibraryTestInitialize.OnTestInitialize(Codeunit::"PEPPOL BIS 3.0 XML Tests");
         ServiceParticipant.SetRange(Service, EDocumentService.Code);
         ServiceParticipant.DeleteAll();

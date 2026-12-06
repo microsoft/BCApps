@@ -562,7 +562,7 @@ table 79 "Company Information"
                 OnBeforeValidateSIRETNo(Rec, IsHandled);
                 if not IsHandled then begin
                     ValidateSIRET(Rec."SIRET No.");
-                    CheckSIRETConsistency(Rec."Registration No.", Rec."SIRET No.");
+                    CheckSIRETConsistency(Rec.GetRegistrationNumber(), Rec."SIRET No.");
                 end;
             end;
         }
@@ -878,7 +878,12 @@ table 79 "Company Information"
     end;
 
     procedure GetPartyID(): Code[18]
+    var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
     begin
+        if RegistrationNoFeature.IsEnabled() then
+            exit("Country/Region Code" + GetControlSum() + RegistrationNoMgtFR.GetSIREN(GetRegistrationNumber()));
         exit("Country/Region Code" + GetControlSum() + "Registration No.");
     end;
 
@@ -891,8 +896,14 @@ table 79 "Company Information"
     end;
 
     procedure GetSIREN() Result: Integer
+    var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
     begin
-        Evaluate(Result, CopyStr(DelChr("Registration No."), 1, 9));
+        if RegistrationNoFeature.IsEnabled() then
+            Evaluate(Result, RegistrationNoMgtFR.GetSIREN(GetRegistrationNumber()))
+        else
+            Evaluate(Result, CopyStr(DelChr("Registration No."), 1, 9));
     end;
 
     procedure GetCountryRegionCode(CountryRegionCode: Code[10]): Code[10]
@@ -978,10 +989,14 @@ table 79 "Company Information"
     end;
 
     local procedure CheckSIRETConsistency(RegistrationNo: Text[50]; SIRETNo: Code[14])
+    var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
     begin
         if (RegistrationNo = '') or (SIRETNo = '') then
             exit;
 
+        if RegistrationNoFeature.IsEnabled() then
+            RegistrationNo := DelChr(RegistrationNo, '=', ' .-/');
         if CopyStr(SIRETNo, 1, 9) <> CopyStr(RegistrationNo, 1, 9) then
             Message(SIRETSIRENMismatchMsg);
     end;

@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Sales.SalesFR;
 
+using Microsoft.Foundation.Registration;
 using Microsoft.Sales.Customer;
 
 tableextension 10800 Customer extends Customer
@@ -22,7 +23,10 @@ tableextension 10800 Customer extends Customer
         SirenNoTemplateTxt: Label '%1: %2', Comment = '%1 = SIREN No. field caption, %2 = SIREN number', Locked = true;
 
     procedure GetSIRENNoWithCaptionFR(): Text
+    var
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
     begin
-        exit(StrSubstNo(SirenNoTemplateTxt, Rec.FieldCaption("Siren No. FR"), Rec."Siren No. FR"));
+        exit(RegistrationNoMgtFR.GetRegistrationNoForReport(
+            Rec.GetRegistrationNumber(), StrSubstNo(SirenNoTemplateTxt, Rec.FieldCaption("Siren No. FR"), Rec."Siren No. FR")));
     end;
 }

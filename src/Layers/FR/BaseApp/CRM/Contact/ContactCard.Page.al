@@ -18,6 +18,7 @@ using Microsoft.CRM.Setup;
 using Microsoft.CRM.Task;
 using Microsoft.Finance.VAT.Registration;
 using Microsoft.Foundation.Address;
+using Microsoft.Foundation.Registration;
 using Microsoft.Integration.Dataverse;
 using Microsoft.Pricing.Calculation;
 using Microsoft.Pricing.PriceList;
@@ -261,6 +262,7 @@ page 5050 "Contact Card"
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the SIREN No. for the contact.';
+                    Visible = not GlobalRegistrationNumbersEnabled;
                     ObsoleteReason = 'Moved to Sales FR app.';
                     ObsoleteState = Pending;
                     ObsoleteTag = '30.0';
@@ -1524,7 +1526,9 @@ page 5050 "Contact Card"
     trigger OnOpenPage()
     var
         OfficeManagement: Codeunit "Office Management";
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
     begin
+        GlobalRegistrationNumbersEnabled := RegistrationNoFeature.IsEnabled();
         OnBeforeOnOpenPage(Rec);
 
         IsOfficeAddin := OfficeManagement.IsAvailable();
@@ -1559,6 +1563,7 @@ page 5050 "Contact Card"
         ShowMapLbl: Label 'Show Map';
         IsCountyVisible: Boolean;
         NoFieldVisible: Boolean;
+        GlobalRegistrationNumbersEnabled: Boolean;
         RegistrationNumberEnabled: Boolean;
 
     protected var

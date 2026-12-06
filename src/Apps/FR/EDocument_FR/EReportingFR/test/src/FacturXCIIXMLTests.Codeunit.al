@@ -12,6 +12,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration.Test;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -40,6 +41,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         CompanyInformation: Record "Company Information";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         LibrarySales: Codeunit "Library - Sales";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryERM: Codeunit "Library - ERM";
@@ -54,6 +56,41 @@ codeunit 148148 "Factur-X CII XML Tests"
         IsInitialized: Boolean;
 
     #region SalesInvoice
+    [Test]
+    procedure GlobalInvoiceLegalIdentityUsesSnapshotsIncludingBlanks()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        Initialize();
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := '001234567';
+        CompanyInformation.Modify(false);
+        Customer.Get(CreateCustomer('987654321_001'));
+        Customer."Registration Number" := '012 345 678';
+        Customer.Modify(false);
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceForCustomer(Customer."No."));
+        Customer.Get(Customer."No.");
+        Customer."Registration Number" := '987654321';
+        Customer.Modify(false);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := '987654321';
+        CompanyInformation.Modify(false);
+
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+        Assert.AreEqual('001234567', GetCIINodeValue(TempBlob, '//ram:SellerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'), 'Seller legal identity must use the posted snapshot.');
+        Assert.AreEqual('012345678', GetCIINodeValue(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'), 'Buyer legal identity must use the posted snapshot.');
+
+        SalesInvoiceHeader."Registration Number" := '';
+        SalesInvoiceHeader."Company Registration No." := '';
+        Clear(TempBlob);
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+        Assert.AreEqual('', GetCIINodeValue(TempBlob, '//ram:SellerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'), 'Blank seller snapshots must not use current master or SIRET identity.');
+        Assert.AreEqual('', GetCIINodeValue(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'), 'Blank buyer snapshots must not use current master or routing identity.');
+    end;
+
     [Test]
     procedure FacturXSalesInvoiceXMLHasTypeCode380()
     var
@@ -2033,6 +2070,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         EDocumentService: Record "E-Document Service";
     begin
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Factur-X CII XML Tests");
         EDocumentService.DeleteAll();
         if IsInitialized then begin

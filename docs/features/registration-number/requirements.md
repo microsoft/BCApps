@@ -322,6 +322,33 @@ column before activation.
   Review requires read access to Company Information and, in BE, Customer,
   Vendor, and Contact. Applying **Use Local** also requires modify access to
   each affected master record.
+- FR SIREN identifies the legal entity and consolidates into the global field;
+  the 14-digit SIRET remains a separate establishment identifier. Customer and
+  Contact migration uses the active SIREN storage: the legacy layer field before
+  Sales FR activation, or `SIREN No. FR` when the Sales FR app is active (always
+  in CLEAN30). Vendor migration uses its existing SIREN field. Company migration
+  uses the existing `Registration No.`, never a SIRET prefix or a VAT number.
+  Switching the active source field invalidates earlier migration decisions.
+- After global activation, FR master pages hide the redundant SIREN controls.
+  Compatibility fields, extraction/upgrade contracts, and their data remain
+  intact; no ongoing synchronization is introduced. Existing SIREN caption
+  helpers read global legal storage, while standard FR sales report columns use
+  the bill-to registration snapshot, including blanks, in both layer and
+  Sales FR report-extension implementations.
+- FR company legal readers, SIRET consistency warnings, FEC registration checks
+  and filenames, Intrastat registration checks, and French e-invoicing seller
+  identifiers use the feature-gated company registration accessor. VAT and
+  electronic routing stay independent. After activation, legal e-invoicing
+  identifiers must not fall back to SIRET, routing, or VAT identity; existing
+  electronic-address fallback rules remain routing-specific. French Factur-X
+  and PEPPOL sales-invoice/credit-memo legal identifiers use the stored buyer
+  and company snapshots, including historical blanks, not current masters.
+- Where a French export requires exactly nine numeric SIREN digits, normalize
+  only the export representation (spaces, periods, hyphens, and slashes), retain
+  leading zeroes, and reject incompatible identifiers explicitly rather than
+  truncating a SIRET or a longer global number. Master storage is not normalized
+  and no new mandatory SIREN checksum rule is introduced. Before activation,
+  legacy FR readers and export behavior remain unchanged.
 - Activation is not a storage rollback mechanism. Feature Management must not
   disable the feature after a company has completed migration.
 
