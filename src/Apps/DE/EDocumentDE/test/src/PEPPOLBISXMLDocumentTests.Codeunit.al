@@ -150,6 +150,7 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
 
         // [GIVEN] Invoice "SI" is posted with a German alternative VAT registration for Italian customer "C".
         SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::Invoice));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code");
 
         // [WHEN] The invoice is exported through the German E-Document format.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
@@ -170,6 +171,7 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
 
         // [GIVEN] Credit memo "SC" is posted with a German alternative VAT registration for Italian customer "C".
         SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::"Credit Memo"));
+        VerifyBuyerVATCountries(SalesCrMemoHeader."Bill-to Country/Region Code", SalesCrMemoHeader."VAT Country/Region Code");
 
         // [WHEN] The credit memo is exported through the German E-Document format.
         ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
@@ -510,6 +512,7 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
         CountryRegion: Record "Country/Region";
         Customer: Record Customer;
         AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
         SalesHeader: Record "Sales Header";
     begin
         Customer.Get(CreateCustomer());
@@ -517,7 +520,13 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
         CountryRegion."ISO Code" := 'IT';
         CountryRegion."VAT Scheme" := '0097';
         CountryRegion.Modify(true);
+        LibraryERM.CreatePostCode(PostCode);
+        PostCode.Validate("Country/Region Code", CountryRegion.Code);
+        PostCode.Modify(true);
         Customer."Country/Region Code" := CountryRegion.Code;
+        Customer."Post Code" := PostCode.Code;
+        Customer.City := PostCode.City;
+        Customer.County := PostCode.County;
         Customer."VAT Registration No." := 'IT12345678901';
         Customer.GLN := '';
         Customer."Use GLN in Electronic Document" := false;
@@ -531,12 +540,25 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
         LibraryAltCustVATReg.CreateAlternativeCustVATReg(
             AltCustVATReg, Customer."No.", CountryRegion.Code, 'DE123456789',
             Customer."Gen. Bus. Posting Group", Customer."VAT Bus. Posting Group");
-        CreateSalesHeader(SalesHeader, DocumentType, Customer."No.");
+        CreateSalesHeader(SalesHeader, DocumentType, Customer."No.", PostCode);
         SalesHeader.SetHideValidationDialog(true);
         SalesHeader.Validate("VAT Country/Region Code", CountryRegion.Code);
         SalesHeader.Modify(true);
         CreateSalesLine(SalesHeader);
+        VerifyBuyerVATCountries(SalesHeader."Bill-to Country/Region Code", SalesHeader."VAT Country/Region Code");
+        Assert.IsTrue(SalesHeader."Alt. VAT Registration No.", 'The alternative VAT registration must be selected before posting.');
+        Assert.AreEqual(AltCustVATReg."VAT Registration No.", SalesHeader."VAT Registration No.", 'The document must use the selected alternative VAT number.');
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure VerifyBuyerVATCountries(BillToCountryCode: Code[10]; VATCountryCode: Code[10])
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        CountryRegion.Get(BillToCountryCode);
+        Assert.AreEqual('IT', CountryRegion."ISO Code", 'The document bill-to country must remain Italian.');
+        CountryRegion.Get(VATCountryCode);
+        Assert.AreEqual('DE', CountryRegion."ISO Code", 'The document VAT country must remain German.');
     end;
 
     local procedure VerifyGermanBuyerVATWithItalianAddress(var TempXMLBuffer: Record "XML Buffer" temporary; RootPath: Text)
@@ -603,9 +625,15 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
     local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, CustomerNo);
         SalesHeader.Validate("Sell-to Contact", SalesHeader."No.");
