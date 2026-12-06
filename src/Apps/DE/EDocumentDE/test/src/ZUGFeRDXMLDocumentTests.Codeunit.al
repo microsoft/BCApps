@@ -104,6 +104,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [GIVEN] Invoice "SI" is posted with a German alternative VAT registration for Italian customer "C".
         SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::Invoice));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", 'DE');
 
         // [GIVEN] The primary VAT registration of "C" changes after posting.
         Customer.Get(SalesInvoiceHeader."Bill-to Customer No.");
@@ -129,6 +130,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [GIVEN] Credit memo "SC" is posted with a German alternative VAT registration for Italian customer "C".
         SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::"Credit Memo"));
+        VerifyBuyerVATCountries(SalesCrMemoHeader."Bill-to Country/Region Code", SalesCrMemoHeader."VAT Country/Region Code", 'DE');
 
         // [WHEN] The posted credit memo is exported.
         ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
@@ -154,6 +156,8 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceHeader.Modify(true);
         ServiceInvoiceHeader.Get(PostServiceDocument(ServiceHeader));
 
+        VerifyBuyerVATCountries(ServiceInvoiceHeader."Bill-to Country/Region Code", ServiceInvoiceHeader."VAT Country/Region Code", 'DE');
+
         // [WHEN] The posted service invoice is exported.
         ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
 
@@ -176,6 +180,8 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateServiceDocumentWithVATCountry(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo");
         ServiceCrMemoHeader.Get(PostServiceCrMemoDocument(ServiceHeader));
 
+        VerifyBuyerVATCountries(ServiceCrMemoHeader."Bill-to Country/Region Code", ServiceCrMemoHeader."VAT Country/Region Code", 'DE');
+
         // [WHEN] The posted service credit memo is exported.
         ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
 
@@ -187,21 +193,26 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     procedure ExportBuyerVATFallsBackToBillToCountry()
     var
         AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
+        CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Blank document VAT country falls back to the buyer postal country rather than the seller country.
         Initialize();
 
         // [GIVEN] Invoice "SI" has Italian VAT data without a prefix and no VAT country.
-        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CreateCustomerWithAlternativeVAT(AltCustVATReg));
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CustomerNo, PostCode);
         CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
         SalesHeader."VAT Country/Region Code" := '';
         SalesHeader."VAT Registration No." := '12345678901';
         SalesHeader.Modify(true);
+        VerifyBuyerVATCountries(SalesHeader."Bill-to Country/Region Code", SalesHeader."VAT Country/Region Code", '');
         SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", '');
 
         // [WHEN] The posted invoice is exported.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
@@ -247,6 +258,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [GIVEN] Invoice "SI" has German VAT data and Italian buyer "C" is configured to use GLN.
         SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::Invoice));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", 'DE');
         Customer.Get(SalesInvoiceHeader."Bill-to Customer No.");
         Customer.GLN := CustomerGLN();
         Customer."Use GLN in Electronic Document" := true;
@@ -4217,7 +4229,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Error(AttributeNotFoundErr, AttributeName, ElementXPath);
     end;
 
-    local procedure CreateCustomerWithAlternativeVAT(var AltCustVATReg: Record "Alt. Cust. VAT Reg."): Code[20]
+    local procedure CreateCustomerWithAlternativeVAT(var AltCustVATReg: Record "Alt. Cust. VAT Reg."; var PostCode: Record "Post Code"): Code[20]
     var
         CountryRegion: Record "Country/Region";
         Customer: Record Customer;
@@ -4226,7 +4238,13 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         LibraryERM.CreateCountryRegion(CountryRegion);
         CountryRegion."ISO Code" := 'IT';
         CountryRegion.Modify(true);
+        LibraryERM.CreatePostCode(PostCode);
+        PostCode.Validate("Country/Region Code", CountryRegion.Code);
+        PostCode.Modify(true);
         Customer."Country/Region Code" := CountryRegion.Code;
+        Customer."Post Code" := PostCode.Code;
+        Customer.City := PostCode.City;
+        Customer.County := PostCode.County;
         Customer."VAT Registration No." := 'IT12345678901';
         Customer.GLN := '';
         Customer."Use GLN in Electronic Document" := false;
@@ -4245,32 +4263,54 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     local procedure CreateAndPostSalesDocumentWithAlternativeVAT(DocumentType: Enum "Sales Document Type"): Code[20]
     var
         AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
         SalesHeader: Record "Sales Header";
+        CustomerNo: Code[20];
     begin
-        CreateSalesHeader(SalesHeader, DocumentType, CreateCustomerWithAlternativeVAT(AltCustVATReg));
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo, PostCode);
         SalesHeader.SetHideValidationDialog(true);
         SalesHeader.Validate("VAT Country/Region Code", AltCustVATReg."VAT Country/Region Code");
         SalesHeader.Modify(true);
         CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        VerifyBuyerVATCountries(SalesHeader."Bill-to Country/Region Code", SalesHeader."VAT Country/Region Code", 'DE');
+        Assert.IsTrue(SalesHeader."Alt. VAT Registration No.", 'The alternative VAT registration must be selected before posting.');
+        Assert.AreEqual(AltCustVATReg."VAT Registration No.", SalesHeader."VAT Registration No.", 'The document must use the selected alternative VAT number.');
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
     local procedure CreateServiceDocumentWithVATCountry(var ServiceHeader: Record "Service Header"; DocumentType: Enum "Service Document Type")
     var
         AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
         CustomerNo: Code[20];
     begin
-        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg);
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
         case DocumentType of
             DocumentType::Invoice:
-                CreateServiceHeader(ServiceHeader, CustomerNo);
+                CreateServiceHeader(ServiceHeader, CustomerNo, PostCode);
             DocumentType::"Credit Memo":
-                CreateServiceCrMemoHeader(ServiceHeader, CustomerNo);
+                CreateServiceCrMemoHeader(ServiceHeader, CustomerNo, PostCode);
         end;
         ServiceHeader."VAT Country/Region Code" := AltCustVATReg."VAT Country/Region Code";
         ServiceHeader."VAT Registration No." := AltCustVATReg."VAT Registration No.";
         ServiceHeader.Modify(true);
         CreateServiceLine(ServiceHeader);
+        VerifyBuyerVATCountries(ServiceHeader."Bill-to Country/Region Code", ServiceHeader."VAT Country/Region Code", 'DE');
+    end;
+
+    local procedure VerifyBuyerVATCountries(BillToCountryCode: Code[10]; VATCountryCode: Code[10]; ExpectedVATCountryISOCode: Code[2])
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        CountryRegion.Get(BillToCountryCode);
+        Assert.AreEqual('IT', CountryRegion."ISO Code", 'The document bill-to country must remain Italian.');
+        if ExpectedVATCountryISOCode = '' then
+            Assert.AreEqual('', VATCountryCode, 'The document VAT country must remain blank to exercise the bill-to fallback.')
+        else begin
+            CountryRegion.Get(VATCountryCode);
+            Assert.AreEqual(ExpectedVATCountryISOCode, CountryRegion."ISO Code", 'The document VAT country must match the fiscal registration.');
+        end;
     end;
 
     local procedure VerifyBuyerVATWithItalianAddress(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedVATRegistrationNo: Text)
@@ -4655,10 +4695,16 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]);
     var
         PostCode: Record "Post Code";
+    begin
+        LibraryERM.FindPostCode(PostCode);
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
         PaymentMethod: Record "Payment Method";
         PaymentTermsCode: Code[10];
     begin
-        LibraryERM.FindPostCode(PostCode);
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibraryERM.FindPaymentMethod(PaymentMethod);
         LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, CustomerNo);
@@ -4857,9 +4903,15 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateServiceHeader(ServiceHeader, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CustomerNo);
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
@@ -4915,9 +4967,15 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateServiceCrMemoHeader(ServiceHeader, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo", CustomerNo);
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
