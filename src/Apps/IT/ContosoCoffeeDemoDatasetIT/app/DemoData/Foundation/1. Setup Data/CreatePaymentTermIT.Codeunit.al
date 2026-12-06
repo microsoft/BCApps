@@ -6,7 +6,9 @@
 namespace Microsoft.DemoData.Foundation;
 
 using Microsoft.DemoTool.Helpers;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 
 codeunit 12202 "Create Payment Term IT"
 {

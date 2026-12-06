@@ -23,7 +23,11 @@ codeunit 101931 "Create Local RapidStart Pack"
         CreateTable(DATABASE::"Contribution Bracket Line");
         CreateTable(DATABASE::"VAT Identifier");
         CreateTable(DATABASE::"VAT Register");
+#if not CLEAN30
         CreateTable(DATABASE::"Payment Lines");
+#else
+        CreateTable(DATABASE::"Payment Term Installment");
+#endif
         CreateTable(DATABASE::"ABI/CAB Codes");
         CreateTable(DATABASE::"Bill Posting Group");
         CreateTable(DATABASE::Bill);
@@ -50,7 +54,11 @@ codeunit 101931 "Create Local RapidStart Pack"
         CreateConfigWorksheet.CreateConfigLine(DATABASE::"Contribution Bracket Line");
         CreateConfigWorksheet.CreateConfigLine(DATABASE::"VAT Identifier");
         CreateConfigWorksheet.CreateConfigLine(DATABASE::"VAT Register");
+#if not CLEAN30
         CreateConfigWorksheet.CreateConfigLine(DATABASE::"Payment Lines");
+#else
+        CreateConfigWorksheet.CreateConfigLine(DATABASE::"Payment Term Installment");
+#endif
         CreateConfigWorksheet.CreateConfigLine(DATABASE::"ABI/CAB Codes");
         CreateConfigWorksheet.CreateConfigLine(DATABASE::"Bill Posting Group");
         CreateConfigWorksheet.CreateConfigLine(DATABASE::Bill);
@@ -62,7 +70,9 @@ codeunit 101931 "Create Local RapidStart Pack"
         SalesHeader: Record "Sales Header";
         VATPostingSetup: Record "VAT Posting Setup";
         NoSeries: Record "No. Series";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
         BillPostingGroup: Record "Bill Posting Group";
     begin
         case TableID of
@@ -72,12 +82,17 @@ codeunit 101931 "Create Local RapidStart Pack"
                     CreateConfigPackageHelper.ValidateField(NoSeries.FieldNo("No. Series Type"), false);
                     CreateConfigPackageHelper.ValidateField(NoSeries.FieldNo("VAT Register"), false);
                 end;
+#if not CLEAN30
             DATABASE::"Payment Lines":
                 begin
                     CreateConfigPackageHelper.CreateProcessingFilter(
                       0, PaymentLines.FieldNo(Type), StrSubstNo('=%1', Format(PaymentLines.Type::"Payment Terms", 0, 9)));
                     CreateConfigPackageHelper.SetSkipTableTriggers();
                 end;
+#else
+            DATABASE::"Payment Term Installment":
+                CreateConfigPackageHelper.SetSkipTableTriggers();
+#endif
             DATABASE::"Bill Posting Group":
                 CreateConfigPackageHelper.CreateProcessingFilter(0, BillPostingGroup.FieldNo("No."), StrSubstNo('=%1', ''' '''));
             DATABASE::"Purchase Header":

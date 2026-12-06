@@ -3467,7 +3467,9 @@ codeunit 131300 "Library - ERM"
         FieldListToExclude.Add(SalesHeaderRef.FieldName("Posting No. Series"));
         FieldListToExclude.Add(SalesHeaderRef.FieldName("Prepayment No. Series"));
         FieldListToExclude.Add(SalesHeaderRef.FieldName("Prepmt. Cr. Memo No. Series"));
+#if not CLEAN30
         FieldListToExclude.Add(SalesHeaderRef.FieldName("Payment %"));
+#endif
         FieldListToExclude.Add(SalesHeaderRef.FieldName("Shipping No. Series"));
 
         OnAfterFillSalesHeaderExcludedFieldList(FieldListToExclude);
