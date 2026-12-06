@@ -40,6 +40,26 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         Mapping13NotDoneErr: Label 'One or more G/L accounts do not have a mapping setup. Open the SAF-T Mapping Setup page for the selected mapping range and map each G/L account either to the category code and mapping number.';
 
     [Test]
+    procedure BlankLocalCurrencyBlocksExport()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+    begin
+        // [SCENARIO] SAF-T 1.4 rejects a blank local currency before creating export lines.
+        CreateExportSetup(SAFTExportHeader);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := '';
+        GeneralLedgerSetup.Modify();
+
+        asserterror SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
+
+        Assert.ExpectedError(LocalCurrencyMustBeNOKErr);
+        SAFTExportLine.SetRange(ID, SAFTExportHeader.ID);
+        Assert.RecordIsEmpty(SAFTExportLine);
+    end;
+
+    [Test]
     procedure NonNOKLocalCurrencyBlocksExport()
     var
         GeneralLedgerSetup: Record "General Ledger Setup";

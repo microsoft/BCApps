@@ -62,9 +62,8 @@ codeunit 10677 "SAF-T Export Check"
         GeneralLedgerSetup: Record "General Ledger Setup";
     begin
         GeneralLedgerSetup.Get();
-        if GeneralLedgerSetup."LCY Code" <> '' then
-            if GeneralLedgerSetup."LCY Code" <> CurrencyCodeForNorwayTok then
-                Error(LocalCurrencyMustBeNOKErr);
+        if GeneralLedgerSetup."LCY Code" <> CurrencyCodeForNorwayTok then
+            Error(LocalCurrencyMustBeNOKErr);
     end;
 
     local procedure VerifyMapping(SAFTExportHeader: Record "SAF-T Export Header")
