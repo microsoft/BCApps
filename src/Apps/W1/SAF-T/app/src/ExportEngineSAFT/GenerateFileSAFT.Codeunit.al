@@ -879,7 +879,8 @@ codeunit 5289 "Generate File SAF-T"
 
         XmlHelper.AddNewXmlNode('Products', '');
 
-        if ItemsExist or not SAFTExportOptions.EnforceSchemaCompliance() then
+        // Items and resources are only exported when they exist, otherwise an empty product without product code would be exported
+        if ItemsExist then
             repeat
                 IsService := (Item.Type = "Item Type"::Service) or (Item.Type = "Item Type"::"Non-Inventory");
                 if not IsService then
@@ -908,7 +909,7 @@ codeunit 5289 "Generate File SAF-T"
                 XmlHelper.FinalizeXmlNode();
             until Item.Next() = 0;
 
-        if ResourcesExist or not SAFTExportOptions.EnforceSchemaCompliance() then
+        if ResourcesExist then
             repeat
                 IsService := true;
                 Clear(Params);

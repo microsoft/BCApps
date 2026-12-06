@@ -102,6 +102,43 @@ codeunit 139511 "SAF-T Tests"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
+    procedure ProductsAreExportedWithoutEmptyProductWhenNoResourcesExist()
+    var
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        AuditFileExportHeader: Record "Audit File Export Header";
+        Item: Record Item;
+        Resource: Record Resource;
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Products]
+        // [SCENARIO 650146] Only existing items are exported as products when there are no resources
+        Initialize();
+
+        // [GIVEN] Export of products is enabled
+        AuditExportDataTypeSetup.InsertRecord(
+            Enum::"Audit File Export Format"::SAFT, Enum::"Audit File Export Data Type"::Products, Enum::"Audit File Export Data Class"::MasterData, true);
+
+        // [GIVEN] Item "I" and no resources
+        Resource.DeleteAll();
+        LibraryInventory.CreateItem(Item);
+
+        // [GIVEN] G/L Account Mapping which has all G/L Accounts mapped and Audit File Export document
+        SAFTTestsHelper.CreateGLAccMappingWithLine(GLAccountMappingLine);
+        SAFTTestsHelper.CreateAuditFileExportDoc(AuditFileExportHeader, WorkDate(), WorkDate(), false);
+
+        // [WHEN] Start export
+        SAFTTestsHelper.StartExport(AuditFileExportHeader);
+
+        // [THEN] Every exported product has a product code, so no empty product is exported for the resources
+        GetAuditFileContent(AuditFileExportHeader.ID, 1, TempBlob);
+        InitializeXmlReader(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('/AuditFile/MasterFiles/Products/Product', Item.Count());
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('/AuditFile/MasterFiles/Products/Product/ProductCode', Item.Count());
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
     procedure ExportGeneralLedgerEntries()
     var
         GLAccountMappingLine: Record "G/L Account Mapping Line";
