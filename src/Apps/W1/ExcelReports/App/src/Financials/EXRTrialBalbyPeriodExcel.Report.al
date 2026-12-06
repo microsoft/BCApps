@@ -25,7 +25,7 @@ report 4408 "EXR Trial Bal by Period Excel"
         dataitem(TrialBalanceByPeriod; "G/L Account")
         {
             DataItemTableView = sorting("No.");
-            RequestFilterFields = "No.", "Account Type", "Date Filter";
+            RequestFilterFields = "No.", "Account Type", "Date Filter", "Global Dimension 1 Filter", "Global Dimension 2 Filter";
             column(AccountNumber; "No.") { IncludeCaption = true; }
             column(AccountName; Name) { IncludeCaption = true; }
             column(IncomeBalance; "Income/Balance") { IncludeCaption = true; }
@@ -54,6 +54,9 @@ report 4408 "EXR Trial Bal by Period Excel"
                 IndentedAccountName := PadStr('', TrialBalanceByPeriod.Indentation * 2, ' ') + TrialBalanceByPeriod.Name;
 
                 BuildDataset(TrialBalanceByPeriod);
+                if HideLinesWithZeroValues then
+                    if EXRTrialBalanceBuffer.IsEmpty() then
+                        CurrReport.Skip();
             end;
         }
         dataitem(Dimension1; "Dimension Value")
@@ -164,8 +167,8 @@ report 4408 "EXR Trial Bal by Period Excel"
         until ThisReportingStartDate >= TrialBalanceByPeriod.GetRangeMax("Date Filter");
         ReportingPeriodEndDate.Add(CalcDate('<-1D>', ThisReportingStartDate));
 
-        LoadGlobalDimensionValueCodes(1, Dimension1Codes, Dimension1CodeLookup);
-        LoadGlobalDimensionValueCodes(2, Dimension2Codes, Dimension2CodeLookup);
+        LoadGlobalDimensionValueCodes(1, TrialBalanceByPeriod.GetFilter("Global Dimension 1 Filter"), Dimension1Codes, Dimension1CodeLookup);
+        LoadGlobalDimensionValueCodes(2, TrialBalanceByPeriod.GetFilter("Global Dimension 2 Filter"), Dimension2Codes, Dimension2CodeLookup);
     end;
 
     var
@@ -184,12 +187,14 @@ report 4408 "EXR Trial Bal by Period Excel"
         ReportingPeriodEndDate: List of [Date];
         ReportingPeriodStartDate: List of [Date];
 
-    local procedure LoadGlobalDimensionValueCodes(GlobalDimensionNo: Integer; var DimensionCodes: List of [Code[20]]; var DimensionCodeLookup: Dictionary of [Code[20], Boolean])
+    local procedure LoadGlobalDimensionValueCodes(GlobalDimensionNo: Integer; GlobalDimensionFilter: Text; var DimensionCodes: List of [Code[20]]; var DimensionCodeLookup: Dictionary of [Code[20], Boolean])
     var
         DimensionValue: Record "Dimension Value";
     begin
         DimensionValue.SetLoadFields(Code);
         DimensionValue.SetRange("Global Dimension No.", GlobalDimensionNo);
+        if GlobalDimensionFilter <> '' then
+            DimensionValue.SetFilter(Code, GlobalDimensionFilter);
         if DimensionValue.FindSet() then
             repeat
                 if not DimensionCodeLookup.ContainsKey(DimensionValue.Code) then begin
@@ -249,6 +254,10 @@ report 4408 "EXR Trial Bal by Period Excel"
                 EXRTrialBalByPeriod.SetFilter(VATReportingDate, GLAccount.GetFilter("VAT Reporting Date Filter"));
         if GLAccount.GetFilter("Dimension Set ID Filter") <> '' then
             EXRTrialBalByPeriod.SetFilter(DimensionSetID, GLAccount.GetFilter("Dimension Set ID Filter"));
+        if GLAccount.GetFilter("Global Dimension 1 Filter") <> '' then
+            EXRTrialBalByPeriod.SetFilter(DimensionValue1Code, GLAccount.GetFilter("Global Dimension 1 Filter"));
+        if GLAccount.GetFilter("Global Dimension 2 Filter") <> '' then
+            EXRTrialBalByPeriod.SetFilter(DimensionValue2Code, GLAccount.GetFilter("Global Dimension 2 Filter"));
         EXRTrialBalByPeriod.Open();
         while EXRTrialBalByPeriod.Read() do begin
             Dimension1Code := EXRTrialBalByPeriod.DimensionValue1Code;
