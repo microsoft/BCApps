@@ -4069,7 +4069,7 @@ table 39 "Purchase Line"
     procedure SetSkipEnsurePositiveLineNo(NewSkipEnsurePositiveLineNo: Boolean)
     begin
     end;
-#endif    
+#endif
 
     var
         PurchHeader: Record "Purchase Header";
@@ -5181,6 +5181,7 @@ table 39 "Purchase Line"
         OnBeforeBlanketOrderIsRelated(Rec, BlanketOrderPurchaseLine, IsHandled, Result);
         if IsHandled then
             exit(Result);
+
         if "Blanket Order Line No." = 0 then
             exit;
         BlanketOrderPurchaseLine.SetLoadFields("Direct Unit Cost", "Line Discount %");
@@ -5331,6 +5332,7 @@ table 39 "Purchase Line"
     var
         Item: Record Item;
         DiscountAmountPerQty: Decimal;
+        VATDifferencePerQty: Decimal;
         ShouldCalcStandardUnitCostLCY: Boolean;
         IsHandled: Boolean;
     begin
@@ -5341,12 +5343,15 @@ table 39 "Purchase Line"
 
         GetPurchHeader();
         GetGLSetup();
-        if Quantity = 0 then
-            DiscountAmountPerQty := 0
-        else
+        if Quantity = 0 then begin
+            DiscountAmountPerQty := 0;
+            VATDifferencePerQty := 0;
+        end else begin
             DiscountAmountPerQty :=
               Round(("Line Discount Amount" + "Inv. Discount Amount") / Quantity,
                 GLSetup."Unit-Amount Rounding Precision");
+            VATDifferencePerQty := Round("VAT Difference" / Quantity, GLSetup."Unit-Amount Rounding Precision");
+        end;
         OnUpdateUnitCostOnAfterCalcDiscountAmountPerQty(Rec, DiscountAmountPerQty);
         if "VAT Calculation Type" = "VAT Calculation Type"::"Full VAT" then
             "Unit Cost" := 0
@@ -5354,7 +5359,7 @@ table 39 "Purchase Line"
             if PurchHeader."Prices Including VAT" then
                 "Unit Cost" :=
                   ("Direct Unit Cost" - DiscountAmountPerQty) * (1 + "Indirect Cost %" / 100) / (1 + GetVATPct() / 100) +
-                  GetOverheadRateFCY() - "VAT Difference"
+                  GetOverheadRateFCY() - VATDifferencePerQty
             else
                 "Unit Cost" :=
                   ("Direct Unit Cost" - DiscountAmountPerQty) * (1 + "Indirect Cost %" / 100) +

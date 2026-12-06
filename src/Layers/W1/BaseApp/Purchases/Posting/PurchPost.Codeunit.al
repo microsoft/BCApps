@@ -562,7 +562,7 @@ codeunit 90 "Purch.-Post"
     end;
 
     /// <summary>
-    /// Copies all the purchase lines to a temporary table, if they haven't been copied yet, to speed up later processing 
+    /// Copies all the purchase lines to a temporary table, if they haven't been copied yet, to speed up later processing
     /// </summary>
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
     /// <param name="TempPurchLine">Return value: The temp table that holds a copy of all purchase lines.</param>
@@ -6033,10 +6033,12 @@ codeunit 90 "Purch.-Post"
         GetGLSetup();
         FullLineDiscAmountPerQty :=
             Round((FullLineDiscAmount + FullLineInvDiscAmount) / PurchLine2.Quantity, GLSetup."Unit-Amount Rounding Precision");
-        // UpdateUnitCost of the purchase line deducts the whole "VAT Difference" from "Unit Cost", so the baseline does the same.
+        // UpdateUnitCost of the purchase line deducts the per-unit "VAT Difference" from "Unit Cost", so the baseline does the same.
         if PurchLine2."Unit Cost" <>
            Round(
-               CalcJobUnitCostFromDiscAmountPerQty(PurchHeader, PurchLine2, FullLineDiscAmountPerQty, PurchLine2."VAT Difference"),
+               CalcJobUnitCostFromDiscAmountPerQty(
+                   PurchHeader, PurchLine2, FullLineDiscAmountPerQty,
+                   Round(PurchLine2."VAT Difference" / PurchLine2.Quantity, GLSetup."Unit-Amount Rounding Precision")),
                Currency."Unit-Amount Rounding Precision")
         then
             exit(false);
