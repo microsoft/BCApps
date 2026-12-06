@@ -32,6 +32,7 @@ codeunit 139799 "E-Doc. Helper Test"
         InvalidCompanyNameErr: Label 'The customer name ''%1'' on the electronic document does not match the name in the Company Information window.', Comment = '%1 = company name';
         InvalidCompanyAddressErr: Label 'The customer''s address ''%1'' on the electronic document does not match the Address in the Company Information window.', Comment = '%1 = company address';
         MissingCompanyIdentifiersErr: Label 'You must fill either GLN or VAT Registration No. in the Company Information window.';
+        UnexpectedReceivingErr: Label 'Unexpected receiving company error: %1', Comment = '%1 = error message';
 
     trigger OnRun()
     begin
@@ -669,7 +670,7 @@ codeunit 139799 "E-Doc. Helper Test"
         ErrorMessage.SetRange("Context Record ID", EDocument.RecordId());
         ErrorMessage.SetRange("Message Type", ErrorMessage."Message Type"::Error);
         if ErrorMessage.FindFirst() then
-            Assert.Fail(StrSubstNo('Unexpected receiving company error: %1', ErrorMessage."Message"));
+            Assert.Fail(StrSubstNo(UnexpectedReceivingErr, ErrorMessage."Message"));
     end;
 
     local procedure VerifyReceivingError(EDocument: Record "E-Document"; ExpectedFieldNo: Integer; ExpectedMessage: Text)
