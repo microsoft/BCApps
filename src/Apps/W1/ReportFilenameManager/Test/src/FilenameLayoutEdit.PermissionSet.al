@@ -6,7 +6,6 @@ namespace Microsoft.Test.Foundation.Reporting.FileNaming;
 
 using Microsoft.Shared.Report;
 using System.Environment.Configuration;
-using System.Reflection;
 
 permissionset 149501 "Filename Layout Edit"
 {

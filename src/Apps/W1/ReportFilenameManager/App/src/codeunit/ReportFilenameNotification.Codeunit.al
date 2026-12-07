@@ -6,7 +6,6 @@ namespace Microsoft.Foundation.Reporting.FileNaming;
 
 using Microsoft.Shared.Report;
 using System.Environment.Configuration;
-using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.User;
 
