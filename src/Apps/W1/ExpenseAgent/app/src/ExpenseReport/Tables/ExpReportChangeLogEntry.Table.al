@@ -72,7 +72,7 @@ table 6944 "Exp. Report Change Log Entry"
         {
             CalcFormula = lookup(Field."Field Caption" where(TableNo = field("Table ID"),
                                                               "No." = field("Field No.")));
-            Caption = 'Field';
+            Caption = 'Field Caption';
             FieldClass = FlowField;
             ToolTip = 'Specifies the field that was changed.';
         }
