@@ -123,6 +123,7 @@ codeunit 6545 "euBP XML Mgt."
 
         TextBuilder.Append('<CustomerLedgerEntries>');
         CustLedgerEntry.SetRange("Posting Date", StartingDate, EndingDate);
+        CustLedgerEntry.SetAutoCalcFields(Amount);
         if CustLedgerEntry.FindSet() then
             repeat
                 TextBuilder.Append('<CustomerLedgerEntry>');
@@ -135,6 +136,7 @@ codeunit 6545 "euBP XML Mgt."
 
         TextBuilder.Append('<VendorLedgerEntries>');
         VendorLedgerEntry.SetRange("Posting Date", StartingDate, EndingDate);
+        VendorLedgerEntry.SetAutoCalcFields(Amount);
         if VendorLedgerEntry.FindSet() then
             repeat
                 TextBuilder.Append('<VendorLedgerEntry>');
@@ -207,6 +209,7 @@ codeunit 6545 "euBP XML Mgt."
     begin
         TextBuilder.Append('<PayrollVendors>');
         VendorLedgerEntry.SetRange("Posting Date", StartingDate, EndingDate);
+        VendorLedgerEntry.SetAutoCalcFields(Amount);
         if EUBPSetup."Payroll Vendor Filter" <> '' then
             VendorLedgerEntry.SetFilter("Vendor No.", EUBPSetup."Payroll Vendor Filter");
         if VendorLedgerEntry.FindSet() then
@@ -263,8 +266,7 @@ codeunit 6545 "euBP XML Mgt."
 
     local procedure EscapeXml(Value: Text): Text
     begin
-        Value := ConvertStr(Value, '&', '§');
-        Value := Value.Replace('§', '&amp;');
+        Value := Value.Replace('&', '&amp;');
         Value := Value.Replace('<', '&lt;');
         Value := Value.Replace('>', '&gt;');
         Value := Value.Replace('"', '&quot;');

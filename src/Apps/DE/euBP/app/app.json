@@ -26,6 +26,13 @@
       "to": 6549
     }
   ],
+  "internalsVisibleTo": [
+    {
+      "id": "3b6d0d51-0b53-4f0c-9c6e-2f7a5a1e8d42",
+      "name": "euBP Tests",
+      "publisher": "Microsoft"
+    }
+  ],
   "features": [
     "TranslationFile"
   ],
