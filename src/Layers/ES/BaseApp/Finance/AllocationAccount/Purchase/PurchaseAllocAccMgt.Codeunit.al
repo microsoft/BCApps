@@ -11,6 +11,7 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Inventory.Posting;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Posting;
+using Microsoft.Purchases.Setup;
 using System.Automation;
 
 /// <summary>
@@ -433,6 +434,7 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
         AllocAccHandleDocPost: Codeunit "Alloc. Acc. Handle Doc. Post";
         CreatedLineSystemId: Guid;
@@ -455,8 +457,15 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
             if PurchaseLine."Allow Invoice Disc." or not FixedInvDiscount then
                 TotalLineAmount += PurchaseLine."Line Amount";
         end;
-        if TotalLineAmount = 0 then
+        if TotalLineAmount = 0 then begin
+            // Posting recalculates the discount from the vendor terms when "Calc. Inv. Discount" is on, so only a kept fixed amount would be lost.
+            if FixedInvDiscount and (AllocationPurchaseLine."Inv. Discount Amount" > 0) then begin
+                PurchasesPayablesSetup.Get();
+                if not PurchasesPayablesSetup."Calc. Inv. Discount" then
+                    Error(NoAllocationLinesAllowInvDiscErr, AllocationPurchaseLine."Inv. Discount Amount", AllocationPurchaseLine."Line No.");
+            end;
             exit;
+        end;
 
         AllocAccHandleDocPost.SetPurchaseAllocationSourceLineFilter(AllocationSourceLineFilter);
         foreach CreatedLineSystemId in CreatedLines do begin
@@ -919,4 +928,5 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         MustProvideAccountNoForInheritFromParentErr: Label 'You must provide an account number for allocation account with inherit from parent defined.';
         ReplaceAllocationLinesBeforeSendingToApprovalErr: Label 'You must replace allocation lines before sending the document to approval.';
         ReplaceAllocationLinesBeforeSendingToApprovalQst: Label 'Document contains allocation lines.\\Do you want to replace them before sending the document to approval?';
+        NoAllocationLinesAllowInvDiscErr: Label 'Cannot apply the invoice discount of %1 on Purchase line %2 because none of the allocation account destinations allow invoice discounts.', Comment = '%1 - Invoice discount amount, %2 - Line No., it is an integer that identifies the line e.g. 10000, 200000.';
 }

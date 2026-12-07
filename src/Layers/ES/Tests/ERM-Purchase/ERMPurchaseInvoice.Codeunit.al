@@ -74,6 +74,7 @@
         NonDeductibleVATBaseNegativeErr: Label 'Non-Deductible VAT Base must not be negative on line %1, but was %2', Comment = '%1 = Line No., %2 = Non-Deductible VAT Base';
         NonDeductibleVATAmountNegativeErr: Label 'Non-Deductible VAT Amount must not be negative on line %1, but was %2', Comment = '%1 = Line No., %2 = Non-Deductible VAT Amount';
         WrongAmountErr: Label 'Wrong %1 on %2. The invoice discount was applied more than once by the allocation account split.', Comment = '%1 = Field Caption, %2 = Table Caption';
+        NoAllocationLinesAllowInvDiscErr: Label 'because none of the allocation account destinations allow invoice discounts';
 
     [Test]
     [Scope('OnPrem')]
@@ -3536,7 +3537,45 @@
 
     [Test]
     [HandlerFunctions('HandleEditDimensionSetEntriesPage')]
-    procedure PostPurchInvoiceWithAllocationInvDiscAndDeferralWithoutAutoCalc()
+    procedure PostPurchInvoiceWithAllocationAndFixedInvDiscNoEligibleDestination()
+    var
+        Vendor: Record Vendor;
+        VATPostingSetup: Record "VAT Posting Setup";
+        AllocationAccount: Record "Allocation Account";
+        AllocAccountDistribution: Record "Alloc. Account Distribution";
+        GLAccount: Record "G/L Account";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
+    begin
+        // [SCENARIO 661634] A fixed invoice discount amount cannot be dropped when no allocation destination allows invoice discount and "Calc. Inv. Discount" is disabled.
+        Initialize();
+        SetupInvoiceDiscountPosting();
+        UpdatePurchasePayablesSetupCalcInvDisc(false);
+        CreateVATPostingSetupWithRate(VATPostingSetup, 21);
+        Vendor.Get(LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+
+        // [GIVEN] Allocation account splitting 50/50, where both destination G/L accounts ignore discounts
+        CreateAllocationAccountWithTwoDimensionedShares(AllocationAccount, VATPostingSetup, 50, 50);
+        AllocAccountDistribution.SetRange("Allocation Account No.", AllocationAccount."No.");
+        AllocAccountDistribution.FindSet();
+        repeat
+            GLAccount.Get(AllocAccountDistribution."Destination Account Number");
+            GLAccount.Validate("Ignore Discounts", true);
+            GLAccount.Modify(true);
+        until AllocAccountDistribution.Next() = 0;
+
+        // [GIVEN] Purchase order line of 1100 with a fixed invoice discount amount of 110
+        GLAccount.Get(CreateGLAccountForPurchase(VATPostingSetup));
+        CreatePurchaseOrderWithAllocationAccount(PurchaseHeader, PurchaseLine, Vendor, GLAccount, AllocationAccount, 1, 1100);
+        PurchCalcDiscByType.ApplyInvDiscBasedOnAmt(110, PurchaseHeader);
+
+        // [WHEN] The purchase order is posted
+        asserterror LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] Posting fails instead of silently dropping the invoice discount
+        Assert.ExpectedError(NoAllocationLinesAllowInvDiscErr);
+    end;
     var
         Vendor: Record Vendor;
         VATPostingSetup: Record "VAT Posting Setup";
