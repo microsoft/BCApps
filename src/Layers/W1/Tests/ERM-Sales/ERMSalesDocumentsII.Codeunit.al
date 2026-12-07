@@ -55,6 +55,8 @@ codeunit 134386 "ERM Sales Documents II"
         SalesQuoteLineNotEditableErr: Label 'The Sales Quote line should be editable';
         CannotRenameItemUsedInSalesLinesErr: Label 'You cannot rename %1 in a %2, because it is used in sales document lines.', Comment = '%1 = Item No. caption, %2 = Table caption.';
         ChangeExtendedTextErr: Label 'You cannot change %1 for Extended Text Line.', Comment = '%1= Field Caption';
+        InvalidEmailAddressErr: Label 'The email address "%1" is not valid.', Comment = '%1 = Invalid email address';
+        InvalidEmailAddressTxt: Label 'not-an-email', Locked = true;
 
     [Test]
     [Scope('OnPrem')]
@@ -4566,6 +4568,96 @@ codeunit 134386 "ERM Sales Documents II"
         // Then: Email and Phone No. in Ship-to Address should be same as in Customer
         Assert.AreEqual(ShipToAdd."Phone No.", Customer."Phone No.", '');
         Assert.AreEqual(ShipToAdd."E-Mail", Customer."E-Mail", '');
+    end;
+
+    [Test]
+    procedure ShipToEmailValidatesTwoAddressesInheritedFromCustomer()
+    var
+        Customer: Record Customer;
+        ShipToAddress: Record "Ship-to Address";
+    begin
+        // [FEATURE] [AI TEST]
+        // [SCENARIO 663010] Ship-to email accepts two addresses inherited from the customer.
+        Customer.Validate("E-Mail", 'first@example.com;second@example.com');
+        ShipToAddress."E-Mail" := Customer."E-Mail";
+
+        ShipToAddress.Validate("E-Mail", ShipToAddress."E-Mail");
+
+        ShipToAddress.TestField("E-Mail", Customer."E-Mail");
+    end;
+
+    [Test]
+    procedure ShipToEmailValidatesTwoAddressesWithSpaces()
+    var
+        ShipToAddress: Record "Ship-to Address";
+    begin
+        // [FEATURE] [AI TEST]
+        // [SCENARIO 663010] Ship-to email accepts two addresses separated by a semicolon and a space.
+        ShipToAddress.Validate("E-Mail", 'first@example.com; second@example.com');
+
+        ShipToAddress.TestField("E-Mail", 'first@example.com; second@example.com');
+    end;
+
+    [Test]
+    procedure ShipToEmailValidatesThreeAddresses()
+    var
+        ShipToAddress: Record "Ship-to Address";
+    begin
+        // [FEATURE] [AI TEST]
+        // [SCENARIO 663010] Ship-to email accepts three semicolon-separated addresses.
+        ShipToAddress.Validate("E-Mail", 'first@example.com;second@example.com;third@example.com');
+
+        ShipToAddress.TestField("E-Mail", 'first@example.com;second@example.com;third@example.com');
+    end;
+
+    [Test]
+    procedure ShipToEmailValidatesSingleAddress()
+    var
+        ShipToAddress: Record "Ship-to Address";
+    begin
+        // [FEATURE] [AI TEST]
+        // [SCENARIO 663010] Ship-to email accepts a single valid address.
+        ShipToAddress.Validate("E-Mail", 'first@example.com');
+
+        ShipToAddress.TestField("E-Mail", 'first@example.com');
+    end;
+
+    [Test]
+    procedure ShipToEmailCanBeCleared()
+    var
+        ShipToAddress: Record "Ship-to Address";
+    begin
+        // [FEATURE] [AI TEST]
+        // [SCENARIO 663010] An existing ship-to email can be cleared.
+        ShipToAddress.Validate("E-Mail", 'first@example.com');
+
+        ShipToAddress.Validate("E-Mail", '');
+
+        ShipToAddress.TestField("E-Mail", '');
+    end;
+
+    [Test]
+    procedure ShipToEmailRejectsInvalidAddress()
+    var
+        ShipToAddress: Record "Ship-to Address";
+    begin
+        // [FEATURE] [AI TEST]
+        // [SCENARIO 663010] Ship-to email rejects a single invalid address.
+        asserterror ShipToAddress.Validate("E-Mail", InvalidEmailAddressTxt);
+
+        Assert.ExpectedError(StrSubstNo(InvalidEmailAddressErr, InvalidEmailAddressTxt));
+    end;
+
+    [Test]
+    procedure ShipToEmailRejectsInvalidAddressInList()
+    var
+        ShipToAddress: Record "Ship-to Address";
+    begin
+        // [FEATURE] [AI TEST]
+        // [SCENARIO 663010] Ship-to email rejects an invalid address within a semicolon-separated list.
+        asserterror ShipToAddress.Validate("E-Mail", StrSubstNo('first@example.com;%1;second@example.com', InvalidEmailAddressTxt));
+
+        Assert.ExpectedError(StrSubstNo(InvalidEmailAddressErr, InvalidEmailAddressTxt));
     end;
 
     local procedure Initialize()
