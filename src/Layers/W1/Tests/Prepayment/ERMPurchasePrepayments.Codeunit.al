@@ -456,6 +456,76 @@ codeunit 134333 "ERM Purchase Prepayments"
         CancelInvoiceWithPrepaymentAndVerify(true, true);
     end;
 
+    [Test]
+    procedure PurchaseCreditMemoFromPostedReceiptKeepsDeductedPrepaymentWhenRestoreQtyEnabled()
+    begin
+        // [SCENARIO 649626] A Purchase Credit Memo copied from a posted Purchase Receipt keeps prepayment deducted when "Restore Order Qty. on Return" is enabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(true, false);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoFromPostedReceiptKeepsDeductedPrepaymentWhenRestoreQtyDisabled()
+    begin
+        // [SCENARIO 649626] A Purchase Credit Memo copied from a posted Purchase Receipt keeps prepayment deducted when "Restore Order Qty. on Return" is disabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(false, false);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoFromPostedInvoiceRevertsPrepaymentDeductionWhenRestoreQtyEnabled()
+    begin
+        // [SCENARIO 649626] A Purchase Credit Memo applied to a posted Purchase Invoice reverts the full prepayment deduction when "Restore Order Qty. on Return" is enabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(true, true);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoFromPostedInvoiceRevertsPrepaymentDeductionWhenRestoreQtyDisabled()
+    begin
+        // [SCENARIO 649626] A Purchase Credit Memo applied to a posted Purchase Invoice reverts the full prepayment deduction when "Restore Order Qty. on Return" is disabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(false, true);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoForSecondInvoiceRevertsPrepaymentDeductionWhenRestoreQtyEnabled()
+    begin
+        // [SCENARIO 649626] Crediting the second Purchase Invoice for one Purchase Receipt reverts only its prepayment deduction when "Restore Order Qty. on Return" is enabled.
+        PostCreditMemoForSecondPurchaseInvoiceAndVerifyPrepaymentDeduction(true);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoForSecondInvoiceRevertsPrepaymentDeductionWhenRestoreQtyDisabled()
+    begin
+        // [SCENARIO 649626] Crediting the second Purchase Invoice for one Purchase Receipt reverts only its prepayment deduction when "Restore Order Qty. on Return" is disabled.
+        PostCreditMemoForSecondPurchaseInvoiceAndVerifyPrepaymentDeduction(false);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoRevertsEachPrepaymentDeductionForMultipleOrderLinesWhenRestoreQtyEnabled()
+    begin
+        // [SCENARIO 649626] A Purchase Credit Memo for multiple prepaid order lines reverts each prepayment deduction when "Restore Order Qty. on Return" is enabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(true, true, true, false);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoRevertsEachPrepaymentDeductionForMultipleOrderLinesWhenRestoreQtyDisabled()
+    begin
+        // [SCENARIO 649626] A Purchase Credit Memo for multiple prepaid order lines reverts each prepayment deduction when "Restore Order Qty. on Return" is disabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(false, true, true, false);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoRevertsDeductionFromMultiplePrepaymentInvoicesWhenRestoreQtyEnabled()
+    begin
+        // [SCENARIO 649626] A Purchase Credit Memo reverts the cumulative prepayment deduction from multiple prepayment invoices when "Restore Order Qty. on Return" is enabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(true, true, false, true);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoRevertsDeductionFromMultiplePrepaymentInvoicesWhenRestoreQtyDisabled()
+    begin
+        // [SCENARIO 649626] A Purchase Credit Memo reverts the cumulative prepayment deduction from multiple prepayment invoices when "Restore Order Qty. on Return" is disabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(false, true, false, true);
+    end;
+
     local procedure CancelInvoiceWithPrepaymentAndVerify(PartiallyInvoice: Boolean; PrepaymentExceedsRemainder: Boolean)
     var
         GeneralPostingSetup: Record "General Posting Setup";
@@ -622,6 +692,385 @@ codeunit 134333 "ERM Purchase Prepayments"
         PurchaseCrMemoHeader.CalcFields("Amount Including VAT");
         PurchaseCrMemoHeader.TestField("Amount Including VAT", PurchasePrepaymentInvoiceHeader."Amount Including VAT");
         LibrarySetupStorage.Restore();
+    end;
+
+    local procedure PostCreditMemoAndVerifyPrepaymentDeductionReversal(RestoreOrderQuantity: Boolean; CreateCreditMemoFromPostedInvoice: Boolean)
+    begin
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(RestoreOrderQuantity, CreateCreditMemoFromPostedInvoice, false, false);
+    end;
+
+    local procedure PostCreditMemoAndVerifyPrepaymentDeductionReversal(RestoreOrderQuantity: Boolean; CreateCreditMemoFromPostedInvoice: Boolean; AddSecondPrepaidLine: Boolean; MultiplePrepaymentInvoices: Boolean)
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        Vendor: Record Vendor;
+        Item: Record Item;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseLineBeforeCreditMemo: Record "Purchase Line";
+        SecondPurchaseLine: Record "Purchase Line";
+        SecondPurchaseLineBeforeCreditMemo: Record "Purchase Line";
+        RemainingPurchaseLine: Record "Purchase Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        CreditMemoPurchaseLine: Record "Purchase Line";
+        PurchaseCrMemoLine: Record "Purch. Cr. Memo Line";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        PrepaymentInvoiceNo: Code[20];
+        SecondPrepaymentInvoiceNo: Code[20];
+        InvoiceNo: Code[20];
+        CreditMemoNo: Code[20];
+        ExpectedReversalAmount: Decimal;
+        ExpectedSecondReversalAmount: Decimal;
+        ExpectedVATReversalAmount: Decimal;
+        ReturnedQuantity: Decimal;
+        RestoredQuantity: Decimal;
+        LinesNotCopied: Integer;
+        MissingExCostRevLink: Boolean;
+    begin
+        // [SCENARIO 649626] Only a posted prepayment deduction reversal restores available prepayment on the order, independently of quantity restoration.
+
+        // [GIVEN] Purchases & Payables Setup enables Exact Cost Reversing Mandatory and sets Default Qty. to Receive to Remainder.
+        InitializeInvoiceCancellation(LibrarySetupStorage);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Default Qty. to Receive", PurchasesPayablesSetup."Default Qty. to Receive"::Remainder);
+        PurchasesPayablesSetup.Validate("Exact Cost Reversing Mandatory", true);
+        PurchasesPayablesSetup.Modify(true);
+
+        // [GIVEN] Posting accounts and 20% VAT are configured for the prepayment and the Purchase Credit Memo.
+        LibraryERM.CreateGeneralPostingSetupInvt(GeneralPostingSetup);
+        LibraryERM.SetGeneralPostingSetupPrepAccounts(GeneralPostingSetup);
+        GeneralPostingSetup."Direct Cost Applied Account" := LibraryERM.CreateGLAccountNo();
+        GeneralPostingSetup."Purch. Credit Memo Account" := LibraryERM.CreateGLAccountNo();
+        GeneralPostingSetup.Modify(true);
+        LibraryERM.CreateVATPostingSetupWithAccounts(
+            VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        SetupPrepmtGLAccountPostingGroups(GeneralPostingSetup, VATPostingSetup);
+
+        // [GIVEN] An inventory item and vendor use the same posting groups as the prepayment account.
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Gen. Prod. Posting Group", GeneralPostingSetup."Gen. Prod. Posting Group");
+        Item.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Gen. Bus. Posting Group", GeneralPostingSetup."Gen. Bus. Posting Group");
+        Vendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        Vendor.Modify(true);
+
+        // [GIVEN] Three units with a Direct Unit Cost of 100 use prepayment and return quantities that allow the full deduction reversal to be posted.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
+        PurchaseHeader.Validate("Prepayment %", 100);
+        if CreateCreditMemoFromPostedInvoice then begin
+            PurchaseHeader.Validate("Prepayment %", 50);
+            ReturnedQuantity := 2;
+        end else
+            ReturnedQuantity := 1;
+        if AddSecondPrepaidLine then
+            ReturnedQuantity := 3;
+        if AddSecondPrepaidLine or MultiplePrepaymentInvoices then
+            PurchaseHeader.Validate("Prepayment %", 25);
+        if AddSecondPrepaidLine then
+            PurchaseHeader.Validate("Compress Prepayment", false);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 3);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+
+        // [GIVEN] In the multiple-line scenario, a second prepaid order line produces a separate prepayment deduction line.
+        if AddSecondPrepaidLine then begin
+            LibraryPurchase.CreatePurchaseLine(SecondPurchaseLine, PurchaseHeader, PurchaseLine.Type, Item."No.", 3);
+            SecondPurchaseLine.Validate("Direct Unit Cost", 100);
+            SecondPurchaseLine.Modify(true);
+        end;
+
+        // [GIVEN] An uninvoiced order line without prepayment keeps the order available for reconciliation.
+        LibraryPurchase.CreatePurchaseLine(RemainingPurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 3);
+        RemainingPurchaseLine.Validate("Prepayment %", 0);
+        RemainingPurchaseLine.Validate("Qty. to Receive", 0);
+        RemainingPurchaseLine.Validate("Qty. to Invoice", 0);
+        RemainingPurchaseLine.Modify(true);
+
+        // [GIVEN] A prepayment invoice is posted and paid before the order is invoiced.
+        PrepaymentInvoiceNo := PostAndPayPurchasePrepaymentInvoice(PurchaseHeader);
+
+        if MultiplePrepaymentInvoices then begin
+            // [GIVEN] A second paid prepayment invoice raises the cumulative prepayment from 25% to 50%.
+            LibraryPurchase.ReopenPurchaseDocument(PurchaseHeader);
+            PurchaseLine.Find();
+            PurchaseLine.Validate("Prepayment %", 50);
+            PurchaseLine.Modify(true);
+            PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+            PurchaseHeader.Modify(true);
+            SecondPrepaymentInvoiceNo := PostAndPayPurchasePrepaymentInvoice(PurchaseHeader);
+            Assert.AreNotEqual(PrepaymentInvoiceNo, SecondPrepaymentInvoiceNo, 'Two separate prepayment invoices must be posted.');
+        end;
+
+        // [GIVEN] The posted Purchase Invoice deducts the invoiced prepayments, and the original order-line balances are saved.
+        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Modify(true);
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        PurchaseLine.Find();
+        PurchaseLine.TestField("Prepmt Amt Deducted", PurchaseLine."Prepmt. Amt. Inv.");
+        PurchaseLineBeforeCreditMemo := PurchaseLine;
+        if MultiplePrepaymentInvoices then
+            PurchaseLineBeforeCreditMemo.TestField("Prepmt Amt Deducted", 150);
+        if AddSecondPrepaidLine then begin
+            SecondPurchaseLine.Find();
+            SecondPurchaseLine.TestField("Prepmt Amt Deducted", SecondPurchaseLine."Prepmt. Amt. Inv.");
+            SecondPurchaseLineBeforeCreditMemo := SecondPurchaseLine;
+            ExpectedSecondReversalAmount := SecondPurchaseLine."Prepmt Amt Deducted";
+        end;
+
+        // [GIVEN] "Restore Order Qty. on Return" is enabled or disabled independently of prepayment deduction reversal.
+        SetRestoreOrderQtyOnReturn(RestoreOrderQuantity);
+
+        LibraryPurchase.CreatePurchHeader(CreditMemoPurchaseHeader, CreditMemoPurchaseHeader."Document Type"::"Credit Memo", Vendor."No.");
+
+        if CreateCreditMemoFromPostedInvoice then begin
+            // [GIVEN] A Purchase Credit Memo applied to the posted Purchase Invoice reverses its full prepayment deduction, even for a partial credit memo.
+            LibraryPurchase.CopyPurchaseDocument(CreditMemoPurchaseHeader, "Purchase Document Type From"::"Posted Invoice", InvoiceNo, true, false);
+            CreditMemoPurchaseHeader.Find();
+            CreditMemoPurchaseHeader.Validate("Applies-to Doc. Type", CreditMemoPurchaseHeader."Applies-to Doc. Type"::Invoice);
+            CreditMemoPurchaseHeader.Validate("Applies-to Doc. No.", InvoiceNo);
+            CreditMemoPurchaseHeader.Modify(true);
+
+            ExpectedReversalAmount := PurchaseLineBeforeCreditMemo."Prepmt Amt Deducted";
+            ExpectedVATReversalAmount :=
+                PurchaseLineBeforeCreditMemo."Prepmt. Amt. Incl. VAT" - PurchaseLineBeforeCreditMemo."Prepmt. VAT Base Amt.";
+            if AddSecondPrepaidLine then
+                ExpectedVATReversalAmount +=
+                    SecondPurchaseLineBeforeCreditMemo."Prepmt. Amt. Incl. VAT" - SecondPurchaseLineBeforeCreditMemo."Prepmt. VAT Base Amt.";
+        end else begin
+            // [GIVEN] A Purchase Credit Memo copied from a posted Purchase Receipt retains its exact-cost reversal link but does not reverse any prepayment deduction.
+            PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
+            PurchRcptLine.SetRange("Order Line No.", PurchaseLine."Line No.");
+            CopyDocumentMgt.SetProperties(false, true, false, false, true, true, true);
+            CopyDocumentMgt.CopyPurchRcptLinesToDoc(CreditMemoPurchaseHeader, PurchRcptLine, LinesNotCopied, MissingExCostRevLink);
+            Assert.AreEqual(0, LinesNotCopied, 'The posted Purchase Receipt line must be copied.');
+            Assert.IsFalse(MissingExCostRevLink, 'The Purchase Credit Memo must retain its exact-cost reversal link to the posted Purchase Receipt.');
+        end;
+
+        // [GIVEN] The Purchase Credit Memo specifies the quantity to return, or all units of both prepaid order lines.
+        CreditMemoPurchaseLine.SetRange("Document Type", CreditMemoPurchaseHeader."Document Type");
+        CreditMemoPurchaseLine.SetRange("Document No.", CreditMemoPurchaseHeader."No.");
+        CreditMemoPurchaseLine.SetRange(Type, CreditMemoPurchaseLine.Type::Item);
+        CreditMemoPurchaseLine.FindFirst();
+        CreditMemoPurchaseLine.Validate(Quantity, ReturnedQuantity);
+        CreditMemoPurchaseLine.Modify(true);
+        if AddSecondPrepaidLine then begin
+            Assert.AreEqual(1, CreditMemoPurchaseLine.Next(), 'Both prepaid item lines must be copied.');
+            CreditMemoPurchaseLine.Validate(Quantity, ReturnedQuantity);
+            CreditMemoPurchaseLine.Modify(true);
+        end;
+
+        // [WHEN] The Purchase Credit Memo is posted and the original Purchase Order is updated.
+        CreditMemoNo := LibraryPurchase.PostPurchaseDocument(CreditMemoPurchaseHeader, true, true);
+        CreditMemoPurchaseHeader.UpdatePurchaseOrderLineIfExist();
+
+        // [THEN] The order's prepayment balances reflect the full posted deduction reversal, not a proportion of the credit memo quantity.
+        PurchaseCrMemoLine.SetRange("Document No.", CreditMemoNo);
+        PurchaseCrMemoLine.SetRange("Prepayment Line", true);
+        PurchaseCrMemoLine.SetRange(Type, PurchaseCrMemoLine.Type::"G/L Account");
+        PurchaseCrMemoLine.SetFilter(Amount, '<%1', 0);
+        if AddSecondPrepaidLine then
+            Assert.AreEqual(2, PurchaseCrMemoLine.Count(), 'Both invoice prepayment deductions must be reversed.');
+        PurchaseCrMemoLine.CalcSums(Amount, "Amount Including VAT");
+        PurchaseCrMemoLine.TestField(Amount, -(ExpectedReversalAmount + ExpectedSecondReversalAmount));
+        PurchaseCrMemoLine.TestField(
+            "Amount Including VAT", -(ExpectedReversalAmount + ExpectedSecondReversalAmount + ExpectedVATReversalAmount));
+
+        if RestoreOrderQuantity then
+            RestoredQuantity := ReturnedQuantity;
+        VerifyPurchasePrepaymentDeductionReversal(PurchaseLineBeforeCreditMemo, ExpectedReversalAmount, RestoredQuantity);
+        if AddSecondPrepaidLine then
+            VerifyPurchasePrepaymentDeductionReversal(SecondPurchaseLineBeforeCreditMemo, ExpectedSecondReversalAmount, RestoredQuantity);
+
+        LibrarySetupStorage.Restore();
+    end;
+
+    local procedure PostCreditMemoForSecondPurchaseInvoiceAndVerifyPrepaymentDeduction(RestoreOrderQuantity: Boolean)
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        Vendor: Record Vendor;
+        Item: Record Item;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        RemainingPurchaseLine: Record "Purchase Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        InvoicePurchaseHeader: Record "Purchase Header";
+        InvoicePurchaseLine: Record "Purchase Line";
+        PurchInvLine: Record "Purch. Inv. Line";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        CreditMemoPurchaseLine: Record "Purchase Line";
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        PurchGetReceipt: Codeunit "Purch.-Get Receipt";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        PostedInvoiceNo: array[2] of Code[20];
+        ReceiptNo: Code[20];
+        CreditMemoNo: Code[20];
+        RestoredQuantity: Decimal;
+        InvoiceIndex: Integer;
+    begin
+        // [GIVEN] Purchases & Payables Setup enables exact-cost reversal links and defaults outstanding quantities for restoration.
+        InitializeInvoiceCancellation(LibrarySetupStorage);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Default Qty. to Receive", PurchasesPayablesSetup."Default Qty. to Receive"::Remainder);
+        PurchasesPayablesSetup.Validate("Exact Cost Reversing Mandatory", true);
+        PurchasesPayablesSetup.Modify(true);
+
+        // [GIVEN] Posting accounts, 20% VAT, an inventory item and a vendor share the prepayment posting setup.
+        LibraryERM.CreateGeneralPostingSetupInvt(GeneralPostingSetup);
+        LibraryERM.SetGeneralPostingSetupPrepAccounts(GeneralPostingSetup);
+        GeneralPostingSetup."Direct Cost Applied Account" := LibraryERM.CreateGLAccountNo();
+        GeneralPostingSetup."Purch. Credit Memo Account" := LibraryERM.CreateGLAccountNo();
+        GeneralPostingSetup.Modify(true);
+        LibraryERM.CreateVATPostingSetupWithAccounts(
+            VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        SetupPrepmtGLAccountPostingGroups(GeneralPostingSetup, VATPostingSetup);
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Gen. Prod. Posting Group", GeneralPostingSetup."Gen. Prod. Posting Group");
+        Item.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Gen. Bus. Posting Group", GeneralPostingSetup."Gen. Bus. Posting Group");
+        Vendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        Vendor.Modify(true);
+
+        // [GIVEN] A Purchase Order for four units at a Direct Unit Cost of 200 has a paid 50% prepayment.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
+        PurchaseHeader.Validate("Prepayment %", 50);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 4);
+        PurchaseLine.Validate("Direct Unit Cost", 200);
+        PurchaseLine.Modify(true);
+
+        // [GIVEN] An uninvoiced order line without prepayment keeps the order available for reconciliation.
+        LibraryPurchase.CreatePurchaseLine(RemainingPurchaseLine, PurchaseHeader, PurchaseLine.Type, Item."No.", 1);
+        RemainingPurchaseLine.Validate("Prepayment %", 0);
+        RemainingPurchaseLine.Validate("Qty. to Receive", 0);
+        RemainingPurchaseLine.Validate("Qty. to Invoice", 0);
+        RemainingPurchaseLine.Modify(true);
+        PostAndPayPurchasePrepaymentInvoice(PurchaseHeader);
+
+        // [GIVEN] One posted Purchase Receipt is invoiced in two installments, each deducting 200 of prepayment.
+        ReceiptNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+        for InvoiceIndex := 1 to ArrayLen(PostedInvoiceNo) do begin
+            LibraryPurchase.CreatePurchHeader(InvoicePurchaseHeader, InvoicePurchaseHeader."Document Type"::Invoice, Vendor."No.");
+            InvoicePurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+            InvoicePurchaseHeader.Modify(true);
+            PurchRcptLine.SetRange("Document No.", ReceiptNo);
+            PurchRcptLine.SetRange("Order Line No.", PurchaseLine."Line No.");
+            PurchRcptLine.FindFirst();
+            Clear(PurchGetReceipt);
+            PurchGetReceipt.SetPurchHeader(InvoicePurchaseHeader);
+            PurchGetReceipt.CreateInvLines(PurchRcptLine);
+            InvoicePurchaseLine.SetRange("Document Type", InvoicePurchaseHeader."Document Type");
+            InvoicePurchaseLine.SetRange("Document No.", InvoicePurchaseHeader."No.");
+            InvoicePurchaseLine.SetRange(Type, InvoicePurchaseLine.Type::Item);
+            InvoicePurchaseLine.FindFirst();
+            InvoicePurchaseLine.Validate(Quantity, 2);
+            InvoicePurchaseLine.Modify(true);
+            InvoicePurchaseHeader.CalcFields("Amount Including VAT");
+            InvoicePurchaseHeader.Validate("Doc. Amount Incl. VAT", InvoicePurchaseHeader."Amount Including VAT");
+            InvoicePurchaseHeader.Modify(true);
+            PostedInvoiceNo[InvoiceIndex] := LibraryPurchase.PostPurchaseDocument(InvoicePurchaseHeader, false, true);
+            PurchInvLine.SetRange("Document No.", PostedInvoiceNo[InvoiceIndex]);
+            PurchInvLine.SetRange(Type, PurchInvLine.Type::Item);
+            PurchInvLine.FindFirst();
+            PurchInvLine.TestField("Receipt No.", ReceiptNo);
+            PurchInvLine.TestField("Receipt Line No.", PurchRcptLine."Line No.");
+            PurchaseLine.Find();
+            PurchaseLine.TestField("Prepmt Amt Deducted", 200 * InvoiceIndex);
+        end;
+        Assert.AreNotEqual(PostedInvoiceNo[1], PostedInvoiceNo[2], 'Two separate Purchase Invoices must be posted.');
+
+        // [GIVEN] A corrective Purchase Credit Memo applies to the second invoice and retains the original receipt's exact-cost reversal link.
+        SetRestoreOrderQtyOnReturn(RestoreOrderQuantity);
+        LibraryPurchase.CreatePurchHeader(CreditMemoPurchaseHeader, CreditMemoPurchaseHeader."Document Type"::"Credit Memo", Vendor."No.");
+        CopyDocumentMgt.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocumentMgt.CopyPurchaseDocForInvoiceCancelling(PostedInvoiceNo[2], CreditMemoPurchaseHeader);
+        CreditMemoPurchaseHeader.Find();
+        CreditMemoPurchaseHeader.Validate("Applies-to Doc. Type", CreditMemoPurchaseHeader."Applies-to Doc. Type"::Invoice);
+        CreditMemoPurchaseHeader.Validate("Applies-to Doc. No.", PostedInvoiceNo[2]);
+        CreditMemoPurchaseHeader.Modify(true);
+        CreditMemoPurchaseLine.SetRange("Document Type", CreditMemoPurchaseHeader."Document Type");
+        CreditMemoPurchaseLine.SetRange("Document No.", CreditMemoPurchaseHeader."No.");
+        CreditMemoPurchaseLine.SetRange(Type, CreditMemoPurchaseLine.Type::Item);
+        CreditMemoPurchaseLine.FindFirst();
+
+        // [WHEN] The Purchase Credit Memo is posted and the original Purchase Order is updated.
+        CreditMemoNo := LibraryPurchase.PostPurchaseDocument(CreditMemoPurchaseHeader, true, true);
+        CreditMemoPurchaseHeader.UpdatePurchaseOrderLineIfExist();
+
+        // [THEN] The posted credit memo reverses the second invoice's deduction and uses the same item-ledger entry as both installments.
+        PurchCrMemoLine.Get(CreditMemoNo, CreditMemoPurchaseLine."Line No.");
+        PurchRcptLine.TestField("Item Rcpt. Entry No.");
+        PurchCrMemoLine.TestField("Appl.-to Item Entry", PurchRcptLine."Item Rcpt. Entry No.");
+        PurchCrMemoLine.SetRange("Document No.", CreditMemoNo);
+        PurchCrMemoLine.SetRange(Type, PurchCrMemoLine.Type::"G/L Account");
+        PurchCrMemoLine.SetRange("Prepayment Line", true);
+        PurchCrMemoLine.SetFilter(Amount, '<%1', 0);
+        PurchCrMemoLine.CalcSums(Amount, "Amount Including VAT");
+        PurchCrMemoLine.TestField(Amount, -200);
+        PurchCrMemoLine.TestField("Amount Including VAT", -240);
+
+        // [THEN] Only 200 remains deducted for the first invoice, independently of quantity restoration.
+        PurchaseLine.Find();
+        PurchaseLine.TestField("Prepmt. Amt. Inv.", 400);
+        PurchaseLine.TestField("Prepmt Amt Deducted", 200);
+        PurchaseLine.TestField("Prepmt. Amount Inv. (LCY)", 200);
+        PurchaseLine.TestField("Prepmt. VAT Amount Inv. (LCY)", 40);
+        if RestoreOrderQuantity then begin
+            RestoredQuantity := 2;
+            PurchaseLine.TestField("Prepmt Amt to Deduct", 200);
+        end else
+            PurchaseLine.TestField("Prepmt Amt to Deduct", 0);
+        PurchaseLine.TestField("Quantity Received", 4 - RestoredQuantity);
+        PurchaseLine.TestField("Quantity Invoiced", 4 - RestoredQuantity);
+        PurchaseLine.TestField("Qty. to Receive", RestoredQuantity);
+        PurchaseLine.TestField("Qty. to Invoice", RestoredQuantity);
+
+        LibrarySetupStorage.Restore();
+    end;
+
+    local procedure PostAndPayPurchasePrepaymentInvoice(var PurchaseHeader: Record "Purchase Header") PrepaymentInvoiceNo: Code[20]
+    var
+        PurchasePrepaymentInvoiceHeader: Record "Purch. Inv. Header";
+    begin
+        PrepaymentInvoiceNo := LibraryPurchase.PostPurchasePrepaymentInvoice(PurchaseHeader);
+        PurchasePrepaymentInvoiceHeader.Get(PrepaymentInvoiceNo);
+        PurchasePrepaymentInvoiceHeader.CalcFields("Amount Including VAT");
+        PostPaymentToInvoice(
+            "Gen. Journal Account Type"::Vendor, PurchaseHeader."Buy-from Vendor No.",
+            PrepaymentInvoiceNo, PurchasePrepaymentInvoiceHeader."Amount Including VAT");
+    end;
+
+    local procedure VerifyPurchasePrepaymentDeductionReversal(PurchaseLineBeforeCreditMemo: Record "Purchase Line"; ExpectedReversalAmount: Decimal; RestoredQuantity: Decimal)
+    var
+        PurchaseLine: Record "Purchase Line";
+        ExpectedVATReversalAmount: Decimal;
+        PrepmtDocumentType: Option Invoice,"Credit Memo",Statistic;
+    begin
+        if ExpectedReversalAmount <> 0 then
+            ExpectedVATReversalAmount := PurchaseLineBeforeCreditMemo."Prepmt. Amt. Incl. VAT" - PurchaseLineBeforeCreditMemo."Prepmt. VAT Base Amt.";
+        PurchaseLine.Get(PurchaseLineBeforeCreditMemo."Document Type", PurchaseLineBeforeCreditMemo."Document No.", PurchaseLineBeforeCreditMemo."Line No.");
+        PurchaseLine.TestField("Prepmt Amt Deducted", PurchaseLineBeforeCreditMemo."Prepmt Amt Deducted" - ExpectedReversalAmount);
+        PurchaseLine.TestField("Prepmt. Amount Inv. (LCY)", PurchaseLineBeforeCreditMemo."Prepmt. Amount Inv. (LCY)" + ExpectedReversalAmount);
+        PurchaseLine.TestField("Prepmt. VAT Amount Inv. (LCY)", PurchaseLineBeforeCreditMemo."Prepmt. VAT Amount Inv. (LCY)" + ExpectedVATReversalAmount);
+        Assert.AreEqual(
+            ExpectedReversalAmount, PurchasePostPrepayments.PrepmtAmount(PurchaseLine, PrepmtDocumentType::"Credit Memo"),
+            'Available prepayment for the order line must equal the reversed prepayment deduction.');
+        PurchaseLine.TestField("Quantity Received", PurchaseLineBeforeCreditMemo."Quantity Received" - RestoredQuantity);
+        PurchaseLine.TestField("Quantity Invoiced", PurchaseLineBeforeCreditMemo."Quantity Invoiced" - RestoredQuantity);
+        if RestoredQuantity <> 0 then
+            PurchaseLine.TestField("Prepmt Amt to Deduct", ExpectedReversalAmount)
+        else
+            PurchaseLine.TestField("Prepmt Amt to Deduct", 0);
     end;
 
     local procedure InitializeInvoiceCancellation(var LibrarySetupStorage: Codeunit "Library - Setup Storage")

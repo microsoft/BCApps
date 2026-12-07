@@ -64,7 +64,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
                 Commit();
             CODEUNIT.Run(CODEUNIT::"Sales-Post", SalesHeader);
             SetTrackInfoForCancellation(Rec);
-            UpdateSalesOrderLinesFromCancelledInvoice(Rec."No.");
+            UpdateSalesOrderLinesFromCancelledInvoice(Rec."No.", SalesHeader."Last Posting No.");
             ResetIncomingDocumentForCancelledInvoice(Rec."No.");
         end;
         OnOnRunOnAfterUpdateSalesOrderLinesFromCancelledInvoice(Rec, SalesHeader);
@@ -1065,8 +1065,9 @@ codeunit 1303 "Correct Posted Sales Invoice"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         SalesInvoiceLine: Record "Sales Invoice Line";
-        TempUsedSalesInvoiceLine: Record "Sales Invoice Line" temporary;
+        TempProcessedSalesInvoiceLine: Record "Sales Invoice Line" temporary;
         RestoreOrderQuantity: Boolean;
+        SourcePostedInvoiceNoWithPrepaymentDeduction: Code[20];
     begin
         SalesCrMemoHeader.SetLoadFields("Return Order No.", "Applies-to Doc. No.");
         SalesCrMemoHeader.Get(SalesCreditMemoNo);
@@ -1075,6 +1076,8 @@ codeunit 1303 "Correct Posted Sales Invoice"
 
         RestoreOrderQuantity := IsOrderQtyRestorationEnabled();
 
+        SourcePostedInvoiceNoWithPrepaymentDeduction := GetSourcePostedInvoiceNoWithPrepaymentDeduction(SalesCreditMemoNo);
+
         SalesCrMemoLine.SetLoadFields("Document No.", "No.", "Appl.-from Item Entry", Quantity, "Quantity (Base)", "Qty. per Unit of Measure", "Variant Code");
         SalesCrMemoLine.SetRange("Document No.", SalesCreditMemoNo);
         SalesCrMemoLine.SetFilter("No.", '<>%1', '');
@@ -1082,16 +1085,20 @@ codeunit 1303 "Correct Posted Sales Invoice"
         if SalesCrMemoLine.FindSet() then
             repeat
                 Clear(SalesInvoiceLine);
-                SalesCrMemoLine.GetSalesInvoiceLine(SalesInvoiceLine, TempUsedSalesInvoiceLine);
+                SalesCrMemoLine.GetSalesInvoiceLine(SalesInvoiceLine, TempProcessedSalesInvoiceLine);
                 if SalesInvoiceLine."Line No." <> 0 then begin
-                    UpdateSalesOrderLinesFromCreditMemo(SalesInvoiceLine, SalesCrMemoLine, RestoreOrderQuantity);
-                    TempUsedSalesInvoiceLine := SalesInvoiceLine;
-                    if TempUsedSalesInvoiceLine.Insert() then;
+                    UpdateSalesOrderLinesFromCreditMemo(
+                        SalesInvoiceLine, SalesCrMemoLine, RestoreOrderQuantity,
+                        (SalesInvoiceLine."Document No." = SourcePostedInvoiceNoWithPrepaymentDeduction) and
+                        not TempProcessedSalesInvoiceLine.Get(SalesInvoiceLine."Document No.", SalesInvoiceLine."Line No."));
+
+                    TempProcessedSalesInvoiceLine := SalesInvoiceLine;
+                    if TempProcessedSalesInvoiceLine.Insert() then;
                 end;
             until SalesCrMemoLine.Next() = 0;
     end;
 
-    local procedure UpdateSalesOrderLinesFromCreditMemo(SalesInvoiceLine: Record "Sales Invoice Line"; SalesCrMemoLine: Record "Sales Cr.Memo Line"; RestoreOrderQuantity: Boolean)
+    local procedure UpdateSalesOrderLinesFromCreditMemo(SalesInvoiceLine: Record "Sales Invoice Line"; SalesCrMemoLine: Record "Sales Cr.Memo Line"; RestoreOrderQuantity: Boolean; RevertOrderPrepaymentDeduction: Boolean)
     var
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
         SalesLine: Record "Sales Line";
@@ -1118,7 +1125,8 @@ codeunit 1303 "Correct Posted Sales Invoice"
             UpdateSalesOrderLineInvoicedQuantity(SalesLine, CancelledQuantity, SalesCrMemoLine."Quantity (Base)");
         end;
 
-        UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine);
+        if RevertOrderPrepaymentDeduction then
+            UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine);
 
         if RestoreOrderQuantity then
             if SalesLine.Type = SalesLine.Type::Item then begin
@@ -1170,14 +1178,14 @@ codeunit 1303 "Correct Posted Sales Invoice"
         IncomingDocumentAttachment.ModifyAll("Document No.", '', "Posting Date", 0D);
     end;
 
-    local procedure UpdateSalesOrderLinesFromCancelledInvoice(SalesInvoiceHeaderNo: Code[20])
+    local procedure UpdateSalesOrderLinesFromCancelledInvoice(SalesInvoiceHeaderNo: Code[20]; SalesCrMemoHeaderNo: Code[20])
     var
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
         SalesLine: Record "Sales Line";
         SalesInvoiceLine: Record "Sales Invoice Line";
         UndoPostingManagement: Codeunit "Undo Posting Management";
         IsHandled: Boolean;
-        RestoreOrderQuantity: Boolean;
+        RestoreOrderQuantity, RevertOrderPrepaymentDeduction: Boolean;
     begin
         IsHandled := false;
         OnBeforeUpdateSalesOrderLinesFromCancelledInvoice(SalesInvoiceHeaderNo, IsHandled);
@@ -1185,6 +1193,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
             exit;
 
         RestoreOrderQuantity := IsOrderQtyRestorationEnabled();
+        RevertOrderPrepaymentDeduction := GetSourcePostedInvoiceNoWithPrepaymentDeduction(SalesCrMemoHeaderNo) <> '';
 
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeaderNo);
         if SalesInvoiceLine.FindSet() then
@@ -1197,7 +1206,8 @@ codeunit 1303 "Correct Posted Sales Invoice"
                         UpdateSalesOrderLineInvoicedQuantity(SalesLine, SalesInvoiceLine.Quantity, SalesInvoiceLine."Quantity (Base)");
                     end;
 
-                    UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine);
+                    if RevertOrderPrepaymentDeduction then
+                        UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine);
 
                     if RestoreOrderQuantity then begin
                         if SalesLine."Qty. to Ship" = 0 then
@@ -1366,6 +1376,27 @@ codeunit 1303 "Correct Posted Sales Invoice"
             SalesInvoiceLine.GetSalesShptLines(TempSalesShipmentLine);
             Error(DropShipmentDocumentExistsErr, TempSalesShipmentLine."Purchase Order No.");
         end;
+    end;
+
+    local procedure GetSourcePostedInvoiceNoWithPrepaymentDeduction(SalesCrMemoHeaderNo: Code[20]): Code[20]
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+    begin
+        SalesCrMemoHeader.Get(SalesCrMemoHeaderNo);
+        if SalesCrMemoHeader."Prepayment Credit Memo" or
+           (SalesCrMemoHeader."Applies-to Doc. No." = '')
+        then
+            exit('');
+
+        SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeaderNo);
+        SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::"G/L Account");
+        SalesCrMemoLine.SetRange("Prepayment Line", true);
+        SalesCrMemoLine.SetFilter(Amount, '<%1', 0);
+        if SalesCrMemoLine.IsEmpty() then
+            exit('');
+
+        exit(SalesCrMemoHeader."Applies-to Doc. No.");
     end;
 
     /// <summary>
