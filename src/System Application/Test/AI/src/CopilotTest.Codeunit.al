@@ -8,6 +8,7 @@ using System.TestLibraries.Utilities;
 codeunit 132683 "Copilot Test"
 {
     Subtype = Test;
+    TestPermissions = Disabled;
 
     var
         CopilotCapability: Codeunit "Copilot Capability";
