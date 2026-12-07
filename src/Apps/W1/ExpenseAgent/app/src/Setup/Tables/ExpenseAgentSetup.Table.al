@@ -208,8 +208,10 @@ table 6930 "Expense Agent Setup"
         }
 #if not CLEANSCHEMA30
 #pragma warning disable AL0432
+#pragma warning disable AS0105
         field(18; "Communication Channel"; Enum "Expense Communication Channel")
 #pragma warning restore AL0432
+#pragma warning restore AS0105
         {
             Access = Internal;
             Caption = 'Communication Channel';
@@ -544,8 +546,10 @@ table 6930 "Expense Agent Setup"
         }
 #if not CLEANSCHEMA30
 #pragma warning disable AL0432
+#pragma warning disable AS0105
         field(83; "Expense Report Grouping"; Enum "Expense Reports Grouping")
 #pragma warning restore AL0432
+#pragma warning restore AS0105
         {
             Access = Internal;
             Caption = 'Expense Report Grouping';
