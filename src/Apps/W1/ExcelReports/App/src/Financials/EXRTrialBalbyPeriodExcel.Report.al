@@ -56,7 +56,8 @@ report 4408 "EXR Trial Bal by Period Excel"
                 BuildDataset(TrialBalanceByPeriod);
 
                 if HideLinesWithZeroValues and EXRTrialBalanceBuffer.IsEmpty() then
-                    CurrReport.Skip();
+                    if not EndTotalOfBeginTotalHasLines(TrialBalanceByPeriod) then
+                        CurrReport.Skip();
             end;
         }
         dataitem(Dimension1; "Dimension Value")
@@ -110,7 +111,7 @@ report 4408 "EXR Trial Bal by Period Excel"
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Hide Lines with Zero Values';
-                        ToolTip = 'Specifies whether to exclude lines where the net change is zero, and G/L accounts that have no other lines to show.';
+                        ToolTip = 'Specifies whether to exclude lines where the net change is zero, and G/L accounts that have no other lines to show. A Begin-Total account is shown when its End-Total account is shown.';
                     }
                     // Used to set the date filter on the report header across multiple languages
                     field(RequestDateFilter; DateFilter)
@@ -218,6 +219,45 @@ report 4408 "EXR Trial Bal by Period Excel"
                     DimensionCodeLookup.Add(DimensionValue.Code, true);
                 end;
             until DimensionValue.Next() = 0;
+    end;
+
+    local procedure EndTotalOfBeginTotalHasLines(var BeginTotalGLAccount: Record "G/L Account"): Boolean
+    var
+        EndTotalGLAccount: Record "G/L Account";
+        ReportGLAccount: Record "G/L Account";
+        TrialBalance: Codeunit "Trial Balance";
+    begin
+        // A Begin-Total has no lines of its own, so it is shown together with the End-Total that closes its block.
+        if BeginTotalGLAccount."Account Type" <> "G/L Account Type"::"Begin-Total" then
+            exit(false);
+        if not TrialBalance.FindEndTotalOfBeginTotal(BeginTotalGLAccount, EndTotalGLAccount) then
+            exit(false);
+        // The End-Total must be part of the report, and is calculated with the report's filters.
+        ReportGLAccount.CopyFilters(TrialBalanceByPeriod);
+        ReportGLAccount.FilterGroup(2);
+        ReportGLAccount.SetRange("No.", EndTotalGLAccount."No.");
+        ReportGLAccount.FilterGroup(0);
+        if not ReportGLAccount.FindFirst() then
+            exit(false);
+        exit(HasLinesToShow(ReportGLAccount));
+    end;
+
+    local procedure HasLinesToShow(var GLAccount: Record "G/L Account"): Boolean
+    var
+        TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary;
+        i: Integer;
+    begin
+        // Same result as BuildDataset with zero lines hidden: a line is shown for every combination with a net change.
+        for i := 1 to ReportingPeriodStartDate.Count() do
+            if ReportingPeriodStartDate.Get(i) <= ReportingPeriodEndDate.Get(i) then begin
+                TempPeriodTotals.Reset();
+                TempPeriodTotals.DeleteAll();
+                AddEntriesToPeriodTotals(GLAccount, ReportingPeriodStartDate.Get(i), ReportingPeriodEndDate.Get(i), TempPeriodTotals);
+                TempPeriodTotals.SetFilter("Net Change", '<>0');
+                if not TempPeriodTotals.IsEmpty() then
+                    exit(true);
+            end;
+        exit(false);
     end;
 
     local procedure BuildDataset(var GLAccount: Record "G/L Account")

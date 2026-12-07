@@ -27,6 +27,17 @@ codeunit 4410 "Trial Balance"
         GlobalIncludeBudgetData := IncludeBudgetData;
     end;
 
+    internal procedure FindEndTotalOfBeginTotal(BeginTotalGLAccount: Record "G/L Account"; var EndTotalGLAccount: Record "G/L Account"): Boolean
+    begin
+        // Indent Chart of Accounts gives a Begin-Total and the End-Total closing its block the same indentation,
+        // and indents the accounts in between further, so the first End-Total after it at that indentation closes it.
+        EndTotalGLAccount.Reset();
+        EndTotalGLAccount.SetFilter("No.", '>%1', BeginTotalGLAccount."No.");
+        EndTotalGLAccount.SetRange("Account Type", "G/L Account Type"::"End-Total");
+        EndTotalGLAccount.SetRange(Indentation, BeginTotalGLAccount.Indentation);
+        exit(EndTotalGLAccount.FindFirst());
+    end;
+
     internal procedure InsertTrialBalanceReportData(var GLAccount: Record "G/L Account"; var Dimension1Values: Record "Dimension Value" temporary; var Dimension2Values: Record "Dimension Value" temporary; var TrialBalanceData: Record "EXR Trial Balance Buffer")
     begin
         Session.LogMessage('0000PYA', 'Started collecting trial balance data', Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, 'Category', 'Excel Reports');
