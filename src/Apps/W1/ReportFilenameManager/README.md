@@ -28,3 +28,24 @@ companies, including those explicitly switched off by a user, remain eligible.
 Discovery does not enable the feature, change patterns, or reseed defaults.
 The existing switched-off warning on the pattern pages is unchanged and is
 independent of this discovery preference.
+
+## Regression coverage and execution boundaries
+
+`Filename Notification Tests` (149552) contains the permission, preference,
+navigation, and settings-preservation regressions. Its Role Center entry-point
+test calls the real `Role Center Notification Mgt.ShowNotifications` repeatedly,
+including while enabled, while opted out, after restoring the preference, and
+after opening setup. It therefore exercises the production event subscriber and
+its retained sender rather than just reusing a local notification controller.
+
+Run the entry-point test once in a fresh company session. The test deliberately
+does not reset the production session flag. Its wrapper ignores explicit commits
+so fixture changes remain inside AutoRollback; it does not validate transaction
+commits or a transition to a different session.
+
+AL notification handlers observe sends and recalls. Calling a setup callback in
+AL does not exercise browser action dispatch, clicking X, or client navigation.
+Cross-user/company/session isolation and those client interactions still need
+runtime integration/UI validation. The Apps W1 CI project currently sets
+`doNotRunTests` to `true`; compiling this test app in that pipeline is not test
+execution.

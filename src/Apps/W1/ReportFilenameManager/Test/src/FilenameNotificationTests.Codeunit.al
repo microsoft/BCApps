@@ -5,6 +5,7 @@
 namespace Microsoft.Test.Foundation.Reporting.FileNaming;
 
 using Microsoft.Foundation.Reporting.FileNaming;
+using Microsoft.RoleCenters;
 using System.Environment.Configuration;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
@@ -23,6 +24,46 @@ codeunit 149552 "Filename Notification Tests"
         ContactAdministratorMsg: Label 'Try file name patterns to give report files meaningful names. Ask your administrator to review Report Filename Setup and turn them on for this company.';
         DiscoveryMsg: Label 'Try file name patterns to give report files meaningful names. Open Report Filename Setup to review the settings and turn them on for this company.';
         SetupPermissionMsg: Label 'You do not have permission to change Report Filename Setup. Ask your administrator to review the settings and turn on file name patterns for this company.';
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('RoleCenterNotificationHandler,DiscoveryRecallHandler,SetupHandler')]
+    procedure RoleCenterEntryPointRetainsTheSessionSender()
+    var
+        ReportFilenameSetup: Record "Report Filename Setup";
+        MyNotifications: Record "My Notifications";
+        FilenameNotification: Codeunit "Report Filename Notification";
+        DiscoveryNotification: Notification;
+    begin
+        // Run once in a fresh company session: the production singleton is deliberately not reset by tests.
+        Initialize();
+        NotificationCount := 0;
+
+        ReportFilenameSetup.Get();
+        ReportFilenameSetup.Enabled := true;
+        ReportFilenameSetup.Modify();
+        ShowRoleCenterNotifications();
+        Assert.AreEqual(0, NotificationCount, 'The real Role Center entry point must exclude enabled companies.');
+
+        ReportFilenameSetup.Enabled := false;
+        ReportFilenameSetup.Modify();
+        MyNotifications.InsertDefault(FilenameNotification.GetNotificationId(), '', '', false);
+        ShowRoleCenterNotifications();
+        Assert.AreEqual(0, NotificationCount, 'The real Role Center entry point must respect persistent opt-out.');
+
+        Assert.IsTrue(MyNotifications.SetStatus(FilenameNotification.GetNotificationId(), true), 'The discovery preference must exist.');
+        ShowRoleCenterNotifications();
+        Assert.AreEqual(1, NotificationCount, 'Restoring the preference must allow discovery through the actual subscriber.');
+        ShowRoleCenterNotifications();
+        Assert.AreEqual(1, NotificationCount, 'Repeated entry must reuse the subscriber-held sender, not send from a new instance.');
+
+        FilenameNotification.OpenSetup(DiscoveryNotification);
+        ShowRoleCenterNotifications();
+        Assert.AreEqual(1, NotificationCount, 'Returning to the Role Center after setup must not resend discovery.');
+        ReportFilenameSetup.Get();
+        Assert.IsFalse(ReportFilenameSetup.Enabled, 'Role Center discovery and setup navigation must not enable patterns.');
+        Assert.AreEqual(137, ReportFilenameSetup."Max. File Name Length", 'Role Center discovery must preserve existing settings.');
+    end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
@@ -204,6 +245,19 @@ codeunit 149552 "Filename Notification Tests"
         exit(true);
     end;
 
+    [SendNotificationHandler]
+    procedure RoleCenterNotificationHandler(var SentNotification: Notification): Boolean
+    var
+        FilenameNotification: Codeunit "Report Filename Notification";
+    begin
+        // Other first-party subscribers may also send their independent Role Center notifications.
+        if SentNotification.Id() = FilenameNotification.GetNotificationId() then begin
+            Assert.AreEqual(DiscoveryMsg, SentNotification.Message(), 'The real subscriber must offer setup to an authorized layout editor.');
+            NotificationCount += 1;
+        end;
+        exit(true);
+    end;
+
     [RecallNotificationHandler]
     procedure DiscoveryRecallHandler(var RecalledNotification: Notification): Boolean
     var
@@ -224,6 +278,15 @@ codeunit 149552 "Filename Notification Tests"
     procedure SetupPermissionMessageHandler(MessageText: Text[1024])
     begin
         Assert.AreEqual(SetupPermissionMsg, MessageText, 'A stale setup action must explain the missing permission.');
+    end;
+
+    [CommitBehavior(CommitBehavior::Ignore)]
+    local procedure ShowRoleCenterNotifications()
+    var
+        RoleCenterNotificationMgt: Codeunit "Role Center Notification Mgt.";
+    begin
+        // Keep the entry point's explicit Commit inside AutoRollback. This does not test commit or session boundaries.
+        RoleCenterNotificationMgt.ShowNotifications();
     end;
 
     local procedure Initialize()
