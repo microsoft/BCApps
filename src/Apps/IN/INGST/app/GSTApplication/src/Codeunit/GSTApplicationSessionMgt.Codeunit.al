@@ -24,11 +24,11 @@ codeunit 18434 "GST Application Session Mgt."
         OnlineVendorLedgerEntry: Record "Vendor Ledger Entry";
         TempGenJournalLine: Record "Gen. Journal Line" temporary;
         GSTTransactionType: Enum "Detail Ledger Transaction Type";
-        OnlineCustomerLedgerEntryNo: Integer;
-        OnlineVendorLedgerEntryNo: Integer;
-        OnlinePostApplicationLastEntryNo: Integer;
-        SubcontractingLastGLEntryNo: Integer;
-        GLRegisterLastEntryNo: Integer;
+        OnlineCustomerLedgerEntryNo: BigInteger;
+        OnlineVendorLedgerEntryNo: BigInteger;
+        OnlinePostApplicationLastEntryNo: BigInteger;
+        SubcontractingLastGLEntryNo: BigInteger;
+        GLRegisterLastEntryNo: BigInteger;
         LastUsedItemLedgEntryNo: BigInteger;
         LastUsedItemApplnEntryNo: BigInteger;
         LastUsedValueEntryNo: BigInteger;
@@ -37,7 +37,7 @@ codeunit 18434 "GST Application Session Mgt."
         SubConReceivingMultiple: Boolean;
         IsOnlinePostApplication: Boolean;
         IsCopyDocument: Boolean;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
         AppliestoIDReceipt: Code[50];
         VendorNo: Code[20];
         CustomerNo: Code[20];
@@ -49,7 +49,7 @@ codeunit 18434 "GST Application Session Mgt."
         GSTAmountLoaded: Decimal;
 
     procedure SetGSTApplicationSourcePurch(
-        TransNo: Integer;
+        TransNo: BigInteger;
         VendNo: Code[20])
     begin
         GSTTransactionType := GSTTransactionType::Purchase;
@@ -59,7 +59,7 @@ codeunit 18434 "GST Application Session Mgt."
     end;
 
     procedure GetGSTApplicationSourcePurch(
-        var TransNo: Integer;
+        var TransNo: BigInteger;
         var GSTTransType: Enum "Detail Ledger Transaction Type";
         var VendNo: Code[20])
     begin
@@ -69,7 +69,7 @@ codeunit 18434 "GST Application Session Mgt."
     end;
 
     procedure SetGSTApplicationSourceSales(
-        TransNo: Integer;
+        TransNo: BigInteger;
         CustNo: Code[20])
     begin
         GSTTransactionType := GSTTransactionType::Sales;
@@ -79,7 +79,7 @@ codeunit 18434 "GST Application Session Mgt."
     end;
 
     procedure GetGSTApplicationSourceSales(
-        var TransNo: Integer;
+        var TransNo: BigInteger;
         var GSTTransType: Enum "Detail Ledger Transaction Type";
         var CustNo: Code[20])
     begin
@@ -146,22 +146,22 @@ codeunit 18434 "GST Application Session Mgt."
         exit(IsOnlinePostApplication);
     end;
 
-    procedure SetOnlinePostApplicationLastEntryNo(pOnlinePostApplicationLastEntryNo: Integer)
+    procedure SetOnlinePostApplicationLastEntryNo(pOnlinePostApplicationLastEntryNo: BigInteger)
     begin
         OnlinePostApplicationLastEntryNo := pOnlinePostApplicationLastEntryNo;
     end;
 
-    procedure GetOnlinePostApplicationLastEntryNo(): Integer
+    procedure GetOnlinePostApplicationLastEntryNo(): BigInteger
     begin
         exit(OnlinePostApplicationLastEntryNo);
     end;
 
-    procedure SetOnlinePostApplicationLastEntryNoForGLRegister(pGLRegisterLastEntryNo: Integer)
+    procedure SetOnlinePostApplicationLastEntryNoForGLRegister(pGLRegisterLastEntryNo: BigInteger)
     begin
         GLRegisterLastEntryNo := pGLRegisterLastEntryNo;
     end;
 
-    procedure GetOnlinePostApplicationLastEntryNoForGLRegister(): Integer
+    procedure GetOnlinePostApplicationLastEntryNoForGLRegister(): BigInteger
     begin
         exit(GLRegisterLastEntryNo);
     end;
@@ -190,12 +190,12 @@ codeunit 18434 "GST Application Session Mgt."
         LastValueEntryNo := LastUsedValueEntryNo;
     end;
 
-    procedure SetSubcontractingLastGLEntryNo(SubconLastGLEntryNo: Integer)
+    procedure SetSubcontractingLastGLEntryNo(SubconLastGLEntryNo: BigInteger)
     begin
         SubcontractingLastGLEntryNo := SubconLastGLEntryNo;
     end;
 
-    procedure GetSubcontractingLastGLEntryNo(): Integer
+    procedure GetSubcontractingLastGLEntryNo(): BigInteger
     begin
         exit(SubcontractingLastGLEntryNo);
     end;

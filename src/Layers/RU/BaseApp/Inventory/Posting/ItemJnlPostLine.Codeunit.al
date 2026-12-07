@@ -6143,7 +6143,7 @@ codeunit 22 "Item Jnl.-Post Line"
     local procedure CreateBatchLink(ItemLedgEntry0: Record "Item Ledger Entry")
     var
         ItemApplnEntry0: Record "Item Application Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if ItemLedgEntry0."Entry Type" = ItemLedgEntry0."Entry Type"::Transfer then
             exit;
@@ -6165,7 +6165,7 @@ codeunit 22 "Item Jnl.-Post Line"
         until ItemApplnEntry0.Next(1) = 0;
     end;
 
-    local procedure SearchBatchLink(ItemApplnEntry0: Record "Item Application Entry"): Integer
+    local procedure SearchBatchLink(ItemApplnEntry0: Record "Item Application Entry"): BigInteger
     var
         ItemLedgEntry1: Record "Item Ledger Entry";
         ItemApplnEntry1: Record "Item Application Entry";
@@ -6195,7 +6195,7 @@ codeunit 22 "Item Jnl.-Post Line"
         Window: Dialog;
         ProgressCounter: Decimal;
         TempVar: Decimal;
-        UnpostedValueEntryNo: Integer;
+        UnpostedValueEntryNo: BigInteger;
     begin
         UnpostedValueEntryNo := AreAllEntriesPostedToGL(false);
         if UnpostedValueEntryNo <> -1 then
@@ -6245,7 +6245,7 @@ codeunit 22 "Item Jnl.-Post Line"
     var
         ValueEntry: Record "Value Entry";
         LocItemJnlLine: Record "Item Journal Line";
-        UnpostedValueEntryNo: Integer;
+        UnpostedValueEntryNo: BigInteger;
     begin
         UnpostedValueEntryNo := AreAllEntriesPostedToGL(true);
         if UnpostedValueEntryNo <> -1 then
@@ -6939,14 +6939,14 @@ codeunit 22 "Item Jnl.-Post Line"
 #endif
 
 #if not CLEAN27
-    internal procedure RunOnBeforeProdOrderLineModify(var ProdOrderLine: Record Microsoft.Manufacturing.Document."Prod. Order Line"; ItemJournalLine: Record "Item Journal Line"; ItemLedgEntryNo: Integer)
+    internal procedure RunOnBeforeProdOrderLineModify(var ProdOrderLine: Record Microsoft.Manufacturing.Document."Prod. Order Line"; ItemJournalLine: Record "Item Journal Line"; ItemLedgEntryNo: BigInteger)
     begin
         OnBeforeProdOrderLineModify(ProdOrderLine, ItemJournalLine, ItemLedgEntryNo);
     end;
 
     [Obsolete('Moved to codeunit MfgItemJnlPostLine', '27.0')]
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeProdOrderLineModify(var ProdOrderLine: Record Microsoft.Manufacturing.Document."Prod. Order Line"; ItemJournalLine: Record "Item Journal Line"; ItemLedgEntryNo: Integer)
+    local procedure OnBeforeProdOrderLineModify(var ProdOrderLine: Record Microsoft.Manufacturing.Document."Prod. Order Line"; ItemJournalLine: Record "Item Journal Line"; ItemLedgEntryNo: BigInteger)
     begin
     end;
 #endif
@@ -7098,14 +7098,14 @@ codeunit 22 "Item Jnl.-Post Line"
 #endif
 
 #if not CLEAN27
-    internal procedure RunOnAfterInsertConsumpEntry(var WarehouseJournalLine: Record "Warehouse Journal Line"; var ProdOrderComponent: Record Microsoft.Manufacturing.Document."Prod. Order Component"; QtyBase: Decimal; PostWhseJnlLine: Boolean; var ItemJnlLine: Record "Item Journal Line"; ItemLedgEntryNo: Integer)
+    internal procedure RunOnAfterInsertConsumpEntry(var WarehouseJournalLine: Record "Warehouse Journal Line"; var ProdOrderComponent: Record Microsoft.Manufacturing.Document."Prod. Order Component"; QtyBase: Decimal; PostWhseJnlLine: Boolean; var ItemJnlLine: Record "Item Journal Line"; ItemLedgEntryNo: BigInteger)
     begin
         OnAfterInsertConsumpEntry(WarehouseJournalLine, ProdOrderComponent, QtyBase, PostWhseJnlLine, ItemJnlLine, ItemLedgEntryNo);
     end;
 
     [Obsolete('Moved to codeunit MfgItemJnlPostLine', '27.0')]
     [IntegrationEvent(false, false)]
-    local procedure OnAfterInsertConsumpEntry(var WarehouseJournalLine: Record "Warehouse Journal Line"; var ProdOrderComponent: Record Microsoft.Manufacturing.Document."Prod. Order Component"; QtyBase: Decimal; PostWhseJnlLine: Boolean; var ItemJnlLine: Record "Item Journal Line"; ItemLedgEntryNo: Integer)
+    local procedure OnAfterInsertConsumpEntry(var WarehouseJournalLine: Record "Warehouse Journal Line"; var ProdOrderComponent: Record Microsoft.Manufacturing.Document."Prod. Order Component"; QtyBase: Decimal; PostWhseJnlLine: Boolean; var ItemJnlLine: Record "Item Journal Line"; ItemLedgEntryNo: BigInteger)
     begin
     end;
 #endif
