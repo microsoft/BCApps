@@ -37,7 +37,9 @@ codeunit 13918 "XRechnung XML Document Tests"
     Subtype = Test;
     TestType = Uncategorized;
     Permissions = tabledata "Sales Cr.Memo Header" = m,
-                  tabledata "Sales Invoice Header" = i;
+                  tabledata "Sales Invoice Header" = i,
+                  tabledata "Service Invoice Header" = im,
+                  tabledata "Service Cr.Memo Header" = m;
 
     trigger OnRun();
     begin
