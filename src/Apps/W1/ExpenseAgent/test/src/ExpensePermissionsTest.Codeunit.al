@@ -452,6 +452,40 @@ codeunit 148338 "Expense Permissions Test"
         VerifyExpenseAgentPermissionCount(AadApplication, GetCurrentCompanyName(), 0);
     end;
 
+    local procedure VerifyAutomaticCardCreationWithRole(PermissionSetId: Code[20])
+    var
+        CorpCard: Record "EA Corp Card";
+        NoSeriesLine: Record "No. Series Line";
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
+        CorpCardPage: TestPage "EA Corp Card Card";
+        SeriesCode: Code[20];
+    begin
+        Initialize();
+
+        // [GIVEN] A provider has an automatic card number series, and the caller has only the selected Expense Management role.
+        CorpCardTestLib.InitializeCorpCardData();
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        LibraryLowerPermissions.StartLoggingNAVPermissions();
+        LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
+
+        // [WHEN] A card is created through its page without entering an identifier.
+        CorpCardPage.OpenNew();
+        CorpCardPage."Provider Code".SetValue('CORPCARDCSV');
+        CorpCardPage."Masked Card No.".SetValue('0001');
+        CorpCardPage.Close();
+
+        RestoreFullPermissions();
+        LibraryLowerPermissions.StopLoggingNAVPermissions();
+
+        // [THEN] The card is saved with the first automatic identifier, and the number series records its use.
+        CorpCard.Get('CSV0001');
+        CorpCard.TestField("Provider Code", 'CORPCARDCSV');
+        CorpCard.TestField("No. Series", SeriesCode);
+        NoSeriesLine.SetRange("Series Code", SeriesCode);
+        NoSeriesLine.FindFirst();
+        NoSeriesLine.TestField("Last No. Used", 'CSV0001');
+    end;
+
     local procedure VerifyExpenseMgmtPermissions(PermissionSetId: Code[20]; CanEdit: Boolean)
     var
         SpendRequest: Record "Spend Request";
