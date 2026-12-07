@@ -177,7 +177,7 @@ report 6951 "Expense Report Cover Page"
         ReportTitleLbl: Label 'Expense Report';
         ExpenseReportNoLbl: Label 'Expense Report No.';
         AntiCorruptionAttestationLbl: Label 'Anti-Corruption Attestation';
-        AntiCorruptionDescriptionLbl: Label 'Anti-Corruption Description';
+        AntiCorruptionDescriptionLbl: Label 'Attestation Statement';
         TotalAmountLCYLbl: Label 'Total Amount (LCY)';
         TotalReimbursableAmountLCYLbl: Label 'Total Reimbursable Amount (LCY)';
         TotalPaidByCompanyLCYLbl: Label 'Total Amount Paid by Company (LCY)';
