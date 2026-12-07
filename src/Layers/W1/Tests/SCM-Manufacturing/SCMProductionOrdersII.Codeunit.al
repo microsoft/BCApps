@@ -116,6 +116,7 @@ codeunit 137072 "SCM Production Orders II"
         CalcMethod: Option "No Levels","One level","All levels";
         IncorrectValueErr: Label 'Incorrect value of %1.%2.', Comment = '%1: Table name, %2: Field name.';
         ExpectedQuantityErr: Label 'Expected Quantity is wrong.';
+        ReversingOutputQuantityErr: Label 'Reversing output quantity must be one alternate unit.';
         ActualTimeUsedErr: Label 'Actual time used on "Production Order Statistics" Page was incorrect. Should be equal to sum of "Setup Time", "Run Time" and "Stop Time".';
         ConfirmStatusFinishTxt: Label 'has not been finished:\\  * Some output is still missing.\\ Do you still want to finish the order?';
         TimeShiftedOnParentLineMsg: Label 'The production starting date-time of the end item has been moved forward because a subassembly is taking longer than planned.';
@@ -8173,6 +8174,295 @@ codeunit 137072 "SCM Production Orders II"
           ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::"Fixed Quantity", UpdatedFixedQty);
     end;
 
+    [Test]
+    [HandlerFunctions('ItemTrackingPageHandler,ItemTrackingSummaryPageHandler')]
+    [Scope('OnPrem')]
+    procedure FinishProdOrderWithPreciselyCalculatedTrackedBackwardFlushingComp()
+    var
+        CompItem: Record Item;
+        ProdItem: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        ProductionOrder: Record "Production Order";
+        ProdOrderComponent: Record "Prod. Order Component";
+        UOMMgt: Codeunit "Unit of Measure Management";
+        ExpectedConsumptionQty: Decimal;
+        ProdOrderQty: Decimal;
+        QuantityPer: Decimal;
+    begin
+        // [SCENARIO 650101] A production order can be finished when precise quantity per rounds differently from the component quantity.
+        Initialize();
+        ExpectedConsumptionQty := LibraryRandom.RandIntInRange(68, 68);
+        ProdOrderQty := LibraryRandom.RandIntInRange(74, 74);
+        QuantityPer := 0.918918918918919;
+
+        // [GIVEN] Lot-tracked component "C" with backward flushing, rounding precision 0.001, and 68 units in inventory.
+        CreateItemWithItemTrackingCode(CompItem, CreateItemTrackingCode());
+        CompItem.Validate("Flushing Method", CompItem."Flushing Method"::Backward);
+        CompItem.Validate("Rounding Precision", 0.001);
+        CompItem.Modify(true);
+        CreateAndPostItemJournalLine(CompItem."No.", ExpectedConsumptionQty, '', '', true);
+
+        // [GIVEN] Production item "P" with quantity per 0.918918918918919 for component "C".
+        CreateItemWithItemTrackingCode(ProdItem, CreateItemTrackingCode());
+        CreateCertifiedProductionBOMWithQtyPer(
+            ProductionBOMHeader, ProdItem."Base Unit of Measure", ProductionBOMLine.Type::Item, CompItem."No.", QuantityPer);
+        ProdItem.Validate("Replenishment System", ProdItem."Replenishment System"::"Prod. Order");
+        ProdItem.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        ProdItem.Modify(true);
+
+        // [GIVEN] Released production order for 74 units, where expected component quantity is 68 but component quantity per is rounded to 0.91892.
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, ProdItem."No.", ProdOrderQty, '', '');
+        FindProdOrderComponentByOrderNoAndItem(ProdOrderComponent, ProductionOrder."No.", CompItem."No.");
+        ProdOrderComponent.TestField("Expected Quantity", ExpectedConsumptionQty);
+        ProdOrderComponent.TestField(Quantity, UOMMgt.RoundQty(QuantityPer));
+
+        // [GIVEN] Lot tracking is assigned to the component and full output is posted.
+        SelectItemTrackingForProdOrderComponents(CompItem."No.");
+        CreateAndPostOutputJournalWithItemTracking(ProductionOrder."No.", true, ProdOrderQty);
+
+        // [WHEN] The production order is finished.
+        LibraryManufacturing.ChangeStatusReleasedToFinished(ProductionOrder."No.");
+
+        // [THEN] The tracked component is consumed by the expected quantity.
+        VerifyItemLedgerEntry(ItemJournalLine."Entry Type"::Consumption, CompItem."No.", -ExpectedConsumptionQty, true);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CalculateActualOutputConsumptionWithPreciselyCalculatedManualFlushingComp()
+    var
+        CompItem: Record Item;
+        ProdItem: Record Item;
+        ProductionOrder: Record "Production Order";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ItemJournalLine: Record "Item Journal Line";
+        ExpectedConsumptionQty: Decimal;
+        ProdOrderQty: Decimal;
+        QuantityPer: Decimal;
+    begin
+        // [SCENARIO 650101] Actual-output consumption uses precise quantity per for a manual flushing component.
+        Initialize();
+        ExpectedConsumptionQty := 68;
+        ProdOrderQty := 74;
+        QuantityPer := 0.918918918918919;
+
+        // [GIVEN] Manual flushing component "C" and a production order where precise quantity per rounds differently from component quantity.
+        CreatePreciselyCalculatedConsumptionScenario(
+            CompItem, ProdItem, ProductionOrder, ProdOrderComponent, CompItem."Flushing Method"::Manual, false,
+            ExpectedConsumptionQty, ProdOrderQty, QuantityPer);
+
+        // [GIVEN] Full output is posted.
+        CreateAndPostOutputJournalWithItemTracking(ProductionOrder."No.", false, ProdOrderQty);
+
+        // [WHEN] Consumption is calculated based on actual output.
+        LibraryInventory.ClearItemJournal(ConsumptionItemJournalTemplate, ConsumptionItemJournalBatch);
+        LibraryManufacturing.CalculateConsumptionForJournal(ProductionOrder, ProdOrderComponent, WorkDate(), true);
+
+        // [THEN] The calculated consumption is exactly the expected component quantity and can be posted.
+        FilterConsumptionJournalLine(ItemJournalLine, ProductionOrder."No.", CompItem."No.");
+        ItemJournalLine.FindFirst();
+        ItemJournalLine.TestField(Quantity, ExpectedConsumptionQty);
+        LibraryInventory.PostItemJournalLine(ConsumptionItemJournalTemplate.Name, ConsumptionItemJournalBatch.Name);
+        VerifyConsumption(ProductionOrder."No.", CompItem."No.", ExpectedConsumptionQty, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CalculateActualOutputConsumptionWithPreciselyCalculatedForwardFlushingComp()
+    var
+        CompItem: Record Item;
+        ProdItem: Record Item;
+        ProductionOrder: Record "Production Order";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ItemJournalLine: Record "Item Journal Line";
+        ExpectedConsumptionQty: Decimal;
+        ProdOrderQty: Decimal;
+        QuantityPer: Decimal;
+    begin
+        // [SCENARIO 650101] Actual-output consumption uses precise quantity per for a forward flushing component.
+        Initialize();
+        ExpectedConsumptionQty := 68;
+        ProdOrderQty := 74;
+        QuantityPer := 0.918918918918919;
+
+        // [GIVEN] Forward flushing component "C" and a production order where 68 units were flushed when the order was released.
+        CreatePreciselyCalculatedConsumptionScenario(
+            CompItem, ProdItem, ProductionOrder, ProdOrderComponent, CompItem."Flushing Method"::Forward, false,
+            ExpectedConsumptionQty, ProdOrderQty, QuantityPer);
+        VerifyConsumption(ProductionOrder."No.", CompItem."No.", ExpectedConsumptionQty, false);
+
+        // [GIVEN] Full output is posted.
+        CreateAndPostOutputJournalWithItemTracking(ProductionOrder."No.", false, ProdOrderQty);
+
+        // [WHEN] Consumption is calculated based on actual output.
+        LibraryInventory.ClearItemJournal(ConsumptionItemJournalTemplate, ConsumptionItemJournalBatch);
+        LibraryManufacturing.CalculateConsumptionForJournal(ProductionOrder, ProdOrderComponent, WorkDate(), true);
+
+        // [THEN] No rounding correction is created because actual consumption already equals the precise required quantity.
+        FilterConsumptionJournalLine(ItemJournalLine, ProductionOrder."No.", CompItem."No.");
+        Assert.RecordIsEmpty(ItemJournalLine);
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingPageHandler,ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseLotTrackedProductionOutputPostedInNonBaseUnitOfMeasure()
+    var
+        Item: Record Item;
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProductionOrder: Record "Production Order";
+        UnitOfMeasure: Record "Unit of Measure";
+        UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
+        LotNo: Code[50];
+        QtyPerUnitOfMeasure: Decimal;
+    begin
+        // [SCENARIO 651623] Production output with lot tracking can be reversed when posted in a non-base unit of measure.
+        Initialize();
+        QtyPerUnitOfMeasure := 900;
+
+        // [GIVEN] A lot-tracked production item with an alternate unit of measure representing 900 base units.
+        CreateItemWithItemTrackingCode(Item, CreateItemTrackingCode());
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        LibraryInventory.CreateItemUnitOfMeasure(ItemUnitOfMeasure, Item."No.", UnitOfMeasure.Code, QtyPerUnitOfMeasure);
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Modify(true);
+
+        // [GIVEN] A released production order for one alternate unit.
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, Item."No.", 1, '', '');
+        FindProductionOrderLine(ProdOrderLine, Item."No.");
+        ProdOrderLine.Validate("Unit of Measure Code", UnitOfMeasure.Code);
+        ProdOrderLine.Modify(true);
+
+        // [GIVEN] The output is posted with lot tracking in the alternate unit of measure.
+        CreateAndPostOutputJournalWithItemTracking(ProductionOrder."No.", true, 1);
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        ItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.TestField(Quantity, QtyPerUnitOfMeasure);
+        ItemLedgerEntry.TestField("Qty. per Unit of Measure", QtyPerUnitOfMeasure);
+        ItemLedgerEntry.TestField("Lot No.");
+        LotNo := ItemLedgerEntry."Lot No.";
+
+        // [GIVEN] The alternate unit of measure is changed after posting.
+        ItemUnitOfMeasure.Get(Item."No.", UnitOfMeasure.Code);
+        ItemUnitOfMeasure.Validate("Qty. per Unit of Measure", QtyPerUnitOfMeasure + 100);
+        ItemUnitOfMeasure.Modify(true);
+        ItemUnitOfMeasure.TestField("Qty. per Unit of Measure", QtyPerUnitOfMeasure + 100);
+
+        // [WHEN] The production output entry is reversed.
+        ItemLedgerEntry.SetRange("Entry No.", ItemLedgerEntry."Entry No.");
+        UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
+
+        // [THEN] A reversing output entry is posted for one alternate unit with the same lot tracking.
+        ItemLedgerEntry.SetRange("Entry No.");
+        ItemLedgerEntry.FindLast();
+        ItemLedgerEntry.TestField(Quantity, -QtyPerUnitOfMeasure);
+        ItemLedgerEntry.TestField("Unit of Measure Code", UnitOfMeasure.Code);
+        ItemLedgerEntry.TestField("Qty. per Unit of Measure", QtyPerUnitOfMeasure);
+        ItemLedgerEntry.TestField("Lot No.", LotNo);
+        Assert.AreEqual(
+            -1, ItemLedgerEntry.Quantity / ItemLedgerEntry."Qty. per Unit of Measure",
+            ReversingOutputQuantityErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseSplitLotProductionOutputPostedInNonBaseUnitOfMeasure()
+    begin
+        ReverseSplitLotProductionOutput(1);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseSplitLotProductionOutputWithZeroRoundedQuantity()
+    begin
+        ReverseSplitLotProductionOutput(0.001);
+    end;
+
+    local procedure ReverseSplitLotProductionOutput(SmallLotBaseQuantity: Decimal)
+    var
+        Item: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        OriginalItemLedgerEntry: Record "Item Ledger Entry";
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProductionOrder: Record "Production Order";
+        ReservationEntry: Record "Reservation Entry";
+        UnitOfMeasure: Record "Unit of Measure";
+        UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
+        LotNo: array[2] of Code[50];
+        BaseQuantity: array[2] of Decimal;
+        QtyPerUnitOfMeasure: Decimal;
+        LotIndex: Integer;
+    begin
+        // [SCENARIO 651623] Split-lot output retains exact base quantities when reversed in a non-base unit of measure.
+        Initialize();
+        QtyPerUnitOfMeasure := 900;
+        BaseQuantity[1] := SmallLotBaseQuantity;
+        BaseQuantity[2] := QtyPerUnitOfMeasure - BaseQuantity[1];
+
+        // [GIVEN] A released production order for one alternate unit representing 900 base units.
+        CreateItemWithItemTrackingCode(Item, CreateItemTrackingCode());
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        LibraryInventory.CreateItemUnitOfMeasure(ItemUnitOfMeasure, Item."No.", UnitOfMeasure.Code, QtyPerUnitOfMeasure);
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Modify(true);
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, Item."No.", 1, '', '');
+        FindProductionOrderLine(ProdOrderLine, Item."No.");
+        ProdOrderLine.Validate("Unit of Measure Code", UnitOfMeasure.Code);
+        ProdOrderLine.Modify(true);
+
+        // [GIVEN] One alternate unit is posted with tracking split into two lots.
+        CreateOutputJournalWithExlpodeRouting(ItemJournalLine, ProductionOrder."No.");
+        ItemJournalLine.Validate("Output Quantity", 1);
+        ItemJournalLine.Modify(true);
+        for LotIndex := 1 to ArrayLen(LotNo) do begin
+            LotNo[LotIndex] := LibraryUtility.GenerateGUID();
+            LibraryItemTracking.CreateItemJournalLineItemTracking(
+                ReservationEntry, ItemJournalLine, '', LotNo[LotIndex], BaseQuantity[LotIndex]);
+        end;
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        for LotIndex := 1 to ArrayLen(LotNo) do begin
+            ItemLedgerEntry.Reset();
+            ItemLedgerEntry.SetRange("Item No.", Item."No.");
+            ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+            ItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+            ItemLedgerEntry.SetRange("Lot No.", LotNo[LotIndex]);
+            ItemLedgerEntry.FindFirst();
+            ItemLedgerEntry.TestField(Quantity, BaseQuantity[LotIndex]);
+            ItemLedgerEntry.TestField("Qty. per Unit of Measure", QtyPerUnitOfMeasure);
+            OriginalItemLedgerEntry := ItemLedgerEntry;
+
+            // [WHEN] Each split output entry is reversed.
+            ItemLedgerEntry.SetRange("Entry No.", ItemLedgerEntry."Entry No.");
+            UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
+
+            // [THEN] The reversing entry has the exact opposite base quantity and lot, using the base unit if conversion rounds to zero.
+            ItemLedgerEntry.SetRange("Entry No.");
+            Assert.RecordCount(ItemLedgerEntry, 2);
+            ItemLedgerEntry.FindLast();
+            ItemLedgerEntry.TestField(Quantity, -BaseQuantity[LotIndex]);
+            if Round(BaseQuantity[LotIndex] / QtyPerUnitOfMeasure, 0.00001) = 0 then begin
+                ItemLedgerEntry.TestField("Unit of Measure Code", Item."Base Unit of Measure");
+                ItemLedgerEntry.TestField("Qty. per Unit of Measure", 1);
+            end else begin
+                ItemLedgerEntry.TestField("Unit of Measure Code", UnitOfMeasure.Code);
+                ItemLedgerEntry.TestField("Qty. per Unit of Measure", QtyPerUnitOfMeasure);
+            end;
+            ItemLedgerEntry.TestField("Lot No.", LotNo[LotIndex]);
+            ItemLedgerEntry.TestField("Remaining Quantity", 0);
+            OriginalItemLedgerEntry.Get(OriginalItemLedgerEntry."Entry No.");
+            OriginalItemLedgerEntry.TestField("Remaining Quantity", 0);
+        end;
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -10559,6 +10849,65 @@ codeunit 137072 "SCM Production Orders II"
         ItemJournalLine.ModifyAll("Posting Date", PostingDate);
     end;
 
+    local procedure CreatePreciselyCalculatedConsumptionScenario(var CompItem: Record Item; var ProdItem: Record Item; var ProductionOrder: Record "Production Order"; var ProdOrderComponent: Record "Prod. Order Component"; FlushingMethod: Enum "Flushing Method"; Tracking: Boolean; ExpectedConsumptionQty: Decimal; ProdOrderQty: Decimal; QuantityPer: Decimal)
+    var
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        UOMMgt: Codeunit "Unit of Measure Management";
+        ProductionOrderNo: Code[20];
+    begin
+        if Tracking then
+            CreateItemWithItemTrackingCode(CompItem, CreateItemTrackingCode())
+        else
+            LibraryInventory.CreateItem(CompItem);
+        CompItem.Validate("Flushing Method", FlushingMethod);
+        CompItem.Validate("Rounding Precision", 0.001);
+        CompItem.Modify(true);
+        CreateAndPostItemJournalLine(CompItem."No.", ExpectedConsumptionQty, '', '', Tracking);
+
+        if Tracking then
+            CreateItemWithItemTrackingCode(ProdItem, CreateItemTrackingCode())
+        else
+            LibraryInventory.CreateItem(ProdItem);
+        CreateCertifiedProductionBOMWithQtyPer(
+            ProductionBOMHeader, ProdItem."Base Unit of Measure", ProductionBOMLine.Type::Item, CompItem."No.", QuantityPer);
+        ProdItem.Validate("Replenishment System", ProdItem."Replenishment System"::"Prod. Order");
+        ProdItem.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        ProdItem.Modify(true);
+
+        if FlushingMethod = Enum::"Flushing Method"::Forward then begin
+            CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::"Firm Planned", ProdItem."No.", ProdOrderQty, '', '');
+            ProductionOrderNo := LibraryManufacturing.ChangeStatusFirmPlanToReleased(ProductionOrder."No.");
+            ProductionOrder.Get(ProductionOrder.Status::Released, ProductionOrderNo);
+        end else
+            CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, ProdItem."No.", ProdOrderQty, '', '');
+        FindProdOrderComponentByOrderNoAndItem(ProdOrderComponent, ProductionOrder."No.", CompItem."No.");
+        ProdOrderComponent.TestField("Expected Quantity", ExpectedConsumptionQty);
+        ProdOrderComponent.TestField(Quantity, UOMMgt.RoundQty(QuantityPer));
+    end;
+
+    local procedure FilterConsumptionJournalLine(var ItemJournalLine: Record "Item Journal Line"; ProdOrderNo: Code[20]; ItemNo: Code[20])
+    begin
+        ItemJournalLine.SetRange("Journal Template Name", ConsumptionItemJournalTemplate.Name);
+        ItemJournalLine.SetRange("Journal Batch Name", ConsumptionItemJournalBatch.Name);
+        ItemJournalLine.SetRange("Order No.", ProdOrderNo);
+        ItemJournalLine.SetRange("Item No.", ItemNo);
+    end;
+
+    local procedure VerifyConsumption(ProdOrderNo: Code[20]; ItemNo: Code[20]; ExpectedQuantity: Decimal; Tracking: Boolean)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Consumption);
+        ItemLedgerEntry.SetRange("Order No.", ProdOrderNo);
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        if Tracking then
+            ItemLedgerEntry.SetFilter("Lot No.", '<>%1', '');
+        Assert.RecordCount(ItemLedgerEntry, 1);
+        ItemLedgerEntry.CalcSums(Quantity);
+        ItemLedgerEntry.TestField(Quantity, -ExpectedQuantity);
+    end;
+
     [ModalPageHandler]
     procedure ProductionJournalModalPageHandler(var ProductionJournal: TestPage "Production Journal")
     begin
@@ -10972,4 +11321,3 @@ codeunit 137072 "SCM Production Orders II"
     end;
 
 }
-

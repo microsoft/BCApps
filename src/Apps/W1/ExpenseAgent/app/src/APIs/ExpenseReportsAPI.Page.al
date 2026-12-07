@@ -178,6 +178,21 @@ page 6928 "Expense Reports API"
                     Caption = 'Final Approver Name';
                     Editable = false;
                 }
+                field(primaryFinalApproverNo; Rec."Primary Final Approver No.")
+                {
+                    Caption = 'Primary Final Approver No.';
+                    Editable = false;
+                }
+                field(alternateApproverNo; Rec."Alternate Approver No.")
+                {
+                    Caption = 'Alternate Approver No.';
+                    Editable = false;
+                }
+                field(alternateApproverName; Rec."Alternate Approver Name")
+                {
+                    Caption = 'Alternate Approver Name';
+                    Editable = false;
+                }
                 field(interimApproverNo; Rec."Interim Approver No.")
                 {
                     Caption = 'Interim Approver No.';
@@ -186,6 +201,11 @@ page 6928 "Expense Reports API"
                 field(interimApproverName; Rec."Interim Approver Name")
                 {
                     Caption = 'Interim Approver Name';
+                    Editable = false;
+                }
+                field(primaryInterimApproverNo; Rec."Primary Interim Approver No.")
+                {
+                    Caption = 'Primary Interim Approver No.';
                     Editable = false;
                 }
                 field(reimbursementCurrencyCode; ReimbursementCurrencyCodeDisplay)
@@ -532,9 +552,40 @@ page 6928 "Expense Reports API"
     end;
 
     [ServiceEnabled]
+    procedure AddCardExpenseToReport(var ActionContext: WebServiceActionContext; ExpenseId: Guid)
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CreateExpenseReport: Codeunit "Create Expense Report";
+        ExpenseNotFoundErr: Label 'Expense with Id %1 not found.', Comment = '%1 = Expense System Id';
+    begin
+        if not Expense.GetBySystemId(ExpenseId) then
+            Error(ExpenseNotFoundErr, ExpenseId);
+
+        ExpenseReportLine := CreateExpenseReport.AddCardExpenseToExpenseReport(Expense, Rec);
+        EAKPITrack.UpdateExpenseReportLineEntry(ExpenseReportLine);
+
+        ActionContext.SetObjectType(ObjectType::Page);
+        ActionContext.SetObjectId(Page::"Expense Reports API");
+        ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
+        ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
     procedure AssignInterimApprover(var ActionContext: WebServiceActionContext; InterimApproverExpenseUserNo: Code[20]; ActorExpenseUserNo: Code[20])
     begin
         Rec.AssignInterimApprover(InterimApproverExpenseUserNo, ActorExpenseUserNo);
+
+        ActionContext.SetObjectType(ObjectType::Page);
+        ActionContext.SetObjectId(Page::"Expense Reports API");
+        ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
+        ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
+    procedure AssignAlternateApprover(var ActionContext: WebServiceActionContext; ActorExpenseUserNo: Code[20])
+    begin
+        Rec.AssignAlternateApprover(ActorExpenseUserNo);
 
         ActionContext.SetObjectType(ObjectType::Page);
         ActionContext.SetObjectId(Page::"Expense Reports API");

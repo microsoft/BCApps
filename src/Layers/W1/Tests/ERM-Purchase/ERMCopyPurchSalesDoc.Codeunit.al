@@ -7030,6 +7030,161 @@ codeunit 134332 "ERM Copy Purch/Sales Doc"
     end;
 
     [Test]
+    procedure SalesOrderQuantitiesUnchangedAfterPostingAppliedManualReturnOrder()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesReturnHeader: Record "Sales Header";
+        SalesReturnLine: Record "Sales Line";
+        PostedSalesInvoiceNo: Code[20];
+        Quantity: Decimal;
+        ReturnQuantity: Decimal;
+    begin
+        // [SCENARIO 656766] Posting a manually created return order applied to an invoice does not restore sales order quantities.
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(5, 10);
+        ReturnQuantity := LibraryRandom.RandIntInRange(1, 4);
+
+        // [GIVEN] A partially shipped and invoiced sales order.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(
+            SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), Quantity);
+        SalesLine.Validate("Unit Price", LibraryRandom.RandDec(100, 2));
+        SalesLine.Validate("Qty. to Ship", ReturnQuantity);
+        SalesLine.Modify(true);
+        PostedSalesInvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [GIVEN] A manual sales return order applied to the posted sales invoice.
+        LibrarySales.CreateSalesHeader(
+            SalesReturnHeader, SalesReturnHeader."Document Type"::"Return Order", SalesHeader."Sell-to Customer No.");
+        SalesReturnHeader.Validate("Applies-to Doc. Type", SalesReturnHeader."Applies-to Doc. Type"::Invoice);
+        SalesReturnHeader.Validate("Applies-to Doc. No.", PostedSalesInvoiceNo);
+        SalesReturnHeader.Modify(true);
+        LibrarySales.CreateSalesLine(
+            SalesReturnLine, SalesReturnHeader, SalesReturnLine.Type::Item, SalesLine."No.", ReturnQuantity);
+        SalesReturnLine.Validate("Unit Price", SalesLine."Unit Price");
+        SalesReturnLine.Modify(true);
+
+        // [WHEN] The sales return order is received and invoiced.
+        LibrarySales.PostSalesDocument(SalesReturnHeader, true, true);
+
+        // [THEN] The original sales order quantities remain unchanged.
+        SalesLine.Find();
+        SalesLine.TestField("Quantity Shipped", ReturnQuantity);
+        SalesLine.TestField("Quantity Invoiced", ReturnQuantity);
+        SalesLine.TestField("Qty. to Ship", Quantity - ReturnQuantity);
+        SalesLine.TestField("Qty. to Invoice", Quantity - ReturnQuantity);
+    end;
+
+    [Test]
+    procedure SalesOrderQuantitiesUnchangedAfterPostingCopiedReturnOrderWithAmounts()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesReturnHeader: Record "Sales Header";
+        PostedSalesInvoiceNo: Code[20];
+        Quantity: Decimal;
+        ShippedQuantity: Decimal;
+    begin
+        // [SCENARIO 656766] Posting a return order copied from a posted invoice with nonzero amounts does not restore sales order quantities.
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(5, 10);
+        ShippedQuantity := LibraryRandom.RandIntInRange(1, 4);
+
+        // [GIVEN] A partially shipped and invoiced sales order with a nonzero unit price.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(
+            SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), Quantity);
+        SalesLine.Validate("Unit Price", LibraryRandom.RandDecInRange(10, 100, 2));
+        SalesLine.Validate("Qty. to Ship", ShippedQuantity);
+        SalesLine.Modify(true);
+        PostedSalesInvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [GIVEN] A sales return order created by copying the posted sales invoice.
+        LibrarySales.CreateSalesHeader(
+            SalesReturnHeader, SalesReturnHeader."Document Type"::"Return Order", SalesHeader."Sell-to Customer No.");
+        SalesCopyDocument(SalesReturnHeader, PostedSalesInvoiceNo, "Sales Document Type From"::"Posted Invoice");
+        SalesReturnHeader.Find();
+
+        // [GIVEN] Copy Document applied the return order to the posted sales invoice.
+        SalesReturnHeader.TestField("Applies-to Doc. Type", SalesReturnHeader."Applies-to Doc. Type"::Invoice);
+        SalesReturnHeader.TestField("Applies-to Doc. No.", PostedSalesInvoiceNo);
+
+        // [WHEN] The sales return order is received and invoiced.
+        LibrarySales.PostSalesDocument(SalesReturnHeader, true, true);
+
+        // [THEN] The original sales order quantities remain unchanged.
+        SalesLine.Find();
+        SalesLine.TestField("Quantity Shipped", ShippedQuantity);
+        SalesLine.TestField("Quantity Invoiced", ShippedQuantity);
+        SalesLine.TestField("Qty. to Ship", Quantity - ShippedQuantity);
+        SalesLine.TestField("Qty. to Invoice", Quantity - ShippedQuantity);
+    end;
+
+    [Test]
+    procedure SalesOrderQuantityRestoredByCurrentCreditMemoOnRepeatedPartialReturnPosting()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesReturnHeader: Record "Sales Header";
+        PostedSalesInvoiceNo: Code[20];
+    begin
+        // [SCENARIO] Repeated unequal partial postings of one return order restore only the quantity of the credit memo posted each time.
+        Initialize();
+
+        // [GIVEN] Sales order line with Quantity 5, shipped and invoiced 3.
+        CreateAndPostPartialSalesOrder(SalesHeader, SalesLine, PostedSalesInvoiceNo, 5, 3);
+
+        // [GIVEN] Unapplied return order of Quantity 3 copied from the posted invoice.
+        CreateUnappliedSalesReturnOrder(SalesReturnHeader, SalesHeader."Sell-to Customer No.", PostedSalesInvoiceNo, SalesLine."No.", 3);
+
+        // [WHEN] Return order is received and invoiced with Quantity 1.
+        PostSalesReturnOrderPartially(SalesReturnHeader, SalesLine."No.", 1);
+
+        // [THEN] Sales order line is shipped and invoiced 2.
+        VerifySalesOrderLineQuantities(SalesHeader."No.", SalesLine."Line No.", 2, 2, 3, 3);
+
+        // [WHEN] Same return order is received and invoiced with remaining Quantity 2.
+        PostSalesReturnOrderPartially(SalesReturnHeader, SalesLine."No.", 2);
+
+        // [THEN] Sales order line is restored by 2 using the second credit memo, not the first one.
+        VerifySalesOrderLineQuantities(SalesHeader."No.", SalesLine."Line No.", 0, 0, 5, 5);
+    end;
+
+    [Test]
+    procedure SalesOrderQuantityNotRestoredWhenCurrentCreditMemoIsAppliedAfterEarlierUnappliedPosting()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesReturnHeader: Record "Sales Header";
+        PostedSalesInvoiceNo: Code[20];
+    begin
+        // [SCENARIO] A credit memo applied to the invoice does not restore order quantities even if an earlier memo of the same return order was unapplied.
+        Initialize();
+
+        // [GIVEN] Sales order line with Quantity 5, shipped and invoiced 2.
+        CreateAndPostPartialSalesOrder(SalesHeader, SalesLine, PostedSalesInvoiceNo, 5, 2);
+
+        // [GIVEN] Unapplied return order of Quantity 2 copied from the posted invoice, received and invoiced with Quantity 1.
+        CreateUnappliedSalesReturnOrder(SalesReturnHeader, SalesHeader."Sell-to Customer No.", PostedSalesInvoiceNo, SalesLine."No.", 2);
+        PostSalesReturnOrderPartially(SalesReturnHeader, SalesLine."No.", 1);
+        VerifySalesOrderLineQuantities(SalesHeader."No.", SalesLine."Line No.", 1, 1, 4, 4);
+
+        // [GIVEN] Return order is applied to the posted invoice.
+        SalesReturnHeader.Find();
+        LibrarySales.ReopenSalesDocument(SalesReturnHeader);
+        SalesReturnHeader.Validate("Applies-to Doc. Type", SalesReturnHeader."Applies-to Doc. Type"::Invoice);
+        SalesReturnHeader.Validate("Applies-to Doc. No.", PostedSalesInvoiceNo);
+        SalesReturnHeader.Modify(true);
+
+        // [WHEN] Remaining Quantity 1 is received and invoiced.
+        PostSalesReturnOrderPartially(SalesReturnHeader, SalesLine."No.", 1);
+
+        // [THEN] Sales order line quantities are not changed by the applied credit memo.
+        VerifySalesOrderLineQuantities(SalesHeader."No.", SalesLine."Line No.", 1, 1, 4, 4);
+    end;
+
+    [Test]
     procedure CopyPostedSalesInvWithSpecialOrderToQuote()
     var
         DestinationSalesHeader: Record "Sales Header";
@@ -9043,6 +9198,84 @@ codeunit 134332 "ERM Copy Purch/Sales Doc"
         if SalesLine.FindFirst() then
             SalesLine.Validate("Appl.-from Item Entry", ItemLedgerEntry."Entry No.");
         SalesLine.Modify(true);
+    end;
+
+    local procedure CreateSalesReturnOrder(var SalesReturnOrderHeader: Record "Sales Header"; CustomerNo: Code[20]; PostedDocumentNo: Code[20]; ItemNo: Code[20]; ReturnQuantity: Decimal)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        SalesReturnOrderLine: Record "Sales Line";
+    begin
+        LibrarySales.CreateSalesHeader(
+            SalesReturnOrderHeader, SalesReturnOrderHeader."Document Type"::"Return Order", CustomerNo);
+        SalesCopyDocument(
+            SalesReturnOrderHeader, PostedDocumentNo, "Sales Document Type From"::"Posted Invoice");
+
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.FindFirst();
+
+#pragma warning disable AA0210
+        SalesReturnOrderLine.SetRange("Document Type", SalesReturnOrderHeader."Document Type");
+        SalesReturnOrderLine.SetRange("Document No.", SalesReturnOrderHeader."No.");
+        SalesReturnOrderLine.SetRange(Quantity, 0);
+        SalesReturnOrderLine.DeleteAll(true);
+#pragma warning restore AA0210
+
+        SalesReturnOrderLine.Reset();
+        SalesReturnOrderLine.SetRange("Document Type", SalesReturnOrderHeader."Document Type");
+        SalesReturnOrderLine.SetRange("Document No.", SalesReturnOrderHeader."No.");
+        SalesReturnOrderLine.SetRange(Type, SalesReturnOrderLine.Type::Item);
+        SalesReturnOrderLine.SetRange("No.", ItemNo);
+        SalesReturnOrderLine.FindFirst();
+        SalesReturnOrderLine.Validate(Quantity, ReturnQuantity);
+        SalesReturnOrderLine.Validate("Appl.-from Item Entry", ItemLedgerEntry."Entry No.");
+        SalesReturnOrderLine.Modify(true);
+    end;
+
+    local procedure CreateAndPostPartialSalesOrder(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; var PostedSalesInvoiceNo: Code[20]; Quantity: Decimal; QtyToShip: Decimal)
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), Quantity);
+        SalesLine.Validate("Unit Price", LibraryRandom.RandDecInRange(10, 100, 2));
+        SalesLine.Validate("Qty. to Ship", QtyToShip);
+        SalesLine.Modify(true);
+        PostedSalesInvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+    end;
+
+    local procedure CreateUnappliedSalesReturnOrder(var SalesReturnHeader: Record "Sales Header"; CustomerNo: Code[20]; PostedSalesInvoiceNo: Code[20]; ItemNo: Code[20]; ReturnQuantity: Decimal)
+    begin
+        CreateSalesReturnOrder(SalesReturnHeader, CustomerNo, PostedSalesInvoiceNo, ItemNo, ReturnQuantity);
+        SalesReturnHeader.Find();
+        SalesReturnHeader.Validate("Applies-to Doc. No.", '');
+        SalesReturnHeader.Validate("Applies-to Doc. Type", SalesReturnHeader."Applies-to Doc. Type"::" ");
+        SalesReturnHeader.Modify(true);
+    end;
+
+    local procedure PostSalesReturnOrderPartially(var SalesReturnHeader: Record "Sales Header"; ItemNo: Code[20]; QtyToReceive: Decimal)
+    var
+        SalesReturnLine: Record "Sales Line";
+    begin
+        SalesReturnLine.SetRange("Document Type", SalesReturnHeader."Document Type");
+        SalesReturnLine.SetRange("Document No.", SalesReturnHeader."No.");
+        SalesReturnLine.SetRange(Type, SalesReturnLine.Type::Item);
+        SalesReturnLine.SetRange("No.", ItemNo);
+        SalesReturnLine.FindFirst();
+        SalesReturnLine.Validate("Return Qty. to Receive", QtyToReceive);
+        SalesReturnLine.Validate("Qty. to Invoice", QtyToReceive);
+        SalesReturnLine.Modify(true);
+
+        SalesReturnHeader.Find();
+        LibrarySales.PostSalesDocument(SalesReturnHeader, true, true);
+    end;
+
+    local procedure VerifySalesOrderLineQuantities(SalesOrderNo: Code[20]; SalesOrderLineNo: Integer; QuantityShipped: Decimal; QuantityInvoiced: Decimal; QtyToShip: Decimal; QtyToInvoice: Decimal)
+    var
+        SalesLine: Record "Sales Line";
+    begin
+        SalesLine.Get(SalesLine."Document Type"::Order, SalesOrderNo, SalesOrderLineNo);
+        SalesLine.TestField("Quantity Shipped", QuantityShipped);
+        SalesLine.TestField("Quantity Invoiced", QuantityInvoiced);
+        SalesLine.TestField("Qty. to Ship", QtyToShip);
+        SalesLine.TestField("Qty. to Invoice", QtyToInvoice);
     end;
 
     local procedure SalesCopyDocument(SalesHeader: Record "Sales Header"; DocumentNo: Code[20]; DocumentType: Enum "Sales Document Type From")
