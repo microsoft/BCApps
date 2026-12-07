@@ -1358,6 +1358,34 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(SalesInvoiceHeader."Shipment Date"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
+    [Test]
+    procedure ExportInvoiceFromShipmentsWithDifferentShipmentDatesExportsLineBillingPeriodPerShipment()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        FirstShipmentDate: Date;
+        SecondShipmentDate: Date;
+        Path: Text;
+    begin
+        // [SCENARIO 661589] An invoice consolidating two partial shipments of one order line exports each shipment's date as the line billing period (BG-26)
+        Initialize();
+        ResetSalesPostingNoSeriesDateUsage();
+
+        // [GIVEN] Sales order line shipped partially on date D1 and the rest on date D2 after changing its "Shipment Date"
+        // [GIVEN] Posted sales invoice created with Get Shipment Lines from both shipments
+        FirstShipmentDate := WorkDate();
+        SecondShipmentDate := CalcDate('<+5D>', WorkDate());
+        SalesInvoiceHeader.Get(CreateAndPostInvoiceFromTwoShipmentsWithDifferentShipmentDates(FirstShipmentDate, SecondShipmentDate));
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The first invoice line has billing period D1 and the second invoice line has billing period D2
+        Path := InvoiceLineTok + '/ram:SpecifiedLineTradeSettlement/ram:BillingSpecifiedPeriod/ram:StartDateTime/udt:DateTimeString';
+        Assert.AreEqual(FormatDate(FirstShipmentDate), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Assert.AreEqual(FormatDate(SecondShipmentDate), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
     #endregion
 
     #region SalesCreditMemo
@@ -4419,6 +4447,36 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     begin
         SalesHeader.Get(DocumentType, CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount));
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateAndPostInvoiceFromTwoShipmentsWithDifferentShipmentDates(FirstShipmentDate: Date; SecondShipmentDate: Date): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        InvoiceSalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesShipmentLine: Record "Sales Shipment Line";
+        SalesGetShipment: Codeunit "Sales-Get Shipment";
+    begin
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Order);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        LibrarySales.FindFirstSalesLine(SalesLine, SalesHeader);
+        SalesLine.Validate("Shipment Date", FirstShipmentDate);
+        SalesLine.Validate("Qty. to Ship", Round(SalesLine.Quantity / 2, 1));
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        LibrarySales.ReopenSalesDocument(SalesHeader);
+        SalesLine.Find();
+        SalesLine.Validate("Shipment Date", SecondShipmentDate);
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        CreateSalesHeader(InvoiceSalesHeader, "Sales Document Type"::Invoice, SalesHeader."Sell-to Customer No.");
+        SalesShipmentLine.SetRange("Order No.", SalesHeader."No.");
+        SalesGetShipment.SetSalesHeader(InvoiceSalesHeader);
+        SalesGetShipment.CreateInvLines(SalesShipmentLine);
+        exit(LibrarySales.PostSalesDocument(InvoiceSalesHeader, false, true));
     end;
 
     local procedure CreateAndPostSalesDocumentWithItemReference(DocumentType: Enum "Sales Document Type"; ItemReferenceNo: Code[50]): Code[20]
