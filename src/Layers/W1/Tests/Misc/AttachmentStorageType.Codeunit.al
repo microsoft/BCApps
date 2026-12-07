@@ -79,7 +79,6 @@ codeunit 136450 "Attachment Storage Type"
     [Scope('OnPrem')]
     procedure RemoveAttachmentFromDisk()
     var
-        InteractionTemplate: Record "Interaction Template";
         InteractionTmplLanguage: Record "Interaction Tmpl. Language";
         Attachment: Record Attachment;
         NewDirName: Text;
@@ -95,14 +94,12 @@ codeunit 136450 "Attachment Storage Type"
         // Exercise: Remove attachment from interaction template
         InteractionTmplLanguage.SetFilter("Attachment No.", '<>0');
         InteractionTmplLanguage.FindFirst();
-        InteractionTemplate.Get(InteractionTmplLanguage."Interaction Template Code");
         Attachment.Get(InteractionTmplLanguage."Attachment No.");
         AttachmentFileName := Attachment.ConstDiskFileName();
         InteractionTmplLanguage.RemoveAttachment(false); // don't prompt
 
         // Verify attachment removed
-        InteractionTemplate.CalcFields("Attachment No.");
-        Assert.IsTrue(InteractionTemplate."Attachment No." = 0, 'Attachment not removed from interaction template.');
+        Assert.IsTrue(InteractionTmplLanguage."Attachment No." = 0, 'Attachment not removed from interaction template language.');
         Assert.IsFalse(Exists(AttachmentFileName), 'Attachment file not removed from disk.');
 
         // Rollback
@@ -113,7 +110,6 @@ codeunit 136450 "Attachment Storage Type"
     [Scope('OnPrem')]
     procedure RemoveEmbededAttachment()
     var
-        InteractionTemplate: Record "Interaction Template";
         InteractionTmplLanguage: Record "Interaction Tmpl. Language";
         Attachment: Record Attachment;
     begin
@@ -123,13 +119,11 @@ codeunit 136450 "Attachment Storage Type"
         // Exercise: Remove attachment from interaction template
         InteractionTmplLanguage.SetFilter("Attachment No.", '<>0');
         InteractionTmplLanguage.FindFirst();
-        InteractionTemplate.Get(InteractionTmplLanguage."Interaction Template Code");
         Attachment.Get(InteractionTmplLanguage."Attachment No.");
         InteractionTmplLanguage.RemoveAttachment(false); // don't prompt
 
         // Verify attachment removed
-        InteractionTemplate.CalcFields("Attachment No.");
-        Assert.IsTrue(InteractionTemplate."Attachment No." = 0, 'Attachment not removed from interaction template.');
+        Assert.IsTrue(InteractionTmplLanguage."Attachment No." = 0, 'Attachment not removed from interaction template language.');
         Assert.IsFalse(Attachment.Get(Attachment."No."), 'Attachment not removed from DB.');
     end;
 
