@@ -34,6 +34,8 @@ codeunit 7442 "EA Create Corp Card Setup"
         tabledata Expense = rm,
         tabledata "Expense Category" = rm,
         tabledata "Expense Report Header" = rimd,
+        tabledata "No. Series" = rim,
+        tabledata "No. Series Line" = rim,
         tabledata "G/L Account" = rim;
 
     internal procedure CreateDefaults()
@@ -42,6 +44,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         CorpCardMCCMgt: Codeunit "EA Corp Card MCC Mgt";
         CreateExpenseAgentSetup: Codeunit "Create Expense Agent Setup";
         CreateExpenseCategories: Codeunit "Create Expense Categories";
+        SampleCardIds: List of [Code[50]];
     begin
         CreateExpenseAgentSetup.CreateDefaultPaymentMethods();
         CreateExpenseCategories.InsertAccountingDefaults();
@@ -52,10 +55,11 @@ codeunit 7442 "EA Create Corp Card Setup"
         if CorpCardProvider.FindSet() then
             repeat
                 EnsureDataExchangeForProvider(CorpCardProvider);
+                EnsureSampleCardNoSeries(CorpCardProvider);
             until CorpCardProvider.Next() = 0;
 
-        EnsureDefaultCorpCardLinks();
-        EnsureCorpCardSetup();
+        EnsureDefaultCorpCardLinks(CorpCardCsvProviderCodeTok, SampleCardIds);
+        EnsureCorpCardSetup(CorpCardCsvProviderCodeTok);
         CorpCardMCCMgt.InitializeDefaultMCCMappings();
         EnsureCorpCardExpenseCategoryPostingGroups();
     end;
@@ -80,69 +84,104 @@ codeunit 7442 "EA Create Corp Card Setup"
             until CorpCardMCCMap.Next() = 0;
     end;
 
-    internal procedure CreateCsvSampleScenario()
+    internal procedure CreateSampleScenario(ProviderCode: Code[20])
     begin
-        CreateCsvSampleScenario('');
+        CreateSampleScenario(ProviderCode, '');
     end;
 
-    internal procedure CreateCsvSampleScenario(PaymentBankAccountNo: Code[20])
+    internal procedure CreateSampleScenario(ProviderCode: Code[20]; PaymentBankAccountNo: Code[20])
     var
         CorpCardProvider: Record "EA Corp Card Provider";
         FirstCorpCardStatement: Record "EA Corp Card Statement";
         SecondCorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardStatementMgt: Codeunit "EA Corp Card Statement Mgt";
+    begin
+        ImportSampleStatements(ProviderCode, FirstCorpCardStatement, SecondCorpCardStatement);
+        CorpCardStatementMgt.ValidateStatement(FirstCorpCardStatement);
+        CorpCardStatementMgt.ValidateStatement(SecondCorpCardStatement);
+        CorpCardProvider.Get(ProviderCode);
+        if PaymentBankAccountNo = '' then
+            PaymentBankAccountNo := CorpCardProvider."Payment Bank Account No.";
+        if PaymentBankAccountNo = '' then
+            PaymentBankAccountNo := FindLcyPaymentBankAccount(CorpCardProvider."Corp Card Bank Account No.");
+        ConfigureSampleProviderSettlementAccounts(CorpCardProvider, PaymentBankAccountNo);
+        CreateAndPostSampleExpenseReports(FirstCorpCardStatement);
+        CreateAndPostSampleExpenseReports(SecondCorpCardStatement);
+        CreateAndPostSampleSettlement(CorpCardProvider.Code, FirstCorpCardStatement, 1);
+        CreateAndPostSampleSettlement(CorpCardProvider.Code, SecondCorpCardStatement, 2);
+    end;
+
+    internal procedure ImportSampleStatements(ProviderCode: Code[20]; var FirstCorpCardStatement: Record "EA Corp Card Statement"; var SecondCorpCardStatement: Record "EA Corp Card Statement")
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
         CorpCardTrans: Record "EA Corp Card Trans";
         ExpenseAgentSetup: Record "Expense Agent Setup";
+        CorpCardMCCMgt: Codeunit "EA Corp Card MCC Mgt";
         CorpCardImportOrch: Codeunit "EA Corp Card Import Orch";
-        CorpCardStatementMgt: Codeunit "EA Corp Card Statement Mgt";
+        CreateExpenseAgentSetup: Codeunit "Create Expense Agent Setup";
+        CreateExpenseCategories: Codeunit "Create Expense Categories";
         TempBlob: Codeunit "Temp Blob";
+        SampleCardIds: List of [Code[50]];
         SourceInStream: InStream;
         SourceOutStream: OutStream;
+        SourceFileName: Text;
         PeriodEndDate: Date;
         PeriodStartDate: Date;
+        IsXml: Boolean;
     begin
-        CreateDefaults();
-
-        CorpCardTrans.SetRange("Provider Code", CorpCardCsvProviderCodeTok);
+        CorpCardProvider.Get(ProviderCode);
+        CorpCardProvider.TestField(Enabled, true);
+        if not CorpCardProvider.IsFileBasedImport() then
+            Error(SampleFeedTypeNotSupportedErr, CorpCardProvider."Feed Type");
+        CorpCardTrans.SetRange("Provider Code", ProviderCode);
         CorpCardTrans.SetRange("Provider Trans Id", CorpCardSampleFirstTransIdTok);
         if not CorpCardTrans.IsEmpty() then
-            Error(CsvSampleScenarioAlreadyExistsErr);
+            Error(SampleScenarioAlreadyExistsErr, ProviderCode);
+
+        CreateExpenseAgentSetup.CreateDefaultPaymentMethods();
+        CreateExpenseCategories.InsertAccountingDefaults();
+        EnsureCorpCardBankAccount();
+        EnsureDataExchangeForProvider(CorpCardProvider);
+        EnsureSampleCardNoSeries(CorpCardProvider);
+        EnsureDefaultCorpCardLinks(ProviderCode, SampleCardIds);
+        EnsureCorpCardSetup(ProviderCode);
+        CorpCardMCCMgt.InitializeDefaultMCCMappings();
+        EnsureCorpCardExpenseCategoryPostingGroups();
 
         ExpenseAgentSetup.Get();
         ExpenseAgentSetup.Validate("Require Corporate Card", true);
         ExpenseAgentSetup.Modify(true);
 
-        CorpCardProvider.Get(CorpCardCsvProviderCodeTok);
-        GetCsvSampleExchangeRatePeriod(PeriodStartDate, PeriodEndDate);
+        IsXml := IsXmlFeedType(CorpCardProvider."Feed Type") or IsXmlDefinitionCode(CorpCardProvider."Data Exch Def Code");
+        GetSampleExchangeRatePeriod(PeriodStartDate, PeriodEndDate);
         TempBlob.CreateOutStream(SourceOutStream, TextEncoding::UTF8);
-        SourceOutStream.WriteText(BuildCsvSamplePayload(PeriodStartDate, PeriodEndDate));
+        if IsXml then begin
+            SourceOutStream.WriteText(BuildXmlSamplePayload(ProviderCode, PeriodStartDate, PeriodEndDate));
+            SourceFileName := CorpCardXmlSampleFileNameTok;
+        end else begin
+            SourceOutStream.WriteText(BuildCsvSamplePayload(ProviderCode, PeriodStartDate, PeriodEndDate));
+            SourceFileName := CorpCardCsvSampleFileNameTok;
+        end;
         Clear(SourceOutStream);
-        TempBlob.CreateInStream(SourceInStream);
-        CorpCardImportOrch.RunFileImport(CorpCardProvider, SourceInStream, CorpCardCsvSampleFileNameTok);
+        TempBlob.CreateInStream(SourceInStream, TextEncoding::UTF8);
+        CorpCardImportOrch.RunFileImport(CorpCardProvider, SourceInStream, SourceFileName);
 
         CorpCardProvider.Get(CorpCardProvider.Code);
         FirstCorpCardStatement.Get(CorpCardProvider."Last Statement Entry No.");
         FirstCorpCardStatement.TestField(Status, FirstCorpCardStatement.Status::Imported);
         if FirstCorpCardStatement.Imported <> GetCorpCardSampleTransactionCount() then
-            Error(CsvSampleImportCountErr, GetCorpCardSampleTransactionCount(), FirstCorpCardStatement.Imported);
+            Error(SampleImportCountErr, GetCorpCardSampleTransactionCount(), FirstCorpCardStatement.Imported);
 
-        SplitCsvSampleStatement(FirstCorpCardStatement, SecondCorpCardStatement);
-        CompleteCsvSampleStatement(FirstCorpCardStatement, 1);
-        CompleteCsvSampleStatement(SecondCorpCardStatement, 2);
-        CorpCardStatementMgt.ValidateStatement(FirstCorpCardStatement);
-        CorpCardStatementMgt.ValidateStatement(SecondCorpCardStatement);
-        if PaymentBankAccountNo = '' then
-            PaymentBankAccountNo := FindLcyPaymentBankAccount();
-        ConfigureCsvProviderSettlementAccounts(CorpCardProvider, PaymentBankAccountNo);
-        CreateAndPostCsvSampleExpenseReports(FirstCorpCardStatement);
-        CreateAndPostCsvSampleExpenseReports(SecondCorpCardStatement);
-        CreateAndPostCsvSampleSettlement(CorpCardProvider.Code, FirstCorpCardStatement, 1);
-        CreateAndPostCsvSampleSettlement(CorpCardProvider.Code, SecondCorpCardStatement, 2);
+        SplitSampleStatement(FirstCorpCardStatement, SecondCorpCardStatement, SampleCardIds);
+        CompleteSampleStatement(FirstCorpCardStatement, 1);
+        CompleteSampleStatement(SecondCorpCardStatement, 2);
     end;
 
-    local procedure SplitCsvSampleStatement(var FirstCorpCardStatement: Record "EA Corp Card Statement"; var SecondCorpCardStatement: Record "EA Corp Card Statement")
+    local procedure SplitSampleStatement(var FirstCorpCardStatement: Record "EA Corp Card Statement"; var SecondCorpCardStatement: Record "EA Corp Card Statement"; SampleCardIds: List of [Code[50]])
     var
         CorpCardTrans: Record "EA Corp Card Trans";
     begin
+        Clear(SecondCorpCardStatement);
         SecondCorpCardStatement.Init();
         SecondCorpCardStatement."Provider Code" := FirstCorpCardStatement."Provider Code";
         SecondCorpCardStatement."Started DT" := FirstCorpCardStatement."Started DT";
@@ -157,7 +196,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         CorpCardTrans.SetRange("Statement Entry No.", FirstCorpCardStatement."Statement Entry No.");
         CorpCardTrans.SetFilter(
             "Card Id", '%1|%2|%3',
-            BuildProviderSampleCardId(4), BuildProviderSampleCardId(5), BuildProviderSampleCardId(6));
+            SampleCardIds.Get(4), SampleCardIds.Get(5), SampleCardIds.Get(6));
         if CorpCardTrans.FindSet(true) then
             repeat
                 CorpCardTrans."Statement Entry No." := SecondCorpCardStatement."Statement Entry No.";
@@ -174,7 +213,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         SecondCorpCardStatement.Modify(true);
     end;
 
-    local procedure CreateAndPostCsvSampleSettlement(ProviderCode: Code[20]; CorpCardStatement: Record "EA Corp Card Statement"; SettlementSequenceNo: Integer)
+    local procedure CreateAndPostSampleSettlement(ProviderCode: Code[20]; CorpCardStatement: Record "EA Corp Card Statement"; SettlementSequenceNo: Integer)
     var
         CorpCardSettlement: Record "EA Corp Card Settlement";
         CorpCardSettlementLine: Record "EA Corp Card Settlement Line";
@@ -182,7 +221,7 @@ codeunit 7442 "EA Create Corp Card Setup"
     begin
         CorpCardSettlement.Init();
         CorpCardSettlement.Validate("Provider Code", ProviderCode);
-        CorpCardSettlement.Validate("Settlement No.", StrSubstNo(CorpCardSampleSettlementNoTok, SettlementSequenceNo));
+        CorpCardSettlement.Validate("Settlement No.", BuildSampleDocumentNo(ProviderCode, SettlementSequenceNo, true));
         CorpCardSettlement.Validate("Settlement Date", WorkDate());
         CorpCardSettlement.Validate("Currency Code", '');
         CorpCardSettlement.Validate("Settlement Amount", CorpCardStatement.GetTotalInCurrency(''));
@@ -291,12 +330,37 @@ codeunit 7442 "EA Create Corp Card Setup"
         end;
     end;
 
-    local procedure EnsureDefaultCorpCardLinks()
+    local procedure EnsureSampleCardNoSeries(var CorpCardProvider: Record "EA Corp Card Provider")
+    var
+        CreateExpenseNoSeries: Codeunit "Create Expense No. Series";
+        StartingNo: Code[20];
+        EndingNo: Code[20];
+    begin
+        if CorpCardProvider."Corp Card ID No. Series" <> '' then
+            exit;
+
+        if CorpCardProvider.Code = CorpCardCsvProviderCodeTok then begin
+            StartingNo := CopyStr(BuildLegacyProviderSampleCardId(CorpCardProvider.Code, 1), 1, MaxStrLen(StartingNo));
+            EndingNo := CopyStr(BuildLegacyProviderSampleCardId(CorpCardProvider.Code, 9999), 1, MaxStrLen(EndingNo));
+        end else begin
+            StartingNo := CopyStr(CopyStr(CorpCardProvider.Code, 1, 15) + '-0001', 1, MaxStrLen(StartingNo));
+            EndingNo := CopyStr(CopyStr(CorpCardProvider.Code, 1, 15) + '-9999', 1, MaxStrLen(EndingNo));
+        end;
+
+        CreateExpenseNoSeries.InsertNoSeries(
+            CorpCardProvider.Code, CopyStr(StrSubstNo(CorpCardIDNoSeriesDescriptionLbl, CorpCardProvider.Code), 1, 100),
+            StartingNo, EndingNo, '', '', 1, Enum::"No. Series Implementation"::Normal, true);
+        CorpCardProvider.Validate("Corp Card ID No. Series", CorpCardProvider.Code);
+        CorpCardProvider.Modify(true);
+    end;
+
+    local procedure EnsureDefaultCorpCardLinks(ProviderCode: Code[20]; var SampleCardIds: List of [Code[50]])
     var
         CorpCard: Record "EA Corp Card";
         ExpenseUser: Record "Expense User";
         SequenceNo: Integer;
     begin
+        Clear(SampleCardIds);
         if not ExpenseUser.FindSet() then
             exit;
 
@@ -304,58 +368,52 @@ codeunit 7442 "EA Create Corp Card Setup"
             SequenceNo += 1;
             EnsureDemoCorpCard(
                 CorpCard, SequenceNo,
-                CorpCardCsvProviderCodeTok, ExpenseUser."No.");
+                ProviderCode, ExpenseUser."No.");
+            SampleCardIds.Add(CorpCard."Card Id");
         until (ExpenseUser.Next() = 0) or (SequenceNo = 8);
-
-        RemoveUnusedManagedProviderCards();
     end;
 
     local procedure EnsureDemoCorpCard(var CorpCard: Record "EA Corp Card"; CardSequenceNo: Integer; ProviderCode: Code[20]; ExpenseUserNo: Code[20])
     var
-        CardId: Code[50];
+        SampleCardRef: Code[50];
+        ExistingCardFound: Boolean;
     begin
-        CardId := BuildProviderSampleCardId(CardSequenceNo);
-        if not CorpCard.Get(CardId) then begin
+        SampleCardRef := CopyStr(CorpCardSampleRefPrefixTok + PadNumberLeft(CardSequenceNo, 4), 1, MaxStrLen(SampleCardRef));
+        CorpCard.Reset();
+        CorpCard.SetRange("Provider Code", ProviderCode);
+        CorpCard.SetRange("External Card Ref", SampleCardRef);
+        ExistingCardFound := CorpCard.FindFirst();
+        if ExistingCardFound then begin
+            if CorpCard.Count() > 1 then
+                if not CorpCard.Get(BuildLegacyProviderSampleCardId(ProviderCode, CardSequenceNo)) or
+                   (CorpCard."Provider Code" <> ProviderCode) or (CorpCard."External Card Ref" <> SampleCardRef)
+                then
+                    Error(SampleCardReferenceAmbiguousErr, SampleCardRef, ProviderCode);
+        end else begin
+            CorpCard.Reset();
+            ExistingCardFound := CorpCard.Get(BuildLegacyProviderSampleCardId(ProviderCode, CardSequenceNo));
+            if ExistingCardFound then
+                // A generated ID can coincide with another sample's legacy ID.
+                ExistingCardFound := (CorpCard."Provider Code" = ProviderCode) and
+                    (CopyStr(CorpCard."External Card Ref", 1, StrLen(CorpCardSampleRefPrefixTok)) <> CorpCardSampleRefPrefixTok);
+        end;
+        CorpCard.Reset();
+
+        if not ExistingCardFound then begin
+            Clear(CorpCard);
             CorpCard.Init();
-            CorpCard."Card Id" := CardId;
             CorpCard."Provider Code" := ProviderCode;
-            CorpCard.Insert(true);
         end;
 
-        CorpCard."Provider Code" := ProviderCode;
+        CorpCard.TestField("Provider Code", ProviderCode);
         CorpCard."Expense User No." := ExpenseUserNo;
-        CorpCard."External Card Ref" := CopyStr(ExpenseUserNo, 1, MaxStrLen(CorpCard."External Card Ref"));
-        CorpCard."Masked Card No." := CopyStr('****' + GetCorpCardSampleLastFour(CardSequenceNo), 1, MaxStrLen(CorpCard."Masked Card No."));
+        CorpCard."External Card Ref" := SampleCardRef;
+        CorpCard."Masked Card No." := GetCorpCardSampleSuffix(CardSequenceNo, ProviderCode);
         CorpCard."Valid From" := 0D;
-        CorpCard.Modify(true);
-    end;
-
-    local procedure RemoveUnusedManagedProviderCards()
-    var
-        CorpCard: Record "EA Corp Card";
-        CorpCardTrans: Record "EA Corp Card Trans";
-    begin
-        CorpCard.SetFilter("Provider Code", '%1|%2', CorpCardCsvProviderCodeTok, CorpCardXmlProviderCodeTok);
-        if CorpCard.FindSet(true) then
-            repeat
-                if IsDemoCorpCardId(CorpCard."Card Id") then
-                    continue;
-
-                CorpCardTrans.SetRange("Card Id", CorpCard."Card Id");
-                if CorpCardTrans.IsEmpty() then
-                    CorpCard.Delete(true);
-            until CorpCard.Next() = 0;
-    end;
-
-    local procedure IsDemoCorpCardId(CardId: Code[50]): Boolean
-    var
-        SequenceNo: Integer;
-    begin
-        for SequenceNo := 1 to 8 do
-            if CardId = BuildProviderSampleCardId(SequenceNo) then
-                exit(true);
-
-        exit(false);
+        if ExistingCardFound then
+            CorpCard.Modify(true)
+        else
+            CorpCard.Insert(true);
     end;
 
     local procedure PadNumberLeft(Value: Integer; TotalLength: Integer): Text
@@ -369,9 +427,16 @@ codeunit 7442 "EA Create Corp Card Setup"
         exit(ValueTxt);
     end;
 
-    local procedure GetCorpCardSampleLastFour(SequenceNo: Integer): Text[4]
+    local procedure GetCorpCardSampleSuffix(SequenceNo: Integer; ProviderCode: Code[20]): Text[6]
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CardSuffix: Text;
     begin
-        exit(CopyStr(SelectStr(SequenceNo, CorpCardSampleLastFourTok), 1, 4));
+        CorpCardProvider.Get(ProviderCode);
+        CardSuffix := SelectStr(SequenceNo, CorpCardSampleLastFourTok);
+        while StrLen(CardSuffix) < CorpCardProvider.GetIdentificationLength() do
+            CardSuffix := '0' + CardSuffix;
+        exit(CopyStr(CardSuffix, 1, 6));
     end;
 
     local procedure EnsureCorpCardProviders()
@@ -429,47 +494,107 @@ codeunit 7442 "EA Create Corp Card Setup"
         end;
     end;
 
-    local procedure BuildProviderSampleCardId(SequenceNo: Integer): Code[50]
+    local procedure BuildLegacyProviderSampleCardId(ProviderCode: Code[20]; SequenceNo: Integer): Code[50]
     begin
-        exit(CopyStr(StrSubstNo(CorpCardSampleCardIdTok, PadNumberLeft(SequenceNo, 4)), 1, 50));
+        if ProviderCode = CorpCardCsvProviderCodeTok then
+            exit(CopyStr(StrSubstNo(CorpCardSampleCardIdTok, PadNumberLeft(SequenceNo, 4)), 1, 50));
+        exit(CopyStr(ProviderCode + '-SAMPLE-' + PadNumberLeft(SequenceNo, 4), 1, 50));
     end;
 
-    local procedure BuildCsvSamplePayload(PeriodStartDate: Date; PeriodEndDate: Date): Text
+    local procedure BuildSampleDocumentNo(ProviderCode: Code[20]; SequenceNo: Integer; IsSettlement: Boolean): Code[50]
+    begin
+        if ProviderCode = CorpCardCsvProviderCodeTok then begin
+            if IsSettlement then
+                exit(CopyStr(StrSubstNo(CorpCardSampleSettlementNoTok, SequenceNo), 1, 50));
+            exit(CopyStr(StrSubstNo(CorpCardSampleStatementNoTok, SequenceNo), 1, 50));
+        end;
+        if IsSettlement then
+            exit(CopyStr(StrSubstNo(ProviderSampleSettlementNoTok, ProviderCode, SequenceNo), 1, 50));
+        exit(CopyStr(StrSubstNo(ProviderSampleStatementNoTok, ProviderCode, SequenceNo), 1, 50));
+    end;
+
+    local procedure BuildCsvSamplePayload(ProviderCode: Code[20]; PeriodStartDate: Date; PeriodEndDate: Date): Text
     var
         CsvPayloadBuilder: TextBuilder;
         TransactionNo: Integer;
     begin
         CsvPayloadBuilder.AppendLine('ProviderTransId,CardLast4,TransDate,PostingDate,Amount,CurrencyCode,MerchantRaw,MCC,Country,Notes');
         for TransactionNo := 1 to GetCorpCardSampleTransactionCount() do
-            AppendCsvSampleTransaction(CsvPayloadBuilder, TransactionNo, PeriodStartDate, PeriodEndDate);
+            AppendCsvSampleTransaction(CsvPayloadBuilder, ProviderCode, TransactionNo, PeriodStartDate, PeriodEndDate);
 
         exit(CsvPayloadBuilder.ToText());
     end;
 
-    local procedure AppendCsvSampleTransaction(var CsvPayloadBuilder: TextBuilder; TransactionNo: Integer; PeriodStartDate: Date; PeriodEndDate: Date)
+    local procedure AppendCsvSampleTransaction(var CsvPayloadBuilder: TextBuilder; ProviderCode: Code[20]; TransactionNo: Integer; PeriodStartDate: Date; PeriodEndDate: Date)
+    var
+        TempCorpCardTrans: Record "EA Corp Card Trans" temporary;
+    begin
+        InitializeSampleTransaction(TempCorpCardTrans, ProviderCode, TransactionNo, PeriodStartDate, PeriodEndDate);
+        CsvPayloadBuilder.AppendLine(
+            StrSubstNo(
+                CorpCardSampleCsvLineTok,
+                TempCorpCardTrans."Provider Trans Id", TempCorpCardTrans.GetIdentificationDigits(), FormatDateForSamplePayload(TempCorpCardTrans."Trans Date"),
+                Format(TempCorpCardTrans.Amount, 0, 9), TempCorpCardTrans."Merchant Raw", TempCorpCardTrans.MCC, TransactionNo));
+    end;
+
+    local procedure BuildXmlSamplePayload(ProviderCode: Code[20]; PeriodStartDate: Date; PeriodEndDate: Date): Text
+    var
+        TempCorpCardTrans: Record "EA Corp Card Trans" temporary;
+        Document: XmlDocument;
+        RootElement: XmlElement;
+        TransactionElement: XmlElement;
+        TransactionNo: Integer;
+        Payload: Text;
+    begin
+        Document := XmlDocument.Create();
+        Document.SetDeclaration(XmlDeclaration.Create('1.0', 'utf-8', 'yes'));
+        RootElement := XmlElement.Create('CorporateCardTransactions');
+        for TransactionNo := 1 to GetCorpCardSampleTransactionCount() do begin
+            InitializeSampleTransaction(TempCorpCardTrans, ProviderCode, TransactionNo, PeriodStartDate, PeriodEndDate);
+            TransactionElement := XmlElement.Create('Transaction');
+            TransactionElement.Add(XmlElement.Create('ProviderTransId', '', TempCorpCardTrans."Provider Trans Id"));
+            TransactionElement.Add(XmlElement.Create('CardLast4', '', TempCorpCardTrans.GetIdentificationDigits()));
+            TransactionElement.Add(XmlElement.Create('TransDate', '', FormatDateForSamplePayload(TempCorpCardTrans."Trans Date")));
+            TransactionElement.Add(XmlElement.Create('PostingDate', '', FormatDateForSamplePayload(TempCorpCardTrans."Posting Date")));
+            TransactionElement.Add(XmlElement.Create('Amount', '', Format(TempCorpCardTrans.Amount, 0, 9)));
+            TransactionElement.Add(XmlElement.Create('CurrencyCode', '', TempCorpCardTrans."Currency Code"));
+            TransactionElement.Add(XmlElement.Create('MerchantRaw', '', TempCorpCardTrans."Merchant Raw"));
+            TransactionElement.Add(XmlElement.Create('MCC', '', TempCorpCardTrans.MCC));
+            TransactionElement.Add(XmlElement.Create('Country', '', TempCorpCardTrans.Country));
+            TransactionElement.Add(XmlElement.Create('Notes', '', StrSubstNo(SampleTransactionNotesTok, TransactionNo)));
+            RootElement.Add(TransactionElement);
+        end;
+        Document.Add(RootElement);
+        Document.WriteTo(Payload);
+        exit(Payload);
+    end;
+
+    local procedure InitializeSampleTransaction(var TempCorpCardTrans: Record "EA Corp Card Trans" temporary; ProviderCode: Code[20]; TransactionNo: Integer; PeriodStartDate: Date; PeriodEndDate: Date)
     var
         AmountInCents: Integer;
         CardSequenceNo: Integer;
         MerchantName: Text;
         MCC: Code[4];
-        TransactionDate: Date;
     begin
+        TempCorpCardTrans.Init();
+        TempCorpCardTrans."Provider Trans Id" := CopyStr('TXN' + PadNumberLeft(TransactionNo, 5), 1, MaxStrLen(TempCorpCardTrans."Provider Trans Id"));
         CardSequenceNo := ((TransactionNo - 1) mod 6) + 1;
-        TransactionDate := PeriodStartDate + ((TransactionNo - 1) mod (PeriodEndDate - PeriodStartDate + 1));
+        TempCorpCardTrans.Validate("Card Identification Digits", GetCorpCardSampleSuffix(CardSequenceNo, ProviderCode));
+        TempCorpCardTrans."Trans Date" := PeriodStartDate + ((TransactionNo - 1) mod (PeriodEndDate - PeriodStartDate + 1));
+        TempCorpCardTrans."Posting Date" := TempCorpCardTrans."Trans Date";
         if TransactionNo <= 54 then
             AmountInCents := 1250 + (TransactionNo * 713)
         else
             AmountInCents := 1525 + ((TransactionNo - 55) * 713);
-        GetCsvSampleMerchant(TransactionNo, MerchantName, MCC);
-
-        CsvPayloadBuilder.AppendLine(
-            StrSubstNo(
-                CorpCardSampleCsvLineTok,
-                PadNumberLeft(TransactionNo, 5), GetCorpCardSampleLastFour(CardSequenceNo), FormatDateForSamplePayload(TransactionDate),
-                FormatAmountInCents(AmountInCents), MerchantName, MCC, TransactionNo));
+        TempCorpCardTrans.Amount := AmountInCents / 100;
+        TempCorpCardTrans."Currency Code" := CorpCardSampleCurrencyCodeTok;
+        GetSampleMerchant(TransactionNo, MerchantName, MCC);
+        TempCorpCardTrans."Merchant Raw" := CopyStr(MerchantName, 1, MaxStrLen(TempCorpCardTrans."Merchant Raw"));
+        TempCorpCardTrans.MCC := MCC;
+        TempCorpCardTrans.Country := 'US';
     end;
 
-    local procedure GetCsvSampleExchangeRatePeriod(var PeriodStartDate: Date; var PeriodEndDate: Date)
+    local procedure GetSampleExchangeRatePeriod(var PeriodStartDate: Date; var PeriodEndDate: Date)
     var
         CurrencyExchangeRate: Record "Currency Exchange Rate";
     begin
@@ -477,7 +602,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         CurrencyExchangeRate.SetRange("Currency Code", CorpCardSampleCurrencyCodeTok);
         CurrencyExchangeRate.SetFilter("Starting Date", '..%1', PeriodEndDate);
         if not CurrencyExchangeRate.FindLast() then
-            Error(CsvSampleExchangeRateMissingErr, CorpCardSampleCurrencyCodeTok, PeriodEndDate);
+            Error(SampleExchangeRateMissingErr, CorpCardSampleCurrencyCodeTok, PeriodEndDate);
 
         PeriodStartDate := PeriodEndDate - 27;
         if PeriodStartDate < CurrencyExchangeRate."Starting Date" then
@@ -486,10 +611,10 @@ codeunit 7442 "EA Create Corp Card Setup"
 
     local procedure FormatDateForSamplePayload(Value: Date): Text
     begin
-        exit(Format(Value, 0, '<Year4>-<Month,2>-<Day,2>'));
+        exit(Format(Value, 0, 9));
     end;
 
-    local procedure GetCsvSampleMerchant(TransactionNo: Integer; var MerchantName: Text; var MCC: Code[4])
+    local procedure GetSampleMerchant(TransactionNo: Integer; var MerchantName: Text; var MCC: Code[4])
     begin
         case ((TransactionNo - 1) mod 10) + 1 of
             1:
@@ -545,17 +670,12 @@ codeunit 7442 "EA Create Corp Card Setup"
         end;
     end;
 
-    local procedure FormatAmountInCents(AmountInCents: Integer): Text
-    begin
-        exit(StrSubstNo('%1.%2', AmountInCents div 100, PadNumberLeft(AmountInCents mod 100, 2)));
-    end;
-
     local procedure GetCorpCardSampleTransactionCount(): Integer
     begin
         exit(60);
     end;
 
-    local procedure CompleteCsvSampleStatement(var CorpCardStatement: Record "EA Corp Card Statement"; StatementSequenceNo: Integer)
+    local procedure CompleteSampleStatement(var CorpCardStatement: Record "EA Corp Card Statement"; StatementSequenceNo: Integer)
     var
         CorpCardTrans: Record "EA Corp Card Trans";
         PeriodEndDate: Date;
@@ -563,7 +683,7 @@ codeunit 7442 "EA Create Corp Card Setup"
     begin
         CorpCardTrans.SetRange("Statement Entry No.", CorpCardStatement."Statement Entry No.");
         if not CorpCardTrans.FindFirst() then
-            Error(CsvSampleStatementNoTransactionsErr, CorpCardStatement."Statement Entry No.");
+            Error(SampleStatementNoTransactionsErr, CorpCardStatement."Statement Entry No.");
         PeriodStartDate := CorpCardTrans."Trans Date";
         PeriodEndDate := CorpCardTrans."Trans Date";
 
@@ -576,7 +696,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         until CorpCardTrans.Next() = 0;
 
         CorpCardStatement.CalcFields("Transaction Total");
-        CorpCardStatement.Validate("Statement No.", StrSubstNo(CorpCardSampleStatementNoTok, StatementSequenceNo));
+        CorpCardStatement.Validate("Statement No.", BuildSampleDocumentNo(CorpCardStatement."Provider Code", StatementSequenceNo, false));
         CorpCardStatement.Validate("Statement Date", PeriodEndDate);
         CorpCardStatement.Validate("Period Start Date", PeriodStartDate);
         CorpCardStatement.Validate("Period End Date", PeriodEndDate);
@@ -585,14 +705,20 @@ codeunit 7442 "EA Create Corp Card Setup"
         CorpCardStatement.Modify(true);
     end;
 
-    local procedure ConfigureCsvProviderSettlementAccounts(var CorpCardProvider: Record "EA Corp Card Provider"; PaymentBankAccountNo: Code[20])
+    local procedure ConfigureSampleProviderSettlementAccounts(var CorpCardProvider: Record "EA Corp Card Provider"; PaymentBankAccountNo: Code[20])
     var
         CorpCardBankAccount: Record "Bank Account";
         PaymentBankAccount: Record "Bank Account";
     begin
-        EnsureCsvSampleBankAccount(
-            CorpCardBankAccount, CorpCardBankAccountTok, CorpCardBankAccountNameLbl,
-            CorpCardBankAccountNoTok, '');
+        if CorpCardProvider."Corp Card Bank Account No." = '' then
+            EnsureSampleBankAccount(
+                CorpCardBankAccount, CorpCardBankAccountTok, CorpCardBankAccountNameLbl,
+                CorpCardBankAccountNoTok, '')
+        else
+            CorpCardBankAccount.Get(CorpCardProvider."Corp Card Bank Account No.");
+        CorpCardBankAccount.TestField("Bank Acc. Posting Group");
+        CorpCardBankAccount.TestField("Currency Code", '');
+        ValidateBankAccountPostingGroup(CorpCardBankAccount);
         PaymentBankAccount.Get(PaymentBankAccountNo);
         PaymentBankAccount.TestField("Bank Acc. Posting Group");
         PaymentBankAccount.TestField("Currency Code", '');
@@ -603,7 +729,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         CorpCardProvider.Modify(true);
     end;
 
-    local procedure EnsureCsvSampleBankAccount(var BankAccount: Record "Bank Account"; BankAccountNo: Code[20]; BankAccountName: Text[100]; ExternalBankAccountNo: Text[30]; CurrencyCode: Code[10])
+    local procedure EnsureSampleBankAccount(var BankAccount: Record "Bank Account"; BankAccountNo: Code[20]; BankAccountName: Text[100]; ExternalBankAccountNo: Text[30]; CurrencyCode: Code[10])
     var
         BankAccountPostingGroup: Record "Bank Account Posting Group";
         BankExportImportSetup: Record "Bank Export/Import Setup";
@@ -648,12 +774,12 @@ codeunit 7442 "EA Create Corp Card Setup"
             BankAccount.Modify(true);
     end;
 
-    local procedure FindLcyPaymentBankAccount(): Code[20]
+    local procedure FindLcyPaymentBankAccount(CorpCardBankAccountNo: Code[20]): Code[20]
     var
         BankAccount: Record "Bank Account";
         BankAccountPostingGroup: Record "Bank Account Posting Group";
     begin
-        BankAccount.SetFilter("No.", '<>%1', CorpCardBankAccountTok);
+        BankAccount.SetFilter("No.", '<>%1&<>%2', CorpCardBankAccountTok, CorpCardBankAccountNo);
         BankAccount.SetFilter("Bank Acc. Posting Group", '<>%1', '');
         BankAccount.SetRange("Currency Code", '');
         BankAccount.SetRange(Blocked, false);
@@ -676,7 +802,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         BankAccountPostingGroup.TestField("G/L Account No.");
     end;
 
-    local procedure CreateAndPostCsvSampleExpenseReports(CorpCardStatement: Record "EA Corp Card Statement")
+    local procedure CreateAndPostSampleExpenseReports(CorpCardStatement: Record "EA Corp Card Statement")
     var
         CorpCard: Record "EA Corp Card";
         CorpCardTrans: Record "EA Corp Card Trans";
@@ -693,10 +819,10 @@ codeunit 7442 "EA Create Corp Card Setup"
             until CorpCardTrans.Next() = 0;
 
         foreach ExpenseUserNo in ExpenseUserNos.Keys() do
-            CreateAndPostCsvSampleExpenseReport(CorpCardStatement, ExpenseUserNo);
+            CreateAndPostSampleExpenseReport(CorpCardStatement, ExpenseUserNo);
     end;
 
-    local procedure CreateAndPostCsvSampleExpenseReport(CorpCardStatement: Record "EA Corp Card Statement"; ExpenseUserNo: Code[20])
+    local procedure CreateAndPostSampleExpenseReport(CorpCardStatement: Record "EA Corp Card Statement"; ExpenseUserNo: Code[20])
     var
         CorpCard: Record "EA Corp Card";
         CorpCardTrans: Record "EA Corp Card Trans";
@@ -731,13 +857,13 @@ codeunit 7442 "EA Create Corp Card Setup"
             until CorpCardTrans.Next() = 0;
 
         if not ExpenseAdded then
-            Error(NoCsvSampleExpensesErr, ExpenseUserNo);
+            Error(NoSampleExpensesErr, ExpenseUserNo);
 
         ExpenseReportPost.RunWithCheck(ExpenseReportHeader);
-        UpdateCsvSampleTransactionAmountsLCY(CorpCardStatement, ExpenseUserNo);
+        UpdateSampleTransactionAmountsLCY(CorpCardStatement, ExpenseUserNo);
     end;
 
-    local procedure UpdateCsvSampleTransactionAmountsLCY(CorpCardStatement: Record "EA Corp Card Statement"; ExpenseUserNo: Code[20])
+    local procedure UpdateSampleTransactionAmountsLCY(CorpCardStatement: Record "EA Corp Card Statement"; ExpenseUserNo: Code[20])
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
         CorpCard: Record "EA Corp Card";
@@ -760,7 +886,7 @@ codeunit 7442 "EA Create Corp Card Setup"
             until CorpCardTrans.Next() = 0;
     end;
 
-    local procedure EnsureCorpCardSetup()
+    local procedure EnsureCorpCardSetup(DefaultProviderCode: Code[20])
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
         SetupChanged: Boolean;
@@ -775,7 +901,7 @@ codeunit 7442 "EA Create Corp Card Setup"
             ExpenseAgentSetup."Corp Card Auto Create Draft" := true;
             ExpenseAgentSetup."Corp Card Date Match Window" := 7;
             ExpenseAgentSetup."Corp Card Amount Tolerance" := 5;
-            ExpenseAgentSetup."Corp Card Default Provider" := CorpCardCsvProviderCodeTok;
+            ExpenseAgentSetup."Corp Card Default Provider" := DefaultProviderCode;
             ExpenseAgentSetup.Modify(true);
             exit;
         end;
@@ -958,13 +1084,13 @@ codeunit 7442 "EA Create Corp Card Setup"
             exit;
         end;
 
-        if DataExchDef."Reading/Writing Codeunit" <> 1283 then begin
-            DataExchDef."Reading/Writing Codeunit" := 1283;
+        if DataExchDef."Reading/Writing Codeunit" <> 0 then begin
+            DataExchDef."Reading/Writing Codeunit" := 0;
             WasModified := true;
         end;
 
-        if DataExchDef."Reading/Writing XMLport" <> 0 then begin
-            DataExchDef."Reading/Writing XMLport" := 0;
+        if DataExchDef."Reading/Writing XMLport" <> Xmlport::"Data Exch. Import - CSV" then begin
+            DataExchDef."Reading/Writing XMLport" := Xmlport::"Data Exch. Import - CSV";
             WasModified := true;
         end;
 
@@ -1209,7 +1335,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         DataExchFieldMapping.SetRange("Field ID", CorpCardTrans.FieldNo("Card Id"));
         DataExchFieldMapping.DeleteAll(true);
         EnsureFieldMapping(DataExchDefCode, LineDefCode, 1, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Provider Trans Id"));
-        EnsureFieldMapping(DataExchDefCode, LineDefCode, 2, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Card Last 4"));
+        EnsureFieldMapping(DataExchDefCode, LineDefCode, 2, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Card Identification Digits"));
         EnsureFieldMapping(DataExchDefCode, LineDefCode, 3, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Trans Date"));
         EnsureFieldMapping(DataExchDefCode, LineDefCode, 4, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo("Posting Date"));
         EnsureFieldMapping(DataExchDefCode, LineDefCode, 5, Database::"EA Corp Card Trans", CorpCardTrans.FieldNo(Amount));
@@ -1258,13 +1384,20 @@ codeunit 7442 "EA Create Corp Card Setup"
         CorpCardCsvProviderDescriptionLbl: Label 'Corporate Card CSV Provider';
         CorpCardXmlProviderDescriptionLbl: Label 'Corporate Card XML Provider';
         CorpCardCsvSampleFileNameTok: Label 'CorpCard-Sample-60.csv', Locked = true;
+        CorpCardXmlSampleFileNameTok: Label 'CorpCard-Sample-60.xml', Locked = true;
         CorpCardSampleFirstTransIdTok: Label 'TXN00001', MaxLength = 50, Locked = true;
         CorpCardSampleSettlementNoTok: Label 'CSV-SAMPLE-SETTLEMENT-%1', Comment = '%1 = settlement sequence number', MaxLength = 50, Locked = true;
         CorpCardSampleStatementNoTok: Label 'CSV-SAMPLE-STATEMENT-%1', Comment = '%1 = statement sequence number', MaxLength = 50, Locked = true;
+        ProviderSampleSettlementNoTok: Label '%1-SAMPLE-SETTLEMENT-%2', Comment = '%1 = provider code, %2 = settlement sequence number', MaxLength = 50, Locked = true;
+        ProviderSampleStatementNoTok: Label '%1-SAMPLE-STATEMENT-%2', Comment = '%1 = provider code, %2 = statement sequence number', MaxLength = 50, Locked = true;
         CorpCardSampleCardIdTok: Label 'CORPCARD-%1', Comment = '%1 = card sequence number', MaxLength = 50, Locked = true;
+        CorpCardSampleRefPrefixTok: Label 'EA-SAMPLE-', Locked = true;
+        CorpCardIDNoSeriesDescriptionLbl: Label 'Corporate Card IDs (%1)', Comment = '%1 = provider code';
+        SampleCardReferenceAmbiguousErr: Label 'More than one corporate card has sample reference %1 for provider %2. Specify a unique external card reference before creating samples.', Comment = '%1 = sample reference, %2 = provider code';
         CorpCardSampleLastFourTok: Label '4827,1936,7504,2681,9043,6178,0359,8260', Locked = true;
         CorpCardSampleCurrencyCodeTok: Label 'USD', MaxLength = 10, Locked = true;
-        CorpCardSampleCsvLineTok: Label 'TXN%1,%2,%3,%3,%4,USD,%5,%6,US,Sample transaction %7', Comment = '%1 = transaction sequence number, %2 = card last four digits, %3 = transaction and posting date, %4 = amount, %5 = merchant name, %6 = merchant category code, %7 = sample transaction number', Locked = true;
+        CorpCardSampleCsvLineTok: Label '%1,%2,%3,%3,%4,USD,%5,%6,US,Sample transaction %7', Comment = '%1 = provider transaction ID, %2 = card identification digits, %3 = transaction and posting date, %4 = amount, %5 = merchant name, %6 = merchant category code, %7 = sample transaction number', Locked = true;
+        SampleTransactionNotesTok: Label 'Sample transaction %1', Comment = '%1 = sample transaction number', Locked = true;
         CorpCardBankAccountTok: Label 'CORPCARD', Locked = true;
         CorpCardBankAccountNameLbl: Label 'Corporate Card Settlement Account', MaxLength = 100;
         CorpCardBankAccountNoTok: Label '99-55-000', Locked = true;
@@ -1273,12 +1406,13 @@ codeunit 7442 "EA Create Corp Card Setup"
         CorpCardGLAccountNameLbl: Label 'Corporate Card Settlement Account', MaxLength = 100;
         PaymentReconciliationNoSeriesTok: Label 'PREC', Locked = true;
         SepaCamtImportFormatTok: Label 'SEPA CAMT', Locked = true;
-        CsvSampleImportCountErr: Label 'The CSV sample import must create %1 transactions, but it created %2.', Comment = '%1 = expected transaction count, %2 = actual transaction count';
-        CsvSampleScenarioAlreadyExistsErr: Label 'The CSV sample corporate card scenario has already been imported.';
-        CsvSampleExchangeRateMissingErr: Label 'No %1 exchange rate exists on or before %2. Define an exchange rate before creating the CSV sample scenario.', Comment = '%1 = currency code, %2 = work date';
-        CsvSampleStatementNoTransactionsErr: Label 'CSV sample statement entry %1 has no transactions.', Comment = '%1 = statement entry number';
-        NoCsvSampleExpensesErr: Label 'No CSV sample expenses were found for expense user %1.', Comment = '%1 = expense user number';
-        BankAccountCurrencyMismatchErr: Label 'Bank account %1 uses currency %2, but the CSV sample statement uses currency %3.', Comment = '%1 = bank account number, %2 = bank account currency code, %3 = statement currency code';
-        NoLcyPaymentBankAccountErr: Label 'No local-currency bank account with a configured posting group was found for the CSV sample settlement.';
+        SampleImportCountErr: Label 'The sample import must create %1 transactions, but it created %2.', Comment = '%1 = expected transaction count, %2 = actual transaction count';
+        SampleScenarioAlreadyExistsErr: Label 'The sample corporate card scenario for provider %1 has already been imported.', Comment = '%1 = provider code';
+        SampleFeedTypeNotSupportedErr: Label 'Sample transactions are not available for feed type %1.', Comment = '%1 = feed type';
+        SampleExchangeRateMissingErr: Label 'No %1 exchange rate exists on or before %2. Define an exchange rate before creating the sample scenario.', Comment = '%1 = currency code, %2 = work date';
+        SampleStatementNoTransactionsErr: Label 'Sample statement entry %1 has no transactions.', Comment = '%1 = statement entry number';
+        NoSampleExpensesErr: Label 'No sample expenses were found for expense user %1.', Comment = '%1 = expense user number';
+        BankAccountCurrencyMismatchErr: Label 'Bank account %1 uses currency %2, but the sample statement uses currency %3.', Comment = '%1 = bank account number, %2 = bank account currency code, %3 = statement currency code';
+        NoLcyPaymentBankAccountErr: Label 'No local-currency bank account with a configured posting group was found for the sample settlement.';
         CorpCardBankLedgerEntryMissingErr: Label 'No corporate card bank account ledger entry was found for transaction %1.', Comment = '%1 = corporate card transaction entry number';
 }

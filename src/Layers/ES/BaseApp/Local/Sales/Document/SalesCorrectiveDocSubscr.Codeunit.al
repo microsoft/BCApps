@@ -67,6 +67,7 @@ codeunit 7000094 "Sales Corrective Doc. Subscr."
     var
         SalesPost: Codeunit "Sales-Post";
         ConfirmManagement: Codeunit "Confirm Management";
+        IsHandled: Boolean;
         MissingCorrectedInvoiceQst: Label 'The Credit Memo doesn''t have a Corrected Invoice No. Do you want to continue?';
         PostingCancelledErr: Label 'The posting process has been cancelled by the user.';
         CorrectiveInvoiceLbl: Label 'Corrective Invoice';
@@ -80,9 +81,13 @@ codeunit 7000094 "Sales Corrective Doc. Subscr."
                 if SalesHeader."Correction Type" in [SalesHeader."Correction Type"::Replacement, SalesHeader."Correction Type"::Removal] then
                     SalesHeader.TestField("Corrected Invoice No.");
                 SalesPost.OnCheckCorrectedInvoiceOnBeforeConfirm(SalesHeader);
-                if SalesHeader."Corrected Invoice No." = '' then
-                    if not ConfirmManagement.GetResponseOrDefault(MissingCorrectedInvoiceQst, true) then
-                        Error(PostingCancelledErr);
+                if SalesHeader."Corrected Invoice No." = '' then begin
+                    IsHandled := false;
+                    SalesPost.OnCheckCorrectedInvoiceOnBeforeConfirmEmptyCorrectedInvoiceNo(SalesHeader, IsHandled);
+                    if not IsHandled then
+                        if not ConfirmManagement.GetResponseOrDefault(MissingCorrectedInvoiceQst, true) then
+                            Error(PostingCancelledErr);
+                end;
             end;
             if (SalesHeader."Corrected Invoice No." <> '') and (SalesHeader."Posting Description" = '') then
                 SalesHeader."Posting Description" := Format(CorrectiveInvoiceLbl) + ' ' + SalesHeader."No."
