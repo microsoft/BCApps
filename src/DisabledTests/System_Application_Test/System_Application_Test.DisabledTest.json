@@ -465,6 +465,11 @@
     "method": "SubscriberOpensPowerAutomatePopup"
   },
   {
+    "codeunitId": 132683,
+    "codeunitName": "Copilot Test",
+    "method": "TestCanAgentConsumeRejectsNonAgent"
+  },
+  {
     "codeunitId": 132684,
     "codeunitName": "Azure OpenAI Test",
     "method": "GenerateChatCompletionAuthorizationNotSet"
@@ -2513,6 +2518,11 @@
     "codeunitId": 133963,
     "method": "VerifyMessageFromFieldIsSet",
     "codeunitName": "Agent Message Test"
+  },
+  {
+    "codeunitId": 133955,
+    "codeunitName": "Agent Consumption Test",
+    "method": "*"
   },
   {
     "codeunitId": 133960,
