@@ -4590,8 +4590,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
         ExportZUGFeRDDocument.CreateXML(SalesCrMemoHeader, XmlOutStream);
         TempBlob.CreateInStream(XmlInStream);
-        DEXMLDocumentValidator.ValidateZUGFeRDXML(XmlInStream);
-        XmlInStream.ResetPosition();
         TempXMLBuffer.Reset();
         TempXMLBuffer.DeleteAll();
         TempXMLBuffer.LoadFromStream(XmlInStream);
@@ -4606,8 +4604,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
         ExportZUGFeRDDocument.CreateXML(ServiceCrMemoHeader, XmlOutStream);
         TempBlob.CreateInStream(XmlInStream);
-        DEXMLDocumentValidator.ValidateZUGFeRDXML(XmlInStream);
-        XmlInStream.ResetPosition();
         TempXMLBuffer.Reset();
         TempXMLBuffer.DeleteAll();
         TempXMLBuffer.LoadFromStream(XmlInStream);

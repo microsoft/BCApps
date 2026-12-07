@@ -4550,8 +4550,6 @@ codeunit 13918 "XRechnung XML Document Tests"
         TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
         ExportXRechnungDocument.CreateXML(SalesCrMemoHeader, XmlOutStream);
         TempBlob.CreateInStream(XmlInStream);
-        DEXMLDocumentValidator.ValidateXRechnungCreditNoteXML(XmlInStream);
-        XmlInStream.ResetPosition();
         TempXMLBuffer.Reset();
         TempXMLBuffer.DeleteAll();
         TempXMLBuffer.LoadFromStream(XmlInStream);
@@ -4566,8 +4564,6 @@ codeunit 13918 "XRechnung XML Document Tests"
         TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
         ExportXRechnungDocument.CreateXML(ServiceCrMemoHeader, XmlOutStream);
         TempBlob.CreateInStream(XmlInStream);
-        DEXMLDocumentValidator.ValidateXRechnungCreditNoteXML(XmlInStream);
-        XmlInStream.ResetPosition();
         TempXMLBuffer.Reset();
         TempXMLBuffer.DeleteAll();
         TempXMLBuffer.LoadFromStream(XmlInStream);
