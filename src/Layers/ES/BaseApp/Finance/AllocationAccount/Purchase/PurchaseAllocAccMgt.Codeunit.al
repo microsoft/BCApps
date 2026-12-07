@@ -37,11 +37,12 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         PurchaseLine.SetAutoCalcFields("Alloc. Acc. Modified by User");
         PurchaseLine.GetBySystemId(ParentSystemId);
         if (PurchaseLine.Type = PurchaseLine.Type::"Allocation Account") and
-           PurchaseLine.GetPurchHeader()."Prices Including VAT"
+           PurchaseLine.GetPurchHeader()."Prices Including VAT" or
+           (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT")
         then
             AmountToAllocate := PurchaseLine.CalcLineAmount()
         else
-            AmountToAllocate := PurchaseLine."Line Amount";
+            AmountToAllocate := PurchaseLine.Amount;
 
         PostingDate := PurchaseLine.GetPurchHeader()."Posting Date";
 
@@ -406,7 +407,9 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
 
         PurchaseLine."VAT Difference" := AllocationLine.Percentage * AllocationPurchaseLine."VAT Difference" / 100;
         PurchaseLine."Deferral Code" := AllocationPurchaseLine."Deferral Code";
-        if PurchaseLine.GetPurchHeader()."Prices Including VAT" then begin
+        if PurchaseLine.GetPurchHeader()."Prices Including VAT" or
+           (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT")
+        then begin
             BindSubscription(AllocAccHandleDocPost);
             PurchaseLine.UpdateVATAmounts();
             UnbindSubscription(AllocAccHandleDocPost);

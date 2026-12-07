@@ -69,6 +69,11 @@ permissionset 6904 "Expense Management - Objects"
         table "Expense Activity Log Entry" = X,
         table "Expense Project Buf" = X,
         table "Expense Activities Cue" = X,
+        table "EA Card Expense Match Buffer" = X,
+        table "EA Card Receipt Data" = X,
+        table "EA Card Receipt Participant" = X,
+        table "EA Card Receipt Item" = X,
+        table "EA Card Receipt VAT Spec." = X,
         table "EA Corp Card" = X,
         table "EA Corp Card Statement" = X,
         table "EA Corp Card Settlement" = X,
@@ -279,6 +284,8 @@ permissionset 6904 "Expense Management - Objects"
         codeunit "EA Corp Card Match Mgt" = X,
         codeunit "EA Corp Card Selection Mgt" = X,
         codeunit "EA Corp Card Expense Match" = X,
+        codeunit "EA Receipt Expense Match" = X,
+        codeunit "EA Card Receipt Data Apply" = X,
         codeunit "EA Corp Card MCC Mgt" = X,
         codeunit "EA Corp Card Merchant Norm" = X,
         codeunit "EA Corp Card Prov Reg" = X,
@@ -292,5 +299,6 @@ permissionset 6904 "Expense Management - Objects"
         report "Expense Report Summary Page" = X,
         report "Expense Report Details" = X,
         report "No Receipt Declaration" = X,
-        report "Delegate Expense Approval Req" = X;
+        report "Delegate Expense Approval Req" = X,
+        report "Delegate Travel Approval Req" = X;
 }
