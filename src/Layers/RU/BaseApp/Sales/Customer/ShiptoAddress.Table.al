@@ -83,7 +83,8 @@ table 222 "Ship-to Address"
         field(7; City; Text[30])
         {
             Caption = 'City';
-            TableRelation = if ("Country/Region Code" = const('')) "Post Code".City
+            TableRelation =
+            if ("Country/Region Code" = const('')) "Post Code".City
             else
             if ("Country/Region Code" = filter(<> '')) "Post Code".City where("Country/Region Code" = field("Country/Region Code"));
             ValidateTableRelation = false;
@@ -249,7 +250,8 @@ table 222 "Ship-to Address"
         field(91; "Post Code"; Code[20])
         {
             Caption = 'Post Code';
-            TableRelation = if ("Country/Region Code" = const('')) "Post Code"
+            TableRelation =
+            if ("Country/Region Code" = const('')) "Post Code"
             else
             if ("Country/Region Code" = filter(<> '')) "Post Code" where("Country/Region Code" = field("Country/Region Code"));
             ValidateTableRelation = false;
@@ -437,7 +439,10 @@ table 222 "Ship-to Address"
         if IsHandled then
             exit;
 
-        MailManagement.ValidateEmailAddressField("E-Mail");
+        if "E-Mail" = '' then
+            exit;
+
+        MailManagement.CheckValidEmailAddresses("E-Mail");
     end;
 
     local procedure ValidateSalesPersonCode()
