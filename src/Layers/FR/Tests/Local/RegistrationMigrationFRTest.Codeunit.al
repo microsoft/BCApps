@@ -67,23 +67,23 @@ codeunit 139937 "Registration Migration FR Test"
     [Test]
     procedure CompanyLegalReadersAndSIRETConsistencyUseGlobalRegistration()
     var
-        CompanyInformation: Record "Company Information" temporary;
+        TempCompanyInformation: Record "Company Information" temporary;
     begin
-        CompanyInformation."Country/Region Code" := 'FR';
-        CompanyInformation."Registration No." := '987654321';
-        CompanyInformation."Registration Number" := '012 345 678';
-        CompanyInformation."VAT Registration No." := 'Existing VAT';
+        TempCompanyInformation."Country/Region Code" := 'FR';
+        TempCompanyInformation."Registration No." := '987654321';
+        TempCompanyInformation."Registration Number" := '012 345 678';
+        TempCompanyInformation."VAT Registration No." := 'Existing VAT';
         LibraryRegistrationNo.SetFeatureEnabled(false);
-        Assert.AreEqual(987654321, CompanyInformation.GetSIREN(), 'Disabled feature must preserve the legacy company reader.');
+        Assert.AreEqual(987654321, TempCompanyInformation.GetSIREN(), 'Disabled feature must preserve the legacy company reader.');
 
         LibraryRegistrationNo.SetFeatureEnabled(true);
-        CompanyInformation.Validate("SIRET No.", '01234567800012');
-        Assert.AreEqual('012 345 678', CompanyInformation.GetRegistrationNumber(), 'The stored legal representation must remain unchanged.');
-        Assert.AreEqual(12345678, CompanyInformation.GetSIREN(), 'The legacy integer API must read the global legal identity.');
-        Assert.IsTrue(Format(CompanyInformation.GetPartyID()).EndsWith('012345678'), 'French party IDs must retain leading zeroes.');
-        Assert.AreEqual('987654321', CompanyInformation."Registration No.", 'Legal readers must not overwrite legacy company storage.');
-        Assert.AreEqual('Existing VAT', CompanyInformation."VAT Registration No.", 'Legal readers must not change VAT identity.');
-        Assert.AreEqual('01234567800012', CompanyInformation."SIRET No.", 'SIRET remains a separate establishment identifier.');
+        TempCompanyInformation.Validate("SIRET No.", '01234567800012');
+        Assert.AreEqual('012 345 678', TempCompanyInformation.GetRegistrationNumber(), 'The stored legal representation must remain unchanged.');
+        Assert.AreEqual(12345678, TempCompanyInformation.GetSIREN(), 'The legacy integer API must read the global legal identity.');
+        Assert.IsTrue(Format(TempCompanyInformation.GetPartyID()).EndsWith('012345678'), 'French party IDs must retain leading zeroes.');
+        Assert.AreEqual('987654321', TempCompanyInformation."Registration No.", 'Legal readers must not overwrite legacy company storage.');
+        Assert.AreEqual('Existing VAT', TempCompanyInformation."VAT Registration No.", 'Legal readers must not change VAT identity.');
+        Assert.AreEqual('01234567800012', TempCompanyInformation."SIRET No.", 'SIRET remains a separate establishment identifier.');
     end;
 
     [Test]
@@ -112,13 +112,13 @@ codeunit 139937 "Registration Migration FR Test"
     [Test]
     procedure CompanyRegistrationRequirementDoesNotFallBackToLegacyStorage()
     var
-        CompanyInformation: Record "Company Information" temporary;
+        TempCompanyInformation: Record "Company Information" temporary;
     begin
-        CompanyInformation."Registration No." := '987654321';
+        TempCompanyInformation."Registration No." := '987654321';
         LibraryRegistrationNo.SetFeatureEnabled(false);
-        RegistrationNoMgtFR.CheckCompanyRegistrationNo(CompanyInformation);
+        RegistrationNoMgtFR.CheckCompanyRegistrationNo(TempCompanyInformation);
         LibraryRegistrationNo.SetFeatureEnabled(true);
-        asserterror RegistrationNoMgtFR.CheckCompanyRegistrationNo(CompanyInformation);
-        Assert.ExpectedError(CompanyInformation.FieldCaption("Registration Number"));
+        asserterror RegistrationNoMgtFR.CheckCompanyRegistrationNo(TempCompanyInformation);
+        Assert.ExpectedError(TempCompanyInformation.FieldCaption("Registration Number"));
     end;
 }

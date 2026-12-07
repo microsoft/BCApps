@@ -90,106 +90,106 @@ codeunit 139936 "Registration Migration BE Test"
     [Test]
     procedure BelgianLegalRegistrationPreservesEnterpriseAndVATStorage()
     var
-        Customer: Record Customer temporary;
-        Vendor: Record Vendor temporary;
-        Contact: Record Contact temporary;
-        CompanyInformation: Record "Company Information" temporary;
+        TempCustomer: Record Customer temporary;
+        TempVendor: Record Vendor temporary;
+        TempContact: Record Contact temporary;
+        TempCompanyInformation: Record "Company Information" temporary;
         CountryCode: Code[10];
     begin
         CountryCode := CreateCountry('BE-REG', 'BE');
         LibraryRegistrationNo.SetFeatureEnabled(true);
-        Customer."Country/Region Code" := CountryCode;
-        Customer."Enterprise No." := 'Legacy enterprise';
-        Customer."VAT Registration No." := 'Existing VAT';
-        Vendor."Country/Region Code" := CountryCode;
-        Vendor."Enterprise No." := 'Legacy enterprise';
-        Vendor."VAT Registration No." := 'Existing VAT';
-        Contact."Country/Region Code" := CountryCode;
-        Contact."Enterprise No." := 'Legacy enterprise';
-        Contact."VAT Registration No." := 'Existing VAT';
-        CompanyInformation."Country/Region Code" := CountryCode;
-        CompanyInformation."Enterprise No." := 'Legacy enterprise';
-        CompanyInformation."VAT Registration No." := 'Existing VAT';
-        CompanyInformation."Enterprise No. Accountant" := 'Accountant enterprise';
+        TempCustomer."Country/Region Code" := CountryCode;
+        TempCustomer."Enterprise No." := 'Legacy enterprise';
+        TempCustomer."VAT Registration No." := 'Existing VAT';
+        TempVendor."Country/Region Code" := CountryCode;
+        TempVendor."Enterprise No." := 'Legacy enterprise';
+        TempVendor."VAT Registration No." := 'Existing VAT';
+        TempContact."Country/Region Code" := CountryCode;
+        TempContact."Enterprise No." := 'Legacy enterprise';
+        TempContact."VAT Registration No." := 'Existing VAT';
+        TempCompanyInformation."Country/Region Code" := CountryCode;
+        TempCompanyInformation."Enterprise No." := 'Legacy enterprise';
+        TempCompanyInformation."VAT Registration No." := 'Existing VAT';
+        TempCompanyInformation."Enterprise No. Accountant" := 'Accountant enterprise';
 
-        Customer.Validate("Registration Number", '0200.068.636');
-        Vendor.Validate("Registration Number", '0200.068.636');
-        Contact.Validate("Registration Number", '0200.068.636');
-        CompanyInformation.Validate("Registration Number", '0200.068.636');
+        TempCustomer.Validate("Registration Number", '0200.068.636');
+        TempVendor.Validate("Registration Number", '0200.068.636');
+        TempContact.Validate("Registration Number", '0200.068.636');
+        TempCompanyInformation.Validate("Registration Number", '0200.068.636');
 
-        Assert.AreEqual('0200.068.636', Customer.GetRegistrationNumber(), 'Legal readers must use global storage without removing separators.');
-        Assert.AreEqual('0200.068.636', Vendor.GetRegistrationNumber(), 'Vendor legal readers must use global storage.');
-        Assert.AreEqual('0200.068.636', Contact.GetRegistrationNumber(), 'Contact legal readers must use global storage.');
-        Assert.AreEqual('0200.068.636', CompanyInformation.GetRegistrationNumber(), 'Company legal readers must use global storage.');
-        Assert.AreEqual('Legacy enterprise', Customer."Enterprise No.", 'Legal validation must not synchronize enterprise storage.');
-        Assert.AreEqual('Legacy enterprise', Vendor."Enterprise No.", 'Legal validation must not synchronize enterprise storage.');
-        Assert.AreEqual('Legacy enterprise', Contact."Enterprise No.", 'Legal validation must not synchronize enterprise storage.');
-        Assert.AreEqual('Legacy enterprise', CompanyInformation."Enterprise No.", 'Legal validation must not synchronize enterprise storage.');
-        Assert.AreEqual('Existing VAT', Customer."VAT Registration No.", 'Legal validation must not clear VAT storage.');
-        Assert.AreEqual('Existing VAT', Vendor."VAT Registration No.", 'Legal validation must not clear VAT storage.');
-        Assert.AreEqual('Existing VAT', Contact."VAT Registration No.", 'Legal validation must not clear VAT storage.');
-        Assert.AreEqual('Existing VAT', CompanyInformation."VAT Registration No.", 'Legal validation must not clear VAT storage.');
-        Assert.AreEqual('Accountant enterprise', CompanyInformation."Enterprise No. Accountant", 'Legal validation must not change the accountant identity.');
+        Assert.AreEqual('0200.068.636', TempCustomer.GetRegistrationNumber(), 'Legal readers must use global storage without removing separators.');
+        Assert.AreEqual('0200.068.636', TempVendor.GetRegistrationNumber(), 'Vendor legal readers must use global storage.');
+        Assert.AreEqual('0200.068.636', TempContact.GetRegistrationNumber(), 'Contact legal readers must use global storage.');
+        Assert.AreEqual('0200.068.636', TempCompanyInformation.GetRegistrationNumber(), 'Company legal readers must use global storage.');
+        Assert.AreEqual('Legacy enterprise', TempCustomer."Enterprise No.", 'Legal validation must not synchronize enterprise storage.');
+        Assert.AreEqual('Legacy enterprise', TempVendor."Enterprise No.", 'Legal validation must not synchronize enterprise storage.');
+        Assert.AreEqual('Legacy enterprise', TempContact."Enterprise No.", 'Legal validation must not synchronize enterprise storage.');
+        Assert.AreEqual('Legacy enterprise', TempCompanyInformation."Enterprise No.", 'Legal validation must not synchronize enterprise storage.');
+        Assert.AreEqual('Existing VAT', TempCustomer."VAT Registration No.", 'Legal validation must not clear VAT storage.');
+        Assert.AreEqual('Existing VAT', TempVendor."VAT Registration No.", 'Legal validation must not clear VAT storage.');
+        Assert.AreEqual('Existing VAT', TempContact."VAT Registration No.", 'Legal validation must not clear VAT storage.');
+        Assert.AreEqual('Existing VAT', TempCompanyInformation."VAT Registration No.", 'Legal validation must not clear VAT storage.');
+        Assert.AreEqual('Accountant enterprise', TempCompanyInformation."Enterprise No. Accountant", 'Legal validation must not change the accountant identity.');
     end;
 
     [Test]
     procedure BelgianLegalRegistrationRejectsInvalidChecksumsOnAllMasters()
     var
-        Customer: Record Customer temporary;
-        Vendor: Record Vendor temporary;
-        Contact: Record Contact temporary;
-        CompanyInformation: Record "Company Information" temporary;
+        TempCustomer: Record Customer temporary;
+        TempVendor: Record Vendor temporary;
+        TempContact: Record Contact temporary;
+        TempCompanyInformation: Record "Company Information" temporary;
         CountryCode: Code[10];
     begin
         CountryCode := CreateCountry('BE-REG', 'BE');
         LibraryRegistrationNo.SetFeatureEnabled(true);
-        Customer."Country/Region Code" := CountryCode;
-        Vendor."Country/Region Code" := CountryCode;
-        Contact."Country/Region Code" := CountryCode;
-        CompanyInformation."Country/Region Code" := CountryCode;
+        TempCustomer."Country/Region Code" := CountryCode;
+        TempVendor."Country/Region Code" := CountryCode;
+        TempContact."Country/Region Code" := CountryCode;
+        TempCompanyInformation."Country/Region Code" := CountryCode;
 
-        asserterror Customer.Validate("Registration Number", '0123456789');
+        asserterror TempCustomer.Validate("Registration Number", '0123456789');
         Assert.ExpectedError('MOD97');
-        asserterror Vendor.Validate("Registration Number", '0123456789');
+        asserterror TempVendor.Validate("Registration Number", '0123456789');
         Assert.ExpectedError('MOD97');
-        asserterror Contact.Validate("Registration Number", '0123456789');
+        asserterror TempContact.Validate("Registration Number", '0123456789');
         Assert.ExpectedError('MOD97');
-        asserterror CompanyInformation.Validate("Registration Number", '0123456789');
+        asserterror TempCompanyInformation.Validate("Registration Number", '0123456789');
         Assert.ExpectedError('MOD97');
-        asserterror Customer.Validate("Registration Number", PadStr('', 50, '1'));
+        asserterror TempCustomer.Validate("Registration Number", PadStr('', 50, '1'));
         Assert.ExpectedError('10 digits');
     end;
 
     [Test]
     procedure BelgianRulesDoNotApplyWithoutExplicitBelgianCountryOrActivation()
     var
-        Customer: Record Customer temporary;
+        TempCustomer: Record Customer temporary;
     begin
-        Customer."Country/Region Code" := CreateCountry('BE-REG', 'BE');
+        TempCustomer."Country/Region Code" := CreateCountry('BE-REG', 'BE');
         DisableFeature();
-        Customer.Validate("Registration Number", 'Unvalidated legacy legal value');
+        TempCustomer.Validate("Registration Number", 'Unvalidated legacy legal value');
 
         LibraryRegistrationNo.SetFeatureEnabled(true);
-        Customer."Country/Region Code" := '';
-        Customer.Validate("Registration Number", PadStr('Foreign legal number ', 50, 'x'));
-        Customer."Country/Region Code" := CreateCountry('FR-REG', 'FR');
-        Customer.Validate("Registration Number", PadStr('Foreign legal number ', 50, 'x'));
-        Customer."Country/Region Code" := 'BE-REG';
-        Customer.Validate("Registration Number", '');
+        TempCustomer."Country/Region Code" := '';
+        TempCustomer.Validate("Registration Number", PadStr('Foreign legal number ', 50, 'x'));
+        TempCustomer."Country/Region Code" := CreateCountry('FR-REG', 'FR');
+        TempCustomer.Validate("Registration Number", PadStr('Foreign legal number ', 50, 'x'));
+        TempCustomer."Country/Region Code" := 'BE-REG';
+        TempCustomer.Validate("Registration Number", '');
     end;
 
     [Test]
     procedure ChangingToBelgianCountryRevalidatesLegalRegistration()
     var
-        Customer: Record Customer temporary;
+        TempCustomer: Record Customer temporary;
         CountryCode: Code[10];
     begin
         CountryCode := CreateCountry('BE-REG', 'BE');
-        Customer."Country/Region Code" := CreateCountry('FR-REG', 'FR');
+        TempCustomer."Country/Region Code" := CreateCountry('FR-REG', 'FR');
         LibraryRegistrationNo.SetFeatureEnabled(true);
-        Customer.Validate("Registration Number", 'Foreign legal number');
+        TempCustomer.Validate("Registration Number", 'Foreign legal number');
 
-        asserterror Customer.Validate("Country/Region Code", CountryCode);
+        asserterror TempCustomer.Validate("Country/Region Code", CountryCode);
         Assert.ExpectedError('MOD97');
     end;
 
@@ -224,28 +224,28 @@ codeunit 139936 "Registration Migration BE Test"
     [Test]
     procedure PostedLegalRegistrationNeverFallsBackToCurrentCompany()
     var
-        CompanyInformation: Record "Company Information" temporary;
-        SalesShipmentHeader: Record "Sales Shipment Header" temporary;
+        TempCompanyInformation: Record "Company Information" temporary;
+        TempSalesShipmentHeader: Record "Sales Shipment Header" temporary;
         RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
     begin
-        CompanyInformation."Enterprise No." := 'Current tax identity';
-        CompanyInformation."Registration Number" := 'Current legal identity';
-        SalesShipmentHeader."Company Registration No." := 'Posted legal identity';
+        TempCompanyInformation."Enterprise No." := 'Current tax identity';
+        TempCompanyInformation."Registration Number" := 'Current legal identity';
+        TempSalesShipmentHeader."Company Registration No." := 'Posted legal identity';
         DisableFeature();
         Assert.AreEqual(
             'Current tax identity',
-            RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(CompanyInformation, SalesShipmentHeader.GetCompanyRegistrationNumber()),
+            RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(TempCompanyInformation, TempSalesShipmentHeader.GetCompanyRegistrationNumber()),
             'Disabled feature must preserve legacy report behavior.');
 
         LibraryRegistrationNo.SetFeatureEnabled(true);
         Assert.AreEqual(
             'Posted legal identity',
-            RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(CompanyInformation, SalesShipmentHeader.GetCompanyRegistrationNumber()),
+            RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(TempCompanyInformation, TempSalesShipmentHeader.GetCompanyRegistrationNumber()),
             'Posted reports must use the frozen legal identity.');
-        SalesShipmentHeader."Company Registration No." := '';
+        TempSalesShipmentHeader."Company Registration No." := '';
         Assert.AreEqual(
             '',
-            RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(CompanyInformation, SalesShipmentHeader.GetCompanyRegistrationNumber()),
+            RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(TempCompanyInformation, TempSalesShipmentHeader.GetCompanyRegistrationNumber()),
             'An empty historical snapshot must not be filled from current legal or tax identity.');
     end;
 

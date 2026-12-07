@@ -263,14 +263,14 @@ codeunit 148146 "Identification Tests"
     [Test]
     procedure GlobalDocumentSIRENUsesStoredValuesIncludingBlanks()
     var
-        SalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         SourceDocument: RecordRef;
         SIRENNo: Text;
     begin
         Initialize();
-        SalesInvoiceHeader."Registration Number" := '012 345 678';
-        SalesInvoiceHeader."Company Registration No." := '001234567';
-        SourceDocument.GetTable(SalesInvoiceHeader);
+        TempSalesInvoiceHeader."Registration Number" := '012 345 678';
+        TempSalesInvoiceHeader."Company Registration No." := '001234567';
+        SourceDocument.GetTable(TempSalesInvoiceHeader);
         Assert.IsFalse(EDocHelpers.TryGetDocumentSIREN(SourceDocument, false, SIRENNo), 'Disabled feature must preserve legacy format-specific readers.');
 
         LibraryRegistrationNo.SetFeatureEnabled(true);
@@ -279,9 +279,9 @@ codeunit 148146 "Identification Tests"
         Assert.IsTrue(EDocHelpers.TryGetDocumentSIREN(SourceDocument, true, SIRENNo), 'The posted sales document must supply the seller legal snapshot.');
         Assert.AreEqual('001234567', SIRENNo, 'The seller snapshot must remain distinct from the buyer.');
 
-        SalesInvoiceHeader."Registration Number" := '';
-        SalesInvoiceHeader."Company Registration No." := '';
-        SourceDocument.GetTable(SalesInvoiceHeader);
+        TempSalesInvoiceHeader."Registration Number" := '';
+        TempSalesInvoiceHeader."Company Registration No." := '';
+        SourceDocument.GetTable(TempSalesInvoiceHeader);
         Assert.IsTrue(EDocHelpers.TryGetDocumentSIREN(SourceDocument, false, SIRENNo), 'An empty buyer snapshot is still authoritative.');
         Assert.AreEqual('', SIRENNo, 'Empty historical buyer identity must not be filled from current master data.');
         Assert.IsTrue(EDocHelpers.TryGetDocumentSIREN(SourceDocument, true, SIRENNo), 'An empty seller snapshot is still authoritative.');

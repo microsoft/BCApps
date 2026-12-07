@@ -881,9 +881,12 @@ table 79 "Company Information"
     var
         RegistrationNoFeature: Codeunit "Registration No. Feature";
         RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
+        PartyID: Code[18];
     begin
-        if RegistrationNoFeature.IsEnabled() then
-            exit("Country/Region Code" + GetControlSum() + RegistrationNoMgtFR.GetSIREN(GetRegistrationNumber()));
+        if RegistrationNoFeature.IsEnabled() then begin
+            Evaluate(PartyID, "Country/Region Code" + GetControlSum() + RegistrationNoMgtFR.GetSIREN(GetRegistrationNumber()));
+            exit(PartyID);
+        end;
         exit("Country/Region Code" + GetControlSum() + "Registration No.");
     end;
 
@@ -988,7 +991,7 @@ table 79 "Company Information"
         CheckNumericOnly(SIRETNo, SIRETNumericErr);
     end;
 
-    local procedure CheckSIRETConsistency(RegistrationNo: Text[50]; SIRETNo: Code[14])
+    local procedure CheckSIRETConsistency(RegistrationNo: Text; SIRETNo: Code[14])
     var
         RegistrationNoFeature: Codeunit "Registration No. Feature";
     begin
