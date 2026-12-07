@@ -11,6 +11,7 @@ using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 codeunit 149552 "Filename Notification Tests"
+// [FEATURE] [Report Filename Manager] [Discovery Notifications]
 {
     Subtype = Test;
     TestType = UnitTest;
@@ -33,36 +34,47 @@ codeunit 149552 "Filename Notification Tests"
         ReportFilenameSetup: Record "Report Filename Setup";
         MyNotifications: Record "My Notifications";
         FilenameNotification: Codeunit "Report Filename Notification";
+        FilenameNotifSub: Codeunit "Report Filename Notif. Sub.";
         DiscoveryNotification: Notification;
     begin
-        // Run once in a fresh company session: the production singleton is deliberately not reset by tests.
+        // [SCENARIO] Role Center discovery respects eligibility and sends only once while its subscriber retains the sender.
+        // [GIVEN] A disabled company and a reset subscriber; the test does not create another session.
         Initialize();
         NotificationCount := 0;
 
         ReportFilenameSetup.Get();
         ReportFilenameSetup.Enabled := true;
         ReportFilenameSetup.Modify();
+        // [WHEN] The real Role Center entry point is called for an enabled company.
         ShowRoleCenterNotifications();
+        // [THEN] Discovery is excluded.
         Assert.AreEqual(0, NotificationCount, 'The real Role Center entry point must exclude enabled companies.');
 
         ReportFilenameSetup.Enabled := false;
         ReportFilenameSetup.Modify();
         MyNotifications.InsertDefault(FilenameNotification.GetNotificationId(), '', '', false);
+        // [WHEN] The company is disabled but the user opted out.
         ShowRoleCenterNotifications();
+        // [THEN] Discovery remains excluded.
         Assert.AreEqual(0, NotificationCount, 'The real Role Center entry point must respect persistent opt-out.');
 
         Assert.IsTrue(MyNotifications.SetStatus(FilenameNotification.GetNotificationId(), true), 'The discovery preference must exist.');
+        // [WHEN] The preference is restored and the Role Center is revisited.
         ShowRoleCenterNotifications();
+        // [THEN] The actual subscriber sends discovery once and retains its sender.
         Assert.AreEqual(1, NotificationCount, 'Restoring the preference must allow discovery through the actual subscriber.');
         ShowRoleCenterNotifications();
         Assert.AreEqual(1, NotificationCount, 'Repeated entry must reuse the subscriber-held sender, not send from a new instance.');
 
         FilenameNotification.OpenSetup(DiscoveryNotification);
+        // [WHEN] Setup is closed and the Role Center is visited again.
         ShowRoleCenterNotifications();
+        // [THEN] Discovery is not resent and existing company settings remain unchanged.
         Assert.AreEqual(1, NotificationCount, 'Returning to the Role Center after setup must not resend discovery.');
         ReportFilenameSetup.Get();
         Assert.IsFalse(ReportFilenameSetup.Enabled, 'Role Center discovery and setup navigation must not enable patterns.');
         Assert.AreEqual(137, ReportFilenameSetup."Max. File Name Length", 'Role Center discovery must preserve existing settings.');
+        FilenameNotifSub.ResetForTesting();
     end;
 
     [Test]
@@ -78,8 +90,11 @@ codeunit 149552 "Filename Notification Tests"
         NoPageAccessEligible: Boolean;
         LayoutEditorCanOpenSetup: Boolean;
     begin
+        // [SCENARIO] Only users with layout page access and direct or indirect layout modification qualify.
+        // [GIVEN] A disabled company without a notification opt-out.
         Initialize();
 
+        // [WHEN] Eligibility is evaluated under setup-only, editing, read-only, and missing-page permission combinations.
         PermissionsMock.Set('Report Filename Mgr.');
         FilenameManagerEligible := FilenameNotification.IsEligible();
 
@@ -97,6 +112,7 @@ codeunit 149552 "Filename Notification Tests"
         NoPageAccessEligible := FilenameNotification.IsEligible();
 
         PermissionsMock.Set('SUPER');
+        // [THEN] Layout editing qualifies independently of filename setup rights; read-only and missing-page access do not.
         Assert.IsFalse(FilenameManagerEligible, 'Filename setup permission alone must not qualify a user.');
         Assert.IsTrue(LayoutEditorEligible, 'A layout editor without filename setup rights must qualify.');
         Assert.IsFalse(LayoutEditorCanOpenSetup, 'Layout editing must not grant filename setup rights.');
@@ -114,21 +130,29 @@ codeunit 149552 "Filename Notification Tests"
         FilenameNotification: Codeunit "Report Filename Notification";
         MyNotificationsPage: Page "My Notifications";
     begin
+        // [SCENARIO] Enabled companies are excluded and a saved discovery preference remains reversible.
+        // [GIVEN] An eligible user in a disabled company.
         Initialize();
         Assert.IsTrue(FilenameNotification.IsEligible(), 'An existing disabled company must be eligible.');
 
         ReportFilenameSetup.Get();
         ReportFilenameSetup.Enabled := true;
         ReportFilenameSetup.Modify();
+        // [WHEN] The company enables filename patterns.
+        // [THEN] The user is no longer eligible.
         Assert.IsFalse(FilenameNotification.IsEligible(), 'An enabled company must not be prompted.');
 
         ReportFilenameSetup.Enabled := false;
         ReportFilenameSetup.Modify();
         MyNotifications.InsertDefault(FilenameNotification.GetNotificationId(), '', '', false);
+        // [WHEN] Defaults are registered after a saved opt-out.
         MyNotificationsPage.InitializeNotificationsWithDefaultState();
+        // [THEN] Registration preserves the opt-out.
         Assert.IsFalse(FilenameNotification.IsEligible(), 'Default registration must preserve an opt-out.');
 
         Assert.IsTrue(MyNotifications.SetStatus(FilenameNotification.GetNotificationId(), true), 'The preference must exist.');
+        // [WHEN] The user restores the preference.
+        // [THEN] Discovery becomes eligible again.
         Assert.IsTrue(FilenameNotification.IsEligible(), 'My Notifications must allow opting back in.');
     end;
 
@@ -146,6 +170,8 @@ codeunit 149552 "Filename Notification Tests"
         PatternEntryNo: Integer;
         Sent: Boolean;
     begin
+        // [SCENARIO] An administrator-directed invitation and subsequent setup navigation preserve custom settings and patterns.
+        // [GIVEN] A layout editor without setup rights and an existing disabled custom pattern.
         Initialize();
         Pattern.Init();
         Pattern."File Name Pattern" := 'Keep my custom filename';
@@ -156,11 +182,13 @@ codeunit 149552 "Filename Notification Tests"
         NotificationCount := 0;
 
         PermissionsMock.Set('Reporting - Edit');
+        // [WHEN] Discovery is requested repeatedly, then setup is opened after acquiring setup rights.
         Sent := FilenameNotification.SendNotification();
         Assert.IsTrue(Sent, 'The first eligible Role Center visit must send the notification.');
         Assert.IsFalse(FilenameNotification.SendNotification(), 'Reopening the Role Center must not send it again, including after closing it with X.');
         PermissionsMock.Set('SUPER');
         FilenameNotification.OpenSetup(DiscoveryNotification);
+        // [THEN] Only one administrator-directed invitation is sent; navigation does not enable or reseed anything.
         Assert.IsFalse(FilenameNotification.SendNotification(), 'Returning from setup while still disabled must not send it again.');
         Assert.AreEqual(1, NotificationCount, 'Only one discovery notification may be sent in this company session.');
         Assert.AreEqual(ContactAdministratorMsg, LastNotificationMessage, 'Layout editors without setup rights must be directed to an administrator.');
@@ -183,13 +211,17 @@ codeunit 149552 "Filename Notification Tests"
         FilenameNotification: Codeunit "Report Filename Notification";
         DiscoveryNotification: Notification;
     begin
+        // [SCENARIO] Opening setup neither enables patterns nor permanently opts the user out of discovery.
+        // [GIVEN] A setup-capable layout editor in a disabled company.
         Initialize();
         NotificationCount := 0;
 
         Assert.IsTrue(FilenameNotification.SendNotification(), 'An eligible setup-capable user must be notified.');
         Assert.AreEqual(DiscoveryMsg, LastNotificationMessage, 'The notification must explain how to open setup.');
+        // [WHEN] The user follows the setup callback.
         FilenameNotification.OpenSetup(DiscoveryNotification);
 
+        // [THEN] The preference remains enabled without another send from this controller.
         Assert.IsTrue(MyNotifications.IsEnabled(FilenameNotification.GetNotificationId()), 'Opening setup must not permanently opt out.');
         Assert.IsFalse(FilenameNotification.SendNotification(), 'Opening setup must not cause another notification in the same session.');
     end;
@@ -205,11 +237,15 @@ codeunit 149552 "Filename Notification Tests"
         MyNotificationsPage: Page "My Notifications";
         DiscoveryNotification: Notification;
     begin
+        // [SCENARIO] Opting out persists only the current user's discovery preference, not the company feature state.
+        // [GIVEN] A disabled company without a stored discovery preference.
         Initialize();
 
+        // [WHEN] The user chooses not to see discovery again and notification defaults are initialized.
         FilenameNotification.DisableNotification(DiscoveryNotification);
         MyNotificationsPage.InitializeNotificationsWithDefaultState();
 
+        // [THEN] The preference remains disabled and the company settings are unchanged.
         MyNotifications.Get(UserId(), FilenameNotification.GetNotificationId());
         Assert.IsFalse(MyNotifications.Enabled, 'The current user must remain opted out after default registration.');
         Assert.IsFalse(FilenameNotification.IsEligible(), 'A user who opted out must not qualify.');
@@ -227,9 +263,13 @@ codeunit 149552 "Filename Notification Tests"
         PermissionsMock: Codeunit "Permissions Mock";
         DiscoveryNotification: Notification;
     begin
+        // [SCENARIO] A stale setup action explains missing permissions instead of granting access.
+        // [GIVEN] A layout editor without filename setup rights.
         Initialize();
         PermissionsMock.Set('Reporting - Edit');
 
+        // [WHEN] The previously offered setup callback is invoked.
+        // [THEN] The message handler verifies administrator guidance and no setup page is opened.
         FilenameNotification.OpenSetup(DiscoveryNotification);
     end;
 
@@ -294,9 +334,11 @@ codeunit 149552 "Filename Notification Tests"
         ReportFilenameSetup: Record "Report Filename Setup";
         MyNotifications: Record "My Notifications";
         FilenameNotification: Codeunit "Report Filename Notification";
+        FilenameNotifSub: Codeunit "Report Filename Notif. Sub.";
         FilenameProofGuard: Codeunit "Filename Proof Guard";
     begin
         FilenameProofGuard.AssertSafeEnvironment();
+        FilenameNotifSub.ResetForTesting();
         if not ReportFilenameSetup.Get() then begin
             ReportFilenameSetup.Init();
             ReportFilenameSetup.Insert();

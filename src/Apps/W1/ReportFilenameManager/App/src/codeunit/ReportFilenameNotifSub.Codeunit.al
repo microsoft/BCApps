@@ -17,6 +17,12 @@ codeunit 8147 "Report Filename Notif. Sub."
         // Retain the sender, including its sent flag, for this user's company session.
         ReportFilenameNotification: Codeunit "Report Filename Notification";
 
+    internal procedure ResetForTesting()
+    begin
+        // AutoRollback does not restore SingleInstance variables between test runs.
+        Clear(ReportFilenameNotification);
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Role Center Notification Mgt.", 'OnBeforeShowNotifications', '', false, false)]
     local procedure OnBeforeShowRoleCenterNotifications()
     begin
