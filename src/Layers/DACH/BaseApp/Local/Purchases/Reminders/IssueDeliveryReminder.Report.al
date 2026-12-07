@@ -21,7 +21,7 @@ report 5005341 "Issue Delivery Reminder"
 
             trigger OnAfterGetRecord()
             begin
-                IssueDeliveryReminder.Set("Delivery Reminder Header", ReplacePostingDate, PostingDateReq);
+                IssueDeliveryReminder.Set("Delivery Reminder Header", ReplacePostingDateOption, RequestedPostingDate);
 
                 if NoOfRecords = 1 then begin
                     IssueDeliveryReminder.Run();
@@ -54,19 +54,19 @@ report 5005341 "Issue Delivery Reminder"
                 group(Options)
                 {
                     Caption = 'Options';
-                    field(PrintDoc; PrintDoc)
+                    field(PrintDoc; PrintDocuments)
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Print';
                         ToolTip = 'Specifies that the orders will be printed after posting.';
                     }
-                    field(ReplacePostingDate; ReplacePostingDate)
+                    field(ReplacePostingDate; ReplacePostingDateOption)
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Replace Posting Date';
                         ToolTip = 'Specifies that the existing posting date for the delivery reminder will be replaced with the new posting date.';
                     }
-                    field(PostingDateReq; PostingDateReq)
+                    field(PostingDateReq; RequestedPostingDate)
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Posting Date';
@@ -88,9 +88,9 @@ report 5005341 "Issue Delivery Reminder"
     trigger OnPostReport()
     begin
         Commit();
-        OnPostReportOnBeforePrintIssuedDeliveryReminder(IssuedDeliveryReminderHeader, PrintDoc);
+        OnPostReportOnBeforePrintIssuedDeliveryReminder(IssuedDeliveryReminderHeader, PrintDocuments);
 
-        if PrintDoc then begin
+        if PrintDocuments then begin
             IssuedDeliveryReminderHeader.MarkedOnly := true;
             if IssuedDeliveryReminderHeader.Find('-') then
                 repeat
@@ -113,18 +113,18 @@ report 5005341 "Issue Delivery Reminder"
     trigger OnPreReport()
     begin
         DeliveryRemindersMgt.CheckLegacyEnabled();
-        if ReplacePostingDate and (PostingDateReq = 0D) then
+        if ReplacePostingDateOption and (RequestedPostingDate = 0D) then
             Error(EnterPostingDateErr);
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         IssuedDeliveryReminderHeader: Record "Issued Deliv. Reminder Header";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         IssueDeliveryReminder: Codeunit "Issue Delivery Reminder";
         PrintDocumentProfessional: Codeunit "Print Document Comfort";
-        PostingDateReq: Date;
-        ReplacePostingDate: Boolean;
-        PrintDoc: Boolean;
+        RequestedPostingDate: Date;
+        ReplacePostingDateOption: Boolean;
+        PrintDocuments: Boolean;
         NoOfRecords: Integer;
         EnterPostingDateErr: Label 'Please enter the posting date.';
         NotEnoughSpaceErr: Label 'It was not possible to issue some of the selected Delivery Reminders.\\';

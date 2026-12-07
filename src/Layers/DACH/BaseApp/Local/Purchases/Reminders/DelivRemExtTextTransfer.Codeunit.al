@@ -20,9 +20,9 @@ codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         GLAcc: Record "G/L Account";
         TempExtTextLine: Record "Extended Text Line" temporary;
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         NextLineNo: Integer;
         LineSpacing: Integer;
         MakeUpdateRequired: Boolean;

@@ -15,11 +15,11 @@ codeunit 355 "Local Navigate Handler"
     ObsoleteReason = 'Moved to the Delivery Reminders app.';
     ObsoleteTag = '30.0';
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         [SecurityFiltering(SecurityFilter::Filtered)]
         IssuedDeliveryReminderHeader: Record "Issued Deliv. Reminder Header";
         [SecurityFiltering(SecurityFilter::Filtered)]
         DeliveryReminderLedgerEntry: Record "Delivery Reminder Ledger Entry";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
 
     [EventSubscriber(ObjectType::Page, Page::Navigate, 'OnAfterNavigateFindRecords', '', false, false)]
     local procedure OnAfterNavigateFindRecords(var DocumentEntry: Record "Document Entry"; DocNoFilter: Text; PostingDateFilter: Text)

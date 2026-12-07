@@ -140,7 +140,6 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
         IssuedDeliveryReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
@@ -149,6 +148,7 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
         DeliveryReminderCommentLine: Record "Purch. Del. Rem. Comment Line";
         IssDelivReminCommLine2: Record "Purch. Del. Rem. Comment Line";
         SourceCodeSetup: Record "Source Code Setup";
+        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         DocumentNo: Code[20];
         SourceCode: Code[10];
         NextEntryNo: Integer;

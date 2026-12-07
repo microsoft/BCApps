@@ -24,8 +24,11 @@ codeunit 148862 "Delivery Reminder Report Tests"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryRandom: Codeunit "Library - Random";
         ReminderNo: Code[20];
-        ValueSpecifiedWarning: Label '%1 must be specified.';
-        AllowedRangeWarning: Label '%1 is not within your allowed range of posting dates.';
+        RecordNotFoundErr: Label '%1 %2 does not exist.', Comment = '%1 = Table caption, %2 = Record number';
+        FieldValueErr: Label '%1 must be %2.', Comment = '%1 = Field caption, %2 = Expected field value';
+        ZeroQuantityErr: Label '%1 has to be 0.', Comment = '%1 = Quantity field caption';
+        ValueSpecifiedErr: Label '%1 must be specified.', Comment = '%1 = Field caption';
+        AllowedRangeErr: Label '%1 is not within your allowed range of posting dates.', Comment = '%1 = Posting date field caption';
 
     [Test]
     [HandlerFunctions('DeliveryReminderTestRequestPageHandler')]
@@ -46,9 +49,9 @@ codeunit 148862 "Delivery Reminder Report Tests"
 
         // Verify: Verify Warning for Vendor No, Posting Date, Document Date Warning on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
-        LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_', StrSubstNo(ValueSpecifiedWarning, DeliveryReminderHeader.FieldCaption("Vendor No.")));
-        LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_', StrSubstNo(ValueSpecifiedWarning, DeliveryReminderHeader.FieldCaption("Posting Date")));
-        LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_', StrSubstNo(ValueSpecifiedWarning, DeliveryReminderHeader.FieldCaption("Document Date")));
+        LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_', StrSubstNo(ValueSpecifiedErr, DeliveryReminderHeader.FieldCaption("Vendor No.")));
+        LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_', StrSubstNo(ValueSpecifiedErr, DeliveryReminderHeader.FieldCaption("Posting Date")));
+        LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_', StrSubstNo(ValueSpecifiedErr, DeliveryReminderHeader.FieldCaption("Document Date")));
     end;
 
     [Test]
@@ -74,7 +77,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         // Verify: Verify Warning for Vendor No does not exist on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_',
-          StrSubstNo('%1 %2 does not exist.', Vendor.TableCaption(), DeliveryReminderHeader."Vendor No."));
+          StrSubstNo(RecordNotFoundErr, Vendor.TableCaption(), DeliveryReminderHeader."Vendor No."));
     end;
 
     [Test]
@@ -104,7 +107,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         // Verify: Verify Warning for Currency Code on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_',
-          StrSubstNo('%1 must be %2.', DeliveryReminderHeader.FieldCaption("Currency Code"), Vendor."Currency Code"));
+          StrSubstNo(FieldValueErr, DeliveryReminderHeader.FieldCaption("Currency Code"), Vendor."Currency Code"));
     end;
 
     [Test]
@@ -135,7 +138,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         // Verify: Verify Warning for Posting Date range on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_',
-          StrSubstNo(AllowedRangeWarning, DeliveryReminderHeader.FieldCaption("Posting Date")));
+          StrSubstNo(AllowedRangeErr, DeliveryReminderHeader.FieldCaption("Posting Date")));
     end;
 
     [Test]
@@ -166,7 +169,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         // Verify: Verify Warning for Posting Date range on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_',
-          StrSubstNo(AllowedRangeWarning, DeliveryReminderHeader.FieldCaption("Posting Date")));
+          StrSubstNo(AllowedRangeErr, DeliveryReminderHeader.FieldCaption("Posting Date")));
     end;
 
     [Test]
@@ -200,7 +203,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         // Verify: Verify Warning for Quantity on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number__Control97',
-          StrSubstNo('%1 has to be 0.', DeliveryReminderLine.FieldCaption(Quantity)));
+          StrSubstNo(ZeroQuantityErr, DeliveryReminderLine.FieldCaption(Quantity)));
     end;
 
     [Test]
@@ -328,13 +331,12 @@ codeunit 148862 "Delivery Reminder Report Tests"
         REPORT.Run(REPORT::"Issue Purch. Deliv. Rem.");
 
         // Verify: Verify new created Issued Delivery Reminder Header and Line and added Report Handler for Report Issued Delivery Reminder Print.
-        IssuedDelivReminderHeader.SetRange("Pre-Assigned No.", DeliveryReminderHeader."No.");
+        IssuedDelivReminderHeader.SetRange("Vendor No.", DeliveryReminderHeader."Vendor No.");
         IssuedDelivReminderHeader.FindFirst();
-        IssuedDelivReminderHeader.TestField("Vendor No.", DeliveryReminderHeader."Vendor No.");
+        IssuedDelivReminderHeader.TestField("Pre-Assigned No.", DeliveryReminderHeader."No.");
 
-        IssuedDelivReminderLine.SetRange("Document No.", IssuedDelivReminderHeader."No.");
-        IssuedDelivReminderLine.SetRange(Type, IssuedDelivReminderLine.Type::Item);
-        IssuedDelivReminderLine.FindFirst();
+        IssuedDelivReminderLine.Get(IssuedDelivReminderHeader."No.", DeliveryReminderLine."Line No.");
+        IssuedDelivReminderLine.TestField(Type, IssuedDelivReminderLine.Type::Item);
         IssuedDelivReminderLine.TestField("No.", DeliveryReminderLine."No.");
     end;
 
@@ -366,10 +368,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
 
     [RequestPageHandler]
     [Scope('OnPrem')]
-    procedure IssuedDeliveryReminderRequestPageHandler(var IssuedDeliveryReminder: TestRequestPage "Issued Purch. Deliv. Reminder")
+    procedure IssuedDeliveryReminderRequestPageHandler(var IssuedReminder: TestRequestPage "Issued Purch. Deliv. Reminder")
     begin
-        IssuedDeliveryReminder."Issued Deliv. Reminder Header".SetFilter("No.", ReminderNo);
-        IssuedDeliveryReminder.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+        IssuedReminder."Issued Deliv. Reminder Header".SetFilter("No.", ReminderNo);
+        IssuedReminder.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 
     [RequestPageHandler]
@@ -400,7 +402,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
 
     [ReportHandler]
     [Scope('OnPrem')]
-    procedure IssuedDeliveryReminderReportHandler(var IssuedDeliveryReminder: Report "Issued Purch. Deliv. Reminder")
+    procedure IssuedDeliveryReminderReportHandler(var IssuedReminder: Report "Issued Purch. Deliv. Reminder")
     begin
     end;
 }

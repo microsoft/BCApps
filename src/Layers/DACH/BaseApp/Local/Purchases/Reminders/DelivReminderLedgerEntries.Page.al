@@ -122,8 +122,8 @@ page 5005276 "Deliv. Reminder Ledger Entries"
 
                 trigger OnAction()
                 begin
-                    Navigate.SetDoc(Rec."Posting Date", Rec."Reminder No.");
-                    Navigate.Run();
+                    NavigatePage.SetDoc(Rec."Posting Date", Rec."Reminder No.");
+                    NavigatePage.Run();
                 end;
             }
         }
@@ -162,7 +162,7 @@ page 5005276 "Deliv. Reminder Ledger Entries"
 
     var
         DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
-        Navigate: Page Navigate;
+        NavigatePage: Page Navigate;
         CaptionString: Text;
         CurrentFilter: Text;
         PurchOrderLbl: Label 'PurchOrder ';

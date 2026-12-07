@@ -53,7 +53,7 @@ codeunit 11820 "Delivery Reminders Mgt."
 
     internal procedure GetFeatureKeyId(): Text[50]
     begin
-        exit(FeatureKeyIdTok);
+        exit(CopyStr(FeatureKeyIdTok, 1, 50));
     end;
 
     internal procedure IsActivationAllowed(): Boolean

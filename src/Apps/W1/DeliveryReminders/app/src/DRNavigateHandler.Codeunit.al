@@ -12,11 +12,11 @@ using Microsoft.Foundation.Navigate;
 codeunit 11807 "DR Navigate Handler"
 {
     var
-        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         [SecurityFiltering(SecurityFilter::Filtered)]
         IssuedDeliveryReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
         [SecurityFiltering(SecurityFilter::Filtered)]
         DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry";
+        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
 
     [EventSubscriber(ObjectType::Page, Page::Navigate, 'OnAfterNavigateFindRecords', '', false, false)]
     local procedure OnAfterNavigateFindRecords(var DocumentEntry: Record "Document Entry"; DocNoFilter: Text; PostingDateFilter: Text)

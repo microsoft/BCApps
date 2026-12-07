@@ -31,7 +31,10 @@ codeunit 5005396 "Print Document Comfort"
 
         DeliveryReminderHeader.SetRange("No.", DeliveryReminderHeader."No.");
         ReportSelections.SetRange(Usage, ReportSelections.Usage::"Delivery Reminder Test");
+        // Usage limits this small setup table; no Report ID index is needed.
+#pragma warning disable AA0210
         ReportSelections.SetFilter("Report ID", '<>0');
+#pragma warning restore AA0210
         OnPrintDeliveryReminderOnAfterSetFilters(ReportSelections, DeliveryReminderHeader);
         ReportSelections.Find('-');
         repeat
@@ -53,7 +56,10 @@ codeunit 5005396 "Print Document Comfort"
 
         IssuedDeliveryReminderHeader.SetRange("No.", IssuedDeliveryReminderHeader."No.");
         ReportSelections.SetRange(Usage, ReportSelections.Usage::"Issued Delivery Reminder");
+        // Usage limits this small setup table; no Report ID index is needed.
+#pragma warning disable AA0210
         ReportSelections.SetFilter("Report ID", '<>0');
+#pragma warning restore AA0210
         ReportSelections.Find('-');
         repeat
             Report.RunModal(ReportSelections."Report ID", ShowRequestForm, false, IssuedDeliveryReminderHeader)

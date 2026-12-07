@@ -175,8 +175,8 @@ page 5005273 "Issued Delivery Reminder"
 
                 trigger OnAction()
                 begin
-                    Navigate.SetDoc(Rec."Posting Date", Rec."No.");
-                    Navigate.Run();
+                    NavigatePage.SetDoc(Rec."Posting Date", Rec."No.");
+                    NavigatePage.Run();
                 end;
             }
         }
@@ -198,7 +198,7 @@ page 5005273 "Issued Delivery Reminder"
 
     var
         DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
-        Navigate: Page Navigate;
+        NavigatePage: Page Navigate;
 
     trigger OnOpenPage()
     begin

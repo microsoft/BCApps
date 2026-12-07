@@ -118,8 +118,8 @@ page 11806 "Purch. Del. Rem. Ledg. Entries"
 
                 trigger OnAction()
                 begin
-                    Navigate.SetDoc(Rec."Posting Date", Rec."Reminder No.");
-                    Navigate.Run();
+                    NavigatePage.SetDoc(Rec."Posting Date", Rec."Reminder No.");
+                    NavigatePage.Run();
                 end;
             }
         }
@@ -158,7 +158,7 @@ page 11806 "Purch. Del. Rem. Ledg. Entries"
 
     var
         DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
-        Navigate: Page Navigate;
+        NavigatePage: Page Navigate;
         CaptionString: Text;
         CurrentFilter: Text;
         PurchOrderLbl: Label 'PurchOrder ';

@@ -68,8 +68,8 @@ table 5005276 "Delivery Reminder Term"
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DeliveryReminderLevel: Record "Delivery Reminder Level";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
 
     trigger OnInsert()
     begin

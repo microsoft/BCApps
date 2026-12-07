@@ -40,7 +40,7 @@ report 11800 "Purch. Deliv. Rem. - Test"
                 column(USERID; UserId)
                 {
                 }
-                column(Text1140006___ReminderHeaderFilter; Text1140006 + ReminderHeaderFilter)
+                column(Text1140006___ReminderHeaderFilter; ReminderFilterLbl + ReminderHeaderFilter)
                 {
                 }
                 column(ReminderHeaderFilter; ReminderHeaderFilter)
@@ -229,10 +229,10 @@ report 11800 "Purch. Deliv. Rem. - Test"
                         TypeInt := Type;
                         if Type = Type::" " then begin
                             if Quantity <> 0 then
-                                AddError(StrSubstNo(Text1140007, FieldCaption(Quantity)));
+                                AddError(StrSubstNo(ZeroQuantityErr, FieldCaption(Quantity)));
                         end else
                             if not PurchLine.Get(PurchLine."Document Type"::Order, "Order No.", "Order Line No.") then
-                                AddError(Text1140008);
+                                AddError(InvalidPurchaseLineErr);
                     end;
 
                     trigger OnPreDataItem()
@@ -280,24 +280,24 @@ report 11800 "Purch. Deliv. Rem. - Test"
             trigger OnAfterGetRecord()
             begin
                 if "Vendor No." = '' then
-                    AddError(StrSubstNo(Text1140000, FieldCaption("Vendor No.")))
+                    AddError(StrSubstNo(ValueSpecifiedErr, FieldCaption("Vendor No.")))
                 else
                     if Vend.Get("Vendor No.") then begin
                         if Vend."Currency Code" <> "Currency Code" then
                             AddError(
                               StrSubstNo(
-                                Text1140002,
+                                FieldValueErr,
                                 FieldCaption("Currency Code"), Vend."Currency Code"));
                     end else
                         AddError(
                           StrSubstNo(
-                            Text1140003,
+                            RecordNotFoundErr,
                             Vend.TableCaption(), "Vendor No."));
 
                 GLSetup.Get();
 
                 if "Posting Date" = 0D then
-                    AddError(StrSubstNo(Text1140000, FieldCaption("Posting Date")))
+                    AddError(StrSubstNo(ValueSpecifiedErr, FieldCaption("Posting Date")))
                 else begin
                     if (AllowPostingFrom = 0D) and (AllowPostingTo = 0D) then begin
                         if UserId <> '' then
@@ -315,17 +315,17 @@ report 11800 "Purch. Deliv. Rem. - Test"
                     if ("Posting Date" < AllowPostingFrom) or ("Posting Date" > AllowPostingTo) then
                         AddError(
                           StrSubstNo(
-                            Text1140004, FieldCaption("Posting Date")));
+                            AllowedPostingRangeErr, FieldCaption("Posting Date")));
                 end;
                 if "Document Date" = 0D then
-                    AddError(StrSubstNo(Text1140000, FieldCaption("Document Date")));
+                    AddError(StrSubstNo(ValueSpecifiedErr, FieldCaption("Document Date")));
 
                 FormatAdrProfessional.DelifRemindVend(VendAddr, "Delivery Reminder Header");
 
                 if "Your Reference" = '' then
                     ReferenceText := ''
                 else
-                    ReferenceText := FieldCaption("Your Reference");
+                    ReferenceText := CopyStr(FieldCaption("Your Reference"), 1, MaxStrLen(ReferenceText));
             end;
         }
     }
@@ -349,23 +349,23 @@ report 11800 "Purch. Deliv. Rem. - Test"
     trigger OnPreReport()
     begin
         DeliveryRemindersMgt.CheckEnabled();
-        ReminderHeaderFilter := "Delivery Reminder Header".GetFilters();
+        ReminderHeaderFilter := CopyStr("Delivery Reminder Header".GetFilters(), 1, MaxStrLen(ReminderHeaderFilter));
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
-        Text1140000: Label '%1 must be specified.';
-        Text1140002: Label '%1 must be %2.';
-        Text1140003: Label '%1 %2 does not exist.';
-        Text1140004: Label '%1 is not within your allowed range of posting dates.';
-        Text1140006: Label 'Reminder: ';
-        Text1140007: Label '%1 has to be 0.';
-        Text1140008: Label 'Delivery Reminder Line has no valid Purch. Order Line';
         GLSetup: Record "General Ledger Setup";
         UserSetup: Record "User Setup";
         Vend: Record Vendor;
         PurchLine: Record "Purchase Line";
+        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         FormatAdrProfessional: Codeunit "DR Format Address";
+        ValueSpecifiedErr: Label '%1 must be specified.', Comment = '%1 = Field caption';
+        FieldValueErr: Label '%1 must be %2.', Comment = '%1 = Field caption, %2 = Expected field value';
+        RecordNotFoundErr: Label '%1 %2 does not exist.', Comment = '%1 = Table caption, %2 = Record number';
+        AllowedPostingRangeErr: Label '%1 is not within your allowed range of posting dates.', Comment = '%1 = Posting date field caption';
+        ReminderFilterLbl: Label 'Reminder: ';
+        ZeroQuantityErr: Label '%1 has to be 0.', Comment = '%1 = Quantity field caption';
+        InvalidPurchaseLineErr: Label 'Delivery Reminder Line has no valid Purch. Order Line';
         VendAddr: array[8] of Text[80];
         ReminderHeaderFilter: Text[250];
         ReferenceText: Text[35];
@@ -387,10 +387,10 @@ report 11800 "Purch. Deliv. Rem. - Test"
         Delivery_Reminder_Line__Expected_Receipt_Date_CaptionLbl: Label 'Expected Receipt Date';
         ErrorText_Number__Control97CaptionLbl: Label 'Warning!';
 
-    local procedure AddError(Text: Text[250])
+    local procedure AddError(Text: Text)
     begin
         ErrorCounter := ErrorCounter + 1;
-        ErrorText[ErrorCounter] := Text;
+        ErrorText[ErrorCounter] := CopyStr(Text, 1, MaxStrLen(ErrorText[ErrorCounter]));
     end;
 }
 

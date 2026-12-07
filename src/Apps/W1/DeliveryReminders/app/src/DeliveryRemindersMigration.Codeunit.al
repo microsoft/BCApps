@@ -157,9 +157,9 @@ codeunit 11821 "Delivery Reminders Migration"
         TableMetadata: Record "Table Metadata";
         Source: RecordRef;
         Destination: RecordRef;
-        PrimaryKey: KeyRef;
         SourceField: FieldRef;
         DestinationField: FieldRef;
+        PrimaryKey: KeyRef;
         FieldIndex: Integer;
         Found: Boolean;
     begin
@@ -283,8 +283,8 @@ codeunit 11821 "Delivery Reminders Migration"
 
     local procedure ExistsByPrimaryKey(var Destination: RecordRef): Boolean
     var
-        PrimaryKey: KeyRef;
         KeyField: FieldRef;
+        PrimaryKey: KeyRef;
         FieldIndex: Integer;
     begin
         PrimaryKey := Destination.KeyIndex(1);

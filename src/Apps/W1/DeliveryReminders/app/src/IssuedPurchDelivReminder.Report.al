@@ -264,7 +264,7 @@ report 11801 "Issued Purch. Deliv. Reminder"
                 if "Your Reference" = '' then
                     ReferenceText := ''
                 else
-                    ReferenceText := FieldCaption("Your Reference");
+                    ReferenceText := CopyStr(FieldCaption("Your Reference"), 1, MaxStrLen(ReferenceText));
 
                 if not CurrReport.Preview then
                     IssuedDelivRemindPrintCounter.Run("Issued Deliv. Reminder Header");
@@ -295,8 +295,8 @@ report 11801 "Issued Purch. Deliv. Reminder"
     }
 
     var
-        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         CompanyInfo: Record "Company Information";
+        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         IssuedDelivRemindPrintCounter: Codeunit "Purch. Deliv. Rem. Printed";
         FormatAddr: Codeunit "Format Address";
         FormatAdrProfessional: Codeunit "DR Format Address";

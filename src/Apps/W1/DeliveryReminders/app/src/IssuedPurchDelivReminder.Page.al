@@ -171,8 +171,8 @@ page 11803 "Issued Purch. Deliv. Reminder"
 
                 trigger OnAction()
                 begin
-                    Navigate.SetDoc(Rec."Posting Date", Rec."No.");
-                    Navigate.Run();
+                    NavigatePage.SetDoc(Rec."Posting Date", Rec."No.");
+                    NavigatePage.Run();
                 end;
             }
         }
@@ -194,7 +194,7 @@ page 11803 "Issued Purch. Deliv. Reminder"
 
     var
         DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
-        Navigate: Page Navigate;
+        NavigatePage: Page Navigate;
 
     trigger OnOpenPage()
     begin

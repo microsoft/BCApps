@@ -196,8 +196,8 @@ table 5005272 "Issued Deliv. Reminder Header"
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DeliveryReminderCommentLine: Record "Delivery Reminder Comment Line";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DelivReminderIssue: Codeunit "Issue Delivery Reminder";
 
     trigger OnInsert()

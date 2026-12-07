@@ -16,11 +16,11 @@ codeunit 11801 "Create Purch. Deliv. Rem."
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
         DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
         DeliveryReminderText: Record "Purch. Deliv. Rem. Text";
         PurchaseSetup: Record "Purchases & Payables Setup";
+        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         LineOffset: Integer;
         NextLineNo: Integer;
         OK: Boolean;
@@ -100,8 +100,8 @@ codeunit 11801 "Create Purch. Deliv. Rem."
 
     procedure CreateDelivRemindLine(DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header"; PurchHeader: Record "Purchase Header"; PurchLine: Record "Purchase Line"; DeliveryReminderTerms: Record "Purch. Deliv. Rem. Term"; DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level"; DateOfTheCurrentDay: Date)
     var
-        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
-        NextLineNo: Integer;
+        ReminderLine: Record "Purch. Deliv. Rem. Line";
+        NewLineNo: Integer;
         IsHandled: Boolean;
     begin
         DeliveryRemindersMgt.CheckEnabled();
@@ -113,62 +113,62 @@ codeunit 11801 "Create Purch. Deliv. Rem."
         if IsHandled then
             exit;
 
-        DeliveryReminderLine.Reset();
-        DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
-        if DeliveryReminderLine.FindLast() then
-            NextLineNo := DeliveryReminderLine."Line No." + 10000
+        ReminderLine.Reset();
+        ReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
+        if ReminderLine.FindLast() then
+            NewLineNo := ReminderLine."Line No." + 10000
         else
-            NextLineNo := 10000;
+            NewLineNo := 10000;
 
-        DeliveryReminderLine.Init();
-        DeliveryReminderLine."Document No." := DeliveryReminderHeader."No.";
-        DeliveryReminderLine."Line No." := NextLineNo;
-        DeliveryReminderLine."Order No." := PurchLine."Document No.";
-        DeliveryReminderLine."Order Line No." := PurchLine."Line No.";
-        DeliveryReminderLine.Type := PurchLine.Type.AsInteger();
-        DeliveryReminderLine."No." := PurchLine."No.";
-        DeliveryReminderLine.Description := PurchLine.Description;
-        DeliveryReminderLine."Description 2" := PurchLine."Description 2";
-        DeliveryReminderLine."Vendor Item No." := PurchLine."Vendor Item No.";
-        DeliveryReminderLine."Unit of Measure" := PurchLine."Unit of Measure";
-        DeliveryReminderLine."Reorder Quantity" := PurchLine.Quantity;
-        DeliveryReminderLine."Remaining Quantity" := PurchLine."Outstanding Quantity";
-        DeliveryReminderLine.Quantity := PurchLine."Outstanding Quantity";
-        DeliveryReminderLine.Validate("Reminder Level", LineLevel);
-        DeliveryReminderLine."Order Date" := PurchHeader."Order Date";
-        DeliveryReminderLine."Requested Receipt Date" := PurchLine."Requested Receipt Date";
-        DeliveryReminderLine."Promised Receipt Date" := PurchLine."Promised Receipt Date";
-        DeliveryReminderLine."Expected Receipt Date" := PurchLine."Expected Receipt Date";
-        DeliveryReminderLine."Del. Rem. Date Field" := PurchaseSetup."Default Del. Rem. Date DR";
-        case DeliveryReminderLine."Del. Rem. Date Field" of
-            DeliveryReminderLine."Del. Rem. Date Field"::"Requested Receipt Date":
+        ReminderLine.Init();
+        ReminderLine."Document No." := DeliveryReminderHeader."No.";
+        ReminderLine."Line No." := NewLineNo;
+        ReminderLine."Order No." := PurchLine."Document No.";
+        ReminderLine."Order Line No." := PurchLine."Line No.";
+        ReminderLine.Type := PurchLine.Type.AsInteger();
+        ReminderLine."No." := PurchLine."No.";
+        ReminderLine.Description := PurchLine.Description;
+        ReminderLine."Description 2" := PurchLine."Description 2";
+        ReminderLine."Vendor Item No." := PurchLine."Vendor Item No.";
+        ReminderLine."Unit of Measure" := PurchLine."Unit of Measure";
+        ReminderLine."Reorder Quantity" := PurchLine.Quantity;
+        ReminderLine."Remaining Quantity" := PurchLine."Outstanding Quantity";
+        ReminderLine.Quantity := PurchLine."Outstanding Quantity";
+        ReminderLine.Validate("Reminder Level", LineLevel);
+        ReminderLine."Order Date" := PurchHeader."Order Date";
+        ReminderLine."Requested Receipt Date" := PurchLine."Requested Receipt Date";
+        ReminderLine."Promised Receipt Date" := PurchLine."Promised Receipt Date";
+        ReminderLine."Expected Receipt Date" := PurchLine."Expected Receipt Date";
+        ReminderLine."Del. Rem. Date Field" := PurchaseSetup."Default Del. Rem. Date DR";
+        case ReminderLine."Del. Rem. Date Field" of
+            ReminderLine."Del. Rem. Date Field"::"Requested Receipt Date":
                 if PurchLine."Requested Receipt Date" <> 0D then
-                    DeliveryReminderLine."Days overdue" := DateOfTheCurrentDay - PurchLine."Requested Receipt Date";
-            DeliveryReminderLine."Del. Rem. Date Field"::"Promised Receipt Date":
+                    ReminderLine."Days overdue" := DateOfTheCurrentDay - PurchLine."Requested Receipt Date";
+            ReminderLine."Del. Rem. Date Field"::"Promised Receipt Date":
                 if PurchLine."Promised Receipt Date" <> 0D then
-                    DeliveryReminderLine."Days overdue" := DateOfTheCurrentDay - PurchLine."Promised Receipt Date";
-            DeliveryReminderLine."Del. Rem. Date Field"::"Expected Receipt Date":
+                    ReminderLine."Days overdue" := DateOfTheCurrentDay - PurchLine."Promised Receipt Date";
+            ReminderLine."Del. Rem. Date Field"::"Expected Receipt Date":
                 if PurchLine."Expected Receipt Date" <> 0D then
-                    DeliveryReminderLine."Days overdue" := DateOfTheCurrentDay - PurchLine."Expected Receipt Date";
+                    ReminderLine."Days overdue" := DateOfTheCurrentDay - PurchLine."Expected Receipt Date";
         end;
-        OnBeforeDeliveryReminderLineInsert(DeliveryReminderLine, PurchLine);
-        DeliveryReminderLine.Insert();
-        OnAfterDeliveryReminderLineInsert(DeliveryReminderLine, PurchLine);
+        OnBeforeDeliveryReminderLineInsert(ReminderLine, PurchLine);
+        ReminderLine.Insert();
+        OnAfterDeliveryReminderLineInsert(ReminderLine, PurchLine);
     end;
 
     procedure HeaderReminderLevelRefresh(var DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header")
     var
-        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
+        ReminderLine: Record "Purch. Deliv. Rem. Line";
     begin
         DeliveryRemindersMgt.CheckEnabled();
         DeliveryReminderHeader."Reminder Level" := 0;
-        DeliveryReminderLine.Reset();
-        DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
-        if DeliveryReminderLine.Find('-') then
+        ReminderLine.Reset();
+        ReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
+        if ReminderLine.Find('-') then
             repeat
-                if DeliveryReminderLine."Reminder Level" > DeliveryReminderHeader."Reminder Level" then
-                    DeliveryReminderHeader."Reminder Level" := DeliveryReminderLine."Reminder Level";
-            until DeliveryReminderLine.Next() = 0;
+                if ReminderLine."Reminder Level" > DeliveryReminderHeader."Reminder Level" then
+                    DeliveryReminderHeader."Reminder Level" := ReminderLine."Reminder Level";
+            until ReminderLine.Next() = 0;
         DeliveryReminderHeader.Validate("Reminder Level");
         DeliveryReminderHeader.Modify();
     end;
@@ -178,7 +178,7 @@ codeunit 11801 "Create Purch. Deliv. Rem."
         PurchHeader: Record "Purchase Header";
         PurchLine: Record "Purchase Line";
         DeliveryReminderTerms: Record "Purch. Deliv. Rem. Term";
-        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
+        ReminderLevel: Record "Purch. Deliv. Rem. Level";
         DateOfTheCurrentDay: Date;
         IsHandled: Boolean;
     begin
@@ -203,8 +203,8 @@ codeunit 11801 "Create Purch. Deliv. Rem."
                 PurchLine.SetRange("Document No.", PurchHeader."No.");
                 if PurchLine.Find('-') then
                     repeat
-                        if Remind(PurchLine, DeliveryReminderTerms, DeliveryReminderLevel, DateOfTheCurrentDay) then
-                            CreateDelivRemindLine(DeliveryReminderHeader, PurchHeader, PurchLine, DeliveryReminderTerms, DeliveryReminderLevel,
+                        if Remind(PurchLine, DeliveryReminderTerms, ReminderLevel, DateOfTheCurrentDay) then
+                            CreateDelivRemindLine(DeliveryReminderHeader, PurchHeader, PurchLine, DeliveryReminderTerms, ReminderLevel,
                               DateOfTheCurrentDay);
                     until PurchLine.Next() = 0;
             until PurchHeader.Next() = 0;

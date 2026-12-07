@@ -67,9 +67,9 @@ table 5005277 "Delivery Reminder Level"
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DeliveryReminderLevel: Record "Delivery Reminder Level";
         DeliveryReminderText: Record "Delivery Reminder Text";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
 
     [Scope('OnPrem')]
     procedure NewRecord()

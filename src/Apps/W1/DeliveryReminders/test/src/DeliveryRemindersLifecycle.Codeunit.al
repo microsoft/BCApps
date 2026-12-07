@@ -335,9 +335,9 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         OtherCompanyLink: Record "Record Link";
         DestinationLink: Record "Record Link";
         RecordLinkManagement: Codeunit "Record Link Management";
+        SourceRecordId: RecordId;
         Source: RecordRef;
         SourceField: FieldRef;
-        SourceRecordId: RecordId;
         DestinationLinkId: Integer;
     begin
         Initialize();
@@ -427,17 +427,17 @@ codeunit 148850 "Delivery Reminders Lifecycle"
 
     local procedure AssertApplicationAreas(ExpectedEnabled: Boolean)
     var
-        ApplicationAreaSetup: Record "Application Area Setup" temporary;
+        TempApplicationAreaSetup: Record "Application Area Setup" temporary;
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
     begin
-        ApplicationAreaMgmtFacade.GetBasicApplicationAreas(ApplicationAreaSetup);
-        Assert.AreEqual(ExpectedEnabled, ApplicationAreaSetup.DeliveryReminders, 'Basic experience must reflect replacement readiness.');
-        Clear(ApplicationAreaSetup);
-        ApplicationAreaMgmtFacade.GetEssentialExperienceAppAreas(ApplicationAreaSetup);
-        Assert.AreEqual(ExpectedEnabled, ApplicationAreaSetup.DeliveryReminders, 'Essential experience must reflect replacement readiness.');
-        Clear(ApplicationAreaSetup);
-        ApplicationAreaMgmtFacade.GetPremiumExperienceAppAreas(ApplicationAreaSetup);
-        Assert.AreEqual(ExpectedEnabled, ApplicationAreaSetup.DeliveryReminders, 'Premium experience must reflect replacement readiness.');
+        ApplicationAreaMgmtFacade.GetBasicApplicationAreas(TempApplicationAreaSetup);
+        Assert.AreEqual(ExpectedEnabled, TempApplicationAreaSetup.DeliveryReminders, 'Basic experience must reflect replacement readiness.');
+        Clear(TempApplicationAreaSetup);
+        ApplicationAreaMgmtFacade.GetEssentialExperienceAppAreas(TempApplicationAreaSetup);
+        Assert.AreEqual(ExpectedEnabled, TempApplicationAreaSetup.DeliveryReminders, 'Essential experience must reflect replacement readiness.');
+        Clear(TempApplicationAreaSetup);
+        ApplicationAreaMgmtFacade.GetPremiumExperienceAppAreas(TempApplicationAreaSetup);
+        Assert.AreEqual(ExpectedEnabled, TempApplicationAreaSetup.DeliveryReminders, 'Premium experience must reflect replacement readiness.');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Report Selections", 'OnBeforeInsertEvent', '', false, false)]

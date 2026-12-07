@@ -91,8 +91,8 @@ page 11811 "Purch. Deliv. Rem. Levels"
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         DeliveryReminderTerms: Record "Purch. Deliv. Rem. Term";
+        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         ShowColumn: Boolean;
         "Reminder Terms CodeVisible": Boolean;
 }

@@ -176,7 +176,7 @@ page 5005270 "Delivery Reminder"
                     trigger OnAction()
                     begin
                         DeliveryReminderHeader := Rec;
-                        CreateDeliveryReminder.SuggestLines(DeliveryReminderHeader);
+                        CreateDeliveryReminderMgt.SuggestLines(DeliveryReminderHeader);
                     end;
                 }
                 action("Update Reminder Text")
@@ -189,7 +189,7 @@ page 5005270 "Delivery Reminder"
                     trigger OnAction()
                     begin
                         DeliveryReminderHeader := Rec;
-                        CreateDeliveryReminder.UpdateLines(DeliveryReminderHeader);
+                        CreateDeliveryReminderMgt.UpdateLines(DeliveryReminderHeader);
                     end;
                 }
             }
@@ -261,9 +261,9 @@ page 5005270 "Delivery Reminder"
     }
 
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DeliveryReminderHeader: Record "Delivery Reminder Header";
-        CreateDeliveryReminder: Codeunit "Create Delivery Reminder";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
+        CreateDeliveryReminderMgt: Codeunit "Create Delivery Reminder";
         PrintDocumentProfessional: Codeunit "Print Document Comfort";
 
     trigger OnOpenPage()

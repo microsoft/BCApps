@@ -39,7 +39,7 @@ table 11800 "Purch. Deliv. Rem. Header"
                    (xRec."Vendor No." <> '') and
                    DeliveryReminderLine.FindFirst()
                 then begin
-                    if not Confirm(Text1140001, false) then begin
+                    if not Confirm(DeleteLinesQst, false) then begin
                         "Vendor No." := xRec."Vendor No.";
                         exit;
                     end;
@@ -273,7 +273,7 @@ table 11800 "Purch. Deliv. Rem. Header"
                         "No. Series" := xRec."No. Series";
                     "No." := NoSeries.GetNextNo("No. Series", "Posting Date");
             end;
-            "Posting Description" := StrSubstNo(Text1140000, "No.");
+            "Posting Description" := StrSubstNo(ReminderDescriptionLbl, "No.");
             if ("No. Series" <> '') and (PurchSetup."Delivery Reminder Nos. DR" = PurchSetup."Issued Del. Reminder Nos. DR") then
                 "Issuing No. Series" := "No. Series"
             else
@@ -290,10 +290,6 @@ table 11800 "Purch. Deliv. Rem. Header"
     end;
 
     var
-        Text1140000: Label 'Reminder %1';
-        Text1140001: Label 'All entered Lines will be deleted?';
-        Text1140002: Label 'This change will cause the existing lines to be deleted for this reminder.\\';
-        Text1140003: Label 'Do you want to continue?';
         PurchSetup: Record "Purchases & Payables Setup";
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
@@ -301,6 +297,10 @@ table 11800 "Purch. Deliv. Rem. Header"
         DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
         DeliveryReminderCommentLine: Record "Purch. Del. Rem. Comment Line";
         Vend: Record Vendor;
+        ReminderDescriptionLbl: Label 'Reminder %1', Comment = '%1 = Reminder number';
+        DeleteLinesQst: Label 'All entered Lines will be deleted?';
+        ChangeDeletesLinesMsg: Label 'This change will cause the existing lines to be deleted for this reminder.\\';
+        ContinueQst: Label 'Do you want to continue?';
 
     procedure AssistEdit(OldReminderHeader: Record "Purch. Deliv. Rem. Header"): Boolean
     var
@@ -336,8 +336,8 @@ table 11800 "Purch. Deliv. Rem. Header"
             Commit();
             if not
                Confirm(
-                 Text1140002 +
-                 Text1140003,
+                 ChangeDeletesLinesMsg +
+                 ContinueQst,
                  false)
             then
                 exit(true);

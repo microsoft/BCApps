@@ -95,8 +95,8 @@ page 5005281 "Delivery Reminder Levels"
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DeliveryReminderTerms: Record "Delivery Reminder Term";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         ShowColumn: Boolean;
         "Reminder Terms CodeVisible": Boolean;
 }

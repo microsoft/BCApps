@@ -172,7 +172,7 @@ page 11800 "Purch. Deliv. Reminder"
                     trigger OnAction()
                     begin
                         DeliveryReminderHeader := Rec;
-                        CreateDeliveryReminder.SuggestLines(DeliveryReminderHeader);
+                        CreateDeliveryReminderMgt.SuggestLines(DeliveryReminderHeader);
                     end;
                 }
                 action("Update Reminder Text")
@@ -185,7 +185,7 @@ page 11800 "Purch. Deliv. Reminder"
                     trigger OnAction()
                     begin
                         DeliveryReminderHeader := Rec;
-                        CreateDeliveryReminder.UpdateLines(DeliveryReminderHeader);
+                        CreateDeliveryReminderMgt.UpdateLines(DeliveryReminderHeader);
                     end;
                 }
             }
@@ -256,11 +256,11 @@ page 11800 "Purch. Deliv. Reminder"
     }
 
     var
-        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
-        DeliverTok: Label 'Delivery Reminders', Locked = true;
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
-        CreateDeliveryReminder: Codeunit "Create Purch. Deliv. Rem.";
+        DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
+        CreateDeliveryReminderMgt: Codeunit "Create Purch. Deliv. Rem.";
         PrintDocumentProfessional: Codeunit "DR Print Document";
+        DeliverTok: Label 'Delivery Reminders', Locked = true;
 
     trigger OnOpenPage()
     begin

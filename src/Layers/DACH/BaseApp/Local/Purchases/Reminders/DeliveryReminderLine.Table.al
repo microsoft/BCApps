@@ -228,10 +228,10 @@ table 5005271 "Delivery Reminder Line"
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DeliveryReminderHeader: Record "Delivery Reminder Header";
         DeliveryReminderLine: Record "Delivery Reminder Line";
         StandardText: Record "Standard Text";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         TempType: Integer;
 
     trigger OnModify()

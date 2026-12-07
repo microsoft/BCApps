@@ -144,7 +144,6 @@ codeunit 5005270 "Issue Delivery Reminder"
     end;
 
     var
-        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DeliveryReminderHeader: Record "Delivery Reminder Header";
         DeliveryReminderLine: Record "Delivery Reminder Line";
         IssuedDeliveryReminderHeader: Record "Issued Deliv. Reminder Header";
@@ -153,6 +152,7 @@ codeunit 5005270 "Issue Delivery Reminder"
         DeliveryReminderCommentLine: Record "Delivery Reminder Comment Line";
         IssDelivReminCommLine2: Record "Delivery Reminder Comment Line";
         SourceCodeSetup: Record "Source Code Setup";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DocumentNo: Code[20];
         SourceCode: Code[10];
         NextEntryNo: Integer;

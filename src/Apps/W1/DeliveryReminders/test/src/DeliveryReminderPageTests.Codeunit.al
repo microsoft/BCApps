@@ -106,7 +106,7 @@ codeunit 148861 "Delivery Reminder Page Tests"
     procedure NavigateActionOnIssuedDeliveryReminder()
     var
         IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
-        DocumentEntry: Record "Document Entry";
+        TempDocumentEntry: Record "Document Entry";
         Navigate: TestPage Navigate;
         IssuedDeliveryReminder: TestPage "Issued Purch. Deliv. Reminder";
     begin
@@ -121,7 +121,7 @@ codeunit 148861 "Delivery Reminder Page Tests"
         IssuedDeliveryReminder.Navigate.Invoke();
 
         // Verify: Verify Table Name on Navigate Page.
-        Navigate."Table Name".AssertEquals(CopyStr(IssuedDelivReminderHeader.TableCaption(), 1, MaxStrLen(DocumentEntry."Table Name")));
+        Navigate."Table Name".AssertEquals(CopyStr(IssuedDelivReminderHeader.TableCaption(), 1, MaxStrLen(TempDocumentEntry."Table Name")));
         IssuedDeliveryReminder.Close();
         Navigate.Close();
     end;
