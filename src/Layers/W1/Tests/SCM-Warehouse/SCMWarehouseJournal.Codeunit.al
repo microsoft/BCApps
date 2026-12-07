@@ -4309,6 +4309,7 @@ codeunit 137153 "SCM Warehouse - Journal"
         Item: Record Item;
         ItemVariant: Record "Item Variant";
         Location: Record Location;
+        VariantCodes: List of [Code[10]];
     begin
         // [FEATURE] [AI test 0.3] [Warehouse Item Journal] [Reservation]
         // [SCENARIO 653899] Reserved inventory of another variant does not block an outbound warehouse journal for the blank variant
@@ -4319,8 +4320,9 @@ codeunit 137153 "SCM Warehouse - Journal"
         FindBin(Bin, Location.Code, true);
         LibraryInventory.CreateItem(Item);
         LibraryInventory.CreateItemVariant(ItemVariant, Item."No.");
-        RegisterWhseJournalLineForVariant(Bin, Item."No.", '', 10);
-        RegisterWhseJournalLineForVariant(Bin, Item."No.", ItemVariant.Code, 10);
+        VariantCodes.Add('');
+        VariantCodes.Add(ItemVariant.Code);
+        RegisterWhseJournalLinesForVariants(Bin, Item."No.", VariantCodes, 10);
         CalculateAndPostWhseAdjustment(Item);
 
         // [GIVEN] All 10 units of variant "V" are reserved for a sales order
@@ -4884,21 +4886,33 @@ codeunit 137153 "SCM Warehouse - Journal"
 
     local procedure RegisterWhseJournalLineForVariant(Bin: Record Bin; ItemNo: Code[20]; VariantCode: Code[10]; Quantity: Decimal)
     var
+        VariantCodes: List of [Code[10]];
+    begin
+        VariantCodes.Add(VariantCode);
+        RegisterWhseJournalLinesForVariants(Bin, ItemNo, VariantCodes, Quantity);
+    end;
+
+    local procedure RegisterWhseJournalLinesForVariants(Bin: Record Bin; ItemNo: Code[20]; VariantCodes: List of [Code[10]]; Quantity: Decimal)
+    var
         WarehouseJournalBatch: Record "Warehouse Journal Batch";
         WarehouseJournalLine: Record "Warehouse Journal Line";
         WarehouseJournalTemplate: Record "Warehouse Journal Template";
+        VariantCode: Code[10];
     begin
         LibraryWarehouse.CreateWarehouseJournalBatch(WarehouseJournalBatch, WarehouseJournalTemplate.Type::Item, Bin."Location Code");
-        LibraryWarehouse.CreateWhseJournalLine(
-          WarehouseJournalLine, WarehouseJournalBatch."Journal Template Name", WarehouseJournalBatch.Name, Bin."Location Code",
-          Bin."Zone Code", Bin.Code, WarehouseJournalLine."Entry Type"::"Positive Adjmt.", ItemNo, Quantity);
-        WarehouseJournalLine.Validate("Variant Code", VariantCode);
-        WarehouseJournalLine.Modify(true);
+        foreach VariantCode in VariantCodes do begin
+            LibraryWarehouse.CreateWhseJournalLine(
+              WarehouseJournalLine, WarehouseJournalBatch."Journal Template Name", WarehouseJournalBatch.Name, Bin."Location Code",
+              Bin."Zone Code", Bin.Code, WarehouseJournalLine."Entry Type"::"Positive Adjmt.", ItemNo, 0);
+            WarehouseJournalLine.Validate("Variant Code", VariantCode);
+            WarehouseJournalLine.Validate(Quantity, Quantity);
+            WarehouseJournalLine.Modify(true);
+        end;
 
         LibraryVariableStorage.Enqueue(RegisterJournalLines); // Enqueue for ConfirmHandler.
         LibraryVariableStorage.Enqueue(JournalLinesRegistered); // Enqueue for MessageHandler.
         LibraryWarehouse.RegisterWhseJournalLine(
-          WarehouseJournalLine."Journal Template Name", WarehouseJournalLine."Journal Batch Name", Bin."Location Code", false);
+          WarehouseJournalBatch."Journal Template Name", WarehouseJournalBatch.Name, Bin."Location Code", false);
     end;
 
     local procedure CreateFullWMSLocationWithFilterCharacter(var Location: Record Location)
