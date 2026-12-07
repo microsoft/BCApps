@@ -2,4107 +2,4928 @@
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "ATP_ATO"
+    "method": "ATP_ATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "ATP_ATO_LoweredQtyToATO"
+    "method": "ATP_ATO_LoweredQtyToATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "ATP_SOCoveredByInventoryAndAO"
+    "method": "ATP_SOCoveredByInventoryAndAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "ATP_SomeInventoryNoAO"
+    "method": "ATP_SomeInventoryNoAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "CTP_ATO"
+    "method": "CTP_ATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "CTP_SOPartiallyCoveredByInventory"
+    "method": "CTP_SOPartiallyCoveredByInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "CTP_Variant"
+    "method": "CTP_Variant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "OrderPlanning_ATO"
+    "method": "OrderPlanning_ATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "OrderPlanning_ChangeBeforeCarryOut"
+    "method": "OrderPlanning_ChangeBeforeCarryOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "OrderPlanning_PlentyOfInventory"
+    "method": "OrderPlanning_PlentyOfInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "OrderPlanning_TwoProducedComps"
+    "method": "OrderPlanning_TwoProducedComps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_ATO_AOCreatedFromSO"
+    "method": "Worksheet_ATO_AOCreatedFromSO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_ATOInKit"
+    "method": "Worksheet_ATOInKit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_ATOReservation"
+    "method": "Worksheet_ATOReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_ChildAndParentItemsOnAO"
+    "method": "Worksheet_KiK_ChildAndParentItemsOnAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_ChildItemsOnAO"
+    "method": "Worksheet_KiK_ChildItemsOnAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_ChildItemsOnAOAndParentItemsOnInventory"
+    "method": "Worksheet_KiK_ChildItemsOnAOAndParentItemsOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_EnoughInventory"
+    "method": "Worksheet_KiK_EnoughInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_EnoughInventoryAndAOs"
+    "method": "Worksheet_KiK_EnoughInventoryAndAOs",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_ItemsOnAOAndInventory"
+    "method": "Worksheet_KiK_ItemsOnAOAndInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_NoDemandNoSupply"
+    "method": "Worksheet_KiK_NoDemandNoSupply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_ParentItemsOnAO"
+    "method": "Worksheet_KiK_ParentItemsOnAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_ReqWorkWithVariant"
+    "method": "Worksheet_KiK_ReqWorkWithVariant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_TestCancel"
+    "method": "Worksheet_KiK_TestCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_TestReqWorkLeavesAOsAlone"
+    "method": "Worksheet_KiK_TestReqWorkLeavesAOsAlone",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_KiK_VariantItemsOnInventory"
+    "method": "Worksheet_KiK_VariantItemsOnInventory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137089,
     "codeunitName": "SCM Kitting - Planning",
-    "method": "Worksheet_PurchasedItemsInKit"
+    "method": "Worksheet_PurchasedItemsInKit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "SalesExplode"
+    "method": "SalesExplode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "SalesFakeExplode"
+    "method": "SalesFakeExplode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "IndirectCostFIFOAVG"
+    "method": "IndirectCostFIFOAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "IndirectCostGL"
+    "method": "IndirectCostGL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "IndirectCostSTDSTD"
+    "method": "IndirectCostSTDSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "PartialAVGSTD"
+    "method": "PartialAVGSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "PartialGL"
+    "method": "PartialGL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "PartialSTDFIFO"
+    "method": "PartialSTDFIFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "PostBeforeAdj"
+    "method": "PostBeforeAdj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "PostNoAdjPerPostingGr"
+    "method": "PostNoAdjPerPostingGr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "SunshineAVGFIFO"
+    "method": "SunshineAVGFIFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "SunshineFIFOSTD"
+    "method": "SunshineFIFOSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "SunshineGL"
+    "method": "SunshineGL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137092,
     "codeunitName": "SCM Kitting - D3 - Part 1",
-    "method": "SunshineSTDAVG"
+    "method": "SunshineSTDAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137093,
     "codeunitName": "SCM Kitting - D4",
-    "method": "EarliestAvailDateSalesRetOrders"
+    "method": "EarliestAvailDateSalesRetOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137093,
     "codeunitName": "SCM Kitting - D4",
-    "method": "EarliestAvailDateTransfers"
+    "method": "EarliestAvailDateTransfers",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137093,
     "codeunitName": "SCM Kitting - D4",
-    "method": "FutureReservationCausesAvailWarning"
+    "method": "FutureReservationCausesAvailWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137093,
     "codeunitName": "SCM Kitting - D4",
-    "method": "HdrGrossRequirementSalesOrders"
+    "method": "HdrGrossRequirementSalesOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137093,
     "codeunitName": "SCM Kitting - D4",
-    "method": "HdrScheduledReceiptsSalesReturnOrders"
+    "method": "HdrScheduledReceiptsSalesReturnOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137093,
     "codeunitName": "SCM Kitting - D4",
-    "method": "LineGrossRequirementSalesOrders"
+    "method": "LineGrossRequirementSalesOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137093,
     "codeunitName": "SCM Kitting - D4",
-    "method": "LineScheduledReceiptsSalesReturnOrders"
+    "method": "LineScheduledReceiptsSalesReturnOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjAVGCompAfterPostItemCard"
+    "method": "AdjAVGCompAfterPostItemCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjAVGCompAfterPostPurchase"
+    "method": "AdjAVGCompAfterPostPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjAVGCompBeforePostPurchase"
+    "method": "AdjAVGCompBeforePostPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjAVGParentAfterPostPurchase"
+    "method": "AdjAVGParentAfterPostPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjAVGParentAfterPostResource"
+    "method": "AdjAVGParentAfterPostResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjAVGParentBeforePostPurchase"
+    "method": "AdjAVGParentBeforePostPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjFIFOCompBeforePostReval"
+    "method": "AdjFIFOCompBeforePostReval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjFIFOParentAfterPostReval"
+    "method": "AdjFIFOParentAfterPostReval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjSTDCompAfterPostReval"
+    "method": "AdjSTDCompAfterPostReval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjSTDParentAfterPostItemCard"
+    "method": "AdjSTDParentAfterPostItemCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjSTDParentBeforePostItemCard"
+    "method": "AdjSTDParentBeforePostItemCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AdjSTDParentBeforePostVariance"
+    "method": "AdjSTDParentBeforePostVariance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AutPostAdjComp"
+    "method": "AutPostAdjComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AutPostAdjParent"
+    "method": "AutPostAdjParent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AutPostAutAdjComp"
+    "method": "AutPostAutAdjComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AutPostAutAdjParent"
+    "method": "AutPostAutAdjParent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AutPostNoAdj"
+    "method": "AutPostNoAdj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AVGLoop"
+    "method": "AVGLoop",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "AVGLoopVar"
+    "method": "AVGLoopVar",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchAdjCompAVGParentFIFOComp"
+    "method": "BatchAdjCompAVGParentFIFOComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchAdjCompSTDParentAVGComp"
+    "method": "BatchAdjCompSTDParentAVGComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchAdjParenFIFOParentAVGComp"
+    "method": "BatchAdjParenFIFOParentAVGComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchAdjParentSTDParentSTDComp"
+    "method": "BatchAdjParentSTDParentSTDComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchPostAdjComp"
+    "method": "BatchPostAdjComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchPostAdjParent"
+    "method": "BatchPostAdjParent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchPostAutAdjComp"
+    "method": "BatchPostAutAdjComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchPostAutAdjParent"
+    "method": "BatchPostAutAdjParent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchPostNoAdj"
+    "method": "BatchPostNoAdj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "BatchPostNoAutAdj"
+    "method": "BatchPostNoAutAdj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "PostGLAdjAVGCompAfterPost"
+    "method": "PostGLAdjAVGCompAfterPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "PostGLAdjAVGCompBeforePost"
+    "method": "PostGLAdjAVGCompBeforePost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "PostGLAdjAVGParentAfterPost"
+    "method": "PostGLAdjAVGParentAfterPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "PostGLAdjAVGParentPerPostGr"
+    "method": "PostGLAdjAVGParentPerPostGr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "PostGLAdjFIFOCompBeforePost"
+    "method": "PostGLAdjFIFOCompBeforePost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "SKUAVGParentFIFOCompLocVar"
+    "method": "SKUAVGParentFIFOCompLocVar",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "SKUAVGParentFIFOCompVariant"
+    "method": "SKUAVGParentFIFOCompVariant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "SKUFIFOParentSTDCompLoc"
+    "method": "SKUFIFOParentSTDCompLoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "SKUFIFOParentSTDCompVariant"
+    "method": "SKUFIFOParentSTDCompVariant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "SKUSTDParentAVGCompLocVar"
+    "method": "SKUSTDParentAVGCompLocVar",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "SKUSTDParentAVGCompVariant"
+    "method": "SKUSTDParentAVGCompVariant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "STDLoop"
+    "method": "STDLoop",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137094,
     "codeunitName": "SCM Kitting - D3 - Part 2",
-    "method": "STDLoopVar"
+    "method": "STDLoopVar",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "NegAlwaysAssemblyFirst"
+    "method": "NegAlwaysAssemblyFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "NegAlwaysAssemblyFirstLoc"
+    "method": "NegAlwaysAssemblyFirstLoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "NegAlwaysSalesFirst"
+    "method": "NegAlwaysSalesFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "NegOptionalAssemblyFirst"
+    "method": "NegOptionalAssemblyFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "NegOptionalAssemblyFirstDDate"
+    "method": "NegOptionalAssemblyFirstDDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "NegOptionalAssemblyFirstVar"
+    "method": "NegOptionalAssemblyFirstVar",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "NegOptionalDDateSalesFirst"
+    "method": "NegOptionalDDateSalesFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PosAlwaysAssemblyFirst"
+    "method": "PosAlwaysAssemblyFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PosAlwaysAssemblyFirstVar"
+    "method": "PosAlwaysAssemblyFirstVar",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PosOptionalAssemblyFirst"
+    "method": "PosOptionalAssemblyFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PosOptionalAssemblyFirstDDate"
+    "method": "PosOptionalAssemblyFirstDDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PosOptionalAssemblyFirstLoc"
+    "method": "PosOptionalAssemblyFirstLoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PosOptionalLocSalesFirst"
+    "method": "PosOptionalLocSalesFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PosOptionalSalesFirst"
+    "method": "PosOptionalSalesFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PostOptionalAssemblyHeader"
+    "method": "PostOptionalAssemblyHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PostSalesLineNeg"
+    "method": "PostSalesLineNeg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "PostSalesLinePos"
+    "method": "PostSalesLinePos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "UpdSalesLineDueDateNeg"
+    "method": "UpdSalesLineDueDateNeg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "UpdSalesLineDueDatePos"
+    "method": "UpdSalesLineDueDatePos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "UpdSalesLineLocNeg"
+    "method": "UpdSalesLineLocNeg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "UpdSalesLineLocPos"
+    "method": "UpdSalesLineLocPos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "UpdSalesLineQtyDecr"
+    "method": "UpdSalesLineQtyDecr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "UpdSalesLineQtyIncr"
+    "method": "UpdSalesLineQtyIncr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "UpdSalesLineVarNeg"
+    "method": "UpdSalesLineVarNeg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137095,
     "codeunitName": "SCM Kitting - Reservations",
-    "method": "UpdSalesLineVarPos"
+    "method": "UpdSalesLineVarPos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "AsmLinesOnSalesOrderMatchAsmLinesOnQuote"
+    "method": "AsmLinesOnSalesOrderMatchAsmLinesOnQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "AssembleToOrderLinesPageShouldOpenForNewlyCopiedSalesQuoteFromArchiveQuote"
+    "method": "AssembleToOrderLinesPageShouldOpenForNewlyCopiedSalesQuoteFromArchiveQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "AssembleToOrderLinkIsDeletedWhenQtyToAssembleToOrderIsSetToZeroInSOAfterPartialShipment"
+    "method": "AssembleToOrderLinkIsDeletedWhenQtyToAssembleToOrderIsSetToZeroInSOAfterPartialShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "AssemblyOrderDueDateNotChangedWhenValidatingUnrelatedSalesOrder"
+    "method": "AssemblyOrderDueDateNotChangedWhenValidatingUnrelatedSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "AssemblyOrdersFromSalesLineWithChangedLineNo"
+    "method": "AssemblyOrdersFromSalesLineWithChangedLineNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "AssemblyOrderValidateDueDateFailsOnConflictingReservationDate"
+    "method": "AssemblyOrderValidateDueDateFailsOnConflictingReservationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOATSMixAO"
+    "method": "ATOATSMixAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOATSMixBlanketOrders"
+    "method": "ATOATSMixBlanketOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOATSMixQuotes"
+    "method": "ATOATSMixQuotes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOBatchPostAO"
+    "method": "ATOBatchPostAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOBatchPostSO"
+    "method": "ATOBatchPostSO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckAsmBlanketOrder"
+    "method": "ATOCheckAsmBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckAsmBlanketOrderHardLnk"
+    "method": "ATOCheckAsmBlanketOrderHardLnk",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckAsmBlanketOrderVar"
+    "method": "ATOCheckAsmBlanketOrderVar",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckAsmOrder"
+    "method": "ATOCheckAsmOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckAsmOrderReservation"
+    "method": "ATOCheckAsmOrderReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckAsmOrderVariant"
+    "method": "ATOCheckAsmOrderVariant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckAsmQuote"
+    "method": "ATOCheckAsmQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckAsmQuoteVariant"
+    "method": "ATOCheckAsmQuoteVariant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckDeleteSOLBlanket"
+    "method": "ATOCheckDeleteSOLBlanket",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckDeleteSOLOrder"
+    "method": "ATOCheckDeleteSOLOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckDeleteSOLQuote"
+    "method": "ATOCheckDeleteSOLQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckHardLinkAsmOrder"
+    "method": "ATOCheckHardLinkAsmOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckHardLinkAsmQuote"
+    "method": "ATOCheckHardLinkAsmQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckZeroQtySOLBlanket"
+    "method": "ATOCheckZeroQtySOLBlanket",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckZeroQtySOLOrder"
+    "method": "ATOCheckZeroQtySOLOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOCheckZeroQtySOLQuote"
+    "method": "ATOCheckZeroQtySOLQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOBlanket"
+    "method": "ATODeleteSOBlanket",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOCheckHardLinkOrder"
+    "method": "ATODeleteSOCheckHardLinkOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOCheckHardLinkQuote"
+    "method": "ATODeleteSOCheckHardLinkQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOCheckHardLnkBlanket"
+    "method": "ATODeleteSOCheckHardLnkBlanket",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOCheckReserv"
+    "method": "ATODeleteSOCheckReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOLCheckHardLinkOrder"
+    "method": "ATODeleteSOLCheckHardLinkOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOLCheckHardLinkQuote"
+    "method": "ATODeleteSOLCheckHardLinkQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOLCheckReserv"
+    "method": "ATODeleteSOLCheckReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOLChkHardLinkBlanket"
+    "method": "ATODeleteSOLChkHardLinkBlanket",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOOrder"
+    "method": "ATODeleteSOOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATODeleteSOQuote"
+    "method": "ATODeleteSOQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOFixedApplication"
+    "method": "ATOFixedApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMakeOrderBlanketOrderCheckHardLink"
+    "method": "ATOMakeOrderBlanketOrderCheckHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMakeOrderBlanketOrderCheckOrders"
+    "method": "ATOMakeOrderBlanketOrderCheckOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMakeOrderBlanketOrderCheckReservation"
+    "method": "ATOMakeOrderBlanketOrderCheckReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMakeOrderQuoteCheckHardLink"
+    "method": "ATOMakeOrderQuoteCheckHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMakeOrderQuoteCheckOrders"
+    "method": "ATOMakeOrderQuoteCheckOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMakeOrderQuoteCheckReservation"
+    "method": "ATOMakeOrderQuoteCheckReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMixVerifyEntries"
+    "method": "ATOMixVerifyEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMultipleAO"
+    "method": "ATOMultipleAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMultipleBlanketOrders"
+    "method": "ATOMultipleBlanketOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOMultipleQuotes"
+    "method": "ATOMultipleQuotes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATONegativeNoAO"
+    "method": "ATONegativeNoAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATONegativeNoHardLink"
+    "method": "ATONegativeNoHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATONegativeNoReserv"
+    "method": "ATONegativeNoReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATONegativePostAOAlone"
+    "method": "ATONegativePostAOAlone",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOPost2SOL2Steps"
+    "method": "ATOPost2SOL2Steps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOPostFullSO2Steps"
+    "method": "ATOPostFullSO2Steps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOPostSOVerifyEntries"
+    "method": "ATOPostSOVerifyEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOReadOnlyAO"
+    "method": "ATOReadOnlyAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOReadOnlyBlanketOrder"
+    "method": "ATOReadOnlyBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOReadOnlyQuote"
+    "method": "ATOReadOnlyQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATORollupBlanket"
+    "method": "ATORollupBlanket",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATORollupCost"
+    "method": "ATORollupCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATORollupPrice"
+    "method": "ATORollupPrice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATORollupQuote"
+    "method": "ATORollupQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSameItemAO"
+    "method": "ATOSameItemAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSameItemBlanketOrder"
+    "method": "ATOSameItemBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSameItemQuote"
+    "method": "ATOSameItemQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOShipSO"
+    "method": "ATOShipSO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOShipSONotEnoughComp"
+    "method": "ATOShipSONotEnoughComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncDueDateCheckAO"
+    "method": "ATOSyncDueDateCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncDueDateCheckBlnktOrdr"
+    "method": "ATOSyncDueDateCheckBlnktOrdr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncDueDateCheckHardLink"
+    "method": "ATOSyncDueDateCheckHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncDueDateCheckQuote"
+    "method": "ATOSyncDueDateCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncDueDateCheckReservation"
+    "method": "ATOSyncDueDateCheckReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncLocationCodeCheckAO"
+    "method": "ATOSyncLocationCodeCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncLocationCodeCheckBlnktO"
+    "method": "ATOSyncLocationCodeCheckBlnktO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncLocationCodeCheckQuote"
+    "method": "ATOSyncLocationCodeCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncLocationCodeCheckReserv"
+    "method": "ATOSyncLocationCodeCheckReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncLocationCodeChkHardLink"
+    "method": "ATOSyncLocationCodeChkHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncQtyCheckAO"
+    "method": "ATOSyncQtyCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncQtyCheckBlanketOrder"
+    "method": "ATOSyncQtyCheckBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncQtyCheckHardLink"
+    "method": "ATOSyncQtyCheckHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncQtyCheckQuote"
+    "method": "ATOSyncQtyCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncQtyCheckReservation"
+    "method": "ATOSyncQtyCheckReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncQtyToAsmCheckAO"
+    "method": "ATOSyncQtyToAsmCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncQtyToAsmCheckHardLink"
+    "method": "ATOSyncQtyToAsmCheckHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncQtyToAsmCheckReserv"
+    "method": "ATOSyncQtyToAsmCheckReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncUOMCheckAO"
+    "method": "ATOSyncUOMCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncUOMCheckBlnktOrdr"
+    "method": "ATOSyncUOMCheckBlnktOrdr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncUOMCheckHardLink"
+    "method": "ATOSyncUOMCheckHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncUOMCheckQuote"
+    "method": "ATOSyncUOMCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncUOMCheckReservation"
+    "method": "ATOSyncUOMCheckReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncVariantCodeCheckAO"
+    "method": "ATOSyncVariantCodeCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncVariantCodeCheckBlnktOr"
+    "method": "ATOSyncVariantCodeCheckBlnktOr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncVariantCodeCheckQuote"
+    "method": "ATOSyncVariantCodeCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncVariantCodeCheckReserv"
+    "method": "ATOSyncVariantCodeCheckReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOSyncVariantCodeChkHardLink"
+    "method": "ATOSyncVariantCodeChkHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATOBlanketOrder"
+    "method": "ATOToATOBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATOCheckHardLink"
+    "method": "ATOToATOCheckHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATOCheckHardLinkBlanketO"
+    "method": "ATOToATOCheckHardLinkBlanketO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATOCheckHardLinkQuote"
+    "method": "ATOToATOCheckHardLinkQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATOOrder"
+    "method": "ATOToATOOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATOQuote"
+    "method": "ATOToATOQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATOReservationEntries"
+    "method": "ATOToATOReservationEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATSBlanketOrder"
+    "method": "ATOToATSBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATSOrder"
+    "method": "ATOToATSOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOToATSQuote"
+    "method": "ATOToATSQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOVerifyDates"
+    "method": "ATOVerifyDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOVerifyDatesBlanketOrder"
+    "method": "ATOVerifyDatesBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOVerifyDatesQuote"
+    "method": "ATOVerifyDatesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOZeroQtySOLChkHardLinkOrder"
+    "method": "ATOZeroQtySOLChkHardLinkOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOZeroQtySOLChkHardLinkOrderWithEntries"
+    "method": "ATOZeroQtySOLChkHardLinkOrderWithEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOZeroQtySOLChkHardLinkQuote"
+    "method": "ATOZeroQtySOLChkHardLinkQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOZeroQtySOLChkHardLnkBlanket"
+    "method": "ATOZeroQtySOLChkHardLnkBlanket",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATOZeroQtySOLChkReserv"
+    "method": "ATOZeroQtySOLChkReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSCheckNoAO"
+    "method": "ATSCheckNoAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSCheckNoHardLink"
+    "method": "ATSCheckNoHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSCheckNoReserv"
+    "method": "ATSCheckNoReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOCheckAO"
+    "method": "ATSInATOCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOCheckBlanketOrder"
+    "method": "ATSInATOCheckBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOCheckHardLinkOrder"
+    "method": "ATSInATOCheckHardLinkOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOCheckHardLinkQuote"
+    "method": "ATSInATOCheckHardLinkQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOCheckQuote"
+    "method": "ATSInATOCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOCheckResEntry"
+    "method": "ATSInATOCheckResEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOChkHardLinkBlnktOrder"
+    "method": "ATSInATOChkHardLinkBlnktOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncDueDateCheckAO"
+    "method": "ATSInATOSyncDueDateCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncDueDateCheckBlnktO"
+    "method": "ATSInATOSyncDueDateCheckBlnktO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncDueDateCheckQuote"
+    "method": "ATSInATOSyncDueDateCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncDueDateChkHardLink"
+    "method": "ATSInATOSyncDueDateChkHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncDueDateChkReserv"
+    "method": "ATSInATOSyncDueDateChkReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncLocCodeCheckAO"
+    "method": "ATSInATOSyncLocCodeCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncLocCodeCheckBlnktO"
+    "method": "ATSInATOSyncLocCodeCheckBlnktO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncLocCodeCheckQuote"
+    "method": "ATSInATOSyncLocCodeCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncLocCodeChkHardLink"
+    "method": "ATSInATOSyncLocCodeChkHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncLocCodeChkReserv"
+    "method": "ATSInATOSyncLocCodeChkReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncQtyCheckAO"
+    "method": "ATSInATOSyncQtyCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncQtyCheckBlnktOrdr"
+    "method": "ATSInATOSyncQtyCheckBlnktOrdr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncQtyCheckHardLink"
+    "method": "ATSInATOSyncQtyCheckHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncQtyCheckQuote"
+    "method": "ATSInATOSyncQtyCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncQtyChkReservation"
+    "method": "ATSInATOSyncQtyChkReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncQtyToAsmCheckAO"
+    "method": "ATSInATOSyncQtyToAsmCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncQtyToAsmChkHardLnk"
+    "method": "ATSInATOSyncQtyToAsmChkHardLnk",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncQtyToAsmChkReserv"
+    "method": "ATSInATOSyncQtyToAsmChkReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncUOMCheckAO"
+    "method": "ATSInATOSyncUOMCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncUOMCheckBlnktOrder"
+    "method": "ATSInATOSyncUOMCheckBlnktOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncUOMCheckHardLink"
+    "method": "ATSInATOSyncUOMCheckHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncUOMCheckQuote"
+    "method": "ATSInATOSyncUOMCheckQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncUOMChkReservation"
+    "method": "ATSInATOSyncUOMChkReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncVarCodeChkHardLink"
+    "method": "ATSInATOSyncVarCodeChkHardLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncVarCodeChkReserv"
+    "method": "ATSInATOSyncVarCodeChkReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncVariantCodeCheckAO"
+    "method": "ATSInATOSyncVariantCodeCheckAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncVariantCodeCheckQ"
+    "method": "ATSInATOSyncVariantCodeCheckQ",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSInATOSyncVariantCodeChkBlnk"
+    "method": "ATSInATOSyncVariantCodeChkBlnk",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSToATOBlanketOrder"
+    "method": "ATSToATOBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSToATOOrder"
+    "method": "ATSToATOOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ATSToATOQuote"
+    "method": "ATSToATOQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "BlanketAsmOrderUpdatedWhenShippedOrder"
+    "method": "BlanketAsmOrderUpdatedWhenShippedOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "BlanketAsmOrderUpdatedWhenUndoShippedOrder"
+    "method": "BlanketAsmOrderUpdatedWhenUndoShippedOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "CanCreateBlanketATODespiteDisabledManualSeriesNos"
+    "method": "CanCreateBlanketATODespiteDisabledManualSeriesNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "CorrectQtyByGetPostedAsmLinesForDocumentFunc"
+    "method": "CorrectQtyByGetPostedAsmLinesForDocumentFunc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "KitInAKitAO"
+    "method": "KitInAKitAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "KitInAKitBlanketOrder"
+    "method": "KitInAKitBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "KitInAKitQuote"
+    "method": "KitInAKitQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "MixATOFixedApplication"
+    "method": "MixATOFixedApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "MixATOPartialShipAndInvoice"
+    "method": "MixATOPartialShipAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "PartialShippingOfSalesOrderSuppliedByATOWithFullyTrackedItem"
+    "method": "PartialShippingOfSalesOrderSuppliedByATOWithFullyTrackedItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "PostingAssembleWithReservedItemForPartiallyTrackedSalesLine"
+    "method": "PostingAssembleWithReservedItemForPartiallyTrackedSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "PostSalerOrderAsShipWithSNItemTracking"
+    "method": "PostSalerOrderAsShipWithSNItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "PostShippedSalesOrderAsInvoiceCheckAutomaticCostPosting"
+    "method": "PostShippedSalesOrderAsInvoiceCheckAutomaticCostPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "PostShippedSalesOrderAsInvoiceUncheckAutomaticCostPosting"
+    "method": "PostShippedSalesOrderAsInvoiceUncheckAutomaticCostPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "QtyInvoicedUpdatedInSalesShipmentPartiallyAssembled"
+    "method": "QtyInvoicedUpdatedInSalesShipmentPartiallyAssembled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "QtyInvoicedUpdatedInSalesShipmentWithAssembleToOrder"
+    "method": "QtyInvoicedUpdatedInSalesShipmentWithAssembleToOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "SalesLineSetQtyWithExistingLateShippedATO"
+    "method": "SalesLineSetQtyWithExistingLateShippedATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "SalesOrderWithATOPreviewPosting"
+    "method": "SalesOrderWithATOPreviewPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ShowDocumentOnAssemblyLinesForBlanketOrderPageShouldOpenCorrectPage"
+    "method": "ShowDocumentOnAssemblyLinesForBlanketOrderPageShouldOpenCorrectPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "TestATOLinesPage"
+    "method": "TestATOLinesPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "TFS341553_Average"
+    "method": "TFS341553_Average",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "TFS341553_FIFO"
+    "method": "TFS341553_FIFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "TFS341553_LIFO"
+    "method": "TFS341553_LIFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "TFS341553_Std"
+    "method": "TFS341553_Std",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "TFS6766_NoAvailabilityWarningOnQuote"
+    "method": "TFS6766_NoAvailabilityWarningOnQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "UsingSelectItemsCreatesATO"
+    "method": "UsingSelectItemsCreatesATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "VerifyCorrectBinATOSalesOrder"
+    "method": "VerifyCorrectBinATOSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "CannotUndoATOBlank"
+    "method": "CannotUndoATOBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "CannotUndoATOBlue"
+    "method": "CannotUndoATOBlue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "CannotUndoOutputOutboundedBlank"
+    "method": "CannotUndoOutputOutboundedBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "CannotUndoOutputOutboundedBlue"
+    "method": "CannotUndoOutputOutboundedBlue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "CannotUndoOutputReservedBlank"
+    "method": "CannotUndoOutputReservedBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "CannotUndoOutputReservedBlue"
+    "method": "CannotUndoOutputReservedBlue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostFullUndoCheckCapEntriesBlankATO"
+    "method": "PostFullUndoCheckCapEntriesBlankATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostFullUndoCheckCapEntriesBlueATO"
+    "method": "PostFullUndoCheckCapEntriesBlueATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostFullUndoCheckDocBlankATO"
+    "method": "PostFullUndoCheckDocBlankATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostFullUndoCheckDocBlueATO"
+    "method": "PostFullUndoCheckDocBlueATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostFullUndoCheckILEsBlankATO"
+    "method": "PostFullUndoCheckILEsBlankATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostFullUndoCheckILEsBlueATO"
+    "method": "PostFullUndoCheckILEsBlueATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostPartialUndoCheckCapEntriesBlankATO"
+    "method": "PostPartialUndoCheckCapEntriesBlankATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostPartialUndoCheckCapEntriesBlueATO"
+    "method": "PostPartialUndoCheckCapEntriesBlueATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostPartialUndoCheckDocBlankATO"
+    "method": "PostPartialUndoCheckDocBlankATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostPartialUndoCheckDocBlueATO"
+    "method": "PostPartialUndoCheckDocBlueATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostPartialUndoCheckILEsBlankATO"
+    "method": "PostPartialUndoCheckILEsBlankATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137097,
     "codeunitName": "SCM Kitting - Undo",
-    "method": "PostPartialUndoCheckILEsBlueATO"
+    "method": "PostPartialUndoCheckILEsBlueATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "ATOFullyShipPositiveLot"
+    "method": "ATOFullyShipPositiveLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "ATOFullyShipPositiveSerial"
+    "method": "ATOFullyShipPositiveSerial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "ATOPartialShipPositiveLot"
+    "method": "ATOPartialShipPositiveLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "ATOPartialShipPositiveSerial"
+    "method": "ATOPartialShipPositiveSerial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "ITQuote_Sunshine"
+    "method": "ITQuote_Sunshine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "ITTrac_ItemTracingOTU"
+    "method": "ITTrac_ItemTracingOTU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "ITTrac_ItemTracingUTO"
+    "method": "ITTrac_ItemTracingUTO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "ITTrac_NavigatePostedAO"
+    "method": "ITTrac_NavigatePostedAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "ITTrac_SellTwice"
+    "method": "ITTrac_SellTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "PostATOFullyShipPositiveLot"
+    "method": "PostATOFullyShipPositiveLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "PostATOFullyShipPositiveSerial"
+    "method": "PostATOFullyShipPositiveSerial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "PostATOPartialShipPositiveLot"
+    "method": "PostATOPartialShipPositiveLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "PostATOPtlShipNegativeLot"
+    "method": "PostATOPtlShipNegativeLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "PostATOPtlShipNegativeSerial"
+    "method": "PostATOPtlShipNegativeSerial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137098,
     "codeunitName": "SCM Kitting-D5B-ItemTracking",
-    "method": "PostATOPtlShipPositiveSerial"
+    "method": "PostATOPtlShipPositiveSerial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "AOWithAlwaysReserveItemForBlanketSalesOrder"
+    "method": "AOWithAlwaysReserveItemForBlanketSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "AssemblyOrderWithAlwaysReserveItemForSalesOrder"
+    "method": "AssemblyOrderWithAlwaysReserveItemForSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "AssemblyOrderWithAlwaysReserveItemForSalesQuote"
+    "method": "AssemblyOrderWithAlwaysReserveItemForSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "AvailQtyToReserveWhenQtyIsBothInOutboundBinAndToAssemblyBin"
+    "method": "AvailQtyToReserveWhenQtyIsBothInOutboundBinAndToAssemblyBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "CreateAndPostSalesOrderWithQtyToAssembleAndDeliveryDate"
+    "method": "CreateAndPostSalesOrderWithQtyToAssembleAndDeliveryDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "CreateSalesOrderForAssemblyItemWithLotItemTracking"
+    "method": "CreateSalesOrderForAssemblyItemWithLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "CreateSalesOrderForAssemblyItemWithSerialItemTracking"
+    "method": "CreateSalesOrderForAssemblyItemWithSerialItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "ExpirationDateDisappearsFromItemTrackingLineAfterAddingOrModifyingThePromisedDeliveryDate"
+    "method": "ExpirationDateDisappearsFromItemTrackingLineAfterAddingOrModifyingThePromisedDeliveryDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "GetWarehouseDocumentOnPickWorksheetWithAssembly"
+    "method": "GetWarehouseDocumentOnPickWorksheetWithAssembly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "ItemPickedToAsmBinCannotBeReservedAsAllocatedInWhse"
+    "method": "ItemPickedToAsmBinCannotBeReservedAsAllocatedInWhse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "LotPickedToAsmBinCannotBeReservedAsAllocatedInWhse"
+    "method": "LotPickedToAsmBinCannotBeReservedAsAllocatedInWhse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "PostAOAndSOWithoutNonSpecificReservation"
+    "method": "PostAOAndSOWithoutNonSpecificReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "PostAssemblyOrderAndSalesOrderWithLot"
+    "method": "PostAssemblyOrderAndSalesOrderWithLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "PostAssemblyOrderAndSOWithNonSpecificReservation"
+    "method": "PostAssemblyOrderAndSOWithNonSpecificReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "PostAssemblyOrderAndSOWithSpecificReservation"
+    "method": "PostAssemblyOrderAndSOWithSpecificReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "PostAssemblyOrderWithoutLotAndSalesOrderWithLot"
+    "method": "PostAssemblyOrderWithoutLotAndSalesOrderWithLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "PostSalesOrderWithQuantityTrackedOnReservation"
+    "method": "PostSalesOrderWithQuantityTrackedOnReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "PostSOWithQuantityTrackedGreaterThanReservationQty"
+    "method": "PostSOWithQuantityTrackedGreaterThanReservationQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "PostSOWithQuantityTrackedLessThanReservationQty"
+    "method": "PostSOWithQuantityTrackedLessThanReservationQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "QuantityTrackedGreaterThanReservationQuantityError"
+    "method": "QuantityTrackedGreaterThanReservationQuantityError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "QuantityTrackedLessThanReservationQuantityError"
+    "method": "QuantityTrackedLessThanReservationQuantityError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "ReserveFromAOAfterCreatingPickFromSalesOrder"
+    "method": "ReserveFromAOAfterCreatingPickFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "ReserveSalesOrderAgainstAOWithSpecificReservation"
+    "method": "ReserveSalesOrderAgainstAOWithSpecificReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "ReserveSalesOrderAgainstAssemblyOrderWithLot"
+    "method": "ReserveSalesOrderAgainstAssemblyOrderWithLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "ReserveSalesOrderAgainstAssemblyOrderWithoutLot"
+    "method": "ReserveSalesOrderAgainstAssemblyOrderWithoutLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "ReserveSOAgainstAOAfterApplyingTrackingOnSOError"
+    "method": "ReserveSOAgainstAOAfterApplyingTrackingOnSOError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "ReserveSOAgainstAOWithNonSpecificReservation"
+    "method": "ReserveSOAgainstAOWithNonSpecificReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137099,
     "codeunitName": "SCM Kitting Reservation",
-    "method": "ReserveSOAgainstAOWithoutNonSpecificReservation"
+    "method": "ReserveSOAgainstAOWithoutNonSpecificReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "AssemblyOrderCreatedOnExplodeBOMForAssembleToOrderComponent"
+    "method": "AssemblyOrderCreatedOnExplodeBOMForAssembleToOrderComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "AutoCostAdjustmentOnRepostedSalesShipment"
+    "method": "AutoCostAdjustmentOnRepostedSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "AutoCostAdjustmentOnRepostedSalesShipmentAndInvoice"
+    "method": "AutoCostAdjustmentOnRepostedSalesShipmentAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "AvailabilityOnSalesLineDetailsFactBoxWithReservation"
+    "method": "AvailabilityOnSalesLineDetailsFactBoxWithReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "CostAdjustmentDoesNotPostZeroAmountEntry"
+    "method": "CostAdjustmentDoesNotPostZeroAmountEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "CreateAndPostAssemblyOrderFromSalesOrderWithDimension"
+    "method": "CreateAndPostAssemblyOrderFromSalesOrderWithDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "CreateAssemblyOrderFromSalesOrderWithDimension"
+    "method": "CreateAssemblyOrderFromSalesOrderWithDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "ErrorOnDeletingItemAfterCloseFiscalYearWithDim"
+    "method": "ErrorOnDeletingItemAfterCloseFiscalYearWithDim",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "ErrorOnDeletingItemAfterPostReservedSOWithDim"
+    "method": "ErrorOnDeletingItemAfterPostReservedSOWithDim",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "ErrorOnPostingAssemblyOrderAfterPostSalesReturnOrder"
+    "method": "ErrorOnPostingAssemblyOrderAfterPostSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "InsertSalesLineToFullConsumeItemWithExistingReservation"
+    "method": "InsertSalesLineToFullConsumeItemWithExistingReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "InvoiceAssemblyOrderFromSalesOrderAfterPartialInvoiced"
+    "method": "InvoiceAssemblyOrderFromSalesOrderAfterPartialInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "LastDirectCostOfATOOutputItemWithNotStdCostingMethodUpdatedOnPosting"
+    "method": "LastDirectCostOfATOOutputItemWithNotStdCostingMethodUpdatedOnPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "LastDirectCostOfATOOutputItemWithStdCostingMethodNotUpdatedOnPosting"
+    "method": "LastDirectCostOfATOOutputItemWithStdCostingMethodNotUpdatedOnPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "ManualCostAdjustmentOnRepostedSalesShipment"
+    "method": "ManualCostAdjustmentOnRepostedSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "ManualCostAdjustmentOnRepostedSalesShipmentAndInvoice"
+    "method": "ManualCostAdjustmentOnRepostedSalesShipmentAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "ModifyPostingDateOnAssemblyOrder"
+    "method": "ModifyPostingDateOnAssemblyOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "NavigateFnshdProdOrderAfterPostedAsmOrderWithDim"
+    "method": "NavigateFnshdProdOrderAfterPostedAsmOrderWithDim",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "PostInvtCostToGLAfterPostAsmOrdWithManualAutoPost"
+    "method": "PostInvtCostToGLAfterPostAsmOrdWithManualAutoPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "PostInvtCostToGLWithManAutoPostAndAutoCostAdjmt"
+    "method": "PostInvtCostToGLWithManAutoPostAndAutoCostAdjmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "PostInvtCostToGLWithManualAutoPostAndManCostAdjmt"
+    "method": "PostInvtCostToGLWithManualAutoPostAndManCostAdjmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "PostPartialAsmOrderAfterAdjustCostItemEntries"
+    "method": "PostPartialAsmOrderAfterAdjustCostItemEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "PostSalesOrderForAssemblyItemWithUpdatedPostingDate"
+    "method": "PostSalesOrderForAssemblyItemWithUpdatedPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "PostSalesReturnOrderForAssemblyItem"
+    "method": "PostSalesReturnOrderForAssemblyItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "SoldAssemblyItemIsCostAdjustedWhenAverageCostHasChanged"
+    "method": "SoldAssemblyItemIsCostAdjustedWhenAverageCostHasChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "UndoSalesShipmentLineWithAssemblyOrder"
+    "method": "UndoSalesShipmentLineWithAssemblyOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "UndoShipmentWithAssemblyItem"
+    "method": "UndoShipmentWithAssemblyItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "UpdateDimensionOnSalesLineWithAssemblyOrder"
+    "method": "UpdateDimensionOnSalesLineWithAssemblyOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137101,
     "codeunitName": "SCM Kitting",
-    "method": "UpdatePostingDateOnSalesHeaderAndCreateSalesLineForAssemblyItem"
+    "method": "UpdatePostingDateOnSalesHeaderAndCreateSalesLineForAssemblyItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATODropShipment1"
+    "method": "ATODropShipment1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATODropShipment2"
+    "method": "ATODropShipment2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOReopenQuestion"
+    "method": "ATOReopenQuestion",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBin"
+    "method": "ATOWhseCopyBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBM"
+    "method": "ATOWhseCopyBinBM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBMAddInv"
+    "method": "ATOWhseCopyBinBMAddInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBMAddInvS"
+    "method": "ATOWhseCopyBinBMAddInvS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBMLFA"
+    "method": "ATOWhseCopyBinBMLFA",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBMLFAAddInv"
+    "method": "ATOWhseCopyBinBMLFAAddInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBMLFAAddInvS"
+    "method": "ATOWhseCopyBinBMLFAAddInvS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBMLFAS"
+    "method": "ATOWhseCopyBinBMLFAS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBMNoQty"
+    "method": "ATOWhseCopyBinBMNoQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBMNoQtyS"
+    "method": "ATOWhseCopyBinBMNoQtyS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinBMS"
+    "method": "ATOWhseCopyBinBMS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyBinNoQty"
+    "method": "ATOWhseCopyBinNoQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyMixedATS"
+    "method": "ATOWhseCopyMixedATS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseCopyMixedATSZeroATO"
+    "method": "ATOWhseCopyMixedATSZeroATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseDelBinBM"
+    "method": "ATOWhseDelBinBM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseEditAsmHeaderBinBMLFA"
+    "method": "ATOWhseEditAsmHeaderBinBMLFA",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseEditAsmHeaderLocBMLFA"
+    "method": "ATOWhseEditAsmHeaderLocBMLFA",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseUpdBinBM"
+    "method": "ATOWhseUpdBinBM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseUpdBinBMPartShipped"
+    "method": "ATOWhseUpdBinBMPartShipped",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseUpdLocBMLFA"
+    "method": "ATOWhseUpdLocBMLFA",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATOWhseUpdLocToSameBMLFA"
+    "method": "ATOWhseUpdLocToSameBMLFA",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "ATSWhseCopyMixedATO"
+    "method": "ATSWhseCopyMixedATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipChangeSOQtyToAssemble"
+    "method": "QtyToAsmQtyToShipChangeSOQtyToAssemble",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipChangeSOQtyToAssembleQtyToShipAO"
+    "method": "QtyToAsmQtyToShipChangeSOQtyToAssembleQtyToShipAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipChangeSOQtyToAssembleQtyToShipM"
+    "method": "QtyToAsmQtyToShipChangeSOQtyToAssembleQtyToShipM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipChangeSOQtyToAssembleQtyToShipP"
+    "method": "QtyToAsmQtyToShipChangeSOQtyToAssembleQtyToShipP",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipChangeSOQtyToAssembleQtyToShipZero"
+    "method": "QtyToAsmQtyToShipChangeSOQtyToAssembleQtyToShipZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipChangeSOQtyToShip"
+    "method": "QtyToAsmQtyToShipChangeSOQtyToShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipChangeSOQtyToShipQtyToAssemble"
+    "method": "QtyToAsmQtyToShipChangeSOQtyToShipQtyToAssemble",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipFull"
+    "method": "QtyToAsmQtyToShipFull",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipNegativeInv"
+    "method": "QtyToAsmQtyToShipNegativeInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipSOMaxQtyToShip"
+    "method": "QtyToAsmQtyToShipSOMaxQtyToShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipSOMaxRemQty"
+    "method": "QtyToAsmQtyToShipSOMaxRemQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipSOMin"
+    "method": "QtyToAsmQtyToShipSOMin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipZeroAOQtyToAssemble"
+    "method": "QtyToAsmQtyToShipZeroAOQtyToAssemble",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137102,
     "codeunitName": "SCM Kitting ATO in Whse",
-    "method": "QtyToAsmQtyToShipZeroSOQtyToAssemble"
+    "method": "QtyToAsmQtyToShipZeroSOQtyToAssemble",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFull"
+    "method": "ITPostFull",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFull2Steps"
+    "method": "ITPostFull2Steps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFull2StepsL"
+    "method": "ITPostFull2StepsL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFull2StepsLS"
+    "method": "ITPostFull2StepsLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFull2StepsS"
+    "method": "ITPostFull2StepsS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullL"
+    "method": "ITPostFullL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullNoEnoughItemSplitLS"
+    "method": "ITPostFullNoEnoughItemSplitLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullNotEnoughItemInBin"
+    "method": "ITPostFullNotEnoughItemInBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullNotEnoughItemInBinL"
+    "method": "ITPostFullNotEnoughItemInBinL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullNotEnoughItemInBinLS"
+    "method": "ITPostFullNotEnoughItemInBinLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullNotEnoughItemInBinS"
+    "method": "ITPostFullNotEnoughItemInBinS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullNotEnoughItemInInvt"
+    "method": "ITPostFullNotEnoughItemInInvt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullNotEnoughItemInInvtL"
+    "method": "ITPostFullNotEnoughItemInInvtL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullNotEnoughItemInInvtLS"
+    "method": "ITPostFullNotEnoughItemInInvtLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullNotEnoughItemInInvtS"
+    "method": "ITPostFullNotEnoughItemInInvtS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullPartITL"
+    "method": "ITPostFullPartITL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullPartITLS"
+    "method": "ITPostFullPartITLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullPartITS"
+    "method": "ITPostFullPartITS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullQtySupplem"
+    "method": "ITPostFullQtySupplem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullQtySupplemL"
+    "method": "ITPostFullQtySupplemL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullQtySupplemLS"
+    "method": "ITPostFullQtySupplemLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullQtySupplemS"
+    "method": "ITPostFullQtySupplemS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostFullS"
+    "method": "ITPostFullS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostPartial"
+    "method": "ITPostPartial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostPartialL"
+    "method": "ITPostPartialL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostPartialLS"
+    "method": "ITPostPartialLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostPartialS"
+    "method": "ITPostPartialS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostPartQtySupplem"
+    "method": "ITPostPartQtySupplem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostPartQtySupplemL"
+    "method": "ITPostPartQtySupplemL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostPartQtySupplemLS"
+    "method": "ITPostPartQtySupplemLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "ITPostPartQtySupplemS"
+    "method": "ITPostPartQtySupplemS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137104,
     "codeunitName": "SCM Kitting ATS in Whse/IT BM",
-    "method": "PostNotAllowedDate"
+    "method": "PostNotAllowedDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnItemInBinAO"
+    "method": "ITInvtMvmtFullNotEnItemInBinAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnItemInBinAOL"
+    "method": "ITInvtMvmtFullNotEnItemInBinAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnItemInBinAOLS"
+    "method": "ITInvtMvmtFullNotEnItemInBinAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnItemInBinAOS"
+    "method": "ITInvtMvmtFullNotEnItemInBinAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnItemInInvAO"
+    "method": "ITInvtMvmtFullNotEnItemInInvAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnItemInInvAOL"
+    "method": "ITInvtMvmtFullNotEnItemInInvAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnItemInInvAOLS"
+    "method": "ITInvtMvmtFullNotEnItemInInvAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnItemInInvAOS"
+    "method": "ITInvtMvmtFullNotEnItemInInvAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnoughItemInBin"
+    "method": "ITInvtMvmtFullNotEnoughItemInBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnoughItemInBinL"
+    "method": "ITInvtMvmtFullNotEnoughItemInBinL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnoughItemInBinLS"
+    "method": "ITInvtMvmtFullNotEnoughItemInBinLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnoughItemInBinS"
+    "method": "ITInvtMvmtFullNotEnoughItemInBinS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnoughItemInInv"
+    "method": "ITInvtMvmtFullNotEnoughItemInInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnoughItemInInvL"
+    "method": "ITInvtMvmtFullNotEnoughItemInInvL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnoughItemInInvLS"
+    "method": "ITInvtMvmtFullNotEnoughItemInInvLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullNotEnoughItemInInvS"
+    "method": "ITInvtMvmtFullNotEnoughItemInInvS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPost"
+    "method": "ITInvtMvmtFullPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPost2Steps"
+    "method": "ITInvtMvmtFullPost2Steps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPost2StepsAO"
+    "method": "ITInvtMvmtFullPost2StepsAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPost2StepsAOLS"
+    "method": "ITInvtMvmtFullPost2StepsAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPost2StepsAOS"
+    "method": "ITInvtMvmtFullPost2StepsAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPost2StepsL"
+    "method": "ITInvtMvmtFullPost2StepsL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPost2StepsLS"
+    "method": "ITInvtMvmtFullPost2StepsLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPost2StepsS"
+    "method": "ITInvtMvmtFullPost2StepsS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostAO"
+    "method": "ITInvtMvmtFullPostAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostAOL"
+    "method": "ITInvtMvmtFullPostAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostAOLS"
+    "method": "ITInvtMvmtFullPostAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostAOS"
+    "method": "ITInvtMvmtFullPostAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostL"
+    "method": "ITInvtMvmtFullPostL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostLS"
+    "method": "ITInvtMvmtFullPostLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostMoveNotEnAOL"
+    "method": "ITInvtMvmtFullPostMoveNotEnAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostMoveNotEnAOLS"
+    "method": "ITInvtMvmtFullPostMoveNotEnAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostMoveNotEnL"
+    "method": "ITInvtMvmtFullPostMoveNotEnL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostMoveNotEnLS"
+    "method": "ITInvtMvmtFullPostMoveNotEnLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostPartITAOL"
+    "method": "ITInvtMvmtFullPostPartITAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostPartITAOLS"
+    "method": "ITInvtMvmtFullPostPartITAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostPartITAOS"
+    "method": "ITInvtMvmtFullPostPartITAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostPartITL"
+    "method": "ITInvtMvmtFullPostPartITL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostPartITLS"
+    "method": "ITInvtMvmtFullPostPartITLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostPartITS"
+    "method": "ITInvtMvmtFullPostPartITS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostQtySupplem"
+    "method": "ITInvtMvmtFullPostQtySupplem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostQtySupplemAO"
+    "method": "ITInvtMvmtFullPostQtySupplemAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostQtySupplemAOL"
+    "method": "ITInvtMvmtFullPostQtySupplemAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostQtySupplemAOLS"
+    "method": "ITInvtMvmtFullPostQtySupplemAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostQtySupplemAOS"
+    "method": "ITInvtMvmtFullPostQtySupplemAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostQtySupplemL"
+    "method": "ITInvtMvmtFullPostQtySupplemL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostQtySupplemLS"
+    "method": "ITInvtMvmtFullPostQtySupplemLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostQtySupplemS"
+    "method": "ITInvtMvmtFullPostQtySupplemS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtFullPostS"
+    "method": "ITInvtMvmtFullPostS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPost"
+    "method": "ITInvtMvmtPartPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostAO"
+    "method": "ITInvtMvmtPartPostAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostAOL"
+    "method": "ITInvtMvmtPartPostAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostAOLS"
+    "method": "ITInvtMvmtPartPostAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostAOS"
+    "method": "ITInvtMvmtPartPostAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostL"
+    "method": "ITInvtMvmtPartPostL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostLS"
+    "method": "ITInvtMvmtPartPostLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostMoveNotEnAOL"
+    "method": "ITInvtMvmtPartPostMoveNotEnAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostMoveNotEnAOLS"
+    "method": "ITInvtMvmtPartPostMoveNotEnAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostMoveNotEnL"
+    "method": "ITInvtMvmtPartPostMoveNotEnL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostMoveNotEnLS"
+    "method": "ITInvtMvmtPartPostMoveNotEnLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostQtySupplem"
+    "method": "ITInvtMvmtPartPostQtySupplem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostQtySupplemAO"
+    "method": "ITInvtMvmtPartPostQtySupplemAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostQtySupplemAOL"
+    "method": "ITInvtMvmtPartPostQtySupplemAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostQtySupplemAOLS"
+    "method": "ITInvtMvmtPartPostQtySupplemAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostQtySupplemAOS"
+    "method": "ITInvtMvmtPartPostQtySupplemAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostQtySupplemL"
+    "method": "ITInvtMvmtPartPostQtySupplemL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostQtySupplemLS"
+    "method": "ITInvtMvmtPartPostQtySupplemLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostQtySupplemS"
+    "method": "ITInvtMvmtPartPostQtySupplemS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPartPostS"
+    "method": "ITInvtMvmtPartPostS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPostNoInvtMvmt"
+    "method": "ITInvtMvmtPostNoInvtMvmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPostNoInvtMvmtAO"
+    "method": "ITInvtMvmtPostNoInvtMvmtAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPostNoInvtMvmtAOL"
+    "method": "ITInvtMvmtPostNoInvtMvmtAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPostNoInvtMvmtAOLS"
+    "method": "ITInvtMvmtPostNoInvtMvmtAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPostNoInvtMvmtAOS"
+    "method": "ITInvtMvmtPostNoInvtMvmtAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPostNoInvtMvmtL"
+    "method": "ITInvtMvmtPostNoInvtMvmtL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPostNoInvtMvmtLS"
+    "method": "ITInvtMvmtPostNoInvtMvmtLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtPostNoInvtMvmtS"
+    "method": "ITInvtMvmtPostNoInvtMvmtS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtRecreate"
+    "method": "ITInvtMvmtRecreate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtRecreateAO"
+    "method": "ITInvtMvmtRecreateAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtRecreateAOL"
+    "method": "ITInvtMvmtRecreateAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtRecreateAOLS"
+    "method": "ITInvtMvmtRecreateAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtRecreateAOS"
+    "method": "ITInvtMvmtRecreateAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtRecreateL"
+    "method": "ITInvtMvmtRecreateL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtRecreateLS"
+    "method": "ITInvtMvmtRecreateLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtRecreateS"
+    "method": "ITInvtMvmtRecreateS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtReuseFromAnotherOrdAO"
+    "method": "ITInvtMvmtReuseFromAnotherOrdAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtReuseFromAnotherOrdAOL"
+    "method": "ITInvtMvmtReuseFromAnotherOrdAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtReuseFromAnotherOrder"
+    "method": "ITInvtMvmtReuseFromAnotherOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137105,
     "codeunitName": "SCM Kitting ATS in Whse/IT IM",
-    "method": "ITInvtMvmtReuseFromAnotherOrderL"
+    "method": "ITInvtMvmtReuseFromAnotherOrderL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInBin"
+    "method": "ITWMSFullNotEnoughItemInBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInBinAO"
+    "method": "ITWMSFullNotEnoughItemInBinAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInBinAOL"
+    "method": "ITWMSFullNotEnoughItemInBinAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInBinAOLS"
+    "method": "ITWMSFullNotEnoughItemInBinAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInBinAOS"
+    "method": "ITWMSFullNotEnoughItemInBinAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInBinLS"
+    "method": "ITWMSFullNotEnoughItemInBinLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInBinS"
+    "method": "ITWMSFullNotEnoughItemInBinS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInInv"
+    "method": "ITWMSFullNotEnoughItemInInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInInvAO"
+    "method": "ITWMSFullNotEnoughItemInInvAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInInvAOL"
+    "method": "ITWMSFullNotEnoughItemInInvAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInInvAOLS"
+    "method": "ITWMSFullNotEnoughItemInInvAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInInvAOS"
+    "method": "ITWMSFullNotEnoughItemInInvAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInInvL"
+    "method": "ITWMSFullNotEnoughItemInInvL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInInvLS"
+    "method": "ITWMSFullNotEnoughItemInInvLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullNotEnoughItemInInvS"
+    "method": "ITWMSFullNotEnoughItemInInvS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPost"
+    "method": "ITWMSFullPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPost2Steps"
+    "method": "ITWMSFullPost2Steps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPost2StepsAO"
+    "method": "ITWMSFullPost2StepsAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPost2StepsAOL"
+    "method": "ITWMSFullPost2StepsAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPost2StepsAOLS"
+    "method": "ITWMSFullPost2StepsAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPost2StepsAOS"
+    "method": "ITWMSFullPost2StepsAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPost2StepsL"
+    "method": "ITWMSFullPost2StepsL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPost2StepsLS"
+    "method": "ITWMSFullPost2StepsLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPost2StepsS"
+    "method": "ITWMSFullPost2StepsS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostAO"
+    "method": "ITWMSFullPostAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostAOL"
+    "method": "ITWMSFullPostAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostAOLS"
+    "method": "ITWMSFullPostAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostAOS"
+    "method": "ITWMSFullPostAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostL"
+    "method": "ITWMSFullPostL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostLS"
+    "method": "ITWMSFullPostLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostMoveNotEnAOL"
+    "method": "ITWMSFullPostMoveNotEnAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostMoveNotEnAOLS"
+    "method": "ITWMSFullPostMoveNotEnAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostMoveNotEnL"
+    "method": "ITWMSFullPostMoveNotEnL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostMoveNotEnLS"
+    "method": "ITWMSFullPostMoveNotEnLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostPartITAOL"
+    "method": "ITWMSFullPostPartITAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostPartITAOLS"
+    "method": "ITWMSFullPostPartITAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostPartITAOS"
+    "method": "ITWMSFullPostPartITAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostPartITL"
+    "method": "ITWMSFullPostPartITL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostPartITLS"
+    "method": "ITWMSFullPostPartITLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostPartITS"
+    "method": "ITWMSFullPostPartITS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostQtySupplem"
+    "method": "ITWMSFullPostQtySupplem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostQtySupplemAO"
+    "method": "ITWMSFullPostQtySupplemAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostQtySupplemAOL"
+    "method": "ITWMSFullPostQtySupplemAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostQtySupplemAOLS"
+    "method": "ITWMSFullPostQtySupplemAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostQtySupplemAOS"
+    "method": "ITWMSFullPostQtySupplemAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostQtySupplemL"
+    "method": "ITWMSFullPostQtySupplemL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostQtySupplemLS"
+    "method": "ITWMSFullPostQtySupplemLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostQtySupplemS"
+    "method": "ITWMSFullPostQtySupplemS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSFullPostS"
+    "method": "ITWMSFullPostS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPost"
+    "method": "ITWMSPartPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostAO"
+    "method": "ITWMSPartPostAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostAOL"
+    "method": "ITWMSPartPostAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostAOLS"
+    "method": "ITWMSPartPostAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostAOS"
+    "method": "ITWMSPartPostAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostL"
+    "method": "ITWMSPartPostL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostLS"
+    "method": "ITWMSPartPostLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostMoveNotEnAOL"
+    "method": "ITWMSPartPostMoveNotEnAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostMoveNotEnAOLS"
+    "method": "ITWMSPartPostMoveNotEnAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostMoveNotEnL"
+    "method": "ITWMSPartPostMoveNotEnL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostMoveNotEnLS"
+    "method": "ITWMSPartPostMoveNotEnLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostQtySupplem"
+    "method": "ITWMSPartPostQtySupplem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostQtySupplemAO"
+    "method": "ITWMSPartPostQtySupplemAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostQtySupplemAOL"
+    "method": "ITWMSPartPostQtySupplemAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostQtySupplemAOLS"
+    "method": "ITWMSPartPostQtySupplemAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostQtySupplemAOS"
+    "method": "ITWMSPartPostQtySupplemAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostQtySupplemL"
+    "method": "ITWMSPartPostQtySupplemL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostQtySupplemLS"
+    "method": "ITWMSPartPostQtySupplemLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostQtySupplemS"
+    "method": "ITWMSPartPostQtySupplemS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSPartPostS"
+    "method": "ITWMSPartPostS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSRecreate"
+    "method": "ITWMSRecreate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSRecreateAO"
+    "method": "ITWMSRecreateAO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSRecreateAOL"
+    "method": "ITWMSRecreateAOL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSRecreateAOLS"
+    "method": "ITWMSRecreateAOLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSRecreateAOS"
+    "method": "ITWMSRecreateAOS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSRecreateL"
+    "method": "ITWMSRecreateL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSRecreateLS"
+    "method": "ITWMSRecreateLS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "ITWMSRecreateS"
+    "method": "ITWMSRecreateS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137106,
     "codeunitName": "SCM Kitting ATS in Whse/IT WMS",
-    "method": "NoZeroPickLinesWithAvailableBinContentAssigned"
+    "method": "NoZeroPickLinesWithAvailableBinContentAssigned",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemAssemblyBasic"
+    "method": "TopItemAssemblyBasic",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemAssemblyBOMScrap"
+    "method": "TopItemAssemblyBOMScrap",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemAssemblyMCenterScrap"
+    "method": "TopItemAssemblyMCenterScrap",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemAssemblyOverhead"
+    "method": "TopItemAssemblyOverhead",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemAssemblyRoutingScrap"
+    "method": "TopItemAssemblyRoutingScrap",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemAssemblySubcontr"
+    "method": "TopItemAssemblySubcontr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemProdOrderBasic"
+    "method": "TopItemProdOrderBasic",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemProdOrderBOMScrap"
+    "method": "TopItemProdOrderBOMScrap",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemProdOrderMCenterScrap"
+    "method": "TopItemProdOrderMCenterScrap",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemProdOrderOverhead"
+    "method": "TopItemProdOrderOverhead",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemProdOrderRoutingScrap"
+    "method": "TopItemProdOrderRoutingScrap",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137110,
     "codeunitName": "SCM Kitting - Cost Shares Tree",
-    "method": "TopItemProdOrderSubcontr"
+    "method": "TopItemProdOrderSubcontr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137307,
     "codeunitName": "SCM Assembly Reports",
-    "method": "VerifyShipmentPrint"
+    "method": "VerifyShipmentPrint",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137311,
     "codeunitName": "SCM Kitting - Printout Reports",
-    "method": "PrintoutAssemblyComponentsATO"
+    "method": "PrintoutAssemblyComponentsATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137311,
     "codeunitName": "SCM Kitting - Printout Reports",
-    "method": "PrintoutPostedATO"
+    "method": "PrintoutPostedATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137311,
     "codeunitName": "SCM Kitting - Printout Reports",
-    "method": "PrintoutSalesOrderPickListATO"
+    "method": "PrintoutSalesOrderPickListATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137311,
     "codeunitName": "SCM Kitting - Printout Reports",
-    "method": "PrintoutSalesOrderPickListLastLineATO"
+    "method": "PrintoutSalesOrderPickListLastLineATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137311,
     "codeunitName": "SCM Kitting - Printout Reports",
-    "method": "PrintoutSalesOrderPickListWithNoATO"
+    "method": "PrintoutSalesOrderPickListWithNoATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137311,
     "codeunitName": "SCM Kitting - Printout Reports",
-    "method": "PrintoutSalesPickListLongOrders"
+    "method": "PrintoutSalesPickListLongOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATOAndSalesReturn"
+    "method": "ATOAndSalesReturn",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATOFullInvoice"
+    "method": "ATOFullInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATOFullNotInvoiced"
+    "method": "ATOFullNotInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATONoComponents"
+    "method": "ATONoComponents",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATOOneEntryOutsideDateFilter"
+    "method": "ATOOneEntryOutsideDateFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATOOutsideDateFilter"
+    "method": "ATOOutsideDateFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATOPartialInvoice"
+    "method": "ATOPartialInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATOPartialNotInvoiced"
+    "method": "ATOPartialNotInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATOSalesInvoice"
+    "method": "ATOSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATSAndATOAverage"
+    "method": "ATSAndATOAverage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATSAndATOFIFO"
+    "method": "ATSAndATOFIFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATSAndATOLIFO"
+    "method": "ATSAndATOLIFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "ATSAndATOStandard"
+    "method": "ATSAndATOStandard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "CostZero"
+    "method": "CostZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "LevelATO"
+    "method": "LevelATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "NoATOFullPosting"
+    "method": "NoATOFullPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "NoATOPartialPosting"
+    "method": "NoATOPartialPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "OnlySaleATO"
+    "method": "OnlySaleATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "OnlySaleATS"
+    "method": "OnlySaleATS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "SaleAndATO"
+    "method": "SaleAndATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "SaleAndATONoDetails"
+    "method": "SaleAndATONoDetails",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "SaleAndATSasATO"
+    "method": "SaleAndATSasATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "SaleAndATSasATONoDetails"
+    "method": "SaleAndATSasATONoDetails",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "TwoATODifferentParentDetail"
+    "method": "TwoATODifferentParentDetail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "TwoATODifferentParentNoDetail"
+    "method": "TwoATODifferentParentNoDetail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "TwoATOSameParent"
+    "method": "TwoATOSameParent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137312,
     "codeunitName": "SCM Kitting - Item profit",
-    "method": "Undo"
+    "method": "Undo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "CostSharesATOSTD"
+    "method": "CostSharesATOSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "CostSharesIndCostSTD"
+    "method": "CostSharesIndCostSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "CostSharesRevalAVG"
+    "method": "CostSharesRevalAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "CostSharesRevalSTD"
+    "method": "CostSharesRevalSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "CostSharesTopItemAssembly"
+    "method": "CostSharesTopItemAssembly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "DemandOverviewSunshine"
+    "method": "DemandOverviewSunshine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "DemandOverviewTopItemAssembly"
+    "method": "DemandOverviewTopItemAssembly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "DemandOverviewTopItemProduced"
+    "method": "DemandOverviewTopItemProduced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecATOAVG"
+    "method": "InvtGLRecATOAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecATOSTD"
+    "method": "InvtGLRecATOSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecFullPostingAVG"
+    "method": "InvtGLRecFullPostingAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecIndCostAVG"
+    "method": "InvtGLRecIndCostAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecIndCostSTD"
+    "method": "InvtGLRecIndCostSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecPartialSTD"
+    "method": "InvtGLRecPartialSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecRevalAVG"
+    "method": "InvtGLRecRevalAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecRevalSTD"
+    "method": "InvtGLRecRevalSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecTopItemAssemblySTD"
+    "method": "InvtGLRecTopItemAssemblySTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtGLRecTopItemProducedAVG"
+    "method": "InvtGLRecTopItemProducedAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecFullPostingATOAvg"
+    "method": "InvtValCostSpecFullPostingATOAvg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecFullPostingATOSTD"
+    "method": "InvtValCostSpecFullPostingATOSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecFullPostingAVG"
+    "method": "InvtValCostSpecFullPostingAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecFullPostingSTD"
+    "method": "InvtValCostSpecFullPostingSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecIndCostAVG"
+    "method": "InvtValCostSpecIndCostAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecIndCostSTD"
+    "method": "InvtValCostSpecIndCostSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecPartialPostingAVG"
+    "method": "InvtValCostSpecPartialPostingAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecPartialPostingSTD"
+    "method": "InvtValCostSpecPartialPostingSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecRevalAVG"
+    "method": "InvtValCostSpecRevalAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecRevalSTD"
+    "method": "InvtValCostSpecRevalSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecTopItemAssembly"
+    "method": "InvtValCostSpecTopItemAssembly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValCostSpecTopItemProduced"
+    "method": "InvtValCostSpecTopItemProduced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationFullPostingATOSTD"
+    "method": "InvtValuationFullPostingATOSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationFullPostingAVG"
+    "method": "InvtValuationFullPostingAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationFullPostingSTD"
+    "method": "InvtValuationFullPostingSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationIndCostAVG"
+    "method": "InvtValuationIndCostAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationIndCostSTD"
+    "method": "InvtValuationIndCostSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationPartialPostingAVG"
+    "method": "InvtValuationPartialPostingAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationPartialPostingSTD"
+    "method": "InvtValuationPartialPostingSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationRevalAVG"
+    "method": "InvtValuationRevalAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationRevalSTD"
+    "method": "InvtValuationRevalSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationTopItemAssembly"
+    "method": "InvtValuationTopItemAssembly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "InvtValuationTopItemProduced"
+    "method": "InvtValuationTopItemProduced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValueFullPostingATOSTD"
+    "method": "ItemRegValueFullPostingATOSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValueFullPostingAVG"
+    "method": "ItemRegValueFullPostingAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValueFullPostingSTD"
+    "method": "ItemRegValueFullPostingSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValueIndCostAVG"
+    "method": "ItemRegValueIndCostAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValueIndCostSTD"
+    "method": "ItemRegValueIndCostSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValuePartialPostingAVG"
+    "method": "ItemRegValuePartialPostingAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValuePartialPostingSTD"
+    "method": "ItemRegValuePartialPostingSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValueRevalAVG"
+    "method": "ItemRegValueRevalAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValueRevalSTD"
+    "method": "ItemRegValueRevalSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValueTopItemAssembly"
+    "method": "ItemRegValueTopItemAssembly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "ItemRegValueTopItemProduced"
+    "method": "ItemRegValueTopItemProduced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestATOAVG"
+    "method": "PostInvtToGLTestATOAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestATOSTD"
+    "method": "PostInvtToGLTestATOSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestFullPostDimBlockCompSTD"
+    "method": "PostInvtToGLTestFullPostDimBlockCompSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestFullPostDimBlockHeaderAVG"
+    "method": "PostInvtToGLTestFullPostDimBlockHeaderAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestFullPostDimValBlockCompAVG"
+    "method": "PostInvtToGLTestFullPostDimValBlockCompAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestFullPostDimValBlockHeaderSTD"
+    "method": "PostInvtToGLTestFullPostDimValBlockHeaderSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestFullPostingSTD"
+    "method": "PostInvtToGLTestFullPostingSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestIndCostAVG"
+    "method": "PostInvtToGLTestIndCostAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestIndCostSTD"
+    "method": "PostInvtToGLTestIndCostSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestPartialAVG"
+    "method": "PostInvtToGLTestPartialAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestRevalAVG"
+    "method": "PostInvtToGLTestRevalAVG",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137390,
     "codeunitName": "SCM Kitting -  Reports",
-    "method": "PostInvtToGLTestRevalSTD"
+    "method": "PostInvtToGLTestRevalSTD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137907,
     "codeunitName": "SCM Assembly Order Functions",
-    "method": "DimOnAssemblyLineCopiedFromHeader"
+    "method": "DimOnAssemblyLineCopiedFromHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137907,
     "codeunitName": "SCM Assembly Order Functions",
-    "method": "DimOnAssemblyLineCopiedFromItem"
+    "method": "DimOnAssemblyLineCopiedFromItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137907,
     "codeunitName": "SCM Assembly Order Functions",
-    "method": "DimOnPlanningCompWithAssembly"
+    "method": "DimOnPlanningCompWithAssembly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137907,
     "codeunitName": "SCM Assembly Order Functions",
-    "method": "DoNotShowConfirmForATOLineAfterUserConfirmsSalesLineChange"
+    "method": "DoNotShowConfirmForATOLineAfterUserConfirmsSalesLineChange",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137907,
     "codeunitName": "SCM Assembly Order Functions",
-    "method": "ExplodeBOMDeletesLinkedAssemblyToOrder"
+    "method": "ExplodeBOMDeletesLinkedAssemblyToOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137908,
     "codeunitName": "SCM Assembly Order",
-    "method": "AssembleToOrderSetsLocationForNonInventoryItem"
+    "method": "AssembleToOrderSetsLocationForNonInventoryItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137908,
     "codeunitName": "SCM Assembly Order",
-    "method": "VSTF294294"
+    "method": "VSTF294294",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137911,
     "codeunitName": "SCM Calculate Assembly Cost",
-    "method": "AssemblyOutputCostACY"
+    "method": "AssemblyOutputCostACY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137911,
     "codeunitName": "SCM Calculate Assembly Cost",
-    "method": "VerifyAdjustCostItemEntriesMustBeExecutedForAssemblyItem"
+    "method": "VerifyAdjustCostItemEntriesMustBeExecutedForAssemblyItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137912,
     "codeunitName": "SCM Assembly Availability II",
-    "method": "CheckAvailWarning"
+    "method": "CheckAvailWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatory_AsmShptBinCodeCopiedFromSalesToAsmOrder"
+    "method": "BinMandatory_AsmShptBinCodeCopiedFromSalesToAsmOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatory_BinCodeChangedWhenATSSalesLineChangedToATO"
+    "method": "BinMandatory_BinCodeChangedWhenATSSalesLineChangedToATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatory_ChangeItem"
+    "method": "BinMandatory_ChangeItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatory_ChangeLocation"
+    "method": "BinMandatory_ChangeLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatory_ChangeVariant"
+    "method": "BinMandatory_ChangeVariant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatory_ChangingBinCodeOnAsmOrderRaisesError"
+    "method": "BinMandatory_ChangingBinCodeOnAsmOrderRaisesError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatory_DefaultBinCodeCopiedFromSalesToAsmOrder"
+    "method": "BinMandatory_DefaultBinCodeCopiedFromSalesToAsmOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatory_FromAsmBinCodeCopiedFromSalesToAsmOrder"
+    "method": "BinMandatory_FromAsmBinCodeCopiedFromSalesToAsmOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatoryRequirePick_ChangingQtyToAsmRaisesError"
+    "method": "BinMandatoryRequirePick_ChangingQtyToAsmRaisesError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatoryRequirePick_CreateInventoryPickForATO"
+    "method": "BinMandatoryRequirePick_CreateInventoryPickForATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatoryRequirePick_CreateInvtMovement"
+    "method": "BinMandatoryRequirePick_CreateInvtMovement",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatoryRequirePick_NoAutoCreateInvtMovement"
+    "method": "BinMandatoryRequirePick_NoAutoCreateInvtMovement",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatoryRequirePick_SerialIT"
+    "method": "BinMandatoryRequirePick_SerialIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatoryWhseShpt_CreateWhseShpt"
+    "method": "BinMandatoryWhseShpt_CreateWhseShpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "BinMandatoryWhseShpt_SerialIT"
+    "method": "BinMandatoryWhseShpt_SerialIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "CreateInvtPickWithoutWhseRqstAfterCreateAndPostInvtPickFromSalesOrdWithAsm"
+    "method": "CreateInvtPickWithoutWhseRqstAfterCreateAndPostInvtPickFromSalesOrdWithAsm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "CreateWhsePickFromATOShpt2Components"
+    "method": "CreateWhsePickFromATOShpt2Components",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "FromAsmBinCodeAsDefaultBinForAssemblyToOrder"
+    "method": "FromAsmBinCodeAsDefaultBinForAssemblyToOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "InvtPickWithLotTrackingOnATOWithOrderTrackingPolicy"
+    "method": "InvtPickWithLotTrackingOnATOWithOrderTrackingPolicy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "PickingAsmToOrderComponentsWhenPickWorksheetPopulatedFromShipment"
+    "method": "PickingAsmToOrderComponentsWhenPickWorksheetPopulatedFromShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "RelationOfQtyToAsmToQtyToShipForPartATO"
+    "method": "RelationOfQtyToAsmToQtyToShipForPartATO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "VSTF262634"
+    "method": "VSTF262634",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "VSTF262676"
+    "method": "VSTF262676",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "VSTF283949"
+    "method": "VSTF283949",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "VSTF297713"
+    "method": "VSTF297713",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137914,
     "codeunitName": "SCM Whse.-Asm. To Order",
-    "method": "VSTF297713_BothWhseShptAndAsmHeaderCannotBeSelectedAsSourceDoc"
+    "method": "VSTF297713_BothWhseShptAndAsmHeaderCannotBeSelectedAsSourceDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137915,
     "codeunitName": "SCM Assembly Posting",
-    "method": "B231812"
+    "method": "B231812",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137915,
     "codeunitName": "SCM Assembly Posting",
-    "method": "VerifyUpdatingIndirectCostPercentOnAssemblyOrder"
+    "method": "VerifyUpdatingIndirectCostPercentOnAssemblyOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137916,
     "codeunitName": "SCM Assembly Reservation I",
-    "method": "AutomaticReservationInFIFOItemAndCustomerReserveAlwaysToReduceRightReservationEntries"
+    "method": "AutomaticReservationInFIFOItemAndCustomerReserveAlwaysToReduceRightReservationEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137916,
     "codeunitName": "SCM Assembly Reservation I",
-    "method": "AutomaticReservationInFIFOItemToReduceRightReservationEntries"
+    "method": "AutomaticReservationInFIFOItemToReduceRightReservationEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137916,
     "codeunitName": "SCM Assembly Reservation I",
-    "method": "CopyPostedSalesInvoiceToOrderAssemblyLotTrackingReserv"
+    "method": "CopyPostedSalesInvoiceToOrderAssemblyLotTrackingReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137916,
     "codeunitName": "SCM Assembly Reservation I",
-    "method": "CopyPostedSalesInvoiceToOrderAssemblyReservNoTracking"
+    "method": "CopyPostedSalesInvoiceToOrderAssemblyReservNoTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137916,
     "codeunitName": "SCM Assembly Reservation I",
-    "method": "CopyPostedSalesInvoiceToOrderAssemblySNTrackingReserv"
+    "method": "CopyPostedSalesInvoiceToOrderAssemblySNTrackingReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137916,
     "codeunitName": "SCM Assembly Reservation I",
-    "method": "ReserveFromAssemblySupplyCancelReservation"
+    "method": "ReserveFromAssemblySupplyCancelReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137916,
     "codeunitName": "SCM Assembly Reservation I",
-    "method": "ReserveFromAssemblySupplyDrillDownQuantity"
+    "method": "ReserveFromAssemblySupplyDrillDownQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137916,
     "codeunitName": "SCM Assembly Reservation I",
-    "method": "TestAsmHeaderFromSalesLine"
+    "method": "TestAsmHeaderFromSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137916,
     "codeunitName": "SCM Assembly Reservation I",
-    "method": "TestAssemblyToStockWithSalesOrder"
+    "method": "TestAssemblyToStockWithSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "AssemblyOrderToAssemblyOrder"
+    "method": "AssemblyOrderToAssemblyOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "BlanketOrderToBlanketOrder"
+    "method": "BlanketOrderToBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "BlanketOrderToOrder"
+    "method": "BlanketOrderToOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "BlanketOrderToQuote"
+    "method": "BlanketOrderToQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "CopyAssemblyToOrderWithFixedUsageResource"
+    "method": "CopyAssemblyToOrderWithFixedUsageResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "DimensionSetInAssemblyBlanketOrderWhenValidateShortCutDimenionInSalesLine"
+    "method": "DimensionSetInAssemblyBlanketOrderWhenValidateShortCutDimenionInSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "DimensionSetInAssemblyOrderWhenCopyAssemblyOrderWithIncludeHeader"
+    "method": "DimensionSetInAssemblyOrderWhenCopyAssemblyOrderWithIncludeHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "DimensionSetInAssemblyOrderWhenCopySalesOrderToOrderWithoutRecalcLines"
+    "method": "DimensionSetInAssemblyOrderWhenCopySalesOrderToOrderWithoutRecalcLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "DimensionSetInAssemblyOrderWhenCopySalesOrderToOrderWithRecalcLines"
+    "method": "DimensionSetInAssemblyOrderWhenCopySalesOrderToOrderWithRecalcLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "DimensionSetInAssemblyOrderWhenValidateShortCutDimenionInSalesLine"
+    "method": "DimensionSetInAssemblyOrderWhenValidateShortCutDimenionInSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "DimensionSetInAssemblyQuoteWhenValidateShortCutDimenionInSalesLine"
+    "method": "DimensionSetInAssemblyQuoteWhenValidateShortCutDimenionInSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "InvoiceToBlanketOrder1Shipment"
+    "method": "InvoiceToBlanketOrder1Shipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "InvoiceToBlanketOrder2Shipmnts"
+    "method": "InvoiceToBlanketOrder2Shipmnts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "InvoiceToOrder1Shipment"
+    "method": "InvoiceToOrder1Shipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "InvoiceToOrder2Shipments"
+    "method": "InvoiceToOrder2Shipments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "InvoiceToQuote1Shipment"
+    "method": "InvoiceToQuote1Shipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "InvoiceToQuote2Shipments"
+    "method": "InvoiceToQuote2Shipments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "OrderToBlanketOrder"
+    "method": "OrderToBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "OrderToOrder"
+    "method": "OrderToOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "OrderToQuote"
+    "method": "OrderToQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "PostedAssemblyOrderToAssemblyOrder"
+    "method": "PostedAssemblyOrderToAssemblyOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "QuoteToBlanketOrder"
+    "method": "QuoteToBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "QuoteToOrder"
+    "method": "QuoteToOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "QuoteToQuote"
+    "method": "QuoteToQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "ShipmentToBlanketOrder"
+    "method": "ShipmentToBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "ShipmentToOrder"
+    "method": "ShipmentToOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137927,
     "codeunitName": "SCM Assembly Copy",
-    "method": "ShipmentToQuote"
+    "method": "ShipmentToQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "AvgParentAndCompIndCost"
+    "method": "AvgParentAndCompIndCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "AvgParentAndCompOverhead"
+    "method": "AvgParentAndCompOverhead",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "AvgParentFIFOCompCostAdj"
+    "method": "AvgParentFIFOCompCostAdj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "AvgParentIndCost"
+    "method": "AvgParentIndCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "AvgUpdateParent"
+    "method": "AvgUpdateParent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "FIFOCompIndCost"
+    "method": "FIFOCompIndCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "FIFOCompOverhead"
+    "method": "FIFOCompOverhead",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "FIFOParentAndCompIndCostOvhd"
+    "method": "FIFOParentAndCompIndCostOvhd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "StdParent"
+    "method": "StdParent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137091,
     "codeunitName": "SCM Kitting - D2",
-    "method": "StdParentAvgCompCostAdj"
+    "method": "StdParentAvgCompCostAdj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137096,
     "codeunitName": "SCM Kitting - ATO",
-    "method": "ItemCategoryCodeAfterPostingAssemblyOrder"
+    "method": "ItemCategoryCodeAfterPostingAssemblyOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137926,
     "codeunitName": "SCM Assembly Item Tracking",
     "method": "*",
-    "bug": "Error: The VAT Posting Setup does not exist. Identification fields and values: VAT Bus. Posting Group='GU00000015',VAT Prod. Posting Group=''"
+    "bug": "Error: The VAT Posting Setup does not exist. Identification fields and values: VAT Bus. Posting Group='GU00000015',VAT Prod. Posting Group=''",
+    "scope": "BCApps"
   }
 ]
