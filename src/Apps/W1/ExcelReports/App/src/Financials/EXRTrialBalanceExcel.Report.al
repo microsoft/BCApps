@@ -38,12 +38,9 @@ report 4405 "EXR Trial Balance Excel"
 
             trigger OnAfterGetRecord()
             begin
-                if HideAccountsWithNoActivity then begin
-                    TrialBalanceData.SetRange("G/L Account No.", GLAccounts."No.");
-                    if TrialBalanceData.IsEmpty() then
+                if HideAccountsWithNoActivity then
+                    if not HasActivity(GLAccounts) then
                         CurrReport.Skip();
-                    TrialBalanceData.SetRange("G/L Account No.");
-                end;
 
                 IndentedAccountName := PadStr('', GLAccounts.Indentation * 2, ' ') + GLAccounts.Name;
             end;
@@ -107,7 +104,7 @@ report 4405 "EXR Trial Balance Excel"
                     {
                         ApplicationArea = All;
                         Caption = 'Hide Accounts with No Activity';
-                        ToolTip = 'Specifies whether to exclude G/L accounts that have no activity for the selected period. When enabled, only accounts with at least one non-zero value across opening balance, turnover, or closing balance are shown.';
+                        ToolTip = 'Specifies whether to exclude G/L accounts that have no activity for the selected period. When enabled, only accounts with at least one non-zero value across opening balance, turnover, or closing balance are shown. A Begin-Total account is shown when its End-Total account is shown.';
                     }
                     // Used to set the date filter on the report header across multiple languages
                     field(RequestDateFilter; DateFilter)
@@ -174,5 +171,28 @@ report 4405 "EXR Trial Balance Excel"
     protected var
         CompanyInformation: Record "Company Information";
         IndentedAccountName: Text;
+
+    local procedure HasActivity(var GLAccount: Record "G/L Account"): Boolean
+    var
+        EndTotalGLAccount: Record "G/L Account";
+        TrialBalance: Codeunit "Trial Balance";
+    begin
+        if HasTrialBalanceData(GLAccount."No.") then
+            exit(true);
+        // A Begin-Total has no data of its own, so it is shown together with the End-Total that closes its block.
+        if GLAccount."Account Type" <> "G/L Account Type"::"Begin-Total" then
+            exit(false);
+        if not TrialBalance.FindEndTotalOfBeginTotal(GLAccount, EndTotalGLAccount) then
+            exit(false);
+        exit(HasTrialBalanceData(EndTotalGLAccount."No."));
+    end;
+
+    local procedure HasTrialBalanceData(GLAccountNo: Code[20]) Result: Boolean
+    begin
+        // The filter is removed again before the TrialBalanceData data item is exported.
+        TrialBalanceData.SetRange("G/L Account No.", GLAccountNo);
+        Result := not TrialBalanceData.IsEmpty();
+        TrialBalanceData.SetRange("G/L Account No.");
+    end;
 
 }
