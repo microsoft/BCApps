@@ -55,6 +55,7 @@ codeunit 13916 "Export XRechnung Document"
         EndEventNameTok: Label 'E-document XRechnung export completed', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
         SEPASchemeIDTok: Label 'SEPA', Locked = true;
+        UnitCodeOneTok: Label 'C62', Locked = true;
         XmlNamespaceCBC: Text;
         XmlNamespaceCAC: Text;
         ItemGTINCache: Dictionary of [Code[20], Code[14]];
@@ -2318,11 +2319,13 @@ codeunit 13916 "Export XRechnung Document"
     var
         UnitofMeasure: Record "Unit of Measure";
     begin
+        if UoMCode = '' then
+            exit(UnitCodeOneTok);
         if not UnitofMeasure.Get(UoMCode) then
-            exit(Format(UoMCode));
+            exit(UnitCodeOneTok);
         if UnitofMeasure."International Standard Code" <> '' then
             exit(UnitofMeasure."International Standard Code");
-        exit(UoMCode);
+        exit(UnitCodeOneTok);
     end;
 
     local procedure GetTotalTaxAmount(var SalesInvLine: Record "Sales Invoice Line"): Decimal

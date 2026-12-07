@@ -98,6 +98,93 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
     #region SalesInvoice
     [Test]
+    procedure ExportSalesInvoiceWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", '');
+        SalesLine.Modify(true);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, BilledQuantityTok, 'unitCode'), StrSubstNo(IncorrectValueErr, BilledQuantityTok));
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        SalesHeader.Get("Sales Document Type"::"Credit Memo", CreateSalesDocumentWithLine("Sales Document Type"::"Credit Memo", "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", '');
+        SalesLine.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, BilledQuantityTok, 'unitCode'), StrSubstNo(IncorrectValueErr, BilledQuantityTok));
+    end;
+
+    [Test]
+    procedure UnitOfMeasureWithoutInternationalCodeUsesFallbackUnitCode()
+    var
+        UnitOfMeasure: Record "Unit of Measure";
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := '';
+        UnitOfMeasure.Modify(true);
+
+        Assert.AreEqual(UnitCodeOneTok, ExportZUGFeRDDocument.GetUoMCode(UnitOfMeasure.Code), StrSubstNo(IncorrectValueErr, UnitOfMeasure.FieldCaption("International Standard Code")));
+    end;
+
+    [Test]
+    procedure MissingUnitOfMeasureUsesFallbackUnitCode()
+    var
+        UnitOfMeasure: Record "Unit of Measure";
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure.Delete(true);
+
+        Assert.AreEqual(UnitCodeOneTok, ExportZUGFeRDDocument.GetUoMCode(UnitOfMeasure.Code), StrSubstNo(IncorrectValueErr, UnitOfMeasure.FieldCaption(Code)));
+    end;
+
+    [Test]
+    procedure UnitOfMeasureKeepsInternationalCode()
+    var
+        UnitOfMeasure: Record "Unit of Measure";
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := UnitCodeHourTok;
+        UnitOfMeasure.Modify(true);
+
+        Assert.AreEqual(UnitCodeHourTok, ExportZUGFeRDDocument.GetUoMCode(UnitOfMeasure.Code), StrSubstNo(IncorrectValueErr, UnitOfMeasure.FieldCaption("International Standard Code")));
+    end;
+
+    [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatVATRegNoNotMandatoryWithCustomerReference();
     var
         SalesHeader: Record "Sales Header";

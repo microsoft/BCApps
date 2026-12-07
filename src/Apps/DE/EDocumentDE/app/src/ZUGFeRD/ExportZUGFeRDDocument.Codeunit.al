@@ -50,6 +50,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         StartEventNameTok: Label 'E-document ZUGFeRD export started', Locked = true;
         EndEventNameTok: Label 'E-document ZUGFeRD export completed', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
+        UnitCodeOneTok: Label 'C62', Locked = true;
         XmlNamespaceRSM: Text;
         XmlNamespaceRAM: Text;
         XmlNamespaceUDT: Text;
@@ -2078,11 +2079,13 @@ codeunit 13917 "Export ZUGFeRD Document"
     var
         UnitofMeasure: Record "Unit of Measure";
     begin
+        if UoMCode = '' then
+            exit(UnitCodeOneTok);
         if not UnitofMeasure.Get(UoMCode) then
-            exit(Format(UoMCode));
+            exit(UnitCodeOneTok);
         if UnitofMeasure."International Standard Code" <> '' then
             exit(UnitofMeasure."International Standard Code");
-        exit(UoMCode);
+        exit(UnitCodeOneTok);
     end;
 
     local procedure GetCurrencyCode(DocumentCurrencyCode: Code[10]; var Currency: Record Currency): Code[10]
