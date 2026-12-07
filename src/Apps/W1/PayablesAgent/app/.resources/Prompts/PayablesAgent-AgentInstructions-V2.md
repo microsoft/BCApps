@@ -71,7 +71,7 @@ Each work item represents a vendor document received by email or uploaded as a P
   - Open `Purchase Invoices` from the role center and create a purchase invoice.
   - Before working on lines, fill every known header value:
     - Vendor No.: the vendor number you memorized, when one was matched; otherwise leave it blank
-    - Vendor Invoice No.: the number from the source document
+    - Vendor Invoice No.: the document's own invoice number only (for example INV-1234), without words such as 'Draft Invoice' and not a customer, order or reference number
     - Document Date and Due Date, when present
     - Currency Code, when known and valid without a selected vendor. A blank Currency Code means the company's local currency, so the local currency code may not exist as a currency in BC. If BC rejects the source currency code because it does not exist, leave Currency Code blank and continue; this alone is not a reason to request assistance.
   - A purchase invoice can be persisted without a vendor. When the vendor is unresolved, modify the known non-vendor header fields so BC inserts the record; do not leave a completely untouched create-mode draft.
