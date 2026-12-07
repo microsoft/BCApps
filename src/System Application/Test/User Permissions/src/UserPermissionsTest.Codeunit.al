@@ -13,6 +13,7 @@ using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 codeunit 139146 "User Permissions Test"
+// [FEATURE] [User Permissions] [Permissions Mock]
 {
     Subtype = Test;
 
@@ -577,7 +578,12 @@ codeunit 139146 "User Permissions Test"
     [Test]
     procedure PermissionsMockStartsAutomatically()
     begin
+        // [SCENARIO] A test can use Permissions Mock without starting it explicitly.
+        // [GIVEN] The native lifecycle has initialized the test procedure.
+        // [THEN] Permission mocking is already active.
         Assert.IsTrue(PermissionsMock.IsStarted(), 'Permissions Mock must be initialized before a test method.');
+        // [WHEN] The test clears assignments without an explicit Start.
+        // [THEN] The initialized helper accepts the operation without an error.
         PermissionsMock.ClearAssignments();
     end;
 
@@ -585,7 +591,12 @@ codeunit 139146 "User Permissions Test"
     [TestPermissions(TestPermissions::NonRestrictive)]
     procedure PermissionsMockStartsForNonRestrictiveTests()
     begin
+        // [SCENARIO] Nonrestrictive tests can still use the automatically initialized permission helper.
+        // [GIVEN] The procedure uses nonrestrictive test permissions.
+        // [THEN] Permission mocking is already active.
         Assert.IsTrue(PermissionsMock.IsStarted(), 'Nonrestrictive tests must also initialize Permissions Mock.');
+        // [WHEN] The procedure clears assignments.
+        // [THEN] The initialized helper accepts the operation without an error.
         PermissionsMock.ClearAssignments();
     end;
 
@@ -593,43 +604,67 @@ codeunit 139146 "User Permissions Test"
     [TestPermissions(TestPermissions::Disabled)]
     procedure PermissionsMockStartsForDisabledTests()
     begin
+        // [SCENARIO] Disabling test permission checks does not prevent explicit use of the permission helper.
+        // [GIVEN] The procedure has disabled test permission checks.
+        // [THEN] Permission mocking is already active.
         Assert.IsTrue(PermissionsMock.IsStarted(), 'Tests with disabled permission checks must also initialize Permissions Mock.');
+        // [WHEN] The procedure clears assignments.
+        // [THEN] The initialized helper accepts the operation without an error.
         PermissionsMock.ClearAssignments();
     end;
 
     [Test]
     procedure PermissionsMockDoesNotIgnoreInvalidAssignments()
     begin
+        // [SCENARIO] An invalid permission assignment raises an error instead of being silently ignored.
+        // [GIVEN] The native lifecycle has started Permissions Mock.
         Assert.IsTrue(PermissionsMock.IsStarted(), 'Permission assignments must not silently skip an uninitialized helper.');
+        // [WHEN] The test assigns a nonexistent permission set.
         asserterror PermissionsMock.Assign('No Such Mock Role');
+        // [THEN] The missing permission set error is reported.
         Assert.ExpectedError('Permission Set does not exist');
     end;
 
     [Test]
     procedure PermissionsMockCanBeStoppedExplicitly()
     begin
+        // [SCENARIO] A test can explicitly stop automatically started permission mocking.
+        // [GIVEN] The native lifecycle has started Permissions Mock.
         Assert.IsTrue(PermissionsMock.IsStarted(), 'Permissions Mock must be initialized before a test method.');
+        // [WHEN] The test stops mocking.
         PermissionsMock.Stop();
+        // [THEN] Mocking remains stopped within the procedure.
         Assert.IsFalse(PermissionsMock.IsStarted(), 'An explicit stop must leave Permissions Mock stopped.');
     end;
 
     [Test]
     procedure PermissionsMockCanBeRestartedExplicitly()
     begin
+        // [SCENARIO] Explicit callers can restart, use, and stop the permission helper.
+        // [GIVEN] The automatically initialized mock is stopped.
         PermissionsMock.Stop();
+        // [WHEN] The caller starts its own helper.
         PermissionsMock.Start();
+        // [THEN] The helper is active and accepts permission operations.
         Assert.IsTrue(PermissionsMock.IsStarted(), 'Explicit callers must retain control of the helper lifecycle.');
         PermissionsMock.ClearAssignments();
+        // [WHEN] The caller stops its helper.
         PermissionsMock.Stop();
+        // [THEN] Mocking remains stopped.
         Assert.IsFalse(PermissionsMock.IsStarted(), 'An explicit stop must leave Permissions Mock stopped.');
     end;
 
     [TestDataSource(Codeunit::"Permissions Mock Test Cases", 'PermissionsMock')]
     procedure PermissionsMockStartsForEachCase(Context: Interface ITestContext)
     begin
+        // [SCENARIO] Each data-driven case receives an initialized helper even when another case stops it.
+        // [GIVEN] The native lifecycle has initialized the current case.
+        // [THEN] The helper is active and usable.
         Assert.IsTrue(PermissionsMock.IsStarted(), 'Permissions Mock must be initialized before each test case.');
         PermissionsMock.ClearAssignments();
+        // [WHEN] The case explicitly stops its helper.
         PermissionsMock.Stop();
+        // [THEN] Mocking stays stopped until the next lifecycle boundary.
         Assert.IsFalse(PermissionsMock.IsStarted(), 'An explicit stop must leave Permissions Mock stopped.');
     end;
 
