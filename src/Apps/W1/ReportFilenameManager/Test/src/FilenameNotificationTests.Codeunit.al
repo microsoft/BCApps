@@ -279,7 +279,7 @@ codeunit 149552 "Filename Notification Tests"
         FilenameNotification: Codeunit "Report Filename Notification";
     begin
         Assert.AreEqual(FilenameNotification.GetNotificationId(), SentNotification.Id(), 'Discovery must have a stable ID.');
-        Assert.AreEqual(NotificationScope::LocalScope, SentNotification.Scope(), 'Discovery must stay in the Role Center context.');
+        Assert.IsTrue(SentNotification.Scope() = NotificationScope::LocalScope, 'Discovery must stay in the Role Center context.');
         LastNotificationMessage := SentNotification.Message();
         NotificationCount += 1;
         exit(true);
