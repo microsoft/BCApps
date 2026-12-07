@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.ExpenseAgent;
 using System.Agents;
+using System.Environment.Configuration;
 using System.Privacy;
 using System.Upgrade;
 
@@ -139,7 +140,8 @@ codeunit 6978 "Upgrade Expense Agent Setup"
     /// <summary>
     /// Detects per-company Expense Agent state left over from a Copy Company performed on an
     /// earlier app version that did not wipe the source company's agent reference. The Agent
-    /// record is system-wide; when the stored agent cannot access the current company, the local
+    /// record is system-wide and its user settings hold the company in which the agent was
+    /// originally provisioned; when that company differs from the current company, the local
     /// Expense Agent Setup row is a stale copy and the agent does not really exist here. Wipe
     /// the per-company state so the user can reconfigure a fresh agent in this company.
     /// </summary>
@@ -147,6 +149,8 @@ codeunit 6978 "Upgrade Expense Agent Setup"
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
         Agent: Record Agent;
+        TempUserSettings: Record "User Settings" temporary;
+        AgentCU: Codeunit Agent;
         InstallExpenseAgentSetup: Codeunit "Install Expense Agent Setup";
     begin
         if not ExpenseAgentSetup.Get() then
@@ -158,7 +162,10 @@ codeunit 6978 "Upgrade Expense Agent Setup"
         if not Agent.Get(ExpenseAgentSetup."User Security ID") then
             exit;
 
-        if ExpenseAgentSetup.CanAgentAccessCurrentCompany(Agent."User Security ID") then
+        AgentCU.GetUserSettings(Agent."User Security ID", TempUserSettings);
+        if TempUserSettings.Company = '' then
+            exit;
+        if TempUserSettings.Company = CopyStr(CompanyName(), 1, MaxStrLen(TempUserSettings.Company)) then
             exit;
 
         InstallExpenseAgentSetup.ClearPerCompanyAgentState('');

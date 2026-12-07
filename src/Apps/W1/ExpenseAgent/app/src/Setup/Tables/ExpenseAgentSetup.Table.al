@@ -26,7 +26,8 @@ table 6930 "Expense Agent Setup"
     InherentEntitlements = RIMDX;
     InherentPermissions = rimdX;
     DataClassification = CustomerContent;
-    Permissions = tabledata "Expense Agent Setup" = ri;
+    Permissions = tabledata "Expense Agent Setup" = ri,
+                  tabledata "Access Control" = r;
 
     fields
     {
@@ -1142,7 +1143,7 @@ table 6930 "Expense Agent Setup"
     /// <summary>
     /// Specifies whether the agent exists and can access the current company.
     /// </summary>
-    internal procedure CanAgentAccessCurrentCompany(AgentUserSecurityID: Guid): Boolean
+    local procedure CanAgentAccessCurrentCompany(AgentUserSecurityID: Guid): Boolean
     var
         Agent: Record Agent;
     begin
@@ -1165,16 +1166,17 @@ table 6930 "Expense Agent Setup"
     end;
 
     /// <summary>
-    /// Specifies whether the user has permissions in the current company. Companies that no longer exist are not allowed.
+    /// Specifies whether the user has permissions in the current company. Agents get company access only through their
+    /// own Access Control rows, so the rows are read directly rather than through the platform's allowed-companies
+    /// lookup, which caches its result and would miss changes made earlier in the same transaction.
     /// </summary>
     local procedure CanUserAccessCurrentCompany(UserSecurityID: Guid): Boolean
     var
-        TempCompany: Record Company temporary;
-        UserSettings: Codeunit "User Settings";
+        AccessControl: Record "Access Control";
     begin
-        UserSettings.GetAllowedCompaniesForUser(UserSecurityID, TempCompany);
-        TempCompany.SetRange(Name, CompanyName());
-        exit(not TempCompany.IsEmpty());
+        AccessControl.SetRange("User Security ID", UserSecurityID);
+        AccessControl.SetFilter("Company Name", '%1|%2', CompanyName(), '');
+        exit(not AccessControl.IsEmpty());
     end;
 
     local procedure RaiseHttpClientErrorIfBlocked()
