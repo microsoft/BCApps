@@ -42,6 +42,14 @@ codeunit 13925 "Library - E-Doc DE"
         CACNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2', Locked = true;
         CBCNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2', Locked = true;
 
+    /// <summary>
+    /// Configures the customer identifier check override for a matching document, service and processing phase,
+    /// and resets the captured skip flag. Bind this codeunit with BindSubscription before validation and unbind afterwards.
+    /// </summary>
+    /// <param name="HeaderRecordId">The source document header record ID to match.</param>
+    /// <param name="ServiceCode">The E-Document Service code to match.</param>
+    /// <param name="ProcessingPhase">The E-Document processing phase to match.</param>
+    /// <param name="SkipCheck">True to skip the customer identifier check; false to require it.</param>
     procedure SetCustomerVATRegNoCheckOverride(HeaderRecordId: RecordId; ServiceCode: Code[20]; ProcessingPhase: Enum "E-Document Processing Phase"; SkipCheck: Boolean)
     begin
         CustomerVATRegNoCheckRecordId := HeaderRecordId;
@@ -51,6 +59,10 @@ codeunit 13925 "Library - E-Doc DE"
         Clear(CapturedSkipCustomerVATRegNoCheck);
     end;
 
+    /// <summary>
+    /// Returns the incoming skip flag captured by the last matching customer identifier check event, before the override.
+    /// </summary>
+    /// <returns>The captured skip flag, or false if no matching event has been captured since configuring the override.</returns>
     procedure GetCapturedSkipCustomerVATRegNoCheck(): Boolean
     begin
         exit(CapturedSkipCustomerVATRegNoCheck);
