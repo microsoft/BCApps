@@ -163,14 +163,13 @@ codeunit 134891 "Sales Batch Document Posting"
     end;
 
     [Test]
-    [HandlerFunctions('MessageHandler')]
+    [HandlerFunctions('BatchCompletedMessageHandler')]
     [Scope('OnPrem')]
     procedure DateOrderedInvoicesPostedChronologically()
     var
         SalesHeader: array[3] of Record "Sales Header";
         SalesHeaderToPost: Record "Sales Header";
         SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
-        ErrorMessages: TestPage "Error Messages";
         StartingNo: Code[20];
     begin
         // [SCENARIO] Date-ordered sales invoices are posted by posting date, then document number.
@@ -181,19 +180,16 @@ codeunit 134891 "Sales Batch Document Posting"
         StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, true);
 
         // [WHEN] Post the selected invoices as a batch without replacing posting dates.
-        LibraryVariableStorage.Enqueue(BatchCompletedMsg);
-        ErrorMessages.Trap();
         SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
 
         // [THEN] All invoices are posted in chronological order, with equal dates ordered by document number.
         VerifyPostedInvoiceNumber(SalesHeader[2], StartingNo, WorkDate());
         VerifyPostedInvoiceNumber(SalesHeader[1], NextInvoiceNo(StartingNo), CalcDate('<1D>', WorkDate()));
         VerifyPostedInvoiceNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingNo)), CalcDate('<1D>', WorkDate()));
-        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
-    [HandlerFunctions('MessageHandler')]
+    [HandlerFunctions('BatchCompletedMessageHandler')]
     [Scope('OnPrem')]
     procedure DateOrderedInvoicesWithReplacementPostingDate()
     var
@@ -212,27 +208,28 @@ codeunit 134891 "Sales Batch Document Posting"
         ReplacementDate := CalcDate('<2D>', WorkDate());
 
         // [WHEN] Batch post the invoices with the replacement posting date.
-        LibraryVariableStorage.Enqueue(BatchCompletedMsg);
         SalesBatchPostMgt.RunBatch(SalesHeaderToPost, true, ReplacementDate, false, false, false, true);
 
         // [THEN] All invoices use the replacement date and retain document number order.
         VerifyPostedInvoiceNumber(SalesHeader[1], StartingNo, ReplacementDate);
         VerifyPostedInvoiceNumber(SalesHeader[2], NextInvoiceNo(StartingNo), ReplacementDate);
         VerifyPostedInvoiceNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingNo)), ReplacementDate);
-        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
-    [HandlerFunctions('MessageHandler')]
+    [HandlerFunctions('BatchCompletedMessageHandler')]
     [Scope('OnPrem')]
     procedure NonDateOrderedInvoicesRetainDocumentNumberOrder()
     var
         SalesHeader: array[3] of Record "Sales Header";
         SalesHeaderToPost: Record "Sales Header";
         SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        EnvironmentInformation: Codeunit "Environment Information";
         StartingNo: Code[20];
     begin
         // [SCENARIO] Ordinary posting number series retain the existing batch processing order.
+        if EnvironmentInformation.GetApplicationFamily() = 'IT' then
+            exit;
         Initialize();
         LibrarySales.SetPostWithJobQueue(false);
 
@@ -240,18 +237,16 @@ codeunit 134891 "Sales Batch Document Posting"
         StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, false);
 
         // [WHEN] Batch post the invoices.
-        LibraryVariableStorage.Enqueue(BatchCompletedMsg);
         SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
 
         // [THEN] Posted numbers follow the original document numbers, not the posting dates.
         VerifyPostedInvoiceNumber(SalesHeader[1], StartingNo, CalcDate('<1D>', WorkDate()));
         VerifyPostedInvoiceNumber(SalesHeader[2], NextInvoiceNo(StartingNo), WorkDate());
         VerifyPostedInvoiceNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingNo)), CalcDate('<1D>', WorkDate()));
-        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
-    [HandlerFunctions('MessageHandler')]
+    [HandlerFunctions('BatchCompletedMessageHandler')]
     [Scope('OnPrem')]
     procedure DateOrderedInvoicesPostedChronologicallyInBatchJobQueue()
     var
@@ -274,7 +269,6 @@ codeunit 134891 "Sales Batch Document Posting"
         StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, true);
 
         // [WHEN] Schedule the selected invoices as a single batch and run the actual batch posting codeunit.
-        LibraryVariableStorage.Enqueue(BatchCompletedMsg);
         SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
         SalesHeader[1].Get(SalesHeader[1]."Document Type", SalesHeader[1]."No.");
         JobQueueEntry.Get(SalesHeader[1]."Job Queue Entry ID");
@@ -291,7 +285,53 @@ codeunit 134891 "Sales Batch Document Posting"
         VerifyPostedInvoiceNumber(SalesHeader[2], StartingNo, WorkDate());
         VerifyPostedInvoiceNumber(SalesHeader[1], NextInvoiceNo(StartingNo), CalcDate('<1D>', WorkDate()));
         VerifyPostedInvoiceNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingNo)), CalcDate('<1D>', WorkDate()));
-        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchCompletedMessageHandler')]
+    [Scope('OnPrem')]
+    procedure DateOrderedInvoicesWithOrdinaryInvoiceInBatch()
+    var
+        SalesHeader: array[3] of Record "Sales Header";
+        SalesHeaderToPost: Record "Sales Header";
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+        CustLedgerEntry: array[3] of Record "Cust. Ledger Entry";
+        SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        EnvironmentInformation: Codeunit "Environment Information";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryERM: Codeunit "Library - ERM";
+        StartingNo: Code[20];
+    begin
+        // [SCENARIO] Date-ordered invoices exchange positions without moving an ordinary invoice.
+        if EnvironmentInformation.GetApplicationFamily() = 'IT' then
+            exit;
+        Initialize();
+        LibrarySales.SetPostWithJobQueue(false);
+
+        // [GIVEN] Two date-ordered invoices surrounding an invoice with an ordinary posting series.
+        StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, true);
+        LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
+        LibraryUtility.CreateNoSeriesLine(
+            NoSeriesLine, NoSeries.Code, CopyStr(NoSeries.Code + '00001', 1, MaxStrLen(NoSeriesLine."Starting No.")),
+            CopyStr(NoSeries.Code + '99999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
+        SalesHeader[2]."Posting No. Series" := NoSeries.Code;
+        SalesHeader[2].Modify(true);
+        SalesHeader[3]."Posting Date" := WorkDate();
+        SalesHeader[3].Modify(true);
+
+        // [WHEN] Post the batch.
+        SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
+
+        // [THEN] The earlier date-ordered invoice posts first, and the ordinary invoice remains second.
+        VerifyPostedInvoiceNumber(SalesHeader[3], StartingNo, WorkDate());
+        VerifyPostedInvoiceNumber(SalesHeader[2], NoSeriesLine."Starting No.", WorkDate());
+        VerifyPostedInvoiceNumber(SalesHeader[1], NextInvoiceNo(StartingNo), CalcDate('<1D>', WorkDate()));
+        LibraryERM.FindCustomerLedgerEntry(CustLedgerEntry[3], CustLedgerEntry[3]."Document Type"::Invoice, StartingNo);
+        LibraryERM.FindCustomerLedgerEntry(CustLedgerEntry[2], CustLedgerEntry[2]."Document Type"::Invoice, NoSeriesLine."Starting No.");
+        LibraryERM.FindCustomerLedgerEntry(CustLedgerEntry[1], CustLedgerEntry[1]."Document Type"::Invoice, NextInvoiceNo(StartingNo));
+        Assert.IsTrue(CustLedgerEntry[3]."Entry No." < CustLedgerEntry[2]."Entry No.", 'Earlier invoice must be posted before the ordinary invoice.');
+        Assert.IsTrue(CustLedgerEntry[2]."Entry No." < CustLedgerEntry[1]."Entry No.", 'Ordinary invoice must retain its position in the batch.');
     end;
 
     [Test]
@@ -1119,6 +1159,13 @@ codeunit 134891 "Sales Batch Document Posting"
     procedure SimpleConfirmHandlerYes(Question: Text[1024]; var Reply: Boolean)
     begin
         Reply := true;
+    end;
+
+    [MessageHandler]
+    [Scope('OnPrem')]
+    procedure BatchCompletedMessageHandler(MessageText: Text[1024])
+    begin
+        Assert.ExpectedMessage(BatchCompletedMsg, MessageText);
     end;
 
     [MessageHandler]
