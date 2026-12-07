@@ -139,9 +139,17 @@ enum 6984 "Expense Capability"
     }
 
     /// <summary>
+    /// Card receipt data can replace the current receipt of a corporate card expense and its expense report line.
+    /// </summary>
+    value(14; CardReceiptReplace)
+    {
+        Caption = 'Card Receipt Replace', Locked = true;
+    }
+
+    /// <summary>
     /// Enabled category policies require itemization except for mileage and per diem expenses.
     /// </summary>
-    value(14; ItemizationForPolicies)
+    value(15; ItemizationForPolicies)
     {
         Caption = 'Itemization For Policies', Locked = true;
     }
