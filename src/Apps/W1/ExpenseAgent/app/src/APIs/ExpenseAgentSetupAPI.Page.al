@@ -152,14 +152,22 @@ page 6942 "Expense Agent Setup API"
                 {
                     Caption = 'Reduction for Dinner %';
                 }
+#if not CLEAN30
                 field(timeToleranceForCalendar; Rec."Time Tolerance for Calendar")
                 {
                     Caption = 'Time Tolerance for Calendar';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field(expenseReportGrouping; Rec."Expense Report Grouping")
                 {
                     Caption = 'Expense Report Grouping';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
+#endif
                 field(noreplyEmailAccountId; Rec."Noreply Email Account ID")
                 {
                     Caption = 'Noreply Email Account ID';
@@ -172,10 +180,15 @@ page 6942 "Expense Agent Setup API"
                 {
                     Caption = 'Noreply Email Address';
                 }
+#if not CLEAN30
                 field(systemCommunicationChannel; Rec."System Communication Channel")
                 {
                     Caption = 'System Communication Channel';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
+#endif
                 field(emailAddress; Rec."Email Address")
                 {
                     Caption = 'Inbound Email Address';

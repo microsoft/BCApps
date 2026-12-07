@@ -145,12 +145,21 @@ table 6930 "Expense Agent Setup"
             Caption = 'Check category/subcategory usage';
             ToolTip = 'Specifies whether both category and subcategory are required on each expense.';
         }
+#if not CLEANSCHEMA30
         field(15; "Create Exp. Rep. Automatically"; Boolean)
         {
             Access = Internal;
             Caption = 'Create Expense Reports Automatically';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies whether the system automatically creates expense reports according to the selected frequency.';
         }
+#endif
         field(16; "When to Create Expense Reports"; Enum "Expense Report Frequency")
         {
             Access = Internal;
@@ -197,18 +206,36 @@ table 6930 "Expense Agent Setup"
                     Rec.TestField("When to Create Expense Reports", "Expense Report Frequency"::Custom);
             end;
         }
+#if not CLEANSCHEMA30
+#pragma warning disable AL0432
         field(18; "Communication Channel"; Enum "Expense Communication Channel")
+#pragma warning restore AL0432
         {
             Access = Internal;
             Caption = 'Communication Channel';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies the communication channel used to send expense notifications.';
         }
         field(19; "System Communication Channel"; Text[100])
         {
             Access = Internal;
             Caption = 'System Communication Channel';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies the identifier or email address used as the system communication channel.';
         }
+#endif
         field(20; "Approval Reminder After"; DateFormula)
         {
             Access = Internal;
@@ -304,13 +331,22 @@ table 6930 "Expense Agent Setup"
             Caption = 'Reduction for Dinner %';
             ToolTip = 'Specifies the percentage deducted from the per diem when dinner is provided.';
         }
+#if not CLEANSCHEMA30
         field(29; "Time Tolerance for Calendar"; Decimal)
         {
             Access = Internal;
             AutoFormatType = 0;
             Caption = 'Time Tolerance for Calendar';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies the allowed time deviation when matching calendar events to expenses.';
         }
+#endif
         field(30; "Enable Anti-Corp. Statement"; Boolean)
         {
             Caption = 'Display anti-corruption attestation';
@@ -506,12 +542,23 @@ table 6930 "Expense Agent Setup"
                         Rec.TestField("When to Create Expense Reports", "Expense Report Frequency"::Monthly);
             end;
         }
+#if not CLEANSCHEMA30
+#pragma warning disable AL0432
         field(83; "Expense Report Grouping"; Enum "Expense Reports Grouping")
+#pragma warning restore AL0432
         {
             Access = Internal;
             Caption = 'Expense Report Grouping';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies how expense reports are grouped when they are created automatically.';
         }
+#endif
         field(84; "Enable Open Report Notif."; Boolean)
         {
             Access = Internal;
