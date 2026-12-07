@@ -8038,6 +8038,7 @@ codeunit 6620 "Copy Document Mgt."
 
     local procedure CopyPurchaseJobFields(var ToPurchLine: Record "Purchase Line"; FromPurchLine: Record "Purchase Line")
     var
+        PurchLineBeforeJobFields: Record "Purchase Line";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -8045,9 +8046,19 @@ codeunit 6620 "Copy Document Mgt."
         if IsHandled then
             exit;
 
+        PurchLineBeforeJobFields := ToPurchLine;
         ToPurchLine.Validate("Job No.", FromPurchLine."Job No.");
         ToPurchLine.Validate("Job Task No.", FromPurchLine."Job Task No.");
         ToPurchLine.Validate("Job Planning Line No.", FromPurchLine."Job Planning Line No.");
+        if not RecalculateLines then begin
+            ToPurchLine."Direct Unit Cost" := PurchLineBeforeJobFields."Direct Unit Cost";
+            ToPurchLine."Line Discount %" := PurchLineBeforeJobFields."Line Discount %";
+            ToPurchLine."Line Discount Amount" := PurchLineBeforeJobFields."Line Discount Amount";
+            ToPurchLine."Inv. Discount Amount" := PurchLineBeforeJobFields."Inv. Discount Amount";
+            ToPurchLine."Inv. Disc. Amount to Invoice" := PurchLineBeforeJobFields."Inv. Disc. Amount to Invoice";
+            ToPurchLine.UpdateAmounts();
+            ToPurchLine.UpdateUnitCost();
+        end;
         ToPurchLine.Validate("Job Unit Price", FromPurchLine."Job Unit Price");
         ToPurchLine.Validate("Job Total Price", FromPurchLine."Job Total Price");
         ToPurchLine.Validate("Job Line Amount", FromPurchLine."Job Line Amount");
