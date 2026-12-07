@@ -195,13 +195,17 @@ codeunit 139957 "Qlty. Tests - Permission Mgmt."
         AdminSecurityId: Guid;
         SuperSecurityId: Guid;
     begin
+        // [SCENARIO] Repeated fixture preparation reuses the existing role users.
+        // [GIVEN] The codeunit lifecycle has prepared inspector, administrator, and SUPER users.
         InspectorSecurityId := QltyPermissionTestFixture.GetUserSecurityId(InspectorRoleIDTok);
         AdminSecurityId := QltyPermissionTestFixture.GetUserSecurityId(AdminSupervisorRoleIDTok);
         SuperSecurityId := QltyPermissionTestFixture.GetUserSecurityId(SuperRoleIDTok);
 
+        // [WHEN] Preparation is invoked twice more.
         QltyPermissionTestFixture.OnBeforeTestCodeunitRun(Context);
         QltyPermissionTestFixture.OnBeforeTestCodeunitRun(Context);
 
+        // [THEN] Each role retains its original user identity.
         LibraryAssert.AreEqual(InspectorSecurityId, QltyPermissionTestFixture.GetUserSecurityId(InspectorRoleIDTok), 'Preparing the fixture again must reuse the inspector.');
         LibraryAssert.AreEqual(AdminSecurityId, QltyPermissionTestFixture.GetUserSecurityId(AdminSupervisorRoleIDTok), 'Preparing the fixture again must reuse the administrator.');
         LibraryAssert.AreEqual(SuperSecurityId, QltyPermissionTestFixture.GetUserSecurityId(SuperRoleIDTok), 'Preparing the fixture again must reuse the SUPER user.');
@@ -216,10 +220,14 @@ codeunit 139957 "Qlty. Tests - Permission Mgmt."
         AdminSecurityId: Guid;
         SuperSecurityId: Guid;
     begin
+        // [SCENARIO] The fixture creates distinct persisted users with their requested roles.
+        // [GIVEN] The codeunit lifecycle has prepared the role users outside the test transaction.
+        // [WHEN] The identities for all three roles are retrieved.
         InspectorSecurityId := QltyPermissionTestFixture.GetUserSecurityId(InspectorRoleIDTok);
         AdminSecurityId := QltyPermissionTestFixture.GetUserSecurityId(AdminSupervisorRoleIDTok);
         SuperSecurityId := QltyPermissionTestFixture.GetUserSecurityId(SuperRoleIDTok);
 
+        // [THEN] The users are distinct, exist, and have their requested permission sets.
         LibraryAssert.AreNotEqual(InspectorSecurityId, AdminSecurityId, 'The fixture roles must have distinct users.');
         LibraryAssert.AreNotEqual(InspectorSecurityId, SuperSecurityId, 'The fixture roles must have distinct users.');
         LibraryAssert.AreNotEqual(AdminSecurityId, SuperSecurityId, 'The fixture roles must have distinct users.');

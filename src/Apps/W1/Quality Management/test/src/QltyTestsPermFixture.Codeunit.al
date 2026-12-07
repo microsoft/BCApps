@@ -27,6 +27,8 @@ codeunit 139978 "Qlty. Tests - Perm. Fixture"
         InspectorSecurityId: Guid;
         AdminSecurityId: Guid;
     begin
+        // [SCENARIO] Cleanup removes tracked users after permission assignment interrupts preparation.
+        // [GIVEN] Preparation fails while assigning the administrator role.
         QltyFixtureTestHandler.FailOnRole('QltyMgmt - Admin');
         BindSubscription(QltyFixtureTestHandler);
         asserterror QltyPermissionTestFixture.OnBeforeTestCodeunitRun(Context);
@@ -35,7 +37,9 @@ codeunit 139978 "Qlty. Tests - Perm. Fixture"
         InspectorSecurityId := QltyPermissionTestFixture.GetUserSecurityId('QltyMgmt - Inspector');
         AdminSecurityId := QltyPermissionTestFixture.GetUserSecurityId('QltyMgmt - Admin');
 
+        // [WHEN] The partially prepared fixture is cleaned up.
         QltyPermissionTestFixture.OnAfterTestCodeunitRun(Context);
+        // [THEN] Both tracked users, their assignments, and the fixture identities are removed.
         VerifyUserRemoved(InspectorSecurityId);
         VerifyUserRemoved(AdminSecurityId);
         VerifyFixtureCleared();
@@ -48,6 +52,8 @@ codeunit 139978 "Qlty. Tests - Perm. Fixture"
         FailedSuperSecurityId: Guid;
         SuperSecurityId: Guid;
     begin
+        // [SCENARIO] A failed final permission assignment can be retried without reusing partial users.
+        // [GIVEN] Preparation tracks all three users but fails when assigning SUPER.
         QltyFixtureTestHandler.FailOnRole('SUPER');
         BindSubscription(QltyFixtureTestHandler);
         asserterror QltyPermissionTestFixture.OnBeforeTestCodeunitRun(Context);
@@ -55,8 +61,10 @@ codeunit 139978 "Qlty. Tests - Perm. Fixture"
         UnbindSubscription(QltyFixtureTestHandler);
         FailedSuperSecurityId := QltyPermissionTestFixture.GetUserSecurityId('SUPER');
 
+        // [WHEN] Preparation is retried without the injected failure.
         QltyPermissionTestFixture.OnBeforeTestCodeunitRun(Context);
         SuperSecurityId := QltyPermissionTestFixture.GetUserSecurityId('SUPER');
+        // [THEN] A new SUPER user receives the role and the failed user is removed.
         LibraryAssert.AreNotEqual(FailedSuperSecurityId, SuperSecurityId, 'A partial three-user dictionary must not be treated as prepared.');
         AccessControl.SetRange("User Security ID", SuperSecurityId);
         AccessControl.SetRange("Role ID", 'SUPER');
@@ -73,6 +81,8 @@ codeunit 139978 "Qlty. Tests - Perm. Fixture"
         AccessControl: Record "Access Control";
         AdminSecurityId: Guid;
     begin
+        // [SCENARIO] Cleanup tolerates a tracked user that has already been deleted.
+        // [GIVEN] A prepared fixture whose administrator user and assignments have been removed.
         QltyPermissionTestFixture.OnBeforeTestCodeunitRun(Context);
         AdminSecurityId := QltyPermissionTestFixture.GetUserSecurityId('QltyMgmt - Admin');
         AccessControl.SetRange("User Security ID", AdminSecurityId);
@@ -80,7 +90,9 @@ codeunit 139978 "Qlty. Tests - Perm. Fixture"
         FixtureUser.Get(AdminSecurityId);
         FixtureUser.Delete(true);
 
+        // [WHEN] Fixture cleanup runs.
         QltyPermissionTestFixture.OnAfterTestCodeunitRun(Context);
+        // [THEN] The administrator remains absent and all tracked identities are cleared.
         VerifyUserRemoved(AdminSecurityId);
         VerifyFixtureCleared();
     end;
@@ -88,8 +100,12 @@ codeunit 139978 "Qlty. Tests - Perm. Fixture"
     [Test]
     procedure CleanupIsIdempotentWithoutPreparation()
     begin
+        // [SCENARIO] Repeated cleanup is safe without any prepared users.
+        // [GIVEN] No fixture preparation has run.
+        // [WHEN] Cleanup is invoked twice.
         QltyPermissionTestFixture.OnAfterTestCodeunitRun(Context);
         QltyPermissionTestFixture.OnAfterTestCodeunitRun(Context);
+        // [THEN] No fixture identities remain.
         VerifyFixtureCleared();
     end;
 

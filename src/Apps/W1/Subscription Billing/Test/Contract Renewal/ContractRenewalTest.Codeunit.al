@@ -32,7 +32,7 @@ codeunit 139692 "Contract Renewal Test"
         ConfirmOption: Boolean;
         BaseCalculationPercentage: Decimal;
         CalculationBaseAmount: Decimal;
-        HeaderCannotBeChangedErr: Label 'You cannot make this change because the document is linked to a contract. If you still want to change the field, first delete this document and then make the change to the contract.', Locked = true;
+        HeaderCannotBeChangedErr: Label 'You cannot make this change because the document is linked to a contract. If you still want to change the field, first delete this document and then make the change to the contract.';
 
     #region Tests
 
@@ -187,22 +187,25 @@ codeunit 139692 "Contract Renewal Test"
         LibraryERM: Codeunit "Library - ERM";
         SalesQuoteTestPage: TestPage "Sales Quote";
     begin
+        // [SCENARIO] User edits to a contract renewal quote header are refused.
         Initialize();
-        // Test: User changes in the contract renewal quote header should be disallowed
+        // [GIVEN] A persisted contract renewal quote and a different customer.
         ContractTestLibrary.CreateCustomer(Customer);
         CreateFakeContractRenewalQuote(SalesHeader);
         Commit(); // retain data after asserterror
 
-        // Check with validation from page (FieldNo must not be zero for check to work)
+        // [WHEN] The user changes the currency through the page, setting CurrFieldNo.
         SalesQuoteTestPage.OpenEdit();
         SalesQuoteTestPage.GoToRecord(SalesHeader);
         asserterror SalesQuoteTestPage."Currency Code".SetValue(LibraryERM.CreateCurrencyWithRandomExchRates());
+        // [THEN] The contract-linked header guard refuses the change.
         Assert.ExpectedError(HeaderCannotBeChangedErr);
 
-        // Programmatic validation deliberately bypasses the user-field guard (CurrFieldNo = 0).
+        // [WHEN] The user changes the customer through the page instead of programmatic validation (CurrFieldNo = 0).
         SalesHeader.Get(SalesHeader."Document Type"::Quote, SalesHeader."No.");
         SalesQuoteTestPage.GoToRecord(SalesHeader);
         asserterror SalesQuoteTestPage."Sell-to Customer No.".SetValue(Customer."No.");
+        // [THEN] The same contract-linked header guard refuses the change.
         Assert.ExpectedError(HeaderCannotBeChangedErr);
     end;
 
