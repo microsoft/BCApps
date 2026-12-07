@@ -130,16 +130,25 @@ codeunit 8055 "Sub. Contracts Item Management"
 
     procedure GetSalesPriceForItem(var UnitPrice: Decimal; ItemNo: Code[20]; Quantity: Decimal; CurrencyCode: Code[10]; SellToCustomerNo: Code[20]; BillToCustomerNo: Code[20])
     var
+        LineDiscountPct: Decimal;
+    begin
+        GetSalesPriceForItem(UnitPrice, LineDiscountPct, ItemNo, Quantity, CurrencyCode, SellToCustomerNo, BillToCustomerNo);
+    end;
+
+    internal procedure GetSalesPriceForItem(var UnitPrice: Decimal; var LineDiscountPct: Decimal; ItemNo: Code[20]; Quantity: Decimal; CurrencyCode: Code[10]; SellToCustomerNo: Code[20]; BillToCustomerNo: Code[20])
+    var
         TempSalesLine: Record "Sales Line" temporary;
         TempSalesHeader: Record "Sales Header" temporary;
     begin
         //Currently BillToCustomer is not taken into consideration for price calculation
         UnitPrice := 0;
+        LineDiscountPct := 0;
         if (SellToCustomerNo = '') or (ItemNo = '') then
             exit;
         CreateTempSalesHeader(TempSalesHeader, TempSalesHeader."Document Type"::Order, SellToCustomerNo, SellToCustomerNo, 0D, CurrencyCode);
         CreateTempSalesLine(TempSalesLine, TempSalesHeader, "Service Object Type"::Item, ItemNo, Quantity, 0D, '', '');
         UnitPrice := CalculateUnitPrice(TempSalesHeader, TempSalesLine);
+        LineDiscountPct := TempSalesLine."Line Discount %";
     end;
 
     internal procedure CreateTempSalesHeader(var TempSalesHeader: Record "Sales Header" temporary; DocumentType: Enum "Sales Document Type"; SellToCustomerNo: Code[20]; BillToCustomerNo: Code[20]; OrderDate: Date; CurrencyCode: Code[10])

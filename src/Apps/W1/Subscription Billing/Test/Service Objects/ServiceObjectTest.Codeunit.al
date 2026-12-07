@@ -1166,6 +1166,388 @@ codeunit 148157 "Service Object Test"
     end;
 
     [Test]
+    procedure SubscriptionLineForDiscountGetsNoLineDiscountFromPriceList()
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        SubscriptionPackage: Record "Subscription Package";
+        LineDiscountPct: Decimal;
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] A customer discount subscription line with Calculation Base Type "Document Price And Discount" gets no line discount of the customer price list, the other customer subscription line gets it
+        Initialize();
+
+        // [GIVEN] Item with a subscription package with a customer line and a customer discount line, both with Calculation Base Type "Document Price And Discount"
+        CreateItemWithSubscriptionPackage(Item, SubscriptionPackage);
+        AddSubscriptionPackageLine(SubscriptionPackage.Code, CreateSubscriptionPackageLineTemplate(), Enum::"Service Partner"::Customer, Enum::"Calculation Base Type"::"Document Price And Discount", false);
+        AddSubscriptionPackageLine(SubscriptionPackage.Code, CreateSubscriptionPackageLineTemplate(), Enum::"Service Partner"::Customer, Enum::"Calculation Base Type"::"Document Price And Discount", true);
+
+        // [GIVEN] Customer with a price list line for the item with a unit price and a line discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        LineDiscountPct := LibraryRandom.RandDecInRange(1, 50, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", UnitPrice, LineDiscountPct);
+
+        // [WHEN] A subscription is created for the customer and the item
+        CreateSubscriptionForCustomer(ServiceObject, Customer."No.", Item."No.");
+
+        // [THEN] The discount subscription line has no discount, the other subscription line has the line discount from the price list
+        ServiceCommitment.SetRange("Subscription Header No.", ServiceObject."No.");
+        ServiceCommitment.SetRange(Discount, true);
+        ServiceCommitment.FindFirst();
+        ServiceCommitment.TestField("Discount %", 0);
+        ServiceCommitment.SetRange(Discount, false);
+        ServiceCommitment.FindFirst();
+        VerifySubscriptionLinePriceAndDiscount(ServiceCommitment, ServiceObject.Quantity, UnitPrice, LineDiscountPct);
+    end;
+
+    [Test]
+    procedure SubscriptionLineForVendorKeepsDiscountOnCustomerChange()
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        SubscriptionPackage: Record "Subscription Package";
+        TemplateCode: Code[20];
+        LineDiscountPct: Decimal;
+        ManualDiscountPct: Decimal;
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] When the customer of a subscription changes, a vendor subscription line with Calculation Base Type "Document Price And Discount" keeps its discount
+        Initialize();
+
+        // [GIVEN] Item with a subscription package with a customer line and a vendor line, both with Calculation Base Type "Document Price And Discount"
+        CreateItemWithSubscriptionPackage(Item, SubscriptionPackage);
+        TemplateCode := CreateSubscriptionPackageLineTemplate();
+        AddSubscriptionPackageLine(SubscriptionPackage.Code, TemplateCode, Enum::"Service Partner"::Customer, Enum::"Calculation Base Type"::"Document Price And Discount", false);
+        AddSubscriptionPackageLine(SubscriptionPackage.Code, TemplateCode, Enum::"Service Partner"::Vendor, Enum::"Calculation Base Type"::"Document Price And Discount", false);
+
+        // [GIVEN] Subscription without customer, its subscription lines have a manually entered discount
+        ContractTestLibrary.CreateServiceObjectForItem(ServiceObject, Item."No.");
+        ServiceObject.SetHideValidationDialog(true);
+        ManualDiscountPct := LibraryRandom.RandDecInRange(51, 60, 2);
+        SetDiscountOnSubscriptionLines(ServiceObject."No.", ManualDiscountPct);
+
+        // [GIVEN] Customer with a price list line for the item with a unit price and a line discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        LineDiscountPct := LibraryRandom.RandDecInRange(1, 50, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", UnitPrice, LineDiscountPct);
+
+        // [WHEN] The customer is entered on the subscription
+        ServiceObject.Validate("End-User Customer No.", Customer."No.");
+        ServiceObject.Modify(true);
+
+        // [THEN] The vendor subscription line keeps its discount, the customer subscription line has the line discount from the price list
+        FindSubscriptionLine(ServiceCommitment, ServiceObject."No.", Enum::"Service Partner"::Vendor, TemplateCode);
+        ServiceCommitment.TestField("Discount %", ManualDiscountPct);
+        FindSubscriptionLine(ServiceCommitment, ServiceObject."No.", Enum::"Service Partner"::Customer, TemplateCode);
+        VerifySubscriptionLinePriceAndDiscount(ServiceCommitment, ServiceObject.Quantity, UnitPrice, LineDiscountPct);
+    end;
+
+    [Test]
+    procedure SubscriptionLineGetsLineDiscountFromPriceListOnBillToCustomerChange()
+    var
+        BillToCustomer: Record Customer;
+        Customer: Record Customer;
+        Item: Record Item;
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        LineDiscountPct: Decimal;
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] When the bill-to customer of a subscription changes, the line discount of the bill-to customer's price list replaces the discount of a customer subscription line with Calculation Base Type "Document Price And Discount"
+        Initialize();
+
+        // [GIVEN] Item with a customer subscription package line with Calculation Base Type "Document Price And Discount"
+        SetupItemWithCustomerSubscriptionPackageLine(Item, Enum::"Calculation Base Type"::"Document Price And Discount");
+
+        // [GIVEN] Subscription for a customer without a price list, its subscription line has a manually entered discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        CreateSubscriptionForCustomer(ServiceObject, Customer."No.", Item."No.");
+        SetDiscountOnSubscriptionLines(ServiceObject."No.", LibraryRandom.RandDecInRange(51, 60, 2));
+
+        // [GIVEN] Another customer with a price list line for the item with a unit price and a line discount
+        ContractTestLibrary.CreateCustomerInLCY(BillToCustomer);
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        LineDiscountPct := LibraryRandom.RandDecInRange(1, 50, 2);
+        CreatePriceListForCustomerWithLineDiscount(BillToCustomer."No.", Item."No.", UnitPrice, LineDiscountPct);
+
+        // [WHEN] The other customer is entered as bill-to customer on the subscription
+        ServiceObject.Validate("Bill-to Customer No.", BillToCustomer."No.");
+        ServiceObject.Modify(true);
+
+        // [THEN] The subscription line has the price and the line discount from the price list of the bill-to customer
+        FindServiceCommitment(ServiceCommitment, ServiceObject."No.");
+        VerifySubscriptionLinePriceAndDiscount(ServiceCommitment, ServiceObject.Quantity, UnitPrice, LineDiscountPct);
+    end;
+
+    [Test]
+    procedure SubscriptionLineGetsLineDiscountFromPriceListOnCustomerChange()
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        LineDiscountPct: Decimal;
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] When the customer of a subscription changes, the line discount of the customer price list replaces the discount of a customer subscription line with Calculation Base Type "Document Price And Discount"
+        Initialize();
+
+        // [GIVEN] Item with a customer subscription package line with Calculation Base Type "Document Price And Discount"
+        SetupItemWithCustomerSubscriptionPackageLine(Item, Enum::"Calculation Base Type"::"Document Price And Discount");
+
+        // [GIVEN] Subscription without customer, its subscription line has a manually entered discount
+        ContractTestLibrary.CreateServiceObjectForItem(ServiceObject, Item."No.");
+        ServiceObject.SetHideValidationDialog(true);
+        FindServiceCommitment(ServiceCommitment, ServiceObject."No.");
+        ServiceCommitment.Validate("Discount %", LibraryRandom.RandDecInRange(51, 60, 2));
+        ServiceCommitment.Modify(false);
+
+        // [GIVEN] Customer with a price list line for the item with a unit price and a line discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        LineDiscountPct := LibraryRandom.RandDecInRange(1, 50, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", UnitPrice, LineDiscountPct);
+
+        // [WHEN] The customer is entered on the subscription
+        ServiceObject.Validate("End-User Customer No.", Customer."No.");
+        ServiceObject.Modify(true);
+
+        // [THEN] The subscription line has the price and the line discount from the price list
+        FindServiceCommitment(ServiceCommitment, ServiceObject."No.");
+        VerifySubscriptionLinePriceAndDiscount(ServiceCommitment, ServiceObject.Quantity, UnitPrice, LineDiscountPct);
+    end;
+
+    [Test]
+    procedure SubscriptionLineGetsLineDiscountFromPriceListOnVariantCodeChange()
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        ItemVariant: Record "Item Variant";
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        LineDiscountPct: Decimal;
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] When the variant code of a subscription changes, the line discount of the customer price list for the variant replaces the discount of a customer subscription line with Calculation Base Type "Document Price And Discount"
+        Initialize();
+
+        // [GIVEN] Item with a variant and with a customer subscription package line with Calculation Base Type "Document Price And Discount"
+        SetupItemWithCustomerSubscriptionPackageLine(Item, Enum::"Calculation Base Type"::"Document Price And Discount");
+        LibraryInventory.CreateItemVariant(ItemVariant, Item."No.");
+
+        // [GIVEN] Subscription for a customer, its subscription line has a manually entered discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        CreateSubscriptionForCustomer(ServiceObject, Customer."No.", Item."No.");
+        SetDiscountOnSubscriptionLines(ServiceObject."No.", LibraryRandom.RandDecInRange(51, 60, 2));
+
+        // [GIVEN] Price list line of the customer for the item variant with a unit price and a line discount
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        LineDiscountPct := LibraryRandom.RandDecInRange(1, 50, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", ItemVariant.Code, UnitPrice, LineDiscountPct);
+
+        // [WHEN] The variant is entered on the subscription
+        ServiceObject.Validate("Variant Code", ItemVariant.Code);
+        ServiceObject.Modify(true);
+
+        // [THEN] The subscription line has the price and the line discount from the price list line of the variant
+        FindServiceCommitment(ServiceCommitment, ServiceObject."No.");
+        VerifySubscriptionLinePriceAndDiscount(ServiceCommitment, ServiceObject.Quantity, UnitPrice, LineDiscountPct);
+    end;
+
+    [Test]
+    procedure SubscriptionLineGetsLineDiscountFromPriceListOnlyForItsSubscriptionPackageLine()
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        SubscriptionPackage: Record "Subscription Package";
+        DocumentPriceTemplateCode: Code[20];
+        TemplateCode: Code[20];
+        LineDiscountPct: Decimal;
+        ManualDiscountPct: Decimal;
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] When the customer of a subscription changes, the Calculation Base Type is taken from the package line with the same partner and template as the subscription line
+        Initialize();
+
+        // [GIVEN] Item with a subscription package with a customer line with Calculation Base Type "Document Price And Discount"
+        // [GIVEN] and with a customer line with another template and a vendor line with the same template, both with Calculation Base Type "Document Price"
+        CreateItemWithSubscriptionPackage(Item, SubscriptionPackage);
+        TemplateCode := CreateSubscriptionPackageLineTemplate();
+        DocumentPriceTemplateCode := CreateSubscriptionPackageLineTemplate();
+        AddSubscriptionPackageLine(SubscriptionPackage.Code, TemplateCode, Enum::"Service Partner"::Customer, Enum::"Calculation Base Type"::"Document Price And Discount", false);
+        AddSubscriptionPackageLine(SubscriptionPackage.Code, DocumentPriceTemplateCode, Enum::"Service Partner"::Customer, Enum::"Calculation Base Type"::"Document Price", false);
+        AddSubscriptionPackageLine(SubscriptionPackage.Code, TemplateCode, Enum::"Service Partner"::Vendor, Enum::"Calculation Base Type"::"Document Price", false);
+
+        // [GIVEN] Subscription without customer, its subscription lines have a manually entered discount
+        ContractTestLibrary.CreateServiceObjectForItem(ServiceObject, Item."No.");
+        ServiceObject.SetHideValidationDialog(true);
+        ManualDiscountPct := LibraryRandom.RandDecInRange(51, 60, 2);
+        SetDiscountOnSubscriptionLines(ServiceObject."No.", ManualDiscountPct);
+
+        // [GIVEN] Customer with a price list line for the item with a unit price and a line discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        LineDiscountPct := LibraryRandom.RandDecInRange(1, 50, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", UnitPrice, LineDiscountPct);
+
+        // [WHEN] The customer is entered on the subscription
+        ServiceObject.Validate("End-User Customer No.", Customer."No.");
+        ServiceObject.Modify(true);
+
+        // [THEN] Only the customer subscription line of the "Document Price And Discount" package line has the line discount from the price list
+        FindSubscriptionLine(ServiceCommitment, ServiceObject."No.", Enum::"Service Partner"::Customer, TemplateCode);
+        VerifySubscriptionLinePriceAndDiscount(ServiceCommitment, ServiceObject.Quantity, UnitPrice, LineDiscountPct);
+        FindSubscriptionLine(ServiceCommitment, ServiceObject."No.", Enum::"Service Partner"::Customer, DocumentPriceTemplateCode);
+        ServiceCommitment.TestField("Discount %", ManualDiscountPct);
+        FindSubscriptionLine(ServiceCommitment, ServiceObject."No.", Enum::"Service Partner"::Vendor, TemplateCode);
+        ServiceCommitment.TestField("Discount %", ManualDiscountPct);
+    end;
+
+    [Test]
+    procedure SubscriptionLineGetsLineDiscountFromPriceListWhenCreatedForCustomer()
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        LineDiscountPct: Decimal;
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] A customer subscription line created for a subscription with a customer gets the line discount of the customer price list when the Calculation Base Type is "Document Price And Discount"
+        Initialize();
+
+        // [GIVEN] Item with a customer subscription package line with Calculation Base Type "Document Price And Discount"
+        SetupItemWithCustomerSubscriptionPackageLine(Item, Enum::"Calculation Base Type"::"Document Price And Discount");
+
+        // [GIVEN] Customer with a price list line for the item with a unit price and a line discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        LineDiscountPct := LibraryRandom.RandDecInRange(1, 50, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", UnitPrice, LineDiscountPct);
+
+        // [WHEN] A subscription is created for the customer and the item
+        CreateSubscriptionForCustomer(ServiceObject, Customer."No.", Item."No.");
+
+        // [THEN] The subscription line has the price and the line discount from the price list
+        FindServiceCommitment(ServiceCommitment, ServiceObject."No.");
+        VerifySubscriptionLinePriceAndDiscount(ServiceCommitment, ServiceObject.Quantity, UnitPrice, LineDiscountPct);
+    end;
+
+    [Test]
+    procedure SubscriptionLineGetsNoLineDiscountFromPriceListForDocumentPrice()
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] A customer subscription line with Calculation Base Type "Document Price" gets the price but not the line discount of the customer price list
+        Initialize();
+
+        // [GIVEN] Item with a customer subscription package line with Calculation Base Type "Document Price"
+        SetupItemWithCustomerSubscriptionPackageLine(Item, Enum::"Calculation Base Type"::"Document Price");
+
+        // [GIVEN] Customer with a price list line for the item with a unit price and a line discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", UnitPrice, LibraryRandom.RandDecInRange(1, 50, 2));
+
+        // [WHEN] A subscription is created for the customer and the item
+        CreateSubscriptionForCustomer(ServiceObject, Customer."No.", Item."No.");
+
+        // [THEN] The subscription line has the price from the price list and no discount
+        FindServiceCommitment(ServiceCommitment, ServiceObject."No.");
+        VerifySubscriptionLinePriceAndDiscount(ServiceCommitment, ServiceObject.Quantity, UnitPrice, 0);
+    end;
+
+    [Test]
+    procedure SubscriptionLineKeepsDiscountOnCustomerChangeIfSubscriptionPackageLineIsAmbiguous()
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        SubscriptionPackage: Record "Subscription Package";
+        TemplateCode: Code[20];
+        ManualDiscountPct: Decimal;
+    begin
+        // [SCENARIO] When the customer of a subscription changes, customer subscription lines keep their discount if their package lines share partner and template but differ in the Calculation Base Type
+        Initialize();
+
+        // [GIVEN] Item with a subscription package with two customer lines with the same template, one with Calculation Base Type "Document Price And Discount", one with "Document Price"
+        CreateItemWithSubscriptionPackage(Item, SubscriptionPackage);
+        TemplateCode := CreateSubscriptionPackageLineTemplate();
+        AddSubscriptionPackageLine(SubscriptionPackage.Code, TemplateCode, Enum::"Service Partner"::Customer, Enum::"Calculation Base Type"::"Document Price And Discount", false);
+        AddSubscriptionPackageLine(SubscriptionPackage.Code, TemplateCode, Enum::"Service Partner"::Customer, Enum::"Calculation Base Type"::"Document Price", false);
+
+        // [GIVEN] Subscription without customer, its subscription lines have a manually entered discount
+        ContractTestLibrary.CreateServiceObjectForItem(ServiceObject, Item."No.");
+        ServiceObject.SetHideValidationDialog(true);
+        ManualDiscountPct := LibraryRandom.RandDecInRange(51, 60, 2);
+        SetDiscountOnSubscriptionLines(ServiceObject."No.", ManualDiscountPct);
+
+        // [GIVEN] Customer with a price list line for the item with a unit price and a line discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", LibraryRandom.RandDecInRange(100, 200, 2), LibraryRandom.RandDecInRange(1, 50, 2));
+
+        // [WHEN] The customer is entered on the subscription
+        ServiceObject.Validate("End-User Customer No.", Customer."No.");
+        ServiceObject.Modify(true);
+
+        // [THEN] Both subscription lines keep their discount
+        ServiceCommitment.SetRange("Subscription Header No.", ServiceObject."No.");
+        Assert.RecordCount(ServiceCommitment, 2);
+        ServiceCommitment.FindSet();
+        repeat
+            ServiceCommitment.TestField("Discount %", ManualDiscountPct);
+        until ServiceCommitment.Next() = 0;
+    end;
+
+    [Test]
+    procedure SubscriptionLineKeepsDiscountOnQuantityChange()
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        ServiceCommitment: Record "Subscription Line";
+        ServiceObject: Record "Subscription Header";
+        ManualDiscountPct: Decimal;
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] When the quantity of a subscription changes, a customer subscription line with Calculation Base Type "Document Price And Discount" keeps its manually entered discount
+        Initialize();
+
+        // [GIVEN] Item with a customer subscription package line with Calculation Base Type "Document Price And Discount"
+        SetupItemWithCustomerSubscriptionPackageLine(Item, Enum::"Calculation Base Type"::"Document Price And Discount");
+
+        // [GIVEN] Customer with a price list line for the item with a unit price and a line discount
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", UnitPrice, LibraryRandom.RandDecInRange(1, 50, 2));
+
+        // [GIVEN] Subscription for the customer, its subscription line has a manually entered discount
+        CreateSubscriptionForCustomer(ServiceObject, Customer."No.", Item."No.");
+        ManualDiscountPct := LibraryRandom.RandDecInRange(51, 60, 2);
+        SetDiscountOnSubscriptionLines(ServiceObject."No.", ManualDiscountPct);
+
+        // [WHEN] The quantity of the subscription is changed
+        ServiceObject.Validate(Quantity, ServiceObject.Quantity + LibraryRandom.RandIntInRange(1, 10));
+        ServiceObject.Modify(true);
+
+        // [THEN] The subscription line keeps the price and the manually entered discount
+        FindServiceCommitment(ServiceCommitment, ServiceObject."No.");
+        VerifySubscriptionLinePriceAndDiscount(ServiceCommitment, ServiceObject.Quantity, UnitPrice, ManualDiscountPct);
+    end;
+
+    [Test]
     procedure TestNegativeSubscriptionQuantityBlocked()
     var
         Item: Record Item;
@@ -1752,6 +2134,14 @@ codeunit 148157 "Service Object Test"
         ModifyCurrentServiceCommPackageLine(InitialTermDateFormulaText, ExtensionTermDateFormulaText, NoticePeriodDateFormulaText, ServiceCommPackageLine);
     end;
 
+    local procedure AddSubscriptionPackageLine(SubscriptionPackageCode: Code[20]; TemplateCode: Code[20]; Partner: Enum "Service Partner"; CalculationBaseType: Enum "Calculation Base Type"; Discount: Boolean)
+    var
+        SubscriptionPackageLine: Record "Subscription Package Line";
+    begin
+        ContractTestLibrary.CreateServiceCommitmentPackageLine(SubscriptionPackageCode, TemplateCode, SubscriptionPackageLine);
+        ContractTestLibrary.UpdateServiceCommitmentPackageLine(SubscriptionPackageLine, '<12M>', 100, '<12M>', Partner, '', Enum::"Invoicing Via"::Contract, CalculationBaseType, '', '<1M>', Discount);
+    end;
+
     local procedure CreateCustomerSalesPriceWithVariantCode(SourceItem: Record Item; SourceCustomer: Record Customer; StartingDate: Date; Quantity: Decimal; CustomerPrice: Decimal; EndingDate: Date; VariantCode: Code[10])
     begin
         CreateCustomerSalesPriceWithVariantCode(SourceItem, SourceCustomer, StartingDate, EndingDate, Quantity, CustomerPrice, VariantCode);
@@ -1783,6 +2173,12 @@ codeunit 148157 "Service Object Test"
         PriceListLine.Modify(true);
     end;
 
+    local procedure CreateItemWithSubscriptionPackage(var Item: Record Item; var SubscriptionPackage: Record "Subscription Package")
+    begin
+        ContractTestLibrary.CreateServiceCommitmentPackage(SubscriptionPackage);
+        ContractTestLibrary.SetupSalesServiceCommitmentItemAndAssignToServiceCommitmentPackage(Item, Enum::"Item Service Commitment Type"::"Service Commitment Item", SubscriptionPackage.Code);
+    end;
+
     local procedure CreatePriceListForCustomer(CustomerNo: Code[20]; NewUnitPrice: Decimal; ItemNo: Code[20])
     var
         PriceListHeader: Record "Price List Header";
@@ -1797,10 +2193,66 @@ codeunit 148157 "Service Object Test"
         PriceListLine.Modify(true);
     end;
 
+    local procedure CreatePriceListForCustomerWithLineDiscount(CustomerNo: Code[20]; ItemNo: Code[20]; NewUnitPrice: Decimal; LineDiscountPct: Decimal)
+    begin
+        CreatePriceListForCustomerWithLineDiscount(CustomerNo, ItemNo, '', NewUnitPrice, LineDiscountPct);
+    end;
+
+    local procedure CreatePriceListForCustomerWithLineDiscount(CustomerNo: Code[20]; ItemNo: Code[20]; VariantCode: Code[10]; NewUnitPrice: Decimal; LineDiscountPct: Decimal)
+    var
+        PriceListHeader: Record "Price List Header";
+        PriceListLine: Record "Price List Line";
+        PriceCalculationSetupLibrary: Codeunit "Library - Price Calculation";
+    begin
+        LibraryPriceCalculation.EnableExtendedPriceCalculation();
+        // A fresh library instance: SetupDefaultHandler skips the setup when its instance already ran it in an earlier test, whose data may have been rolled back
+        PriceCalculationSetupLibrary.SetupDefaultHandler("Price Calculation Handler"::"Business Central (Version 16.0)");
+        LibraryPriceCalculation.CreatePriceHeader(PriceListHeader, "Price Type"::Sale, "Price Source Type"::Customer, CustomerNo);
+        PriceListHeader.Status := "Price Status"::Active;
+        PriceListHeader."Currency Code" := '';
+        PriceListHeader.Modify(true);
+        LibraryPriceCalculation.CreatePriceListLine(PriceListLine, PriceListHeader, "Price Amount Type"::Any, "Price Asset Type"::Item, ItemNo);
+        PriceListLine.Validate("Variant Code", VariantCode);
+        PriceListLine.Validate("Unit Price", NewUnitPrice);
+        PriceListLine.Validate("Allow Line Disc.", true);
+        PriceListLine.Validate("Line Discount %", LineDiscountPct);
+        PriceListLine.Status := "Price Status"::Active;
+        PriceListLine.Modify(true);
+    end;
+
+    local procedure CreateSubscriptionForCustomer(var ServiceObject: Record "Subscription Header"; CustomerNo: Code[20]; ItemNo: Code[20])
+    begin
+        ContractTestLibrary.CreateServiceObjectForItem(ServiceObject, '');
+        ServiceObject.SetHideValidationDialog(true);
+        ServiceObject.Validate("End-User Customer No.", CustomerNo);
+        ServiceObject.Type := ServiceObject.Type::Item;
+        ServiceObject.Validate("Source No.", ItemNo);
+        ServiceObject.Validate(Quantity, LibraryRandom.RandIntInRange(1, 10));
+        ServiceObject.Modify(true);
+        ServiceObject.InsertServiceCommitmentsFromStandardServCommPackages();
+    end;
+
+    local procedure CreateSubscriptionPackageLineTemplate(): Code[20]
+    var
+        SubPackageLineTemplate: Record "Sub. Package Line Template";
+    begin
+        ContractTestLibrary.CreateServiceCommitmentTemplate(SubPackageLineTemplate, '<12M>', 100, Enum::"Invoicing Via"::Contract, Enum::"Calculation Base Type"::"Item Price", false);
+        exit(SubPackageLineTemplate.Code);
+    end;
+
     local procedure FindServiceCommitment(var ServiceCommitmentLine: Record "Subscription Line"; ServiceObjectNo: Code[20])
     begin
         ServiceCommitmentLine.SetRange("Subscription Header No.", ServiceObjectNo);
         ServiceCommitmentLine.FindFirst();
+    end;
+
+    local procedure FindSubscriptionLine(var SubscriptionLine: Record "Subscription Line"; SubscriptionHeaderNo: Code[20]; Partner: Enum "Service Partner"; TemplateCode: Code[20])
+    begin
+        SubscriptionLine.Reset();
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeaderNo);
+        SubscriptionLine.SetRange(Partner, Partner);
+        SubscriptionLine.SetRange(Template, TemplateCode);
+        SubscriptionLine.FindFirst();
     end;
 
     local procedure GetCancellationPossibleUntilDate(StartDate: Date; InitialTermDateFormula: DateFormula; ExtensionTermDateFormula: DateFormula; NoticePeriodDateFormula: DateFormula) CancellationPossibleUntil: Date
@@ -1878,6 +2330,30 @@ codeunit 148157 "Service Object Test"
             Evaluate(ServiceCommPackageLine."Notice Period", NoticePeriodDateFormulaText);
         if (InitialTermDateFormulaText <> '') or (ExtensionTermDateFormulaText <> '') or (NoticePeriodDateFormulaText <> '') then
             ServiceCommPackageLine.Modify(false);
+    end;
+
+    local procedure SetDiscountOnSubscriptionLines(SubscriptionHeaderNo: Code[20]; DiscountPct: Decimal)
+    var
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        SubscriptionLine.SetRange("Subscription Header No.", SubscriptionHeaderNo);
+        SubscriptionLine.FindSet();
+        repeat
+            SubscriptionLine.Validate("Discount %", DiscountPct);
+            SubscriptionLine.Modify(false);
+        until SubscriptionLine.Next() = 0;
+    end;
+
+    local procedure SetupItemWithCustomerSubscriptionPackageLine(var Item: Record Item; CalculationBaseType: Enum "Calculation Base Type")
+    var
+        ServiceCommitmentTemplate: Record "Sub. Package Line Template";
+        ServiceCommitmentPackage: Record "Subscription Package";
+        ServiceCommPackageLine: Record "Subscription Package Line";
+    begin
+        ContractTestLibrary.CreateServiceCommitmentTemplate(ServiceCommitmentTemplate, '<12M>', 100, Enum::"Invoicing Via"::Contract, CalculationBaseType, false);
+        ContractTestLibrary.CreateServiceCommitmentPackageWithLine(ServiceCommitmentTemplate.Code, ServiceCommitmentPackage, ServiceCommPackageLine);
+        ContractTestLibrary.UpdateServiceCommitmentPackageLine(ServiceCommPackageLine, '<12M>', 100, '<12M>', Enum::"Service Partner"::Customer, '', Enum::"Invoicing Via"::Contract, CalculationBaseType, '', '<1M>', false);
+        ContractTestLibrary.SetupSalesServiceCommitmentItemAndAssignToServiceCommitmentPackage(Item, Enum::"Item Service Commitment Type"::"Service Commitment Item", ServiceCommitmentPackage.Code);
     end;
 
     local procedure SetupServiceObjectTemplatePackageAndAssignItemToPackage(var ServiceCommitmentTemplateCode: Code[20]; var ServiceObject: Record "Subscription Header"; var ServiceCommitmentPackage: Record "Subscription Package"; var ServiceCommPackageLine: Record "Subscription Package Line")
@@ -1976,6 +2452,20 @@ codeunit 148157 "Service Object Test"
         SubscriptionLine.TestField("Subscription Line End Date", ExpectedEndDate);
         SubscriptionLine.TestField("Term Until", ExpectedTermUntil);
         SubscriptionLine.TestField("Cancellation Possible Until", ExpectedCancellationPossibleUntil);
+    end;
+
+    local procedure VerifySubscriptionLinePriceAndDiscount(SubscriptionLine: Record "Subscription Line"; Quantity: Decimal; ExpectedCalculationBaseAmount: Decimal; ExpectedDiscountPct: Decimal)
+    var
+        ExpectedAmountBeforeDiscount: Decimal;
+        ExpectedDiscountAmount: Decimal;
+    begin
+        SubscriptionLine.TestField("Calculation Base Amount", ExpectedCalculationBaseAmount);
+        SubscriptionLine.TestField(Price, ExpectedCalculationBaseAmount);
+        SubscriptionLine.TestField("Discount %", ExpectedDiscountPct);
+        ExpectedAmountBeforeDiscount := Round(SubscriptionLine.Price * Quantity);
+        ExpectedDiscountAmount := Round(ExpectedAmountBeforeDiscount * ExpectedDiscountPct / 100);
+        SubscriptionLine.TestField("Discount Amount", ExpectedDiscountAmount);
+        SubscriptionLine.TestField(Amount, ExpectedAmountBeforeDiscount - ExpectedDiscountAmount);
     end;
 
     local procedure VerifyUnitCost(ServiceCommitment: Record "Subscription Line"; Item: Record Item)
