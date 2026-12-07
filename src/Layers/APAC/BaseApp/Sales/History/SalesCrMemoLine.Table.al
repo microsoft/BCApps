@@ -1256,40 +1256,57 @@ table 115 "Sales Cr.Memo Line"
     internal procedure GetSalesInvoiceLine(var SalesInvoiceLine: Record "Sales Invoice Line"; var TempUsedSalesInvoiceLine: Record "Sales Invoice Line" temporary)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
-        SalesCreditMemoHeader: Record "Sales Cr.Memo Header";
         ValueEntry: Record "Value Entry";
+        SalesCrMemoHeader2: Record "Sales Cr.Memo Header";
     begin
         if Rec.Type = Rec.Type::Item then begin
+            // Resolve the original item ledger entry from the explicit application or the posted item application entries.
             CheckApplFromItemLedgEntry(ItemLedgerEntry);
 
             if ItemLedgerEntry."Entry No." = 0 then
                 FindItemLedgerEntryFromItemApplicationEntry(ItemLedgerEntry);
 
             if ItemLedgerEntry."Entry No." <> 0 then begin
+                // Find the invoice line through the value entries of the original item ledger entry.
                 ValueEntry.SetLoadFields("Item Ledger Entry No.", "Item Ledger Entry Type", "Document Type", "Document No.", "Document Line No.");
                 ValueEntry.SetRange("Item Ledger Entry No.", ItemLedgerEntry."Entry No.");
                 ValueEntry.SetRange("Item Ledger Entry Type", ItemLedgerEntry."Entry Type");
                 ValueEntry.SetRange("Document Type", ValueEntry."Document Type"::"Sales Invoice");
-                if ValueEntry.FindFirst() then begin
-                    SalesInvoiceLine.Get(ValueEntry."Document No.", ValueEntry."Document Line No.");
-                    exit;
+                // Prefer the applied invoice because one shipment can be invoiced in installments.
+                if SalesCrMemoHeader2.Get("Document No.") then
+                    if (SalesCrMemoHeader2."Applies-to Doc. Type" = SalesCrMemoHeader2."Applies-to Doc. Type"::Invoice) and
+                       (SalesCrMemoHeader2."Applies-to Doc. No." <> '')
+                    then
+                        ValueEntry.SetRange("Document No.", SalesCrMemoHeader2."Applies-to Doc. No.");
+                if not ValueEntry.FindFirst() then begin
+                    if ValueEntry.GetFilter("Document No.") = '' then
+                        exit;
+
+                    // Preserve quantity restoration when the applied invoice has no matching item ledger entry.
+                    ValueEntry.SetRange("Document No.");
+                    if not ValueEntry.FindFirst() then
+                        exit;
                 end;
+                SalesInvoiceLine.Get(ValueEntry."Document No.", ValueEntry."Document Line No.");
+                exit;
             end;
         end;
 
+        // Without an item ledger link, search only within the applied invoice.
         if ItemLedgerEntry."Entry No." = 0 then begin
-            SalesCreditMemoHeader.Get("Document No.");
-            if SalesCreditMemoHeader."Applies-to Doc. Type" <> SalesCrMemoHeader."Applies-to Doc. Type"::Invoice then
+            SalesCrMemoHeader2.Get("Document No.");
+            if SalesCrMemoHeader2."Applies-to Doc. Type" <> SalesCrMemoHeader2."Applies-to Doc. Type"::Invoice then
                 exit;
-            if SalesCreditMemoHeader."Applies-to Doc. No." = '' then
+            if SalesCrMemoHeader2."Applies-to Doc. No." = '' then
                 exit;
 
             SalesInvoiceLine.Reset();
-            SalesInvoiceLine.SetRange("Document No.", SalesCreditMemoHeader."Applies-to Doc. No.");
+            SalesInvoiceLine.SetRange("Document No.", SalesCrMemoHeader2."Applies-to Doc. No.");
             SalesInvoiceLine.SetRange(Type, Type);
             SalesInvoiceLine.SetRange("No.", "No.");
             SalesInvoiceLine.SetRange("Variant Code", "Variant Code");
 
+            // Match an unused line by exact quantity first, then at least that quantity, and finally without a quantity filter.
             SalesInvoiceLine.SetRange(Quantity, Quantity);
             if FindUnusedSalesInvoiceLine(SalesInvoiceLine, TempUsedSalesInvoiceLine) then
                 exit;
@@ -1300,6 +1317,7 @@ table 115 "Sales Cr.Memo Line"
             if FindUnusedSalesInvoiceLine(SalesInvoiceLine, TempUsedSalesInvoiceLine) then
                 exit;
 
+            // Leave the result empty when no unused matching invoice line exists.
             Clear(SalesInvoiceLine);
         end;
     end;
