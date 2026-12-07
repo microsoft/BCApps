@@ -2721,6 +2721,111 @@ codeunit 137055 "SCM Warehouse Pick"
     end;
 
     [Test]
+    procedure SecondPickRetainsTrackedAndUnassignedLinesAfterPartialShipment()
+    var
+        Location: Record Location;
+        WarehouseEmployee: Record "Warehouse Employee";
+        Item: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        ReservationEntry: Record "Reservation Entry";
+        WarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        LotNo: array[3] of Code[50];
+        LotQty: Decimal;
+        OriginalWorkDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Pick]
+        // [SCENARIO 659159] A subsequent pick retains the tracked and unassigned Take/Place lines of the first pick.
+        Initialize();
+        OriginalWorkDate := WorkDate();
+        WorkDate(20250101D);
+
+        // [GIVEN] A full WMS location has lot-tracked inventory in three lots and always creates pick lines.
+        LibraryWarehouse.CreateFullWMSLocation(Location, 2);
+        Location.Validate("Pick According to FEFO", false);
+        Location.Validate("Always Create Pick Line", true);
+        Location.Modify(true);
+        LibraryWarehouse.CreateWarehouseEmployee(WarehouseEmployee, Location.Code, false);
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        ItemTrackingCode.Validate("Lot Warehouse Tracking", true);
+        ItemTrackingCode.Modify(true);
+        LibraryItemTracking.CreateItemWithItemTrackingCode(Item, ItemTrackingCode);
+        LotQty := LibraryRandom.RandIntInRange(10, 20);
+        LotNo[1] := LibraryUtility.GenerateGUID();
+        LotNo[2] := LibraryUtility.GenerateGUID();
+        LotNo[3] := LibraryUtility.GenerateGUID();
+        UpdateInventoryInPickBinWithLotWarehouseTracking(Item, Location.Code, LotQty, LotNo[1]);
+        UpdateInventoryInPickBinWithLotWarehouseTracking(Item, Location.Code, LotQty, LotNo[2]);
+        UpdateInventoryInPickBinWithLotWarehouseTracking(Item, Location.Code, LotQty, LotNo[3]);
+
+        // [GIVEN] A sales order for three lots is partly assigned and its first warehouse pick is created.
+        CreateSalesOrder(SalesHeader, Location.Code, Item."No.", 3 * LotQty);
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        EnsureSalesPostingSetupForLine(SalesLine);
+        LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, '', LotNo[1], LotQty);
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+        LibraryWarehouse.CreateWhseShipmentFromSO(SalesHeader);
+        FindWarehouseShipmentHeader(WarehouseShipmentHeader, SalesHeader."No.");
+        LibraryWarehouse.CreatePick(WarehouseShipmentHeader);
+        VerifyPickHasTrackedAndUnassignedLines(Location.Code, SalesHeader."No.", LotNo[1], LotQty, 2 * LotQty);
+
+        // [GIVEN] Only the tracked pair is handled; the unassigned pair remains at zero and the partial shipment is posted.
+        SetPartialPickQtyToHandle(Location.Code, SalesHeader."No.", LotNo[1], LotQty);
+        FindWarehouseActivityHeader(WarehouseActivityHeader, WarehouseActivityHeader.Type::Pick, Location.Code, SalesHeader."No.");
+        LibraryWarehouse.RegisterWhseActivity(WarehouseActivityHeader);
+        LibraryWarehouse.PostWhseShipment(WarehouseShipmentHeader, false);
+        if WarehouseActivityHeader.Get(WarehouseActivityHeader.Type, WarehouseActivityHeader."No.") then
+            WarehouseActivityHeader.Delete(true);
+        WarehouseShipmentHeader.Get(WarehouseShipmentHeader."No.");
+        LibraryWarehouse.ReopenWhseShipment(WarehouseShipmentHeader);
+        WarehouseShipmentHeader.Get(WarehouseShipmentHeader."No.");
+        WarehouseShipmentHeader.Delete(true);
+
+        // [GIVEN] The remaining quantity is recreated in a second warehouse shipment with the next lot assigned.
+        SalesLine.Find();
+        LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, '', LotNo[2], LotQty);
+        LibraryWarehouse.CreateWhseShipmentFromSO(SalesHeader);
+        FindWarehouseShipmentHeader(WarehouseShipmentHeader, SalesHeader."No.");
+
+        // [WHEN] The second warehouse pick is created.
+        LibraryWarehouse.CreatePick(WarehouseShipmentHeader);
+
+        // [THEN] The second pick has the same tracked and unassigned Take/Place structure as the first pick.
+        VerifyPickHasTrackedAndUnassignedLines(Location.Code, SalesHeader."No.", LotNo[2], LotQty, LotQty);
+
+        // [GIVEN] Only the second tracked pair is handled and its partial shipment is posted.
+        SetPartialPickQtyToHandle(Location.Code, SalesHeader."No.", LotNo[2], LotQty);
+        FindWarehouseActivityHeader(WarehouseActivityHeader, WarehouseActivityHeader.Type::Pick, Location.Code, SalesHeader."No.");
+        LibraryWarehouse.RegisterWhseActivity(WarehouseActivityHeader);
+        LibraryWarehouse.PostWhseShipment(WarehouseShipmentHeader, false);
+        if WarehouseActivityHeader.Get(WarehouseActivityHeader.Type, WarehouseActivityHeader."No.") then
+            WarehouseActivityHeader.Delete(true);
+        WarehouseShipmentHeader.Get(WarehouseShipmentHeader."No.");
+        LibraryWarehouse.ReopenWhseShipment(WarehouseShipmentHeader);
+        WarehouseShipmentHeader.Get(WarehouseShipmentHeader."No.");
+        WarehouseShipmentHeader.Delete(true);
+
+        // [GIVEN] A third warehouse shipment contains only the final remaining lot.
+        SalesLine.Find();
+        LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, '', LotNo[3], LotQty);
+        LibraryWarehouse.CreateWhseShipmentFromSO(SalesHeader);
+        FindWarehouseShipmentHeader(WarehouseShipmentHeader, SalesHeader."No.");
+
+        // [WHEN] The third warehouse pick is created.
+        LibraryWarehouse.CreatePick(WarehouseShipmentHeader);
+
+        // [THEN] Only the tracked Take/Place pair is created because no unassigned quantity remains.
+        VerifyPickHasOnlyTrackedLines(Location.Code, SalesHeader."No.", LotNo[3], LotQty);
+
+        WorkDate(OriginalWorkDate);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('ConfirmHandlerTrue')]
     [Scope('OnPrem')]
     procedure ReservedLotCanBeRepickedAfterWarehouseReclassification()
@@ -4305,6 +4410,29 @@ codeunit 137055 "SCM Warehouse Pick"
         CalculateAndPostWhseAdjustment(Item, LocationCode);
     end;
 
+    local procedure UpdateInventoryInPickBinWithLotWarehouseTracking(Item: Record Item; LocationCode: Code[10]; Quantity: Decimal; LotNo: Code[50])
+    var
+        Zone: Record Zone;
+        Bin: Record Bin;
+        WarehouseJournalLine: Record "Warehouse Journal Line";
+        WhseItemTrackingLine: Record "Whse. Item Tracking Line";
+    begin
+        EnsureGeneralPostingSetupForItem(Item);
+        LibraryWarehouse.FindZone(Zone, LocationCode, LibraryWarehouse.SelectBinType(false, false, true, true), false);
+        LibraryWarehouse.FindBin(Bin, LocationCode, Zone.Code, 1);
+        LibraryWarehouse.WarehouseJournalSetup(LocationCode, WarehouseJournalTemplate, WarehouseJournalBatch);
+        LibraryInventory.ClearItemJournal(ItemJournalTemplate, ItemJournalBatch);
+        LibraryWarehouse.CreateWhseJournalLine(
+          WarehouseJournalLine, WarehouseJournalBatch."Journal Template Name", WarehouseJournalBatch.Name,
+          LocationCode, Zone.Code, Bin.Code,
+          WarehouseJournalLine."Entry Type"::"Positive Adjmt.", Item."No.", Quantity);
+        LibraryItemTracking.CreateWhseJournalLineItemTracking(WhseItemTrackingLine, WarehouseJournalLine, '', LotNo, Quantity);
+        LibraryWarehouse.RegisterWhseJournalLine(
+          WarehouseJournalBatch."Journal Template Name", WarehouseJournalBatch.Name, LocationCode, true);
+        LibraryWarehouse.CalculateWhseAdjustment(Item, ItemJournalBatch);
+        LibraryInventory.PostItemJournalLine(ItemJournalBatch."Journal Template Name", ItemJournalBatch.Name);
+    end;
+
     local procedure UpdateInventoryInPickBinWithLotAndExpirationWithoutWarehouseTracking(Item: Record Item; LocationCode: Code[10]; Quantity: Decimal; LotNo: Code[50]; ExpirationDate: Date)
     var
         Zone: Record Zone;
@@ -4427,6 +4555,92 @@ codeunit 137055 "SCM Warehouse Pick"
         WarehouseActivityLine.TestField(Quantity, Quantity);
     end;
 
+    local procedure SetPartialPickQtyToHandle(LocationCode: Code[10]; SourceNo: Code[20]; LotNo: Code[50]; Quantity: Decimal)
+    var
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+    begin
+        WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::Pick);
+        WarehouseActivityLine.SetRange("Location Code", LocationCode);
+        WarehouseActivityLine.SetRange("Source No.", SourceNo);
+        WarehouseActivityLine.FindSet();
+        repeat
+            if WarehouseActivityLine."Lot No." = LotNo then
+                WarehouseActivityLine.Validate("Qty. to Handle", Quantity)
+            else
+                WarehouseActivityLine.Validate("Qty. to Handle", 0);
+            WarehouseActivityLine.Modify(true);
+        until WarehouseActivityLine.Next() = 0;
+    end;
+
+    local procedure VerifyPickHasTrackedAndUnassignedLines(LocationCode: Code[10]; SourceNo: Code[20]; LotNo: Code[50]; TrackedQty: Decimal; UnassignedQty: Decimal)
+    var
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+    begin
+        WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::Pick);
+        WarehouseActivityLine.SetRange("Location Code", LocationCode);
+        WarehouseActivityLine.SetRange("Source No.", SourceNo);
+        Assert.RecordCount(WarehouseActivityLine, 4);
+
+        WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Take);
+        WarehouseActivityLine.SetRange("Lot No.", LotNo);
+        Assert.RecordCount(WarehouseActivityLine, 1);
+        WarehouseActivityLine.FindFirst();
+        WarehouseActivityLine.TestField(Quantity, TrackedQty);
+        WarehouseActivityLine.SetRange("Lot No.", '');
+        Assert.RecordCount(WarehouseActivityLine, 1);
+        WarehouseActivityLine.FindFirst();
+        WarehouseActivityLine.TestField(Quantity, UnassignedQty);
+
+        WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Place);
+        WarehouseActivityLine.SetRange("Lot No.", LotNo);
+        Assert.RecordCount(WarehouseActivityLine, 1);
+        WarehouseActivityLine.FindFirst();
+        WarehouseActivityLine.TestField(Quantity, TrackedQty);
+        WarehouseActivityLine.SetRange("Lot No.", '');
+        Assert.RecordCount(WarehouseActivityLine, 1);
+        WarehouseActivityLine.FindFirst();
+        WarehouseActivityLine.TestField(Quantity, UnassignedQty);
+    end;
+
+    local procedure VerifyPickHasOnlyTrackedLines(LocationCode: Code[10]; SourceNo: Code[20]; LotNo: Code[50]; Quantity: Decimal)
+    var
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+    begin
+        WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::Pick);
+        WarehouseActivityLine.SetRange("Location Code", LocationCode);
+        WarehouseActivityLine.SetRange("Source No.", SourceNo);
+        Assert.RecordCount(WarehouseActivityLine, 2);
+        WarehouseActivityLine.SetRange("Lot No.", LotNo);
+        Assert.RecordCount(WarehouseActivityLine, 2);
+
+        WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Take);
+        Assert.RecordCount(WarehouseActivityLine, 1);
+        WarehouseActivityLine.FindFirst();
+        WarehouseActivityLine.TestField(Quantity, Quantity);
+
+        WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Place);
+        Assert.RecordCount(WarehouseActivityLine, 1);
+        WarehouseActivityLine.FindFirst();
+        WarehouseActivityLine.TestField(Quantity, Quantity);
+    end;
+
+    local procedure EnsureSalesPostingSetupForLine(SalesLine: Record "Sales Line")
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        if not GeneralPostingSetup.Get(SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group") then begin
+            GeneralPostingSetup.Init();
+            GeneralPostingSetup.Validate("Gen. Bus. Posting Group", SalesLine."Gen. Bus. Posting Group");
+            GeneralPostingSetup.Validate("Gen. Prod. Posting Group", SalesLine."Gen. Prod. Posting Group");
+            GeneralPostingSetup.Insert(true);
+        end;
+        LibraryERM.SetGeneralPostingSetupSalesAccounts(GeneralPostingSetup);
+        GeneralPostingSetup.Validate("COGS Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Validate("COGS Account (Interim)", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Modify(true);
+    end;
+
     local procedure EnsureGeneralPostingSetupForItem(Item: Record Item)
     var
         GeneralPostingSetup: Record "General Posting Setup";
@@ -4441,7 +4655,10 @@ codeunit 137055 "SCM Warehouse Pick"
             GeneralPostingSetup.Validate("Gen. Prod. Posting Group", Item."Gen. Prod. Posting Group");
             GeneralPostingSetup.Insert(true);
         end;
-        LibraryERM.SetGeneralPostingSetupInvtAccounts(GeneralPostingSetup);
+        GeneralPostingSetup.Validate("COGS Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Validate("COGS Account (Interim)", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Validate("Inventory Adjmt. Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Validate("Invt. Accrual Acc. (Interim)", LibraryERM.CreateGLAccountNo());
         GeneralPostingSetup.Modify(true);
     end;
 
