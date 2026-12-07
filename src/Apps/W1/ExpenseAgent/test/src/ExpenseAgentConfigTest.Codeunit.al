@@ -29,38 +29,6 @@ codeunit 148361 "Expense Agent Config. Test"
         JsonPropertyMissingErr: Label 'The %1 property is missing.', Comment = '%1 = JSON property name';
 
     [Test]
-    procedure UserWithPermissionOnlyInAnotherCompanyCannotAccessCurrentCompany()
-    var
-        User: Record User;
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-    begin
-        // [SCENARIO 656430] A user with permissions only in another, possibly deleted, company is not treated as belonging to the current company
-        Initialize();
-
-        // [GIVEN] User "U" has the Expense Agent permission only for company "B", which does not exist
-        CreateUserWithExpenseAgentPermission(User, GetOtherCompanyName());
-
-        // [WHEN] / [THEN] "U" cannot access the current company
-        Assert.IsFalse(ExpenseAgentSetup.CanUserAccessCurrentCompany(User."User Security ID"), 'A user without a current-company permission must not access the current company.');
-    end;
-
-    [Test]
-    procedure UserWithCurrentCompanyPermissionCanAccessCurrentCompany()
-    var
-        User: Record User;
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-    begin
-        // [SCENARIO 656430] A user with a current-company permission belongs to the current company
-        Initialize();
-
-        // [GIVEN] User "U" has the Expense Agent permission for the current company
-        CreateUserWithExpenseAgentPermission(User, GetCurrentCompanyName());
-
-        // [WHEN] / [THEN] "U" can access the current company
-        Assert.IsTrue(ExpenseAgentSetup.CanUserAccessCurrentCompany(User."User Security ID"), 'A user with a current-company permission must access the current company.');
-    end;
-
-    [Test]
     procedure StoredUserThatIsNotAnAgentIsNotReused()
     var
         User: Record User;

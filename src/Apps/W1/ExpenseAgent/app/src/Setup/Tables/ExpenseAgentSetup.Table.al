@@ -1118,8 +1118,9 @@ table 6930 "Expense Agent Setup"
     /// <summary>
     /// Returns the Expense Agent that belongs to the current company, or a null GUID when the company has none.
     /// The Agent table is system-wide, so an agent belongs to this company only when it can access it. The stored
-    /// pointer is preferred; otherwise any Expense Agent with access is recovered so a lost pointer does not lead to
-    /// a duplicate. An agent from another company, including a deleted one, is never returned.
+    /// pointer is preferred. Otherwise an Expense Agent that was set up in this company and can access it is recovered,
+    /// so a lost pointer does not lead to a duplicate. An agent from another company, including a deleted one or one
+    /// that was also granted access to this company, is never adopted.
     /// </summary>
     internal procedure GetCurrentCompanyAgentUserSecurityID(): Guid
     var
@@ -1132,8 +1133,9 @@ table 6930 "Expense Agent Setup"
         Agent.SetRange("Agent Metadata Provider", "Agent Metadata Provider"::"Expense Agent");
         if Agent.FindSet() then
             repeat
-                if CanUserAccessCurrentCompany(Agent."User Security ID") then
-                    exit(Agent."User Security ID");
+                if IsAgentFromCurrentCompany(Agent."User Security ID") then
+                    if CanUserAccessCurrentCompany(Agent."User Security ID") then
+                        exit(Agent."User Security ID");
             until Agent.Next() = 0;
     end;
 
@@ -1150,9 +1152,22 @@ table 6930 "Expense Agent Setup"
     end;
 
     /// <summary>
+    /// Specifies whether the agent was set up in the current company. The agent's user settings hold its originating
+    /// company; a blank company reports the current one, so callers must also check access.
+    /// </summary>
+    local procedure IsAgentFromCurrentCompany(AgentUserSecurityID: Guid): Boolean
+    var
+        TempUserSettings: Record "User Settings" temporary;
+        AgentCU: Codeunit Agent;
+    begin
+        AgentCU.GetUserSettings(AgentUserSecurityID, TempUserSettings);
+        exit(TempUserSettings.Company = CopyStr(CompanyName(), 1, MaxStrLen(TempUserSettings.Company)));
+    end;
+
+    /// <summary>
     /// Specifies whether the user has permissions in the current company. Companies that no longer exist are not allowed.
     /// </summary>
-    internal procedure CanUserAccessCurrentCompany(UserSecurityID: Guid): Boolean
+    local procedure CanUserAccessCurrentCompany(UserSecurityID: Guid): Boolean
     var
         TempCompany: Record Company temporary;
         UserSettings: Codeunit "User Settings";

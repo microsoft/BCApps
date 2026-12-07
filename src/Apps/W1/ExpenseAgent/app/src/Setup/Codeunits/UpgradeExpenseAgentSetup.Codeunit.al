@@ -158,7 +158,7 @@ codeunit 6978 "Upgrade Expense Agent Setup"
         if not Agent.Get(ExpenseAgentSetup."User Security ID") then
             exit;
 
-        if ExpenseAgentSetup.CanUserAccessCurrentCompany(Agent."User Security ID") then
+        if ExpenseAgentSetup.CanAgentAccessCurrentCompany(Agent."User Security ID") then
             exit;
 
         InstallExpenseAgentSetup.ClearPerCompanyAgentState('');
