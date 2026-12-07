@@ -29,6 +29,108 @@ codeunit 144001 "Payment Discount"
 
     [Test]
     [Scope('OnPrem')]
+    procedure SalesUpfrontVATReductionRetainsConditionalDiscount()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        VATEntry: Record "VAT Entry";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] Upfront VAT reduction does not deduct the conditional discount from the sales invoice.
+        LibrarySetupStorage.SaveGeneralLedgerSetup();
+        SetupUpfrontVATReduction(VATPostingSetup);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateCust());
+        SalesHeader.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        SalesHeader.Validate("Prices Including VAT", false);
+        SalesHeader.Validate("Payment Discount %", 2);
+        SalesHeader.Modify(true);
+        SalesHeader.TestField("VAT Base Discount %", 2);
+        LibrarySales.CreateSalesLine(
+          SalesLine, SalesHeader, SalesLine.Type::"G/L Account",
+          LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Sale), 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+
+        InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
+        SalesInvoiceLine.SetRange("No.", SalesLine."No.");
+        SalesInvoiceLine.FindFirst();
+        SalesInvoiceLine.TestField(Amount, 100);
+        SalesInvoiceLine.TestField("VAT Base Amount", 98);
+        SalesInvoiceLine.TestField("Amount Including VAT", 119.6);
+        SalesInvoiceLine.TestField("Pmt. Discount Amount", 2);
+        LibraryERM.FindCustomerLedgerEntry(CustLedgerEntry, CustLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        CustLedgerEntry.CalcFields(Amount, "Remaining Amount");
+        CustLedgerEntry.TestField(Amount, 119.6);
+        CustLedgerEntry.TestField("Remaining Amount", 119.6);
+        CustLedgerEntry.TestField("Original Pmt. Disc. Possible", 2);
+        CustLedgerEntry.TestField("Remaining Pmt. Disc. Possible", 2);
+        VATEntry.SetRange("Document No.", InvoiceNo);
+        VATEntry.SetRange(Type, VATEntry.Type::Sale);
+        VATEntry.FindFirst();
+        VATEntry.TestField(Base, -98);
+        VATEntry.TestField(Amount, -19.6);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchUpfrontVATReductionRetainsConditionalDiscount()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseInvoiceLine: Record "Purch. Inv. Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VATEntry: Record "VAT Entry";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] Upfront VAT reduction does not deduct the conditional discount from the purchase invoice.
+        LibrarySetupStorage.SaveGeneralLedgerSetup();
+        SetupUpfrontVATReduction(VATPostingSetup);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVend());
+        PurchaseHeader.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        PurchaseHeader.Validate("Prices Including VAT", false);
+        PurchaseHeader.Validate("Payment Discount %", 2);
+        PurchaseHeader.Modify(true);
+        PurchaseHeader.TestField("VAT Base Discount %", 2);
+        LibraryPurchase.CreatePurchaseLine(
+          PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account",
+          LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        PurchaseInvoiceLine.SetRange("Document No.", InvoiceNo);
+        PurchaseInvoiceLine.SetRange("No.", PurchaseLine."No.");
+        PurchaseInvoiceLine.FindFirst();
+        PurchaseInvoiceLine.TestField(Amount, 100);
+        PurchaseInvoiceLine.TestField("VAT Base Amount", 98);
+        PurchaseInvoiceLine.TestField("Amount Including VAT", 119.6);
+        PurchaseInvoiceLine.TestField("Pmt. Discount Amount", 2);
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        VendorLedgerEntry.CalcFields(Amount, "Remaining Amount");
+        VendorLedgerEntry.TestField(Amount, -119.6);
+        VendorLedgerEntry.TestField("Remaining Amount", -119.6);
+        VendorLedgerEntry.TestField("Original Pmt. Disc. Possible", -2);
+        VendorLedgerEntry.TestField("Remaining Pmt. Disc. Possible", -2);
+        VATEntry.SetRange("Document No.", InvoiceNo);
+        VATEntry.SetRange(Type, VATEntry.Type::Purchase);
+        VATEntry.FindFirst();
+        VATEntry.TestField(Base, 98);
+        VATEntry.TestField(Amount, 19.6);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure SalesPrepmtPmtDiscOnLineAfterUpdateVATOnLines()
     var
         SalesHeader: Record "Sales Header";
@@ -640,6 +742,18 @@ codeunit 144001 "Payment Discount"
         VerifyVATBaseBeforePmtDiscOnVATEntry(
           PurchaseHeader."Posting Date", FindPurchPrepmtInvoice(PurchaseHeader."Pay-to Vendor No.", PurchaseHeader."No."),
           PurchaseLine."Prepmt. Amt. Inv.");
+    end;
+
+    local procedure SetupUpfrontVATReduction(var VATPostingSetup: Record "VAT Posting Setup")
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        GLSetup.Get();
+        GLSetup."Adjust for Payment Disc." := false;
+        GLSetup.Validate("Pmt. Disc. Excl. VAT", true);
+        GLSetup.Validate("VAT Tolerance %", 2);
+        GLSetup.Modify(true);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
     end;
 
     local procedure CreateCust(): Code[20]

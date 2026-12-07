@@ -73,6 +73,322 @@ codeunit 144076 "ERM Payment Discount"
         IsInitialize: Boolean;
 
     [Test]
+    procedure PaymentDiscountPolicyUsesESValidation()
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Adjust for Payment Disc.";
+        GLSetup.CheckVATPaymentDiscountAdjustment();
+        asserterror GLSetup.CheckPaymentDiscountPosting();
+        Assert.ExpectedError(GLSetup.FieldCaption("Payment Discount Type"));
+
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup.CheckPaymentDiscountPosting();
+        asserterror GLSetup.CheckVATPaymentDiscountAdjustment();
+        Assert.ExpectedError(GLSetup.FieldCaption("Payment Discount Type"));
+        Assert.IsFalse(GLSetup.ShouldAdjustVATForPaymentDiscount(), 'The ES calculation mode must not replace the legacy VAT adjustment flags.');
+        GLSetup."Adjust for Payment Disc." := true;
+        Assert.IsTrue(GLSetup.ShouldAdjustVATForPaymentDiscount(), 'ES must retain the legacy VAT-inclusive adjustment check.');
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        Assert.IsFalse(GLSetup.ShouldAdjustVATForPaymentDiscount(), 'VAT-exclusive payment discounts must not adjust VAT.');
+    end;
+
+    [Test]
+    procedure PaymentDiscountPolicyUsesESFormulas()
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+        VerifyESDiscountFormula(GLSetup, 12, 6);
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.";
+        VerifyESDiscountFormula(GLSetup, 12, 4.4);
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.";
+        VerifyESDiscountFormula(GLSetup, 10, 6);
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.";
+        VerifyESDiscountFormula(GLSetup, 10, 4.5);
+    end;
+
+    local procedure VerifyESDiscountFormula(GLSetup: Record "General Ledger Setup"; ExpectedInvoiceDiscount: Decimal; ExpectedPaymentDiscount: Decimal)
+    var
+        InvoiceDiscount: Decimal;
+        Remainder: Decimal;
+    begin
+        InvoiceDiscount := GLSetup.CalculateInvoiceDiscount(100, 20, 10, 0.00001, Remainder);
+        Assert.AreEqual(ExpectedInvoiceDiscount, InvoiceDiscount, 'Unexpected ES invoice discount formula.');
+        Assert.AreEqual(0, Remainder, 'The invoice discount must not leave a remainder for these amounts.');
+        Assert.AreEqual(ExpectedPaymentDiscount, GLSetup.CalculateLinePaymentDiscount(100, 20, InvoiceDiscount, 5, Remainder), 'Unexpected ES payment discount formula.');
+        Assert.AreEqual(0, Remainder, 'The payment discount must not leave a remainder for these amounts.');
+    end;
+
+    [Test]
+    procedure PaymentDiscountPolicyPreservesESAmounts()
+    var
+        GLSetup: Record "General Ledger Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        Remainder: Decimal;
+    begin
+        Assert.AreEqual(98, GLSetup.CalculateLineAmountForVAT(100, 2), 'ES must deduct the invoice-line payment discount.');
+        Assert.AreEqual(-98, GLSetup.CalculateLineAmountForVAT(-100, -2), 'ES must preserve the sign on credit lines.');
+        GenJournalLine.Amount := 120;
+        GenJournalLine."Amount (LCY)" := 240;
+        GenJournalLine."Sales/Purch. (LCY)" := 200;
+        Assert.AreEqual(120, GLSetup.CalculatePaymentDiscountBase(GenJournalLine, -40), 'The VAT-inclusive base must use the journal amount.');
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        Assert.AreEqual(100, GLSetup.CalculatePaymentDiscountBase(GenJournalLine, -40), 'ES must retain currency conversion.');
+        GenJournalLine."Sales/Purch. (LCY)" := 0;
+        Assert.AreEqual(0, GLSetup.CalculatePaymentDiscountBase(GenJournalLine, -40), 'ES must not introduce the W1 journal VAT fallback.');
+
+        Remainder := 0.003;
+        Assert.AreEqual(0, GLSetup.CalculateLinePaymentDiscount(100, 20, 10, 5, Remainder), 'Payment discounts must not be calculated on lines in Full Amount mode.');
+        Assert.AreEqual(0.003, Remainder, 'An inactive line-payment calculation must preserve the remainder.');
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        asserterror GLSetup.CalculateLinePaymentDiscount(0, 0, 0, 5, Remainder);
+        Assert.ExpectedError(GLSetup.FieldCaption("Discount Calculation"));
+    end;
+
+    [Test]
+    procedure PaymentDiscountPolicyPreservesESRemainders()
+    var
+        GLSetup: Record "General Ledger Setup";
+        Remainder: Decimal;
+        Sign: Integer;
+    begin
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+        for Sign := -1 to 1 do
+            if Sign <> 0 then begin
+                Remainder := 0;
+                Assert.AreEqual(Sign * 0.01, GLSetup.CalculateLinePaymentDiscount(Sign * 0.05, 0, 0, 10, Remainder), 'The first line must retain payment discount rounding.');
+                Assert.AreEqual(-Sign * 0.005, Remainder, 'The first line must retain its rounding remainder.');
+                Assert.AreEqual(0, GLSetup.CalculateLinePaymentDiscount(Sign * 0.05, 0, 0, 10, Remainder), 'The second line must consume the previous rounding remainder.');
+                Assert.AreEqual(0, Remainder, 'No rounding remainder should remain.');
+                Assert.AreEqual(Sign * 0.01, GLSetup.CalculateInvoiceDiscount(Sign * 0.05, 0, 10, 0.01, Remainder), 'Purchases must retain invoice discount rounding to 0.01.');
+                Assert.AreEqual(-Sign * 0.005, Remainder, 'The invoice discount must retain its rounding remainder.');
+                Assert.AreEqual(0, GLSetup.CalculateInvoiceDiscount(Sign * 0.05, 0, 10, 0.01, Remainder), 'The next invoice line must consume the rounding remainder.');
+                Assert.AreEqual(0, Remainder, 'No invoice discount remainder should remain.');
+                Remainder := Sign * 0.003;
+                Assert.AreEqual(0, GLSetup.CalculateLinePaymentDiscount(0, 20, 10, 5, Remainder), 'A zero line amount must not produce a payment discount.');
+                Assert.AreEqual(Sign * 0.003, Remainder, 'A zero line amount must retain the payment discount remainder.');
+            end;
+    end;
+
+    [Test]
+    procedure VATInvoiceDiscountPreservesESCombinations()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+        DiscountCalculation: Integer;
+        Sign: Integer;
+        ExpectedInvoiceDiscount: Decimal;
+    begin
+        // [SCENARIO] VAT buffers preserve all ES invoice-discount bases, including the legacy blank combination.
+        Initialize();
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("Amount Rounding Precision", 0.01);
+        Currency.Modify(true);
+        for DiscountCalculation := GLSetup."Discount Calculation"::" " to GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc." do begin
+            UpdateGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines", DiscountCalculation);
+            ExpectedInvoiceDiscount := 10;
+            if DiscountCalculation in [
+                GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.",
+                GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc."]
+            then
+                ExpectedInvoiceDiscount := 12;
+
+            for Sign := -1 to 1 do
+                if Sign <> 0 then begin
+                    TempVATAmountLine.DeleteAll();
+                    CreateDiscountVATAmountLine(TempVATAmountLine, 'A', Sign * 100, Sign * 20);
+
+                    TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+
+                    TempVATAmountLine.FindFirst();
+                    TempVATAmountLine.TestField("Invoice Discount Amount", Sign * ExpectedInvoiceDiscount);
+                    TempVATAmountLine.TestField("VAT Base", Sign * (100 - ExpectedInvoiceDiscount));
+                    TempVATAmountLine.TestField("VAT Amount", Sign * (20 - ExpectedInvoiceDiscount * 0.2));
+                    TempVATAmountLine.TestField("Amount Including VAT", Sign * (120 - ExpectedInvoiceDiscount * 1.2));
+                end;
+        end;
+    end;
+
+    [Test]
+    procedure VATInvoiceDiscountPreservesCurrencyAndGroupRounding()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+        PerVATIdentifier: Integer;
+        Sign: Integer;
+    begin
+        // [SCENARIO] Currency rounding remainders cross VAT groups only when discount calculation permits it.
+        Initialize();
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("Amount Rounding Precision", 0.05);
+        Currency.Modify(true);
+        for PerVATIdentifier := 0 to 1 do
+            for Sign := -1 to 1 do
+                if Sign <> 0 then begin
+                    TempVATAmountLine.DeleteAll();
+                    CreateDiscountVATAmountLine(TempVATAmountLine, 'A', Sign * 1.25, 0);
+                    CreateDiscountVATAmountLine(TempVATAmountLine, 'B', Sign * 1.25, 0);
+
+                    TempVATAmountLine.SetInvoiceDiscountPercent(2, Currency.Code, false, PerVATIdentifier = 1, 0);
+
+                    TempVATAmountLine.FindFirst();
+                    TempVATAmountLine.TestField("Invoice Discount Amount", Sign * 0.05);
+                    TempVATAmountLine.Next();
+                    TempVATAmountLine.TestField("Invoice Discount Amount", Sign * PerVATIdentifier * 0.05);
+                end;
+    end;
+
+    local procedure CreateDiscountVATAmountLine(var TempVATAmountLine: Record "VAT Amount Line" temporary; VATIdentifier: Code[20]; LineAmount: Decimal; LineDiscountAmount: Decimal)
+    begin
+        TempVATAmountLine.Init();
+        TempVATAmountLine."VAT Identifier" := VATIdentifier;
+        TempVATAmountLine."VAT Calculation Type" := TempVATAmountLine."VAT Calculation Type"::"Normal VAT";
+        TempVATAmountLine.Positive := LineAmount > 0;
+        TempVATAmountLine."VAT %" := 20;
+        TempVATAmountLine."Line Amount" := LineAmount;
+        TempVATAmountLine."Line Discount Amount" := LineDiscountAmount;
+        TempVATAmountLine."Inv. Disc. Base Amount" := LineAmount;
+        TempVATAmountLine.Insert();
+    end;
+
+    [Test]
+    procedure SalesInvoiceLineDiscountDoesNotRemainAvailableOnPayment()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] An invoice-line payment discount reduces the posted payable amount without a second settlement discount.
+        Initialize();
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        SetupPaymentDiscountOnLines();
+        LibrarySales.CreateSalesHeader(
+          SalesHeader, SalesHeader."Document Type"::Invoice,
+          LibrarySales.CreateCustomerWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        SalesHeader.Validate("Prices Including VAT", false);
+        SalesHeader.Validate("Payment Discount %", 2);
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(
+          SalesLine, SalesHeader, SalesLine.Type::"G/L Account",
+          LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Sale), 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
+
+        InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
+        SalesInvoiceLine.SetRange("No.", SalesLine."No.");
+        SalesInvoiceLine.FindFirst();
+        SalesInvoiceLine.TestField("Pmt. Discount Amount", 2);
+        SalesInvoiceLine.TestField(Amount, 98);
+        SalesInvoiceLine.TestField("VAT Base Amount", 98);
+        SalesInvoiceLine.TestField("Amount Including VAT", 117.6);
+        LibraryERM.FindCustomerLedgerEntry(CustLedgerEntry, CustLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        CustLedgerEntry.CalcFields(Amount, "Remaining Amount");
+        CustLedgerEntry.TestField(Amount, 117.6);
+        CustLedgerEntry.TestField("Remaining Amount", 117.6);
+        CustLedgerEntry.TestField("Original Pmt. Disc. Possible", 0);
+        CustLedgerEntry.TestField("Remaining Pmt. Disc. Possible", 0);
+    end;
+
+    [Test]
+    procedure PurchInvoiceLineDiscountDoesNotRemainAvailableOnPayment()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseInvoiceLine: Record "Purch. Inv. Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] An invoice-line payment discount reduces the posted purchase payable without a second settlement discount.
+        Initialize();
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        SetupPaymentDiscountOnLines();
+        LibraryPurchase.CreatePurchHeader(
+          PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+          LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Prices Including VAT", false);
+        PurchaseHeader.Validate("Payment Discount %", 2);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(
+          PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account",
+          LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+        CODEUNIT.Run(CODEUNIT::"Purch.-Calc.Discount", PurchaseLine);
+
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        PurchaseInvoiceLine.SetRange("Document No.", InvoiceNo);
+        PurchaseInvoiceLine.SetRange("No.", PurchaseLine."No.");
+        PurchaseInvoiceLine.FindFirst();
+        PurchaseInvoiceLine.TestField("Pmt. Discount Amount", 2);
+        PurchaseInvoiceLine.TestField(Amount, 98);
+        PurchaseInvoiceLine.TestField("VAT Base Amount", 98);
+        PurchaseInvoiceLine.TestField("Amount Including VAT", 117.6);
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        VendorLedgerEntry.CalcFields(Amount, "Remaining Amount");
+        VendorLedgerEntry.TestField(Amount, -117.6);
+        VendorLedgerEntry.TestField("Remaining Amount", -117.6);
+        VendorLedgerEntry.TestField("Original Pmt. Disc. Possible", 0);
+        VendorLedgerEntry.TestField("Remaining Pmt. Disc. Possible", 0);
+    end;
+
+    [Test]
+    procedure SalesDiscountPostingUsesLocalFields()
+    var
+        SalesSetup: Record "Sales & Receivables Setup";
+        DiscountPosting: Integer;
+        DiscountFlags: Integer;
+    begin
+        for DiscountPosting := SalesSetup."Discount Posting"::"No Discounts" to SalesSetup."Discount Posting"::"All Discounts" do begin
+            SalesSetup."Discount Posting" := DiscountPosting;
+            for DiscountFlags := 0 to 7 do begin
+                SalesSetup."Post Invoice Discount" := (DiscountFlags mod 2) = 1;
+                SalesSetup."Post Line Discount" := ((DiscountFlags div 2) mod 2) = 1;
+                SalesSetup."Post Payment Discount" := (DiscountFlags div 4) = 1;
+
+                Assert.AreEqual(SalesSetup."Post Invoice Discount", SalesSetup.ShouldPostInvoiceDiscount(), 'Invoice discount posting must use the current ES setup record.');
+                Assert.AreEqual(SalesSetup."Post Line Discount", SalesSetup.ShouldPostLineDiscount(), 'Line discount posting must use the current ES setup record.');
+                Assert.AreEqual(SalesSetup."Post Payment Discount", SalesSetup.ShouldPostPaymentDiscount(), 'Payment discount posting must use the current ES setup record.');
+            end;
+        end;
+    end;
+
+    [Test]
+    procedure PurchaseDiscountPostingUsesLocalFields()
+    var
+        PurchSetup: Record "Purchases & Payables Setup";
+        DiscountPosting: Integer;
+        DiscountFlags: Integer;
+    begin
+        for DiscountPosting := PurchSetup."Discount Posting"::"No Discounts" to PurchSetup."Discount Posting"::"All Discounts" do begin
+            PurchSetup."Discount Posting" := DiscountPosting;
+            for DiscountFlags := 0 to 7 do begin
+                PurchSetup."Post Invoice Discount" := (DiscountFlags mod 2) = 1;
+                PurchSetup."Post Line Discount" := ((DiscountFlags div 2) mod 2) = 1;
+                PurchSetup."Post Payment Discount" := (DiscountFlags div 4) = 1;
+
+                Assert.AreEqual(PurchSetup."Post Invoice Discount", PurchSetup.ShouldPostInvoiceDiscount(), 'Invoice discount posting must use the current ES setup record.');
+                Assert.AreEqual(PurchSetup."Post Line Discount", PurchSetup.ShouldPostLineDiscount(), 'Line discount posting must use the current ES setup record.');
+                Assert.AreEqual(PurchSetup."Post Payment Discount", PurchSetup.ShouldPostPaymentDiscount(), 'Payment discount posting must use the current ES setup record.');
+            end;
+        end;
+    end;
+
+    [Test]
+
     [HandlerFunctions('ConfirmHandler,SalesDocumentTestRequestPageHandler')]
     [Scope('OnPrem')]
     procedure PaymentDiscountOnSalesOrderTestReport()
