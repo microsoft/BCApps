@@ -96,6 +96,8 @@ table 6907 "Expense Report Line"
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                if xRec.Description <> Rec.Description then
+                    MarkNoReceiptDeclarationOutdated();
             end;
         }
         field(7; Justification; Text[100])
@@ -105,6 +107,8 @@ table 6907 "Expense Report Line"
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                if xRec.Justification <> Rec.Justification then
+                    MarkNoReceiptDeclarationOutdated();
 
                 ApplyRule();
             end;
@@ -2060,22 +2064,37 @@ table 6907 "Expense Report Line"
         UpdateNoReceiptType();
     end;
 
-    // Mirrors Expense.UpdateNoReceiptType, except that a lost-receipt declaration is never changed on the line.
+    local procedure MarkNoReceiptDeclarationOutdated()
+    var
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        NoReceiptDeclarationMgt.MarkDeclarationOutdated(Rec);
+    end;
+
+    // Mirrors Expense.UpdateNoReceiptType. Only a card line, which can be declared lost again, drops its lost-receipt
+    // declaration when it falls under the no-receipt limit; on other lines the declaration is never changed.
     internal procedure UpdateNoReceiptType()
     var
         ExpenseCategory: Record "Expense Category";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        IsLostReceipt: Boolean;
     begin
-        if Rec."No Receipt Type" = Rec."No Receipt Type"::"Lost Receipt" then
+        IsLostReceipt := Rec."No Receipt Type" = Rec."No Receipt Type"::"Lost Receipt";
+        if IsLostReceipt and not IsLinkedToCardTransaction() then
             exit;
 
         ExpenseAgentSetup.GetRecordOnce();
         if ExpenseAgentSetup."Allow No Receipt" then
             if ExpenseCategory.Get(Rec."Expense Category") then
                 if Rec."Amount (LCY)" < ExpenseCategory."Amount Limit for No Receipt" then begin
+                    if IsLostReceipt then
+                        NoReceiptDeclarationMgt.ClearDeclaration(Rec);
                     Rec."No Receipt Type" := Rec."No Receipt Type"::"Receipt not needed";
                     exit;
                 end;
 
+        if IsLostReceipt then
+            exit;
         Clear(Rec."No Receipt Type");
     end;
 
