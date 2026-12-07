@@ -2139,7 +2139,7 @@ codeunit 148309 "Expense Test II"
     end;
 
     [Test]
-    procedure NoDuplicateViolationForExpensesWithBlankReceiptNo()
+    procedure DuplicateViolationForManualExpensesWithBlankReceiptNo()
     var
         ExpenseUser: Record "Expense User";
         Expense: array[2] of Record Expense;
@@ -2147,7 +2147,7 @@ codeunit 148309 "Expense Test II"
         ExpenseRuleViolation: Record "Expense Rule Violation";
         ExpenseRuleValidation: Codeunit "Expense Rule Validation";
     begin
-        // [SCENARIO 660523] Two expenses without a receipt number are not duplicates on date, merchant and amount alone.
+        // [SCENARIO 660523] Manual expenses without a receipt number are checked for duplicates.
         Initialize();
 
         // [GIVEN] Two expenses with the same date, merchant and amount and a blank receipt number.
@@ -2165,14 +2165,22 @@ codeunit 148309 "Expense Test II"
         // [WHEN] The second expense is validated against the rules.
         ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense[2]);
 
-        // [THEN] No duplicate rule violation is raised.
+        // [THEN] A duplicate rule violation is raised.
         ExpenseRuleViolation.SetRange("Expense No.", Expense[2]."No.");
         ExpenseRuleViolation.SetRange(Description, StrSubstNo(ExpenseAlreadyExistErr, '', Expense[2]."Expense Date", Expense[2]."Merchant Name", Expense[2].Amount));
+        Assert.RecordIsNotEmpty(ExpenseRuleViolation);
+
+        // [WHEN] The expense is linked to a card feed and validated again.
+        Expense[2]."Credit Card Feed No." := 1;
+        Expense[2].Modify();
+        ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense[2]);
+
+        // [THEN] A blank receipt number skips the card expense duplicate check.
         Assert.RecordIsEmpty(ExpenseRuleViolation);
     end;
 
     [Test]
-    procedure NoDuplicateViolationForExpenseReportLinesWithBlankReceiptNo()
+    procedure DuplicateViolationForManualExpenseReportLinesWithBlankReceiptNo()
     var
         ExpenseUser: Record "Expense User";
         ExpenseCategory: Record "Expense Category";
@@ -2180,7 +2188,7 @@ codeunit 148309 "Expense Test II"
         ExpenseReportLine: array[2] of Record "Expense Report Line";
         ExpenseRuleValidation: Codeunit "Expense Rule Validation";
     begin
-        // [SCENARIO 660523] Two expense report lines without a receipt number are not duplicates on date, merchant and amount alone.
+        // [SCENARIO 660523] Manual expense report lines without a receipt number are checked for duplicates.
         Initialize();
 
         // [GIVEN] An expense report with two lines with the same date, merchant and amount and a blank receipt number.
@@ -2200,13 +2208,21 @@ codeunit 148309 "Expense Test II"
         // [WHEN] The second line is validated against the rules.
         ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine[2]);
 
-        // [THEN] No duplicate rule violation is raised.
-        VerifyNoBlankReceiptDuplicateViolation(ExpenseReportLine[2]);
+        // [THEN] A duplicate rule violation is raised.
+        VerifyBlankReceiptDuplicateViolation(ExpenseReportLine[2], true);
+
+        // [WHEN] The line is linked to a card feed and validated again.
+        ExpenseReportLine[2]."Credit Card Feed No." := 1;
+        ExpenseReportLine[2].Modify();
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine[2]);
+
+        // [THEN] A blank receipt number skips the card line duplicate check.
+        VerifyBlankReceiptDuplicateViolation(ExpenseReportLine[2], false);
     end;
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
-    procedure NoDuplicateViolationWhenPostedLineHasBlankReceiptNo()
+    procedure DuplicateViolationWhenManualLineAndPostedLineHaveBlankReceiptNo()
     var
         ExpenseUser: Record "Expense User";
         ExpenseCategory: Record "Expense Category";
@@ -2216,7 +2232,7 @@ codeunit 148309 "Expense Test II"
         MerchantName: Text[100];
         Amount: Decimal;
     begin
-        // [SCENARIO 660523] An expense report line without a receipt number is not a duplicate of a posted line without a receipt number.
+        // [SCENARIO 660523] A manual expense report line with a blank receipt number is checked against posted lines.
         Initialize();
 
         // [GIVEN] "Do Not Allow Exp. Older Than" is blank in setup (exact date match).
@@ -2240,8 +2256,16 @@ codeunit 148309 "Expense Test II"
         // [WHEN] The line is validated against the rules.
         ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
 
-        // [THEN] No duplicate rule violation is raised.
-        VerifyNoBlankReceiptDuplicateViolation(ExpenseReportLine);
+        // [THEN] A duplicate rule violation is raised.
+        VerifyBlankReceiptDuplicateViolation(ExpenseReportLine, true);
+
+        // [WHEN] The line is linked to a card feed and validated again.
+        ExpenseReportLine."Credit Card Feed No." := 1;
+        ExpenseReportLine.Modify();
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] The card line is not checked against the posted line.
+        VerifyBlankReceiptDuplicateViolation(ExpenseReportLine, false);
     end;
 
     [Test]
@@ -3505,14 +3529,17 @@ codeunit 148309 "Expense Test II"
         LibraryNotificationMgt.RecallNotificationsForRecord(Expense);
     end;
 
-    local procedure VerifyNoBlankReceiptDuplicateViolation(ExpenseReportLine: Record "Expense Report Line")
+    local procedure VerifyBlankReceiptDuplicateViolation(ExpenseReportLine: Record "Expense Report Line"; DuplicateExpected: Boolean)
     var
         ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
     begin
         ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
         ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
         ExpenseReportRuleViolation.SetRange(Description, StrSubstNo(ExpenseReportAlreadyExistErr, '', ExpenseReportLine."Expense Date", ExpenseReportLine."Merchant Name", ExpenseReportLine.Amount));
-        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+        if DuplicateExpected then
+            Assert.RecordIsNotEmpty(ExpenseReportRuleViolation)
+        else
+            Assert.RecordIsEmpty(ExpenseReportRuleViolation);
     end;
 
     local procedure CreateAndPostExpenseReport(ReceiptNo: Code[30]; ExpenseDate: Date; MerchantName: Text[100]; Amount: Decimal)

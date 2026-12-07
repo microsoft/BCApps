@@ -1850,14 +1850,14 @@ codeunit 148339 "Spend Request Test"
     end;
 
     [Test]
-    procedure PerDiemLineDuplicatedForSameTravelerWithBlankReceiptIsNotFlagged()
+    procedure PerDiemLineDuplicatedForSameTravelerIsFlagged()
     var
         SpendRequest: Record "Spend Request";
         ExpenseUser: Record "Expense User";
         ExpenseReportHeader: Record "Expense Report Header";
         ExpenseReportLine: Record "Expense Report Line";
     begin
-        // [SCENARIO 660523] A copied per diem line with a blank receipt number is not flagged as a duplicate.
+        // [SCENARIO] A copy of a traveler's per diem line from a travel request is still a duplicate.
         Initialize();
         SetFullRatePerDiemCalculation();
 
@@ -1874,12 +1874,12 @@ codeunit 148339 "Spend Request Test"
         ExpenseReportLine.Insert();
 
         // [WHEN] The per diem line is validated against the rules.
-        // [THEN] No duplicate rule violation is raised for a blank receipt number.
-        VerifyPerDiemLineDuplicateViolation(ExpenseReportHeader, false);
+        // [THEN] A duplicate rule violation is raised.
+        VerifyPerDiemLineDuplicateViolation(ExpenseReportHeader, true);
     end;
 
     [Test]
-    procedure PerDiemLinesOfDifferentTravelRequestsWithBlankReceiptsAreNotDuplicates()
+    procedure PerDiemLinesOfDifferentTravelRequestsAreDuplicates()
     var
         SpendRequest: Record "Spend Request";
         OtherSpendRequest: Record "Spend Request";
@@ -1888,7 +1888,7 @@ codeunit 148339 "Spend Request Test"
         ExpenseLocation: Record "Expense Location";
         ExpenseCategory: Record "Expense Category";
     begin
-        // [SCENARIO 660523] Per diem lines with blank receipt numbers from different travel requests are not duplicates.
+        // [SCENARIO] Per diem lines with the same date and amount from different travel requests are still duplicates.
         Initialize();
         SetFullRatePerDiemCalculation();
 
@@ -1904,8 +1904,8 @@ codeunit 148339 "Spend Request Test"
         ReleaseAndApproveTravelRequest(OtherSpendRequest);
 
         // [WHEN] The per diem line of the second travel request is validated against the rules.
-        // [THEN] No duplicate rule violation is raised for a blank receipt number.
-        VerifyPerDiemLineDuplicateViolation(GetTravelerExpenseReport(OtherSpendRequest, OtherExpenseUser), false);
+        // [THEN] A duplicate rule violation is raised.
+        VerifyPerDiemLineDuplicateViolation(GetTravelerExpenseReport(OtherSpendRequest, OtherExpenseUser), true);
     end;
 
     [Test]
@@ -1939,14 +1939,14 @@ codeunit 148339 "Spend Request Test"
     end;
 
     [Test]
-    procedure NonRefundablePerDiemLineDuplicatedWithBlankReceiptIsNotFlagged()
+    procedure NonRefundablePerDiemLineDuplicatedForSameTravelerIsFlagged()
     var
         SpendRequest: Record "Spend Request";
         ExpenseUser: Record "Expense User";
         ExpenseReportHeader: Record "Expense Report Header";
         ExpenseReportLine: Record "Expense Report Line";
     begin
-        // [SCENARIO 660523] A copied non-refundable per diem line with a blank receipt number is not flagged as a duplicate.
+        // [SCENARIO] A copy of a traveler's non-refundable per diem line from a travel request is still a duplicate.
         Initialize();
         SetFullRatePerDiemCalculation();
 
@@ -1963,8 +1963,8 @@ codeunit 148339 "Spend Request Test"
         ExpenseReportLine.Insert();
 
         // [WHEN] The per diem line is validated against the rules.
-        // [THEN] No duplicate rule violation is raised for a blank receipt number.
-        VerifyPerDiemLineDuplicateViolation(ExpenseReportHeader, false);
+        // [THEN] A duplicate rule violation is raised.
+        VerifyPerDiemLineDuplicateViolation(ExpenseReportHeader, true);
     end;
 
     [Test]

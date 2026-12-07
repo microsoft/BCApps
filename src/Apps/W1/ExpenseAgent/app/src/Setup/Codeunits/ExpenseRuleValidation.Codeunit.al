@@ -398,7 +398,7 @@ codeunit 6902 "Expense Rule Validation"
         DuplicateExpense: Record Expense;
         ExpenseRuleViolation: Record "Expense Rule Violation";
     begin
-        if (Expense."Expense Ext. Doc. No." = '') and (Expense."Credit Card Feed No." = 0) then
+        if (Expense."Expense Ext. Doc. No." = '') and (Expense."Credit Card Feed No." <> 0) then
             exit;
 
         DuplicateExpense.SetRange("Expense Ext. Doc. No.", Expense."Expense Ext. Doc. No.");
@@ -427,7 +427,7 @@ codeunit 6902 "Expense Rule Validation"
         ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
         DuplicateFound: Boolean;
     begin
-        if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (ExpenseReportLine."Credit Card Feed No." = 0) then
+        if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (ExpenseReportLine."Credit Card Feed No." <> 0) then
             exit;
 
         DuplicateFound := ExistDuplicateInExpenseReportLine(ExpenseReportLine);
