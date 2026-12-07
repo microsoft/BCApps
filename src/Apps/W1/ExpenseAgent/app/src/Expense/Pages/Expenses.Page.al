@@ -34,35 +34,50 @@ page 6989 Expenses
                 }
                 field("Expense User No."; Rec."Expense User No.")
                 {
-                    ToolTip = 'Specifies the expense user who incurred the expense.';
                 }
                 field("Expense Date"; Rec."Expense Date")
                 {
-                    ToolTip = 'Specifies the date the expense occurred.';
                 }
                 field(Status; Rec.Status)
                 {
                     StyleExpr = StatusStyleTxt;
-                    ToolTip = 'Specifies the current status of the expense.';
                 }
                 field("Expense Category"; Rec."Expense Category")
                 {
-                    ToolTip = 'Specifies the category of the expense.';
                 }
                 field("Merchant Name"; Rec."Merchant Name")
                 {
-                    ToolTip = 'Specifies the name of the merchant where the expense occurred.';
                 }
                 field(CurrencyCode; Rec."Currency Code")
                 {
                 }
                 field(Amount; Rec.Amount)
                 {
-                    ToolTip = 'Specifies the total amount in the expense currency.';
                 }
                 field(AmountLCY; Rec."Amount (LCY)")
                 {
-                    ToolTip = 'Specifies the total amount in local currency.';
+                }
+                field(CorporateCard; CorporateCardDisplay)
+                {
+                    Caption = 'Corporate Card';
+                    Editable = false;
+                    Visible = CorporateCardsEnabled;
+                    ToolTip = 'Specifies the provider short name and configured card identification digits selected for this expense.';
+                }
+                field("Credit Card Feed No."; Rec."Credit Card Feed No.")
+                {
+                    Editable = false;
+                    Visible = CorporateCardsEnabled;
+                }
+                field("No Receipt Type"; Rec."No Receipt Type")
+                {
+                    Style = Unfavorable;
+                    StyleExpr = Rec."No Receipt Type" = Rec."No Receipt Type"::"Lost Receipt";
+                }
+                field("Compliance Status"; Rec."Compliance Status")
+                {
+                    Style = Unfavorable;
+                    StyleExpr = Rec."Compliance Status" = Rec."Compliance Status"::"Non-Compliant";
                 }
             }
         }
@@ -133,6 +148,20 @@ page 6989 Expenses
                     begin
                         CurrPage.SetSelectionFilter(Expenses);
                         CreateExpenseReport.AddExpensesToReport(Expenses);
+                    end;
+                }
+                action("No Receipt")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'No Receipt';
+                    Image = Document;
+                    Enabled = AllowNoReceipt and (Rec.Status = Rec.Status::Open) and (Rec."Expense Report No." = '');
+                    Visible = AllowNoReceipt;
+                    ToolTip = 'Create and attach a non-compliant replacement proof document when the original receipt is unavailable.';
+
+                    trigger OnAction()
+                    begin
+                        Page.Run(Page::Expense, Rec);
                     end;
                 }
             }
@@ -266,8 +295,30 @@ page 6989 Expenses
     trigger OnAfterGetRecord()
     begin
         StatusStyleTxt := Rec.GetStatusStyleText();
+        Clear(CorporateCardDisplay);
+        if CorporateCardsEnabled then
+            CorporateCardDisplay := CorpCardSelectionMgt.GetCardDisplay(Rec."Corporate Card Id", CardDisplays);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Clear(CardDisplays);
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnOpenPage()
+    begin
+        ExpenseAgentSetup.GetRecordOnce();
+        AllowNoReceipt := ExpenseAgentSetup."Allow No Receipt";
+        CorporateCardsEnabled := ExpenseAgentSetup."Require Corporate Card";
     end;
 
     var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        CardDisplays: Dictionary of [Code[50], Text[150]];
         StatusStyleTxt: Text;
+        CorporateCardDisplay: Text[150];
+        AllowNoReceipt: Boolean;
+        CorporateCardsEnabled: Boolean;
 }
