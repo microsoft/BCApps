@@ -8049,6 +8049,83 @@ codeunit 137079 "SCM Production Order III"
         ProdOrderLine.FindFirst();
         ProdOrderLine.OpenItemTrackingLines();
     end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler')]
+    procedure UndoIntermediateThenLastSubcontractingOperationOnSameReceipt()
+    var
+        Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        FirstOperationNo: Code[10];
+        LastOperationNo: Code[10];
+        ReceiptNo: Code[20];
+    begin
+        // [SCENARIO 653934] Undo the last subcontracting operation after an earlier operation on the same receipt was undone
+        Initialize();
+
+        // [GIVEN] Serial routing with subcontracted operations "O1" and "O2" for the same vendor, both received on one receipt "R"
+        ReceiptNo := ReceiveTwoSubcontractingOperationsOnOneReceipt(Item, ProductionOrder, FirstOperationNo, LastOperationNo);
+
+        // [GIVEN] Receipt line for "O1" is undone
+        UndoSubcontractingReceiptLine(ReceiptNo, FirstOperationNo);
+
+        // [WHEN] Undo receipt line for "O2"
+        UndoSubcontractingReceiptLine(ReceiptNo, LastOperationNo);
+
+        // [THEN] Capacity of each operation and the finished output are reversed exactly once
+        VerifyTwoSubcontractingOperationsUndone(Item."No.", ProductionOrder, ReceiptNo, FirstOperationNo, LastOperationNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler')]
+    procedure UndoLastThenIntermediateSubcontractingOperationOnSameReceipt()
+    var
+        Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        FirstOperationNo: Code[10];
+        LastOperationNo: Code[10];
+        ReceiptNo: Code[20];
+    begin
+        // [SCENARIO 653934] Undo an earlier subcontracting operation after the last operation on the same receipt was undone
+        Initialize();
+
+        // [GIVEN] Serial routing with subcontracted operations "O1" and "O2" for the same vendor, both received on one receipt "R"
+        ReceiptNo := ReceiveTwoSubcontractingOperationsOnOneReceipt(Item, ProductionOrder, FirstOperationNo, LastOperationNo);
+
+        // [GIVEN] Receipt line for "O2" is undone
+        UndoSubcontractingReceiptLine(ReceiptNo, LastOperationNo);
+
+        // [WHEN] Undo receipt line for "O1"
+        UndoSubcontractingReceiptLine(ReceiptNo, FirstOperationNo);
+
+        // [THEN] Capacity of each operation and the finished output are reversed exactly once
+        VerifyTwoSubcontractingOperationsUndone(Item."No.", ProductionOrder, ReceiptNo, FirstOperationNo, LastOperationNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler')]
+    procedure UndoAllSubcontractingOperationsOnSameReceiptAtOnce()
+    var
+        Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        FirstOperationNo: Code[10];
+        LastOperationNo: Code[10];
+        ReceiptNo: Code[20];
+    begin
+        // [SCENARIO 653934] Undo all subcontracting operation lines of one receipt in a single action
+        Initialize();
+
+        // [GIVEN] Serial routing with subcontracted operations "O1" and "O2" for the same vendor, both received on one receipt "R"
+        ReceiptNo := ReceiveTwoSubcontractingOperationsOnOneReceipt(Item, ProductionOrder, FirstOperationNo, LastOperationNo);
+
+        // [WHEN] Undo both receipt lines of "R" together
+        PurchRcptLine.SetRange("Document No.", ReceiptNo);
+        LibraryPurchase.UndoPurchaseReceiptLine(PurchRcptLine);
+
+        // [THEN] Capacity of each operation and the finished output are reversed exactly once
+        VerifyTwoSubcontractingOperationsUndone(Item."No.", ProductionOrder, ReceiptNo, FirstOperationNo, LastOperationNo);
+    end;
 #endif
 
     [Test]
@@ -8348,6 +8425,74 @@ codeunit 137079 "SCM Production Order III"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseCapacityLedgerEntryIntermediateOperationWithoutOutputSerialTrackedItem()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        Item: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemTrackingCode: Record "Item Tracking Code";
+        ProductionOrder: Record "Production Order";
+        ReversalCapacityLedgerEntry: Record "Capacity Ledger Entry";
+        CapacityLedgerEntries: TestPage "Capacity Ledger Entries";
+    begin
+        // [SCENARIO 653339] Capacity ledger entry of an intermediate operation posted with run time but no output can be reversed for a serial-tracked item without a serial number.
+        Initialize();
+
+        // [GIVEN] Serial-tracked production item with a routing of three operations.
+        Item.Get(CreateItemSerialRoutingSeveralLines(3));
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, true, false);
+        Item.Validate("Item Tracking Code", ItemTrackingCode.Code);
+        Item.Modify(true);
+
+        // [GIVEN] Released production order.
+        CreateAndRefreshReleasedProductionOrder(ProductionOrder, Item."No.", LibraryRandom.RandIntInRange(2, 10), '', '');
+
+        // [GIVEN] Output journal with exploded routing: the first operation has run time and output, the second has run time and no output, the last (final) operation line is removed.
+        CreateOutputJournalWithExplodeRouting(ItemJournalLine, ProductionOrder."No.");
+        UpdateOutputJournalLine(ItemJournalLine, ProductionOrder.Quantity, LibraryRandom.RandDecInRange(10, 20, 2));
+        ItemJournalLine.Next();
+        UpdateOutputJournalLine(ItemJournalLine, 0, LibraryRandom.RandDecInRange(100, 200, 2));
+        ItemJournalLine.SetFilter("Line No.", '>%1', ItemJournalLine."Line No.");
+        ItemJournalLine.DeleteAll(true);
+        ItemJournalLine.SetRange("Line No.");
+        Assert.RecordCount(ItemJournalLine, 2);
+        LibraryInventory.PostItemJournalLine(OutputItemJournalBatch."Journal Template Name", OutputItemJournalBatch.Name);
+
+        // [GIVEN] Capacity ledger entry with run time and no output quantity.
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.SetRange("Output Quantity", 0);
+        repeat
+            if (CapacityLedgerEntry."Output Quantity" = 0) and (CapacityLedgerEntry.Quantity <> 0) then
+                break;
+        until CapacityLedgerEntry.Next() = 0;
+
+        // [WHEN] Invoke "Reverse" action on the capacity ledger entry of the intermediate operation.
+        CapacityLedgerEntries.OpenEdit();
+        CapacityLedgerEntries.Filter.SetFilter("Entry No.", Format(CapacityLedgerEntry."Entry No."));
+        CapacityLedgerEntries.Reverse.Invoke();
+
+        // [THEN] The capacity ledger entry is reversed without requiring a serial number.
+        CapacityLedgerEntry.Get(CapacityLedgerEntry."Entry No.");
+        Assert.IsTrue(CapacityLedgerEntry.Reversed, StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption(Reversed), true, CapacityLedgerEntry.TableCaption()));
+        ReversalCapacityLedgerEntry.Get(CapacityLedgerEntry."Reversed by Entry No.");
+        Assert.AreEqual(
+            -CapacityLedgerEntry."Run Time", ReversalCapacityLedgerEntry."Run Time",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Run Time"), -CapacityLedgerEntry."Run Time", ReversalCapacityLedgerEntry.TableCaption()));
+        Assert.AreEqual(
+            -CapacityLedgerEntry.Quantity, ReversalCapacityLedgerEntry.Quantity,
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption(Quantity), -CapacityLedgerEntry.Quantity, ReversalCapacityLedgerEntry.TableCaption()));
+
+        // [THEN] No output item ledger entry is posted.
+        ItemLedgerEntry.SetRange("Order Type", ItemLedgerEntry."Order Type"::Production);
+        ItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        Assert.RecordIsEmpty(ItemLedgerEntry);
+    end;
+    
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"SCM Production Order III");
@@ -8732,6 +8877,15 @@ codeunit 137079 "SCM Production Order III"
         ProductionBOMLine.Modify(true);
     end;
 
+    local procedure UpdateOutputJournalLine(var ItemJournalLine: Record "Item Journal Line"; OutputQuantity: Decimal; RunTime: Decimal)
+    begin
+        ItemJournalLine.Validate("Output Quantity", OutputQuantity);
+        ItemJournalLine.Validate("Setup Time", 0);
+        ItemJournalLine.Validate("Scrap Quantity", 0);
+        ItemJournalLine.Validate("Run Time", RunTime);
+        ItemJournalLine.Modify(true);
+    end;
+
     local procedure CreateOutputJournalWithExplodeRouting(var ItemJournalLine: Record "Item Journal Line"; ProductionOrderNo: Code[20])
     begin
         CreateOutputJournal(ItemJournalLine, ProductionOrderNo, '');
@@ -8782,6 +8936,116 @@ codeunit 137079 "SCM Production Order III"
 
         // [THEN] Verify that CapacityLE are reversed after Undo Purchase Receipt.
         VerifyCapacityLedgerEntryAfterUndo(DocumentNo, Item."No.");
+    end;
+
+    local procedure ReceiveTwoSubcontractingOperationsOnOneReceipt(var Item: Record Item; var ProductionOrder: Record "Production Order"; var FirstOperationNo: Code[10]; var LastOperationNo: Code[10]): Code[20]
+    var
+        FirstWorkCenter: Record "Work Center";
+        LastWorkCenter: Record "Work Center";
+        WorkCenter: Record "Work Center";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+        RequisitionLine: Record "Requisition Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        ItemLineCount: Integer;
+    begin
+        CreateItem(Item);
+        CreateWorkCenter(FirstWorkCenter, true);
+        CreateWorkCenter(LastWorkCenter, false);
+        LastWorkCenter.Validate("Subcontractor No.", FirstWorkCenter."Subcontractor No.");
+        LastWorkCenter.Modify(true);
+
+        LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
+        CreateRoutingLine(RoutingLine, RoutingHeader, FirstWorkCenter."No.");
+        FirstOperationNo := RoutingLine."Operation No.";
+        CreateRoutingLine(RoutingLine, RoutingHeader, LastWorkCenter."No.");
+        LastOperationNo := RoutingLine."Operation No.";
+        LibraryManufacturing.UpdateRoutingStatus(RoutingHeader, RoutingHeader.Status::Certified);
+        Item.Validate("Routing No.", RoutingHeader."No.");
+        Item.Modify(true);
+
+        CreateAndRefreshReleasedProductionOrder(ProductionOrder, Item."No.", 10, '', '');
+
+        WorkCenter.SetFilter("No.", '%1|%2', FirstWorkCenter."No.", LastWorkCenter."No.");
+#pragma warning disable AL0432
+        LibraryManufacturing.CalculateSubcontractOrder(WorkCenter);
+#pragma warning restore AL0432
+        RequisitionLine.SetRange(Type, RequisitionLine.Type::Item);
+        RequisitionLine.SetRange("No.", Item."No.");
+        Assert.RecordCount(RequisitionLine, 2);
+        RequisitionLine.FindSet();
+        repeat
+            RequisitionLine.Validate("Accept Action Message", true);
+            RequisitionLine.Modify(true);
+        until RequisitionLine.Next() = 0;
+        LibraryPlanning.CarryOutAMSubcontractWksh(RequisitionLine);
+
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
+        PurchaseLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        PurchaseLine.FindFirst();
+        PurchaseLine.SetRange("Document No.", PurchaseLine."Document No.");
+        Assert.RecordCount(PurchaseLine, 2);
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+
+        PurchRcptLine.SetRange("Document No.", PurchaseHeader."Last Receiving No.");
+        PurchRcptLine.FindSet();
+        repeat
+            if PurchRcptLine.Type = PurchRcptLine.Type::Item then
+                ItemLineCount += 1;
+        until PurchRcptLine.Next() = 0;
+        Assert.AreEqual(2, ItemLineCount, 'Both subcontracting operations must be received on one receipt.');
+        exit(PurchaseHeader."Last Receiving No.");
+    end;
+
+    local procedure UndoSubcontractingReceiptLine(ReceiptNo: Code[20]; OperationNo: Code[10])
+    var
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        LineNo: Integer;
+    begin
+        // AL evaluates both operands of OR, so Next() still runs after a match; keep the matched line number.
+        PurchRcptLine.SetRange("Document No.", ReceiptNo);
+        PurchRcptLine.FindSet();
+        repeat
+            if (PurchRcptLine.Type = PurchRcptLine.Type::Item) and (PurchRcptLine.Quantity > 0) and
+               (not PurchRcptLine.Correction) and (PurchRcptLine."Operation No." = OperationNo)
+            then
+                LineNo := PurchRcptLine."Line No.";
+        until (LineNo <> 0) or (PurchRcptLine.Next() = 0);
+        Assert.AreNotEqual(0, LineNo, 'Original receipt line for the operation was not found.');
+        PurchRcptLine.SetRange("Line No.", LineNo);
+        LibraryPurchase.UndoPurchaseReceiptLine(PurchRcptLine);
+    end;
+
+    local procedure VerifyTwoSubcontractingOperationsUndone(ItemNo: Code[20]; ProductionOrder: Record "Production Order"; ReceiptNo: Code[20]; FirstOperationNo: Code[10]; LastOperationNo: Code[10])
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        VerifyReleasedProdOrderLine(ItemNo, ProductionOrder.Quantity, 0);
+        VerifyOutputItemLedgerEntryAfterUndo(ItemNo, 0);
+
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        ItemLedgerEntry.SetFilter(Quantity, '<0');
+        Assert.RecordCount(ItemLedgerEntry, 1);
+
+        VerifySubcontractingOperationCapacityReversed(ReceiptNo, FirstOperationNo);
+        VerifySubcontractingOperationCapacityReversed(ReceiptNo, LastOperationNo);
+    end;
+
+    local procedure VerifySubcontractingOperationCapacityReversed(ReceiptNo: Code[20]; OperationNo: Code[10])
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+    begin
+        CapacityLedgerEntry.SetRange("Document No.", ReceiptNo);
+        CapacityLedgerEntry.SetRange("Operation No.", OperationNo);
+        Assert.RecordCount(CapacityLedgerEntry, 2);
+        CapacityLedgerEntry.CalcSums(Quantity, "Output Quantity");
+        CapacityLedgerEntry.TestField(Quantity, 0);
+        CapacityLedgerEntry.TestField("Output Quantity", 0);
     end;
 #endif
     local procedure CreateOutputCorrectionWithLocationAndItemTracking(var Item: Record Item; var ProductionOrder: Record "Production Order"; LocationCode: Code[10]; ApplyToItemEntry: Boolean)
@@ -11586,4 +11850,3 @@ codeunit 137079 "SCM Production Order III"
         ProductionJournal.Post.Invoke();
     end;
 }
-
