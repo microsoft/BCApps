@@ -201,6 +201,10 @@ table 5406 "Prod. Order Line"
                 GetDefaultBin();
                 OnValidateLocationCodeOnBeforeCreateDim(Rec);
                 CreateDimFromDefaultDim();
+                DimMgt.UpdateGlobalDimFromDimSetID(
+                    "Dimension Set ID",
+                    "Shortcut Dimension 1 Code",
+                    "Shortcut Dimension 2 Code");
             end;
         }
         field(21; "Shortcut Dimension 1 Code"; Code[20])
