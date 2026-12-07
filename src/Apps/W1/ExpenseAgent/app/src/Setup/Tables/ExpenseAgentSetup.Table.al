@@ -805,6 +805,12 @@ table 6930 "Expense Agent Setup"
             InitValue = true;
             ToolTip = 'Specifies whether expense submitters can assign interim approvers to expense reports.';
         }
+        field(130; "Allow Amount Changes in ER"; Boolean)
+        {
+            Caption = 'Allow Amount Changes in Expense Reports';
+            DataClassification = SystemMetadata;
+            ToolTip = 'Specifies whether expense report line amounts can differ from their source expenses. When turned off, differences, including recalculated amounts, prevent saving, releasing, and posting. Source expense amounts are not changed. Corporate card transaction checks still apply.';
+        }
         field(150; "Use Canary Endpoint"; Boolean)
         {
             Access = Internal;
