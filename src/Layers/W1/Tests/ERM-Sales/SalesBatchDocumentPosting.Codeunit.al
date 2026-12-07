@@ -163,6 +163,138 @@ codeunit 134891 "Sales Batch Document Posting"
     end;
 
     [Test]
+    [HandlerFunctions('MessageHandler')]
+    [Scope('OnPrem')]
+    procedure DateOrderedInvoicesPostedChronologically()
+    var
+        SalesHeader: array[3] of Record "Sales Header";
+        SalesHeaderToPost: Record "Sales Header";
+        SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        ErrorMessages: TestPage "Error Messages";
+        StartingNo: Code[20];
+    begin
+        // [SCENARIO] Date-ordered sales invoices are posted by posting date, then document number.
+        Initialize();
+        LibrarySales.SetPostWithJobQueue(false);
+
+        // [GIVEN] Three invoices with posting dates D+1, D, D+1 in document number order.
+        StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, true);
+
+        // [WHEN] Post the selected invoices as a batch without replacing posting dates.
+        LibraryVariableStorage.Enqueue(BatchCompletedMsg);
+        ErrorMessages.Trap();
+        SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
+
+        // [THEN] All invoices are posted in chronological order, with equal dates ordered by document number.
+        VerifyPostedInvoiceNumber(SalesHeader[2], StartingNo, WorkDate());
+        VerifyPostedInvoiceNumber(SalesHeader[1], NextInvoiceNo(StartingNo), CalcDate('<1D>', WorkDate()));
+        VerifyPostedInvoiceNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingNo)), CalcDate('<1D>', WorkDate()));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    [Scope('OnPrem')]
+    procedure DateOrderedInvoicesWithReplacementPostingDate()
+    var
+        SalesHeader: array[3] of Record "Sales Header";
+        SalesHeaderToPost: Record "Sales Header";
+        SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        StartingNo: Code[20];
+        ReplacementDate: Date;
+    begin
+        // [SCENARIO] Replacing the posting date makes the document number the tie-breaker.
+        Initialize();
+        LibrarySales.SetPostWithJobQueue(false);
+
+        // [GIVEN] Three invoices with different original posting dates and one replacement date.
+        StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, true);
+        ReplacementDate := CalcDate('<2D>', WorkDate());
+
+        // [WHEN] Batch post the invoices with the replacement posting date.
+        LibraryVariableStorage.Enqueue(BatchCompletedMsg);
+        SalesBatchPostMgt.RunBatch(SalesHeaderToPost, true, ReplacementDate, false, false, false, true);
+
+        // [THEN] All invoices use the replacement date and retain document number order.
+        VerifyPostedInvoiceNumber(SalesHeader[1], StartingNo, ReplacementDate);
+        VerifyPostedInvoiceNumber(SalesHeader[2], NextInvoiceNo(StartingNo), ReplacementDate);
+        VerifyPostedInvoiceNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingNo)), ReplacementDate);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    [Scope('OnPrem')]
+    procedure NonDateOrderedInvoicesRetainDocumentNumberOrder()
+    var
+        SalesHeader: array[3] of Record "Sales Header";
+        SalesHeaderToPost: Record "Sales Header";
+        SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        StartingNo: Code[20];
+    begin
+        // [SCENARIO] Ordinary posting number series retain the existing batch processing order.
+        Initialize();
+        LibrarySales.SetPostWithJobQueue(false);
+
+        // [GIVEN] Three invoices with posting dates D+1, D, D+1 and a non-date-ordered series.
+        StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, false);
+
+        // [WHEN] Batch post the invoices.
+        LibraryVariableStorage.Enqueue(BatchCompletedMsg);
+        SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
+
+        // [THEN] Posted numbers follow the original document numbers, not the posting dates.
+        VerifyPostedInvoiceNumber(SalesHeader[1], StartingNo, CalcDate('<1D>', WorkDate()));
+        VerifyPostedInvoiceNumber(SalesHeader[2], NextInvoiceNo(StartingNo), WorkDate());
+        VerifyPostedInvoiceNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingNo)), CalcDate('<1D>', WorkDate()));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    [Scope('OnPrem')]
+    procedure DateOrderedInvoicesPostedChronologicallyInBatchJobQueue()
+    var
+        SalesHeader: array[3] of Record "Sales Header";
+        SalesHeaderToPost: Record "Sales Header";
+        JobQueueEntry: Record "Job Queue Entry";
+        SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        LibraryJobQueue: Codeunit "Library - Job Queue";
+        StartingNo: Code[20];
+        Index: Integer;
+    begin
+        // [SCENARIO] A single batch job queue entry posts date-ordered invoices chronologically.
+        Initialize();
+        LibrarySales.SetPostWithJobQueue(true);
+        LibrarySales.SetPostAndPrintWithJobQueue(false);
+        BindSubscription(LibraryJobQueue);
+        LibraryJobQueue.SetDoNotSkipProcessBatchInBackground(true);
+
+        // [GIVEN] Three invoices with posting dates D+1, D, D+1 in document number order.
+        StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, true);
+
+        // [WHEN] Schedule the selected invoices as a single batch and run the actual batch posting codeunit.
+        LibraryVariableStorage.Enqueue(BatchCompletedMsg);
+        SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
+        SalesHeader[1].Get(SalesHeader[1]."Document Type", SalesHeader[1]."No.");
+        JobQueueEntry.Get(SalesHeader[1]."Job Queue Entry ID");
+        JobQueueEntry.TestField("Object ID to Run", Codeunit::"Sales Post Batch via Job Queue");
+        for Index := 1 to ArrayLen(SalesHeader) do begin
+            SalesHeader[Index].Get(SalesHeader[Index]."Document Type", SalesHeader[Index]."No.");
+            SalesHeader[Index].TestField("Job Queue Entry ID", JobQueueEntry.ID);
+            SalesHeader[Index].TestField("Job Queue Status", SalesHeader[Index]."Job Queue Status"::"Scheduled for Posting");
+        end;
+        Codeunit.Run(Codeunit::"Sales Post Batch via Job Queue", JobQueueEntry);
+        UnbindSubscription(LibraryJobQueue);
+
+        // [THEN] Posted invoice numbers follow the posting dates, with document number as tie-breaker.
+        VerifyPostedInvoiceNumber(SalesHeader[2], StartingNo, WorkDate());
+        VerifyPostedInvoiceNumber(SalesHeader[1], NextInvoiceNo(StartingNo), CalcDate('<1D>', WorkDate()));
+        VerifyPostedInvoiceNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingNo)), CalcDate('<1D>', WorkDate()));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('SimpleConfirmHandlerYes')]
     [Scope('OnPrem')]
     procedure TwoOfThreeInvoicesPostedAsBatchWhileSecondFailed()
@@ -806,6 +938,49 @@ codeunit 134891 "Sales Batch Document Posting"
 
         IsInitialized := true;
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"Sales Batch Document Posting");
+    end;
+
+    local procedure CreateInvoicesWithPostingDates(var SalesHeader: array[3] of Record "Sales Header"; var SalesHeaderToPost: Record "Sales Header"; DateOrder: Boolean): Code[20]
+    var
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+        LibraryUtility: Codeunit "Library - Utility";
+        Index: Integer;
+    begin
+        LibraryUtility.CreateNoSeries(NoSeries, true, false, DateOrder);
+        LibraryUtility.CreateNoSeriesLine(
+            NoSeriesLine, NoSeries.Code, CopyStr(NoSeries.Code + '00001', 1, MaxStrLen(NoSeriesLine."Starting No.")),
+            CopyStr(NoSeries.Code + '99999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
+        CreateThreeDocuments(SalesHeader, SalesHeaderToPost, SalesHeader[1]."Document Type"::Invoice, 1);
+
+        SalesHeaderToPost.SetCurrentKey("Document Type", "No.");
+        SalesHeaderToPost.FindSet(true);
+        repeat
+            Index += 1;
+            SalesHeaderToPost."Posting No. Series" := NoSeries.Code;
+            if Index = 2 then
+                SalesHeaderToPost."Posting Date" := WorkDate()
+            else
+                SalesHeaderToPost."Posting Date" := CalcDate('<1D>', WorkDate());
+            SalesHeaderToPost.Modify(true);
+            SalesHeader[Index] := SalesHeaderToPost;
+        until SalesHeaderToPost.Next() = 0;
+        exit(NoSeriesLine."Starting No.");
+    end;
+
+    local procedure NextInvoiceNo(InvoiceNo: Code[20]): Code[20]
+    begin
+        exit(CopyStr(IncStr(InvoiceNo), 1, MaxStrLen(InvoiceNo)));
+    end;
+
+    local procedure VerifyPostedInvoiceNumber(var SalesHeader: Record "Sales Header"; ExpectedNo: Code[20]; ExpectedPostingDate: Date)
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+    begin
+        VerifyInvoicePosted(SalesHeader);
+        SalesInvoiceHeader.Get(ExpectedNo);
+        SalesInvoiceHeader.TestField("Sell-to Customer No.", SalesHeader."Sell-to Customer No.");
+        SalesInvoiceHeader.TestField("Posting Date", ExpectedPostingDate);
     end;
 
     local procedure CreateThreeDocuments(var SalesHeader: array[3] of Record "Sales Header"; var SalesHeaderUI: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; Quantity: Decimal)
