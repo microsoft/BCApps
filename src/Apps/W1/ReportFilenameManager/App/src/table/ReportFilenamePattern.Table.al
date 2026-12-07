@@ -9,9 +9,11 @@ using System.Reflection;
 
 table 8125 "Report Filename Pattern"
 {
-    // Empty on install; with no rows every report keeps Business Central's own file name.
+    // Initialization supplies document, label and list defaults without replacing existing patterns.
+    // With no matching enabled pattern, reports keep Business Central's own file name.
 
     Caption = 'Report Filename Pattern';
+    DataCaptionFields = "File Name Pattern";
     DataClassification = CustomerContent;
     // Public, so other extensions can add rows. App ID records the inserting extension only when
     // that extension sets it before Insert (see OnInsert).
@@ -238,6 +240,16 @@ table 8125 "Report Filename Pattern"
         }
         // The list's sort order.
         key(Grouping; "Table No.", "Report ID", "Language Code")
+        {
+        }
+    }
+
+    fieldgroups
+    {
+        fieldgroup(DropDown; "File Name Pattern", "Report ID", "Table No.", "Language Code")
+        {
+        }
+        fieldgroup(Brick; "File Name Pattern", "Report ID", "Table No.", "Language Code")
         {
         }
     }
