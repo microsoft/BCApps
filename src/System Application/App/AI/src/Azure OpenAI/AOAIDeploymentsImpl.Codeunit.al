@@ -30,8 +30,11 @@ codeunit 7769 "AOAI Deployments Impl"
         GPT55ChatLatestLbl: Label 'gpt-55-chat-latest', Locked = true;
         GPT55ChatPreviewLbl: Label 'gpt-55-chat-preview', Locked = true;
 #endif
-        GPT56CeresLatestLbl: Label 'gpt-56-ceres-latest', Locked = true;
-        GPT56CeresPreviewLbl: Label 'gpt-56-ceres-preview', Locked = true;
+        // GPT56CeresLatestLbl: Label 'gpt-56-ceres-latest', Locked = true;
+        // GPT56CeresPreviewLbl: Label 'gpt-56-ceres-preview', Locked = true;
+        GPT56CeresLatestLbl: Label 'dev-gpt-6-chat', Locked = true;
+        GPT56CeresPreviewLbl: Label 'dev-gpt-6-chat', Locked = true;
+
         DeprecatedDeployments: Dictionary of [Text, Date];
         DeprecationDatesInitialized: Boolean;
         DeprecationMessageLbl: Label 'We detected usage of the Azure OpenAI deployment "%1". This model is obsoleted starting %2 and the quality of your results might vary after that date. Check out codeunit 7768 AOAI Deployments to find the supported deployments.', Comment = 'Telemetry message where %1 is the name of the deployment and %2 is the date of deprecation';
