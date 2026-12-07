@@ -18,7 +18,9 @@ using Microsoft.CRM.Setup;
 using Microsoft.CRM.Task;
 using Microsoft.Finance.VAT.Registration;
 using Microsoft.Foundation.Address;
+#if not CLEAN30
 using Microsoft.Foundation.Registration;
+#endif
 using Microsoft.Integration.Dataverse;
 using Microsoft.Pricing.Calculation;
 using Microsoft.Pricing.PriceList;
@@ -1526,9 +1528,13 @@ page 5050 "Contact Card"
     trigger OnOpenPage()
     var
         OfficeManagement: Codeunit "Office Management";
+#if not CLEAN30
         RegistrationNoFeature: Codeunit "Registration No. Feature";
+#endif
     begin
+#if not CLEAN30
         GlobalRegistrationNumbersEnabled := RegistrationNoFeature.IsEnabled();
+#endif
         OnBeforeOnOpenPage(Rec);
 
         IsOfficeAddin := OfficeManagement.IsAvailable();
@@ -1563,7 +1569,9 @@ page 5050 "Contact Card"
         ShowMapLbl: Label 'Show Map';
         IsCountyVisible: Boolean;
         NoFieldVisible: Boolean;
+#if not CLEAN30
         GlobalRegistrationNumbersEnabled: Boolean;
+#endif
         RegistrationNumberEnabled: Boolean;
 
     protected var
