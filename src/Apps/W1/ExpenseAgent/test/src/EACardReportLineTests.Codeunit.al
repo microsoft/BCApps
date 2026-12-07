@@ -715,12 +715,14 @@ codeunit 148373 "EA Card Report Line Tests"
         ManualLine: Record "Expense Report Line";
         ExpenseReportHeader: Record "Expense Report Header";
     begin
-        // [SCENARIO] Rules kept: a manual line with the same date, merchant and amount as a card line is still a duplicate,
+        // [SCENARIO] A manual line matching a card line with a receipt number is a duplicate.
         Initialize();
         LibraryExpense.UpdateUseRulesInAgentSetup(true);
 
-        // [GIVEN] A card line and a manual line with the same date, merchant and amount.
+        // [GIVEN] A card line and a manual line with the same receipt number, date, merchant and amount.
         CreateCardLine(Expense, ExpenseReportLine, CardIdTok);
+        ExpenseReportLine."Expense Ext. Doc. No." := 'CARD-RECEIPT';
+        ExpenseReportLine.Modify();
         ExpenseReportHeader.Get(ExpenseReportLine."Document No.");
         LibraryExpense.CreateExpenseReportLine(
             ManualLine, ExpenseReportHeader, Expense."Expense User No.", ExpenseReportLine."Expense Category", '', true, '', ExpenseReportLine.Amount);
@@ -881,14 +883,14 @@ codeunit 148373 "EA Card Report Line Tests"
     end;
 
     [Test]
-    procedure BlankReceiptCardLineIsDuplicateOfManualLineButManualLineIsNotChecked()
+    procedure BlankReceiptManualLineIsDuplicateOfCardLineButCardLineIsNotChecked()
     var
         Expense: Record Expense;
         ExpenseReportLine: Record "Expense Report Line";
         ManualLine: Record "Expense Report Line";
         ExpenseReportHeader: Record "Expense Report Header";
     begin
-        // [SCENARIO 660523] A blank receipt number skips duplicate detection only for lines that are not from a card transaction.
+        // [SCENARIO 660523] A blank receipt number skips duplicate detection only for lines from a card transaction.
         Initialize();
         LibraryExpense.UpdateUseRulesInAgentSetup(true);
 
@@ -908,11 +910,11 @@ codeunit 148373 "EA Card Report Line Tests"
         ValidateLineAgainstRules(ExpenseReportLine);
         ValidateLineAgainstRules(ManualLine);
 
-        // [THEN] The card line is flagged as a possible duplicate.
-        Assert.IsTrue(HasLineViolation(ExpenseReportLine, DuplicateTok), 'A card line with a blank receipt number must still be checked for duplicates.');
+        // [THEN] The card line is not flagged because its receipt number is blank.
+        Assert.IsFalse(HasLineViolation(ExpenseReportLine, DuplicateTok), 'A card line with a blank receipt number must not be flagged as a duplicate.');
 
-        // [THEN] The manual line is not flagged, because its receipt number is blank and it is not from a card transaction.
-        Assert.IsFalse(HasLineViolation(ManualLine, DuplicateTok), 'A manual line with a blank receipt number must not be flagged as a duplicate.');
+        // [THEN] The manual line is flagged as a possible duplicate.
+        Assert.IsTrue(HasLineViolation(ManualLine, DuplicateTok), 'A manual line with a blank receipt number must still be checked for duplicates.');
     end;
 
     // ---------------------------------------------------------------------------------------------
