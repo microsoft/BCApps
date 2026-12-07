@@ -249,14 +249,16 @@ codeunit 139544 "Trial Balance Excel Reports"
         RequestPageXml: Text;
     begin
         // [SCENARIO] Trial Balance by Period only exports dimension combinations with a net change.
+        // [GIVEN] A G/L account, two values for each global dimension and one entry with one value of each
         Initialize();
         CreateTrialBalanceByPeriodDataWithUnusedDimensions();
         Commit();
 
+        // [WHEN] Running the report for the entry's date with Hide Lines with Zero Values enabled
         RequestPageXml := Report.RunRequestPage(Report::"EXR Trial Bal by Period Excel", RequestPageXml);
         LibraryReportDataset.RunReportAndLoad(Report::"EXR Trial Bal by Period Excel", Variant, RequestPageXml);
 
-        // The entry's period exports the account total, its two dimension values and their combination; the trailing period has no net change.
+        // [THEN] Only the entry's period exports lines: the account total, its two dimension values and their combination
         LibraryReportDataset.SetXmlNodeList('DataItem[@name="EXRTrialBalanceBuffer"]');
         Assert.AreEqual(4, LibraryReportDataset.RowCount(), 'Only dimension combinations with a net change should be exported');
     end;
@@ -269,13 +271,16 @@ codeunit 139544 "Trial Balance Excel Reports"
         RequestPageXml: Text;
     begin
         // [SCENARIO] Trial Balance by Period exports zero-value dimension combinations when requested.
+        // [GIVEN] A G/L account, two values for each global dimension and one entry with one value of each
         Initialize();
         CreateTrialBalanceByPeriodDataWithUnusedDimensions();
         Commit();
 
+        // [WHEN] Running the report for the entry's date with Hide Lines with Zero Values disabled
         RequestPageXml := Report.RunRequestPage(Report::"EXR Trial Bal by Period Excel", RequestPageXml);
         LibraryReportDataset.RunReportAndLoad(Report::"EXR Trial Bal by Period Excel", Variant, RequestPageXml);
 
+        // [THEN] Each of the two periods exports the account total, both values of each dimension and all four combinations
         LibraryReportDataset.SetXmlNodeList('DataItem[@name="EXRTrialBalanceBuffer"]');
         Assert.AreEqual(18, LibraryReportDataset.RowCount(), 'All dimension combinations should be exported');
     end;
@@ -373,6 +378,8 @@ codeunit 139544 "Trial Balance Excel Reports"
         RequestPageXml: Text;
     begin
         // [SCENARIO 662556] The Global Dimension 2 Filter limits every exported line, including the account total.
+        // [GIVEN] A G/L account, values A1, A2 for global dimension 1 and B1, B2 for global dimension 2
+        // [GIVEN] Entries (A1, B1, 100), (A1, B2, -30), (A2, B1, 50), (blank, B2, 7) and (A2, blank, 11)
         Initialize();
         CreateTrialBalanceByPeriodDimensionFilterData(GLAccount, DimensionValueA1, DimensionValueA2, DimensionValueB1, DimensionValueB2);
         Commit();
@@ -416,6 +423,8 @@ codeunit 139544 "Trial Balance Excel Reports"
         RequestPageXml: Text;
     begin
         // [SCENARIO 662556] With zero lines shown, the full grid of combinations is limited to the Global Dimension 1 Filter.
+        // [GIVEN] A G/L account, values A1, A2 for global dimension 1 and B1, B2 for global dimension 2
+        // [GIVEN] Entries (A1, B1, 100), (A1, B2, -30), (A2, B1, 50), (blank, B2, 7) and (A2, blank, 11)
         Initialize();
         CreateTrialBalanceByPeriodDimensionFilterData(GLAccount, DimensionValueA1, DimensionValueA2, DimensionValueB1, DimensionValueB2);
         Commit();
