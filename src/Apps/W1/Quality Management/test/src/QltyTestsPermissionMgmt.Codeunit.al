@@ -32,7 +32,7 @@ codeunit 139957 "Qlty. Tests - Permission Mgmt."
     procedure VerifyCanSelectDestinationBin_Inspector()
     begin
         // [SCENARIO] A quality inspector can select destination bins with the additional bin lookup role.
-        LibraryLowerPermissions.AddPermissionSet(InspectorRoleIDTok);
+        LibraryLowerPermissions.SetExactPermissionSet(InspectorRoleIDTok);
         LibraryLowerPermissions.AddPermissionSet('Qlty. Test Bin Exec');
 
         VerifyCanSelectDestinationBin();
@@ -42,7 +42,7 @@ codeunit 139957 "Qlty. Tests - Permission Mgmt."
     procedure VerifyCanSelectDestinationBin_Admin()
     begin
         // [SCENARIO] A quality supervisor can select destination bins with the additional bin lookup role.
-        LibraryLowerPermissions.AddPermissionSet(AdminSupervisorRoleIDTok);
+        LibraryLowerPermissions.SetExactPermissionSet(AdminSupervisorRoleIDTok);
         LibraryLowerPermissions.AddPermissionSet('Qlty. Test Bin Exec');
 
         VerifyCanSelectDestinationBin();
