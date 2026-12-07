@@ -77,6 +77,7 @@ codeunit 6231 "E-Document MLLM Handler" implements IStructureReceivedEDocument, 
         AOAIChatCompletionParams: Codeunit "AOAI Chat Completion Params";
         AOAIUserMessage: Codeunit "AOAI User Message";
         AOAIOperationResponse: Codeunit "AOAI Operation Response";
+        AOAIDeployments: Codeunit "AOAI Deployments";
         EDocAIToolProcessor: Codeunit "E-Doc. AI Tool Processor";
         EDocMLLMSchemaHelper: Codeunit "E-Doc. MLLM Schema Helper";
         FromTempBlob: Codeunit "Temp Blob";
@@ -86,7 +87,6 @@ codeunit 6231 "E-Document MLLM Handler" implements IStructureReceivedEDocument, 
         DeploymentName: Text;
         StartTime: DateTime;
         DurationMs: Integer;
-        UseCase: Option "Matching Assistance","PDF Extraction";
     begin
         // Load schema and convert PDF to base64
         FromTempBlob := EDocumentDataStorage.GetTempBlob();
@@ -94,7 +94,7 @@ codeunit 6231 "E-Document MLLM Handler" implements IStructureReceivedEDocument, 
         Base64Data := Base64Convert.ToBase64(InStream);
 
         // Build AOAI call
-        DeploymentName := EDocAIToolProcessor.GetChatCompletionsDeployment(UseCase::"PDF Extraction");
+        DeploymentName := AOAIDeployments.GetGPT6ChatPreview();
 
         AOAIChatCompletionParams.SetTemperature(0);
         AOAIChatCompletionParams.SetMaxTokens(GetMaxTokens());
