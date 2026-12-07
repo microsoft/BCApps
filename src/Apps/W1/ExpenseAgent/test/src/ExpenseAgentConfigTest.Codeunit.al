@@ -17,8 +17,7 @@ codeunit 148361 "Expense Agent Config. Test"
     TestPermissions = Disabled;
     Permissions =
         tabledata "AAD Application" = rm,
-        tabledata "Access Control" = rid,
-        tabledata "User Personalization" = rm;
+        tabledata "Access Control" = rid;
 
     var
         Assert: Codeunit Assert;
