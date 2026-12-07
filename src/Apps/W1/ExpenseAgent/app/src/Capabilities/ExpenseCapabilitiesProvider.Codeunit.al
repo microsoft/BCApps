@@ -36,7 +36,8 @@ codeunit 6906 "Expense Capabilities Provider"
                 exit(IsAiAssistedPolicyEvaluationEnabled());
             Capability::InterimApprover:
                 exit(IsInterimApproverEnabled());
-            Capability::NoReceipt:
+            Capability::NoReceipt,
+            Capability::CardLineNoReceiptDeclaration:
                 exit(IsNoReceiptEnabled());
             Capability::ActivityLog,
             Capability::MileageRateSetup,

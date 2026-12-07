@@ -2061,7 +2061,7 @@ table 6907 "Expense Report Line"
     end;
 
     // Mirrors Expense.UpdateNoReceiptType, except that a lost-receipt declaration is never changed on the line.
-    local procedure UpdateNoReceiptType()
+    internal procedure UpdateNoReceiptType()
     var
         ExpenseCategory: Record "Expense Category";
     begin

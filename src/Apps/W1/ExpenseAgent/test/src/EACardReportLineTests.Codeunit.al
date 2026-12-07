@@ -34,6 +34,10 @@ codeunit 148373 "EA Card Report Line Tests"
         MaxAmountTok: Label 'must not exceed', Locked = true;
         ReceiptFileNameTok: Label 'receipt.png', Locked = true;
         CannotDeleteFeedLinkedExpenseErr: Label 'You cannot delete expense %1 because it is linked to corporate card transaction %2.', Comment = '%1 = expense number, %2 = corporate card transaction entry number';
+        NotCardLineErr: Label 'A no receipt declaration can only be created on expense report %1, line %2 when the line is linked to a corporate card transaction.', Comment = '%1 = Expense Report No., %2 = Line No.';
+        OriginalReceiptExistsOnLineErr: Label 'Expense report %1, line %2 already has an original receipt.', Comment = '%1 = Expense Report No., %2 = Line No.';
+        NoReceiptNotAllowedErr: Label 'No receipt declarations are not allowed by the current expense policy.';
+        LostReceiptReasonTok: Label 'Receipt was lost', Locked = true;
         OnePixelPngBase64Tok: Label 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=', Locked = true;
 
     // ---------------------------------------------------------------------------------------------
@@ -270,6 +274,194 @@ codeunit 148373 "EA Card Report Line Tests"
         // [THEN] The lost receipt declaration is kept.
         ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
         ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Lost Receipt");
+    end;
+
+    // ---------------------------------------------------------------------------------------------
+    // A card line's receipt can be declared lost on the line only
+    // ---------------------------------------------------------------------------------------------
+
+    [Test]
+    procedure CardLineReceiptIsDeclaredLostWithoutChangingExpense()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        DocumentAttachment: Record "Document Attachment";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] Declaring the receipt of a card line lost gives the line a declaration document and leaves the expense as is.
+        Initialize();
+
+        // [GIVEN] A card line on an open report.
+        // [WHEN] Its receipt is declared lost.
+        CreateCardLineWithDeclaration(Expense, ExpenseReportLine);
+
+        // [THEN] The line is a non-compliant lost receipt that points at its declaration document.
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Lost Receipt");
+        ExpenseReportLine.TestField("No Receipt Reason", LostReceiptReasonTok);
+        ExpenseReportLine.TestField("Compliance Status", ExpenseReportLine."Compliance Status"::"Non-Compliant");
+        Assert.IsTrue(NoReceiptDeclarationMgt.HasDeclaration(ExpenseReportLine), 'The line must have a declaration document.');
+        DocumentAttachment.GetBySystemId(ExpenseReportLine."No Receipt Declaration ID");
+        DocumentAttachment.TestField("Table ID", Database::"Expense Report Line");
+        DocumentAttachment.TestField("No.", ExpenseReportLine."Document No.");
+        DocumentAttachment.TestField("Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Receipt Attached", false);
+
+        // [THEN] The expense has no declaration.
+        Expense.Get(Expense."No.");
+        Expense.TestField("No Receipt Type", Expense."No Receipt Type"::" ");
+        DocumentAttachment.Reset();
+        DocumentAttachment.SetRange("Table ID", Database::Expense);
+        DocumentAttachment.SetRange("No.", Expense."No.");
+        Assert.RecordIsEmpty(DocumentAttachment);
+    end;
+
+    [Test]
+    procedure ReportWithDeclaredCardLineCanBeReleased()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportHeader: Record "Expense Report Header";
+    begin
+        // [SCENARIO] The line's own declaration satisfies the declaration check at report release.
+        Initialize();
+        LibraryExpense.UpdateUseRulesInAgentSetup(false);
+
+        // [GIVEN] A card line with a description whose receipt is declared lost.
+        CreateCardLineWithDeclaration(Expense, ExpenseReportLine);
+        ExpenseReportLine.Validate(Description, 'Coffee with a client');
+        ExpenseReportLine.Modify(true);
+
+        // [WHEN] The report is released.
+        ExpenseReportHeader.Get(ExpenseReportLine."Document No.");
+        Codeunit.Run(Codeunit::"Release Exp. Report Document", ExpenseReportHeader);
+
+        // [THEN] The report is released.
+        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
+    end;
+
+    [Test]
+    procedure CancellingCardLineDeclarationRecalculatesNoReceiptType()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseCategory: Record "Expense Category";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] Cancelling a line's declaration removes the document and the no receipt fields, then applies the
+        // category's no-receipt limit again.
+        Initialize();
+
+        // [GIVEN] A declared card line of 20 whose category has a no-receipt limit of 100.
+        CreateCardLineWithDeclaration(Expense, ExpenseReportLine);
+        ExpenseCategory.Get(ExpenseReportLine."Expense Category");
+        ExpenseCategory."Amount Limit for No Receipt" := 100;
+        ExpenseCategory.Modify();
+
+        // [WHEN] The declaration is cancelled.
+        NoReceiptDeclarationMgt.CancelDeclaration(ExpenseReportLine);
+
+        // [THEN] The line has no declaration and doesn't need a receipt.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Receipt not needed");
+        ExpenseReportLine.TestField("No Receipt Reason", '');
+        ExpenseReportLine.TestField("Compliance Status", ExpenseReportLine."Compliance Status"::"Not Evaluated");
+        Assert.IsTrue(IsNullGuid(ExpenseReportLine."No Receipt Declaration ID"), 'The line must not point at a declaration.');
+        Assert.IsFalse(NoReceiptDeclarationMgt.HasDeclaration(ExpenseReportLine), 'The declaration document must be deleted.');
+    end;
+
+    [Test]
+    procedure CardLineDeclarationCannotBeCancelledOnReleasedReport()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportHeader: Record "Expense Report Header";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] A line's declaration can only change while its report is open.
+        Initialize();
+        LibraryExpense.UpdateUseRulesInAgentSetup(false);
+
+        // [GIVEN] A declared card line on a released report.
+        CreateCardLineWithDeclaration(Expense, ExpenseReportLine);
+        ExpenseReportLine.Validate(Description, 'Coffee with a client');
+        ExpenseReportLine.Modify(true);
+        ExpenseReportHeader.Get(ExpenseReportLine."Document No.");
+        Codeunit.Run(Codeunit::"Release Exp. Report Document", ExpenseReportHeader);
+
+        // [WHEN] The declaration is cancelled.
+        asserterror NoReceiptDeclarationMgt.CancelDeclaration(ExpenseReportLine);
+
+        // [THEN] The report must be open.
+        Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
+    end;
+
+    [Test]
+    procedure LineWithoutCardTransactionCannotBeDeclaredLost()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] Only card lines get a declaration on the line; other lines are declared on their expense.
+        Initialize();
+        SetAllowNoReceipt(true);
+
+        // [GIVEN] A line on an open report that is not linked to a card transaction.
+        CreateCardLine(Expense, ExpenseReportLine, CardIdTok);
+        ExpenseReportLine."Credit Card Feed No." := 0;
+        ExpenseReportLine.Modify(false);
+
+        // [WHEN] Its receipt is declared lost.
+        asserterror NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, LostReceiptReasonTok, true);
+
+        // [THEN] An error says the line must be a card line.
+        Assert.ExpectedError(StrSubstNo(NotCardLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No."));
+    end;
+
+    [Test]
+    procedure CardLineWithReceiptCannotBeDeclaredLost()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        LineRecordRef: RecordRef;
+    begin
+        // [SCENARIO] A card line that has its receipt cannot be declared lost.
+        Initialize();
+        SetAllowNoReceipt(true);
+
+        // [GIVEN] A card line on an open report with a receipt.
+        CreateCardLine(Expense, ExpenseReportLine, CardIdTok);
+        LineRecordRef.GetTable(ExpenseReportLine);
+        AttachReceipt(LineRecordRef);
+
+        // [WHEN] Its receipt is declared lost.
+        asserterror NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, LostReceiptReasonTok, true);
+
+        // [THEN] An error says the line already has a receipt.
+        Assert.ExpectedError(StrSubstNo(OriginalReceiptExistsOnLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No."));
+    end;
+
+    [Test]
+    procedure CardLineCannotBeDeclaredLostWhenNoReceiptIsNotAllowed()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] Like on the expense, the setup must allow no receipt declarations.
+        Initialize();
+        SetAllowNoReceipt(false);
+
+        // [GIVEN] A card line on an open report.
+        CreateCardLine(Expense, ExpenseReportLine, CardIdTok);
+
+        // [WHEN] Its receipt is declared lost.
+        asserterror NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, LostReceiptReasonTok, true);
+
+        // [THEN] An error says no receipt declarations are not allowed.
+        Assert.ExpectedError(NoReceiptNotAllowedErr);
     end;
 
     // ---------------------------------------------------------------------------------------------
@@ -998,10 +1190,18 @@ codeunit 148373 "EA Card Report Line Tests"
     // Attaches a real one-pixel image as the receipt, built without DotNet like "Library - Expense".CreateTempBLOBWithImageOfType on main.
     local procedure AttachReceiptToExpense(var Expense: Record Expense)
     var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(Expense);
+        AttachReceipt(RecRef);
+        Expense.Get(Expense."No.");
+    end;
+
+    local procedure AttachReceipt(RecRef: RecordRef)
+    var
         DocumentAttachment: Record "Document Attachment";
         Image: Codeunit Image;
         TempBlob: Codeunit "Temp Blob";
-        RecRef: RecordRef;
         OutStream: OutStream;
         InStream: InStream;
     begin
@@ -1010,9 +1210,17 @@ codeunit 148373 "EA Card Report Line Tests"
         TempBlob.CreateOutStream(OutStream);
         Image.Save(OutStream);
         TempBlob.CreateInStream(InStream);
-        RecRef.GetTable(Expense);
         DocumentAttachment.SaveAttachmentFromStream(InStream, RecRef, ReceiptFileNameTok);
-        Expense.Get(Expense."No.");
+    end;
+
+    local procedure CreateCardLineWithDeclaration(var Expense: Record Expense; var ExpenseReportLine: Record "Expense Report Line")
+    var
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        SetAllowNoReceipt(true);
+        CreateCardLine(Expense, ExpenseReportLine, CardIdTok);
+        NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, LostReceiptReasonTok, true);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
     end;
 
     local procedure FindExpenseReceipt(Expense: Record Expense; var DocumentAttachment: Record "Document Attachment")

@@ -2104,6 +2104,50 @@ codeunit 148370 EAReceiptMatchTests
     end;
 
     [Test]
+    procedure ReplaceReceiptOfCardLineDeclaration()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        DocumentAttachment: Record "Document Attachment";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        ReceiptMatch: Codeunit "EA Receipt Expense Match";
+    begin
+        // [SCENARIO] A receipt found after the card line's receipt was declared lost on the line replaces that declaration.
+        Initialize();
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Allow No Receipt" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [GIVEN] A card line on an open report whose receipt is declared lost on the line only.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, 'Receipt was lost', true);
+        Expense.Get(Expense."No.");
+        Expense.TestField("No Receipt Type", Expense."No Receipt Type"::" ");
+        Assert.IsTrue(ReceiptMatch.CanReplaceReceipt(Expense), 'The line declaration must be replaceable.');
+
+        // [WHEN] The found receipt is applied as a replacement.
+        ReplaceReceipt(Expense, 'found.pdf');
+
+        // [THEN] The line has the receipt and no declaration.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Receipt Attached", true);
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::" ");
+        ExpenseReportLine.TestField("No Receipt Reason", '');
+        Assert.IsTrue(IsNullGuid(ExpenseReportLine."No Receipt Declaration ID"), 'The line must not point at a declaration.');
+        Assert.IsFalse(NoReceiptDeclarationMgt.HasDeclaration(ExpenseReportLine), 'The line declaration must be deleted.');
+        DocumentAttachment.SetRange("Table ID", Database::"Expense Report Line");
+        DocumentAttachment.SetRange("No.", ExpenseReportLine."Document No.");
+        DocumentAttachment.SetRange("Line No.", ExpenseReportLine."Line No.");
+        Assert.RecordCount(DocumentAttachment, 1);
+
+        // [THEN] The expense has the receipt.
+        Expense.Get(Expense."No.");
+        Expense.TestField("Receipt Attached", true);
+    end;
+
+    [Test]
     procedure ReplaceReceiptMakesEvaluatedLinePolicyStale()
     var
         Expense: Record Expense;
