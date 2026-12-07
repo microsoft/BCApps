@@ -142,7 +142,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] A subscriber can skip only the customer identifier check for a specific document, service and phase.
+        // [SCENARIO] A subscriber receives the document context and overrides the default identifier check.
         Initialize();
 
         // [GIVEN] Invoice "SI" without customer identifiers or a routing number and a subscriber that skips the identifier check.
@@ -152,13 +152,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
         BindSubscription(CustomerVATRegNoSubscriber);
 
-        // [WHEN] Invoice "SI" is checked with the subscriber and checked again after unbinding it.
+        // [WHEN] Invoice "SI" is checked with the subscriber bound.
         CheckSalesHeader(SalesHeader);
         UnbindSubscription(CustomerVATRegNoSubscriber);
-        asserterror CheckSalesHeader(SalesHeader);
 
-        // [THEN] Validation succeeds with the subscriber and reports the missing customer identifier without it.
-        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
+        // [THEN] Validation succeeds and the subscriber received the default false skip flag.
+        Assert.IsFalse(CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck(), 'Without a routing number, the subscriber must receive a false skip flag.');
     end;
 
     [Test]
@@ -168,7 +167,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] A subscriber can require a customer identifier even when a routing number normally skips the check.
+        // [SCENARIO] A subscriber receives a true default skip flag and can require a customer identifier.
         Initialize();
 
         // [GIVEN] Invoice "SI" with a routing number but no customer identifiers and a subscriber that requires the identifier check.
@@ -182,9 +181,8 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         asserterror CheckSalesHeader(SalesHeader);
         UnbindSubscription(CustomerVATRegNoSubscriber);
 
-        // [THEN] The subscriber requires a customer identifier, while the default routing-number behavior allows validation.
-        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
-        CheckSalesHeader(SalesHeader);
+        // [THEN] The subscriber requires a customer identifier despite the routing number.
+        VerifyCustomerVATRegNoRequiredBySubscriber(SalesHeader."Bill-to Customer No.", CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck());
     end;
 
     [Test]
@@ -5216,6 +5214,13 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     begin
         SourceDocumentHeader.GetTable(ServiceHeader);
         ZUGFeRDFormat.Check(SourceDocumentHeader, EDocumentService, "E-Document Processing Phase"::Release);
+    end;
+
+    local procedure VerifyCustomerVATRegNoRequiredBySubscriber(CustomerNo: Code[20]; IncomingSkipCustomerVATRegNoCheck: Boolean)
+    begin
+        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, CustomerNo));
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.IsTrue(IncomingSkipCustomerVATRegNoCheck, 'With a routing number, the subscriber must receive a true skip flag.');
     end;
 
     local procedure CheckSalesHeader(SalesHeader: Record "Sales Header")

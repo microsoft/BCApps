@@ -29,6 +29,7 @@ codeunit 13925 "Library - E-Doc DE"
         CustomerVATRegNoCheckServiceCode: Code[20];
         CustomerVATRegNoCheckPhase: Enum "E-Document Processing Phase";
         SkipCustomerVATRegNoCheckValue: Boolean;
+        CapturedSkipCustomerVATRegNoCheck: Boolean;
 
     procedure SetCustomerVATRegNoCheckOverride(HeaderRecordId: RecordId; ServiceCode: Code[20]; ProcessingPhase: Enum "E-Document Processing Phase"; SkipCheck: Boolean)
     begin
@@ -36,15 +37,21 @@ codeunit 13925 "Library - E-Doc DE"
         CustomerVATRegNoCheckServiceCode := ServiceCode;
         CustomerVATRegNoCheckPhase := ProcessingPhase;
         SkipCustomerVATRegNoCheckValue := SkipCheck;
+        Clear(CapturedSkipCustomerVATRegNoCheck);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"XRechnung Format", OnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
+    procedure GetCapturedSkipCustomerVATRegNoCheck(): Boolean
+    begin
+        exit(CapturedSkipCustomerVATRegNoCheck);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"XRechnung Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
     local procedure OverrideXRechnungCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
         OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"ZUGFeRD Format", OnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"ZUGFeRD Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
     local procedure OverrideZUGFeRDCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
         OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
@@ -55,8 +62,10 @@ codeunit 13925 "Library - E-Doc DE"
         if (SourceDocumentHeader.RecordId() = CustomerVATRegNoCheckRecordId) and
            (EDocumentService.Code = CustomerVATRegNoCheckServiceCode) and
            (EDocumentProcessingPhase = CustomerVATRegNoCheckPhase)
-        then
+        then begin
+            CapturedSkipCustomerVATRegNoCheck := SkipCustomerVATRegNoCheck;
             SkipCustomerVATRegNoCheck := SkipCustomerVATRegNoCheckValue;
+        end;
     end;
 
     /// <summary>
