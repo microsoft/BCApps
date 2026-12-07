@@ -2139,6 +2139,136 @@ codeunit 148309 "Expense Test II"
     end;
 
     [Test]
+    procedure DuplicateViolationForManualExpensesWithBlankReceiptNo()
+    var
+        ExpenseUser: Record "Expense User";
+        Expense: array[2] of Record Expense;
+        ExpenseCategory: Record "Expense Category";
+        ExpenseRuleViolation: Record "Expense Rule Violation";
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+    begin
+        // [SCENARIO 660523] Manual expenses without a receipt number are checked for duplicates.
+        Initialize();
+
+        // [GIVEN] Two expenses with the same date, merchant and amount and a blank receipt number.
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpense(Expense[1], ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', LibraryRandom.RandIntInRange(100, 200));
+        Expense[1].Validate("Expense Ext. Doc. No.", '');
+        Expense[1].Modify();
+        LibraryExpense.CreateExpense(Expense[2], ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', Expense[1].Amount);
+        Expense[2].Validate("Expense Ext. Doc. No.", '');
+        Expense[2].Validate("Merchant Name", Expense[1]."Merchant Name");
+        Expense[2].Validate("Expense Date", Expense[1]."Expense Date");
+        Expense[2].Modify();
+
+        // [WHEN] The second expense is validated against the rules.
+        ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense[2]);
+
+        // [THEN] A duplicate rule violation is raised.
+        ExpenseRuleViolation.SetRange("Expense No.", Expense[2]."No.");
+        ExpenseRuleViolation.SetRange(Description, StrSubstNo(ExpenseAlreadyExistErr, '', Expense[2]."Expense Date", Expense[2]."Merchant Name", Expense[2].Amount));
+        Assert.RecordIsNotEmpty(ExpenseRuleViolation);
+
+        // [WHEN] The expense is linked to a card feed and validated again.
+        Expense[2]."Credit Card Feed No." := 1;
+        Expense[2].Modify();
+        ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense[2]);
+
+        // [THEN] A blank receipt number skips the card expense duplicate check.
+        Assert.RecordIsEmpty(ExpenseRuleViolation);
+    end;
+
+    [Test]
+    procedure DuplicateViolationForManualExpenseReportLinesWithBlankReceiptNo()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: array[2] of Record "Expense Report Line";
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+    begin
+        // [SCENARIO 660523] Manual expense report lines without a receipt number are checked for duplicates.
+        Initialize();
+
+        // [GIVEN] An expense report with two lines with the same date, merchant and amount and a blank receipt number.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
+        LibraryExpense.CreateExpenseReportLine(ExpenseReportLine[1], ExpenseReportHeader, ExpenseUser."No.", ExpenseCategory.Code, '', true, '', LibraryRandom.RandIntInRange(100, 200));
+        ExpenseReportLine[1].Validate("Expense Ext. Doc. No.", '');
+        ExpenseReportLine[1].Validate("Merchant Name", LibraryUtility.GenerateGUID());
+        ExpenseReportLine[1].Modify();
+        LibraryExpense.CreateExpenseReportLine(ExpenseReportLine[2], ExpenseReportHeader, ExpenseUser."No.", ExpenseCategory.Code, '', true, '', ExpenseReportLine[1].Amount);
+        ExpenseReportLine[2].Validate("Expense Ext. Doc. No.", '');
+        ExpenseReportLine[2].Validate("Merchant Name", ExpenseReportLine[1]."Merchant Name");
+        ExpenseReportLine[2].Validate("Expense Date", ExpenseReportLine[1]."Expense Date");
+        ExpenseReportLine[2].Modify();
+
+        // [WHEN] The second line is validated against the rules.
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine[2]);
+
+        // [THEN] A duplicate rule violation is raised.
+        VerifyBlankReceiptDuplicateViolation(ExpenseReportLine[2], true);
+
+        // [WHEN] The line is linked to a card feed and validated again.
+        ExpenseReportLine[2]."Credit Card Feed No." := 1;
+        ExpenseReportLine[2].Modify();
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine[2]);
+
+        // [THEN] A blank receipt number skips the card line duplicate check.
+        VerifyBlankReceiptDuplicateViolation(ExpenseReportLine[2], false);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure DuplicateViolationWhenManualLineAndPostedLineHaveBlankReceiptNo()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+        MerchantName: Text[100];
+        Amount: Decimal;
+    begin
+        // [SCENARIO 660523] A manual expense report line with a blank receipt number is checked against posted lines.
+        Initialize();
+
+        // [GIVEN] "Do Not Allow Exp. Older Than" is blank in setup (exact date match).
+        LibraryExpense.UpdateDoNotAllowExpenseOlderThanInAgentSetup('');
+
+        // [GIVEN] A posted expense report line with a blank receipt number.
+        MerchantName := LibraryUtility.GenerateGUID();
+        Amount := LibraryRandom.RandIntInRange(100, 200);
+        CreateAndPostExpenseReport('', WorkDate(), MerchantName, Amount);
+
+        // [GIVEN] An open expense report line with the same date, merchant and amount and a blank receipt number.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
+        LibraryExpense.CreateExpenseReportLine(ExpenseReportLine, ExpenseReportHeader, ExpenseUser."No.", ExpenseCategory.Code, '', true, '', Amount);
+        ExpenseReportLine.Validate("Expense Ext. Doc. No.", '');
+        ExpenseReportLine.Validate("Merchant Name", MerchantName);
+        ExpenseReportLine.Validate("Expense Date", WorkDate());
+        ExpenseReportLine.Modify();
+
+        // [WHEN] The line is validated against the rules.
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] A duplicate rule violation is raised.
+        VerifyBlankReceiptDuplicateViolation(ExpenseReportLine, true);
+
+        // [WHEN] The line is linked to a card feed and validated again.
+        ExpenseReportLine."Credit Card Feed No." := 1;
+        ExpenseReportLine.Modify();
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] The card line is not checked against the posted line.
+        VerifyBlankReceiptDuplicateViolation(ExpenseReportLine, false);
+    end;
+
+    [Test]
     procedure ShowErrorWhenDuplicateLineExistsInSameExpenseReport()
     var
         ExpenseUser: Record "Expense User";
@@ -3204,6 +3334,73 @@ codeunit 148309 "Expense Test II"
         ExpenseUser.TestField("Approval Limit (LCY)", 0);
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure PostedLineDuplicateWindowIsBasedOnExpenseDate()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+        DoNotAllowExpOlderThan: DateFormula;
+        MerchantName: Text[100];
+        ReceiptNo: Code[30];
+        Amount: Decimal;
+        PostedExpenseDate: Date;
+    begin
+        // [SCENARIO 660523] Posted line duplicates are matched using a date window ending on the expense date.
+        Initialize();
+
+        // [GIVEN] "Do Not Allow Exp. Older Than" is set to 3 months in setup.
+        Evaluate(DoNotAllowExpOlderThan, '3M');
+        LibraryExpense.UpdateDoNotAllowExpenseOlderThanInAgentSetup(DoNotAllowExpOlderThan);
+
+        // [GIVEN] A posted line older than three months relative to today.
+        ReceiptNo := LibraryUtility.GenerateGUID();
+        MerchantName := LibraryUtility.GenerateGUID();
+        Amount := LibraryRandom.RandIntInRange(100, 200);
+        PostedExpenseDate := CalcDate('<-4M>', Today());
+        CreateAndPostExpenseReport(ReceiptNo, PostedExpenseDate, MerchantName, Amount);
+
+        // [GIVEN] An open line one month after the posted line with the same receipt number, merchant and amount.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
+        LibraryExpense.CreateExpenseReportLine(ExpenseReportLine, ExpenseReportHeader, ExpenseUser."No.", ExpenseCategory.Code, '', true, '', Amount);
+        ExpenseReportLine.Validate("Expense Ext. Doc. No.", ReceiptNo);
+        ExpenseReportLine.Validate("Merchant Name", MerchantName);
+        ExpenseReportLine.Validate("Expense Date", CalcDate('<1M>', PostedExpenseDate));
+        ExpenseReportLine.Modify();
+
+        // [WHEN] The line is validated against the rules.
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] The posted line is a duplicate, even though it is outside the window ending today.
+        ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportRuleViolation.SetRange(Description, StrSubstNo(ExpenseReportAlreadyExistErr, ReceiptNo, ExpenseReportLine."Expense Date", MerchantName, Amount));
+        Assert.IsFalse(ExpenseReportRuleViolation.IsEmpty(), 'The posted line should be detected within the expense date window.');
+
+        // [WHEN] The open line is dated before the posted line.
+        ExpenseReportLine.Validate("Expense Date", CalcDate('<-1D>', PostedExpenseDate));
+        ExpenseReportLine.Modify();
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] The posted line is outside the window and is not a duplicate.
+        ExpenseReportRuleViolation.SetRange(Description, StrSubstNo(ExpenseReportAlreadyExistErr, ReceiptNo, ExpenseReportLine."Expense Date", MerchantName, Amount));
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+
+        // [WHEN] The open line is more than three months after the posted line.
+        ExpenseReportLine.Validate("Expense Date", CalcDate('<4M>', PostedExpenseDate));
+        ExpenseReportLine.Modify();
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] The posted line is outside the window and is not a duplicate.
+        ExpenseReportRuleViolation.SetRange(Description, StrSubstNo(ExpenseReportAlreadyExistErr, ReceiptNo, ExpenseReportLine."Expense Date", MerchantName, Amount));
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+    end;
     local procedure Initialize()
     var
         Workflow: Record Workflow;
@@ -3330,6 +3527,19 @@ codeunit 148309 "Expense Test II"
         LibraryVariableStorage.AssertEmpty();
         Clear(Expense);
         LibraryNotificationMgt.RecallNotificationsForRecord(Expense);
+    end;
+
+    local procedure VerifyBlankReceiptDuplicateViolation(ExpenseReportLine: Record "Expense Report Line"; DuplicateExpected: Boolean)
+    var
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+    begin
+        ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportRuleViolation.SetRange(Description, StrSubstNo(ExpenseReportAlreadyExistErr, '', ExpenseReportLine."Expense Date", ExpenseReportLine."Merchant Name", ExpenseReportLine.Amount));
+        if DuplicateExpected then
+            Assert.RecordIsNotEmpty(ExpenseReportRuleViolation)
+        else
+            Assert.RecordIsEmpty(ExpenseReportRuleViolation);
     end;
 
     local procedure CreateAndPostExpenseReport(ReceiptNo: Code[30]; ExpenseDate: Date; MerchantName: Text[100]; Amount: Decimal)
