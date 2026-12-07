@@ -1,17 +1,6 @@
 Import-Module (Join-Path $PSScriptRoot "EnlistmentHelperFunctions.psm1" -Resolve)
+Import-Module (Join-Path $PSScriptRoot "BuildOptimization.psm1" -Resolve)
 
-# ALAppBuild.psm1 expects $env:INETROOT to point at the repo root and uses Write-Log
-# internally. Set both up before importing so its functions work in CI runners that don't
-# have the full NAV build environment configured.
-if ([string]::IsNullOrEmpty($env:INETROOT)) {
-    $env:INETROOT = Get-BaseFolder
-}
-if (-not (Get-Command Write-Log -ErrorAction SilentlyContinue)) {
-    function global:Write-Log {
-        param([Parameter(Position = 0)][string]$Message, [string]$ForegroundColor)
-        Write-Host $Message
-    }
-}
 Import-Module (Join-Path $PSScriptRoot "ALAppBuild.psm1" -Resolve)
 
 <#
@@ -36,15 +25,42 @@ function Get-DisabledTestsForApp {
             continue
         }
 
-        foreach ($jsonFile in (Get-ChildItem -Path $appFolder -Filter "*.json")) {
-            $disabledTests += @(
-                Get-Content -Raw -Path $jsonFile.FullName |
-                    ConvertFrom-Json
-            )
+        foreach ($jsonFile in (Get-ChildItem -Path $appFolder -Filter "*.json" | Sort-Object FullName)) {
+            try {
+                $entries = @(Get-Content -Raw -Path $jsonFile.FullName | ConvertFrom-Json)
+            } catch {
+                throw "Invalid disabled-test file '$($jsonFile.FullName)': $($_.Exception.Message)"
+            }
+
+            $entryIndex = 0
+            foreach ($entry in $entries) {
+                $entryIndex++
+                $scope = ""
+                if ($entry.PSObject.Properties.Name -contains "scope") {
+                    if ($entry.scope -isnot [string] -or $entry.scope -cnotin @("", "BCApps", "NAV")) {
+                        throw "Invalid disabled-test file '$($jsonFile.FullName)' entry $entryIndex`: scope must be empty, BCApps, or NAV."
+                    }
+                    $scope = $entry.scope
+                }
+
+                if ($scope -cne "NAV") {
+                    $disabledTests += [PSCustomObject]@{
+                        codeunitId   = $entry.codeunitId
+                        codeunitName = $entry.codeunitName
+                        method       = $entry.method
+                    }
+                }
+            }
         }
     }
 
-    return @($disabledTests)
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    return @(
+        $disabledTests | Where-Object {
+            $key = "$($_.codeunitId)|$($_.codeunitName)|$($_.method)"
+            $seen.Add($key)
+        }
+    )
 }
 
 function Get-ParametersForCommand {
@@ -1537,6 +1553,8 @@ function Invoke-ParallelTestExecution {
     call computes the bucket's app list and dispatches them all in parallel; subsequent calls in
     the same job short-circuit on the cached final result. Returns the cached result if there
     are no apps to run for the project's testType.
+    enableChurnBasedTesting in .github/AL-Go-Settings.json enables proposal logging only;
+    false or absent bypasses analysis. All bucket tests still run.
 .PARAMETER parameters
     The Run-AlPipeline parameters hashtable (containerName, tenant, credential, etc.).
 .OUTPUTS
@@ -1563,6 +1581,9 @@ function Invoke-PerProjectTestRun {
         return $true
     }
 
+    $appNamesToTest = @(Get-SelectedTestApps -AppNamesToTest $appNamesToTest -BaseFolder (Get-BaseFolder) `
+        -ChurnEnabled ((Get-ALGoSetting -Key 'enableChurnBasedTesting') -eq $true) `
+        -Country $country -TestType $testType -BucketNumber $bucketNumber)
     Write-Host "Test apps to dispatch ($($appNamesToTest.Count)): $($appNamesToTest -join ', ')"
 
     $parameters["returnTrueIfAllPassed"] = $true
