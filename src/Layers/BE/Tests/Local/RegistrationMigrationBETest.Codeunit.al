@@ -22,7 +22,6 @@ codeunit 139936 "Registration Migration BE Test"
     var
         Assert: Codeunit Assert;
         LibrarySales: Codeunit "Library - Sales";
-        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         RegistrationNoFeature: Codeunit "Registration No. Feature";
 
     [Test]
@@ -31,8 +30,9 @@ codeunit 139936 "Registration Migration BE Test"
         Customer: Record Customer;
         Migration: Record "Registration No. Migration";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        DisableFeature();
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         CreateCustomer(Customer);
         RegistrationNoFeature.RefreshMigration();
         Migration.SetRange("Record ID", Customer.RecordId);
@@ -63,9 +63,10 @@ codeunit 139936 "Registration Migration BE Test"
         Customer: Record Customer;
         Migration: Record "Registration No. Migration";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         LocalRegistrationNo: Text[50];
     begin
-        DisableFeature();
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         CreateCustomer(Customer);
         LocalRegistrationNo := Customer."Enterprise No.";
         RegistrationNoFeature.RefreshMigration();
@@ -94,6 +95,7 @@ codeunit 139936 "Registration Migration BE Test"
         TempVendor: Record Vendor temporary;
         TempContact: Record Contact temporary;
         TempCompanyInformation: Record "Company Information" temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CountryCode: Code[10];
     begin
         CountryCode := CreateCountry('BE-REG', 'BE');
@@ -139,6 +141,7 @@ codeunit 139936 "Registration Migration BE Test"
         TempVendor: Record Vendor temporary;
         TempContact: Record Contact temporary;
         TempCompanyInformation: Record "Company Information" temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CountryCode: Code[10];
     begin
         CountryCode := CreateCountry('BE-REG', 'BE');
@@ -164,9 +167,10 @@ codeunit 139936 "Registration Migration BE Test"
     procedure BelgianRulesDoNotApplyWithoutExplicitBelgianCountryOrActivation()
     var
         TempCustomer: Record Customer temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         TempCustomer."Country/Region Code" := CreateCountry('BE-REG', 'BE');
-        DisableFeature();
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         TempCustomer.Validate("Registration Number", 'Unvalidated legacy legal value');
 
         LibraryRegistrationNo.SetFeatureEnabled(true);
@@ -182,6 +186,7 @@ codeunit 139936 "Registration Migration BE Test"
     procedure ChangingToBelgianCountryRevalidatesLegalRegistration()
     var
         TempCustomer: Record Customer temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CountryCode: Code[10];
     begin
         CountryCode := CreateCountry('BE-REG', 'BE');
@@ -199,8 +204,9 @@ codeunit 139936 "Registration Migration BE Test"
         Customer: Record Customer;
         Migration: Record "Registration No. Migration";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        DisableFeature();
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         CreateCustomer(Customer);
         Customer."Country/Region Code" := CreateCountry('BE-REG', 'BE');
         Customer."Enterprise No." := '0123456789';
@@ -227,11 +233,12 @@ codeunit 139936 "Registration Migration BE Test"
         TempCompanyInformation: Record "Company Information" temporary;
         TempSalesShipmentHeader: Record "Sales Shipment Header" temporary;
         RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         TempCompanyInformation."Enterprise No." := 'Current tax identity';
         TempCompanyInformation."Registration Number" := 'Current legal identity';
         TempSalesShipmentHeader."Company Registration No." := 'Posted legal identity';
-        DisableFeature();
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         Assert.AreEqual(
             'Current tax identity',
             RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(TempCompanyInformation, TempSalesShipmentHeader.GetCompanyRegistrationNumber()),
@@ -253,6 +260,7 @@ codeunit 139936 "Registration Migration BE Test"
     procedure ContactExportUsesLegalRegistrationOnlyAfterActivation()
     var
         Contact: Record Contact;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         ExportText: Text;
     begin
         Contact."No." := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(Contact."No."));
@@ -261,7 +269,7 @@ codeunit 139936 "Registration Migration BE Test"
         Contact."Registration Number" := 'Legal registration identity';
         Contact.Insert(false);
         Contact.SetRecFilter();
-        DisableFeature();
+        LibraryRegistrationNo.SetFeatureEnabled(false);
 
         ExportText := ExportContact(Contact);
         Assert.IsTrue(ExportText.Contains('Tax enterprise identity'), 'Disabled feature must preserve the enterprise export.');
@@ -321,8 +329,4 @@ codeunit 139936 "Registration Migration BE Test"
         Customer.Modify(false);
     end;
 
-    local procedure DisableFeature()
-    begin
-        LibraryRegistrationNo.SetFeatureEnabled(false);
-    end;
 }

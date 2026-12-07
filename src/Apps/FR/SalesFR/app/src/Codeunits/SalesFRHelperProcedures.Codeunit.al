@@ -72,7 +72,7 @@ codeunit 10807 "Sales FR Helper Procedures"
         Customer."SIREN No. FR" := StoredCustomer."SIREN No. FR";
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt. FR", 'OnGetSIRENMigrationFieldNo', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt. FR", 'OnCollectSIRENMigrationCandidatesOnAfterSetLocalFieldNo', '', false, false)]
     local procedure SelectSIRENMigrationField(TableNo: Integer; var LocalFieldNo: Integer)
 #if not CLEAN30
     var

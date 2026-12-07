@@ -22,7 +22,6 @@ codeunit 148146 "Identification Tests"
     var
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Assert: Codeunit Assert;
         EDocHelpers: Codeunit "EDoc. Helpers";
         DialogErrorCodeTok: Label 'Dialog', Locked = true;
@@ -32,10 +31,11 @@ codeunit 148146 "Identification Tests"
     procedure CheckSIRENNotEmptyRaisesErrorWhenEmpty()
     var
         CompanyInformation: Record "Company Information";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] CheckSIRENNotEmpty raises error when Registration No. is blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company Information with blank Registration No.
         CompanyInformation.Get();
@@ -53,10 +53,11 @@ codeunit 148146 "Identification Tests"
     procedure CheckSIRETNotEmptyRaisesErrorWhenEmpty()
     var
         CompanyInformation: Record "Company Information";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] CheckSIRETNotEmpty raises error when SIRET is blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company Information with blank SIRET No.
         CompanyInformation.Get();
@@ -74,10 +75,11 @@ codeunit 148146 "Identification Tests"
     procedure CheckSIRENNotEmptyDoesNotErrorWhenRegistrationNoPresent()
     var
         CompanyInformation: Record "Company Information";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] CheckSIRENNotEmpty succeeds when Registration No. is set
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company Information with Registration No. set
         CompanyInformation.Get();
@@ -93,10 +95,11 @@ codeunit 148146 "Identification Tests"
     procedure CheckSIRETNotEmptyDoesNotErrorWhenSIRETPresent()
     var
         CompanyInformation: Record "Company Information";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] CheckSIRETNotEmpty succeeds when SIRET No. is set
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company Information with SIRET No. set
         CompanyInformation.Get();
@@ -112,10 +115,11 @@ codeunit 148146 "Identification Tests"
     procedure BuyerSIRENPrefersRegistrationNumber()
     var
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Legal registration takes precedence over routing and VAT identifiers.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with distinct registration, routing and VAT identifiers.
         Customer."Registration Number" := '012345678';
@@ -132,10 +136,11 @@ codeunit 148146 "Identification Tests"
     procedure BuyerSIRENIsExtractedFromRegistrationSIRET()
     var
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] A registration number containing a SIRET supplies its first nine digits.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with a registration SIRET and a different routing SIREN.
         Customer."Registration Number" := '01234567800012';
@@ -151,10 +156,11 @@ codeunit 148146 "Identification Tests"
     procedure BuyerSIRENFallsBackToElectronicAddress()
     var
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] An unusable registration falls back to the routing SIREN without its suffix.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with an invalid registration and usable routing and VAT identifiers.
         Customer."Registration Number" := '12345678A';
@@ -171,10 +177,11 @@ codeunit 148146 "Identification Tests"
     procedure BuyerSIRENFallsBackToFrenchVAT()
     var
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] French VAT supplies the SIREN when registration and routing cannot.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with invalid registration and routing and a lowercase, spaced French VAT.
         Customer."Registration Number" := '12345678';
@@ -191,10 +198,11 @@ codeunit 148146 "Identification Tests"
     procedure BuyerSIRENIsEmptyWithoutUsableIdentifiers()
     var
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Missing or unusable identifiers do not raise an error or produce a legal SIREN.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with no identifiers.
 
@@ -218,9 +226,10 @@ codeunit 148146 "Identification Tests"
     procedure GlobalBuyerSIRENDoesNotFallBackToRoutingOrVAT()
     var
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         ElectronicAddress: Text[250];
     begin
-        Initialize();
+        Initialize(LibraryRegistrationNo);
         LibraryRegistrationNo.SetFeatureEnabled(true);
         Customer."Registration Number" := '012 345 678';
         Customer."FR Electronic Address" := '987654321_001';
@@ -240,8 +249,9 @@ codeunit 148146 "Identification Tests"
     procedure GlobalSellerSIRENDoesNotUseEstablishmentOrLegacyIdentity()
     var
         CompanyInformation: Record "Company Information";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        Initialize();
+        Initialize(LibraryRegistrationNo);
         LibraryRegistrationNo.SetFeatureEnabled(true);
         CompanyInformation.Get();
         CompanyInformation."Registration No." := '987654321';
@@ -264,10 +274,11 @@ codeunit 148146 "Identification Tests"
     procedure GlobalDocumentSIRENUsesStoredValuesIncludingBlanks()
     var
         TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceDocument: RecordRef;
         SIRENNo: Text;
     begin
-        Initialize();
+        Initialize(LibraryRegistrationNo);
         TempSalesInvoiceHeader."Registration Number" := '012 345 678';
         TempSalesInvoiceHeader."Company Registration No." := '001234567';
         SourceDocument.GetTable(TempSalesInvoiceHeader);
@@ -294,7 +305,7 @@ codeunit 148146 "Identification Tests"
         Assert.ExpectedErrorCode(DialogErrorCodeTok);
     end;
 
-    local procedure Initialize()
+    local procedure Initialize(var LibraryRegistrationNo: Codeunit "Library - Registration No.")
     begin
         LibraryRegistrationNo.SetFeatureEnabled(false);
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Identification Tests");

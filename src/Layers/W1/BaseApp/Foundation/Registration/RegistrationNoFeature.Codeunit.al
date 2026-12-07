@@ -14,6 +14,7 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
     var
         FeatureKeyTok: Label 'GlobalRegistrationNumbers', Locked = true, MaxLength = 50;
         FeatureDisabledErr: Label 'Enable the global registration numbers feature in Feature Management before using this page.';
+        ShowFeatureManagementLbl: Label 'Show Feature Management';
         CannotDisableErr: Label 'The global registration numbers feature cannot be disabled after a company has completed its data update.';
         DescriptionTxt: Label 'Review localized legal registration numbers before activating the global registration framework. Each differing value requires an explicit decision. Posted documents are not migrated.';
         PendingReviewErr: Label 'Review the registration number migration for %1 and choose a resolution before activating the feature.', Comment = '%1 = Record ID';
@@ -49,7 +50,7 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         OnAfterIsFeatureKeyEnabled(Enabled);
     end;
 
-    [IntegrationEvent(false, false)]
+    [InternalEvent(false)]
     local procedure OnAfterIsFeatureKeyEnabled(var Enabled: Boolean)
     begin
     end;
@@ -60,15 +61,23 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
     end;
 
     procedure CheckEnabled()
+    var
+        FeatureDisabledErrorInfo: ErrorInfo;
     begin
-        if not IsEnabled() then
-            Error(FeatureDisabledErr);
+        if IsEnabled() then
+            exit;
+
+        FeatureDisabledErrorInfo.Message := FeatureDisabledErr;
+        FeatureDisabledErrorInfo.DataClassification := DataClassification::SystemMetadata;
+        FeatureDisabledErrorInfo.PageNo := Page::"Feature Management";
+        FeatureDisabledErrorInfo.AddNavigationAction(ShowFeatureManagementLbl);
+        Error(FeatureDisabledErrorInfo);
     end;
 
     procedure ReviewData()
     begin
         Commit();
-        Page.RunModal(Page::"Registration No. Migration");
+        Page.RunModal(Page::"Registration No. Migrations");
     end;
 
     procedure GetTaskDescription(): Text
@@ -141,7 +150,7 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
             TempMigration.SetRange("Record ID", CompanyInformation.RecordId);
             if TempMigration.IsEmpty() then begin
                 LocalFieldNo := CompanyInformation.FieldNo("Registration No.");
-                OnGetCompanyMigrationFieldNo(CompanyInformation, LocalFieldNo);
+                OnCollectMigrationCandidatesOnAfterSetLocalFieldNo(CompanyInformation, LocalFieldNo);
                 AddMigrationCandidate(
                     TempMigration, CompanyInformation, LocalFieldNo,
                     CompanyInformation.FieldNo("Registration Number"), CompanyInformation.FieldNo("Country/Region Code"));
@@ -202,9 +211,10 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
         PendingReviewErrorInfo: ErrorInfo;
     begin
         PendingReviewErrorInfo.Message := StrSubstNo(PendingReviewErr, Migration."Record ID");
+        PendingReviewErrorInfo.DataClassification := DataClassification::CustomerContent;
         PendingReviewErrorInfo.RecordId := Migration.RecordId;
         PendingReviewErrorInfo.FieldNo := Migration.FieldNo(Resolution);
-        PendingReviewErrorInfo.PageNo := Page::"Registration No. Migration";
+        PendingReviewErrorInfo.PageNo := Page::"Registration No. Migrations";
         PendingReviewErrorInfo.AddNavigationAction(ShowMigrationReviewLbl);
         Error(PendingReviewErrorInfo);
     end;
@@ -247,7 +257,7 @@ codeunit 7403 "Registration No. Feature" implements "Feature Data Update"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnGetCompanyMigrationFieldNo(CompanyInformation: Record "Company Information"; var LocalFieldNo: Integer)
+    local procedure OnCollectMigrationCandidatesOnAfterSetLocalFieldNo(CompanyInformation: Record "Company Information"; var LocalFieldNo: Integer)
     begin
     end;
 

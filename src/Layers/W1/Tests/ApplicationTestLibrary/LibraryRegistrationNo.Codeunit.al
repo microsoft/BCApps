@@ -16,6 +16,7 @@ codeunit 131012 "Library - Registration No."
         RegistrationFeatureMock: Codeunit "Library - Registration No.";
         FeatureKeyEnabled: Boolean;
 
+    // Keep this library local to the test or scenario helper that owns the mock subscription.
     procedure SetFeatureEnabled(Enabled: Boolean)
     var
         FeatureDataUpdateStatus: Record "Feature Data Update Status";

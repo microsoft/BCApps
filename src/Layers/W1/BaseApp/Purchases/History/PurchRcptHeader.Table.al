@@ -682,7 +682,7 @@ table 120 "Purch. Rcpt. Header"
         exit("Company Reg. Country/Region");
     end;
 
-    procedure InitCompanyRegistrationSnapshot()
+    internal procedure InitCompanyRegistrationSnapshot()
     var
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
     begin

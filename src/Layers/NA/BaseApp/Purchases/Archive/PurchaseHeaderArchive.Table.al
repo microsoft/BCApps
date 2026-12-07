@@ -1030,7 +1030,7 @@ table 5109 "Purchase Header Archive"
         exit("Company Reg. Country/Region");
     end;
 
-    procedure InitCompanyRegistrationSnapshot()
+    internal procedure InitCompanyRegistrationSnapshot()
     var
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
     begin

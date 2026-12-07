@@ -27,12 +27,6 @@ codeunit 139629 "Library - E-Document"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryFinChargeMemo: Codeunit "Library - Finance Charge Memo";
         LibraryInventory: Codeunit "Library - Inventory";
-        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
-
-    procedure SetRegistrationFeatureEnabled(Enabled: Boolean)
-    begin
-        LibraryRegistrationNo.SetFeatureEnabled(Enabled);
-    end;
 
     procedure SetupStandardVAT()
     begin

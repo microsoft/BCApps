@@ -1016,6 +1016,7 @@ table 110 "Sales Shipment Header"
         field(72; "Registration Number"; Text[50])
         {
             Caption = 'Registration No.';
+            DataClassification = OrganizationIdentifiableInformation;
             Editable = false;
         }
         field(7402; "Company Registration No."; Text[50])
@@ -1249,7 +1250,7 @@ table 110 "Sales Shipment Header"
         exit("Company Reg. Country/Region");
     end;
 
-    procedure InitCompanyRegistrationSnapshot()
+    internal procedure InitCompanyRegistrationSnapshot()
     var
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
     begin

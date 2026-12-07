@@ -157,6 +157,7 @@ codeunit 6407 "E-Doc. DataExch. Purch Handler" implements IStructuredFormatReade
         RecordRef: RecordRef;
         FieldRef: FieldRef;
         FieldValue: Text;
+        RegistrationNoFeatureEnabled: Boolean;
     begin
         IntermediateDataImport.SetRange("Data Exch. No.", DataExch."Entry No.");
         IntermediateDataImport.SetRange("Table ID", Database::"E-Document Purchase Header");
@@ -164,14 +165,15 @@ codeunit 6407 "E-Doc. DataExch. Purch Handler" implements IStructuredFormatReade
         if not IntermediateDataImport.FindSet() then
             exit;
 
+        RegistrationNoFeatureEnabled := RegistrationNoFeature.IsEnabled();
         RecordRef.GetTable(EDocumentPurchaseHeader);
         repeat
             if RecordRef.FieldExist(IntermediateDataImport."Field ID") then begin
                 FieldRef := RecordRef.Field(IntermediateDataImport."Field ID");
-                if not EDocumentImportHelper.IsIncomingLegalIdentityField(Database::"E-Document Purchase Header", FieldRef.Number) or RegistrationNoFeature.IsEnabled() then begin
+                if not EDocumentImportHelper.IsIncomingLegalIdentityField(Database::"E-Document Purchase Header", FieldRef.Number) or RegistrationNoFeatureEnabled then begin
                     FieldValue := IntermediateDataImport.GetValue();
                     if EDocumentImportHelper.IsIncomingLegalIdentityField(Database::"E-Document Purchase Header", FieldRef.Number) or
-                       (RegistrationNoFeature.IsEnabled() and
+                       (RegistrationNoFeatureEnabled and
                         (FieldRef.Number in [EDocumentPurchaseHeader.FieldNo("Vendor GLN"), EDocumentPurchaseHeader.FieldNo("Customer GLN")]))
                     then
                         EDocumentImportHelper.CheckLegalIdentifierLength(FieldValue, FieldRef.Length);

@@ -807,6 +807,7 @@ codeunit 6109 "E-Document Import Helper"
 
         if GLN <> '' then begin
             Vendor.SetRange(GLN, GLN);
+            Vendor.SetLoadFields("No.", "Country/Region Code", "VAT Registration No.", GLN, "Registration Number", "Use Reg. No. in E-Document");
             if Vendor.FindSet() then
                 repeat
                     AddIncomingVendorCandidate(Vendor, VendorNoText, GLN, VATRegistrationNo, RegistrationNo, CountryCode, VendorNo);
@@ -817,7 +818,7 @@ codeunit 6109 "E-Document Import Helper"
             Vendor.Reset();
             Vendor.SetFilter("VAT Registration No.", '<>%1', '');
             SetRegistrationCountryFilter(Vendor, CountryCode);
-            Vendor.SetLoadFields("Country/Region Code", "VAT Registration No.", GLN, "Registration Number", "Use Reg. No. in E-Document");
+            Vendor.SetLoadFields("No.", "Country/Region Code", "VAT Registration No.", GLN, "Registration Number", "Use Reg. No. in E-Document");
             if Vendor.FindSet() then
                 repeat
                     NormalizedVAT := ExtractVatRegNo(VATRegistrationNo, Vendor."Country/Region Code");
@@ -830,6 +831,7 @@ codeunit 6109 "E-Document Import Helper"
             Vendor.Reset();
             Vendor.SetRange("Use Reg. No. in E-Document", true);
             SetRegistrationCountryFilter(Vendor, CountryCode);
+            Vendor.SetLoadFields("No.", "Country/Region Code", "VAT Registration No.", GLN, "Registration Number", "Use Reg. No. in E-Document");
             if Vendor.FindSet() then
                 repeat
                     if Vendor.GetRegistrationNumber() = RegistrationNo then
@@ -874,6 +876,7 @@ codeunit 6109 "E-Document Import Helper"
         VendorIdentityErrorInfo: ErrorInfo;
     begin
         VendorIdentityErrorInfo.Message := StrSubstNo(ConflictingVendorIdentityErr, Vendor."No.");
+        VendorIdentityErrorInfo.DataClassification := DataClassification::OrganizationIdentifiableInformation;
         VendorIdentityErrorInfo.RecordId := Vendor.RecordId;
         VendorIdentityErrorInfo.PageNo := Page::"Vendor Card";
         VendorIdentityErrorInfo.AddNavigationAction(ShowVendorLbl);

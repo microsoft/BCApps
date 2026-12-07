@@ -8,7 +8,7 @@ using Microsoft.Foundation.Company;
 
 codeunit 13404 "Registration No. Migration FI"
 {
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Feature", 'OnGetCompanyMigrationFieldNo', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Feature", 'OnCollectMigrationCandidatesOnAfterSetLocalFieldNo', '', false, false)]
     local procedure GetCompanyMigrationFieldNo(CompanyInformation: Record "Company Information"; var LocalFieldNo: Integer)
     begin
         LocalFieldNo := CompanyInformation.FieldNo("Business Identity Code");

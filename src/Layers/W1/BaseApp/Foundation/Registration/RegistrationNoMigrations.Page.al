@@ -4,10 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Foundation.Registration;
 
-page 7404 "Registration No. Migration"
+page 7404 "Registration No. Migrations"
 {
     ApplicationArea = Basic, Suite;
-    Caption = 'Registration No. Migration';
+    Caption = 'Registration No. Migrations';
     PageType = List;
     SourceTable = "Registration No. Migration";
     UsageCategory = Administration;

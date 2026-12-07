@@ -15,7 +15,7 @@ permissionset 7404 "Registration Migrate"
     Permissions = tabledata "Registration No. Migration" = RIMD,
                   tabledata "Registration No. Format" = R,
                   table "Registration No. Migration" = X,
-                  page "Registration No. Migration" = X,
+                  page "Registration No. Migrations" = X,
                   codeunit "Registration No. Feature" = X,
                   codeunit "Registration No. Mgt." = X;
 }

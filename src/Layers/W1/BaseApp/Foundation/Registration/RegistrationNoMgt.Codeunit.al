@@ -13,6 +13,9 @@ using Microsoft.Sales.Customer;
 using System.IO;
 using System.Text;
 
+/// <summary>
+/// Resolves, validates, formats, and discovers duplicates of legal registration numbers.
+/// </summary>
 codeunit 7402 "Registration No. Mgt."
 {
     var
@@ -26,14 +29,27 @@ codeunit 7402 "Registration No. Mgt."
         PaymentExportLengthErr: Label 'The legal registration number exceeds the maximum length of %1 characters for %2.', Comment = '%1 = Maximum length, %2 = Payment export field caption';
         PaymentExportCharactersErr: Label 'The legal registration number cannot be exported unchanged in %1. Use a payment format that supports the original identifier.', Comment = '%1 = Payment export field caption';
 
-    procedure GetRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId) ResolvedRegistrationNo: Text[50]
+    /// <summary>
+    /// Resolves a master registration number through subscribers when global registration numbers are enabled.
+    /// </summary>
+    /// <param name="RegistrationNumber">The stored registration number to resolve without modifying its storage.</param>
+    /// <param name="CountryCode">The source master record's country/region code.</param>
+    /// <param name="SourceRecordId">The source master record supplied as context to resolver subscribers.</param>
+    /// <returns>The resolved number, or the supplied number when the feature is disabled or no subscriber changes it.</returns>
+    procedure GetRegistrationNo(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId) ResolvedRegistrationNumber: Text[50]
     begin
-        ResolvedRegistrationNo := RegistrationNo;
+        ResolvedRegistrationNumber := RegistrationNumber;
         if not RegistrationNoFeature.IsEnabled() then
             exit;
-        OnAfterGetRegistrationNo(RegistrationNo, CountryCode, SourceRecordId, ResolvedRegistrationNo);
+        OnAfterGetRegistrationNo(RegistrationNumber, CountryCode, SourceRecordId, ResolvedRegistrationNumber);
     end;
 
+    /// <summary>
+    /// Captures the current company's resolved registration number and country/region for a document snapshot.
+    /// Raises an error rather than truncating a registration number longer than the snapshot field.
+    /// </summary>
+    /// <param name="RegistrationNo">Receives the company's resolved registration number, including a blank value.</param>
+    /// <param name="CountryCode">Receives the company's country/region code.</param>
     procedure GetCompanyRegistrationSnapshot(var RegistrationNo: Text[50]; var CountryCode: Code[10])
     var
         CompanyInformation: Record "Company Information";
@@ -47,6 +63,11 @@ codeunit 7402 "Registration No. Mgt."
         CountryCode := CompanyInformation."Country/Region Code";
     end;
 
+    /// <summary>
+    /// Selects the company registration number used as the sender's legal identity in payment exports.
+    /// </summary>
+    /// <param name="CompanyInformation">The company information record from which to read the sender's registration number.</param>
+    /// <returns>The resolved registration number when the feature is enabled; otherwise, the legacy Registration No. field.</returns>
     procedure GetCompanyRegistrationForPaymentExport(CompanyInformation: Record "Company Information"): Text
     begin
         if RegistrationNoFeature.IsEnabled() then
@@ -54,6 +75,13 @@ codeunit 7402 "Registration No. Mgt."
         exit(CompanyInformation."Registration No.");
     end;
 
+    /// <summary>
+    /// Checks the country/region's accepted formats and invokes validation subscribers when global registration numbers are enabled.
+    /// Performs no validation when the feature is disabled.
+    /// </summary>
+    /// <param name="RegistrationNo">The registration number to validate. Blank values skip the configured format checks.</param>
+    /// <param name="CountryCode">The country/region whose formats apply. A blank code skips the configured format checks.</param>
+    /// <param name="SourceRecordId">The source record supplied as context to validation subscribers.</param>
     procedure ValidateRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId)
     begin
         if not RegistrationNoFeature.IsEnabled() then
@@ -63,7 +91,13 @@ codeunit 7402 "Registration No. Mgt."
 
     /// <summary>
     /// Validates a known legal payment field before buffer conversion or fixed-width mapping can narrow its value.
+    /// Performs no validation when global registration numbers are disabled.
     /// </summary>
+    /// <param name="PaymentExportData">The payment export buffer whose data-exchange column mappings are checked.</param>
+    /// <param name="RegistrationNo">The original legal registration number before conversion or assignment to the export field.</param>
+    /// <param name="ExportFieldNo">The field number in Payment Export Data that will contain the legal registration number.</param>
+    /// <param name="CodeField">Whether the destination uses a Code value whose normalization must preserve the identifier.</param>
+    /// <param name="PreserveNonLatinCharacters">Whether the payment format preserves characters instead of applying Windows-to-ASCII conversion.</param>
     procedure ValidatePaymentExportField(PaymentExportData: Record "Payment Export Data"; RegistrationNo: Text; ExportFieldNo: Integer; CodeField: Boolean; PreserveNonLatinCharacters: Boolean)
     var
         DataExch: Record "Data Exch.";
@@ -127,14 +161,17 @@ codeunit 7402 "Registration No. Mgt."
                 Error(PaymentExportCharactersErr, ExportFieldCaption);
     end;
 
-    procedure ValidateMigrationRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId)
-    var
-        IsHandled: Boolean;
+    /// <summary>
+    /// Checks the country/region's accepted formats and invokes validation subscribers even before feature activation.
+    /// Use this validation when reviewing or applying a registration-number migration.
+    /// </summary>
+    /// <param name="RegistrationNumber">The registration number to validate. Blank values skip the configured format checks.</param>
+    /// <param name="CountryCode">The country/region whose formats apply. A blank code skips the configured format checks.</param>
+    /// <param name="SourceRecordId">The source record supplied as context to validation subscribers.</param>
+    procedure ValidateMigrationRegistrationNo(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId)
     begin
-        OnBeforeValidateRegistrationNo(RegistrationNo, CountryCode, SourceRecordId, IsHandled);
-        if not IsHandled then
-            TestFormats(RegistrationNo, CountryCode);
-        OnAfterValidateRegistrationNo(RegistrationNo, CountryCode, SourceRecordId);
+        TestFormats(RegistrationNumber, CountryCode);
+        OnAfterValidateRegistrationNo(RegistrationNumber, CountryCode, SourceRecordId);
     end;
 
     local procedure TestFormats(RegistrationNo: Text[50]; CountryCode: Code[10])
@@ -160,6 +197,10 @@ codeunit 7402 "Registration No. Mgt."
         Error(FormatMismatchErr, RegistrationNo, CountryCode, AcceptedFormats.ToText());
     end;
 
+    /// <summary>
+    /// Checks that a registration-number format does not end with an unescaped backslash.
+    /// </summary>
+    /// <param name="RegistrationFormat">The format mask, where a backslash escapes the following character.</param>
     procedure ValidateFormat(RegistrationFormat: Text[50])
     var
         Index: Integer;
@@ -175,6 +216,13 @@ codeunit 7402 "Registration No. Mgt."
         end;
     end;
 
+    /// <summary>
+    /// Matches the entire registration number against a case-sensitive format mask, independently of feature activation.
+    /// Raises an error if the mask ends with an unescaped backslash.
+    /// </summary>
+    /// <param name="RegistrationNo">The complete registration number to match.</param>
+    /// <param name="RegistrationFormat">The mask: # matches an ASCII digit, @ an ASCII letter, ? any single character, and a backslash escapes the next character.</param>
+    /// <returns>True if every character matches and both the number and mask are fully consumed; otherwise, false.</returns>
     procedure MatchesFormat(RegistrationNo: Text[50]; RegistrationFormat: Text[50]): Boolean
     var
         FormatIndex: Integer;
@@ -213,7 +261,15 @@ codeunit 7402 "Registration No. Mgt."
         exit(ValueIndex > StrLen(RegistrationNo));
     end;
 
-    procedure FindDuplicates(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId])
+    /// <summary>
+    /// Finds possible duplicate organizations across customers, vendors, contacts, and company information.
+    /// The default search matches the full number and country/region in readable tables and groups records linked to the same contact.
+    /// </summary>
+    /// <param name="RegistrationNumber">The registration number to match. A blank number produces an empty result.</param>
+    /// <param name="CountryCode">The country/region to match. A blank code produces an empty result.</param>
+    /// <param name="SourceRecordId">The source master record excluded from the default results along with its linked organization.</param>
+    /// <param name="Duplicates">Replaced with the discovered record IDs. Subscribers can override or extend the default results.</param>
+    procedure FindDuplicates(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId])
     var
         Customer: Record Customer;
         Vendor: Record Vendor;
@@ -226,10 +282,10 @@ codeunit 7402 "Registration No. Mgt."
         IsHandled: Boolean;
     begin
         Clear(Duplicates);
-        if (RegistrationNo = '') or (CountryCode = '') then
+        if (RegistrationNumber = '') or (CountryCode = '') then
             exit;
 
-        OnBeforeFindDuplicates(RegistrationNo, CountryCode, SourceRecordId, Duplicates, IsHandled);
+        OnBeforeFindDuplicates(RegistrationNumber, CountryCode, SourceRecordId, Duplicates, IsHandled);
         if not IsHandled then begin
             SourceContactNo := GetContactNo(SourceRecordId);
             if SourceContactNo <> '' then
@@ -237,7 +293,7 @@ codeunit 7402 "Registration No. Mgt."
 
             if Customer.ReadPermission() then begin
                 Customer.SetRange("Country/Region Code", CountryCode);
-                Customer.SetRange("Registration Number", RegistrationNo);
+                Customer.SetRange("Registration Number", RegistrationNumber);
                 Customer.SetLoadFields("No.");
                 if Customer.FindSet() then
                     repeat
@@ -250,7 +306,7 @@ codeunit 7402 "Registration No. Mgt."
                 Clear(CandidateRecordIds);
                 Clear(CandidateNos);
                 Vendor.SetRange("Country/Region Code", CountryCode);
-                Vendor.SetRange("Registration Number", RegistrationNo);
+                Vendor.SetRange("Registration Number", RegistrationNumber);
                 Vendor.SetLoadFields("No.");
                 if Vendor.FindSet() then
                     repeat
@@ -261,7 +317,7 @@ codeunit 7402 "Registration No. Mgt."
             end;
             if Contact.ReadPermission() then begin
                 Contact.SetRange("Country/Region Code", CountryCode);
-                Contact.SetRange("Registration Number", RegistrationNo);
+                Contact.SetRange("Registration Number", RegistrationNumber);
                 Contact.SetLoadFields("No.");
                 if Contact.FindSet() then
                     repeat
@@ -270,7 +326,7 @@ codeunit 7402 "Registration No. Mgt."
             end;
             if CompanyInformation.ReadPermission() then begin
                 CompanyInformation.SetRange("Country/Region Code", CountryCode);
-                CompanyInformation.SetRange("Registration Number", RegistrationNo);
+                CompanyInformation.SetRange("Registration Number", RegistrationNumber);
                 CompanyInformation.SetLoadFields("Primary Key");
                 if CompanyInformation.FindSet() then
                     repeat
@@ -279,51 +335,21 @@ codeunit 7402 "Registration No. Mgt."
             end;
         end;
 
-        OnAfterFindDuplicates(RegistrationNo, CountryCode, SourceRecordId, Duplicates);
+        OnAfterFindDuplicates(RegistrationNumber, CountryCode, SourceRecordId, Duplicates);
     end;
 
     local procedure AddRelatedDuplicates(CandidateRecordIds: List of [RecordId]; CandidateNos: List of [Code[20]]; LinkType: Enum "Contact Business Relation Link To Table"; SourceRecordId: RecordId; var ContactNos: List of [Code[20]]; var Duplicates: List of [RecordId])
     var
         ContactBusinessRelation: Record "Contact Business Relation";
-        ContactNosByMasterNo: Dictionary of [Code[20], Code[20]];
-        MasterNoFilter: TextBuilder;
-        CandidateNo: Text;
         CandidateContactNo: Code[20];
         CandidateIndex: Integer;
-        FilterIndex: Integer;
-        LastFilterIndex: Integer;
         CanReadRelations: Boolean;
     begin
         CanReadRelations := ContactBusinessRelation.ReadPermission();
-        if CanReadRelations then begin
-            ContactBusinessRelation.SetCurrentKey("Link to Table", "No.");
-            ContactBusinessRelation.SetRange("Link to Table", LinkType);
-            ContactBusinessRelation.SetLoadFields("No.", "Contact No.");
-        end;
-
         for CandidateIndex := 1 to CandidateNos.Count() do begin
-            // Bound each relationship filter to 100 matching masters.
-            if CanReadRelations and ((CandidateIndex - 1) mod 100 = 0) then begin
-                Clear(ContactNosByMasterNo);
-                Clear(MasterNoFilter);
-                LastFilterIndex := CandidateIndex + 99;
-                if LastFilterIndex > CandidateNos.Count() then
-                    LastFilterIndex := CandidateNos.Count();
-                for FilterIndex := CandidateIndex to LastFilterIndex do begin
-                    if MasterNoFilter.Length() > 0 then
-                        MasterNoFilter.Append('|');
-                    CandidateNo := CandidateNos.Get(FilterIndex);
-                    MasterNoFilter.Append('''' + CandidateNo.Replace('''', '''''') + '''');
-                end;
-                ContactBusinessRelation.SetFilter("No.", MasterNoFilter.ToText());
-                if ContactBusinessRelation.FindSet() then
-                    repeat
-                        if not ContactNosByMasterNo.ContainsKey(ContactBusinessRelation."No.") then
-                            ContactNosByMasterNo.Add(ContactBusinessRelation."No.", ContactBusinessRelation."Contact No.");
-                    until ContactBusinessRelation.Next() = 0;
-            end;
-            if not ContactNosByMasterNo.Get(CandidateNos.Get(CandidateIndex), CandidateContactNo) then
-                CandidateContactNo := '';
+            CandidateContactNo := '';
+            if CanReadRelations then
+                CandidateContactNo := ContactBusinessRelation.GetContactNo(LinkType, CandidateNos.Get(CandidateIndex));
             AddDuplicate(CandidateRecordIds.Get(CandidateIndex), CandidateContactNo, SourceRecordId, ContactNos, Duplicates);
         end;
     end;
@@ -371,6 +397,12 @@ codeunit 7402 "Registration No. Mgt."
         exit('');
     end;
 
+    /// <summary>
+    /// Sends an advisory duplicate-registration notification when global registration numbers are enabled and a user interface is available.
+    /// </summary>
+    /// <param name="RegistrationNo">The registration number for which to discover possible duplicates.</param>
+    /// <param name="CountryCode">The country/region within which to search for duplicates.</param>
+    /// <param name="SourceRecordId">The customer, vendor, contact, or company information record that triggered the notification.</param>
     procedure NotifyDuplicates(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId)
     var
         DuplicateNotification: Notification;
@@ -396,6 +428,11 @@ codeunit 7402 "Registration No. Mgt."
         DuplicateNotification.Send();
     end;
 
+    /// <summary>
+    /// Handles the duplicate notification action by repeating discovery and opening the possible-duplicates list.
+    /// Rejects source tables other than customer, vendor, contact, or company information.
+    /// </summary>
+    /// <param name="DuplicateNotification">The notification from NotifyDuplicates containing RegistrationNo, CountryCode, SourceTableNo, and SourcePosition data.</param>
     procedure ShowDuplicates(DuplicateNotification: Notification)
     var
         TempDuplicate: Record "Registration No. Duplicate" temporary;
@@ -426,9 +463,16 @@ codeunit 7402 "Registration No. Mgt."
                 TempDuplicate.Insert();
             end;
         end;
-        Page.Run(Page::"Registration No. Duplicates", TempDuplicate);
+        Page.Run(Page::"Registration No. Dupl. List", TempDuplicate);
     end;
 
+    /// <summary>
+    /// Selects the stored company registration snapshot for enabled companies and preserves the current company reader otherwise.
+    /// An enabled company never fills a blank snapshot from current company information.
+    /// </summary>
+    /// <param name="CompanyRegistrationSnapshot">The historical company registration number stored on the document, which may be blank.</param>
+    /// <param name="CompanyInformation">The company information record used by the legacy report path when the feature is disabled.</param>
+    /// <returns>The unchanged snapshot when the feature is enabled; otherwise, the company's current resolved registration number.</returns>
     procedure GetCompanyRegistrationForReport(CompanyRegistrationSnapshot: Text[50]; CompanyInformation: Record "Company Information"): Text
     begin
         if RegistrationNoFeature.IsEnabled() then
@@ -436,6 +480,12 @@ codeunit 7402 "Registration No. Mgt."
         exit(CompanyInformation.GetRegistrationNumber());
     end;
 
+    /// <summary>
+    /// Selects the global document registration snapshot after activation without backfilling blank historical values.
+    /// </summary>
+    /// <param name="RegistrationSnapshot">The stored global registration number, which may be blank.</param>
+    /// <param name="LegacyRegistrationNo">The localized or legacy registration number used before feature activation.</param>
+    /// <returns>The unchanged snapshot when the feature is enabled; otherwise, the supplied legacy registration number.</returns>
     procedure GetDocumentRegistrationForReport(RegistrationSnapshot: Text[50]; LegacyRegistrationNo: Text[50]): Text[50]
     begin
         if RegistrationNoFeature.IsEnabled() then
@@ -443,21 +493,23 @@ codeunit 7402 "Registration No. Mgt."
         exit(LegacyRegistrationNo);
     end;
 
-    procedure FormatRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId) FormattedRegistrationNo: Text[50]
+    /// <summary>
+    /// Formats a registration number through subscribers when global registration numbers are enabled, without modifying its storage.
+    /// </summary>
+    /// <param name="RegistrationNumber">The original registration number to format.</param>
+    /// <param name="CountryCode">The source record's country/region code supplied to formatting subscribers.</param>
+    /// <param name="SourceRecordId">The source record supplied as context to formatting subscribers.</param>
+    /// <returns>The formatted number, or the supplied number when the feature is disabled or no subscriber changes it.</returns>
+    procedure FormatRegistrationNo(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId) FormattedRegistrationNumber: Text[50]
     begin
-        FormattedRegistrationNo := RegistrationNo;
+        FormattedRegistrationNumber := RegistrationNumber;
         if not RegistrationNoFeature.IsEnabled() then
             exit;
-        OnAfterFormatRegistrationNo(RegistrationNo, CountryCode, SourceRecordId, FormattedRegistrationNo);
+        OnAfterFormatRegistrationNo(RegistrationNumber, CountryCode, SourceRecordId, FormattedRegistrationNumber);
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterGetRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNo: Text[50])
-    begin
-    end;
-
-    [IntegrationEvent(false, false)]
-    local procedure OnBeforeValidateRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var IsHandled: Boolean)
+    local procedure OnAfterGetRegistrationNo(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNumber: Text[50])
     begin
     end;
 
@@ -467,17 +519,17 @@ codeunit 7402 "Registration No. Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeFindDuplicates(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId]; var IsHandled: Boolean)
+    local procedure OnBeforeFindDuplicates(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId]; var IsHandled: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterFindDuplicates(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId])
+    local procedure OnAfterFindDuplicates(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId])
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterFormatRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var FormattedRegistrationNo: Text[50])
+    local procedure OnAfterFormatRegistrationNo(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var FormattedRegistrationNumber: Text[50])
     begin
     end;
 }

@@ -180,10 +180,10 @@ codeunit 148490 "IS Payment Registration Tests"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt.", 'OnAfterGetRegistrationNo', '', false, false)]
-    local procedure ResolveRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNo: Text[50])
+    local procedure ResolveRegistrationNo(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNumber: Text[50])
     begin
         if SourceRecordId = ResolvedSource then
-            ResolvedRegistrationNo := this.ResolvedRegistrationNo;
+            ResolvedRegistrationNumber := this.ResolvedRegistrationNo;
     end;
 
     local procedure SetFeatureEnabled(Enabled: Boolean)

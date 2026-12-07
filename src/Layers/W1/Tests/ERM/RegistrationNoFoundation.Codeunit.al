@@ -35,7 +35,6 @@ codeunit 139935 "Registration No. Foundation"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
-        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         HandledDuplicateRecordId: RecordId;
         AfterDuplicateRecordId: RecordId;
         AppendLegacyCompanySuffix: Boolean;
@@ -52,9 +51,10 @@ codeunit 139935 "Registration No. Foundation"
         TempVendor: Record Vendor temporary;
         TempContact: Record Contact temporary;
         TempCompanyInformation: Record "Company Information" temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         RegistrationNo: Text[50];
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         RegistrationNo := PadStr('Ab 0012-/ ', 50, 'x');
 
         TempCustomer.Validate("Registration Number", RegistrationNo);
@@ -75,10 +75,11 @@ codeunit 139935 "Registration No. Foundation"
     procedure CompanyRegistrationFieldsRemainIndependent()
     var
         TempCompanyInformation: Record "Company Information" temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         LegacyRegistrationNo: Text;
         RegistrationNo: Text[50];
     begin
-        SetFeatureEnabled(false);
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         TempCompanyInformation."Registration No." := 'LEGACY 0012-/';
         LegacyRegistrationNo := TempCompanyInformation.GetRegistrationNumber();
         RegistrationNo := PadStr('Global 0012-/ ', 50, 'x');
@@ -89,7 +90,7 @@ codeunit 139935 "Registration No. Foundation"
         TempCompanyInformation.TestField("Registration Number", RegistrationNo);
         Assert.AreEqual(LegacyRegistrationNo, TempCompanyInformation.GetRegistrationNumber(), 'The disabled feature must retain the legacy company identity.');
 
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
 
         Assert.AreEqual(RegistrationNo, TempCompanyInformation.GetRegistrationNumber(), 'The enabled feature must use the separate 50-character company field.');
         TempCompanyInformation.TestField("Registration No.", 'LEGACY 0012-/');
@@ -102,8 +103,9 @@ codeunit 139935 "Registration No. Foundation"
         Migration: Record "Registration No. Migration";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         RegistrationNoFeature: Codeunit "Registration No. Feature";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(false);
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         CompanyInformation.Get();
         CompanyInformation."Registration No." := 'LEGACY 0012-/';
         CompanyInformation."Registration Number" := '';
@@ -138,11 +140,12 @@ codeunit 139935 "Registration No. Foundation"
         TempContact: Record Contact temporary;
         TempCompanyInformation: Record "Company Information" temporary;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         StoredRegistrationNo: Text[50];
         ResolvedRegistrationNo: Text[50];
         CompanyRegistrationNo: Text;
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         StoredRegistrationNo := PadStr('Stored 0012-/ ', 50, 's');
         ResolvedRegistrationNo := PadStr('Resolved 0012-/ ', 50, 'r');
         TempCustomer."Registration Number" := StoredRegistrationNo;
@@ -186,9 +189,10 @@ codeunit 139935 "Registration No. Foundation"
         TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
         TempPurchCrMemoHeader: Record "Purch. Cr. Memo Hdr." temporary;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SnapshotRegistrationNo: Text[50];
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         if not CountryRegion.Get('ZZ') then begin
             LibraryERM.CreateCountryRegion(CountryRegion);
             CountryRegion.Rename('ZZ');
@@ -243,8 +247,9 @@ codeunit 139935 "Registration No. Foundation"
         TempPurchRcptHeader: Record "Purch. Rcpt. Header" temporary;
         TempReturnShipmentHeader: Record "Return Shipment Header" temporary;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CompanyInformation.Get();
         CompanyInformation."Country/Region Code" := 'ZZ';
         CompanyInformation.Modify(false);
@@ -300,8 +305,9 @@ codeunit 139935 "Registration No. Foundation"
         PurchaseHeaderArchive: Record "Purchase Header Archive";
         ArchiveManagement: Codeunit ArchiveManagement;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, '');
         CompanyInformation.Get();
@@ -352,9 +358,10 @@ codeunit 139935 "Registration No. Foundation"
         SalesHeader: Record "Sales Header";
         TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         TempSalesHeaderArchive: Record "Sales Header Archive" temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         BillToRegistrationNo: Text[50];
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         GeneralLedgerSetup.Get();
         GeneralLedgerSetup."Bill-to/Sell-to VAT Calc." := GeneralLedgerSetup."Bill-to/Sell-to VAT Calc."::"Bill-to/Pay-to No.";
         GeneralLedgerSetup.Modify();
@@ -387,8 +394,9 @@ codeunit 139935 "Registration No. Foundation"
         TempSalesHeader: Record "Sales Header" temporary;
         TempBillToCustomer: Record Customer temporary;
         AltCustVATRegFacade: Codeunit "Alt. Cust. VAT. Reg. Facade";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(false);
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         TempSalesHeader."Registration Number" := 'SELL-TO LEGAL';
         TempSalesHeader."Registration Country/Region" := 'AA';
         TempBillToCustomer."Registration Number" := 'BILL-TO LEGAL';
@@ -406,11 +414,12 @@ codeunit 139935 "Registration No. Foundation"
         TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
         RegistrationNoExport: Codeunit "Registration No. Export";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Document: RecordRef;
         Identifier: Text;
         SchemeID: Text;
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         TempSalesInvoiceHeader."Registration Number" := 'SELL-TO';
         TempSalesInvoiceHeader."Bill-to Registration No." := PadStr('BILL-TO /- ', 50, 'b');
         TempSalesInvoiceHeader."Company Registration No." := 'SALES COMPANY SNAPSHOT';
@@ -436,11 +445,12 @@ codeunit 139935 "Registration No. Foundation"
         CompanyInformation: Record "Company Information";
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
         RegistrationNoExport: Codeunit "Registration No. Export";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Document: RecordRef;
         Identifier: Text;
         SchemeID: Text;
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CompanyInformation.Get();
         CompanyInformation."Registration Number" := 'TODAYS COMPANY';
         CompanyInformation.Modify();
@@ -467,11 +477,12 @@ codeunit 139935 "Registration No. Foundation"
         TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
         RegistrationNoExport: Codeunit "Registration No. Export";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Document: RecordRef;
         Identifier: Text;
         SchemeID: Text;
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         TempSalesInvoiceHeader."Bill-to Registration No." := PadStr('Raw 0012-/ ', 50, 'r');
         Document.GetTable(TempSalesInvoiceHeader);
         RegistrationNoFoundation.SetExportPolicy(false, true, '0208', 50);
@@ -490,11 +501,12 @@ codeunit 139935 "Registration No. Foundation"
     var
         TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         RegistrationNoExport: Codeunit "Registration No. Export";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Document: RecordRef;
         Identifier: Text;
         SchemeID: Text;
     begin
-        SetFeatureEnabled(false);
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         TempSalesInvoiceHeader."Bill-to Registration No." := 'NEW SNAPSHOT';
         Document.GetTable(TempSalesInvoiceHeader);
         Identifier := 'LEGACY VAT';
@@ -528,10 +540,11 @@ codeunit 139935 "Registration No. Foundation"
     [Test]
     procedure MasksSupportAsciiAndEscapedLiterals()
     var
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         UnicodeLetter: Char;
         UnicodeDigit: Char;
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         UnicodeLetter := 233;
         UnicodeDigit := 1633;
 
@@ -552,9 +565,10 @@ codeunit 139935 "Registration No. Foundation"
     procedure AnyConfiguredFormatMayMatch()
     var
         CountryRegion: Record "Country/Region";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceRecordId: RecordId;
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         LibraryERM.CreateCountryRegion(CountryRegion);
         CreateFormat(CountryRegion.Code, 10000, '####');
         CreateFormat(CountryRegion.Code, 20000, '@@ ####');
@@ -572,9 +586,10 @@ codeunit 139935 "Registration No. Foundation"
     var
         CountryRegion: Record "Country/Region";
         CompanyInformation: Record "Company Information";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceRecordId: RecordId;
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         LibraryERM.CreateCountryRegion(CountryRegion);
         CompanyInformation.Get();
         CompanyInformation."Country/Region Code" := CountryRegion.Code;
@@ -589,8 +604,9 @@ codeunit 139935 "Registration No. Foundation"
     var
         CountryRegion: Record "Country/Region";
         TempCustomer: Record Customer temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         TempCustomer.Validate("Registration Number", 'Ab 0012');
         LibraryERM.CreateCountryRegion(CountryRegion);
         CreateFormat(CountryRegion.Code, 10000, '####');
@@ -608,10 +624,13 @@ codeunit 139935 "Registration No. Foundation"
         MatchingCustomer: Record Customer;
         DifferentNumberCustomer: Record Customer;
         ForeignCustomer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Duplicates: List of [RecordId];
         RegistrationNo: Text[50];
     begin
-        SetFeatureEnabled(true);
+        // [SCENARIO] Duplicate discovery matches the complete registration number within the same country.
+        // [GIVEN] Customers share either the full number and country, only the number, or only its first 49 characters.
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         LibraryERM.CreateCountryRegion(CountryRegion);
         LibraryERM.CreateCountryRegion(OtherCountryRegion);
         RegistrationNo := PadStr('0012-ab/ ', 49, 'x') + 'A';
@@ -620,14 +639,59 @@ codeunit 139935 "Registration No. Foundation"
         CreateCustomer(DifferentNumberCustomer, CountryRegion.Code, CopyStr(RegistrationNo, 1, 49) + 'B');
         CreateCustomer(ForeignCustomer, OtherCountryRegion.Code, RegistrationNo);
 
+        // [WHEN] Duplicates are discovered for the source customer's complete number and country.
         RegistrationNoMgt.FindDuplicates(RegistrationNo, CountryRegion.Code, SourceCustomer.RecordId, Duplicates);
 
+        // [THEN] Only the other customer with the complete matching identity is returned.
         Assert.AreEqual(1, Duplicates.Count(), 'Only a complete number in the same country must match.');
         Assert.IsTrue(Duplicates.Contains(MatchingCustomer.RecordId), 'The matching customer was not returned.');
+    end;
 
+    [Test]
+    procedure DuplicateDiscoveryIgnoresBlankCountry()
+    var
+        SourceCustomer: Record Customer;
+        MatchingCustomer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
+        Duplicates: List of [RecordId];
+        RegistrationNo: Text[50];
+    begin
+        // [SCENARIO] A blank country prevents duplicate discovery even when stored identities would match.
+        // [GIVEN] Two customers share a registration number and have no country, and an earlier result is present.
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+        RegistrationNo := PadStr('0012-ab/ ', 49, 'x') + 'A';
+        CreateCustomer(SourceCustomer, '', RegistrationNo);
+        CreateCustomer(MatchingCustomer, '', RegistrationNo);
+        Duplicates.Add(MatchingCustomer.RecordId);
+
+        // [WHEN] Duplicates are discovered without a country.
         RegistrationNoMgt.FindDuplicates(RegistrationNo, '', SourceCustomer.RecordId, Duplicates);
-        Assert.AreEqual(0, Duplicates.Count(), 'Unknown countries must not trigger duplicate warnings.');
+
+        // [THEN] No duplicates are returned and the earlier result is cleared.
+        Assert.AreEqual(0, Duplicates.Count(), 'Blank countries must not produce duplicate matches.');
+    end;
+
+    [Test]
+    procedure DuplicateDiscoveryIgnoresBlankRegistrationNumber()
+    var
+        CountryRegion: Record "Country/Region";
+        SourceCustomer: Record Customer;
+        MatchingCustomer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
+        Duplicates: List of [RecordId];
+    begin
+        // [SCENARIO] A blank registration number prevents duplicate discovery even when stored identities would match.
+        // [GIVEN] Two customers in the same country have no registration number, and an earlier result is present.
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CreateCustomer(SourceCustomer, CountryRegion.Code, '');
+        CreateCustomer(MatchingCustomer, CountryRegion.Code, '');
+        Duplicates.Add(MatchingCustomer.RecordId);
+
+        // [WHEN] Duplicates are discovered without a registration number.
         RegistrationNoMgt.FindDuplicates('', CountryRegion.Code, SourceCustomer.RecordId, Duplicates);
+
+        // [THEN] No duplicates are returned and the earlier result is cleared.
         Assert.AreEqual(0, Duplicates.Count(), 'Blank registration numbers must not match.');
     end;
 
@@ -648,12 +712,24 @@ codeunit 139935 "Registration No. Foundation"
 
         // [THEN] The table is rejected before the source record is opened or positioned.
         Assert.ExpectedError('is not supported for registration number duplicate discovery');
+    end;
 
-        // [WHEN] The notification instead names an invalid table number.
+    [Test]
+    procedure DuplicateNotificationRejectsInvalidSourceTableNo()
+    var
+        DuplicateNotification: Notification;
+    begin
+        // [SCENARIO] Notification data cannot select an invalid table number.
+        // [GIVEN] A notification names table zero.
+        DuplicateNotification.SetData('RegistrationNo', 'Ab 0012');
+        DuplicateNotification.SetData('CountryCode', 'ZZ');
         DuplicateNotification.SetData('SourceTableNo', Format(0));
+        DuplicateNotification.SetData('SourcePosition', '');
+
+        // [WHEN] The duplicate notification action is invoked.
         asserterror RegistrationNoMgt.ShowDuplicates(DuplicateNotification);
 
-        // [THEN] The same explicit rejection is returned.
+        // [THEN] The invalid table number is rejected before the source record is opened or positioned.
         Assert.ExpectedError('is not supported for registration number duplicate discovery');
     end;
 
@@ -663,10 +739,11 @@ codeunit 139935 "Registration No. Foundation"
         CountryRegion: Record "Country/Region";
         Customer: array[2] of Record Customer;
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Duplicates: List of [RecordId];
     begin
         // [SCENARIO] Handling duplicate discovery skips the default scan but still allows after-event processing.
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
 
         // [GIVEN] A subscriber supplies a duplicate that the default scan would also find.
         LibraryERM.CreateCountryRegion(CountryRegion);
@@ -693,10 +770,11 @@ codeunit 139935 "Registration No. Foundation"
         Vendor: Record Vendor;
         Contact: Record Contact;
         ContactBusinessRelation: Record "Contact Business Relation";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         EmptySourceRecordId: RecordId;
         Duplicates: List of [RecordId];
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         LibraryERM.CreateCountryRegion(CountryRegion);
         CreateCustomer(Customer, CountryRegion.Code, 'Ab 0012');
         LibraryPurchase.CreateVendor(Vendor);
@@ -725,7 +803,7 @@ codeunit 139935 "Registration No. Foundation"
     end;
 
     [Test]
-    procedure DuplicateDiscoveryBatchesEscapedRelationshipNumbers()
+    procedure DuplicateDiscoveryHandlesLiteralMasterNumbers()
     var
         CountryRegion: Record "Country/Region";
         Customer: Record Customer;
@@ -734,15 +812,16 @@ codeunit 139935 "Registration No. Foundation"
         Vendor: Record Vendor;
         Contact: Record Contact;
         ContactBusinessRelation: Record "Contact Business Relation";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         EmptySourceRecordId: RecordId;
         Duplicates: List of [RecordId];
         CustomerNo: Code[20];
         CandidateIndex: Integer;
     begin
-        // [SCENARIO] Batched relationship discovery preserves escaped master numbers and linked-source exclusion.
-        SetFeatureEnabled(true);
+        // [SCENARIO] Relationship discovery treats master numbers literally and preserves linked-source exclusion.
+        LibraryRegistrationNo.SetFeatureEnabled(true);
 
-        // [GIVEN] More than one batch of matching customers with filter metacharacters in their numbers.
+        // [GIVEN] Many matching customers with filter metacharacters in their numbers.
         LibraryERM.CreateCountryRegion(CountryRegion);
         for CandidateIndex := 1 to 101 do begin
             CreateCustomer(Customer, CountryRegion.Code, 'Batched 0012');
@@ -774,10 +853,10 @@ codeunit 139935 "Registration No. Foundation"
         // [WHEN] All matching organizations are discovered.
         RegistrationNoMgt.FindDuplicates(LastCustomer."Registration Number", CountryRegion.Code, EmptySourceRecordId, Duplicates);
 
-        // [THEN] Both batches retain their customers, without additional vendor or contact representations.
-        Assert.AreEqual(101, Duplicates.Count(), 'Relationship batches must preserve every distinct customer organization.');
-        Assert.IsTrue(Duplicates.Contains(FirstCustomer.RecordId), 'The first batch must retain its customer.');
-        Assert.IsTrue(Duplicates.Contains(LastCustomer.RecordId), 'The final batch must retain its customer.');
+        // [THEN] All customers are retained, without additional vendor or contact representations.
+        Assert.AreEqual(101, Duplicates.Count(), 'Relationship discovery must preserve every distinct customer organization.');
+        Assert.IsTrue(Duplicates.Contains(FirstCustomer.RecordId), 'The first customer must be retained.');
+        Assert.IsTrue(Duplicates.Contains(LastCustomer.RecordId), 'The last customer must be retained.');
         Assert.IsFalse(Duplicates.Contains(Vendor.RecordId), 'The linked vendor must not add another organization.');
         Assert.IsFalse(Duplicates.Contains(Contact.RecordId), 'The linked contact must not add another organization.');
 
@@ -785,8 +864,8 @@ codeunit 139935 "Registration No. Foundation"
         RegistrationNoMgt.FindDuplicates(LastCustomer."Registration Number", CountryRegion.Code, Vendor.RecordId, Duplicates);
 
         // [THEN] Its linked customer is excluded, not the unrelated customer with the same master number.
-        Assert.AreEqual(100, Duplicates.Count(), 'The source organization must be excluded across relationship batches.');
-        Assert.IsFalse(Duplicates.Contains(LastCustomer.RecordId), 'The final batch must exclude the linked source organization.');
+        Assert.AreEqual(100, Duplicates.Count(), 'The source organization must be excluded from relationship discovery.');
+        Assert.IsFalse(Duplicates.Contains(LastCustomer.RecordId), 'The linked source organization must be excluded.');
         Assert.IsTrue(Duplicates.Contains(FirstCustomer.RecordId), 'Customer and vendor relationships must remain separate.');
     end;
 
@@ -795,8 +874,9 @@ codeunit 139935 "Registration No. Foundation"
     var
         CountryRegion: Record "Country/Region";
         RegistrationNoFormat: Record "Registration No. Format";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         LibraryERM.CreateCountryRegion(CountryRegion);
         CreateFormat(CountryRegion.Code, 10000, '####');
 
@@ -812,9 +892,10 @@ codeunit 139935 "Registration No. Foundation"
         TempCustomer: Record Customer temporary;
         CountryRegion: Record "Country/Region";
         RegistrationNoFoundation: Codeunit "Registration No. Foundation";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         StoredRegistrationNo: Text[50];
     begin
-        SetFeatureEnabled(false);
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         StoredRegistrationNo := PadStr('Stored 0012-/ ', 50, 's');
         TempCustomer."Registration Number" := StoredRegistrationNo;
         TempCustomer."Country/Region Code" := 'ZZ';
@@ -826,7 +907,7 @@ codeunit 139935 "Registration No. Foundation"
         RegistrationNoMgt.ValidateRegistrationNo('Not digits', CountryRegion.Code, TempCustomer.RecordId);
         UnbindSubscription(RegistrationNoFoundation);
 
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         asserterror RegistrationNoMgt.ValidateRegistrationNo('Not digits', CountryRegion.Code, TempCustomer.RecordId);
         Assert.ExpectedError('does not match an accepted format');
     end;
@@ -837,11 +918,12 @@ codeunit 139935 "Registration No. Foundation"
         CompanyInformation: Record "Company Information";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         RegistrationNoFeature: Codeunit "Registration No. Feature";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SnapshotNo: Text[50];
         SnapshotCountry: Code[10];
         LegacyCompanyNo: Text;
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         FeatureDataUpdateStatus.Get(RegistrationNoFeature.GetFeatureKey(), CompanyName());
         FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Pending;
         FeatureDataUpdateStatus.Modify();
@@ -855,15 +937,10 @@ codeunit 139935 "Registration No. Foundation"
         Assert.AreEqual(LegacyCompanyNo, SnapshotNo, 'Snapshot capture must remain active before cutover.');
         Assert.AreEqual(CompanyInformation."Country/Region Code", SnapshotCountry, 'Capture must retain the company country before cutover.');
 
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         Assert.AreEqual('Historical', RegistrationNoMgt.GetCompanyRegistrationForReport('Historical', CompanyInformation), 'Completed companies must use stored company snapshots.');
         Assert.AreEqual('', RegistrationNoMgt.GetCompanyRegistrationForReport('', CompanyInformation), 'An enabled report must not fill a missing historical snapshot.');
         Assert.AreEqual('W1 snapshot', RegistrationNoMgt.GetDocumentRegistrationForReport('W1 snapshot', 'Local snapshot'), 'Completed companies must use global document snapshots.');
-    end;
-
-    local procedure SetFeatureEnabled(Enabled: Boolean)
-    begin
-        LibraryRegistrationNo.SetFeatureEnabled(Enabled);
     end;
 
     procedure SetHandledDuplicateSearch(DuplicateRecordId: RecordId; AdditionalDuplicateRecordId: RecordId)
@@ -874,7 +951,7 @@ codeunit 139935 "Registration No. Foundation"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt.", 'OnBeforeFindDuplicates', '', false, false)]
-    local procedure HandleDuplicateSearch(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId]; var IsHandled: Boolean)
+    local procedure HandleDuplicateSearch(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId]; var IsHandled: Boolean)
     begin
         if IsHandled or not DuplicateSearchHandled then
             exit;
@@ -883,22 +960,22 @@ codeunit 139935 "Registration No. Foundation"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt.", 'OnAfterFindDuplicates', '', false, false)]
-    local procedure ExtendHandledDuplicateSearch(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId])
+    local procedure ExtendHandledDuplicateSearch(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var Duplicates: List of [RecordId])
     begin
         if DuplicateSearchHandled then
             Duplicates.Add(AfterDuplicateRecordId);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt.", 'OnAfterGetRegistrationNo', '', false, false)]
-    local procedure ResolveRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNo: Text[50])
+    local procedure ResolveRegistrationNo(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNumber: Text[50])
     begin
         if SourceRecordId.TableNo <> Database::"Company Information" then
-            Assert.AreEqual(PadStr('Stored 0012-/ ', 50, 's'), RegistrationNo, 'The resolver must receive the current stored value.');
+            Assert.AreEqual(PadStr('Stored 0012-/ ', 50, 's'), RegistrationNumber, 'The resolver must receive the current stored value.');
         Assert.AreEqual('ZZ', CountryCode, 'The resolver must receive the source country.');
         Assert.IsTrue(
             SourceRecordId.TableNo in [Database::Customer, Database::Vendor, Database::Contact, Database::"Company Information"],
             'Only master records may use live registration resolution.');
-        ResolvedRegistrationNo := PadStr('Resolved 0012-/ ', 50, 'r');
+        ResolvedRegistrationNumber := PadStr('Resolved 0012-/ ', 50, 'r');
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Company Information", 'OnAfterGetRegistrationNumber', '', false, false)]

@@ -426,13 +426,14 @@ codeunit 139897 "E-Doc Data Exch Tests"
         Header: Record "E-Document Purchase Header";
         Reader: Codeunit "E-Doc. DataExch. Purch Handler";
         Blob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
         Stream: OutStream;
         Content: Text;
         RegistrationNo: Text[50];
     begin
         Initialize();
         SetupDataExchangeService();
-        LibraryEDoc.SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
         RegistrationNo := PadStr('Supplier 0012-/ ', 50, 'r');
         Content := NavApp.GetResourceAsText('data-exchange/data-exchange-invoice.xml');
@@ -459,12 +460,13 @@ codeunit 139897 "E-Doc Data Exch Tests"
         EDocument: Record "E-Document";
         Reader: Codeunit "E-Doc. DataExch. Purch Handler";
         Blob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
         Stream: OutStream;
         Content: Text;
     begin
         Initialize();
         SetupDataExchangeService();
-        LibraryEDoc.SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
         Content := NavApp.GetResourceAsText('data-exchange/data-exchange-invoice.xml');
         Content := Content.Replace('GB983294', PadStr('Oversized legal identifier', 51, 'x'));
@@ -485,10 +487,11 @@ codeunit 139897 "E-Doc Data Exch Tests"
         Import: Codeunit "E-Doc. Import";
         Processing: Codeunit "E-Document Processing";
         ErrorHelper: Codeunit "E-Document Error Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
     begin
         Initialize();
         SetupDataExchangeService();
-        LibraryEDoc.SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CompanyInformation.Get();
         CompanyInformation."Registration Number" := 'A DIFFERENT RECEIVER';
         CompanyInformation."Use Reg. No. in E-Document" := true;

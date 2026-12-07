@@ -69,13 +69,14 @@ codeunit 10822 "Registration No. Mgt. FR"
         if TableNo in [Database::Customer, Database::Contact] then
             LocalFieldNo := 10805;
 #endif
-        OnGetSIRENMigrationFieldNo(TableNo, LocalFieldNo);
+        OnCollectSIRENMigrationCandidatesOnAfterSetLocalFieldNo(TableNo, LocalFieldNo);
         if LocalFieldNo = 0 then
             exit;
 
         SourceRecord.Open(TableNo);
         LocalField := SourceRecord.Field(LocalFieldNo);
         LocalField.SetFilter('<>%1', '');
+        SourceRecord.SetLoadFields(LocalFieldNo, RegistrationFieldNo, CountryFieldNo);
         if SourceRecord.FindSet() then
             repeat
                 RegistrationNoFeature.AddMigrationCandidate(
@@ -87,7 +88,7 @@ codeunit 10822 "Registration No. Mgt. FR"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnGetSIRENMigrationFieldNo(TableNo: Integer; var LocalFieldNo: Integer)
+    local procedure OnCollectSIRENMigrationCandidatesOnAfterSetLocalFieldNo(TableNo: Integer; var LocalFieldNo: Integer)
     begin
     end;
 }

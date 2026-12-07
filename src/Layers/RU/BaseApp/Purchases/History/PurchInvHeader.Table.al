@@ -1024,7 +1024,7 @@ table 122 "Purch. Inv. Header"
         exit("Company Reg. Country/Region");
     end;
 
-    procedure InitCompanyRegistrationSnapshot()
+    internal procedure InitCompanyRegistrationSnapshot()
     var
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
     begin

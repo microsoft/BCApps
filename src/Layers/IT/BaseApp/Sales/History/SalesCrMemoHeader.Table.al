@@ -486,7 +486,7 @@ table 114 "Sales Cr.Memo Header"
         field(72; "Registration Number"; Text[50])
         {
             Caption = 'Registration No.';
-            DataClassification = CustomerContent;
+            DataClassification = OrganizationIdentifiableInformation;
         }
         /// <summary>
         /// Specifies the reason code for the credit memo posting.
@@ -1534,7 +1534,7 @@ table 114 "Sales Cr.Memo Header"
         exit("Company Reg. Country/Region");
     end;
 
-    procedure InitCompanyRegistrationSnapshot()
+    internal procedure InitCompanyRegistrationSnapshot()
     var
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
     begin

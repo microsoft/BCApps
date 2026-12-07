@@ -16,7 +16,7 @@ codeunit 139937 "Registration Migration FR Test"
 
     var
         Assert: Codeunit Assert;
-        LibraryRegistrationNo: Codeunit "Library - Registration No.";
+        LibraryPurchase: Codeunit "Library - Purchase";
         RegistrationNoFeature: Codeunit "Registration No. Feature";
         RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
 
@@ -26,13 +26,14 @@ codeunit 139937 "Registration Migration FR Test"
         Vendor: Record Vendor;
         Migration: Record "Registration No. Migration";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         LibraryRegistrationNo.SetFeatureEnabled(false);
-        Vendor."No." := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(Vendor."No."));
+        LibraryPurchase.CreateVendor(Vendor);
         Vendor."SIREN No." := '012345678';
         Vendor."Registration Number" := 'Existing W1';
         Vendor."VAT Registration No." := 'Existing VAT';
-        Vendor.Insert(false);
+        Vendor.Modify(false);
 
         RegistrationNoFeature.RefreshMigration();
         Migration.SetRange("Record ID", Vendor.RecordId);
@@ -68,6 +69,7 @@ codeunit 139937 "Registration Migration FR Test"
     procedure CompanyLegalReadersAndSIRETConsistencyUseGlobalRegistration()
     var
         TempCompanyInformation: Record "Company Information" temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         TempCompanyInformation."Country/Region Code" := 'FR';
         TempCompanyInformation."Registration No." := '987654321';
@@ -101,6 +103,8 @@ codeunit 139937 "Registration Migration FR Test"
 
     [Test]
     procedure ReportReadersNeverReplaceAnEmptyDocumentSnapshot()
+    var
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         LibraryRegistrationNo.SetFeatureEnabled(false);
         Assert.AreEqual('Current local SIREN', RegistrationNoMgtFR.GetRegistrationNoForReport('Posted legal identity', 'Current local SIREN'), 'Disabled feature must preserve legacy report behavior.');
@@ -113,6 +117,7 @@ codeunit 139937 "Registration Migration FR Test"
     procedure CompanyRegistrationRequirementDoesNotFallBackToLegacyStorage()
     var
         TempCompanyInformation: Record "Company Information" temporary;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         TempCompanyInformation."Registration No." := '987654321';
         LibraryRegistrationNo.SetFeatureEnabled(false);

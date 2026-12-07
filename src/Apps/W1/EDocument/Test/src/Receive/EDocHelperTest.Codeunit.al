@@ -323,8 +323,9 @@ codeunit 139799 "E-Doc. Helper Test"
     var
         Vendor: Record Vendor;
         Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
     begin
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateLegalVendor(Vendor, 'NL');
         Vendor.GLN := '1234567890123';
         Vendor."VAT Registration No." := 'NL123456789B01';
@@ -341,21 +342,22 @@ codeunit 139799 "E-Doc. Helper Test"
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         Feature: Codeunit "Registration No. Feature";
         Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
     begin
-        SetRegistrationFeatureEnabled(false);
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         CreateLegalVendor(Vendor, 'NL');
         Vendor."Registration Number" := CopyStr(Vendor."Registration Number", 1, 20);
         Vendor."VAT Registration No." := 'NL123456789B01';
         Vendor.Modify();
         Assert.AreEqual('', Helper.FindVendor('', '', '', CopyStr(Vendor."Registration Number", 1, 20)), 'The disabled feature must retain legacy matching.');
 
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         FeatureDataUpdateStatus.Get(Feature.GetFeatureKey(), CompanyName());
         FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Pending;
         FeatureDataUpdateStatus.Modify();
         Assert.AreEqual('', Helper.FindVendor('', '', '', CopyStr(Vendor."Registration Number", 1, 20)), 'An incomplete company migration must retain legacy matching.');
 
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         Vendor."Use Reg. No. in E-Document" := false;
         Vendor.Modify();
         Assert.AreEqual('', Helper.FindVendorByLegalRegistrationNo(Vendor."Registration Number", 'NL'), 'Legal matching must require explicit vendor opt-in.');
@@ -367,8 +369,9 @@ codeunit 139799 "E-Doc. Helper Test"
         Vendor: array[2] of Record Vendor;
         CountryRegion: Record "Country/Region";
         Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
     begin
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         LibraryERM.CreateCountryRegion(CountryRegion);
         CountryRegion.Rename('A|' + CopyStr(CountryRegion.Code, 1, 8));
         CountryRegion."ISO Code" := 'NL';
@@ -391,11 +394,12 @@ codeunit 139799 "E-Doc. Helper Test"
         Vendor: Record Vendor;
         Helper: Codeunit "E-Document Import Helper";
         EDocHelperTest: Codeunit "E-Doc. Helper Test";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
         VendorNo: Code[20];
         ResolvedRegistrationNo: Text[50];
     begin
         // [SCENARIO] Country-filtered lookup still matches registration numbers supplied by a resolver.
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
 
         // [GIVEN] A vendor's resolver returns a legal identifier different from its stored value.
         CreateLegalVendor(Vendor, 'NL');
@@ -416,8 +420,9 @@ codeunit 139799 "E-Doc. Helper Test"
     var
         Vendor: array[2] of Record Vendor;
         Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
     begin
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateLegalVendor(Vendor[1], 'NL');
         CreateLegalVendor(Vendor[2], 'NL');
         Vendor[1]."VAT Registration No." := 'NL123456789B01';
@@ -434,8 +439,9 @@ codeunit 139799 "E-Doc. Helper Test"
     var
         Vendor: Record Vendor;
         Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
     begin
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateLegalVendor(Vendor, 'NL');
 
         asserterror Helper.FindVendorWithLegalIdentity(Vendor."No.", '', '', '', 'BE');
@@ -443,29 +449,62 @@ codeunit 139799 "E-Doc. Helper Test"
     end;
 
     [Test]
-    procedure VatLookupPreservesNormalizationAndCountryAmbiguity()
+    procedure VatLookupWithCountryNormalizesSeparators()
     var
         Vendor: array[2] of Record Vendor;
         Helper: Codeunit "E-Document Import Helper";
-        LibraryUtility: Codeunit "Library - Utility";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
         VATNumber: Text[12];
+        VendorNo: Code[20];
     begin
-        // [SCENARIO] Country-filtered VAT lookup preserves normalization and rejects ambiguous countryless matches.
-        SetRegistrationFeatureEnabled(true);
+        // [SCENARIO] Country-filtered VAT lookup ignores separators in the stored VAT number.
+        LibraryRegistrationNo.SetFeatureEnabled(true);
 
         // [GIVEN] Two vendors in different countries share a VAT number after country-prefix and separator removal.
-        VATNumber := CopyStr('X' + DelChr(LibraryUtility.GenerateGUID(), '=', '{}-'), 1, MaxStrLen(VATNumber));
-        CreateLegalVendor(Vendor[1], 'NL');
-        Vendor[1]."VAT Registration No." := 'NL' + CopyStr(VATNumber, 1, 6) + '-' + CopyStr(VATNumber, 7, 6);
-        Vendor[1].Modify();
-        CreateLegalVendor(Vendor[2], 'BE');
-        Vendor[2]."VAT Registration No." := 'BE' + VATNumber;
-        Vendor[2].Modify();
+        VATNumber := CreateVendorsWithMatchingVAT(Vendor);
 
-        // [WHEN] VAT matching is scoped to the Dutch vendor's country.
-        // [THEN] Both an unprefixed number and a lowercase prefixed number resolve the same vendor.
-        Assert.AreEqual(Vendor[1]."No.", Helper.FindVendorWithLegalIdentity('', '', VATNumber, '', 'NL'), 'Country filtering must retain separator-insensitive VAT matching.');
-        Assert.AreEqual(Vendor[1]."No.", Helper.FindVendorWithLegalIdentity('', '', LowerCase('NL' + VATNumber), '', 'NL'), 'Country filtering must retain case-insensitive country-prefix removal.');
+        // [WHEN] The unprefixed VAT number is matched within the Dutch vendor's country.
+        VendorNo := Helper.FindVendorWithLegalIdentity('', '', VATNumber, '', 'NL');
+
+        // [THEN] The Dutch vendor is found despite the stored separators.
+        Assert.AreEqual(Vendor[1]."No.", VendorNo, 'Country filtering must retain separator-insensitive VAT matching.');
+    end;
+
+    [Test]
+    procedure VatLookupWithCountryNormalizesLowercasePrefix()
+    var
+        Vendor: array[2] of Record Vendor;
+        Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
+        VATNumber: Text[12];
+        VendorNo: Code[20];
+    begin
+        // [SCENARIO] Country-filtered VAT lookup removes a lowercase country prefix.
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+
+        // [GIVEN] Two vendors in different countries share a VAT number after country-prefix and separator removal.
+        VATNumber := CreateVendorsWithMatchingVAT(Vendor);
+
+        // [WHEN] A lowercase country-prefixed VAT number is matched within the Dutch vendor's country.
+        VendorNo := Helper.FindVendorWithLegalIdentity('', '', LowerCase('NL' + VATNumber), '', 'NL');
+
+        // [THEN] The Dutch vendor is found despite the lowercase prefix.
+        Assert.AreEqual(Vendor[1]."No.", VendorNo, 'Country filtering must retain case-insensitive country-prefix removal.');
+    end;
+
+    [Test]
+    procedure VatLookupWithoutCountryRejectsAmbiguity()
+    var
+        Vendor: array[2] of Record Vendor;
+        Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
+        VATNumber: Text[12];
+    begin
+        // [SCENARIO] Countryless VAT lookup rejects matches in different countries.
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+
+        // [GIVEN] Two vendors in different countries share a VAT number after country-prefix and separator removal.
+        VATNumber := CreateVendorsWithMatchingVAT(Vendor);
 
         // [WHEN] The same unprefixed number is supplied without a country.
         asserterror Helper.FindVendorWithLegalIdentity('', '', VATNumber, '', '');
@@ -479,8 +518,9 @@ codeunit 139799 "E-Doc. Helper Test"
     var
         Vendor: Record Vendor;
         Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
     begin
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateLegalVendor(Vendor, 'NL');
         Vendor."VAT Registration No." := 'NL---';
         Vendor.Modify();
@@ -495,8 +535,9 @@ codeunit 139799 "E-Doc. Helper Test"
         Header: Record "E-Document Purchase Header";
         Participant: Record "Service Participant";
         Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
     begin
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateLegalVendor(Vendor[1], 'NL');
         CreateLegalVendor(Vendor[2], 'NL');
         Header."Vendor Registration No." := Vendor[1]."Registration Number";
@@ -520,8 +561,9 @@ codeunit 139799 "E-Doc. Helper Test"
         CompanyInformation: Record "Company Information";
         Helper: Codeunit "E-Document Import Helper";
         ErrorHelper: Codeunit "E-Document Error Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
     begin
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CompanyInformation.Get();
         CompanyInformation."Registration Number" := PadStr('Company 0012-/ ', 50, 'c');
         CompanyInformation."Use Reg. No. in E-Document" := true;
@@ -563,6 +605,7 @@ codeunit 139799 "E-Doc. Helper Test"
     var
         Header: Record "E-Document Purchase Header";
         Utility: Codeunit "E-Document PEPPOL Utility";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
         ParsedXmlDocument: XmlDocument;
         Namespaces: XmlNamespaceManager;
         EndpointElements: List of [Text];
@@ -570,7 +613,7 @@ codeunit 139799 "E-Doc. Helper Test"
         Payload: Text;
     begin
         // [SCENARIO] Missing or empty supplier endpoints do not create a participant identifier.
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         Utility.InitializePEPPOL3Namespaces(Namespaces);
         EndpointElements.Add('');
         EndpointElements.Add('<cbc:EndpointID/>');
@@ -599,10 +642,11 @@ codeunit 139799 "E-Doc. Helper Test"
         Header: Record "E-Document Purchase Header";
         Utility: Codeunit "E-Document PEPPOL Utility";
         Helper: Codeunit "E-Document Import Helper";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
         ParsedXmlDocument: XmlDocument;
         Namespaces: XmlNamespaceManager;
     begin
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateLegalVendor(Vendor, 'NL');
         asserterror Helper.FindVendorByLegalRegistrationNo(PadStr(Vendor."Registration Number", 51, 'x'), 'NL');
         Assert.ExpectedError('exceeds the maximum length of 50');
@@ -624,9 +668,10 @@ codeunit 139799 "E-Doc. Helper Test"
         Providers: Codeunit "E-Doc. Providers";
         LibraryUtility: Codeunit "Library - Utility";
         Blob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit Microsoft.Foundation.Registration.Test."Library - Registration No.";
         Stream: OutStream;
     begin
-        SetRegistrationFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateLegalVendor(Vendor, 'NL');
         Vendor."VAT Registration No." := CopyStr('NL' + DelChr(LibraryUtility.GenerateGUID(), '=', '{}-'), 1, MaxStrLen(Vendor."VAT Registration No."));
         Vendor.Modify();
@@ -680,6 +725,21 @@ codeunit 139799 "E-Doc. Helper Test"
             '<cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount>0</cbc:TaxExclusiveAmount><cbc:PayableAmount>0</cbc:PayableAmount></cac:LegalMonetaryTotal>'));
     end;
 
+    local procedure CreateVendorsWithMatchingVAT(var Vendor: array[2] of Record Vendor): Text[12]
+    var
+        LibraryUtility: Codeunit "Library - Utility";
+        VATNumber: Text[12];
+    begin
+        VATNumber := CopyStr('X' + DelChr(LibraryUtility.GenerateGUID(), '=', '{}-'), 1, MaxStrLen(VATNumber));
+        CreateLegalVendor(Vendor[1], 'NL');
+        Vendor[1]."VAT Registration No." := 'NL' + CopyStr(VATNumber, 1, 6) + '-' + CopyStr(VATNumber, 7, 6);
+        Vendor[1].Modify();
+        CreateLegalVendor(Vendor[2], 'BE');
+        Vendor[2]."VAT Registration No." := 'BE' + VATNumber;
+        Vendor[2].Modify();
+        exit(VATNumber);
+    end;
+
     local procedure CreateLegalVendor(var Vendor: Record Vendor; CountryCode: Code[10])
     var
         Utility: Codeunit "Library - Utility";
@@ -691,11 +751,6 @@ codeunit 139799 "E-Doc. Helper Test"
         Vendor.Modify();
     end;
 
-    local procedure SetRegistrationFeatureEnabled(Enabled: Boolean)
-    begin
-        LibraryEDoc.SetRegistrationFeatureEnabled(Enabled);
-    end;
-
     procedure SetResolvedVendorRegistration(VendorRecordId: RecordId; RegistrationNo: Text[50])
     begin
         ResolvedVendorRecordId := VendorRecordId;
@@ -703,10 +758,10 @@ codeunit 139799 "E-Doc. Helper Test"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt.", 'OnAfterGetRegistrationNo', '', false, false)]
-    local procedure ResolveVendorRegistrationNo(RegistrationNo: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNo: Text[50])
+    local procedure ResolveVendorRegistrationNo(RegistrationNumber: Text[50]; CountryCode: Code[10]; SourceRecordId: RecordId; var ResolvedRegistrationNumber: Text[50])
     begin
         if SourceRecordId = ResolvedVendorRecordId then
-            ResolvedRegistrationNo := ResolvedVendorRegistrationNo;
+            ResolvedRegistrationNumber := ResolvedVendorRegistrationNo;
     end;
 
 }

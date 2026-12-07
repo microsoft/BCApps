@@ -9,7 +9,7 @@ using Microsoft.Foundation.Company;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 
-page 7403 "Registration No. Duplicates"
+page 7403 "Registration No. Dupl. List"
 {
     Caption = 'Possible Registration No. Duplicates';
     PageType = List;
@@ -45,7 +45,7 @@ page 7403 "Registration No. Duplicates"
         {
             action(OpenCard)
             {
-                Caption = 'Open Card';
+                Caption = 'Open card';
                 Image = EditLines;
                 ToolTip = 'Open the card for the selected possible duplicate.';
 

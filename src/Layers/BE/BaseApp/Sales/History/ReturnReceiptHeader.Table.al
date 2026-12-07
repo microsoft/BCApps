@@ -926,6 +926,7 @@ table 6660 "Return Receipt Header"
         field(72; "Registration Number"; Text[50])
         {
             Caption = 'Registration No.';
+            DataClassification = OrganizationIdentifiableInformation;
             Editable = false;
         }
         field(7402; "Company Registration No."; Text[50])
@@ -1113,7 +1114,7 @@ table 6660 "Return Receipt Header"
         exit("Company Reg. Country/Region");
     end;
 
-    procedure InitCompanyRegistrationSnapshot()
+    internal procedure InitCompanyRegistrationSnapshot()
     var
         RegistrationNoMgt: Codeunit "Registration No. Mgt.";
     begin

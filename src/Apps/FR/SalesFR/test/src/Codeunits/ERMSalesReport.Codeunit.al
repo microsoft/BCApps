@@ -42,7 +42,6 @@ codeunit 148004 "ERM Sales Report"
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Assert: Codeunit Assert;
         isInitialized: Boolean;
         SIRENNoWithCaptionTok: Label '%1: %2', Locked = true;
@@ -57,10 +56,11 @@ codeunit 148004 "ERM Sales Report"
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [Sales Invoice]
         // [SCENARIO 467032] Test Report "Standard Sales - Invoice" with Customer having SIREN No.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] A Customer with a Siren No.
         CreateCustomerWithSirenNo(Customer);
@@ -88,10 +88,11 @@ codeunit 148004 "ERM Sales Report"
     var
         SalesHeader: Record "Sales Header";
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [Sales Draft Invoice]
         // [SCENARIO 467032] Test Report "Standard Sales - Draft Invoice" with Customer having SIREN No.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] A Customer with a Siren No.
         CreateCustomerWithSirenNo(Customer);
@@ -118,10 +119,11 @@ codeunit 148004 "ERM Sales Report"
         SalesHeader: Record "Sales Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [Sales Credit Memo]
         // [SCENARIO 467032] Test Report "Standard Sales - Credit Memo" with Customer having SIREN No.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] A Customer with a Siren No.
         CreateCustomerWithSirenNo(Customer);
@@ -149,10 +151,11 @@ codeunit 148004 "ERM Sales Report"
     var
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [Sales Invoice]
         // [SCENARIO 467032] Test Report "Standard Sales - Invoice" with "VAT Paid on Debits" = true.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Create a Sales Invoice with "VAT Paid on Debits" = true
         CreateSalesInvoiceWithVATPaidOnDebits(SalesHeader, true);
@@ -177,10 +180,11 @@ codeunit 148004 "ERM Sales Report"
     var
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [Sales Invoice]
         // [SCENARIO 467032] Test Report "Standard Sales - Invoice" with "VAT Paid on Debits" = false.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Create a Sales Invoice with "VAT Paid on Debits" = false
         CreateSalesInvoiceWithVATPaidOnDebits(SalesHeader, false);
@@ -204,10 +208,11 @@ codeunit 148004 "ERM Sales Report"
     procedure StandardSalesDraftInvoice_VATPaidOnDebitsTrue()
     var
         SalesHeader: Record "Sales Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [Sales Draft Invoice]
         // [SCENARIO 467032] Test Report "Standard Sales - Draft Invoice" with "VAT Paid on Debits" = true.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Create a Sales Invoice with "VAT Paid on Debits" = true
         CreateSalesInvoiceWithVATPaidOnDebits(SalesHeader, true);
@@ -229,10 +234,11 @@ codeunit 148004 "ERM Sales Report"
     procedure StandardSalesDraftInvoice_VATPaidOnDebitsFalse()
     var
         SalesHeader: Record "Sales Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [Sales Draft Invoice]
         // [SCENARIO 467032] Test Report "Standard Sales - Draft Invoice" with "VAT Paid on Debits" = false.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Create a Sales Invoice with "VAT Paid on Debits" = false
         CreateSalesInvoiceWithVATPaidOnDebits(SalesHeader, false);
@@ -255,10 +261,11 @@ codeunit 148004 "ERM Sales Report"
     var
         SalesHeader: Record "Sales Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [Sales Credit Memo]
         // [SCENARIO 467032] Test Report "Standard Sales - Credit Memo" with "VAT Paid on Debits" = true.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Create a Sales Credit Memo with "VAT Paid on Debits" = true
         CreateSalesCreditMemoWithVATPaidOnDebits(SalesHeader, true);
@@ -283,10 +290,11 @@ codeunit 148004 "ERM Sales Report"
     var
         SalesHeader: Record "Sales Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [Sales Credit Memo]
         // [SCENARIO 467032] Test Report "Standard Sales - Credit Memo" with "VAT Paid on Debits" = false.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Create a Sales Credit Memo with "VAT Paid on Debits" = false
         CreateSalesCreditMemoWithVATPaidOnDebits(SalesHeader, false);
@@ -354,9 +362,10 @@ codeunit 148004 "ERM Sales Report"
     procedure FRLayoutsAreRegisteredOnW1Reports()
     var
         ReportLayoutList: Record "Report Layout List";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [SCENARIO] The FR layouts are published as layouts of the W1 reports, not of a copied report.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [THEN] Each W1 report has the FR Word layout registered by the Sales FR app
         ReportLayoutList.SetRange("Application ID", SalesFRAppIdTok);
@@ -383,8 +392,9 @@ codeunit 148004 "ERM Sales Report"
         Migration: Record "Registration No. Migration";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         RegistrationNoFeature: Codeunit "Registration No. Feature";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        Initialize();
+        Initialize(LibraryRegistrationNo);
         LibrarySales.CreateCustomer(Customer);
         Customer."Registration Number" := 'Existing W1';
         Customer."SIREN No. FR" := '012345678';
@@ -434,8 +444,9 @@ codeunit 148004 "ERM Sales Report"
         Customer: Record Customer;
         Migration: Record "Registration No. Migration";
         RegistrationNoFeature: Codeunit "Registration No. Feature";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        Initialize();
+        Initialize(LibraryRegistrationNo);
         SetSalesFRFeatureEnabled(false);
         CreateCustomerWithDivergentSirenNo(Customer, false);
         RegistrationNoFeature.RefreshMigration();
@@ -462,8 +473,9 @@ codeunit 148004 "ERM Sales Report"
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: array[2] of Record "Sales Invoice Header";
         ReportSalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        Initialize();
+        Initialize(LibraryRegistrationNo);
         LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateCustomerWithSirenNo(Customer);
         CreateCustomerWithSirenNo(BillToCustomer);
@@ -492,7 +504,7 @@ codeunit 148004 "ERM Sales Report"
         LibraryReportDataset.AssertCurrentRowValueEquals('CustomerSirenNo', StrSubstNo(SIRENNoWithCaptionTok, Customer.FieldCaption("Registration Number"), ''));
     end;
 
-    local procedure Initialize()
+    local procedure Initialize(var LibraryRegistrationNo: Codeunit "Library - Registration No.")
     begin
         LibraryRegistrationNo.SetFeatureEnabled(false);
         InitializeCompanyInformation();
@@ -548,9 +560,10 @@ codeunit 148004 "ERM Sales Report"
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: array[2] of Record "Sales Invoice Header";
         ReportSalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Index: Integer;
     begin
-        InitializeReportFieldSource(FeatureEnabled);
+        InitializeReportFieldSource(LibraryRegistrationNo, FeatureEnabled);
 
         for Index := 1 to ArrayLen(Customer) do begin
             CreateCustomerWithDivergentSirenNo(Customer[Index], Index = 2);
@@ -582,9 +595,10 @@ codeunit 148004 "ERM Sales Report"
         SalesHeader: Record "Sales Header";
         SalesCrMemoHeader: array[2] of Record "Sales Cr.Memo Header";
         ReportSalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Index: Integer;
     begin
-        InitializeReportFieldSource(FeatureEnabled);
+        InitializeReportFieldSource(LibraryRegistrationNo, FeatureEnabled);
 
         for Index := 1 to ArrayLen(Customer) do begin
             CreateCustomerWithDivergentSirenNo(Customer[Index], Index = 2);
@@ -615,9 +629,10 @@ codeunit 148004 "ERM Sales Report"
         Customer: array[2] of Record Customer;
         SalesHeader: array[2] of Record "Sales Header";
         ReportSalesHeader: Record "Sales Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         Index: Integer;
     begin
-        InitializeReportFieldSource(FeatureEnabled);
+        InitializeReportFieldSource(LibraryRegistrationNo, FeatureEnabled);
 
         for Index := 1 to ArrayLen(Customer) do begin
             CreateCustomerWithDivergentSirenNo(Customer[Index], Index = 2);
@@ -642,9 +657,9 @@ codeunit 148004 "ERM Sales Report"
         end;
     end;
 
-    local procedure InitializeReportFieldSource(FeatureEnabled: Boolean)
+    local procedure InitializeReportFieldSource(var LibraryRegistrationNo: Codeunit "Library - Registration No."; FeatureEnabled: Boolean)
     begin
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 #if not CLEAN30
         SetSalesFRFeatureEnabled(FeatureEnabled);
 #else
