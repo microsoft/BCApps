@@ -291,7 +291,7 @@ page 8095 "Get Vendor Contract Lines"
                 BillingProposal.CreateBillingProposalForPurchaseLine("Service Partner"::Vendor, Rec, BillingToDate, BillingToDate, PurchaseLine);
             RunningMode::"Create Purch. Line from Contract Line":
                 begin
-                    BillingProposal.CreateBillingProposalForPurchaseHeader("Service Partner"::Vendor, Rec, BillingToDate, BillingToDate);
+                    BillingProposal.CreateBillingProposalForVendorContractLines(Rec, BillingToDate);
                     BillingProposal.CreatePurchaseLines(PurchaseHeader);
                 end;
         end;

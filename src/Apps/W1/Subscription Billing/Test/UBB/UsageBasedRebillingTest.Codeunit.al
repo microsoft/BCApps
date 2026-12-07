@@ -1,6 +1,7 @@
 namespace Microsoft.SubscriptionBilling;
 
 using Microsoft.Inventory.Item;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.History;
@@ -291,6 +292,48 @@ codeunit 139694 "Usage Based Rebilling Test"
         Assert.AreEqual(QuantityBeforeRebilling + 10, ServiceObject.Quantity, 'The rebilled quantity must be added to the Subscription quantity exactly once.');
     end;
 
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetVendorContractLinesPageHandler,MessageHandler')]
+    procedure GetVendorContractLinesCreatesPurchaseLinePerOpenUsageDataPeriodAfterRebilling()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] Get Vendor Subscription Contract Lines on a purchase invoice creates one purchase line for the rebilling period and one for the follow-up period, as creating the vendor invoice from the usage data does.
+        // [GIVEN] A vendor Subscription Line whose initial usage data is invoiced, and a processed rebilling import with a rebilling line and a follow-up line
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+
+        // [WHEN] Get Vendor Subscription Contract Lines is invoked on a new purchase invoice and the vendor Subscription Line is selected with the default Billing to Date
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] The purchase invoice has one line per open usage data period, and each vendor usage data billing is linked to its own line
+        TestPurchaseLinesPerVendorUsageDataBilling(PurchaseHeader, RebillingUsageDataImport);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,MessageHandler')]
+    procedure CreateVendorInvoiceFromUsageDataCreatesPurchaseLinePerOpenUsageDataPeriodAfterRebilling()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        UsageDataBillingForInvoice: Record "Usage Data Billing";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] Creating the vendor invoice from a rebilling import with a follow-up line creates one purchase line for the rebilling period and one for the follow-up period.
+        // [GIVEN] A vendor Subscription Line whose initial usage data is invoiced, and a processed rebilling import with a rebilling line and a follow-up line
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+
+        // [WHEN] The vendor invoice is created from the rebilling import
+        RebillingUsageDataImport.CollectVendorContractsAndCreateInvoices(RebillingUsageDataImport);
+
+        // [THEN] The purchase invoice has one line per open usage data period, and each vendor usage data billing is linked to its own line
+        UsageDataBillingForInvoice.SetRange("Usage Data Import Entry No.", RebillingUsageDataImport."Entry No.");
+        UsageDataBillingForInvoice.SetRange(Partner, "Service Partner"::Vendor);
+        UsageDataBillingForInvoice.FindFirst();
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, UsageDataBillingForInvoice."Document No.");
+        TestPurchaseLinesPerVendorUsageDataBilling(PurchaseHeader, RebillingUsageDataImport);
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Usage Based Rebilling Test");
@@ -534,6 +577,15 @@ codeunit 139694 "Usage Based Rebilling Test"
         CreateVendorBillingDocument.OK().Invoke()
     end;
 
+    [ModalPageHandler]
+    procedure GetVendorContractLinesPageHandler(var GetVendorContractLines: TestPage "Get Vendor Contract Lines")
+    begin
+        GetVendorContractLines.Expand(true);
+        GetVendorContractLines.Next(); // Skip grouping line
+        GetVendorContractLines.Selected.SetValue(true);
+        GetVendorContractLines.OK().Invoke();
+    end;
+
     procedure SetupItemWithMultipleServiceCommitmentPackages()
     begin
         //Billing rhythm should be the same as in Usage data billing which is in the UBB Library set to 1D always (WorkDate()) Ref: CreateOutStreamData
@@ -624,6 +676,63 @@ codeunit 139694 "Usage Based Rebilling Test"
         Assert.AreEqual(ExpectedBillingPeriodEndDate, BillingPeriodEndDate, 'Billing Period End Date does not match the expected value.');
     end;
 
+    local procedure SetupVendorRebillingWithFollowupLine(var RebillingUsageDataImport: Record "Usage Data Import")
+    var
+        InitialUsageDataImport: Record "Usage Data Import";
+    begin
+        ResetAll();
+        Initialize();
+        SetupServiceObjectAndContracts(SubscriptionStartingDate);
+        CreateInitialImport(InitialUsageDataImport);
+        ProcessData(InitialUsageDataImport, "Processing Step"::"Process Usage Data Billing");
+        InitialUsageDataImport.CollectVendorContractsAndCreateInvoices(InitialUsageDataImport);
+        PostVendorInvoiceForUsageDataImport(InitialUsageDataImport);
+
+        CreateRebillingImportWithFollowupLine(RebillingUsageDataImport);
+        ProcessData(RebillingUsageDataImport, "Processing Step"::"Process Usage Data Billing");
+    end;
+
+    local procedure PostVendorInvoiceForUsageDataImport(UsageDataImport: Record "Usage Data Import")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorUsageDataBilling: Record "Usage Data Billing";
+    begin
+        VendorUsageDataBilling.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        VendorUsageDataBilling.SetRange(Partner, "Service Partner"::Vendor);
+        VendorUsageDataBilling.SetRange("Document Type", "Usage Based Billing Doc. Type"::Invoice);
+        VendorUsageDataBilling.FindFirst();
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, VendorUsageDataBilling."Document No.");
+        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Modify(false);
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+    end;
+
+    local procedure TestPurchaseLinesPerVendorUsageDataBilling(PurchaseHeader: Record "Purchase Header"; UsageDataImport: Record "Usage Data Import")
+    var
+        PurchaseLine: Record "Purchase Line";
+        VendorUsageDataBilling: Record "Usage Data Billing";
+    begin
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
+        Assert.AreEqual(2, PurchaseLine.Count(), 'Expected one purchase line for the rebilling period and one for the follow-up period, but found a different count.');
+
+        VendorUsageDataBilling.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        VendorUsageDataBilling.SetRange(Partner, "Service Partner"::Vendor);
+        Assert.AreEqual(2, VendorUsageDataBilling.Count(), 'Expected two vendor usage data billings for the rebilling import, but found a different count.');
+        VendorUsageDataBilling.FindSet();
+        repeat
+            VendorUsageDataBilling.TestField("Document Type", "Usage Based Billing Doc. Type"::Invoice);
+            VendorUsageDataBilling.TestField("Document No.", PurchaseHeader."No.");
+            PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", VendorUsageDataBilling."Document Line No.");
+            Assert.AreEqual(VendorUsageDataBilling."Charge Start Date", PurchaseLine."Recurring Billing from", 'The purchase line must start with the charge period of its usage data billing.');
+            Assert.AreEqual(VendorUsageDataBilling."Charge End Date", PurchaseLine."Recurring Billing to", 'The purchase line must end with the charge period of its usage data billing.');
+            Assert.AreEqual(VendorUsageDataBilling.Quantity, PurchaseLine.Quantity, 'The purchase line must carry the quantity of its usage data billing.');
+            Assert.AreEqual(VendorUsageDataBilling."Cost Amount", PurchaseLine."Line Amount", 'The purchase line must carry the cost amount of its usage data billing.');
+        until VendorUsageDataBilling.Next() = 0;
+    end;
+
     var
         Customer: Record Customer;
         CustomerContract: Record "Customer Subscription Contract";
@@ -650,7 +759,9 @@ codeunit 139694 "Usage Based Rebilling Test"
         VendorContractLine: Record "Vend. Sub. Contract Line";
         Assert: Codeunit Assert;
         ContractTestLibrary: Codeunit "Contract Test Library";
+        LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryUtility: Codeunit "Library - Utility";
         UBBTestLibrary: Codeunit "Usage Based B. Test Library";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         RRef: RecordRef;
