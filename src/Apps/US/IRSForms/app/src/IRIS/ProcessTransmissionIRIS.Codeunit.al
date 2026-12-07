@@ -85,6 +85,8 @@ codeunit 10056 "Process Transmission IRIS"
         SandboxRemovalConflictErr: Label 'Document %1 belongs to another transmission or reporting year. The transmission was not removed.', Comment = '%1 = document ID';
         SandboxRemovalChangedErr: Label 'The transmission or its associated documents or history changed. Open the transmission again and retry the removal.';
         TransmissionChangedErr: Label 'The transmission changed or no longer exists. Open the transmission again and retry the action.';
+        UnreceivedCorrectionQst: Label 'Has the IRS or IRIS help desk independently confirmed that the correction below was not received and will not be processed?\\If so, choose Yes to restore the previous accepted filing in Business Central. You can then retry the correction. This does not send or cancel anything at the IRS.\\Otherwise, choose No. A Not Found or Unknown status, or a failed status check, is not confirmation.\\Tax year: %1. IRS destination: %2.\Unique transmission ID: %3', Comment = '%1 = tax year, %2 = recorded IRS destination, %3 = unique transmission ID';
+        CorrectionRecoveryChangedErr: Label 'The transmission, correction attempt, or associated documents changed. No filing state was restored. Request Status by UTID again and verify the IRS confirmation before retrying.';
         ResetSandboxTransmissionQst: Label 'Remove transmission %1 for tax year %2 and reset %3 documents, keeping their contents? This removes %4 local history attempts and all errors for this transmission. Non-abandoned documents become Open; abandoned documents remain Abandoned. This is local sandbox cleanup only and does not cancel IRS/ATS submissions. Continue?', Comment = '%1 = transmission ID, %2 = tax year, %3 = document count, %4 = history attempt count';
         DeleteSandboxTransmissionQst: Label 'Remove transmission %1 for tax year %2 and delete %3 documents and their contents? This removes %4 local history attempts and all errors for this transmission. This is local sandbox cleanup only and does not cancel IRS/ATS submissions. Continue?', Comment = '%1 = transmission ID, %2 = tax year, %3 = document count, %4 = history attempt count';
 
@@ -534,8 +536,9 @@ codeunit 10056 "Process Transmission IRIS"
     procedure RequestAcknowledgement(ReceiptID: Text[100]; UniqueTransmissionId: Text[100]; var TransmissionStatus: Text; var SubmissionsStatus: Dictionary of [Text, Text]; var TempErrorInfo: Record "Error Information IRIS" temporary)
     var
         TransmissionLog: Record "Transmission Log IRIS";
+        ReceiptRecovered: Boolean;
     begin
-        if GetAcknowledgment(ReceiptID, UniqueTransmissionId, TransmissionLog, TransmissionStatus, SubmissionsStatus, TempErrorInfo) then;
+        if GetAcknowledgment(ReceiptID, UniqueTransmissionId, TransmissionLog, TransmissionStatus, SubmissionsStatus, TempErrorInfo, false, ReceiptRecovered) then;
     end;
 
     procedure RequestAcknowledgementAndUpdateTransmission(var Transmission: Record "Transmission IRIS"; ReceiptID: Text[100]; UniqueTransmissionId: Text[100])
@@ -555,8 +558,12 @@ codeunit 10056 "Process Transmission IRIS"
         TempErrorInfo: Record "Error Information IRIS" temporary;
         TransmissionStatus: Text;
         SubmissionsStatus: Dictionary of [Text, Text];
+        ReceiptRecovered: Boolean;
     begin
-        if not GetAcknowledgment(ReceiptID, UniqueTransmissionId, TransmissionLog, TransmissionStatus, SubmissionsStatus, TempErrorInfo) then
+        if not GetAcknowledgment(
+             ReceiptID, UniqueTransmissionId, TransmissionLog, TransmissionStatus, SubmissionsStatus, TempErrorInfo,
+             Transmission."Receipt ID Assigned Manually" and (ReceiptID = Transmission."Receipt ID"), ReceiptRecovered)
+        then
             exit;
         if TransmissionLog."Line ID" = 0 then begin
             if (UniqueTransmissionId = '') and Transmission."Receipt ID Assigned Manually" and
@@ -585,17 +592,23 @@ codeunit 10056 "Process Transmission IRIS"
 
         Transmission.LockTable();
         Transmission.Get(Transmission."Document ID");
+        if ReceiptRecovered then
+            if not Transmission."Receipt ID Assigned Manually" or (ReceiptID <> Transmission."Receipt ID") then
+                Error(TransmissionChangedErr);
         LatestTransmissionLog.SetCurrentKey("Transmission Document ID", "Line ID");
         LatestTransmissionLog.SetRange("Transmission Document ID", Transmission."Document ID");
         LatestTransmissionLog.FindLast();
-        // An older acknowledgment belongs in history, not in the current document state.
+        // An older or restored attempt belongs in history, not in the current document state.
         if (LatestTransmissionLog."Line ID" <> TransmissionLog."Line ID") or
-           (Transmission."Receipt ID Assigned Manually" and (Transmission."Receipt ID" <> TransmissionLog."Receipt ID"))
+           (not ReceiptRecovered and ((Transmission."Receipt ID" <> '') or Transmission."Receipt ID Assigned Manually") and
+            (Transmission."Receipt ID" <> TransmissionLog."Receipt ID"))
         then begin
             Message(HistoricalAcknowledgmentMsg);
             exit;
         end;
 
+        if ReceiptRecovered then
+            UpdateTransmissionLog(TransmissionLog, ReceiptID);
         SetTransmissionErrors(Transmission."Document ID", TransmissionLog."Unique Transmission ID", SubmissionsStatus, TempErrorInfo);
         if ProcessResponse.PreReceiptValidationFailed(TempErrorInfo) then begin
             PreReceiptValidationFailed := true;
@@ -607,7 +620,10 @@ codeunit 10056 "Process Transmission IRIS"
         if TransmissionLogLine.FindSet() then
             repeat
                 if DocHeader.Get(TransmissionLogLine."IRS 1099 Form Document ID") then
-                    if DocHeader."IRIS Transmission Document ID" = Transmission."Document ID" then begin
+                    if (DocHeader."IRIS Transmission Document ID" = Transmission."Document ID") and
+                       (DocHeader."IRIS Submission ID" = TransmissionLogLine."Submission ID") and
+                       (DocHeader."IRIS Record ID" = TransmissionLogLine."Record ID")
+                    then begin
                         TempDocHeader := DocHeader;
                         TempDocHeader.Insert();
                     end;
@@ -616,7 +632,7 @@ codeunit 10056 "Process Transmission IRIS"
         UpadateTransmissionStatus(Transmission, TransmissionStatus, SubmissionsStatus, TransmissionLog);
     end;
 
-    local procedure GetAcknowledgment(var ReceiptID: Text[100]; UniqueTransmissionId: Text[100]; var TransmissionLog: Record "Transmission Log IRIS"; var TransmissionStatus: Text; var SubmissionsStatus: Dictionary of [Text, Text]; var TempErrorInfo: Record "Error Information IRIS" temporary): Boolean
+    local procedure GetAcknowledgment(var ReceiptID: Text[100]; UniqueTransmissionId: Text[100]; var TransmissionLog: Record "Transmission Log IRIS"; var TransmissionStatus: Text; var SubmissionsStatus: Dictionary of [Text, Text]; var TempErrorInfo: Record "Error Information IRIS" temporary; AllowReceiptRecovery: Boolean; var ReceiptRecovered: Boolean): Boolean
     var
         IRSFormsFacade: Codeunit "IRS Forms Facade";
         GetStatusRequestContentBlob: Codeunit "Temp Blob";
@@ -625,6 +641,7 @@ codeunit 10056 "Process Transmission IRIS"
         ReceiptIDFromResponse: Text[100];
         HttpStatusCode: Integer;
     begin
+        ReceiptRecovered := false;
         if ReceiptID <> '' then
             IRSFormsFacade.CreateAcknowledgmentRequestXmlContent(Enum::"Search Param Type IRIS"::RID, ReceiptID, GetStatusRequestContentBlob)
         else
@@ -657,18 +674,168 @@ codeunit 10056 "Process Transmission IRIS"
         ReceiptIDFromResponse := ProcessResponse.GetReceiptIDFromAcknowledgXmlResponse(AcknowledgContentBlob);
         if (ReceiptID <> '') and (ReceiptIDFromResponse <> '') and (ReceiptID <> ReceiptIDFromResponse) then
             Error(AcknowledgmentIdentityMismatchErr);
+        if AllowReceiptRecovery and (TransmissionLog."Line ID" = 0) and (UniqueTransmissionId = '') and
+           (ReceiptID <> '') and (ReceiptIDFromResponse = ReceiptID) and (UTIDFromResponse <> '')
+        then
+            if TransmissionLog.FindRecordByUTID(UTIDFromResponse) then begin
+                ReceiptRecovered := true;
+                UpdateTransmissionLog(TransmissionLog, AcknowledgContentBlob);
+            end;
         if ReceiptID = '' then
             ReceiptID := ReceiptIDFromResponse;
         if not IsNullGuid(TransmissionLog.SystemId) then begin
+            if (UTIDFromResponse <> '') and (UTIDFromResponse <> TransmissionLog."Unique Transmission ID") then
+                Error(AcknowledgmentIdentityMismatchErr);
             if (TransmissionLog."Receipt ID" <> '') and (ReceiptID <> '') and (TransmissionLog."Receipt ID" <> ReceiptID) then begin
                 FeatureTelemetry.LogError('0000WZD', Helper.GetIRISFeatureName(), AcknowledgmentIdentityTok, AcknowledgmentIdentityTelemetryErr);
                 Error(AcknowledgmentIdentityMismatchErr);
             end;
-            UpdateTransmissionLog(TransmissionLog, ReceiptID);
+            // A recovered receipt is associated only after ownership and latest-attempt checks.
+            if not ReceiptRecovered then
+                UpdateTransmissionLog(TransmissionLog, ReceiptID);
             UpdateTransmissionLog(TransmissionLog, TransmissionStatus, SubmissionsStatus);
         end;
         FeatureTelemetry.LogUsage('0000WZU', Helper.GetIRISFeatureName(), RequestAcknowledgEventTxt);
         exit(true);
+    end;
+
+    internal procedure ConfirmUnreceivedCorrection(var Transmission: Record "Transmission IRIS"; RequestedTransmissionLog: Record "Transmission Log IRIS")
+    var
+        TransmissionLog: Record "Transmission Log IRIS";
+        RecoveryRecordVersions: Dictionary of [Text, BigInteger];
+    begin
+        // Finish the status request before asking for independent IRS confirmation.
+        Commit();
+        if not CollectCorrectionRecoveryState(Transmission, RequestedTransmissionLog, TransmissionLog, RecoveryRecordVersions) then
+            exit;
+        if not ConfirmMgt.GetResponseOrDefault(
+             StrSubstNo(UnreceivedCorrectionQst, TransmissionLog."Period No.",
+                 Helper.GetDestinationName(TransmissionLog."XML Test Code" = 'T'), TransmissionLog."Unique Transmission ID"), false)
+        then
+            exit;
+
+        RestoreConfirmedUnreceivedCorrection(Transmission, RequestedTransmissionLog, RecoveryRecordVersions);
+    end;
+
+    local procedure CollectCorrectionRecoveryState(var Transmission: Record "Transmission IRIS"; RequestedTransmissionLog: Record "Transmission Log IRIS"; var TransmissionLog: Record "Transmission Log IRIS"; var RecoveryRecordVersions: Dictionary of [Text, BigInteger]): Boolean
+    var
+        LatestTransmissionLog: Record "Transmission Log IRIS";
+        TransmissionLogLine: Record "Transmission Log Line IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        ExpectedDocumentStatus: Enum "IRS 1099 Form Doc. Status";
+        TransmissionSystemId: Guid;
+    begin
+        Clear(RecoveryRecordVersions);
+        TransmissionSystemId := Transmission.SystemId;
+        if not Transmission.Get(Transmission."Document ID") then
+            exit(false);
+        if (Transmission.SystemId <> TransmissionSystemId) or
+           (Transmission."Last Type" <> Transmission."Last Type"::C) or
+           (Transmission."Receipt ID" <> '') or Transmission."Receipt ID Assigned Manually" or
+           not (Transmission.Status in [Transmission.Status::Processing, Transmission.Status::"Not Found", Transmission.Status::Unknown])
+        then
+            exit(false);
+        if not TransmissionLog.Get(RequestedTransmissionLog."Line ID") then
+            exit(false);
+        if (TransmissionLog.SystemId <> RequestedTransmissionLog.SystemId) or
+           (TransmissionLog."Unique Transmission ID" = '') or
+           (TransmissionLog."Unique Transmission ID" <> RequestedTransmissionLog."Unique Transmission ID") or
+           (TransmissionLog."Transmission Document ID" <> Transmission."Document ID") or
+           (TransmissionLog."Period No." = '') or (TransmissionLog."Period No." <> Transmission."Period No.") or
+           (TransmissionLog."Transmission Type" <> TransmissionLog."Transmission Type"::C) or
+           (TransmissionLog."Receipt ID" <> '') or
+           not (TransmissionLog."Transmission Status" in
+               [TransmissionLog."Transmission Status"::None, TransmissionLog."Transmission Status"::Processing,
+                TransmissionLog."Transmission Status"::"Not Found", TransmissionLog."Transmission Status"::Unknown])
+        then
+            exit(false);
+        if not TransmissionLog."Previous State Recorded" or
+           (TransmissionLog."Previous Receipt ID" = '') or (TransmissionLog."Previous Original Receipt ID" = '') or
+           (Transmission."Original Receipt ID" <> TransmissionLog."Previous Original Receipt ID") or
+           not (TransmissionLog."Previous Transmission Type" in
+               [TransmissionLog."Previous Transmission Type"::O, TransmissionLog."Previous Transmission Type"::R,
+                TransmissionLog."Previous Transmission Type"::C]) or
+           not (TransmissionLog."Previous Transmission Status" in
+               [TransmissionLog."Previous Transmission Status"::Accepted, TransmissionLog."Previous Transmission Status"::"Accepted with Errors",
+                TransmissionLog."Previous Transmission Status"::"Partially Accepted"])
+        then
+            exit(false);
+        if (TransmissionLog."Transmission Date/Time" = 0DT) or
+           (EnvironmentInformation.IsSandbox() and
+            ((TransmissionLog."XML Test Code" <> 'T') or (TransmissionLog."BC Environment" <> 'Sandbox'))) or
+           (not EnvironmentInformation.IsSandbox() and
+            ((TransmissionLog."XML Test Code" <> 'P') or (TransmissionLog."BC Environment" <> 'Production')))
+        then
+            exit(false);
+        TransmissionLog.CalcFields("Transmission Content");
+        if not TransmissionLog."Transmission Content".HasValue() then
+            exit(false);
+        LatestTransmissionLog.SetCurrentKey("Transmission Document ID", "Line ID");
+        LatestTransmissionLog.SetRange("Transmission Document ID", Transmission."Document ID");
+        if not LatestTransmissionLog.FindLast() then
+            exit(false);
+        if LatestTransmissionLog."Line ID" <> TransmissionLog."Line ID" then
+            exit(false);
+
+        RecoveryRecordVersions.Add(Format(Transmission.RecordId()), Transmission.SystemRowVersion);
+        RecoveryRecordVersions.Add(Format(TransmissionLog.RecordId()), TransmissionLog.SystemRowVersion);
+        TransmissionLogLine.SetRange("Transmission Log ID", TransmissionLog."Line ID");
+        if not TransmissionLogLine.FindSet() then
+            exit(false);
+        repeat
+            if not DocHeader.Get(TransmissionLogLine."IRS 1099 Form Document ID") then
+                exit(false);
+            if (DocHeader."IRIS Transmission Document ID" <> Transmission."Document ID") or
+               (DocHeader."Period No." <> Transmission."Period No.") or
+               (TransmissionLogLine."Submission ID" = '') or (TransmissionLogLine."Record ID" = '') or
+               (DocHeader."IRIS Submission ID" <> TransmissionLogLine."Submission ID") or
+               (DocHeader."IRIS Record ID" <> TransmissionLogLine."Record ID") or
+               (TransmissionLogLine."Previous Receipt ID" = '') or
+               (DocHeader."IRIS Last Receipt ID" <> TransmissionLogLine."Previous Receipt ID") or
+               (DocHeader."IRIS Last Accepted Receipt ID" = '') or
+               (DocHeader.Status = DocHeader.Status::Abandoned) or
+               not (TransmissionLogLine."Previous Document Status" in
+                   [DocHeader.Status::Released, DocHeader.Status::Submitted, DocHeader.Status::"In Progress"])
+            then
+                exit(false);
+            ExpectedDocumentStatus := TransmissionLogLine."Previous Document Status";
+            if ExpectedDocumentStatus = ExpectedDocumentStatus::Released then
+                ExpectedDocumentStatus := ExpectedDocumentStatus::"In Progress";
+            if not DocHeader."IRIS Updated Not Sent" and (DocHeader.Status <> DocHeader.Status::Open) then
+                if (DocHeader.Status <> ExpectedDocumentStatus) or not DocHeader."IRIS Needs Correction" then
+                    exit(false);
+            if RecoveryRecordVersions.ContainsKey(Format(DocHeader.RecordId())) then
+                exit(false);
+            RecoveryRecordVersions.Add(Format(DocHeader.RecordId()), DocHeader.SystemRowVersion);
+            RecoveryRecordVersions.Add(Format(TransmissionLogLine.RecordId()), TransmissionLogLine.SystemRowVersion);
+        until TransmissionLogLine.Next() = 0;
+        exit(true);
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure RestoreConfirmedUnreceivedCorrection(var Transmission: Record "Transmission IRIS"; RequestedTransmissionLog: Record "Transmission Log IRIS"; ConfirmedRecordVersions: Dictionary of [Text, BigInteger])
+    var
+        TransmissionLog: Record "Transmission Log IRIS";
+        TransmissionLogLine: Record "Transmission Log Line IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        CurrentRecordVersions: Dictionary of [Text, BigInteger];
+        RecordKey: Text;
+    begin
+        Transmission.LockTable();
+        DocHeader.LockTable();
+        TransmissionLog.LockTable();
+        TransmissionLogLine.LockTable();
+        if not CollectCorrectionRecoveryState(Transmission, RequestedTransmissionLog, TransmissionLog, CurrentRecordVersions) then
+            Error(CorrectionRecoveryChangedErr);
+        if CurrentRecordVersions.Count() <> ConfirmedRecordVersions.Count() then
+            Error(CorrectionRecoveryChangedErr);
+        foreach RecordKey in ConfirmedRecordVersions.Keys() do begin
+            if not CurrentRecordVersions.ContainsKey(RecordKey) then
+                Error(CorrectionRecoveryChangedErr);
+            if CurrentRecordVersions.Get(RecordKey) <> ConfirmedRecordVersions.Get(RecordKey) then
+                Error(CorrectionRecoveryChangedErr);
+        end;
+        RestorePreviousSendState(Transmission, TransmissionLog);
     end;
 
     #endregion
@@ -774,7 +941,7 @@ codeunit 10056 "Process Transmission IRIS"
                     then begin
                         if DocHeader."IRIS Last Receipt ID" = TransmissionLog."Receipt ID" then
                             DocHeader."IRIS Last Receipt ID" := TransmissionLogLine."Previous Receipt ID";
-                        if not DocHeader."IRIS Updated Not Sent" then begin
+                        if not DocHeader."IRIS Updated Not Sent" and (DocHeader.Status <> DocHeader.Status::Open) then begin
                             DocHeader.Status := TransmissionLogLine."Previous Document Status";
                             DocHeader."IRIS Updated Not Sent" := TransmissionLogLine."Previous Updated Not Sent";
                             DocHeader."IRIS Needs Correction" := TransmissionLogLine."Previous Needs Correction";
@@ -976,7 +1143,9 @@ codeunit 10056 "Process Transmission IRIS"
         if ReceiptID = '' then
             exit;
 
-        if (Transmission."Receipt ID" <> ReceiptID) or (Transmission."Last Type" <> TransmissionType) then begin
+        if (Transmission."Receipt ID" <> ReceiptID) or (Transmission."Last Type" <> TransmissionType) or
+           Transmission."Receipt ID Assigned Manually"
+        then begin
             if TransmissionType = Enum::"Transmission Type IRIS"::"O" then
                 Transmission."Original Receipt ID" := ReceiptID;
             Transmission."Last Type" := TransmissionType;
@@ -1727,10 +1896,13 @@ codeunit 10056 "Process Transmission IRIS"
                 continue;
             if not IRS1099FormDocHeader.Get(TransmissionLogLine."IRS 1099 Form Document ID") then
                 continue;
-            if not IRS1099FormDocHeader."IRIS Needs Correction" or
+            if (IRS1099FormDocHeader."IRIS Transmission Document ID" <> Transmission."Document ID") or
+               (IRS1099FormDocHeader."IRIS Submission ID" <> TransmissionLogLine."Submission ID") or
+               (IRS1099FormDocHeader."IRIS Record ID" <> TransmissionLogLine."Record ID") or
+               not IRS1099FormDocHeader."IRIS Needs Correction" or
                (IRS1099FormDocHeader."IRIS Last Receipt ID" <> Transmission."Receipt ID") or
                IRS1099FormDocHeader."IRIS Updated Not Sent" or
-               (IRS1099FormDocHeader.Status = IRS1099FormDocHeader.Status::Open)
+               (IRS1099FormDocHeader.Status in [IRS1099FormDocHeader.Status::Open, IRS1099FormDocHeader.Status::Abandoned])
             then
                 continue;
             IRS1099FormDocHeader."IRIS Corrected" := true;
