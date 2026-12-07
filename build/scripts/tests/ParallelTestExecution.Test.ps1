@@ -30,6 +30,259 @@ if (-not (Get-Command Invoke-ScriptInBcContainer -ErrorAction SilentlyContinue))
 
 Import-Module (Join-Path $PSScriptRoot '../ParallelTestExecution.psm1') -Force
 
+Describe "ParallelTestExecution churn selection" {
+    BeforeAll {
+        Import-Module (Join-Path $PSScriptRoot '../BuildOptimization.psm1')
+        Import-Module (Join-Path $PSScriptRoot '../ParallelTestExecution.psm1') -Force
+        $script:selectionRepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+        $script:createdSelectionAppInfoStub = -not (Get-Command Get-BcContainerAppInfo -ErrorAction SilentlyContinue)
+        if ($script:createdSelectionAppInfoStub) {
+            function global:Get-BcContainerAppInfo {
+                param([string]$containerName, [string]$tenant, [switch]$tenantSpecificProperties)
+                $null = $containerName, $tenant, $tenantSpecificProperties
+                throw 'Unexpected container access.'
+            }
+        }
+    }
+
+    BeforeEach {
+        $script:selectionEnvironment = @{}
+        foreach ($name in @('GITHUB_ACTIONS', 'GITHUB_EVENT_NAME', 'GITHUB_EVENT_PATH', 'RUNNER_TEMP', 'BUILD_OPTIMIZATION_DISABLED')) {
+            $script:selectionEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
+        }
+        $env:GITHUB_ACTIONS = 'true'
+        $env:GITHUB_EVENT_NAME = 'pull_request'
+        $env:RUNNER_TEMP = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $env:RUNNER_TEMP | Out-Null
+        $env:BUILD_OPTIMIZATION_DISABLED = $null
+        $script:selectionLog = [System.Collections.Generic.List[string]]::new()
+        Mock -ModuleName BuildOptimization Write-Host { $script:selectionLog.Add([string]$Object) }
+
+        Mock -ModuleName ParallelTestExecution Get-ALGoSetting {
+            switch ($Key) {
+                'testType' { 'IntegrationTest' }
+                'country' { 'w1' }
+                'enableCleanTestCodeunitExecution' { $true }
+                'enableChurnBasedTesting' { $true }
+            }
+        }
+        Mock -ModuleName ParallelTestExecution Get-InstalledTestAppNames { @('Tests B', 'Tests A', 'Tests C') }
+        Mock -ModuleName ParallelTestExecution Get-AppNamesForBucket { @('Tests C', 'Tests B', 'Tests A') }
+        $script:useRealAffectedAppNames = $false
+        Mock -ModuleName BuildOptimization Get-AffectedAppNames {
+            [PSCustomObject]@{ RunAll = $false; AppNames = @('Tests A', 'Tests C') }
+        } -ParameterFilter { -not $script:useRealAffectedAppNames }
+        Mock -ModuleName ParallelTestExecution Get-DisabledTestsForApp { @() }
+        Mock -ModuleName ParallelTestExecution Get-AvailableBcTenantInfo {
+            @(
+                [PSCustomObject]@{ Id = 'default'; DatabaseName = 'default' }
+                [PSCustomObject]@{ Id = 'tenant2'; DatabaseName = 'tenant2' }
+            )
+        }
+        Mock -ModuleName ParallelTestExecution Get-BcContainerAppInfo {
+            @('Tests A', 'Tests B', 'Tests C') | ForEach-Object {
+                [PSCustomObject]@{ Name = $_; AppId = "$_-id"; IsInstalled = $true }
+            }
+        }
+        Mock -ModuleName ParallelTestExecution Get-RequiredDisabledWorkItems { @() }
+        Mock -ModuleName ParallelTestExecution Reset-BcTestTenant { }
+        Mock -ModuleName ParallelTestExecution Invoke-WarmupDispatch { @($Pending) }
+        Mock -ModuleName ParallelTestExecution Wait-ForFreeTenant { 'default' }
+        Mock -ModuleName ParallelTestExecution Start-TestAppDispatch { }
+        Mock -ModuleName ParallelTestExecution Merge-TenantTestResults { }
+    }
+
+    AfterEach {
+        foreach ($name in $script:selectionEnvironment.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $script:selectionEnvironment[$name])
+        }
+    }
+
+    AfterAll {
+        if ($script:createdSelectionAppInfoStub) {
+            Remove-Item function:global:Get-BcContainerAppInfo
+        }
+    }
+
+    It "returns all original app names for <Case> candidates in logging mode" -ForEach @(
+        @{ Case = 'empty'; Candidates = @(); Expected = @() }
+        @{ Case = 'single'; Candidates = @('Tests A'); Expected = @('Tests A') }
+        @{ Case = 'multiple'; Candidates = @('Tests C', 'Tests B', 'Tests A'); Expected = @('Tests C', 'Tests B', 'Tests A') }
+    ) {
+        $selected = @(Get-SelectedTestApps -AppNamesToTest $Candidates -BaseFolder $script:selectionRepoRoot `
+            -ChurnEnabled $true -Country 'w1' -TestType 'IntegrationTest' -BucketNumber 0)
+        $selected.Count | Should -Be $Expected.Count
+        ($selected -join ',') | Should -Be ($Expected -join ',')
+        foreach ($name in $selected) { $name | Should -BeOfType [string] }
+    }
+
+    It "logs a narrower proposal but runs the full bucket through discovery, warmup and clean isolation" {
+        Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = 'Tests B' } |
+            Should -BeTrue
+
+        Should -Invoke -ModuleName ParallelTestExecution Get-RequiredDisabledWorkItems -Times 1 -Exactly -ParameterFilter {
+            ($AppNamesToTest -join ',') -eq 'Tests C,Tests B,Tests A'
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Invoke-WarmupDispatch -Times 1 -Exactly -ParameterFilter {
+            ($Pending -join ',') -eq 'Tests C,Tests B,Tests A' -and ($CleanTenantAppNames -join ',') -eq 'Tests C,Tests B,Tests A'
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 3 -Exactly -ParameterFilter {
+            $AppName -in @('Tests C', 'Tests B', 'Tests A') -and $SkipAutomaticDisabledPass
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 1 -Exactly -ParameterFilter {
+            $AppName -eq 'Tests B'
+        }
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 1 -Exactly -ParameterFilter {
+            $BaseFolder -eq $script:selectionRepoRoot
+        }
+        ($script:selectionLog -join "`n") | Should -Be (@(
+            'Test app selection'
+            'Country: w1 | Test type: IntegrationTest | Bucket: n/a'
+            'Churn-based testing: Enabled; affected-app proposal'
+            'Logging only: full bucket will run (3 test apps).'
+            'Candidates: 3 | Would run: 2 | Would skip: 1'
+            'Proposed test apps (candidate order):'
+            '  - Tests C'
+            '  - Tests A'
+        ) -join "`n")
+        Should -Invoke -ModuleName BuildOptimization Write-Host -Times 0 -Exactly -ParameterFilter {
+            $Object -match '^::(group|endgroup)::'
+        }
+    }
+
+    It "includes the legacy bucket number in the selection log" {
+        Mock -ModuleName ParallelTestExecution Get-ALGoSetting { 'Legacy' } -ParameterFilter { $Key -eq 'testType' }
+        Mock -ModuleName ParallelTestExecution Get-ALGoSetting { 2 } -ParameterFilter { $Key -eq 'bucketNumber' }
+
+        Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = 'Tests A' } |
+            Should -BeTrue
+
+        $script:selectionLog | Should -Contain 'Country: w1 | Test type: Legacy | Bucket: 2'
+    }
+
+    It "runs the full bucket without computing or using affected apps when the setting is <Setting>" -ForEach @(
+        @{ Setting = 'false'; Enabled = $false }, @{ Setting = 'absent'; Enabled = $null }
+    ) {
+        Mock -ModuleName ParallelTestExecution Get-ALGoSetting -MockWith ({ $Enabled }.GetNewClosure()) -ParameterFilter {
+            $Key -eq 'enableChurnBasedTesting'
+        }
+        Mock -ModuleName BuildOptimization Get-AffectedAppNames { throw 'Selection must be bypassed.' } -ParameterFilter { $true }
+
+        Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = 'Tests A' } |
+            Should -BeTrue
+
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 0 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Get-RequiredDisabledWorkItems -Times 1 -Exactly -ParameterFilter {
+            ($AppNamesToTest -join ',') -eq 'Tests C,Tests B,Tests A'
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 3 -Exactly
+        $script:selectionLog | Should -Contain 'Churn-based testing: Disabled; full bucket'
+        $script:selectionLog | Should -Contain 'Candidates: 3 | Would run: 3 | Would skip: 0'
+    }
+
+    It "returns the cached <Passed> outcome on later per-app hooks without recomputing selection" -ForEach @(
+        @{ Passed = $true }, @{ Passed = $false }
+    ) {
+        if (-not $Passed) {
+            Mock -ModuleName ParallelTestExecution Start-TestAppDispatch { $State.hasFailures = $true }
+        }
+        foreach ($app in @('Tests B', 'Tests A', 'Tests C')) {
+            Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = $app } |
+                Should -Be $Passed
+        }
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 1 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Get-RequiredDisabledWorkItems -Times 1 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 3 -Exactly
+        Should -Invoke -ModuleName BuildOptimization Write-Host -Times 1 -Exactly -ParameterFilter {
+            $Object -eq 'Test app selection'
+        }
+    }
+
+    It "runs the full bucket for an empty proposal and caches the actual execution result" {
+        Mock -ModuleName BuildOptimization Get-AffectedAppNames {
+            [PSCustomObject]@{ RunAll = $false; AppNames = @('Unrelated Tests') }
+        } -ParameterFilter { $true }
+        foreach ($app in @('Tests B', 'Tests A')) {
+            Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = $app } |
+                Should -BeTrue
+        }
+        InModuleScope ParallelTestExecution {
+            $state = Get-Content (Join-Path $env:RUNNER_TEMP 'parallelTests_selection.json') -Raw | ConvertFrom-Json
+            $state.completed | Should -BeTrue
+        }
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 1 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Get-InstalledTestAppNames -Times 1 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Get-AvailableBcTenantInfo -Times 1 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Get-RequiredDisabledWorkItems -Times 1 -Exactly -ParameterFilter {
+            ($AppNamesToTest -join ',') -eq 'Tests C,Tests B,Tests A'
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Invoke-WarmupDispatch -Times 1 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 3 -Exactly
+        $script:selectionLog | Should -Contain 'Candidates: 3 | Would run: 0 | Would skip: 3'
+        $script:selectionLog | Should -Contain '  No test apps proposed.'
+        $script:selectionLog | Should -Contain 'Logging only: full bucket will run (3 test apps).'
+        Should -Invoke -ModuleName BuildOptimization Write-Host -Times 1 -Exactly -ParameterFilter {
+            $Object -eq 'Test app selection'
+        }
+    }
+
+    It "preserves the original empty bucket return without writing a result cache" {
+        Mock -ModuleName ParallelTestExecution Get-AppNamesForBucket { ,@() }
+        Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = 'Tests A' } |
+            Should -BeTrue
+        Test-Path (Join-Path $env:RUNNER_TEMP 'parallelTests_selection.json') | Should -BeFalse
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 0 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Get-RequiredDisabledWorkItems -Times 0 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 0 -Exactly
+    }
+
+    It "runs the full bucket for <Mode>" -ForEach @(
+        @{ Mode = 'manual' }, @{ Mode = 'disabled' }, @{ Mode = 'no changes' }, @{ Mode = 'local' },
+        @{ Mode = 'github settings'; ChangedPath = '.github/AL-Go-Settings.json' },
+        @{ Mode = 'github nested JSON'; ChangedPath = '.github/actions/example/config.json' },
+        @{ Mode = 'github configured workflow'; ChangedPath = '.github/workflows/_BuildALGoProject.yaml' }
+    ) {
+        $script:useRealAffectedAppNames = $true
+        Mock -ModuleName BuildOptimization Get-AppDependencyGraph { throw 'Full-run fallback must not build the graph.' }
+        Mock -ModuleName BuildOptimization Get-ChangedFilesForCI { $null }
+        switch ($Mode) {
+            'manual' { $env:GITHUB_EVENT_NAME = 'workflow_dispatch' }
+            'disabled' { $env:BUILD_OPTIMIZATION_DISABLED = 'true' }
+            'local' { $env:GITHUB_ACTIONS = $null }
+        }
+        if ($Mode -like 'github*') {
+            Mock -ModuleName BuildOptimization Get-ChangedFilesForCI -MockWith ({ @($ChangedPath) }.GetNewClosure())
+        }
+        Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = 'Tests A' } |
+            Should -BeTrue
+        Should -Invoke -ModuleName ParallelTestExecution Get-RequiredDisabledWorkItems -Times 1 -Exactly -ParameterFilter {
+            ($AppNamesToTest -join ',') -eq 'Tests C,Tests B,Tests A'
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 3 -Exactly
+        $script:selectionLog | Should -Contain 'Churn-based testing: Enabled; full bucket (RunAll)'
+        $script:selectionLog | Should -Contain 'Candidates: 3 | Would run: 3 | Would skip: 0'
+    }
+
+    It "preserves the full-run fallback when git diff fails" {
+        $env:GITHUB_EVENT_NAME = 'push'
+        $env:GITHUB_EVENT_PATH = Join-Path $TestDrive 'event.json'
+        @{ before = 'a' * 40; after = 'b' * 40 } |
+            ConvertTo-Json -Depth 4 | Set-Content $env:GITHUB_EVENT_PATH
+        $script:useRealAffectedAppNames = $true
+        Mock -ModuleName BuildOptimization git {
+            $global:LASTEXITCODE = if ($args -contains 'diff') { 128 } else { 0 }
+        }
+        Mock -ModuleName BuildOptimization Write-Host { }
+        Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = 'Tests A' } |
+            Should -BeTrue
+        Should -Invoke -ModuleName BuildOptimization Write-Host -Times 1 -ParameterFilter {
+            $Object -like '*git diff failed*'
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 3 -Exactly
+    }
+
+}
+
 Describe "ParallelTestExecution app-name resolution" {
     BeforeEach {
         Mock -ModuleName ParallelTestExecution Get-ALGoSetting { $true } -ParameterFilter {
@@ -599,7 +852,7 @@ Describe "ParallelTestExecution clean tenant scheduling" {
         }
     }
 
-    It "loads all app exclusions without consulting country settings" {
+    It "loads shared and BCApps exclusions without consulting country settings" {
         InModuleScope ParallelTestExecution {
             $script:disabledTestRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
             Mock Get-BaseFolder { $script:disabledTestRoot }
@@ -607,18 +860,95 @@ Describe "ParallelTestExecution clean tenant scheduling" {
             try {
                 $appFolder = Join-Path $script:disabledTestRoot 'DisabledTests\Example_Tests'
                 $null = New-Item -Path $appFolder -ItemType Directory -Force
-                '[{"codeunitId":500,"method":"First"}]' |
+                '[{"codeunitId":500,"codeunitName":"Shared","method":"First"},{"codeunitId":501,"codeunitName":"Shared empty","method":"Second","scope":""}]' |
                     Set-Content (Join-Path $appFolder 'first.json')
-                '[{"codeunitId":501,"method":"*"}]' |
+                '[{"codeunitId":500,"codeunitName":"Shared","method":"First","scope":"BCApps"},{"codeunitId":500,"codeunitName":"Different name","method":"First","scope":"BCApps"},{"codeunitId":502,"codeunitName":"BCApps only","method":"Third","scope":"BCApps"},{"codeunitId":503,"codeunitName":"NAV only","method":"Fourth","scope":"NAV"}]' |
                     Set-Content (Join-Path $appFolder 'second.json')
 
                 $result = @(Get-DisabledTestsForApp -AppName 'Example Tests')
 
-                $result.Count | Should -Be 2
+                $result.Count | Should -Be 4
                 $result.codeunitId | Should -Contain 500
                 $result.codeunitId | Should -Contain 501
+                $result.codeunitId | Should -Contain 502
+                $result.codeunitId | Should -Not -Contain 503
+                @($result | Where-Object { $_.codeunitId -eq 500 }).Count | Should -Be 2
+                @($result[0].PSObject.Properties.Name | Sort-Object) | Should -Be @('codeunitId', 'codeunitName', 'method')
                 @(Get-DisabledTestsForApp -AppName 'Other Tests').Count | Should -Be 0
                 Should -Invoke Get-ALGoSetting -Times 0
+            } finally {
+                Remove-Item $script:disabledTestRoot -Recurse -Force
+            }
+        }
+    }
+
+    It "preserves wildcard exclusions with the same ID but different codeunit names" {
+        InModuleScope ParallelTestExecution {
+            $script:disabledTestRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+            Mock Get-BaseFolder { $script:disabledTestRoot }
+            try {
+                $appFolder = Join-Path $script:disabledTestRoot 'DisabledTests\Tests-Local'
+                $null = New-Item -Path $appFolder -ItemType Directory -Force
+                @'
+[
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "*"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "*"
+  }
+]
+'@ | Set-Content (Join-Path $appFolder 'Tests-Local.DisabledTest.json')
+
+                $result = @(Get-DisabledTestsForApp -AppName 'Tests-Local')
+
+                $result.Count | Should -Be 2
+                $result.codeunitName | Should -Contain 'Unit GST Prepayment-Sales'
+                $result.codeunitName | Should -Contain 'ERM Curr. Adjmt. Prepmt. Purch'
+            } finally {
+                Remove-Item $script:disabledTestRoot -Recurse -Force
+            }
+        }
+    }
+
+    It "fails clearly for malformed exclusions" -ForEach @(
+        @{
+            Case = 'invalid JSON'
+            Content = '[{"codeunitId":'
+            ExpectedError = '*Invalid disabled-test file*'
+        },
+        @{
+            Case = 'unsupported value'
+            Content = '[{"codeunitId":500,"codeunitName":"Tests","method":"First","scope":"All"}]'
+            ExpectedError = '*scope must be empty, BCApps, or NAV*'
+        },
+        @{
+            Case = 'incorrect casing'
+            Content = '[{"codeunitId":500,"codeunitName":"Tests","method":"First","scope":"bcapps"}]'
+            ExpectedError = '*scope must be empty, BCApps, or NAV*'
+        },
+        @{
+            Case = 'non-string value'
+            Content = '[{"codeunitId":500,"codeunitName":"Tests","method":"First","scope":null}]'
+            ExpectedError = '*scope must be empty, BCApps, or NAV*'
+        }
+    ) {
+        InModuleScope ParallelTestExecution -Parameters @{
+            Content = $Content
+            ExpectedError = $ExpectedError
+        } {
+            $script:disabledTestRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
+            Mock Get-BaseFolder { $script:disabledTestRoot }
+            try {
+                $appFolder = Join-Path $script:disabledTestRoot 'DisabledTests\Example_Tests'
+                $null = New-Item -Path $appFolder -ItemType Directory -Force
+                $Content | Set-Content (Join-Path $appFolder 'Example_Tests.DisabledTest.json')
+
+                { Get-DisabledTestsForApp -AppName 'Example Tests' } | Should -Throw $ExpectedError
             } finally {
                 Remove-Item $script:disabledTestRoot -Recurse -Force
             }
