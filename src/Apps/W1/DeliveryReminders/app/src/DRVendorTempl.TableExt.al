@@ -14,7 +14,7 @@ tableextension 11811 DRVendorTempl extends "Vendor Templ."
         field(11800; "Delivery Reminder Terms DR"; Code[10])
         {
             Caption = 'Delivery Reminder Terms';
-            TableRelation = "Delivery Reminder Term";
+            TableRelation = "Purch. Deliv. Rem. Term";
             DataClassification = CustomerContent;
         }
     }

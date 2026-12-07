@@ -25,8 +25,8 @@ codeunit 148863 "Delivery Reminder Table Tests"
     [Scope('OnPrem')]
     procedure OnDeleteIssuedDelivReminderHeader()
     var
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
-        DeliveryReminderCommentLine: Record "Delivery Reminder Comment Line";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
+        DeliveryReminderCommentLine: Record "Purch. Del. Rem. Comment Line";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Trigger OnDelete on Issued Deliv. Reminder Header Table.
@@ -53,8 +53,8 @@ codeunit 148863 "Delivery Reminder Table Tests"
     [Scope('OnPrem')]
     procedure OnDeleteDeliveryReminderTerm()
     var
-        DeliveryReminderTerm: Record "Delivery Reminder Term";
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
+        DeliveryReminderTerm: Record "Purch. Deliv. Rem. Term";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Trigger OnDelete on Delivery Reminder Term Table.
@@ -77,8 +77,8 @@ codeunit 148863 "Delivery Reminder Table Tests"
     [Scope('OnPrem')]
     procedure OnDeleteDeliveryReminderLevel()
     var
-        DeliveryReminderText: Record "Delivery Reminder Text";
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
+        DeliveryReminderText: Record "Purch. Deliv. Rem. Text";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Trigger OnDelete on Delivery Reminder Level Table.
@@ -104,7 +104,7 @@ codeunit 148863 "Delivery Reminder Table Tests"
     [Scope('OnPrem')]
     procedure NewRecordDeliveryReminderLevel()
     var
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
         No: Integer;
     begin
         DRTestLibrary.Initialize();
@@ -125,8 +125,8 @@ codeunit 148863 "Delivery Reminder Table Tests"
     [Scope('OnPrem')]
     procedure OnDeleteDeliveryReminderLine()
     var
-        DeliveryReminderLine: Record "Delivery Reminder Line";
-        DeliveryReminderLine2: Record "Delivery Reminder Line";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
+        DeliveryReminderLine2: Record "Purch. Deliv. Rem. Line";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Trigger OnDelete on Delivery Reminder Line Table.
@@ -143,14 +143,14 @@ codeunit 148863 "Delivery Reminder Table Tests"
         Assert.IsFalse(DeliveryReminderLine2.Get(DeliveryReminderLine2."Document No.", DeliveryReminderLine2."Line No."), 'Delivery Reminder Line not exist.');
     end;
 
-    local procedure CreateDeliveryReminderLevel(var DeliveryReminderLevel: Record "Delivery Reminder Level"; ReminderTermsCode: Code[10])
+    local procedure CreateDeliveryReminderLevel(var DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level"; ReminderTermsCode: Code[10])
     begin
         DeliveryReminderLevel."Reminder Terms Code" := ReminderTermsCode;
         DeliveryReminderLevel."No." := 1;
         DeliveryReminderLevel.Insert();
     end;
 
-    local procedure CreateDeliveryReminderLine(var DeliveryReminderLine: Record "Delivery Reminder Line"; DocumentNo: Code[20]; LineNo: Integer)
+    local procedure CreateDeliveryReminderLine(var DeliveryReminderLine: Record "Purch. Deliv. Rem. Line"; DocumentNo: Code[20]; LineNo: Integer)
     begin
         DeliveryReminderLine."Document No." := DocumentNo;
         DeliveryReminderLine."Line No." := LineNo;

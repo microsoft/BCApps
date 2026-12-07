@@ -10,13 +10,13 @@ permissionset 11821 "Delivery Reminders Read"
     Assignable = false;
     IncludedPermissionSets = "Delivery Reminders Objects";
 
-    Permissions = tabledata "Delivery Reminder Header" = R,
-                  tabledata "Delivery Reminder Line" = R,
-                  tabledata "Issued Deliv. Reminder Header" = R,
-                  tabledata "Issued Deliv. Reminder Line" = R,
-                  tabledata "Delivery Reminder Ledger Entry" = R,
-                  tabledata "Delivery Reminder Comment Line" = R,
-                  tabledata "Delivery Reminder Term" = R,
-                  tabledata "Delivery Reminder Level" = R,
-                  tabledata "Delivery Reminder Text" = R;
+    Permissions = tabledata "Purch. Deliv. Rem. Header" = R,
+                  tabledata "Purch. Deliv. Rem. Line" = R,
+                  tabledata "Iss. Purch. Deliv. Rem. Header" = R,
+                  tabledata "Iss. Purch. Deliv. Rem. Line" = R,
+                  tabledata "Purch. Del. Rem. Ledger Entry" = R,
+                  tabledata "Purch. Del. Rem. Comment Line" = R,
+                  tabledata "Purch. Deliv. Rem. Term" = R,
+                  tabledata "Purch. Deliv. Rem. Level" = R,
+                  tabledata "Purch. Deliv. Rem. Text" = R;
 }

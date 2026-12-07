@@ -34,9 +34,9 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure ShowRecordsIssuedDelivReminderHeaderNavigate()
     var
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
         Navigate: TestPage Navigate;
-        IssuedDeliveryRemindersList: TestPage "Issued Delivery Reminders List";
+        IssuedDeliveryRemindersList: TestPage "Issued Purch. Deliv. Rem. List";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function ShowRecords for Page 344 - Navigate.
@@ -59,8 +59,8 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure ShowRecordsDeliveryReminderLedgerEntryNavigate()
     var
-        DeliveryReminderLedgerEntry: Record "Delivery Reminder Ledger Entry";
-        DelivReminderLedgerEntries: TestPage "Deliv. Reminder Ledger Entries";
+        DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry";
+        DelivReminderLedgerEntries: TestPage "Purch. Del. Rem. Ledg. Entries";
         Navigate: TestPage Navigate;
     begin
         DRTestLibrary.Initialize();
@@ -85,13 +85,13 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure PrintActionOnIssuedDeliveryReminder()
     var
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
-        IssuedDeliveryReminder: TestPage "Issued Delivery Reminder";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
+        IssuedDeliveryReminder: TestPage "Issued Purch. Deliv. Reminder";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Print Action for Page 11803 - Issued Delivery Reminder.
         // Setup: Create Issued Delivery Reminder Header and Open Page Issued Delivery Reminder.
-        CreateReportSelections("Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Delivery Reminder");
+        CreateReportSelections("Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Purch. Deliv. Reminder");
         CreateIssuedDelivReminderHeader(IssuedDelivReminderHeader);
         OpenIssuedDeliveryReminderPage(IssuedDeliveryReminder, IssuedDelivReminderHeader."No.");
 
@@ -105,10 +105,10 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure NavigateActionOnIssuedDeliveryReminder()
     var
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
         DocumentEntry: Record "Document Entry";
         Navigate: TestPage Navigate;
-        IssuedDeliveryReminder: TestPage "Issued Delivery Reminder";
+        IssuedDeliveryReminder: TestPage "Issued Purch. Deliv. Reminder";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Navigate Action for Page 11803 - Issued Delivery Reminder.
@@ -131,8 +131,8 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure OnFindRecordDelivReminderLedgerEntries()
     var
-        DeliveryReminderLedgerEntry: Record "Delivery Reminder Ledger Entry";
-        DelivReminderLedgerEntries: TestPage "Deliv. Reminder Ledger Entries";
+        DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry";
+        DelivReminderLedgerEntries: TestPage "Purch. Del. Rem. Ledg. Entries";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function OnFindRecord for Page 11806 - Deliv. Reminder Ledger Entries.
@@ -153,8 +153,8 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure OnOpenPageOnDeliveryReminderLevels()
     var
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
-        DeliveryReminderLevels: TestPage "Delivery Reminder Levels";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
+        DeliveryReminderLevels: TestPage "Purch. Deliv. Rem. Levels";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function OnOpenPage for Page 11811 - Delivery Reminder Levels.
@@ -177,11 +177,11 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure InsertExtTextsDeliveryReminderSubform()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
         ExtendedTextHeader: Record "Extended Text Header";
         ExtendedTextLine: Record "Extended Text Line";
-        DeliveryReminder: TestPage "Delivery Reminder";
+        DeliveryReminder: TestPage "Purch. Deliv. Reminder";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Action - InsertExtTexts of Page ID - 11801 Delivery Reminder Subform.
@@ -208,10 +208,10 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure OnValidateNoDeliveryReminderSubform()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
         StandardText: Record "Standard Text";
-        DeliveryReminder: TestPage "Delivery Reminder";
+        DeliveryReminder: TestPage "Purch. Deliv. Reminder";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate No. - OnValidate of Page ID - 11801 Delivery Reminder Subform.
@@ -236,14 +236,14 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure PrintActionOnIssuedDeliveryReminderList()
     var
-        IssuedDeliveryRemindersList: TestPage "Issued Delivery Reminders List";
+        IssuedDeliveryRemindersList: TestPage "Issued Purch. Deliv. Rem. List";
     begin
         DRTestLibrary.Initialize();
         // [FEATURE] [UI]
         // [SCENARIO 284485] Page 11805 "Issued Delivery Reminders List" has a valid Print Action
         // [GIVEN] Page "Issued Delivery Reminders List" open
         LibraryApplicationArea.EnableFoundationSetup();
-        CreateReportSelections("Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Delivery Reminder");
+        CreateReportSelections("Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Purch. Deliv. Reminder");
         IssuedDeliveryRemindersList.OpenView();
         // [WHEN] Invoke Print Action
         // [THEN] Report "Issued Delivery Reminder" is called
@@ -256,8 +256,8 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure DocumentNoAndPostingDateFiltersFilledWhenInvokeNavigateFromIssuedDeliveryReminder()
     var
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
-        IssuedDeliveryRemindersList: TestPage "Issued Delivery Reminders List";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
+        IssuedDeliveryRemindersList: TestPage "Issued Purch. Deliv. Rem. List";
         Navigate: TestPage Navigate;
     begin
         DRTestLibrary.Initialize();
@@ -298,20 +298,20 @@ codeunit 148861 "Delivery Reminder Page Tests"
         LibraryPermissions.SetTestabilitySoftwareAsAService(false);
     end;
 
-    local procedure CreateIssuedDelivReminderHeader(var IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header")
+    local procedure CreateIssuedDelivReminderHeader(var IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header")
     begin
         IssuedDelivReminderHeader."No." := LibraryUTUtility.GetNewCode();
         IssuedDelivReminderHeader.Insert();
     end;
 
-    local procedure CreateIssuedDelivReminderHeaderWithPostingDate(var IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header")
+    local procedure CreateIssuedDelivReminderHeaderWithPostingDate(var IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header")
     begin
         IssuedDelivReminderHeader."No." := LibraryUtility.GenerateGUID();
         IssuedDelivReminderHeader."Posting Date" := LibraryRandom.RandDate(100);
         IssuedDelivReminderHeader.Insert();
     end;
 
-    local procedure CreateDeliveryReminderLedgerEntry(var DeliveryReminderLedgerEntry: Record "Delivery Reminder Ledger Entry")
+    local procedure CreateDeliveryReminderLedgerEntry(var DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry")
     begin
         DeliveryReminderLedgerEntry."Entry No." := SelectDeliveryReminderLedgerEntryNo();
         DeliveryReminderLedgerEntry."Reminder No." := LibraryUTUtility.GetNewCode();
@@ -320,14 +320,14 @@ codeunit 148861 "Delivery Reminder Page Tests"
 
     local procedure SelectDeliveryReminderLedgerEntryNo(): Integer
     var
-        DeliveryReminderLedgerEntry: Record "Delivery Reminder Ledger Entry";
+        DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry";
     begin
         if DeliveryReminderLedgerEntry.FindLast() then
             exit(DeliveryReminderLedgerEntry."Entry No." + 1);
         exit(1);
     end;
 
-    local procedure CreateDeliveryReminderHeader(var DeliveryReminderHeader: Record "Delivery Reminder Header")
+    local procedure CreateDeliveryReminderHeader(var DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header")
     begin
         DeliveryReminderHeader."No." := LibraryUTUtility.GetNewCode();
         DeliveryReminderHeader.Name := LibraryUTUtility.GetNewCode();
@@ -335,7 +335,7 @@ codeunit 148861 "Delivery Reminder Page Tests"
         DeliveryReminderHeader.Insert();
     end;
 
-    local procedure CreateDeliveryReminderLine(var DeliveryReminderLine: Record "Delivery Reminder Line"; DocumentNo: Code[20])
+    local procedure CreateDeliveryReminderLine(var DeliveryReminderLine: Record "Purch. Deliv. Rem. Line"; DocumentNo: Code[20])
     begin
         DeliveryReminderLine."Document No." := DocumentNo;
         DeliveryReminderLine."Line No." := LibraryRandom.RandInt(10);
@@ -370,13 +370,13 @@ codeunit 148861 "Delivery Reminder Page Tests"
         Navigate.Find.Invoke();
     end;
 
-    local procedure OpenIssuedDeliveryReminderPage(var IssuedDeliveryReminder: TestPage "Issued Delivery Reminder"; No: Code[20])
+    local procedure OpenIssuedDeliveryReminderPage(var IssuedDeliveryReminder: TestPage "Issued Purch. Deliv. Reminder"; No: Code[20])
     begin
         IssuedDeliveryReminder.OpenEdit();
         IssuedDeliveryReminder.FILTER.SetFilter("No.", No);
     end;
 
-    local procedure OpenDeliveryReminderPage(var DeliveryReminder: TestPage "Delivery Reminder"; No: Code[20])
+    local procedure OpenDeliveryReminderPage(var DeliveryReminder: TestPage "Purch. Deliv. Reminder"; No: Code[20])
     begin
         DeliveryReminder.OpenEdit();
         DeliveryReminder.FILTER.SetFilter("No.", No);
@@ -394,7 +394,7 @@ codeunit 148861 "Delivery Reminder Page Tests"
 
     [ReportHandler]
     [Scope('OnPrem')]
-    procedure IssuedDeliveryReminderReportHandler(var IssuedDeliveryReminder: Report "Issued Delivery Reminder")
+    procedure IssuedDeliveryReminderReportHandler(var IssuedDeliveryReminder: Report "Issued Purch. Deliv. Reminder")
     begin
     end;
 }

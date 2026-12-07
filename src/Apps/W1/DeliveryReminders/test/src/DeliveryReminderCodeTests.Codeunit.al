@@ -32,7 +32,7 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure OnRunIssDeliveryRemindPrinted()
     var
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
         OldNoPrinted: Integer;
     begin
         DRTestLibrary.Initialize();
@@ -42,7 +42,7 @@ codeunit 148860 "Delivery Reminder Code Tests"
         OldNoPrinted := IssuedDelivReminderHeader."No. Printed";
 
         // Exercise: Run Codeunit Iss. Delivery Remind. Printed, Transaction Model as AutoCommit becasue commit on OnRun Function, Codeunit - Iss. Delivery Remind. Printed.
-        CODEUNIT.Run(CODEUNIT::"Iss. Delivery Remind. printed", IssuedDelivReminderHeader);
+        CODEUNIT.Run(CODEUNIT::"Purch. Deliv. Rem. Printed", IssuedDelivReminderHeader);
 
         // Verify: Verify No.Printed increased by 1.
         Assert.AreEqual(OldNoPrinted + 1, IssuedDelivReminderHeader."No. Printed", SameValueMsg);
@@ -54,8 +54,8 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure DeliveryRemindPrintOnPrintDocumentComfort()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        PrintDocumentComfort: Codeunit "Print Document Comfort";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        PrintDocumentComfort: Codeunit "DR Print Document";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function DeliveryRemindPrint for Codeunit 11805 - Print Document Comfort.
@@ -74,8 +74,8 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure IssuedDeliveryRemindPrintOnPrintDocumentComfort()
     var
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
-        PrintDocumentComfort: Codeunit "Print Document Comfort";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
+        PrintDocumentComfort: Codeunit "DR Print Document";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function IssuedDeliveryRemindPrint for Codeunit 11805 - Print Document Comfort.
@@ -93,8 +93,8 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure DelifRemindVendOnFormatAdressComfort()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        FormatAdressComfort: Codeunit "Format Adress Comfort";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        FormatAdressComfort: Codeunit "DR Format Address";
         AddrArray: array[8] of Text[100];
     begin
         DRTestLibrary.Initialize();
@@ -114,8 +114,8 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure IssDelivRemindVendOnFormatAdressComfort()
     var
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
-        FormatAdressComfort: Codeunit "Format Adress Comfort";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
+        FormatAdressComfort: Codeunit "DR Format Address";
         AddrArray: array[8] of Text[100];
     begin
         DRTestLibrary.Initialize();
@@ -135,9 +135,9 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure MakeUpdateFalseOnDelivRemExtTextTransfer()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
-        DelivRemExtTextTransfer: Codeunit "Deliv.-Rem. Ext. Text Transfer";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
+        DelivRemExtTextTransfer: Codeunit "DR Ext. Text Transfer";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function MakeUpdate for Codeunit 11802 - Deliv.-Rem. Ext. Text Transfer.
@@ -157,10 +157,10 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure MakeUpdateTrueOnDelivRemExtTextTransfer()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
-        DeliveryReminderLine2: Record "Delivery Reminder Line";
-        DelivRemExtTextTransfer: Codeunit "Deliv.-Rem. Ext. Text Transfer";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
+        DeliveryReminderLine2: Record "Purch. Deliv. Rem. Line";
+        DelivRemExtTextTransfer: Codeunit "DR Ext. Text Transfer";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function MakeUpdate for Codeunit 11802 - Deliv.-Rem. Ext. Text Transfer.
@@ -183,7 +183,7 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure ReminderCheckIfAnyExtTextWithTypeItemDelivRemExtTextTransfer()
     var
-        DeliveryReminderLine: Record "Delivery Reminder Line";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function ReminderCheckIfAnyExtText With Type Item for Codeunit 11802 - Deliv.-Rem. Ext. Text Transfer.
@@ -196,7 +196,7 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure ReminderCheckIfAnyExtTextWithTypeBlankDelivRemExtTextTransfer()
     var
-        DeliveryReminderLine: Record "Delivery Reminder Line";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function ReminderCheckIfAnyExtText With Type blank for Codeunit 11802 - Deliv.-Rem. Ext. Text Transfer.
@@ -209,7 +209,7 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure ReminderCheckIfAnyExtTextWithTypeGLAccountDelivRemExtTextTransfer()
     var
-        DeliveryReminderLine: Record "Delivery Reminder Line";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function ReminderCheckIfAnyExtText With Type Account (G/L) for Codeunit 11802 - Deliv.-Rem. Ext. Text Transfer.
@@ -219,11 +219,11 @@ codeunit 148860 "Delivery Reminder Code Tests"
 
     local procedure ReminderCheckIfAnyExtTextOnDelivRemExtTextTransfer(Type: Option; No: Code[20]; AutoCheckExtendedTextHeader: Boolean)
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
         ExtendedTextHeader: Record "Extended Text Header";
         ExtendedTextLine: Record "Extended Text Line";
-        DelivRemExtTextTransfer: Codeunit "Deliv.-Rem. Ext. Text Transfer";
+        DelivRemExtTextTransfer: Codeunit "DR Ext. Text Transfer";
     begin
         // Create and Update Delivery Reminder Header, Delivery Reminder Line, Extended Text Header and Extended Text Line.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
@@ -263,10 +263,10 @@ codeunit 148860 "Delivery Reminder Code Tests"
 
     local procedure ReadLinesOnDelivRemExtTextTransfer(ReminderLanguageCode: Code[10]; ExtendedTextLanguageCode: Code[10])
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
         ExtendedTextHeader: Record "Extended Text Header";
-        DelivRemExtTextTransfer: Codeunit "Deliv.-Rem. Ext. Text Transfer";
+        DelivRemExtTextTransfer: Codeunit "DR Ext. Text Transfer";
     begin
         // Create and Update Delivery Reminder Header,Delivery Reminder Line,Extended Text Header.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
@@ -285,11 +285,11 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Scope('OnPrem')]
     procedure DelivReminInsertExtendedTextOnDelivRemExtTextTransfer()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
         ExtendedTextHeader: Record "Extended Text Header";
         ExtendedTextLine: Record "Extended Text Line";
-        DelivRemExtTextTransfer: Codeunit "Deliv.-Rem. Ext. Text Transfer";
+        DelivRemExtTextTransfer: Codeunit "DR Ext. Text Transfer";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function DelivReminInsertExtendedText for Codeunit 11802 - Deliv.-Rem. Ext. Text Transfer.
@@ -322,9 +322,9 @@ codeunit 148860 "Delivery Reminder Code Tests"
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         PurchaseLine: Record "Purchase Line";
-        DeliveryReminderTerm: Record "Delivery Reminder Term";
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
-        CreateDeliveryReminder: Codeunit "Create Delivery Reminder";
+        DeliveryReminderTerm: Record "Purch. Deliv. Rem. Term";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
+        CreateDeliveryReminder: Codeunit "Create Purch. Deliv. Rem.";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Codeunit 11801: Create Delivery Reminder - Function Remind() -  PurchaseSetup CASE Statement.
@@ -346,9 +346,9 @@ codeunit 148860 "Delivery Reminder Code Tests"
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         PurchaseLine: Record "Purchase Line";
-        DeliveryReminderTerm: Record "Delivery Reminder Term";
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
-        CreateDeliveryReminder: Codeunit "Create Delivery Reminder";
+        DeliveryReminderTerm: Record "Purch. Deliv. Rem. Term";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
+        CreateDeliveryReminder: Codeunit "Create Purch. Deliv. Rem.";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Codeunit 11801: Create Delivery Reminder - Function Remind() -  PurchaseSetup CASE Statement.
@@ -370,9 +370,9 @@ codeunit 148860 "Delivery Reminder Code Tests"
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         PurchaseLine: Record "Purchase Line";
-        DeliveryReminderTerm: Record "Delivery Reminder Term";
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
-        CreateDeliveryReminder: Codeunit "Create Delivery Reminder";
+        DeliveryReminderTerm: Record "Purch. Deliv. Rem. Term";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
+        CreateDeliveryReminder: Codeunit "Create Purch. Deliv. Rem.";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Codeunit 11801: Create Delivery Reminder - Function Remind().
@@ -391,9 +391,9 @@ codeunit 148860 "Delivery Reminder Code Tests"
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         PurchaseLine: Record "Purchase Line";
-        DeliveryReminderTerm: Record "Delivery Reminder Term";
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
-        CreateDeliveryReminder: Codeunit "Create Delivery Reminder";
+        DeliveryReminderTerm: Record "Purch. Deliv. Rem. Term";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
+        CreateDeliveryReminder: Codeunit "Create Purch. Deliv. Rem.";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Codeunit 11801: Create Delivery Reminder - Function Remind().
@@ -416,10 +416,10 @@ codeunit 148860 "Delivery Reminder Code Tests"
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         PurchaseLine: Record "Purchase Line";
-        DeliveryReminderTerm: Record "Delivery Reminder Term";
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
-        DeliveryReminderLedgerEntry: Record "Delivery Reminder Ledger Entry";
-        CreateDeliveryReminder: Codeunit "Create Delivery Reminder";
+        DeliveryReminderTerm: Record "Purch. Deliv. Rem. Term";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
+        DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry";
+        CreateDeliveryReminder: Codeunit "Create Purch. Deliv. Rem.";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Codeunit 11801: Create Delivery Reminder - Function Remind().
@@ -456,9 +456,9 @@ codeunit 148860 "Delivery Reminder Code Tests"
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         PurchaseLine: Record "Purchase Line";
-        DeliveryReminderTerm: Record "Delivery Reminder Term";
-        DeliveryReminderLevel: Record "Delivery Reminder Level";
-        CreateDeliveryReminder: Codeunit "Create Delivery Reminder";
+        DeliveryReminderTerm: Record "Purch. Deliv. Rem. Term";
+        DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
+        CreateDeliveryReminder: Codeunit "Create Purch. Deliv. Rem.";
     begin
         DRTestLibrary.Initialize();
         // [SCENARIO 442903] To ensure that delivery reminder line is able to capture vendor item no. if the length is more than 20
@@ -475,21 +475,21 @@ codeunit 148860 "Delivery Reminder Code Tests"
         Assert.IsFalse(CreateDeliveryReminder.Remind(PurchaseLine, DeliveryReminderTerm, DeliveryReminderLevel, WorkDate()), FalseValueMsg);
     end;
 
-    local procedure CreateIssuedDelivReminderHeader(var IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header")
+    local procedure CreateIssuedDelivReminderHeader(var IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header")
     begin
         IssuedDelivReminderHeader."No." := LibraryUTUtility.GetNewCode();
         IssuedDelivReminderHeader.Name := LibraryUTUtility.GetNewCode();
         IssuedDelivReminderHeader.Insert();
     end;
 
-    local procedure CreateDeliveryReminderHeader(var DeliveryReminderHeader: Record "Delivery Reminder Header")
+    local procedure CreateDeliveryReminderHeader(var DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header")
     begin
         DeliveryReminderHeader."No." := LibraryUTUtility.GetNewCode();
         DeliveryReminderHeader.Name := LibraryUTUtility.GetNewCode();
         DeliveryReminderHeader.Insert();
     end;
 
-    local procedure CreateDeliveryReminderLine(var DeliveryReminderLine: Record "Delivery Reminder Line"; DocumentNo: Code[20]; LineNo: Integer)
+    local procedure CreateDeliveryReminderLine(var DeliveryReminderLine: Record "Purch. Deliv. Rem. Line"; DocumentNo: Code[20]; LineNo: Integer)
     begin
         DeliveryReminderLine."Document No." := DocumentNo;
         DeliveryReminderLine."Line No." := LineNo;
@@ -532,21 +532,21 @@ codeunit 148860 "Delivery Reminder Code Tests"
         ExtendedTextHeader.Modify();
     end;
 
-    local procedure UpdateDeliveryReminderHeader(var DeliveryReminderHeader: Record "Delivery Reminder Header"; LanguageCode: Code[10])
+    local procedure UpdateDeliveryReminderHeader(var DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header"; LanguageCode: Code[10])
     begin
         DeliveryReminderHeader."Document Date" := WorkDate();
         DeliveryReminderHeader."Language Code" := LanguageCode;
         DeliveryReminderHeader.Modify();
     end;
 
-    local procedure UpdateDeliveryReminderLine(var DeliveryReminderLine: Record "Delivery Reminder Line"; Type: Option; No: Code[20])
+    local procedure UpdateDeliveryReminderLine(var DeliveryReminderLine: Record "Purch. Deliv. Rem. Line"; Type: Option; No: Code[20])
     begin
         DeliveryReminderLine.Type := Type;
         DeliveryReminderLine."No." := No;
         DeliveryReminderLine.Modify();
     end;
 
-    local procedure UpdatePurchasesPayablesSetup(DefaultDelRemDateField: Enum "Delivery Reminder Date Type")
+    local procedure UpdatePurchasesPayablesSetup(DefaultDelRemDateField: Enum "Purch. Deliv. Rem. Date Type")
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
     begin
@@ -557,7 +557,7 @@ codeunit 148860 "Delivery Reminder Code Tests"
 
     local procedure SelectDeliveryReminderLedgerEntryNo(): Integer
     var
-        DeliveryReminderLedgerEntry: Record "Delivery Reminder Ledger Entry";
+        DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry";
     begin
         if DeliveryReminderLedgerEntry.FindLast() then
             exit(DeliveryReminderLedgerEntry."Entry No." + 1);
@@ -566,13 +566,13 @@ codeunit 148860 "Delivery Reminder Code Tests"
 
     [ReportHandler]
     [Scope('OnPrem')]
-    procedure IssuedDeliveryReminderReportHandler(var IssuedDeliveryReminder: Report "Issued Delivery Reminder")
+    procedure IssuedDeliveryReminderReportHandler(var IssuedDeliveryReminder: Report "Issued Purch. Deliv. Reminder")
     begin
     end;
 
     [ReportHandler]
     [Scope('OnPrem')]
-    procedure DeliveryReminderTestReportHandler(var DeliveryReminderTest: Report "Delivery Reminder - Test")
+    procedure DeliveryReminderTestReportHandler(var DeliveryReminderTest: Report "Purch. Deliv. Rem. - Test")
     begin
     end;
 }

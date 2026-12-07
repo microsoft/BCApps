@@ -19,15 +19,15 @@ codeunit 11821 "Delivery Reminders Migration"
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "Delivery Reminder Header" = ri,
-                  tabledata "Delivery Reminder Line" = ri,
-                  tabledata "Issued Deliv. Reminder Header" = ri,
-                  tabledata "Issued Deliv. Reminder Line" = ri,
-                  tabledata "Delivery Reminder Ledger Entry" = ri,
-                  tabledata "Delivery Reminder Comment Line" = ri,
-                  tabledata "Delivery Reminder Term" = ri,
-                  tabledata "Delivery Reminder Level" = ri,
-                  tabledata "Delivery Reminder Text" = ri,
+    Permissions = tabledata "Purch. Deliv. Rem. Header" = ri,
+                  tabledata "Purch. Deliv. Rem. Line" = ri,
+                  tabledata "Iss. Purch. Deliv. Rem. Header" = ri,
+                  tabledata "Iss. Purch. Deliv. Rem. Line" = ri,
+                  tabledata "Purch. Del. Rem. Ledger Entry" = ri,
+                  tabledata "Purch. Del. Rem. Comment Line" = ri,
+                  tabledata "Purch. Deliv. Rem. Term" = ri,
+                  tabledata "Purch. Deliv. Rem. Level" = ri,
+                  tabledata "Purch. Deliv. Rem. Text" = ri,
                   tabledata Vendor = rm,
                   tabledata "Vendor Templ." = rm,
                   tabledata "Purchases & Payables Setup" = rm,
@@ -172,7 +172,7 @@ codeunit 11821 "Delivery Reminders Migration"
             Source.Close();
             exit(false);
         end;
-        Destination.Open(SourceRecordId.TableNo() - 5005270 + Database::"Delivery Reminder Header");
+        Destination.Open(SourceRecordId.TableNo() - 5005270 + Database::"Purch. Deliv. Rem. Header");
         PrimaryKey := Source.KeyIndex(1);
         for FieldIndex := 1 to PrimaryKey.FieldCount do begin
             SourceField := PrimaryKey.FieldIndex(FieldIndex);
@@ -229,7 +229,7 @@ codeunit 11821 "Delivery Reminders Migration"
         SourceTableId: Integer;
     begin
         for SourceTableId := 5005270 to 5005278 do
-            CopyTable(SourceTableId, SourceTableId - 5005270 + Database::"Delivery Reminder Header");
+            CopyTable(SourceTableId, SourceTableId - 5005270 + Database::"Purch. Deliv. Rem. Header");
     end;
 
     local procedure CopyTable(SourceTableId: Integer; DestinationTableId: Integer)
@@ -440,7 +440,6 @@ codeunit 11821 "Delivery Reminders Migration"
                 LayoutAppId := SourceTenant."App ID";
                 RemapLayoutAppId(OldReportId, LayoutAppId);
                 if not DestinationTenant.Get(NewReportId, SourceTenant.Name, LayoutAppId) then begin
-                    SourceTenant.CalcFields(Layout);
                     DestinationTenant := SourceTenant;
                     DestinationTenant."Report ID" := NewReportId;
                     DestinationTenant."App ID" := LayoutAppId;

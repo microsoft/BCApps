@@ -33,7 +33,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure DeliveryReminderTestOnAfterGetRecordDeliveryReminderHeaderWarning()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderHeader - Report 11800 - Delivery Reminder - Test.
@@ -42,7 +42,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
         // Exercise.
-        REPORT.Run(REPORT::"Delivery Reminder - Test");
+        REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
         // Verify: Verify Warning for Vendor No, Posting Date, Document Date Warning on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
@@ -57,7 +57,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure DeliveryReminderTestOnAfterGetRecordDeliveryReminderHeaderVendorWarning()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         Vendor: Record Vendor;
     begin
         DRTestLibrary.Initialize();
@@ -69,7 +69,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
         // Exercise.
-        REPORT.Run(REPORT::"Delivery Reminder - Test");
+        REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
         // Verify: Verify Warning for Vendor No does not exist on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
@@ -83,7 +83,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure DeliveryReminderTestOnAfterGetRecordDeliveryReminderHeaderCurrencyWarning()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         Vendor: Record Vendor;
     begin
         DRTestLibrary.Initialize();
@@ -99,7 +99,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
         // Exercise.
-        REPORT.Run(REPORT::"Delivery Reminder - Test");
+        REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
         // Verify: Verify Warning for Currency Code on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
@@ -113,7 +113,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure DeliveryReminderTestOnAfterGetRecordDeliveryReminderHeaderAllowPostingFromWarning()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         GeneralLedgerSetup: Record "General Ledger Setup";
     begin
         DRTestLibrary.Initialize();
@@ -130,7 +130,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
         // Exercise.
-        REPORT.Run(REPORT::"Delivery Reminder - Test");
+        REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
         // Verify: Verify Warning for Posting Date range on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
@@ -144,7 +144,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure DeliveryReminderTestOnAfterGetRecordDeliveryReminderHeaderAllowPostingToWarning()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         GeneralLedgerSetup: Record "General Ledger Setup";
     begin
         DRTestLibrary.Initialize();
@@ -161,7 +161,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
         // Exercise.
-        REPORT.Run(REPORT::"Delivery Reminder - Test");
+        REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
         // Verify: Verify Warning for Posting Date range on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
@@ -175,9 +175,9 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure DeliveryReminderTestOnAfterGetRecordDeliveryReminderLineQuantityWarning()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
-        DeliveryReminderLine2: Record "Delivery Reminder Line";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
+        DeliveryReminderLine2: Record "Purch. Deliv. Rem. Line";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderLine - Report 11800 - Delivery Reminder - Test.
@@ -195,7 +195,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
         // Exercise.
-        REPORT.Run(REPORT::"Delivery Reminder - Test");
+        REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
         // Verify: Verify Warning for Quantity on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
@@ -209,8 +209,8 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure DeliveryReminderTestOnAfterGetRecordDeliveryReminderLinePurchaseOrderWarning()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderLine - Report 11800 - Delivery Reminder - Test.
@@ -226,7 +226,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
         // Exercise.
-        REPORT.Run(REPORT::"Delivery Reminder - Test");
+        REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
         // Verify: Verify Warning for Purchase Order on Report Delivery Reminder - Test.
         LibraryReportDataset.LoadDataSetFile();
@@ -239,9 +239,9 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure IssuedDeliveryReminder()
     var
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
-        IssuedDelivReminderLine: Record "Issued Deliv. Reminder Line";
-        IssuedDelivReminderLine2: Record "Issued Deliv. Reminder Line";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
+        IssuedDelivReminderLine: Record "Iss. Purch. Deliv. Rem. Line";
+        IssuedDelivReminderLine2: Record "Iss. Purch. Deliv. Rem. Line";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to verify Report 11801 - Issued Delivery Reminder.
@@ -263,7 +263,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ReminderNo := IssuedDelivReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
         // Exercise.
-        REPORT.Run(REPORT::"Issued Delivery Reminder");
+        REPORT.Run(REPORT::"Issued Purch. Deliv. Reminder");
 
         // Verify: Verify Issued Delivery Header and Line Information on Report Issued Delivery Reminder.
         LibraryReportDataset.LoadDataSetFile();
@@ -279,7 +279,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure IssueDeliveryReminderOnPreReportError()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function OnPreReport with Request page Replace Posting Date as True - Report 11803 - Issue Delivery Reminder.
@@ -288,7 +288,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
         // Exercise.
-        asserterror REPORT.Run(REPORT::"Issue Delivery Reminder");
+        asserterror REPORT.Run(REPORT::"Issue Purch. Deliv. Rem.");
 
         // Verify: Verify Posting Date Error Message.
         Assert.ExpectedError('Please enter the posting date.');
@@ -299,10 +299,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
     [Scope('OnPrem')]
     procedure IssueDeliveryReminderPrintDocOnRequestPage()
     var
-        DeliveryReminderHeader: Record "Delivery Reminder Header";
-        DeliveryReminderLine: Record "Delivery Reminder Line";
-        IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header";
-        IssuedDelivReminderLine: Record "Issued Deliv. Reminder Line";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
+        IssuedDelivReminderLine: Record "Iss. Purch. Deliv. Rem. Line";
     begin
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Request page Print as True - Report 11803 - Issue Delivery Reminder.
@@ -325,7 +325,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
         Commit();  // commit required due to Function OnPostReport on Report 11803 - Issue Delivery Reminder.
 
         // Exercise.
-        REPORT.Run(REPORT::"Issue Delivery Reminder");
+        REPORT.Run(REPORT::"Issue Purch. Deliv. Rem.");
 
         // Verify: Verify new created Issued Delivery Reminder Header and Line and added Report Handler for Report Issued Delivery Reminder Print.
         IssuedDelivReminderHeader.SetRange("Pre-Assigned No.", DeliveryReminderHeader."No.");
@@ -338,26 +338,26 @@ codeunit 148862 "Delivery Reminder Report Tests"
         IssuedDelivReminderLine.TestField("No.", DeliveryReminderLine."No.");
     end;
 
-    local procedure CreateIssuedDelivReminderHeader(var IssuedDelivReminderHeader: Record "Issued Deliv. Reminder Header")
+    local procedure CreateIssuedDelivReminderHeader(var IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header")
     begin
         IssuedDelivReminderHeader."No." := LibraryUTUtility.GetNewCode();
         IssuedDelivReminderHeader.Insert();
     end;
 
-    local procedure CreateIssuedDelivReminderLine(var IssuedDelivReminderLine: Record "Issued Deliv. Reminder Line"; DocumentNo: Code[20]; LineNo: Integer)
+    local procedure CreateIssuedDelivReminderLine(var IssuedDelivReminderLine: Record "Iss. Purch. Deliv. Rem. Line"; DocumentNo: Code[20]; LineNo: Integer)
     begin
         IssuedDelivReminderLine."Document No." := DocumentNo;
         IssuedDelivReminderLine."Line No." := LineNo;
         IssuedDelivReminderLine.Insert();
     end;
 
-    local procedure CreateDeliveryReminderHeader(var DeliveryReminderHeader: Record "Delivery Reminder Header")
+    local procedure CreateDeliveryReminderHeader(var DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header")
     begin
         DeliveryReminderHeader."No." := LibraryUTUtility.GetNewCode();
         DeliveryReminderHeader.Insert();
     end;
 
-    local procedure CreateDeliveryReminderLine(var DeliveryReminderLine: Record "Delivery Reminder Line"; DocumentNo: Code[20]; LineNo: Integer)
+    local procedure CreateDeliveryReminderLine(var DeliveryReminderLine: Record "Purch. Deliv. Rem. Line"; DocumentNo: Code[20]; LineNo: Integer)
     begin
         DeliveryReminderLine."Document No." := DocumentNo;
         DeliveryReminderLine."Line No." := LineNo;
@@ -366,7 +366,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
 
     [RequestPageHandler]
     [Scope('OnPrem')]
-    procedure IssuedDeliveryReminderRequestPageHandler(var IssuedDeliveryReminder: TestRequestPage "Issued Delivery Reminder")
+    procedure IssuedDeliveryReminderRequestPageHandler(var IssuedDeliveryReminder: TestRequestPage "Issued Purch. Deliv. Reminder")
     begin
         IssuedDeliveryReminder."Issued Deliv. Reminder Header".SetFilter("No.", ReminderNo);
         IssuedDeliveryReminder.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
@@ -374,7 +374,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
 
     [RequestPageHandler]
     [Scope('OnPrem')]
-    procedure DeliveryReminderTestRequestPageHandler(var DeliveryReminderTest: TestRequestPage "Delivery Reminder - Test")
+    procedure DeliveryReminderTestRequestPageHandler(var DeliveryReminderTest: TestRequestPage "Purch. Deliv. Rem. - Test")
     begin
         DeliveryReminderTest."Delivery Reminder Header".SetFilter("No.", ReminderNo);
         DeliveryReminderTest.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
@@ -382,7 +382,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
 
     [RequestPageHandler]
     [Scope('OnPrem')]
-    procedure IssueDeliveryReminderRequestPageHandler(var IssueDeliveryReminder: TestRequestPage "Issue Delivery Reminder")
+    procedure IssueDeliveryReminderRequestPageHandler(var IssueDeliveryReminder: TestRequestPage "Issue Purch. Deliv. Rem.")
     begin
         IssueDeliveryReminder."Delivery Reminder Header".SetFilter("No.", ReminderNo);
         IssueDeliveryReminder.ReplacePostingDate.SetValue(true);
@@ -391,7 +391,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
 
     [RequestPageHandler]
     [Scope('OnPrem')]
-    procedure IssueDeliveryReminderPrintDocRequestPageHandler(var IssueDeliveryReminder: TestRequestPage "Issue Delivery Reminder")
+    procedure IssueDeliveryReminderPrintDocRequestPageHandler(var IssueDeliveryReminder: TestRequestPage "Issue Purch. Deliv. Rem.")
     begin
         IssueDeliveryReminder."Delivery Reminder Header".SetFilter("No.", ReminderNo);
         IssueDeliveryReminder.PrintDoc.SetValue(true);
@@ -400,7 +400,7 @@ codeunit 148862 "Delivery Reminder Report Tests"
 
     [ReportHandler]
     [Scope('OnPrem')]
-    procedure IssuedDeliveryReminderReportHandler(var IssuedDeliveryReminder: Report "Issued Delivery Reminder")
+    procedure IssuedDeliveryReminderReportHandler(var IssuedDeliveryReminder: Report "Issued Purch. Deliv. Reminder")
     begin
     end;
 }

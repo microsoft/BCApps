@@ -16,7 +16,7 @@ pageextension 11805 DRPurchAgentRoleCenter extends "Purchasing Agent Role Center
             {
                 ApplicationArea = DeliveryReminders;
                 Caption = 'Delivery Reminders';
-                RunObject = Page "Delivery Reminder List";
+                RunObject = Page "Purch. Deliv. Rem. List";
                 ToolTip = 'View the list of ongoing reminders to vendors about late delivery.';
             }
         }
@@ -26,7 +26,7 @@ pageextension 11805 DRPurchAgentRoleCenter extends "Purchasing Agent Role Center
             {
                 ApplicationArea = DeliveryReminders;
                 Caption = 'Issued Delivery Reminders';
-                RunObject = Page "Issued Delivery Reminders List";
+                RunObject = Page "Issued Purch. Deliv. Rem. List";
                 ToolTip = 'View or print the delivery reminder.';
             }
         }
@@ -37,7 +37,7 @@ pageextension 11805 DRPurchAgentRoleCenter extends "Purchasing Agent Role Center
                 ApplicationArea = DeliveryReminders;
                 Caption = 'Delivery Reminder';
                 Image = ReceiptReminder;
-                RunObject = Page "Delivery Reminder";
+                RunObject = Page "Purch. Deliv. Reminder";
                 ToolTip = 'Create a reminder to a vendor about late delivery.';
             }
         }
@@ -47,7 +47,7 @@ pageextension 11805 DRPurchAgentRoleCenter extends "Purchasing Agent Role Center
             {
                 ApplicationArea = DeliveryReminders;
                 Caption = 'Delivery Reminder Terms';
-                RunObject = Page "Delivery Reminder Terms";
+                RunObject = Page "Purch. Deliv. Rem. Terms";
                 ToolTip = 'Set up reminder terms that you select from on vendor cards to define when and how to remind the vendor of late delivery.';
             }
         }

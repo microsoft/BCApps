@@ -23,7 +23,7 @@ tableextension 11812 DRPurchSetup extends "Purchases & Payables Setup"
             TableRelation = "No. Series";
             DataClassification = CustomerContent;
         }
-        field(11802; "Default Del. Rem. Date DR"; Enum "Delivery Reminder Date Type")
+        field(11802; "Default Del. Rem. Date DR"; Enum "Purch. Deliv. Rem. Date Type")
         {
             Caption = 'Default Del. Rem. Date Field';
             DataClassification = CustomerContent;

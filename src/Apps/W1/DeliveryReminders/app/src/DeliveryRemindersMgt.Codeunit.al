@@ -97,8 +97,8 @@ codeunit 11820 "Delivery Reminders Mgt."
         SourceCode: Record "Source Code";
         SourceCodeSetup: Record "Source Code Setup";
     begin
-        InitializeReportSelection(Enum::"Report Selection Usage"::"Delivery Reminder Test DR", Report::"Delivery Reminder - Test");
-        InitializeReportSelection(Enum::"Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Delivery Reminder");
+        InitializeReportSelection(Enum::"Report Selection Usage"::"Delivery Reminder Test DR", Report::"Purch. Deliv. Rem. - Test");
+        InitializeReportSelection(Enum::"Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Purch. Deliv. Reminder");
         if not SourceCodeSetup.Get() then begin
             SourceCodeSetup.Init();
             SourceCodeSetup.Insert();
@@ -170,9 +170,9 @@ codeunit 11820 "Delivery Reminders Mgt."
             exit;
         case ReportUsage of
             11800:
-                InitializeReportSelection(Enum::"Report Selection Usage"::"Delivery Reminder Test DR", Report::"Delivery Reminder - Test");
+                InitializeReportSelection(Enum::"Report Selection Usage"::"Delivery Reminder Test DR", Report::"Purch. Deliv. Rem. - Test");
             11801:
-                InitializeReportSelection(Enum::"Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Delivery Reminder");
+                InitializeReportSelection(Enum::"Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Purch. Deliv. Reminder");
         end;
     end;
 }

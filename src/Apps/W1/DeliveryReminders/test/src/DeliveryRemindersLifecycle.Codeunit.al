@@ -6,6 +6,7 @@
 namespace Microsoft.Purchases.DeliveryReminders;
 
 using Microsoft.Foundation.Reporting;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using System.Environment.Configuration;
@@ -40,9 +41,9 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         Migration.Migrate();
 
         ReportSelections.Get(Enum::"Report Selection Usage"::"Delivery Reminder Test DR", '1');
-        Assert.AreEqual(Report::"Delivery Reminder - Test", ReportSelections."Report ID", 'The test report must be initialized.');
+        Assert.AreEqual(Report::"Purch. Deliv. Rem. - Test", ReportSelections."Report ID", 'The test report must be initialized.');
         ReportSelections.Get(Enum::"Report Selection Usage"::"Issued Delivery Reminder DR", '1');
-        Assert.AreEqual(Report::"Issued Delivery Reminder", ReportSelections."Report ID", 'The issued report must be initialized.');
+        Assert.AreEqual(Report::"Issued Purch. Deliv. Reminder", ReportSelections."Report ID", 'The issued report must be initialized.');
         Assert.IsTrue(Migration.IsComplete(), 'Initialization must complete even without legacy documents.');
 #if CLEAN30
         AssertApplicationAreas(true);
@@ -82,10 +83,10 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         ReportSelections.Init();
         ReportSelections.Usage := Enum::"Report Selection Usage"::"Delivery Reminder Test DR";
         ReportSelections.Sequence := '1';
-        ReportSelections."Report ID" := Report::"Delivery Reminder - Test";
+        ReportSelections."Report ID" := Report::"Purch. Deliv. Rem. - Test";
         ReportSelections.Insert();
         ReportSelections.Usage := Enum::"Report Selection Usage"::"Issued Delivery Reminder DR";
-        ReportSelections."Report ID" := Report::"Issued Delivery Reminder";
+        ReportSelections."Report ID" := Report::"Issued Purch. Deliv. Reminder";
         Clear(ReportSelections.SystemId);
         ReportSelections.Insert();
 
@@ -93,10 +94,10 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         ReportSelectionPurchase.ReportUsage2.SetValue(Enum::"Report Selection Usage Purchase"::Order);
         ReportSelectionPurchase.ReportUsage2.SetValue(Enum::"Report Selection Usage Purchase"::"Delivery Reminder Test DR");
         ReportSelectionPurchase.First();
-        ReportSelectionPurchase."Report ID".AssertEquals(Report::"Delivery Reminder - Test");
+        ReportSelectionPurchase."Report ID".AssertEquals(Report::"Purch. Deliv. Rem. - Test");
         ReportSelectionPurchase.ReportUsage2.SetValue(Enum::"Report Selection Usage Purchase"::"Issued Delivery Reminder DR");
         ReportSelectionPurchase.First();
-        ReportSelectionPurchase."Report ID".AssertEquals(Report::"Issued Delivery Reminder");
+        ReportSelectionPurchase."Report ID".AssertEquals(Report::"Issued Purch. Deliv. Reminder");
         ReportSelectionPurchase.Close();
     end;
 
@@ -208,7 +209,7 @@ codeunit 148850 "Delivery Reminders Lifecycle"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure LegacyTermPreservesIdentityAndDoesNotOverwriteOnRetry()
     var
-        Term: Record "Delivery Reminder Term";
+        Term: Record "Purch. Deliv. Rem. Term";
         TableMetadata: Record "Table Metadata";
         Source: RecordRef;
         SourceField: FieldRef;
@@ -305,7 +306,7 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         Source."Report ID" := 5005272;
         Source.Insert();
         Source.Sequence := '2';
-        Source."Report ID" := Report::"Purchase - Order";
+        Source."Report ID" := Report::"Standard Purchase - Order";
         Source."Report Layout Name" := 'Custom layout';
         Source.Insert();
 
@@ -316,9 +317,9 @@ codeunit 148850 "Delivery Reminders Lifecycle"
 #endif
 
         Destination.Get(Enum::"Report Selection Usage"::"Delivery Reminder Test DR", '1');
-        Assert.AreEqual(Report::"Delivery Reminder - Test", Destination."Report ID", 'The standard legacy report must map to the app report.');
+        Assert.AreEqual(Report::"Purch. Deliv. Rem. - Test", Destination."Report ID", 'The standard legacy report must map to the app report.');
         Destination.Get(Enum::"Report Selection Usage"::"Delivery Reminder Test DR", '2');
-        Assert.AreEqual(Report::"Purchase - Order", Destination."Report ID", 'A custom report ID must be retained.');
+        Assert.AreEqual(Report::"Standard Purchase - Order", Destination."Report ID", 'A custom report ID must be retained.');
         Assert.AreEqual('Custom layout', Destination."Report Layout Name", 'A custom layout selection must be retained.');
         Source.Get(Enum::"Report Selection Usage".FromInteger(5005272), '1');
         Assert.AreEqual(5005272, Source."Report ID", 'Migration must leave the legacy report configuration untouched.');
@@ -329,7 +330,7 @@ codeunit 148850 "Delivery Reminders Lifecycle"
     procedure CopiesNotesToNewRecordIdsWithoutCrossCompanyCopiesOrRetryDuplicates()
     var
         TableMetadata: Record "Table Metadata";
-        Term: Record "Delivery Reminder Term";
+        Term: Record "Purch. Deliv. Rem. Term";
         SourceLink: Record "Record Link";
         OtherCompanyLink: Record "Record Link";
         DestinationLink: Record "Record Link";
