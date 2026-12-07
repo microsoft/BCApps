@@ -41,9 +41,28 @@ page 7433 "EA Corp Card Trans List"
                     Editable = false;
                     ToolTip = 'Specifies the internal corporate card identifier resolved in Business Central, not a card number supplied by the provider.';
                 }
+                field("Expense User Full Name"; ExpenseUserFullName)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Expense User Full Name';
+                    ToolTip = 'Specifies the full name of the expense user associated with the card.';
+                }
+                field("Expense User No."; ExpenseUserNo)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Expense User No.';
+                    ToolTip = 'Specifies the number of the expense user associated with the card, to distinguish users with the same name.';
+                }
                 field("Card Last 4"; Rec."Card Last 4")
                 {
                     ApplicationArea = Basic, Suite;
+                    Visible = false;
+                }
+                field("Card Identification Digits"; Rec.GetIdentificationDigits())
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Card Identification Digits';
+                    ToolTip = 'Specifies the last card-number digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
                 }
                 field("Provider Trans Id"; Rec."Provider Trans Id")
                 {
@@ -235,7 +254,24 @@ page 7433 "EA Corp Card Trans List"
         }
     }
 
+    trigger OnAfterGetRecord()
+    begin
+        CorpCardSelectionMgt.GetCardExpenseUser(Rec."Card Id", ExpenseUserNo, ExpenseUserFullName, CardExpenseUserNos, CardExpenseUserNames);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Clear(CardExpenseUserNos);
+        Clear(CardExpenseUserNames);
+        exit(Rec.Find(Which));
+    end;
+
     var
+        CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        CardExpenseUserNos: Dictionary of [Code[50], Code[20]];
+        CardExpenseUserNames: Dictionary of [Code[50], Text[100]];
+        ExpenseUserNo: Code[20];
+        ExpenseUserFullName: Text[100];
         NoLinkedExpenseErr: Label 'No linked expense exists for the selected transaction.';
         NoLinkedStatementErr: Label 'No provider statement is linked to the selected transaction.';
         ReverseCardLiabilityQst: Label 'Do you want to reverse this card liability transfer? Statement reconciliation will need to be reviewed.';

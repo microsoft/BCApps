@@ -795,6 +795,66 @@ codeunit 137603 "SCM CETAF Costing Revaluation"
         ItemJournalLine.TestField("Unit Cost (Calculated)", UnitAmount);
     end;
 
+    [Test]
+    procedure RevalOfTransferredOutputWithLaterValuationDate()
+    var
+        ProdItem: Record Item;
+        CompItem: Record Item;
+        Location: Record Location;
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionOrder: Record "Production Order";
+        ProdOrderLine: Record "Prod. Order Line";
+        ItemJournalBatch: Record "Item Journal Batch";
+        ItemJournalLine: Record "Item Journal Line";
+        StandardCost: Decimal;
+        Qty: Decimal;
+    begin
+        // [FEATURE] [Output] [Transfer] [Standard Cost]
+        // [SCENARIO 657790] Calculate Inventory Value in revaluation journal recognizes cost of transferred output with Valuation Date > Posting Date.
+        Initialize();
+        StandardCost := LibraryRandom.RandDec(100, 2);
+        Qty := LibraryRandom.RandIntInRange(10, 20);
+
+        // [GIVEN] Component item "C" in inventory.
+        LibraryInventory.CreateItem(CompItem);
+        LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, CompItem."No.", 1);
+        CreateAndPostItemJnlLine(CompItem."No.", '', Qty, LibraryRandom.RandDec(100, 2));
+
+        // [GIVEN] Production item "P" with Costing Method = Standard, Standard Cost = 15 LCY.
+        LibraryInventory.CreateItemSimple(ProdItem, ProdItem."Costing Method"::Standard, StandardCost);
+        ProdItem.Validate("Replenishment System", ProdItem."Replenishment System"::"Prod. Order");
+        ProdItem.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        ProdItem.Modify(true);
+
+        // [GIVEN] Released production order for 10 pcs of item "P". Output is posted on WORKDATE.
+        LibraryManufacturing.CreateAndRefreshProductionOrder(
+          ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, ProdItem."No.", Qty);
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        LibraryManufacturing.PostOutput(ProdOrderLine, Qty, WorkDate(), StandardCost);
+
+        // [GIVEN] The output is moved to location "L" on WORKDATE.
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreateAndPostReclassJnlLine(ProdItem."No.", '', Location.Code, Qty);
+
+        // [GIVEN] Component "C" is consumed on WORKDATE + 30 days, so the valuation date of the output and the transfer is moved forward.
+        // [GIVEN] Adjust cost.
+        LibraryManufacturing.PostConsumption(ProdOrderLine, CompItem, '', '', Qty, WorkDate() + 30, CompItem."Unit Cost");
+        LibraryCosting.AdjustCostItemEntries(StrSubstNo('%1|%2', CompItem."No.", ProdItem."No."), '');
+
+        // [WHEN] Calculate Inventory Value for item "P" in revaluation journal on WORKDATE + 1 day.
+        LibraryPatterns.CalculateInventoryValueRun(
+          ItemJournalBatch, ProdItem, WorkDate() + 1, "Inventory Value Calc. Per"::Item, false, false, false, "Inventory Value Calc. Base"::" ", false, '', '');
+
+        // [THEN] A revaluation journal line for item "P" with quantity = 10 and calculated inventory value = 150 LCY is created.
+        ItemJournalLine.SetRange("Journal Batch Name", ItemJournalBatch.Name);
+        ItemJournalLine.SetRange("Item No.", ProdItem."No.");
+        ItemJournalLine.FindFirst();
+        ItemJournalLine.TestField(Quantity, Qty);
+        ItemJournalLine.TestField("Inventory Value (Calculated)", Round(Qty * StandardCost, LibraryERM.GetAmountRoundingPrecision()));
+    end;
+
     local procedure TestRevalueExistingInv(CostingMethod: Enum "Costing Method"; StandardCost: Decimal; CalcPer: Enum "Inventory Value Calc. Per"; FilterByLocation: Boolean)
     var
         Item: Record Item;
