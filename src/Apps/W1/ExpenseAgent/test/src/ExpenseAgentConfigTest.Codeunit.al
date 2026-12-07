@@ -714,19 +714,21 @@ codeunit 148361 "Expense Agent Config. Test"
     [Test]
     procedure RegisterErpConfigurationWithoutServiceAddressSendsNoRequest()
     var
-        AzureKeyVaultTestLibrary: Codeunit "Azure Key Vault Test Library";
+        LibraryAzureKVMockMgmt: Codeunit "Library - Azure KV Mock Mgmt.";
         EAHttpClient: Codeunit "EA Http Client";
     begin
         // [SCENARIO 659672] Without a configured service address, registration fails with the registration message and sends nothing
         Initialize();
-        // [GIVEN] No service address secret is available
-        AzureKeyVaultTestLibrary.ClearSecrets();
+        // [GIVEN] The secret store has no service address
+        LibraryAzureKVMockMgmt.InitMockAzureKeyvaultSecretProvider();
+        LibraryAzureKVMockMgmt.UseAzureKeyvaultSecretProvider();
         MockRequestCount := 0;
         // [WHEN] The environment is registered
         asserterror EAHttpClient.RegisterErpConfiguration(false);
         // [THEN] The registration failure message is raised and no request is sent
         Assert.ExpectedError(ErpRegistrationFailedErr);
         Assert.AreEqual(0, MockRequestCount, 'No request may be sent without a service address.');
+        ClearMockServiceBaseUrl();
     end;
 
     [HttpClientHandler]
