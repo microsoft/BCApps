@@ -32,6 +32,8 @@ codeunit 148361 "Expense Agent Config. Test"
         ServiceUnreachableErr: Label 'We couldn''t connect to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
         CanConfigureRequiredErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to turn on Can Configure Agent for you in Agent Access Control in Expense Management Setup.';
         AccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
+        UserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
+        TenantMismatchErr: Label 'You cannot enable or disable Expense Agent. Guest users and external administrators have currently limited access to the Expense Agent.';
         TemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
 
     [Test]
@@ -543,6 +545,18 @@ codeunit 148361 "Expense Agent Config. Test"
             Assert.AreEqual(Page::"Expense Agent Setup", FailureErrorInfo.PageNo, 'The recovery action must open Expense Management Setup.');
         Assert.IsSubstring(FailureErrorInfo.DetailedMessage, '403');
         Assert.IsSubstring(FailureErrorInfo.DetailedMessage, LowerCase(Format(CorrelationId, 0, 4)));
+    end;
+
+    [Test]
+    procedure ErpConfigAccessControlCodesShowSpecificMessages()
+    begin
+        // [SCENARIO 659672] Each access-control error code maps to its own message
+        // [GIVEN] The service rejects registration with HTTP 403 and a specific error code
+        // [WHEN] The registration failure errors are built
+        // [THEN] A missing access entry, a tenant mismatch and a failed sign-in get their own messages
+        Assert.ExpectedMessage(UserNotFoundErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"ERP_CONFIGURE_USER_NOT_FOUND","detail":"Sample service text"}'));
+        Assert.ExpectedMessage(TenantMismatchErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"ERP_CONFIGURE_TENANT_MISMATCH","detail":"Sample service text"}'));
+        Assert.ExpectedMessage(SignInFailedErr, GetErpConfigFailureMessage('DELETE', true, 403, '{"errorCode":"AUTH_FAILED","detail":"Sample service text"}'));
     end;
 
     [Test]

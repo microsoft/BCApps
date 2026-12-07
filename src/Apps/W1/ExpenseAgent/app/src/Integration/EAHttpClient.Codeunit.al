@@ -34,12 +34,17 @@ codeunit 6941 "EA Http Client"
         CouldNotGetAccessTokenErr: Label 'We couldn''t sign in to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
         ErpConfigServiceUnreachableErr: Label 'We couldn''t connect to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
         ErpConfigCanConfigureRequiredErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to turn on Can Configure Agent for you in Agent Access Control in Expense Management Setup.';
+        ErpConfigUserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
+        ErpConfigTenantMismatchErr: Label 'You cannot enable or disable Expense Agent. Guest users and external administrators have currently limited access to the Expense Agent.';
         ErpConfigAccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
         ErpConfigTemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
         ErpConfigFailureDetailsTxt: Label 'Operation: %1, HTTP status: %2, correlation ID: %3, time (UTC): %4', Comment = '%1 = HTTP method, such as POST or DELETE; %2 = HTTP status code or the text "No response"; %3 = correlation ID; %4 = UTC date and time';
         ErpConfigNoResponseTxt: Label 'No response';
         OpenExpenseManagementSetupLbl: Label 'Open Expense Management Setup';
         ErpConfigurePermissionRequiredCodeTok: Label 'ERP_CONFIGURE_PERMISSION_REQUIRED', Locked = true;
+        ErpConfigureUserNotFoundCodeTok: Label 'ERP_CONFIGURE_USER_NOT_FOUND', Locked = true;
+        ErpConfigureTenantMismatchCodeTok: Label 'ERP_CONFIGURE_TENANT_MISMATCH', Locked = true;
+        AuthFailedCodeTok: Label 'AUTH_FAILED', Locked = true;
         ServiceErrorCodePropertyTok: Label 'errorCode', Locked = true;
         ServiceErrorCodeCharactersTok: Label 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_', Locked = true;
         HttpMethodDimensionTok: Label 'HttpMethod', Locked = true;
@@ -608,7 +613,6 @@ codeunit 6941 "EA Http Client"
     /// </summary>
     internal procedure GetErpConfigFailureErrorInfo(HttpMethod: Text; ResponseReceived: Boolean; HttpStatusCode: Integer; ResponseBody: Text; CorrelationId: Guid) FailureErrorInfo: ErrorInfo
     var
-        AgentSystemPermissions: Codeunit "Agent System Permissions";
         StatusText: Text;
     begin
         FailureErrorInfo.ErrorType := ErrorType::Client;
@@ -627,18 +631,33 @@ codeunit 6941 "EA Http Client"
             401:
                 FailureErrorInfo.Message := CouldNotGetAccessTokenErr;
             403:
-                if GetServiceErrorCode(ResponseBody) = ErpConfigurePermissionRequiredCodeTok then begin
-                    FailureErrorInfo.Message := ErpConfigCanConfigureRequiredErr;
-                    if AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then begin
-                        FailureErrorInfo.PageNo := Page::"Expense Agent Setup";
-                        FailureErrorInfo.AddNavigationAction(OpenExpenseManagementSetupLbl);
-                    end;
-                end else
-                    FailureErrorInfo.Message := ErpConfigAccessDeniedErr;
+                case GetServiceErrorCode(ResponseBody) of
+                    ErpConfigurePermissionRequiredCodeTok:
+                        SetErpConfigAccessControlError(FailureErrorInfo, ErpConfigCanConfigureRequiredErr);
+                    ErpConfigureUserNotFoundCodeTok:
+                        SetErpConfigAccessControlError(FailureErrorInfo, ErpConfigUserNotFoundErr);
+                    ErpConfigureTenantMismatchCodeTok:
+                        FailureErrorInfo.Message := ErpConfigTenantMismatchErr;
+                    AuthFailedCodeTok:
+                        FailureErrorInfo.Message := CouldNotGetAccessTokenErr;
+                    else
+                        FailureErrorInfo.Message := ErpConfigAccessDeniedErr;
+                end;
             429, 503:
                 FailureErrorInfo.Message := ErpConfigTemporarilyUnavailableErr;
             else
                 FailureErrorInfo.Message := GetErpConfigGenericFailureMessage(HttpMethod);
+        end;
+    end;
+
+    local procedure SetErpConfigAccessControlError(var FailureErrorInfo: ErrorInfo; Message: Text)
+    var
+        AgentSystemPermissions: Codeunit "Agent System Permissions";
+    begin
+        FailureErrorInfo.Message := Message;
+        if AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then begin
+            FailureErrorInfo.PageNo := Page::"Expense Agent Setup";
+            FailureErrorInfo.AddNavigationAction(OpenExpenseManagementSetupLbl);
         end;
     end;
 
