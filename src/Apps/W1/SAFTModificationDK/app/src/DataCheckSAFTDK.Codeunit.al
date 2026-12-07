@@ -20,6 +20,7 @@ using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Receivables;
+using System.Reflection;
 using System.Utilities;
 
 codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
@@ -41,6 +42,8 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         AssortedSourceCodeTxt: label 'A', Locked = true;
         SAFTVersionOfExportDiffersErr: label 'The audit files of export %1 were generated in SAF-T %2, but SAF-T %3 is selected in the Audit File Export Setup. To restart single audit files, select SAF-T %2 in the setup. To generate all audit files in SAF-T %3, start the export again.', Comment = '%1 - ID of the audit file export document, %2 - SAF-T version of the generated audit files, %3 - SAF-T version selected in the setup, e.g. 2.1';
         AuditFileVersionTagTxt: label 'AuditFileVersion>', Locked = true;
+        TaxCodeDescriptionMissingErr: label 'VAT posting setup %1 %2 must have a description, because the description of its tax codes is mandatory in SAF-T 2.1.', Comment = '%1 - VAT business posting group, %2 - VAT product posting group';
+        AddressFieldMissingErr: label '%1 must be specified for %2 %3, because the street name and the city of the exported addresses are mandatory in SAF-T 2.1.', Comment = '%1 - field caption, for example City, %2 - table caption, for example Customer, %3 - number or name of the record';
 
     procedure CheckDataToExport(var AuditFileExportHeader: Record "Audit File Export Header") DataCheckStatus: enum "Audit Data Check status"
     begin
@@ -93,6 +96,100 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         CheckReferencedGLAccountsMapped(AuditFileExportHeader);
         CheckVATPostingSetupsOfDocumentsWithoutVATEntries(AuditFileExportHeader);
         CheckBankAccounts(AuditFileExportHeader, CompanyInformation);
+        CheckTaxCodeDescriptions();
+        CheckExportedAddresses(AuditFileExportHeader, CompanyInformation);
+    end;
+
+    local procedure CheckTaxCodeDescriptions()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        ErrorMessageManagement: Codeunit "Error Message Management";
+    begin
+        // Each VAT posting setup with a VAT account is exported as tax code details, which must have a description
+        VATPostingSetup.SetLoadFields("VAT Bus. Posting Group", "VAT Prod. Posting Group", Description, "Sales VAT Account", "Purchase VAT Account");
+        if not VATPostingSetup.FindSet() then
+            exit;
+        repeat
+            if (VATPostingSetup.Description = '') and
+               ((VATPostingSetup."Sales VAT Account" <> '') or (VATPostingSetup."Purchase VAT Account" <> ''))
+            then
+                ErrorMessageManagement.LogErrorMessage(
+                    0, StrSubstNo(TaxCodeDescriptionMissingErr, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group"),
+                    VATPostingSetup, VATPostingSetup.FieldNo(Description), '');
+        until VATPostingSetup.Next() = 0;
+    end;
+
+    local procedure CheckExportedAddresses(var AuditFileExportHeader: Record "Audit File Export Header"; var CompanyInformation: Record "Company Information")
+    var
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+    begin
+        // The street name and the city are mandatory in the exported addresses of the company and of the customers and suppliers with entries in the period.
+        // Posted documents with an incomplete address are exported with the address of the customer or vendor, so only the master data is checked.
+        CheckAddress(
+            CompanyInformation, CompanyInformation.Address, CompanyInformation."Address 2", CompanyInformation.City,
+            CompanyInformation.FieldNo(Address), CompanyInformation.FieldNo(City), CompanyInformation.TableCaption(), CompanyInformation.Name);
+
+        // Only the customers and vendors with an incomplete address are read, because there can be many of them without entries in the period
+        Customer.SetLoadFields("No.", Address, "Address 2", City);
+        Customer.FilterGroup(-1);
+        Customer.SetRange(Address, '');
+        Customer.SetRange(City, '');
+        if Customer.FindSet() then
+            repeat
+                if CustomerHasEntriesInPeriod(Customer."No.", AuditFileExportHeader) then
+                    CheckAddress(
+                        Customer, Customer.Address, Customer."Address 2", Customer.City,
+                        Customer.FieldNo(Address), Customer.FieldNo(City), Customer.TableCaption(), Customer."No.");
+            until Customer.Next() = 0;
+
+        Vendor.SetLoadFields("No.", Address, "Address 2", City);
+        Vendor.FilterGroup(-1);
+        Vendor.SetRange(Address, '');
+        Vendor.SetRange(City, '');
+        if Vendor.FindSet() then
+            repeat
+                if VendorHasEntriesInPeriod(Vendor."No.", AuditFileExportHeader) then
+                    CheckAddress(
+                        Vendor, Vendor.Address, Vendor."Address 2", Vendor.City,
+                        Vendor.FieldNo(Address), Vendor.FieldNo(City), Vendor.TableCaption(), Vendor."No.");
+            until Vendor.Next() = 0;
+    end;
+
+    local procedure CustomerHasEntriesInPeriod(CustomerNo: Code[20]; var AuditFileExportHeader: Record "Audit File Export Header"): Boolean
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        CustLedgerEntry.SetCurrentKey("Customer No.", "Posting Date");
+        CustLedgerEntry.SetRange("Customer No.", CustomerNo);
+        CustLedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", ClosingDate(AuditFileExportHeader."Ending Date"));
+        exit(not CustLedgerEntry.IsEmpty());
+    end;
+
+    local procedure VendorHasEntriesInPeriod(VendorNo: Code[20]; var AuditFileExportHeader: Record "Audit File Export Header"): Boolean
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        VendorLedgerEntry.SetCurrentKey("Vendor No.", "Posting Date");
+        VendorLedgerEntry.SetRange("Vendor No.", VendorNo);
+        VendorLedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", ClosingDate(AuditFileExportHeader."Ending Date"));
+        exit(not VendorLedgerEntry.IsEmpty());
+    end;
+    local procedure CheckAddress(RecordVariant: Variant; Address: Text; Address2: Text; City: Text; AddressFieldNo: Integer; CityFieldNo: Integer; TableCaption: Text; RecordDescription: Text)
+    var
+        DataTypeManagement: Codeunit "Data Type Management";
+        ErrorMessageManagement: Codeunit "Error Message Management";
+        RecRef: RecordRef;
+    begin
+        DataTypeManagement.GetRecordRef(RecordVariant, RecRef);
+        if (Address = '') and (Address2 = '') then
+            ErrorMessageManagement.LogErrorMessage(
+                0, StrSubstNo(AddressFieldMissingErr, RecRef.Field(AddressFieldNo).Caption(), TableCaption, RecordDescription),
+                RecordVariant, AddressFieldNo, '');
+        if City = '' then
+            ErrorMessageManagement.LogErrorMessage(
+                0, StrSubstNo(AddressFieldMissingErr, RecRef.Field(CityFieldNo).Caption(), TableCaption, RecordDescription),
+                RecordVariant, CityFieldNo, '');
     end;
 
     local procedure CheckExportDataTypeEnabled(var AuditFileExportHeader: Record "Audit File Export Header"; ExportDataType: Enum "Audit File Export Data Type")
@@ -204,7 +301,7 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         Customer: Record Customer;
         CustomerPostingGroup: Record "Customer Posting Group";
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        CheckedCustomers: List of [Code[20]];
+        CheckedCustomers: Dictionary of [Code[20], Boolean];
         PostingGroups: List of [Code[20]];
         PostingGroupCode: Code[20];
     begin
@@ -216,8 +313,8 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
             exit;
         repeat
             AddCodeToList(PostingGroups, CustLedgerEntry."Customer Posting Group");
-            if not CheckedCustomers.Contains(CustLedgerEntry."Customer No.") then begin
-                CheckedCustomers.Add(CustLedgerEntry."Customer No.");
+            if not CheckedCustomers.ContainsKey(CustLedgerEntry."Customer No.") then begin
+                CheckedCustomers.Add(CustLedgerEntry."Customer No.", true);
                 Customer.SetLoadFields("Customer Posting Group");
                 if Customer.Get(CustLedgerEntry."Customer No.") then
                     AddCodeToList(PostingGroups, Customer."Customer Posting Group");
@@ -235,7 +332,7 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         Vendor: Record Vendor;
         VendorPostingGroup: Record "Vendor Posting Group";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        CheckedVendors: List of [Code[20]];
+        CheckedVendors: Dictionary of [Code[20], Boolean];
         PostingGroups: List of [Code[20]];
         PostingGroupCode: Code[20];
     begin
@@ -247,8 +344,8 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
             exit;
         repeat
             AddCodeToList(PostingGroups, VendorLedgerEntry."Vendor Posting Group");
-            if not CheckedVendors.Contains(VendorLedgerEntry."Vendor No.") then begin
-                CheckedVendors.Add(VendorLedgerEntry."Vendor No.");
+            if not CheckedVendors.ContainsKey(VendorLedgerEntry."Vendor No.") then begin
+                CheckedVendors.Add(VendorLedgerEntry."Vendor No.", true);
                 Vendor.SetLoadFields("Vendor Posting Group");
                 if Vendor.Get(VendorLedgerEntry."Vendor No.") then
                     AddCodeToList(PostingGroups, Vendor."Vendor Posting Group");

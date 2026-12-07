@@ -350,6 +350,50 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.FinalizeXmlNode();
     end;
 
+    local procedure IsAddressIncomplete(StreetName: Text; City: Text): Boolean
+    begin
+        // The street name and the city are mandatory in an address of the schema
+        if not SAFTExportOptions.EnforceSchemaCompliance() then
+            exit(false);
+        exit((StreetName.Trim() = '') or (City.Trim() = ''));
+    end;
+
+    local procedure ExportCustomerBillingAddress(CustomerNo: Code[20]; StreetName: Text; City: Text; PostalCode: Text; Country: Text)
+    var
+        Customer: Record Customer;
+    begin
+        // The billing address is mandatory, so the address of the customer is exported when the address of the posted document is incomplete
+        if IsAddressIncomplete(StreetName, City) then begin
+            Customer.SetLoadFields(Address, "Address 2", City, "Post Code", "Country/Region Code");
+            if Customer.Get(CustomerNo) then
+                if not IsAddressIncomplete(CombineWithSpace(Customer.Address, Customer."Address 2"), Customer.City) then begin
+                    StreetName := CombineWithSpace(Customer.Address, Customer."Address 2");
+                    City := Customer.City;
+                    PostalCode := Customer."Post Code";
+                    Country := Customer."Country/Region Code";
+                end;
+        end;
+        ExportAddress(BillingAddressTxt, StreetName, City, PostalCode, Country, BillingAddressTxt);
+    end;
+
+    local procedure ExportVendorBillingAddress(VendorNo: Code[20]; StreetName: Text; City: Text; PostalCode: Text; Country: Text)
+    var
+        Vendor: Record Vendor;
+    begin
+        // The billing address is mandatory, so the address of the vendor is exported when the address of the posted document is incomplete
+        if IsAddressIncomplete(StreetName, City) then begin
+            Vendor.SetLoadFields(Address, "Address 2", City, "Post Code", "Country/Region Code");
+            if Vendor.Get(VendorNo) then
+                if not IsAddressIncomplete(CombineWithSpace(Vendor.Address, Vendor."Address 2"), Vendor.City) then begin
+                    StreetName := CombineWithSpace(Vendor.Address, Vendor."Address 2");
+                    City := Vendor.City;
+                    PostalCode := Vendor."Post Code";
+                    Country := Vendor."Country/Region Code";
+                end;
+        end;
+        ExportAddress(BillingAddressTxt, StreetName, City, PostalCode, Country, BillingAddressTxt);
+    end;
+
     local procedure ExportContact(FirstName: Text; LastName: Text; Telephone: Text; Fax: Text; Email: Text; Website: Text; MobilePhone: Text)
     begin
         if (FirstName.Trim() = '') or (LastName.Trim() = '') then
@@ -1188,6 +1232,8 @@ codeunit 5289 "Generate File SAF-T"
         Vendor.SetLoadFields(Name, "Name 2", Address, "Address 2", City, "Post Code", "Country/Region Code");
         if not Vendor.Get(VendorNo) then
             exit;
+        if IsAddressIncomplete(CombineWithSpace(Vendor.Address, Vendor."Address 2"), Vendor.City) then
+            exit;
 
         XmlHelper.SetCurrentRec(Vendor);
         XmlHelper.AddNewXmlNode('Supplier', '');
@@ -1784,9 +1830,9 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('InvoiceNo', SalesInvoiceHeader."No.");
         XmlHelper.AddNewXmlNode('CustomerInfo', '');
         XmlHelper.AppendXmlNode('CustomerID', SalesInvoiceHeader."Bill-to Customer No.");
-        ExportAddress(
-            BillingAddressTxt, CombineWithSpace(SalesInvoiceHeader."Bill-to Address", SalesInvoiceHeader."Bill-to Address 2"),
-            SalesInvoiceHeader."Bill-to City", SalesInvoiceHeader."Bill-to Post Code", SalesInvoiceHeader."Bill-to Country/Region Code", BillingAddressTxt);
+        ExportCustomerBillingAddress(
+            SalesInvoiceHeader."Bill-to Customer No.", CombineWithSpace(SalesInvoiceHeader."Bill-to Address", SalesInvoiceHeader."Bill-to Address 2"),
+            SalesInvoiceHeader."Bill-to City", SalesInvoiceHeader."Bill-to Post Code", SalesInvoiceHeader."Bill-to Country/Region Code");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.AppendXmlNode('AccountID', GetReceivablesAccount(SalesInvoiceHeader."Customer Posting Group"));
@@ -1798,7 +1844,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (SalesInvoiceHeader."Ship-to Address" = '') and (SalesInvoiceHeader."Ship-to Address 2" = '') and (SalesInvoiceHeader."Ship-to City" = '') and
             (SalesInvoiceHeader."Ship-to Post Code" = '') and (SalesInvoiceHeader."Ship-to Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(SalesInvoiceHeader."Ship-to Address", SalesInvoiceHeader."Ship-to Address 2"), SalesInvoiceHeader."Ship-to City") then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(SalesInvoiceHeader."Ship-to Address", SalesInvoiceHeader."Ship-to Address 2"),
@@ -1810,7 +1856,8 @@ codeunit 5289 "Generate File SAF-T"
         if Location.Get(SalesInvoiceHeader."Location Code") then;
         ShipFromInfoEmpty := (SalesInvoiceHeader."Package Tracking No." = '') and (SalesInvoiceHeader."Location Code" = '');
         ShipFromAddressEmpty :=
-            (Location.Address = '') and (Location."Address 2" = '') and (Location.City = '') and (Location."Post Code" = '') and (Location."Country/Region Code" = '');
+            (Location.Address = '') and (Location."Address 2" = '') and (Location.City = '') and (Location."Post Code" = '') and (Location."Country/Region Code" = '') or
+            IsAddressIncomplete(CombineWithSpace(Location.Address, Location."Address 2"), Location.City);
         if (not ShipFromInfoEmpty or not ShipFromAddressEmpty) and
            not (ShipFromAddressEmpty and SAFTExportOptions.SkipShippingPointWithoutAddress())
         then begin
@@ -1969,9 +2016,9 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('InvoiceNo', SalesCrMemoHeader."No.");
         XmlHelper.AddNewXmlNode('CustomerInfo', '');
         XmlHelper.AppendXmlNode('CustomerID', SalesCrMemoHeader."Bill-to Customer No.");
-        ExportAddress(
-            BillingAddressTxt, CombineWithSpace(SalesCrMemoHeader."Bill-to Address", SalesCrMemoHeader."Bill-to Address 2"),
-            SalesCrMemoHeader."Bill-to City", SalesCrMemoHeader."Bill-to Post Code", SalesCrMemoHeader."Bill-to Country/Region Code", BillingAddressTxt);
+        ExportCustomerBillingAddress(
+            SalesCrMemoHeader."Bill-to Customer No.", CombineWithSpace(SalesCrMemoHeader."Bill-to Address", SalesCrMemoHeader."Bill-to Address 2"),
+            SalesCrMemoHeader."Bill-to City", SalesCrMemoHeader."Bill-to Post Code", SalesCrMemoHeader."Bill-to Country/Region Code");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.AppendXmlNode('AccountID', GetReceivablesAccount(SalesCrMemoHeader."Customer Posting Group"));
@@ -1983,7 +2030,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (SalesCrMemoHeader."Ship-to Address" = '') and (SalesCrMemoHeader."Ship-to Address 2" = '') and (SalesCrMemoHeader."Ship-to City" = '') and
             (SalesCrMemoHeader."Ship-to Post Code" = '') and (SalesCrMemoHeader."Ship-to Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(SalesCrMemoHeader."Ship-to Address", SalesCrMemoHeader."Ship-to Address 2"), SalesCrMemoHeader."Ship-to City") then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(SalesCrMemoHeader."Ship-to Address", SalesCrMemoHeader."Ship-to Address 2"),
@@ -2197,9 +2244,9 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('InvoiceNo', PurchInvHeader."No.");
         XmlHelper.AddNewXmlNode('SupplierInfo', '');
         XmlHelper.AppendXmlNode('SupplierID', PurchInvHeader."Pay-to Vendor No.");
-        ExportAddress(
-            BillingAddressTxt, CombineWithSpace(PurchInvHeader."Pay-to Address", PurchInvHeader."Pay-to Address 2"),
-            PurchInvHeader."Pay-to City", PurchInvHeader."Pay-to Post Code", PurchInvHeader."Pay-to Country/Region Code", BillingAddressTxt);
+        ExportVendorBillingAddress(
+            PurchInvHeader."Pay-to Vendor No.", CombineWithSpace(PurchInvHeader."Pay-to Address", PurchInvHeader."Pay-to Address 2"),
+            PurchInvHeader."Pay-to City", PurchInvHeader."Pay-to Post Code", PurchInvHeader."Pay-to Country/Region Code");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.AppendXmlNode('AccountID', GetPayablesAccount(PurchInvHeader."Vendor Posting Group"));
@@ -2211,7 +2258,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (PurchInvHeader."Ship-to Address" = '') and (PurchInvHeader."Ship-to Address 2" = '') and (PurchInvHeader."Ship-to City" = '') and
             (PurchInvHeader."Ship-to Post Code" = '') and (PurchInvHeader."Ship-to Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(PurchInvHeader."Ship-to Address", PurchInvHeader."Ship-to Address 2"), PurchInvHeader."Ship-to City") then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(PurchInvHeader."Ship-to Address", PurchInvHeader."Ship-to Address 2"),
@@ -2366,9 +2413,9 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('InvoiceNo', PurchCrMemoHdr."No.");
         XmlHelper.AddNewXmlNode('SupplierInfo', '');
         XmlHelper.AppendXmlNode('SupplierID', PurchCrMemoHdr."Pay-to Vendor No.");
-        ExportAddress(
-            BillingAddressTxt, CombineWithSpace(PurchCrMemoHdr."Pay-to Address", PurchCrMemoHdr."Pay-to Address 2"),
-            PurchCrMemoHdr."Pay-to City", PurchCrMemoHdr."Pay-to Post Code", PurchCrMemoHdr."Pay-to Country/Region Code", BillingAddressTxt);
+        ExportVendorBillingAddress(
+            PurchCrMemoHdr."Pay-to Vendor No.", CombineWithSpace(PurchCrMemoHdr."Pay-to Address", PurchCrMemoHdr."Pay-to Address 2"),
+            PurchCrMemoHdr."Pay-to City", PurchCrMemoHdr."Pay-to Post Code", PurchCrMemoHdr."Pay-to Country/Region Code");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.AppendXmlNode('AccountID', GetPayablesAccount(PurchCrMemoHdr."Vendor Posting Group"));
@@ -2380,7 +2427,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (PurchCrMemoHdr."Ship-to Address" = '') and (PurchCrMemoHdr."Ship-to Address 2" = '') and (PurchCrMemoHdr."Ship-to City" = '') and
             (PurchCrMemoHdr."Ship-to Post Code" = '') and (PurchCrMemoHdr."Ship-to Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(PurchCrMemoHdr."Ship-to Address", PurchCrMemoHdr."Ship-to Address 2"), PurchCrMemoHdr."Ship-to City") then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(PurchCrMemoHdr."Ship-to Address", PurchCrMemoHdr."Ship-to Address 2"),
@@ -2391,7 +2438,8 @@ codeunit 5289 "Generate File SAF-T"
         Location.SetLoadFields(Address, "Address 2", City, "Post Code", "Country/Region Code");
         if Location.Get(PurchCrMemoHdr."Location Code") then;
         ShipFromAddressEmpty :=
-            (Location.Address = '') and (Location."Address 2" = '') and (Location.City = '') and (Location."Post Code" = '') and (Location."Country/Region Code" = '');
+            (Location.Address = '') and (Location."Address 2" = '') and (Location.City = '') and (Location."Post Code" = '') and (Location."Country/Region Code" = '') or
+            IsAddressIncomplete(CombineWithSpace(Location.Address, Location."Address 2"), Location.City);
         if not ShipFromAddressEmpty then begin
             XmlHelper.AddNewXmlNode('ShipFrom', '');
             ExportAddress(
@@ -2927,7 +2975,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (ShipToAddress.Address = '') and (ShipToAddress."Address 2" = '') and (ShipToAddress.City = '') and
             (ShipToAddress."Post Code" = '') and (ShipToAddress."Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(ShipToAddress.Address, ShipToAddress."Address 2"), ShipToAddress.City) then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(ShipToAddress.Address, ShipToAddress."Address 2"),
@@ -2938,7 +2986,8 @@ codeunit 5289 "Generate File SAF-T"
         SAFTDataMgt.GetShipFromAddressFromItemLedgerEntry(ItemLedgerEntry, ShipFromAddress, PackageTrackingNo);
         ShipFromAddressEmpty :=
             (ShipFromAddress.Address = '') and (ShipFromAddress."Address 2" = '') and (ShipFromAddress.City = '') and
-            (ShipFromAddress."Post Code" = '') and (ShipFromAddress."Country/Region Code" = '');
+            (ShipFromAddress."Post Code" = '') and (ShipFromAddress."Country/Region Code" = '') or
+            IsAddressIncomplete(CombineWithSpace(ShipFromAddress.Address, ShipFromAddress."Address 2"), ShipFromAddress.City);
         if (not ShipFromAddressEmpty or (PackageTrackingNo <> '')) and
            not (ShipFromAddressEmpty and SAFTExportOptions.SkipShippingPointWithoutAddress())
         then begin

@@ -1655,6 +1655,102 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
+    procedure PurchaseInvoiceWithIncompleteAddressIsExportedWithAddressOfVendorInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        Vendor: Record Vendor;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] A posted purchase invoice without pay-to city is exported with the address of the vendor, because the billing address is mandatory
+        InitializeSAFTExport();
+
+        // [GIVEN] Posted purchase invoice "I" for vendor "V" with city "Odense"
+        Vendor.Get(CreateDanishVendor());
+        PurchInvHeader.Get(PostPurchaseDocument(Enum::"Purchase Document Type"::Invoice, Vendor."No.", CreateItemWithDescription(), WorkDate(), ''));
+
+        // [GIVEN] Pay-to city of "I" is empty
+        PurchInvHeader."Pay-to City" := '';
+        PurchInvHeader.Modify();
+
+        // [WHEN] Export the audit file
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The files are valid against the schema and the billing address of "I" has city "Odense"
+        VerifyAuditFileNodeValue(
+            AuditFileExportHeader, 3,
+            '/n:AuditFile/n:SourceDocuments/n:PurchaseInvoices/n:Invoice[n:InvoiceNo="' + PurchInvHeader."No." + '"]/n:SupplierInfo/n:BillingAddress/n:City',
+            Vendor.City);
+    end;
+
+    [Test]
+    procedure DataCheckFailsForExportedVendorWithoutCityInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VendorWithEntries: Record Vendor;
+        VendorWithoutEntries: Record Vendor;
+        Assert: Codeunit Assert;
+        Errors: Text;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] Data check fails for a vendor without city that is exported, but not for a vendor without city and without entries in the period
+        InitializeSAFTExport();
+
+        // [GIVEN] Vendor "V1" with a posted purchase invoice in the period and without city
+        VendorWithEntries.Get(CreateDanishVendor());
+        PostPurchaseInvoice(VendorWithEntries."No.");
+        VendorWithEntries.City := '';
+        VendorWithEntries.Modify();
+
+        // [GIVEN] Vendor "V2" without entries and without city
+        VendorWithoutEntries.Get(CreateDanishVendor());
+        VendorWithoutEntries.City := '';
+        VendorWithoutEntries.Modify();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, CreateGLAccountMapping(WorkDate()), Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
+        Errors := GetDataCheckErrors(AuditFileExportHeader);
+
+        // [THEN] Data check reports the missing city of "V1" but not of "V2"
+        Assert.IsTrue(
+            Errors.Contains(StrSubstNo(AddressFieldMissingTxt, VendorWithEntries.FieldCaption(City), VendorWithEntries.TableCaption(), VendorWithEntries."No.")),
+            'Data check must report the missing city of the exported vendor.');
+        Assert.IsFalse(
+            Errors.Contains(StrSubstNo(AddressFieldMissingTxt, VendorWithoutEntries.FieldCaption(City), VendorWithoutEntries.TableCaption(), VendorWithoutEntries."No.")),
+            'Data check must not report a vendor that is not exported.');
+    end;
+
+    [Test]
+    procedure DataCheckFailsForVATPostingSetupWithoutDescriptionInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+        Assert: Codeunit Assert;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 650146] Data check fails for a VAT posting setup without description, because the description of the exported tax codes is mandatory
+        InitializeSAFTExport();
+
+        // [GIVEN] VAT posting setup "S" with VAT accounts and without description
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 25);
+        VATPostingSetup.Description := '';
+        VATPostingSetup.Modify();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, CreateGLAccountMapping(WorkDate()), Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
+
+        // [THEN] Data check reports the missing description of "S"
+        Assert.IsTrue(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(
+                StrSubstNo(TaxCodeDescriptionMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group")),
+            'Data check must report the VAT posting setup without description.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
     procedure PaymentTotalsHaveTaxOfTheirOwnPaymentInSAFTVersion21()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
@@ -2816,6 +2912,8 @@ codeunit 148057 "SAF-T Modification DK Tests"
         NodeValueIncorrectErr: Label 'Value of %1 is incorrect.', Comment = '%1 - node name';
         NodeMustBeAddedErr: Label 'Node %1 must be added.', Comment = '%1 - node name';
         NodeMustNotBeAddedErr: Label 'Node %1 must not be added.', Comment = '%1 - node name or XPath';
+        TaxCodeDescriptionMissingTxt: Label 'VAT posting setup %1 %2 must have a description', Locked = true;
+        AddressFieldMissingTxt: Label '%1 must be specified for %2 %3, because', Locked = true;
         VATPostingSetupMissingTxt: Label 'VAT posting setup %1 %2 does not exist. It is used by document %3', Locked = true;
         ReferencedGLAccountNotMappedTxt: Label 'G/L account %1 of ', Locked = true;
         InvoiceLineAccountNotMappedTxt: Label 'G/L account %1 is exported as the account of line %2 of document %3 ', Locked = true;
