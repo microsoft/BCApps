@@ -380,7 +380,11 @@ permissionset 7931 "D365 TEAM MEMBER"
                   tabledata "Analysis View Filter" = RM,
                   tabledata "API Data Upgrade" = RIMD,
                   tabledata "API Entities Setup" = RIMD,
+#if not CLEAN30
+#pragma warning disable AL0432
                   tabledata "API Extension Upload" = rimd,
+#pragma warning restore AL0432
+#endif
                   tabledata "Application Area Buffer" = RM,
                   tabledata "Application Area Setup" = RM,
                   tabledata "Applied Payment Entry" = RIMD,
@@ -755,9 +759,7 @@ permissionset 7931 "D365 TEAM MEMBER"
                   tabledata "Exchange Folder" = RM,
                   tabledata "Exchange Object" = RM,
                   tabledata "Exchange Service Setup" = RM,
-#if not CLEAN28
                   tabledata "Exchange Sync" = RM,
-#endif
                   tabledata "Exp. Invt. Order Tracking" = RM,
                   tabledata "Experience Tier Buffer" = RM,
                   tabledata "Experience Tier Setup" = RM,

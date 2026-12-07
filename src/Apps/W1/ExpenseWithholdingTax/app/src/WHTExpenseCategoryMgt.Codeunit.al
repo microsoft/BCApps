@@ -5,8 +5,10 @@
 namespace Microsoft.ExpenseTaxIntegration;
 
 using Microsoft.ExpenseAgent;
+using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Utilities;
 using Microsoft.WithholdingTax;
 using Microsoft.WithholdingTax.Employee;
 
@@ -14,6 +16,14 @@ codeunit 7056 "WHT Expense Category Mgt."
 {
     var
         NoPostingSetupErr: Label 'Withholding Tax Posting Setup does not exist for Business Posting Group %1, Product Posting Group %2.', Comment = '%1 = Bus. Post. Group, %2 = Prod. Post. Group';
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Data Classification Eval. Data", OnCreateEvaluationDataOnAfterClassifyTablesToNormal, '', true, true)]
+    local procedure ClassifyExpenseWithholdingTax()
+    var
+        DataClassificationEvalData: Codeunit "Data Classification Eval. Data";
+    begin
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"WHT Exp. Report Buffer");
+    end;
 
     [EventSubscriber(ObjectType::Table, Database::"Gen. Journal Line", OnAfterValidateEvent, 'Expense Category', false, false)]
     local procedure OnAfterExpenseCategoryValidateEmployee(var Rec: Record "Gen. Journal Line")
@@ -27,6 +37,23 @@ codeunit 7056 "WHT Expense Category Mgt."
             Rec."Wthldg. Tax Prod. Post. Group" := ExpenseCategory."Wthldg. Tax Prod. Post. Group"
         else
             Rec."Wthldg. Tax Prod. Post. Group" := '';
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Gen. Journal Line", OnAfterAccountNoOnValidateGetGLBalAccount, '', false, false)]
+    local procedure OnAfterBalAccountNoValidateEmployee(var GenJournalLine: Record "Gen. Journal Line"; var GLAccount: Record "G/L Account")
+    begin
+        if CheckWithholdingTaxDisabled() then
+            exit;
+
+        if (GenJournalLine."Account Type" <> GenJournalLine."Account Type"::Employee) and
+           (GenJournalLine."Bal. Account Type" <> GenJournalLine."Bal. Account Type"::Employee)
+        then
+            exit;
+
+        if GenJournalLine."Expense Category" <> '' then
+            exit;
+
+        GenJournalLine."Wthldg. Tax Prod. Post. Group" := GLAccount."Wthldg. Tax Prod. Post. Group";
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"WHT Employee Calculation", OnBeforeCheckCalcEmployeeWHT, '', false, false)]
@@ -68,6 +95,15 @@ codeunit 7056 "WHT Expense Category Mgt."
                 Result := true;
             end else
                 Result := false;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"WHT Employee Calculation", OnAfterIsEmployeeWHTApplicable, '', false, false)]
+    local procedure OnAfterIsEmployeeWHTApplicable(GenJnlLine: Record "Gen. Journal Line"; var IsApplicable: Boolean)
+    begin
+        if (GenJnlLine."Wthldg. Tax Prod. Post. Group" = '') and IsExpenseCategorySingleTax(GenJnlLine) then
+            IsApplicable := false
+        else
+            IsApplicable := true;
     end;
 
     local procedure IsExpenseCategorySingleTax(GenJnlline: Record "Gen. Journal Line"): Boolean

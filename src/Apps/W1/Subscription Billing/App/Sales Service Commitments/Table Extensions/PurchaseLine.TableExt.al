@@ -33,7 +33,7 @@ tableextension 8065 "Purchase Line" extends "Purchase Line"
         }
         modify("Deferral Code")
         {
-            trigger OnAfterValidate()
+            trigger OnBeforeValidate()
             begin
                 if Rec."Deferral Code" <> '' then
                     if Rec.IsLineAttachedToBillingLine() then
@@ -56,14 +56,11 @@ tableextension 8065 "Purchase Line" extends "Purchase Line"
         "Dimension Set ID" := DimMgt.GetCombinedDimensionSetID(DimSetIDArr, "Shortcut Dimension 1 Code", "Shortcut Dimension 2 Code");
     end;
 
-    internal procedure GetPurchaseDocumentSign(): Integer
-    begin
-        if Rec."Document Type" = "Purchase Document Type"::"Credit Memo" then
-            exit(-1);
-        exit(1);
-    end;
-
-    internal procedure IsLineAttachedToBillingLine(): Boolean
+    /// <summary>
+    /// Checks whether this purchase line is linked to a Subscription Billing Line.
+    /// </summary>
+    /// <returns>True if a Billing Line exists for this line's document type, document number and line number; otherwise false.</returns>
+    procedure IsLineAttachedToBillingLine(): Boolean
     var
         BillingLine: Record "Billing Line";
     begin

@@ -2,8 +2,10 @@ namespace Microsoft.SubscriptionBilling;
 
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.Deferral;
+using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Foundation.AuditCodes;
 using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
@@ -28,6 +30,7 @@ codeunit 139912 "Customer Deferrals Test"
         CustomerContractDeferral: Record "Cust. Sub. Contract Deferral";
         SalesCrMemoDeferral: Record "Cust. Sub. Contract Deferral";
         SalesInvoiceDeferral: Record "Cust. Sub. Contract Deferral";
+        GLAccount: Record "G/L Account";
         GLSetup: Record "General Ledger Setup";
         GeneralPostingSetup: Record "General Posting Setup";
         Item: Record Item;
@@ -57,6 +60,8 @@ codeunit 139912 "Customer Deferrals Test"
         LastMonthDefBaseAmount: Decimal;
         MonthlyDefBaseAmount: Decimal;
         CustomerDeferralsCount: Integer;
+        NegativeQtyContractLineNo: Integer;
+        PositiveQtyContractLineNo: Integer;
         PrevGLEntry: Integer;
         TotalNumberOfMonths: Integer;
         IsInitialized: Boolean;
@@ -77,6 +82,15 @@ codeunit 139912 "Customer Deferrals Test"
         NumberOfDaysRemainingMismatchErr: Label 'Number of Days should equal remaining days in month.';
         NumberOfDaysScheduleMismatchErr: Label 'Number of Days should equal actual schedule days, not full month.';
         NumberOfDaysDateRangeMismatchErr: Label 'Number of Days should equal actual date range days.';
+        DeferralsMissingLineGLAccountErr: Label 'Every deferral entry must carry the G/L account from the contract line.';
+        ReleasedAmountNotPostedToLineGLAccountErr: Label 'Releasing the contract deferrals must post to the G/L account selected on the contract line.';
+        RevenueNotPostedToLineGLAccountErr: Label 'The revenue must be posted directly to the G/L account selected on the contract line when no contract deferrals are created.';
+        ContractAccountAmountMismatchErr: Label 'The released deferrals must post the revenue of each line with its own sign to the contract account.';
+        DeferralAccountNotClearedErr: Label 'The contract deferral account must net to zero once all deferrals are released.';
+        DeferralsNotOffsetErr: Label 'The credit memo deferrals must offset the invoice deferrals of the same contract line.';
+        NegativeLineDeferralSignErr: Label 'The deferrals of the negative-quantity line must be positive.';
+        PositiveLineDeferralSignErr: Label 'The deferrals of the positive line must be negative.';
+        UnexpectedDocumentTypeErr: Label 'Unexpected type of the created billing document.';
     #region Tests
 
     [Test]
@@ -334,6 +348,126 @@ codeunit 139912 "Customer Deferrals Test"
         SalesInvoiceLine.FindLast();
         CustomerContractDeferral.SetRange("Subscription Contract Line No.", SalesInvoiceLine."Subscription Contract Line No.");
         Assert.RecordIsEmpty(CustomerContractDeferral);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure DeferralsFollowLineSignOnCreditMemoWithNegativeQuantityLine()
+    var
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+    begin
+        // [SCENARIO] A contract credit memo created because the negative-quantity line outweighs the positive line creates deferrals with the sign of each line, and releasing them posts matching G/L entries
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] Customer contract with a positive line and a negative-quantity line with a higher Calculation Base Amount
+        CreateCustomerContractWithPositiveAndNegativeQuantityLines(2);
+
+        // [WHEN] The contract billing document is created and posted
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        Assert.AreEqual(SalesHeader."Document Type"::"Credit Memo", SalesHeader."Document Type", UnexpectedDocumentTypeErr);
+        ContractTestLibrary.SetReasonCode(SalesHeader);
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] The positive line has negative deferrals and the negative-quantity line has positive deferrals
+        VerifyCustomerDeferralSignsPerContractLine(PostedDocumentNo);
+
+        // [WHEN] All deferrals of the credit memo are released
+        ReleaseCustomerContractDeferralsOfDocument(PostedDocumentNo);
+
+        // [THEN] The deferral account is cleared and the contract account carries the revenue of both lines with their sign
+        SalesCrMemoLine.SetRange("Document No.", PostedDocumentNo);
+        SalesCrMemoLine.CalcSums(Amount);
+        VerifyCustomerDeferralGLEntries(PostedDocumentNo, SalesCrMemoLine.Amount);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure DeferralsFollowLineSignOnInvoiceWithNegativeQuantityLine()
+    begin
+        // [SCENARIO] A contract invoice with a positive and a negative-quantity line creates deferrals with the sign of each line, and releasing them posts matching G/L entries
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] Customer contract with a positive line and a negative-quantity line with a lower Calculation Base Amount
+        CreateCustomerContractWithPositiveAndNegativeQuantityLines(0.5);
+
+        // [WHEN] The contract invoice is created and posted
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        Assert.AreEqual(SalesHeader."Document Type"::Invoice, SalesHeader."Document Type", UnexpectedDocumentTypeErr);
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] The positive line has negative deferrals and the negative-quantity line has positive deferrals
+        VerifyCustomerDeferralSignsPerContractLine(PostedDocumentNo);
+
+        // [WHEN] All deferrals of the invoice are released
+        ReleaseCustomerContractDeferralsOfDocument(PostedDocumentNo);
+
+        // [THEN] The deferral account is cleared and the contract account carries the revenue of both lines with their sign
+        SalesInvoiceLine.SetRange("Document No.", PostedDocumentNo);
+        SalesInvoiceLine.CalcSums(Amount);
+        VerifyCustomerDeferralGLEntries(PostedDocumentNo, -SalesInvoiceLine.Amount);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure DeferralsOfCopiedCreditMemoOffsetInvoiceWithNegativeQuantityLine()
+    begin
+        // [SCENARIO] A credit memo copied from a posted contract invoice with a negative-quantity line, posted without a link to the invoice, creates deferrals that offset the invoice deferrals line by line
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] Posted contract invoice for a positive line and a negative-quantity line
+        CreateCustomerContractWithPositiveAndNegativeQuantityLines(0.5);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostSalesDocumentAndGetSalesInvoice();
+
+        // [WHEN] A credit memo copied from the posted invoice is posted without Applies-to Doc. No.
+        CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesCrMemoHeader);
+        SalesCrMemoHeader."Applies-to Doc. Type" := SalesCrMemoHeader."Applies-to Doc. Type"::" ";
+        SalesCrMemoHeader."Applies-to Doc. No." := '';
+        SalesCrMemoHeader.Modify(false);
+        ContractTestLibrary.SetReasonCode(SalesCrMemoHeader);
+        ClearCorrectionDocumentNoFromBillingLines(SalesCrMemoHeader."No.");
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        CorrectedDocumentNo := LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true);
+
+        // [THEN] Invoice and credit memo deferrals net to zero for each contract line
+        VerifyCustomerDeferralsOffsetPerContractLine(PostedDocumentNo, CorrectedDocumentNo);
+
+        // [WHEN] All deferrals of both documents are released
+        ReleaseCustomerContractDeferralsOfDocument(PostedDocumentNo + '|' + CorrectedDocumentNo);
+
+        // [THEN] Both the deferral account and the contract account net to zero for the two documents
+        VerifyCustomerDeferralGLEntries(PostedDocumentNo + '|' + CorrectedDocumentNo, 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,MessageHandler')]
+    procedure DeferralsOfCorrectiveCreditMemoOffsetInvoiceWithNegativeQuantityLine()
+    begin
+        // [SCENARIO] A corrective credit memo for a posted contract invoice with a negative-quantity line reverses the invoice deferrals line by line
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] Posted contract invoice for a positive line and a negative-quantity line
+        CreateCustomerContractWithPositiveAndNegativeQuantityLines(0.5);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostSalesDocumentAndGetSalesInvoice();
+
+        // [WHEN] The corrective credit memo is posted
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostSalesCreditMemo();
+
+        // [THEN] Invoice and credit memo deferrals net to zero for each contract line
+        VerifyCustomerDeferralsOffsetPerContractLine(PostedDocumentNo, CorrectedDocumentNo);
+
+        // [THEN] Both the deferral account and the contract account net to zero for the two documents
+        VerifyCustomerDeferralGLEntries(PostedDocumentNo + '|' + CorrectedDocumentNo, 0);
     end;
 
     [Test]
@@ -863,8 +997,7 @@ codeunit 139912 "Customer Deferrals Test"
         // [GIVEN] All deferral amounts are set to 0 (simulating zero-amount service commitments)
         CustomerContractDeferral.Reset();
         CustomerContractDeferral.SetRange("Document No.", PostedDocumentNo);
-        CustomerContractDeferral.ModifyAll(Amount, 0, false);
-        CustomerContractDeferral.ModifyAll("Discount Amount", 0, false);
+        CustomerContractDeferral.ModifyAll(Amount, 0, "Discount Amount", 0, false);
         CustomerContractDeferral.FindFirst();
 
         // [WHEN] Release deferrals is run
@@ -1145,6 +1278,168 @@ codeunit 139912 "Customer Deferrals Test"
         Assert.AreEqual(ExpectedLastMonthDays, CustomerContractDeferral."Number of Days", LastPartialMonthDaysMismatchErr);
     end;
 
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,MessageHandler')]
+    procedure GLAccountContractLinePostsToLineGLAccountWithoutDeferrals()
+    var
+        GLEntry: Record "G/L Entry";
+        ExpectedAmount: Decimal;
+    begin
+        // [SCENARIO] When a contract line of type G/L Account is invoiced without contract deferrals,
+        // the revenue is posted directly to the G/L account selected on the contract line instead of
+        // the Customer Subscription Contract Account from the General Posting Setup.
+        Initialize();
+
+        // [GIVEN] A customer contract with a G/L Account contract line and contract deferrals disabled
+        CreateCustomerContractWithGLAccountLine('<2M-CM>');
+        ContractTestLibrary.DisableDeferralsForCustomerContract(CustomerContract, false);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+
+        // [GIVEN] The Customer Subscription Contract Account is not set in the General Posting Setup
+        GeneralPostingSetup.Get(Customer."Gen. Bus. Posting Group", GLAccount."Gen. Prod. Posting Group");
+        GeneralPostingSetup."Cust. Sub. Contract Account" := '';
+        GeneralPostingSetup.Modify(false);
+
+        // [WHEN] The contract invoice is posted
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::"G/L Account");
+        SalesLine.CalcSums(Amount);
+        ExpectedAmount := SalesLine.Amount;
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] No deferrals are created and the revenue is posted to the G/L account from the contract line
+        CustomerContractDeferral.SetRange("Document No.", PostedDocumentNo);
+        Assert.RecordIsEmpty(CustomerContractDeferral);
+        GLEntry.SetRange("Document No.", PostedDocumentNo);
+        GLEntry.SetRange("G/L Account No.", GLAccount."No.");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(-ExpectedAmount, GLEntry.Amount, RevenueNotPostedToLineGLAccountErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure GLAccountContractLineReleasesDeferralsToLineGLAccount()
+    var
+        GLEntry: Record "G/L Entry";
+        ContractDeferralsRelease: Report "Contract Deferrals Release";
+        TotalDeferralCount: Integer;
+    begin
+        // [SCENARIO] When a contract line of type G/L Account is invoiced with contract deferrals,
+        // the deferral entries carry the G/L account from the contract line and releasing them posts
+        // to that account instead of the Customer Subscription Contract Account from the General Posting Setup.
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] A customer contract with a G/L Account contract line and contract deferrals enabled
+        CreateCustomerContractWithGLAccountLine('<2M-CM>');
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+
+        // [GIVEN] The Customer Subscription Contract Account is not set in the General Posting Setup
+        GeneralPostingSetup.Get(Customer."Gen. Bus. Posting Group", GLAccount."Gen. Prod. Posting Group");
+        GeneralPostingSetup."Cust. Sub. Contract Account" := '';
+        GeneralPostingSetup.Modify(false);
+
+        // [WHEN] The contract invoice is posted
+        PostSalesDocumentAndFetchDeferrals();
+
+        // [THEN] Every deferral entry carries the G/L account from the contract line
+        TotalDeferralCount := CustomerContractDeferral.Count();
+        CustomerContractDeferral.SetRange("G/L Account No.", GLAccount."No.");
+        Assert.RecordCount(CustomerContractDeferral, TotalDeferralCount);
+        Assert.AreNotEqual(0, TotalDeferralCount, DeferralsMissingLineGLAccountErr);
+        CustomerContractDeferral.FindFirst();
+
+        // [THEN] The invoice posting does not post to the G/L account from the contract line
+        GLEntry.SetRange("Document No.", PostedDocumentNo);
+        GLEntry.SetRange("G/L Account No.", GLAccount."No.");
+        Assert.RecordIsEmpty(GLEntry);
+
+        // [WHEN] The contract deferrals are released for the first deferral posting date
+        PostingDate := CustomerContractDeferral."Posting Date";
+        Commit(); // close transaction before report is called
+        ContractDeferralsRelease.Run(); // ContractDeferralsReleaseRequestPageHandler
+
+        // [THEN] The released amount is posted to the G/L account from the contract line
+        CustomerContractDeferral.SetRange("G/L Account No.");
+        CustomerContractDeferral.SetRange(Released, true);
+        CustomerContractDeferral.CalcSums(Amount);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(CustomerContractDeferral.Amount, GLEntry.Amount, ReleasedAmountNotPostedToLineGLAccountErr);
+        Assert.AreNotEqual(0, GLEntry.Amount, ReleasedAmountNotPostedToLineGLAccountErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler,ExchangeRateSelectionModalPageHandler')]
+    procedure TestReleasingCustomerContractDeferralsKeepsSourceCurrency()
+    var
+        Currency: Record Currency;
+        GLEntry: Record "G/L Entry";
+        PostedSalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SourceCodeSetup: Record "Source Code Setup";
+        ContractDeferralsRelease: Report "Contract Deferrals Release";
+        ExpectedSourceCurrencyAmount: Decimal;
+        TotalSourceCurrencyAmount: Decimal;
+    begin
+        // [SCENARIO 653146] Customer contract deferral release entries retain the source currency of the originating invoice.
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] A foreign-currency customer contract invoice with contract deferrals.
+        CreateCustomerContractWithDeferrals('<2M-CM>', false);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        PostSalesDocumentAndFetchDeferrals();
+        SalesInvoiceHeader.Get(PostedDocumentNo);
+        Currency.Get(SalesInvoiceHeader."Currency Code");
+
+        // [WHEN] The first customer contract deferral is released.
+        PostingDate := CustomerContractDeferral."Posting Date";
+        Commit();
+        ContractDeferralsRelease.Run(); // ContractDeferralsReleaseRequestPageHandler
+
+        // [THEN] Both release entries contain balanced source amounts based on the invoice currency factor.
+        GLEntry.SetRange("Document No.", PostedDocumentNo);
+        GLEntry.SetRange("Posting Date", PostingDate);
+        GLEntry.SetRange("Subscription Contract No.", CustomerContractDeferral."Subscription Contract No.");
+        Assert.RecordCount(GLEntry, 2);
+        GLEntry.FindSet();
+        repeat
+            GLEntry.TestField("Source Currency Code", SalesInvoiceHeader."Currency Code");
+            ExpectedSourceCurrencyAmount :=
+                Round(
+                    CurrExchRate.ExchangeAmtLCYToFCY(
+                        SalesInvoiceHeader."Posting Date", SalesInvoiceHeader."Currency Code", GLEntry.Amount, SalesInvoiceHeader."Currency Factor"),
+                    Currency."Amount Rounding Precision");
+            Assert.AreEqual(ExpectedSourceCurrencyAmount, GLEntry."Source Currency Amount", 'The source currency amount must use the originating invoice currency factor.');
+            TotalSourceCurrencyAmount += GLEntry."Source Currency Amount";
+        until GLEntry.Next() = 0;
+        Assert.AreEqual(0, TotalSourceCurrencyAmount, 'The released source currency amounts must balance.');
+
+        // [WHEN] A foreign-currency credit memo is posted for the invoice.
+        PostSalesCreditMemo();
+        PostedSalesCrMemoHeader.Get(CorrectedDocumentNo);
+
+        // [THEN] Its deferral release entries contain balanced source amounts based on the credit memo currency factor.
+        Clear(TotalSourceCurrencyAmount);
+        SourceCodeSetup.Get();
+        GLEntry.Reset();
+        GLEntry.SetRange("Document No.", CorrectedDocumentNo);
+        GLEntry.SetRange("Source Code", SourceCodeSetup."Sub. Contr. Deferrals Release");
+        GLEntry.SetRange("Subscription Contract No.", CustomerContractDeferral."Subscription Contract No.");
+        Assert.RecordIsNotEmpty(GLEntry);
+        GLEntry.FindSet();
+        repeat
+            GLEntry.TestField("Source Currency Code", PostedSalesCrMemoHeader."Currency Code");
+            ExpectedSourceCurrencyAmount :=
+                Round(
+                    CurrExchRate.ExchangeAmtLCYToFCY(
+                        PostedSalesCrMemoHeader."Posting Date", PostedSalesCrMemoHeader."Currency Code", GLEntry.Amount, PostedSalesCrMemoHeader."Currency Factor"),
+                    Currency."Amount Rounding Precision");
+            Assert.AreEqual(ExpectedSourceCurrencyAmount, GLEntry."Source Currency Amount", 'The source currency amount must use the originating credit memo currency factor.');
+            TotalSourceCurrencyAmount += GLEntry."Source Currency Amount";
+        until GLEntry.Next() = 0;
+        Assert.AreEqual(0, TotalSourceCurrencyAmount, 'The released source currency amounts must balance.');
+    end;
+
     #endregion Tests
 
     #region Procedures
@@ -1155,7 +1450,6 @@ codeunit 139912 "Customer Deferrals Test"
         ClearAll();
         GLSetup.Get();
         ContractTestLibrary.InitContractsApp();
-
         if IsInitialized then
             exit;
 
@@ -1230,6 +1524,61 @@ codeunit 139912 "Customer Deferrals Test"
         ServiceObject.InsertServiceCommitmentsFromServCommPackage(CalcDate(BillingDateFormula, WorkDate()), ServiceCommitmentPackage);
 
         ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, Customer."No.");
+    end;
+
+    local procedure CreateCustomerContractWithGLAccountLine(BillingDateFormula: Text)
+    var
+        TempServiceCommitment: Record "Subscription Line" temporary;
+    begin
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        GLAccount.Get(LibraryERM.CreateGLAccountWithSalesSetup());
+        ContractTestLibrary.CreateServiceObjectForGLAccountWithServiceCommitments(ServiceObject, GLAccount, 1, 0, '<1M>', '<1M>', CalcDate(BillingDateFormula, WorkDate()), 1200);
+        ServiceObject.SetHideValidationDialog(true);
+        ServiceObject.Validate("End-User Customer No.", Customer."No.");
+        ServiceObject.Modify(false);
+
+        ContractTestLibrary.CreateCustomerContract(CustomerContract, Customer."No.");
+        ContractTestLibrary.FillTempServiceCommitment(TempServiceCommitment, ServiceObject, CustomerContract);
+        CustomerContract.CreateCustomerContractLinesFromServiceCommitments(TempServiceCommitment);
+        ContractTestLibrary.SetGeneralPostingSetup(Customer."Gen. Bus. Posting Group", GLAccount."Gen. Prod. Posting Group", false, Enum::"Service Partner"::Customer);
+        GeneralPostingSetup.Get(Customer."Gen. Bus. Posting Group", GLAccount."Gen. Prod. Posting Group");
+        if GeneralPostingSetup."Sales Line Disc. Account" = '' then begin
+            GeneralPostingSetup."Sales Line Disc. Account" := LibraryERM.CreateGLAccountNo();
+            GeneralPostingSetup.Modify(false);
+        end;
+    end;
+
+    local procedure CreateCustomerContractWithPositiveAndNegativeQuantityLines(NegativeLineCalculationBaseFactor: Decimal)
+    var
+        NegativeQtyServiceObject: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        TempSubscriptionLine: Record "Subscription Line" temporary;
+        CalculationBaseAmount: Decimal;
+    begin
+        CreateCustomerContractWithDeferrals('<2M-CM>', true);
+        SubscriptionLine.SetRange("Subscription Header No.", ServiceObject."No.");
+        SubscriptionLine.SetRange(Partner, SubscriptionLine.Partner::Customer);
+        SubscriptionLine.FindFirst();
+        CalculationBaseAmount := SubscriptionLine."Calculation Base Amount";
+        PositiveQtyContractLineNo := SubscriptionLine."Subscription Contract Line No.";
+
+        ContractTestLibrary.CreateServiceObjectForItem(NegativeQtyServiceObject, Item."No.");
+        // Quantity validation rejects negative values; such subscriptions exist from contract extensions made before the Extend Contract page enforced it
+        NegativeQtyServiceObject.Quantity := -1;
+        NegativeQtyServiceObject.SetHideValidationDialog(true);
+        NegativeQtyServiceObject.Validate("End-User Customer No.", Customer."No.");
+        NegativeQtyServiceObject.Modify(false);
+        NegativeQtyServiceObject.InsertServiceCommitmentsFromServCommPackage(CalcDate('<2M-CM>', WorkDate()), ServiceCommitmentPackage);
+
+        SubscriptionLine.SetRange("Subscription Header No.", NegativeQtyServiceObject."No.");
+        SubscriptionLine.FindFirst();
+        SubscriptionLine.Validate("Calculation Base Amount", Round(CalculationBaseAmount * NegativeLineCalculationBaseFactor, GLSetup."Amount Rounding Precision"));
+        SubscriptionLine.Modify(false);
+
+        ContractTestLibrary.FillTempServiceCommitment(TempSubscriptionLine, NegativeQtyServiceObject, CustomerContract);
+        CustomerContract.CreateCustomerContractLinesFromServiceCommitments(TempSubscriptionLine);
+        SubscriptionLine.Get(SubscriptionLine."Entry No.");
+        NegativeQtyContractLineNo := SubscriptionLine."Subscription Contract Line No.";
     end;
 
     local procedure CreateSalesDocumentsFromCustomerContractWODeferrals()
@@ -1353,8 +1702,13 @@ codeunit 139912 "Customer Deferrals Test"
     end;
 
     local procedure PostSalesCreditMemo()
+    var
+        ReasonCode: Record "Reason Code";
     begin
         CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesCrMemoHeader);
+        LibraryERM.CreateReasonCode(ReasonCode);
+        SalesCrMemoHeader.Validate("Reason Code", ReasonCode.Code);
+        SalesCrMemoHeader.Modify(true);
         CorrectedDocumentNo := LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true);
     end;
 
@@ -1377,6 +1731,19 @@ codeunit 139912 "Customer Deferrals Test"
     begin
         PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
         SalesInvoiceHeader.Get(PostedDocumentNo);
+    end;
+
+    local procedure ReleaseCustomerContractDeferralsOfDocument(DocumentNoFilter: Text)
+    var
+        DocumentDeferral: Record "Cust. Sub. Contract Deferral";
+        ContractDeferralsRelease: Report "Contract Deferrals Release";
+    begin
+        DocumentDeferral.SetFilter("Document No.", DocumentNoFilter);
+        DocumentDeferral.SetCurrentKey("Posting Date");
+        DocumentDeferral.FindLast();
+        PostingDate := DocumentDeferral."Posting Date";
+        Commit(); // close transaction before report is called
+        ContractDeferralsRelease.Run(); // ContractDeferralsReleaseRequestPageHandler
     end;
 
     local procedure SetPostingAllowTo(PostingTo: Date)
@@ -1426,6 +1793,55 @@ codeunit 139912 "Customer Deferrals Test"
     begin
         DeferralsToTest.TestField("Release Posting Date", DocumentPostingDate);
         DeferralsToTest.TestField(Released, true);
+    end;
+
+    local procedure VerifyCustomerDeferralGLEntries(DocumentNoFilter: Text; ExpectedContractAccountAmount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GeneralPostingSetup.Get(Customer."Gen. Bus. Posting Group", Item."Gen. Prod. Posting Group");
+        GLEntry.SetFilter("Document No.", DocumentNoFilter);
+        GLEntry.SetRange("G/L Account No.", GeneralPostingSetup."Cust. Sub. Contr. Def Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, DeferralAccountNotClearedErr);
+        GLEntry.SetRange("G/L Account No.", GeneralPostingSetup."Cust. Sub. Contract Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(ExpectedContractAccountAmount, GLEntry.Amount, ContractAccountAmountMismatchErr);
+    end;
+
+    local procedure VerifyCustomerDeferralSignsPerContractLine(DocumentNo: Code[20])
+    var
+        DocumentDeferral: Record "Cust. Sub. Contract Deferral";
+    begin
+        DocumentDeferral.SetRange("Document No.", DocumentNo);
+        DocumentDeferral.SetRange("Subscription Contract Line No.", PositiveQtyContractLineNo);
+        Assert.RecordIsNotEmpty(DocumentDeferral);
+        DocumentDeferral.SetFilter(Amount, '>=0');
+        Assert.IsTrue(DocumentDeferral.IsEmpty(), PositiveLineDeferralSignErr);
+
+        DocumentDeferral.SetRange(Amount);
+        DocumentDeferral.SetRange("Subscription Contract Line No.", NegativeQtyContractLineNo);
+        Assert.RecordIsNotEmpty(DocumentDeferral);
+        DocumentDeferral.SetFilter(Amount, '<=0');
+        Assert.IsTrue(DocumentDeferral.IsEmpty(), NegativeLineDeferralSignErr);
+    end;
+
+    local procedure VerifyCustomerDeferralsOffsetForContractLine(InvoiceNo: Code[20]; CreditMemoNo: Code[20]; ContractLineNo: Integer)
+    var
+        DocumentDeferral: Record "Cust. Sub. Contract Deferral";
+    begin
+        DocumentDeferral.SetRange("Subscription Contract Line No.", ContractLineNo);
+        DocumentDeferral.SetRange("Document No.", CreditMemoNo);
+        Assert.RecordIsNotEmpty(DocumentDeferral);
+        DocumentDeferral.SetFilter("Document No.", '%1|%2', InvoiceNo, CreditMemoNo);
+        DocumentDeferral.CalcSums(Amount);
+        Assert.AreEqual(0, DocumentDeferral.Amount, DeferralsNotOffsetErr);
+    end;
+
+    local procedure VerifyCustomerDeferralsOffsetPerContractLine(InvoiceNo: Code[20]; CreditMemoNo: Code[20])
+    begin
+        VerifyCustomerDeferralsOffsetForContractLine(InvoiceNo, CreditMemoNo, PositiveQtyContractLineNo);
+        VerifyCustomerDeferralsOffsetForContractLine(InvoiceNo, CreditMemoNo, NegativeQtyContractLineNo);
     end;
 
     #endregion Procedures

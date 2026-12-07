@@ -372,7 +372,11 @@ permissionset 6121 "INTELLIGENT CLOUD"
                   tabledata "Analysis View Entry" = R,
                   tabledata "Analysis View Filter" = R,
                   tabledata "API Entities Setup" = R,
+#if not CLEAN30
+#pragma warning disable AL0432
                   tabledata "API Extension Upload" = r,
+#pragma warning restore AL0432
+#endif
                   tabledata "Application Area Buffer" = R,
                   tabledata "Application Area Setup" = R,
                   tabledata "Applied Payment Entry" = R,
@@ -750,9 +754,7 @@ permissionset 6121 "INTELLIGENT CLOUD"
                   tabledata "Exchange Folder" = R,
                   tabledata "Exchange Object" = R,
                   tabledata "Exchange Service Setup" = R,
-#if not CLEAN28
                   tabledata "Exchange Sync" = R,
-#endif
                   tabledata "Exp. Invt. Order Tracking" = R,
                   tabledata "Experience Tier Buffer" = R,
                   tabledata "Experience Tier Setup" = R,

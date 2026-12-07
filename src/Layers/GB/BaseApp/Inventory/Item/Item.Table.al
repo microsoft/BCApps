@@ -355,7 +355,7 @@ table 27 Item
                           FieldCaption("Costing Method"), "Costing Method");
                 end;
 
-                TestNoEntriesExist(FieldCaption("Costing Method"));
+                TestNoEntriesExist(CopyStr(FieldCaption("Costing Method"), 1, 100));
 
                 ItemCostMgt.UpdateUnitCost(Rec, '', '', 0, 0, false, false, true, FieldNo("Costing Method"));
             end;
@@ -516,6 +516,7 @@ table 27 Item
             Caption = 'Reorder Quantity';
             ToolTip = 'Specifies a standard lot size quantity to be used for all order proposals.';
             DecimalPlaces = 0 : 5;
+            MinValue = 0;
             AutoFormatType = 0;
         }
         field(37; "Alternative Item No."; Code[20])
@@ -1859,8 +1860,8 @@ table 27 Item
 
             trigger OnValidate()
             var
+                ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
                 EmptyDateFormula: DateFormula;
-                IsHandled: Boolean;
             begin
                 if "Item Tracking Code" <> '' then
                     TestField(Type, Type::Inventory);
@@ -1873,14 +1874,15 @@ table 27 Item
                 if not ItemTrackingCode2.Get(xRec."Item Tracking Code") then
                     Clear(ItemTrackingCode2);
 
-                IsHandled := false;
-                OnValidateItemTrackingCodeOnBeforeTestNoEntriesExist(Rec, xRec, CurrFieldNo, IsHandled);
-                if ItemTrackingCode.IsSpecificTrackingChanged(ItemTrackingCode2) then
-                    if not IsHandled then
-                        TestNoEntriesExist(FieldCaption("Item Tracking Code"));
+                ItemTrackingCode2.TestField("Use Expiration Dates", false);
 
-                if ItemTrackingCode.IsWarehouseTrackingChanged(ItemTrackingCode2) then
-                    TestNoWhseEntriesExist(FieldCaption("Item Tracking Code"));
+                if ItemTrackingCodeChangeMgt.ShouldUseAdvancedValidation(Rec, ItemTrackingCode, ItemTrackingCode2) then begin
+                    if (CurrFieldNo <> 0) and GuiAllowed() then
+                        if not Confirm(ItemTrackingCodeChangeQst, false) then
+                            Error('');
+                    ItemTrackingCodeChangeMgt.ValidateItemTrackingCodeChangeAdvanced(Rec, ItemTrackingCode, ItemTrackingCode2)
+                end else
+                    ValidateItemTrackingCodeChangeBasic(ItemTrackingCode, ItemTrackingCode2);
 
                 if "Costing Method" = "Costing Method"::Specific then begin
                     TestNoEntriesExist(FieldCaption("Item Tracking Code"));
@@ -2252,13 +2254,8 @@ table 27 Item
         {
             Caption = 'Reverse Charge Applies';
             ObsoleteReason = 'Moved to Reverse Charge VAT GB app';
-#if CLEAN27
             ObsoleteState = Removed;
             ObsoleteTag = '30.0';
-#else
-            ObsoleteState = Pending;
-            ObsoleteTag = '27.0';
-#endif
         }
 #endif
         field(99000752; "Single-Level Material Cost"; Decimal)
@@ -2753,6 +2750,7 @@ table 27 Item
 #pragma warning disable AA0470
         OpenDocumentTrackingErr: Label 'You cannot change "Item Tracking Code" because there is at least one open document that includes this item with specified tracking: Source Type = %1, Document No. = %2.';
 #pragma warning restore AA0470
+        ItemTrackingCodeChangeQst: Label 'Existing posted entries for this item keep their original tracking information; their history is not rewritten to match the new code. If you later reverse, undo, apply, or return against those older entries, you may need to enter or clear tracking manually in Item Tracking Lines and check the cost before posting. If Exact Cost Reversing Mandatory is enabled, you may need to temporarily disable it. Do you want to change the Item Tracking Code?';
         SelectItemErr: Label 'You must select an existing item.';
         CreateNewItemTxt: Label 'Create a new item card for %1.', Comment = '%1 is the name to be used to create the customer. ';
         ItemNotRegisteredTxt: Label 'This item is not registered. To continue, choose one of the following options:';
@@ -2971,6 +2969,53 @@ table 27 Item
         end;
     end;
 
+    local procedure ValidateItemTrackingCodeChangeBasic(NewItemTrackingCode: Record "Item Tracking Code"; PreviousItemTrackingCode: Record "Item Tracking Code")
+    var
+        IsHandled: Boolean;
+    begin
+        IsHandled := false;
+        OnValidateItemTrackingCodeOnBeforeTestNoEntriesExist(Rec, xRec, CurrFieldNo, IsHandled);
+        if NewItemTrackingCode.IsSpecificTrackingChanged(PreviousItemTrackingCode) then
+            if not IsHandled then
+                TestNoEntriesPreventItemTrackingCodeChange(CopyStr(FieldCaption("Item Tracking Code"), 1, 100));
+
+        if NewItemTrackingCode.IsWarehouseTrackingChanged(PreviousItemTrackingCode) then
+            TestNoWhseEntriesExist(FieldCaption("Item Tracking Code"));
+    end;
+
+    local procedure TestNoEntriesPreventItemTrackingCodeChange(CurrentFieldName: Text[100])
+    var
+        ItemLedgEntry: Record "Item Ledger Entry";
+        PurchaseLine: Record "Purchase Line";
+        IsHandled: Boolean;
+    begin
+        if "No." = '' then
+            exit;
+
+        IsHandled := false;
+        OnBeforeTestNoItemLedgEntiesExist(Rec, CurrentFieldName, IsHandled);
+        if not IsHandled then begin
+            ItemLedgEntry.SetRange("Item No.", "No.");
+            if not ItemLedgEntry.IsEmpty() then
+                Error(Text007, CurrentFieldName);
+        end;
+
+        IsHandled := false;
+        OnBeforeTestNoPurchLinesExist(Rec, CurrentFieldName, IsHandled);
+        if IsHandled then
+            exit;
+
+        PurchaseLine.SetCurrentKey("Document Type", Type, "No.");
+        PurchaseLine.SetFilter(
+            "Document Type", '%1|%2',
+            PurchaseLine."Document Type"::Order,
+            PurchaseLine."Document Type"::"Return Order");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
+        PurchaseLine.SetRange("No.", "No.");
+        if PurchaseLine.FindFirst() then
+            Error(Text008, CurrentFieldName, PurchaseLine."Document Type");
+    end;
+
     procedure TestNoWhseEntriesExist(CurrentFieldName: Text)
     var
         WarehouseEntry: Record "Warehouse Entry";
@@ -2979,6 +3024,9 @@ table 27 Item
         IsHandled := false;
         OnBeforeTestNoWhseEntriesExist(Rec, CurrentFieldName, IsHandled);
         if IsHandled then
+            exit;
+
+        if "No." = '' then
             exit;
 
         WarehouseEntry.SetRange("Item No.", "No.");
@@ -3388,7 +3436,10 @@ table 27 Item
                 exit(Item."No.");
         end;
 
-        Error(SelectItemErr);
+        IsHandled := false;
+        OnGetFirstItemNoFromLookupOnBeforeShowSelectItemError(ItemText, IsHandled);
+        if not IsHandled then
+            Error(SelectItemErr);
     end;
 
     procedure GetItemNo(ItemText: Text): Code[20]
@@ -4026,11 +4077,17 @@ table 27 Item
             exit;
 
         ItemUOM.SetRange("Item No.", "No.");
+        OnUpdateItemUnitOfMeasureWeightOnBeforeCalcWeight(Rec, ItemUOM);
         if ItemUOM.FindSet(true) then
             repeat
                 ItemUOM.CalcWeight(ItemUOM."Qty. per Unit of Measure", "Net Weight");
                 ItemUOM.Modify();
             until ItemUOM.Next() = 0;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnUpdateItemUnitOfMeasureWeightOnBeforeCalcWeight(var Item: Record Item; var ItemUnitOfMeasure: Record "Item Unit of Measure")
+    begin
     end;
 
     [IntegrationEvent(false, false)]
@@ -4443,6 +4500,11 @@ table 27 Item
     /// <param name="IsHandled">Set to true to skip the default lookup logic and use the value in FoundItemNo.</param>
     [IntegrationEvent(false, false)]
     local procedure OnBeforeGetFirstItemNoFromLookup(ItemText: Text; var FoundItemNo: Code[20]; var SuppressAdvancedItemSearch: Boolean; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetFirstItemNoFromLookupOnBeforeShowSelectItemError(ItemText: Text; var IsHandled: Boolean)
     begin
     end;
 }

@@ -10,6 +10,7 @@ using Microsoft.CostAccounting.Setup;
 report 1134 "Copy Cost Budget"
 {
     Caption = 'Copy Cost Budget';
+    ToolTip = 'Copy cost budget amounts within a budget or from budget to budget. You can copy a budget several times and enter a factor to increase or reduce the budget amounts.';
     ProcessingOnly = true;
 
     dataset
@@ -222,13 +223,13 @@ report 1134 "Copy Cost Budget"
         DateFormula: DateFormula;
         Window: Dialog;
         DateChangeFormula: Code[10];
-        LastEntryNo: Integer;
-        NextEntryNo: Integer;
+        LastEntryNo: BigInteger;
+        NextEntryNo: BigInteger;
         NoOfCopies: Integer;
         Factor: Decimal;
         i: Integer;
         NoInserted: Integer;
-        CostBudgetRegNo: Integer;
+        CostBudgetRegNo: BigInteger;
 
 #pragma warning disable AA0074
         Text000: Label 'The multiplication factor must not be 0.';

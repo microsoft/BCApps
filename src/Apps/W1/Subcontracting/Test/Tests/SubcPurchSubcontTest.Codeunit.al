@@ -6,10 +6,12 @@ namespace Microsoft.Manufacturing.Subcontracting.Test;
 
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
+using Microsoft.Foundation.Calendar;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
+using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Capacity;
@@ -22,6 +24,8 @@ using Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
+using Microsoft.Warehouse.Structure;
+using System.TestLibraries.Utilities;
 
 codeunit 139991 "Subc. Purch. Subcont. Test"
 {
@@ -45,6 +49,8 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         LibraryRandom: Codeunit "Library - Random";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryMfgManagement: Codeunit "Subc. Library Mfg. Management";
         SubcontractingMgmtLibrary: Codeunit "Subc. Management Library";
@@ -53,6 +59,20 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         IsInitialized: Boolean;
         ItemTrackingWasOpened: Boolean;
         UnitCostCalculation: Option Time,Units;
+        ComponentExpectedReceiptDateAssertMsg: Label 'Expected Receipt Date must match the component Due Date.';
+        PlannedReceiptDateAssertMsg: Label 'Planned Receipt Date must include exactly three days safety lead time and two days inbound handling time with the location calendar.';
+        ComponentOrderDateAssertMsg: Label 'Order Date must use the item lead time and configured calendars.';
+        WorkDateOrderDateAssertMsg: Label 'Order Date must not be overwritten with Work Date.';
+        ServiceLineExpectedReceiptDateAssertMsg: Label 'The service line must retain the routing operation ending date.';
+        VendorSuppliedComponentAssertMsg: Label 'Expected to find a vendor-supplied production order component.';
+        ComponentPurchaseLineAssertMsg: Label 'Expected to find the purchase line linked to the production order.';
+        MultiDaySubcontractedOperationAssertMsg: Label 'The subcontracted operation must span multiple days to reproduce bug 650504.';
+        InitialComponentDateSyncAssertMsg: Label 'The first synchronization must align component dates.';
+        UnchangedComponentDueDateAssertMsg: Label 'An unchanged component due date must not recalculate the purchase dates.';
+        ComponentDateInitializedAssertMsg: Label 'The component date baseline must be initialized.';
+        ScheduledComponentRequirementAssertMsg: Label 'The scheduled component requirement must differ from the service completion date.';
+        ReturnTransferOrderAlreadyExistsErr: Label 'Return transfer order %1 already exists for subcontracting purchase order %2. Post or delete the existing return transfer order before creating another return.', Locked = true, Comment = '%1=Transfer Order No., %2=Subcontracting Purchase Order No.';
+        NothingToReturnErr: Label 'Nothing to create. No components or WIP items to return for the specified subcontracting order.', Locked = true;
 
     [Test]
     procedure VendorLocationWithBinMandatoryThrowsError()
@@ -283,7 +303,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
         if PurchaseLine.FindSet() then
             repeat
-                EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+                SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
             until PurchaseLine.Next() = 0;
 
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
@@ -384,7 +404,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         Assert.ExpectedError('transfer orders exist');
 
         // [WHEN] Transfer order is posted to the subcontractor location
-        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
         PostDirectTransferOrder(TransferHeader);
 
         // [VERIFY] Modification is blocked because stock exists at the subcontractor location
@@ -409,13 +429,231 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
         CreateReturnTransferOrderForPurchaseOrder(PurchaseHeader);
 
-        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, true);
         PostDirectTransferOrder(TransferHeader);
 
         // [WHEN] CheckSubcPurchLineCanBeModified is called after full consumption
         // [THEN] No error is raised because net stock at the subcontractor location is zero
         PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
         SubcTransferManagement.CheckSubcPurchLineCanBeModified(PurchaseLine, PurchaseLine.FieldCaption(Quantity));
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder,ExpectedPostedTransferMessageHandler')]
+    procedure SubcTransferPreservesManuallyChangedComponentFlushingMethod()
+    var
+        ComponentItem: Record Item;
+        Item: Record Item;
+        HomeLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TransferHeader: Record "Transfer Header";
+        Vendor: Record Vendor;
+        WorkCenter: array[2] of Record "Work Center";
+    begin
+        // [SCENARIO 646576] A manually changed component Flushing Method is preserved when the component is transferred to the subcontractor location.
+        Initialize();
+
+        // Harden the UI handlers: assert the exact confirm, transfer order page and posting message that must occur, in order.
+        LibraryVariableStorage.Enqueue('Do you want to view it?'); // confirm shown after the subcontracting purchase order is created
+        LibraryVariableStorage.Enqueue(false); // do not open the created purchase order
+        LibraryVariableStorage.Enqueue('A subcontracting transfer order should be surfaced before posting.'); // transfer order page
+        LibraryVariableStorage.Enqueue('was successfully posted and is now deleted'); // direct transfer posting message
+
+        // [GIVEN] A subcontracting purchase order with a "Transfer to Vendor" component
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", LibraryRandom.RandIntInRange(2, 10));
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+
+        // [GIVEN] The component item's own Flushing Method is "Pick + Manual"
+        FindTransferProdOrderComponent(ProdOrderComponent, PurchaseLine);
+        ProdOrderComponent.FindFirst();
+        ComponentItem.Get(ProdOrderComponent."Item No.");
+        ComponentItem.Validate("Flushing Method", "Flushing Method"::"Pick + Manual");
+        ComponentItem.Modify(true);
+
+        // [GIVEN] The user manually changes the released component's Flushing Method to "Backward"
+        ProdOrderComponent.Validate("Flushing Method", "Flushing Method"::Backward);
+        ProdOrderComponent.Modify(true);
+
+        // [WHEN] The transfer to the subcontractor is created and posted as a direct transfer
+        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
+        PostDirectTransferOrder(TransferHeader);
+
+        // [THEN] The component has been moved to the subcontractor location
+        ProdOrderComponent.Get(ProdOrderComponent.Status, ProdOrderComponent."Prod. Order No.", ProdOrderComponent."Prod. Order Line No.", ProdOrderComponent."Line No.");
+        Vendor.Get(WorkCenter[2]."Subcontractor No.");
+        Assert.AreEqual(Vendor."Subc. Location Code", ProdOrderComponent."Location Code", 'Component should be moved to the subcontractor location.');
+
+        // [THEN] The manually selected "Backward" flushing method is preserved
+        Assert.AreEqual("Flushing Method"::Backward, ProdOrderComponent."Flushing Method", 'Manually changed Flushing Method must be preserved after the subcontracting transfer.');
+
+        // [THEN] Exactly the expected confirm, transfer order page and posting message were handled
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder,ExpectedPostedTransferMessageHandler')]
+    procedure SubcReturnTransferPreservesManuallyChangedComponentFlushingMethod()
+    var
+        ComponentItem: Record Item;
+        Item: Record Item;
+        HomeLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReturnTransferHeader: Record "Transfer Header";
+        ReturnTransferLine: Record "Transfer Line";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        WorkCenter: array[2] of Record "Work Center";
+        PurchaseOrderPage: TestPage "Purchase Order";
+        OriginalLocationCode: Code[10];
+        TransferredQty: Decimal;
+        ConsumedQty: Decimal;
+    begin
+        // [SCENARIO 646576] A manually changed component Flushing Method is preserved through the full
+        // subcontracting lifecycle, including the return of the remaining stock from the subcontractor
+        // (even when consumption has already been posted at the subcontractor location).
+        Initialize();
+
+        // Harden the UI handlers: assert the exact confirm, the forward and return transfer order pages and both
+        // posting messages that must occur, in order.
+        LibraryVariableStorage.Enqueue('Do you want to view it?'); // confirm shown after the subcontracting purchase order is created
+        LibraryVariableStorage.Enqueue(false); // do not open the created purchase order
+        LibraryVariableStorage.Enqueue('A subcontracting transfer order should be surfaced before posting.'); // forward transfer order page
+        LibraryVariableStorage.Enqueue('was successfully posted and is now deleted'); // forward direct transfer posting message
+        LibraryVariableStorage.Enqueue('A subcontracting return transfer order should be surfaced before posting.'); // return transfer order page
+        LibraryVariableStorage.Enqueue('was successfully posted and is now deleted'); // return direct transfer posting message
+
+        // [GIVEN] A subcontracting purchase order with a "Transfer to Vendor" component
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", LibraryRandom.RandIntInRange(2, 10));
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+
+        // [GIVEN] The component item's own Flushing Method is "Pick + Manual" while the user manually sets the component to "Backward"
+        FindTransferProdOrderComponent(ProdOrderComponent, PurchaseLine);
+        ProdOrderComponent.FindFirst();
+        OriginalLocationCode := ProdOrderComponent."Location Code";
+        ComponentItem.Get(ProdOrderComponent."Item No.");
+        ComponentItem.Validate("Flushing Method", "Flushing Method"::"Pick + Manual");
+        ComponentItem.Modify(true);
+        ProdOrderComponent.Validate("Flushing Method", "Flushing Method"::Backward);
+        ProdOrderComponent.Modify(true);
+
+        // [GIVEN] The component is transferred to the subcontractor and partially consumed there
+        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
+        TransferLine.SetRange("Document No.", TransferHeader."No.");
+        TransferLine.SetRange("Item No.", ProdOrderComponent."Item No.");
+        TransferLine.FindFirst();
+        TransferredQty := TransferLine.Quantity;
+        ConsumedQty := Round(TransferredQty / 2, 1);
+        PostDirectTransferOrder(TransferHeader);
+
+        ProdOrderComponent.Get(ProdOrderComponent.Status, ProdOrderComponent."Prod. Order No.", ProdOrderComponent."Prod. Order Line No.", ProdOrderComponent."Line No.");
+        ProdOrderLine.Get(ProductionOrder.Status, ProductionOrder."No.", ProdOrderComponent."Prod. Order Line No.");
+        LibraryMfgManagement.PostConsumptionForComponent(ProdOrderLine, ProdOrderComponent, ComponentItem, ConsumedQty);
+
+        // [WHEN] The remaining stock is returned from the subcontractor and the return transfer is posted
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseOrderPage.OpenView();
+        PurchaseOrderPage.GoToRecord(PurchaseHeader);
+        PurchaseOrderPage.CreateReturnFromSubcontractor.Invoke();
+        PurchaseOrderPage.Close();
+
+        ReturnTransferLine.SetRange("Subc. Prod. Order No.", ProductionOrder."No.");
+        ReturnTransferLine.SetRange("Subc. Prod. Ord. Comp Line No.", ProdOrderComponent."Line No.");
+        ReturnTransferLine.SetRange("Item No.", ProdOrderComponent."Item No.");
+        ReturnTransferLine.SetRange("Derived From Line No.", 0);
+        ReturnTransferLine.SetRange("Subc. Return Order", true);
+        ReturnTransferLine.FindFirst();
+        ReturnTransferHeader.Get(ReturnTransferLine."Document No.");
+        PostDirectTransferOrder(ReturnTransferHeader);
+
+        // [THEN] The component has been moved back to its original location
+        ProdOrderComponent.Get(ProdOrderComponent.Status, ProdOrderComponent."Prod. Order No.", ProdOrderComponent."Prod. Order Line No.", ProdOrderComponent."Line No.");
+        Assert.AreEqual(OriginalLocationCode, ProdOrderComponent."Location Code", 'Component should be moved back to its original location after the return.');
+
+        // [THEN] The manually selected "Backward" flushing method is still preserved
+        Assert.AreEqual("Flushing Method"::Backward, ProdOrderComponent."Flushing Method", 'Manually changed Flushing Method must be preserved after the subcontracting return transfer.');
+
+        // [THEN] Exactly the expected confirm, both transfer order pages and both posting messages were handled
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
+    procedure SubcDirectPostPreservesComponentBinForManualFlushingMethod()
+    var
+        ComponentItem: Record Item;
+        Item: Record Item;
+        HomeLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        WorkCenter: array[2] of Record "Work Center";
+        SubcLocation: Record Location;
+        OpenShopFloorBin: Record Bin;
+        ToProductionBin: Record Bin;
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+    begin
+        // [SCENARIO 646576] When the subcontracting direct-transfer post revalidates the component against its own
+        // (unchanged) location, the manually chosen "Backward" flushing method must keep its Open Shop Floor bin instead
+        // of being switched to the item's "Pick + Manual" To-Production bin.
+        Initialize();
+
+        // Harden the UI handlers: assert the exact confirm and transfer order page that must occur, in order.
+        LibraryVariableStorage.Enqueue('Do you want to view it?'); // confirm shown after the subcontracting purchase order is created
+        LibraryVariableStorage.Enqueue(false); // do not open the created purchase order
+        LibraryVariableStorage.Enqueue('A subcontracting transfer order should be surfaced.'); // transfer order page
+
+        // [GIVEN] A subcontracting purchase order with a "Transfer to Vendor" component
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", LibraryRandom.RandIntInRange(2, 10));
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+
+        // [GIVEN] The subcontractor location is Bin Mandatory with distinct Open Shop Floor and To-Production bins
+        Vendor.Get(WorkCenter[2]."Subcontractor No.");
+        ConfigureSubcontractorLocationBins(SubcLocation, OpenShopFloorBin, ToProductionBin, Vendor."Subc. Location Code");
+
+        // [GIVEN] The component item's own Flushing Method is "Pick + Manual" (its default bin would be To-Production)
+        FindTransferProdOrderComponent(ProdOrderComponent, PurchaseLine);
+        ProdOrderComponent.FindFirst();
+        ComponentItem.Get(ProdOrderComponent."Item No.");
+        ComponentItem.Validate("Flushing Method", "Flushing Method"::"Pick + Manual");
+        ComponentItem.Modify(true);
+
+        // [GIVEN] The user manually changes the released component's Flushing Method to "Backward"
+        ProdOrderComponent.Validate("Flushing Method", "Flushing Method"::Backward);
+        ProdOrderComponent.Modify(true);
+
+        // [GIVEN] The transfer is created, moving the component to the subcontractor location on its Open Shop Floor bin
+        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+        ProdOrderComponent.Get(ProdOrderComponent.Status, ProdOrderComponent."Prod. Order No.", ProdOrderComponent."Prod. Order Line No.", ProdOrderComponent."Line No.");
+        Assert.AreEqual(SubcLocation.Code, ProdOrderComponent."Location Code", 'Precondition: component is moved to the subcontractor location when the transfer is created.');
+        Assert.AreEqual(OpenShopFloorBin.Code, ProdOrderComponent."Bin Code", 'Precondition: component starts on the Open Shop Floor bin (matching the Backward flushing method).');
+
+        // [WHEN] The direct-transfer post revalidates the component against its own (unchanged) location
+        // (this is exactly what "Subc. TransOrderPostTrans Ext".OnBeforeInsertDirectTransLine does during posting)
+        SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(ProdOrderComponent, ProdOrderComponent."Location Code");
+        ProdOrderComponent.Modify();
+
+        // [THEN] The manually selected "Backward" flushing method is preserved
+        Assert.AreEqual("Flushing Method"::Backward, ProdOrderComponent."Flushing Method", 'Manually changed Flushing Method must survive the direct-post revalidation.');
+
+        // [THEN] The component keeps its Open Shop Floor bin and is not switched to the item's To-Production bin
+        Assert.AreEqual(OpenShopFloorBin.Code, ProdOrderComponent."Bin Code", 'Component Bin Code must stay consistent with the manually selected Backward flushing method (Open Shop Floor Bin).');
+
+        // [THEN] Exactly the expected confirm and transfer order page were handled
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -457,7 +695,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         ProdOrderComponent.FindFirst();
 
 
-        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
         TransferLine.SetRange("Document No.", TransferHeader."No.");
         TransferLine.SetRange("Item No.", ProdOrderComponent."Item No.");
         TransferLine.FindFirst();
@@ -500,6 +738,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         ReturnTransferLine.SetRange("Subc. Prod. Order No.", ProductionOrder."No.");
         ReturnTransferLine.SetRange("Subc. Prod. Ord. Comp Line No.", ProdOrderComponent."Line No.");
         ReturnTransferLine.SetRange("Item No.", ProdOrderComponent."Item No.");
+        ReturnTransferLine.SetRange("Derived From Line No.", 0);
         ReturnTransferLine.SetRange("Subc. Return Order", true);
         ReturnTransferLine.FindFirst();
         Assert.AreEqual(ReturnQty, ReturnTransferLine.Quantity,
@@ -543,12 +782,12 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
 
         // [GIVEN] Outbound transfer order is created and posted (components sent to subcontractor)
         CreateTransferOrderForPurchaseOrder(PurchaseHeader);
-        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
         PostDirectTransferOrder(TransferHeader);
 
         // [GIVEN] First partial purchase receipt (4 of 10)
         PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
         PurchaseLine.Validate("Qty. to Receive", FirstReceiptQty);
         PurchaseLine.Modify(true);
         PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
@@ -559,6 +798,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         CreateReturnTransferOrderForPurchaseOrder(PurchaseHeader);
         ReturnTransferLine.SetRange("Subc. Purch. Order No.", PurchaseLine."Document No.");
         ReturnTransferLine.SetRange("Subc. Purch. Order Line No.", PurchaseLine."Line No.");
+        ReturnTransferLine.SetRange("Derived From Line No.", 0);
         ReturnTransferLine.SetRange("Subc. Return Order", true);
         ReturnTransferLine.FindFirst();
         ReturnTransferHeader.Get(ReturnTransferLine."Document No.");
@@ -567,7 +807,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         // [GIVEN] A new outbound transfer for the remaining outstanding qty is created and posted
         PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
         CreateTransferOrderForPurchaseOrder(PurchaseHeader);
-        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
         PostDirectTransferOrder(TransferHeader);
 
         // [GIVEN] Second partial purchase receipt (3 of remaining 6)
@@ -588,6 +828,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         ReturnTransferLine.Reset();
         ReturnTransferLine.SetRange("Subc. Purch. Order No.", PurchaseLine."Document No.");
         ReturnTransferLine.SetRange("Subc. Purch. Order Line No.", PurchaseLine."Line No.");
+        // ReturnTransferLine.SetRange("Derived From Line No.", 0);
         ReturnTransferLine.SetRange("Subc. Return Order", true);
         ReturnTransferLine.FindLast();
         ReturnTransferHeader.Get(ReturnTransferLine."Document No.");
@@ -901,6 +1142,25 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
     begin
     end;
 
+    [ConfirmHandler]
+    procedure ConfirmViewCreatedDocumentHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.ExpectedConfirm(LibraryVariableStorage.DequeueText(), Question);
+        Reply := LibraryVariableStorage.DequeueBoolean();
+    end;
+
+    [MessageHandler]
+    procedure ExpectedPostedTransferMessageHandler(Message: Text[1024])
+    begin
+        Assert.ExpectedMessage(LibraryVariableStorage.DequeueText(), Message);
+    end;
+
+    [PageHandler]
+    procedure HandleExpectedSubcTransferOrder(var TransfOrderPage: TestPage "Transfer Order")
+    begin
+        Assert.AreNotEqual('', TransfOrderPage."No.".Value(), LibraryVariableStorage.DequeueText());
+    end;
+
     local procedure CreateAndCalculateNeededWorkCenter(var WorkCenter: Record "Work Center"; IsSubcontracting: Boolean)
     var
         CapacityUnitOfMeasure: Record "Capacity Unit of Measure";
@@ -941,11 +1201,378 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         WorkCenter.Modify(true);
         WorkCenterNo := WorkCenter."No.";
     end;
+    
+    [Test]
+    procedure VendorSuppliedComponentPurchaseLineUsesComponentDates()
+    begin
+        VerifyVendorSuppliedComponentPurchaseDates(false, false);
+    end;
+
+    [Test]
+    procedure VendorSuppliedComponentDirectPurchaseUsesComponentDates()
+    begin
+        VerifyVendorSuppliedComponentPurchaseDates(true, false);
+    end;
+
+    [Test]
+    procedure MultiDayRoutingWorksheetPurchaseUsesScheduledComponentDates()
+    begin
+        VerifyVendorSuppliedComponentPurchaseDates(false, true);
+    end;
+
+    [Test]
+    procedure MultiDayRoutingDirectPurchaseUsesScheduledComponentDates()
+    begin
+        VerifyVendorSuppliedComponentPurchaseDates(true, true);
+    end;
+
+    [Test]
+    procedure NonworkingComponentDueDateSurvivesStandardCalendarRoundTrip()
+    var
+        BaseCalendar: Record "Base Calendar";
+        BaseCalendarChange: Record "Base Calendar Change";
+        ComponentItem: Record Item;
+        Location: Record Location;
+        TempProdOrderComponent: Record "Prod. Order Component" temporary;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        SubcPurchaseOrderCreator: Codeunit "Subc. Purchase Order Creator";
+        ComponentDueDate: Date;
+    begin
+        // [SCENARIO 650504] Standard scheduling moves a nonworking due date forward; component synchronization restores it.
+        Initialize();
+        LibraryInventory.CreateItem(ComponentItem);
+        Evaluate(ComponentItem."Safety Lead Time", '<0D>');
+        ComponentItem.Modify(true);
+        LibraryPurchase.CreateVendor(Vendor);
+        Evaluate(Vendor."Lead Time Calculation", '<5D>');
+        Vendor.Modify(true);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        BaseCalendar.Code := CopyStr(
+            LibraryUtility.GenerateRandomCode(BaseCalendar.FieldNo(Code), Database::"Base Calendar"),
+            1, MaxStrLen(BaseCalendar.Code));
+        BaseCalendar.Insert(true);
+        ComponentDueDate := DMY2Date(10, 12, 2026);
+        BaseCalendarChange."Base Calendar Code" := BaseCalendar.Code;
+        BaseCalendarChange.Validate(Date, ComponentDueDate);
+        BaseCalendarChange.Nonworking := true;
+        BaseCalendarChange.Insert(true);
+        Location."Base Calendar Code" := BaseCalendar.Code;
+        Evaluate(Location."Inbound Whse. Handling Time", '<1D>');
+        Location.Modify(true);
+        LibraryPurchase.CreatePurchaseDocumentWithItem(
+            PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order,
+            Vendor."No.", ComponentItem."No.", 1, Location.Code, 0D);
+
+        PurchaseLine.Validate("Expected Receipt Date", ComponentDueDate);
+        Assert.AreEqual(DMY2Date(9, 12, 2026), PurchaseLine."Planned Receipt Date", 'Standard backward scheduling must use December 9.');
+        Assert.AreEqual(DMY2Date(11, 12, 2026), PurchaseLine."Expected Receipt Date", 'The standard calendar round trip must reproduce the drift to December 11.');
+        Assert.AreEqual(DMY2Date(4, 12, 2026), PurchaseLine."Order Date", 'Standard scheduling must apply five days of purchase lead time.');
+
+        TempProdOrderComponent."Due Date" := ComponentDueDate;
+        Assert.IsTrue(
+            SubcPurchaseOrderCreator.SetVendorSuppliedComponentPurchaseDates(PurchaseLine, TempProdOrderComponent),
+            InitialComponentDateSyncAssertMsg);
+        Assert.AreEqual(ComponentDueDate, PurchaseLine."Expected Receipt Date", ComponentExpectedReceiptDateAssertMsg);
+        Assert.AreEqual(DMY2Date(9, 12, 2026), PurchaseLine."Planned Receipt Date", PlannedReceiptDateAssertMsg);
+        Assert.AreEqual(DMY2Date(4, 12, 2026), PurchaseLine."Order Date", ComponentOrderDateAssertMsg);
+        Assert.AreEqual(PurchaseLine."Planned Receipt Date", PurchaseLine."Requested Receipt Date", 'The requested receipt date must match the planned receipt date.');
+        Assert.AreEqual(ComponentDueDate, PurchaseLine."Subc. Last Comp. Due Date", 'The baseline must match the preserved component requirement.');
+        Assert.IsTrue(PurchaseLine."Subc. Comp. Date Initialized", ComponentDateInitializedAssertMsg);
+        Assert.IsFalse(
+            SubcPurchaseOrderCreator.SetVendorSuppliedComponentPurchaseDates(PurchaseLine, TempProdOrderComponent),
+            UnchangedComponentDueDateAssertMsg);
+        Assert.AreEqual(ComponentDueDate, PurchaseLine."Expected Receipt Date", ComponentExpectedReceiptDateAssertMsg);
+    end;
+
+    local procedure VerifyVendorSuppliedComponentPurchaseDates(DirectCreation: Boolean; MultiDayRouting: Boolean)
+    var
+        CapacityUnitOfMeasure: Record "Capacity Unit of Measure";
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+        RequisitionLine: Record "Requisition Line";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        ComponentItem: Record Item;
+        BaseCalendar: Record "Base Calendar";
+        BaseCalendarChange: Record "Base Calendar Change";
+        HomeLocation: Record Location;
+        CustomizedCalendarChange: array[2] of Record "Customized Calendar Change";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+        Item: Record Item;
+        WorkCenter: array[2] of Record "Work Center";
+        MachineCenter: array[2] of Record "Machine Center";
+        Vendor: Record Vendor;
+        CalendarManagement: Codeunit "Calendar Management";
+        SubcPurchaseOrderCreator: Codeunit "Subc. Purchase Order Creator";
+        ComponentDueDate: Date;
+        ExpectedOrderDate: Date;
+        ExpectedPlannedReceiptDate: Date;
+        FoundRecord: Boolean;
+        CapacityIndex: Integer;
+    begin
+        // [SCENARIO 650504] Vendor-supplied component purchase lines use component requirement dates and standard purchase scheduling.
+        Initialize();
+
+        // [GIVEN] A subcontracting production order with a vendor-supplied component and a nonzero purchase lead time
+        SetupSubContractingProdOrder(
+            Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder,
+            "Component Supply Method"::"Vendor-Supplied", LibraryRandom.RandIntInRange(1, 10));
+        if MultiDayRouting then begin
+            for CapacityIndex := 1 to 2 do begin
+                LibraryManufacturing.CalculateWorkCenterCalendar(WorkCenter[CapacityIndex], CalcDate('<-1Y>', WorkDate()), WorkDate());
+                LibraryManufacturing.CalculateMachCenterCalendar(MachineCenter[CapacityIndex], CalcDate('<-1Y>', WorkDate()), WorkDate());
+            end;
+            ProdOrderRoutingLine.SetRange(Status, ProductionOrder.Status);
+            ProdOrderRoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+            ProdOrderRoutingLine.SetRange("Work Center No.", WorkCenter[2]."No.");
+            ProdOrderRoutingLine.FindFirst();
+            RoutingHeader.Get(Item."Routing No.");
+            RoutingHeader.Validate(Status, RoutingHeader.Status::"Under Development");
+            RoutingHeader.Modify(true);
+            RoutingLine.SetRange("Routing No.", RoutingHeader."No.");
+            RoutingLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
+            RoutingLine.FindFirst();
+            LibraryManufacturing.CreateCapacityUnitOfMeasure(CapacityUnitOfMeasure, "Capacity Unit of Measure"::Minutes);
+            RoutingLine.Validate("Run Time Unit of Meas. Code", CapacityUnitOfMeasure.Code);
+            RoutingLine.Validate("Run Time", 1440);
+            RoutingLine.Modify(true);
+            RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+            RoutingHeader.Modify(true);
+            LibraryManufacturing.RefreshProdOrder(ProductionOrder, false, true, true, true, false);
+            ProdOrderRoutingLine.FindFirst();
+            Assert.IsTrue(
+                ProdOrderRoutingLine."Ending Date" > ProdOrderRoutingLine."Starting Date",
+                MultiDaySubcontractedOperationAssertMsg);
+        end;
+        BaseCalendar.Code := CopyStr(
+            LibraryUtility.GenerateRandomCode(BaseCalendar.FieldNo(Code), Database::"Base Calendar"),
+            1, MaxStrLen(BaseCalendar.Code));
+        BaseCalendar.Name := 'Component Purchase';
+        BaseCalendar.Insert();
+        Vendor.Get(WorkCenter[2]."Subcontractor No.");
+        Vendor."Base Calendar Code" := BaseCalendar.Code;
+        Evaluate(Vendor."Lead Time Calculation", '<20D>');
+        Vendor.Modify(true);
+        ProdOrderComponent.SetRange(Status, ProductionOrder.Status);
+        ProdOrderComponent.SetRange("Prod. Order No.", ProductionOrder."No.");
+        FoundRecord := ProdOrderComponent.FindSet();
+        while FoundRecord and
+            ((ProdOrderComponent."Component Supply Method" <> "Component Supply Method"::"Vendor-Supplied") or
+             (ProdOrderComponent."Location Code" = '')) do
+            FoundRecord := ProdOrderComponent.Next() <> 0;
+        Assert.IsTrue(FoundRecord, VendorSuppliedComponentAssertMsg);
+        HomeLocation.Get(ProdOrderComponent."Location Code");
+        HomeLocation."Base Calendar Code" := BaseCalendar.Code;
+        Evaluate(HomeLocation."Inbound Whse. Handling Time", '<2D>');
+        HomeLocation.Modify(true);
+        ComponentItem.Get(ProdOrderComponent."Item No.");
+        Evaluate(ComponentItem."Lead Time Calculation", '<10D>');
+        Evaluate(ComponentItem."Safety Lead Time", '<3D>');
+        ComponentItem.Modify(true);
+        if MultiDayRouting then begin
+            ComponentDueDate := ProdOrderComponent."Due Date";
+            ProdOrderComponent.TestField("Routing Link Code", ProdOrderRoutingLine."Routing Link Code");
+            Assert.AreNotEqual(
+                ProdOrderRoutingLine."Ending Date", ComponentDueDate,
+                ScheduledComponentRequirementAssertMsg);
+        end else
+            ComponentDueDate := CalcDate('<30D>', WorkDate());
+        BaseCalendarChange."Base Calendar Code" := BaseCalendar.Code;
+        BaseCalendarChange.Validate(Date, CalcDate('<-2D>', ComponentDueDate));
+        BaseCalendarChange.Description := 'Handling calendar test';
+        BaseCalendarChange.Nonworking := true;
+        BaseCalendarChange.Insert(true);
+        BaseCalendarChange.Validate(Date, ComponentDueDate);
+        BaseCalendarChange.Description := 'Nonworking component due date';
+        BaseCalendarChange.Insert(true);
+        CustomizedCalendarChange[1].SetSource(
+            CustomizedCalendarChange[1]."Source Type"::Location, HomeLocation.Code, '', BaseCalendar.Code);
+        ExpectedPlannedReceiptDate := CalendarManagement.CalcDateBOC2('<5D>', ComponentDueDate, CustomizedCalendarChange, false);
+        CustomizedCalendarChange[1].SetSource(
+            CustomizedCalendarChange[1]."Source Type"::Vendor, Vendor."No.", '', BaseCalendar.Code);
+        CustomizedCalendarChange[2].SetSource(
+            CustomizedCalendarChange[2]."Source Type"::Location, HomeLocation.Code, '', BaseCalendar.Code);
+        ProdOrderComponent."Due Date" := ComponentDueDate;
+        ProdOrderComponent.Modify(true);
+
+        // [WHEN] A subcontracting purchase order is created directly or by carrying out the requisition worksheet
+        if DirectCreation then begin
+            SubcWarehouseLibrary.UpdateSubMgmtSetupWithReqWkshTemplate();
+            ProdOrderRoutingLine.SetRange(Status, ProductionOrder.Status);
+            ProdOrderRoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+            ProdOrderRoutingLine.SetRange("Work Center No.", WorkCenter[2]."No.");
+            ProdOrderRoutingLine.FindFirst();
+            Assert.AreEqual(
+                1, SubcPurchaseOrderCreator.CreateSubcontractingPurchaseOrderFromRoutingLine(ProdOrderRoutingLine),
+                'Direct routing creation must create one subcontracting purchase order.');
+        end else begin
+            SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, RequisitionWkshName);
+            SubcontractingMgmtLibrary.CalculateSubcontractsAndFindReqLine(RequisitionWkshName, ProductionOrder."No.", RequisitionLine);
+            SubcontractingMgmtLibrary.CarryOutSubcontractingAction(RequisitionLine);
+        end;
+
+        // [THEN] The component purchase line uses the component due date and its calculated order schedule
+        PurchaseLine.Reset();
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
+        PurchaseLine.SetRange("No.", ProdOrderComponent."Item No.");
+#pragma warning disable AA0210
+        PurchaseLine.SetRange("Subc. Prod. Order No.", ProductionOrder."No.");
+#pragma warning restore AA0210
+        Assert.IsTrue(PurchaseLine.FindFirst(), ComponentPurchaseLineAssertMsg);
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        Assert.AreEqual(ProdOrderComponent."Due Date", PurchaseLine."Expected Receipt Date", ComponentExpectedReceiptDateAssertMsg);
+        Assert.AreEqual(ExpectedPlannedReceiptDate, PurchaseLine."Planned Receipt Date", PlannedReceiptDateAssertMsg);
+        ExpectedOrderDate := CalendarManagement.CalcDateBOC2('<10D>', ExpectedPlannedReceiptDate, CustomizedCalendarChange, true);
+        Assert.AreEqual(ExpectedOrderDate, PurchaseLine."Order Date", ComponentOrderDateAssertMsg);
+        Assert.IsTrue(PurchaseLine."Order Date" <> WorkDate(), WorkDateOrderDateAssertMsg);
+
+        // [THEN] The subcontracting service line retains the routing operation ending date
+        ProdOrderRoutingLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderRoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderRoutingLine.SetRange("Work Center No.", WorkCenter[2]."No.");
+        ProdOrderRoutingLine.FindFirst();
+        PurchaseLine.Reset();
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        PurchaseLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
+        PurchaseLine.FindFirst();
+        Assert.AreEqual(ProdOrderRoutingLine."Ending Date", PurchaseLine."Expected Receipt Date", ServiceLineExpectedReceiptDateAssertMsg);
+    end;
+
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess,HandleTransferOrder,MessageHandler')]
+    procedure OpenReturnWithDeletedComponentExplainsExistingReturnOrder()
+    var
+        Item: Record Item;
+        HomeLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderComponent: Record "Prod. Order Component";
+        OtherProdOrderComponent: Record "Prod. Order Component";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReturnTransferHeader: Record "Transfer Header";
+        ReturnTransferLine: Record "Transfer Line";
+        TransferHeader: Record "Transfer Header";
+        WorkCenter: array[2] of Record "Work Center";
+        PurchaseOrderPage: TestPage "Purchase Order";
+        DeletedComponentItemNo: Code[20];
+    begin
+        // [SCENARIO 660833] An open return with a deleted component line reports the existing return, not missing returnable stock.
+        Initialize();
+
+        // [GIVEN] Two transfer-to-vendor components linked to the same subcontracting purchase line
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", 2);
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+        ProdOrderRoutingLine.Get(
+            ProductionOrder.Status, ProductionOrder."No.", PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", PurchaseLine."Operation No.");
+        ProdOrderRoutingLine."Transfer WIP Item" := false;
+        ProdOrderRoutingLine.Modify(true);
+        PurchaseLine."Transfer WIP Item" := false;
+        PurchaseLine.Modify(true);
+
+        FindTransferProdOrderComponent(ProdOrderComponent, PurchaseLine);
+        ProdOrderComponent.FindFirst();
+        OtherProdOrderComponent.SetRange(Status, ProductionOrder.Status);
+        OtherProdOrderComponent.SetRange("Prod. Order No.", ProductionOrder."No.");
+        OtherProdOrderComponent.SetRange("Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
+        OtherProdOrderComponent.SetFilter("Line No.", '<>%1', ProdOrderComponent."Line No.");
+        OtherProdOrderComponent.FindFirst();
+        OtherProdOrderComponent.Validate("Routing Link Code", ProdOrderComponent."Routing Link Code");
+        OtherProdOrderComponent.Validate("Component Supply Method", "Component Supply Method"::"Transfer to Vendor");
+        OtherProdOrderComponent.Modify(true);
+        DeletedComponentItemNo := OtherProdOrderComponent."Item No.";
+
+        // [GIVEN] Both components are transferred to the subcontractor and included in the first open return
+        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
+        PostDirectTransferOrder(TransferHeader);
+        CreateReturnTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(ReturnTransferHeader, PurchaseLine, true);
+        ReturnTransferHeader.TestField(Status, ReturnTransferHeader.Status::Open);
+        ReturnTransferLine.SetRange("Document No.", ReturnTransferHeader."No.");
+        Assert.RecordCount(ReturnTransferLine, 2);
+        ReturnTransferLine.SetRange("Item No.", DeletedComponentItemNo);
+        ReturnTransferLine.FindFirst();
+        ReturnTransferLine.TestField(Quantity, 2);
+        ReturnTransferLine.Delete(true);
+
+        // [GIVEN] The deleted component still has two units at the subcontractor
+        OtherProdOrderComponent.Get(
+            OtherProdOrderComponent.Status, OtherProdOrderComponent."Prod. Order No.", OtherProdOrderComponent."Prod. Order Line No.", OtherProdOrderComponent."Line No.");
+        OtherProdOrderComponent.CalcFields("Subc. Qty. transf. to Subcontr");
+        Assert.AreEqual(2, OtherProdOrderComponent."Subc. Qty. transf. to Subcontr", 'The deleted component must still be at the subcontractor.');
+        Commit();
+
+        // [WHEN] Creating another return from the same purchase order
+        PurchaseOrderPage.OpenView();
+        PurchaseOrderPage.GoToRecord(PurchaseHeader);
+        asserterror PurchaseOrderPage.CreateReturnFromSubcontractor.Invoke();
+
+        // [THEN] The error identifies both orders and explains how to proceed without changing the open return
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseHeader."No."));
+        ReturnTransferLine.SetRange("Item No.");
+        Assert.RecordCount(ReturnTransferLine, 1);
+        ReturnTransferLine.FindFirst();
+        ReturnTransferLine.TestField("Item No.", ProdOrderComponent."Item No.");
+        ReturnTransferLine.TestField(Quantity, 2);
+        ReturnTransferLine.TestField("Quantity Shipped", 0);
+        ReturnTransferLine.TestField("Quantity Received", 0);
+        PurchaseOrderPage.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess,HandleTransferOrder,MessageHandler')]
+    procedure ReleasedReturnExplainsExistingReturnOrder()
+    begin
+        // [SCENARIO 660833] A released return is identified when creating another return for the same purchase order.
+        VerifyExistingReturnAfterReleaseOrShipment(false);
+    end;
+
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess,HandleTransferOrder,MessageHandler')]
+    procedure ShippedReturnExplainsExistingReturnOrder()
+    begin
+        // [SCENARIO 660833] A shipped but not received return is identified when creating another return for the same purchase order.
+        VerifyExistingReturnAfterReleaseOrShipment(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess')]
+    procedure NoReturnableStockWithoutOpenReturnKeepsNothingToReturnError()
+    var
+        Item: Record Item;
+        HomeLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: array[2] of Record "Work Center";
+    begin
+        // [SCENARIO 660833] With no outbound transfer or open return, the existing no-returnable-stock error is preserved.
+        Initialize();
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", 2);
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+
+        asserterror CreateReturnTransferOrderForPurchaseOrder(PurchaseHeader);
+
+        Assert.ExpectedError(NothingToReturnErr);
+    end;
 
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Purch. Subcont. Test");
         LibrarySetupStorage.Restore();
+        LibraryVariableStorage.Clear();
 
         if IsInitialized then
             exit;
@@ -961,25 +1588,6 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         Commit();
 
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Subc. Purch. Subcont. Test");
-    end;
-
-    local procedure EnsureGeneralPostingSetupIsValid(GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20])
-    var
-        GeneralPostingSetup: Record "General Posting Setup";
-    begin
-        if GeneralPostingSetup.Get(GenBusPostingGroup, GenProdPostingGroup) then begin
-            if GeneralPostingSetup.Blocked then begin
-                GeneralPostingSetup.Blocked := false;
-                GeneralPostingSetup.Modify();
-            end;
-            exit;
-        end;
-
-        GeneralPostingSetup.Init();
-        GeneralPostingSetup."Gen. Bus. Posting Group" := GenBusPostingGroup;
-        GeneralPostingSetup."Gen. Prod. Posting Group" := GenProdPostingGroup;
-        GeneralPostingSetup.Insert();
-        GeneralPostingSetup.SuggestSetupAccounts();
     end;
 
     local procedure SetupSubcontractingEnvironment()
@@ -1027,6 +1635,75 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         Report.Run(Report::"Subc. Create Transf. Order", false, false, PurchaseHeader);
     end;
 
+    local procedure VerifyExistingReturnAfterReleaseOrShipment(ShipReturn: Boolean)
+    var
+        Item: Record Item;
+        HomeLocation: Record Location;
+        InTransitLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReturnTransferHeader: Record "Transfer Header";
+        ReturnTransferLine: Record "Transfer Line";
+        TransferHeader: Record "Transfer Header";
+        TransferRoute: Record "Transfer Route";
+        WorkCenter: array[2] of Record "Work Center";
+        PurchaseOrderPage: TestPage "Purchase Order";
+    begin
+        Initialize();
+
+        // [GIVEN] Components are transferred to the subcontractor, without WIP transfers.
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", 2);
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+        ProdOrderRoutingLine.Get(
+            ProductionOrder.Status, ProductionOrder."No.", PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", PurchaseLine."Operation No.");
+        ProdOrderRoutingLine."Transfer WIP Item" := false;
+        ProdOrderRoutingLine.Modify(true);
+        PurchaseLine."Transfer WIP Item" := false;
+        PurchaseLine.Modify(true);
+        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
+        PostDirectTransferOrder(TransferHeader);
+
+        // [GIVEN] A non-direct return can be shipped separately from receipt.
+        LibraryWarehouse.CreateInTransitLocation(InTransitLocation);
+        LibraryWarehouse.CreateAndUpdateTransferRoute(
+            TransferRoute, TransferHeader."Transfer-to Code", TransferHeader."Transfer-from Code", InTransitLocation.Code, '', '');
+        CreateReturnTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(ReturnTransferHeader, PurchaseLine, true);
+        ReturnTransferHeader.TestField("Direct Transfer", false);
+        if ShipReturn then
+            LibraryWarehouse.PostTransferOrder(ReturnTransferHeader, true, false)
+        else
+            LibraryWarehouse.ReleaseTransferOrder(ReturnTransferHeader);
+        ReturnTransferHeader.Get(ReturnTransferHeader."No.");
+        ReturnTransferHeader.TestField(Status, ReturnTransferHeader.Status::Released);
+        Commit();
+
+        // [WHEN] Creating another return after release or shipment of the existing return.
+        PurchaseOrderPage.OpenView();
+        PurchaseOrderPage.GoToRecord(PurchaseHeader);
+        asserterror PurchaseOrderPage.CreateReturnFromSubcontractor.Invoke();
+
+        // [THEN] The error identifies both orders, and the existing return remains released and unreceived.
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseHeader."No."));
+        ReturnTransferHeader.Get(ReturnTransferHeader."No.");
+        ReturnTransferHeader.TestField(Status, ReturnTransferHeader.Status::Released);
+        ReturnTransferLine.SetRange("Document No.", ReturnTransferHeader."No.");
+        ReturnTransferLine.SetRange("Derived From Line No.", 0);
+        ReturnTransferLine.FindSet();
+        repeat
+            ReturnTransferLine.TestField("Quantity Received", 0);
+            if ShipReturn then
+                ReturnTransferLine.TestField("Quantity Shipped", ReturnTransferLine.Quantity)
+            else
+                ReturnTransferLine.TestField("Quantity Shipped", 0);
+        until ReturnTransferLine.Next() = 0;
+        PurchaseOrderPage.Close();
+    end;
+
     local procedure CreateReturnTransferOrderForPurchaseOrder(var PurchaseHeader: Record "Purchase Header")
     begin
         PurchaseHeader.SetRecFilter();
@@ -1064,7 +1741,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
 #pragma warning restore AA0210
     end;
 
-    local procedure FindTransferOrderForPurchaseLine(var TransferHeader: Record "Transfer Header"; PurchaseLine: Record "Purchase Line")
+    local procedure FindTransferOrderForPurchaseLine(var TransferHeader: Record "Transfer Header"; PurchaseLine: Record "Purchase Line"; IsReturnOrder: Boolean)
     var
         TransferLine: Record "Transfer Line";
     begin
@@ -1072,6 +1749,8 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         TransferLine.SetRange("Subc. Purch. Order No.", PurchaseLine."Document No.");
         TransferLine.SetRange("Subc. Purch. Order Line No.", PurchaseLine."Line No.");
         TransferLine.SetRange("Subc. Prod. Order No.", PurchaseLine."Prod. Order No.");
+        TransferLine.SetRange("Derived From Line No.", 0);
+        TransferLine.SetRange("Subc. Return Order", IsReturnOrder);
 #pragma warning restore AA0210
         TransferLine.FindFirst();
         TransferHeader.Get(TransferLine."Document No.");
@@ -1092,6 +1771,21 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         TransferOrderPage.OpenView();
         TransferOrderPage.GoToRecord(TransferHeader);
         TransferOrderPage.Post.Invoke();
+    end;
+
+    local procedure ConfigureSubcontractorLocationBins(var SubcLocation: Record Location; var OpenShopFloorBin: Record Bin; var ToProductionBin: Record Bin; SubcLocationCode: Code[10])
+    begin
+        SubcLocation.Get(SubcLocationCode);
+        SubcLocation."Bin Mandatory" := true;
+        SubcLocation.Modify();
+        LibraryWarehouse.CreateBin(OpenShopFloorBin, SubcLocation.Code, '', '', '');
+        LibraryWarehouse.CreateBin(ToProductionBin, SubcLocation.Code, '', '', '');
+        // The default production bins are assigned directly: validating them runs Location.CheckBinCode, which
+        // requires a Bin Mandatory location. Bin Mandatory itself is likewise set directly because validating the
+        // subcontractor location through "Subc. Location Code" deliberately rejects Bin Mandatory locations.
+        SubcLocation."Open Shop Floor Bin Code" := OpenShopFloorBin.Code;
+        SubcLocation."To-Production Bin Code" := ToProductionBin.Code;
+        SubcLocation.Modify();
     end;
 
     local procedure CreateInventoryForAllComponents(ProductionOrder: Record "Production Order")
