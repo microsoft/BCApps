@@ -464,6 +464,65 @@ codeunit 148373 "EA Card Report Line Tests"
         Assert.ExpectedError(NoReceiptNotAllowedErr);
     end;
 
+    [Test]
+    procedure DeclaredExpenseAddedToReportPointsLineAtItsOwnDeclaration()
+    var
+        Expense: Record Expense;
+        ExpenseCategory: Record "Expense Category";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] A line copied from a declared expense points at its own copy of the declaration, not at the expense's.
+        Initialize();
+        SetAllowNoReceipt(true);
+        LibraryExpense.UpdateUseRulesInAgentSetup(false);
+
+        // [GIVEN] A released card expense whose receipt is declared lost on the expense.
+        CreateCardExpense(Expense, CardIdTok);
+        CreateCardCategory(ExpenseCategory, 0);
+        Expense.Validate("Expense Category", ExpenseCategory.Code);
+        Expense.Validate(Description, 'Coffee with a client');
+        Expense.Modify(true);
+        NoReceiptDeclarationMgt.CreateDeclaration(Expense, LostReceiptReasonTok, true);
+        Expense.Get(Expense."No.");
+        ReleaseExpenseDocument.PerformManualCheckAndRelease(Expense);
+
+        // [WHEN] The expense is added to a report.
+        CreateReportForExpense(ExpenseReportHeader, Expense);
+        ExpenseReportLine := CreateExpenseReport.AddSingleExpenseToExpenseReport(Expense, ExpenseReportHeader);
+
+        // [THEN] The line's declaration ID is its own declaration attachment.
+        Expense.Get(Expense."No.");
+        Assert.AreNotEqual(Expense."No Receipt Declaration ID", ExpenseReportLine."No Receipt Declaration ID", 'The line must not point at the expense declaration.');
+        VerifyLineDeclarationIdIsOwnAttachment(ExpenseReportLine);
+    end;
+
+    [Test]
+    procedure MovedDeclaredCardLinePointsAtItsOwnDeclaration()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        TargetExpenseReportHeader: Record "Expense Report Header";
+    begin
+        // [SCENARIO] Moving a declared card line to another report points it at the moved copy of its declaration.
+        Initialize();
+
+        // [GIVEN] A card line whose receipt is declared lost on the line, and a second open report.
+        CreateCardLineWithDeclaration(Expense, ExpenseReportLine);
+        CreateReportForExpense(TargetExpenseReportHeader, Expense);
+
+        // [WHEN] The line is moved to the second report.
+        ExpenseReportLine.MoveToExpenseReport(TargetExpenseReportHeader."No.");
+
+        // [THEN] The moved line's declaration ID is its own declaration attachment.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Document No.", TargetExpenseReportHeader."No.");
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Lost Receipt");
+        VerifyLineDeclarationIdIsOwnAttachment(ExpenseReportLine);
+    end;
+
     // ---------------------------------------------------------------------------------------------
     // Receipt matching finds card lines on open reports
     // ---------------------------------------------------------------------------------------------
@@ -1211,6 +1270,18 @@ codeunit 148373 "EA Card Report Line Tests"
         Image.Save(OutStream);
         TempBlob.CreateInStream(InStream);
         DocumentAttachment.SaveAttachmentFromStream(InStream, RecRef, ReceiptFileNameTok);
+    end;
+
+    local procedure VerifyLineDeclarationIdIsOwnAttachment(ExpenseReportLine: Record "Expense Report Line")
+    var
+        DocumentAttachment: Record "Document Attachment";
+    begin
+        Assert.IsFalse(IsNullGuid(ExpenseReportLine."No Receipt Declaration ID"), 'The line must point at a declaration.');
+        DocumentAttachment.GetBySystemId(ExpenseReportLine."No Receipt Declaration ID");
+        DocumentAttachment.TestField("Table ID", Database::"Expense Report Line");
+        DocumentAttachment.TestField("No.", ExpenseReportLine."Document No.");
+        DocumentAttachment.TestField("Line No.", ExpenseReportLine."Line No.");
+        DocumentAttachment.TestField("No Receipt Declaration", true);
     end;
 
     local procedure CreateCardLineWithDeclaration(var Expense: Record Expense; var ExpenseReportLine: Record "Expense Report Line")

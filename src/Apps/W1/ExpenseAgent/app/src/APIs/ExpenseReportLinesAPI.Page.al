@@ -302,6 +302,11 @@ page 6929 "Expense Report Lines API"
                     Caption = 'No Receipt Reason';
                     Editable = false;
                 }
+                field(noReceiptDeclarationId; Rec."No Receipt Declaration ID")
+                {
+                    Caption = 'No Receipt Declaration Id';
+                    Editable = false;
+                }
                 field(complianceStatus; Rec."Compliance Status")
                 {
                     Caption = 'Compliance Status';

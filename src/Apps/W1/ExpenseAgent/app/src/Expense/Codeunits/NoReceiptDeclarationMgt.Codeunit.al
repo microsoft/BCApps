@@ -182,6 +182,22 @@ codeunit 6925 "No Receipt Declaration Mgt."
         exit(DocumentAttachment.HasContent());
     end;
 
+    /// <summary>
+    /// Points the line's No Receipt Declaration ID at the line's own declaration document. Copying attachments to a line, when
+    /// an expense is added to a report or a line is moved, gives them new IDs, so the copied ID would point at the source.
+    /// </summary>
+    internal procedure UpdateLineDeclarationId(var ExpenseReportLine: Record "Expense Report Line")
+    var
+        DocumentAttachment: Record "Document Attachment";
+    begin
+        if IsNullGuid(ExpenseReportLine."No Receipt Declaration ID") then
+            exit;
+        SetLineDeclarationFilters(DocumentAttachment, ExpenseReportLine);
+        DocumentAttachment.SetLoadFields(SystemId);
+        if DocumentAttachment.FindLast() then
+            ExpenseReportLine."No Receipt Declaration ID" := DocumentAttachment.SystemId;
+    end;
+
     procedure MarkDeclarationOutdated(var Expense: Record Expense)
     begin
         if Expense."No Receipt Type" = Expense."No Receipt Type"::" " then

@@ -2623,6 +2623,7 @@ table 6907 "Expense Report Line"
         NewLine: Record "Expense Report Line";
         Expense: Record Expense;
         ExpenseReport: Codeunit "Expense Report";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
         SourceDocNo: Code[20];
         SourceLineNo: Integer;
     begin
@@ -2664,6 +2665,7 @@ table 6907 "Expense Report Line"
         Rec.Delete(true);
 
         NewLine.UpdateAmounts();
+        NoReceiptDeclarationMgt.UpdateLineDeclarationId(NewLine);
         NewLine.ApplyRule(false, true);
         NewLine.Modify();
 
