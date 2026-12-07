@@ -335,6 +335,58 @@ codeunit 134891 "Sales Batch Document Posting"
     end;
 
     [Test]
+    [HandlerFunctions('BatchCompletedMessageHandler')]
+    [Scope('OnPrem')]
+    procedure DateOrderedInvoicesRespectFilter()
+    begin
+        VerifyDateOrderedInvoiceSelection(false);
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchCompletedMessageHandler')]
+    [Scope('OnPrem')]
+    procedure DateOrderedInvoicesRespectMarkedSelection()
+    begin
+        VerifyDateOrderedInvoiceSelection(true);
+    end;
+
+    local procedure VerifyDateOrderedInvoiceSelection(UseMarks: Boolean)
+    var
+        SalesHeader: array[3] of Record "Sales Header";
+        SalesHeaderToPost: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        StartingNo: Code[20];
+    begin
+        // [SCENARIO] Chronological ordering respects the batch's filter or marked selection.
+        Initialize();
+        LibrarySales.SetPostWithJobQueue(false);
+
+        // [GIVEN] Three invoices; only the first and third are selected.
+        StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, true);
+        SalesHeader[3]."Posting Date" := WorkDate();
+        SalesHeader[3].Modify(true);
+        if UseMarks then begin
+            SalesHeaderToPost.Get(SalesHeader[1]."Document Type", SalesHeader[1]."No.");
+            SalesHeaderToPost.Mark(true);
+            SalesHeaderToPost.Get(SalesHeader[3]."Document Type", SalesHeader[3]."No.");
+            SalesHeaderToPost.Mark(true);
+            SalesHeaderToPost.MarkedOnly(true);
+        end else
+            SalesHeaderToPost.SetFilter("No.", '%1|%2', SalesHeader[1]."No.", SalesHeader[3]."No.");
+
+        // [WHEN] Post the selected invoices as a batch.
+        SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
+
+        // [THEN] Only the selected invoices post, with the earlier invoice first.
+        VerifyPostedInvoiceNumber(SalesHeader[3], StartingNo, WorkDate());
+        VerifyPostedInvoiceNumber(SalesHeader[1], NextInvoiceNo(StartingNo), CalcDate('<1D>', WorkDate()));
+        Assert.IsTrue(SalesHeader[2].Get(SalesHeader[2]."Document Type", SalesHeader[2]."No."), 'Unselected invoice must remain unposted.');
+        SalesInvoiceHeader.SetRange("Sell-to Customer No.", SalesHeader[2]."Sell-to Customer No.");
+        Assert.RecordCount(SalesInvoiceHeader, 0);
+    end;
+
+    [Test]
     [HandlerFunctions('SimpleConfirmHandlerYes')]
     [Scope('OnPrem')]
     procedure TwoOfThreeInvoicesPostedAsBatchWhileSecondFailed()

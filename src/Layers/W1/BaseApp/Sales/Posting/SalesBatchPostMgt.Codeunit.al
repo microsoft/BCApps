@@ -171,9 +171,11 @@ codeunit 1371 "Sales Batch Post Mgt."
     internal procedure GetPostingOrder(var SalesHeader: Record "Sales Header"; UseBatchParameters: Boolean; var PostingOrder: List of [RecordId])
     var
         SalesHeaderToSort: Record "Sales Header";
-        TempSalesHeader: Record "Sales Header" temporary;
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        SortedRecordId: RecordId;
         DateOrderedPositions: List of [Integer];
+        DateOrderedRecordIds: Dictionary of [Code[20], RecordId];
         ReplacePostingDate: Boolean;
         EffectivePostingDate: Date;
         PositionIndex: Integer;
@@ -204,11 +206,13 @@ codeunit 1371 "Sales Batch Post Mgt."
                     end;
                 end;
 
-                TempSalesHeader.Init();
-                TempSalesHeader."Document Type" := SalesHeaderToSort."Document Type";
-                TempSalesHeader."No." := SalesHeaderToSort."No.";
-                TempSalesHeader."Posting Date" := EffectivePostingDate;
-                TempSalesHeader.Insert();
+                // Use the posted invoice header's existing date key as an in-memory sort buffer.
+                // The number stored here is the draft invoice number, not an allocated posting number.
+                TempSalesInvoiceHeader.Init();
+                TempSalesInvoiceHeader."No." := SalesHeaderToSort."No.";
+                TempSalesInvoiceHeader."Posting Date" := EffectivePostingDate;
+                TempSalesInvoiceHeader.Insert();
+                DateOrderedRecordIds.Add(SalesHeaderToSort."No.", SalesHeaderToSort.RecordId());
                 DateOrderedPositions.Add(PostingOrder.Count());
             end;
         until SalesHeaderToSort.Next() = 0;
@@ -219,14 +223,17 @@ codeunit 1371 "Sales Batch Post Mgt."
         end;
 
         // Only replace the positions occupied by date-ordered invoices, leaving other documents in place.
-        TempSalesHeader.SetCurrentKey("Posting Date", "No.");
-        TempSalesHeader.FindSet();
-        foreach PositionIndex in DateOrderedPositions do begin
-            if PostingOrder.Get(PositionIndex) <> TempSalesHeader.RecordId() then
+        // The primary key ("No.") is appended to the posting date key as the tie-breaker.
+        TempSalesInvoiceHeader.SetCurrentKey("Posting Date");
+        PositionIndex := 0;
+        TempSalesInvoiceHeader.FindSet();
+        repeat
+            PositionIndex += 1;
+            SortedRecordId := DateOrderedRecordIds.Get(TempSalesInvoiceHeader."No.");
+            if PostingOrder.Get(DateOrderedPositions.Get(PositionIndex)) <> SortedRecordId then
                 OrderChanged := true;
-            PostingOrder.Set(PositionIndex, TempSalesHeader.RecordId());
-            TempSalesHeader.Next();
-        end;
+            PostingOrder.Set(DateOrderedPositions.Get(PositionIndex), SortedRecordId);
+        until TempSalesInvoiceHeader.Next() = 0;
 
         if not OrderChanged then
             Clear(PostingOrder);

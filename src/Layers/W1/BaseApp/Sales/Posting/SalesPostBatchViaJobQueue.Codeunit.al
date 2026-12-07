@@ -40,9 +40,9 @@ codeunit 85 "Sales Post Batch via Job Queue"
         SalesHeader: Record "Sales Header";
         SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
         BatchProcessingMgt: Codeunit "Batch Processing Mgt.";
+        PostingRecordId: RecordId;
         SalesHeaderRef: RecordRef;
         PostingOrder: List of [RecordId];
-        PostingRecordId: RecordId;
         SavedLockTimeout: Boolean;
         TotalDocumentsCount: Integer;
         ErrorPostDocumentsCount: Integer;

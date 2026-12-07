@@ -83,9 +83,9 @@ codeunit 1380 "Batch Processing Mgt."
         ErrorMessageMgt: Codeunit "Error Message Management";
         ErrorMessageHandler: Codeunit "Error Message Handler";
         BatchProcessingMgtHandler: Codeunit "Batch Processing Mgt. Handler";
+        ProcessingRecordId: RecordId;
         Window: Dialog;
         ProcessingOrder: List of [RecordId];
-        ProcessingRecordId: RecordId;
         CounterTotal: Integer;
         CounterToPost: Integer;
         CounterPosted: Integer;
