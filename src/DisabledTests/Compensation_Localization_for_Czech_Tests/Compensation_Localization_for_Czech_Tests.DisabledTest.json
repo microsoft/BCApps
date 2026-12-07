@@ -2,66 +2,79 @@
   {
     "codeunitId": 148090,
     "codeunitName": "Compensations CZC",
-    "method": "AutomaticSuggestCompensationLines"
+    "method": "AutomaticSuggestCompensationLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148090,
     "codeunitName": "Compensations CZC",
-    "method": "BlockingEntriesOnReleasedCompensations"
+    "method": "BlockingEntriesOnReleasedCompensations",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148090,
     "codeunitName": "Compensations CZC",
-    "method": "PostingCompensationWithCustLedgEntries"
+    "method": "PostingCompensationWithCustLedgEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148090,
     "codeunitName": "Compensations CZC",
-    "method": "PostingCompensationWithVendLedgEntries"
+    "method": "PostingCompensationWithVendLedgEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148090,
     "codeunitName": "Compensations CZC",
-    "method": "ReleasingCompensationWithCustLedgEntries"
+    "method": "ReleasingCompensationWithCustLedgEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148090,
     "codeunitName": "Compensations CZC",
-    "method": "ReleasingCompensationWithVendLedgEntries"
+    "method": "ReleasingCompensationWithVendLedgEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148091,
     "codeunitName": "Compensations Reports CZC",
-    "method": "PrintingCompensationWithCustLedgEntries"
+    "method": "PrintingCompensationWithCustLedgEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148091,
     "codeunitName": "Compensations Reports CZC",
-    "method": "PrintingCompensationWithVendLedgEntries"
+    "method": "PrintingCompensationWithVendLedgEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148091,
     "codeunitName": "Compensations Reports CZC",
-    "method": "PrintingPostedCompensationWithCustLedgEntries"
+    "method": "PrintingPostedCompensationWithCustLedgEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148091,
     "codeunitName": "Compensations Reports CZC",
-    "method": "PrintingPostedCompensationWithVendLedgEntries"
+    "method": "PrintingPostedCompensationWithVendLedgEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148110,
     "codeunitName": "Incoming Documents CZC",
-    "method": "CreationCompensationDocument"
+    "method": "CreationCompensationDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148110,
     "codeunitName": "Incoming Documents CZC",
-    "method": "DeletionRelatedCompensationDocument"
+    "method": "DeletionRelatedCompensationDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148110,
     "codeunitName": "Incoming Documents CZC",
-    "method": "TestIfCompensationAlreadyExists"
+    "method": "TestIfCompensationAlreadyExists",
+    "scope": "BCApps"
   }
 ]
