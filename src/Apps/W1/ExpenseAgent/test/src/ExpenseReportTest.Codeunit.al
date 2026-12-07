@@ -126,7 +126,7 @@ codeunit 148306 "Expense Report Test"
         CoverApprovedByLbl: Label 'ApprovedBy';
         ExpenseReportTitleLbl: Label 'Expense Report';
         ExpenseReportLocationMissingMsg: Label '%1 is missing in Expense Report No. %2, Line No. %3.', Comment = '%1 = Expense Location Caption, %2 = Expense Report No., %3 = Line No.';
-        AttestationStatementMandatoryErr: Label '%1 is mandatory on Expense Report No. %2 when %3 is selected.', Comment = '%1 = Attestation Statement field caption, %2 = Expense Report No., %3 = Anti-Corruption Attestation field caption';
+        AttestationStatementMandatoryErr: Label '%1 is mandatory on Expense Report No. %2.', Comment = '%1 = Attestation Statement field caption, %2 = Expense Report No.';
         RuleViolationPresentOnLineErr: Label 'There are one or more rule violations in this expense report. Check the expenses marked for review before submitting again.';
         AttestationStatementTxt: Label 'Expenses comply with anti-corruption rules.', Locked = true;
 
@@ -7400,8 +7400,7 @@ codeunit 148306 "Expense Report Test"
             StrSubstNo(
                 AttestationStatementMandatoryErr,
                 ExpenseReportHeader.FieldCaption("Anti-Corruption Description"),
-                ExpenseReportHeader."No.",
-                ExpenseReportHeader.FieldCaption("Anti-Corruption Attestation")));
+                ExpenseReportHeader."No."));
     end;
 
     [ConfirmHandler]
