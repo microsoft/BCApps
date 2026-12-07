@@ -598,8 +598,12 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
                 PurchaseLine."Line Amount" := GetAmount(PurchaseLine, AllocationLine.Amount);
                 PurchaseLine.Amount := PurchaseLine."Line Amount";
             end else begin
-                AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
-                PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, AmountRoundingPrecision));
+                if PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT" then
+                    PurchaseLine.Validate("Direct Unit Cost", GetUnitPrice(PurchaseLine, AllocationLine.Amount))
+                else begin
+                    AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
+                    PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, AmountRoundingPrecision));
+                end;
                 PurchaseLine."Line Amount" := AllocationLine.Amount;
                 PurchaseLine.Amount := AllocationLine.Amount;
                 PurchaseLine."Line Discount Amount" := 0;
@@ -633,6 +637,9 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
         AmountRoundingPrecision: Decimal;
     begin
+        if PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT" then
+            exit(Round(AllocationLineAmount / PurchaseLine.Quantity, AllocationAccountMgt.GetCurrencyUnitAmountPrecision(PurchaseLine."Currency Code")));
+
         if PurchaseLine.GetPurchHeader()."Prices Including VAT" and
            (PurchaseLine."VAT Calculation Type" <> PurchaseLine."VAT Calculation Type"::"Full VAT")
         then begin

@@ -453,6 +453,112 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
     end;
 
     [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure FullVATInheritedAllocationRoundsUnitCostInLCY()
+    begin
+        VerifyFullVATAllocationUnitCostPrecision(false, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure FullVATInheritedAllocationRoundsUnitCostInCurrency()
+    begin
+        VerifyFullVATAllocationUnitCostPrecision(false, true);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure FullVATExplicitAllocationRoundsUnitCostInLCY()
+    begin
+        VerifyFullVATAllocationUnitCostPrecision(true, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure FullVATExplicitAllocationRoundsUnitCostInCurrency()
+    begin
+        VerifyFullVATAllocationUnitCostPrecision(true, true);
+    end;
+
+    local procedure VerifyFullVATAllocationUnitCostPrecision(ExplicitDestinations: Boolean; UseCurrency: Boolean)
+    var
+        AllocationAccount: Record "Allocation Account";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        GLAccountNo: Code[20];
+        UnitAmountRoundingPrecision: Decimal;
+        ExpectedLineCount: Integer;
+    begin
+        // [SCENARIO 660491] Full VAT shares use currency unit-amount precision rather than amount precision or an unrounded quotient.
+        Initialize();
+
+        // [GIVEN] Unit-amount precision is 0.00001 in the document currency, distinct from amount precision.
+        UnitAmountRoundingPrecision := 0.00001;
+        GeneralLedgerSetup.Get();
+        if UseCurrency then begin
+            GeneralLedgerSetup.Validate("Unit-Amount Rounding Precision", 0.01);
+            Currency.Get(LibraryERM.CreateCurrencyWithGLAccountSetup());
+            Currency.Validate("Amount Rounding Precision", 0.01);
+            Currency.Validate("Unit-Amount Rounding Precision", UnitAmountRoundingPrecision);
+            Currency.Modify(true);
+            LibraryERM.CreateExchangeRate(Currency.Code, WorkDate(), 1, 1);
+        end else
+            GeneralLedgerSetup.Validate("Unit-Amount Rounding Precision", UnitAmountRoundingPrecision);
+        GeneralLedgerSetup.Modify(true);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Full VAT", 100);
+        GLAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        VATPostingSetup.Validate("Purchase VAT Account", GLAccountNo);
+        VATPostingSetup.Modify(true);
+        LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
+        ExpectedLineCount := 3;
+        if ExplicitDestinations then begin
+            CreateFixedAllocationAccountWithTwoDistributions(AllocationAccount, GLAccountNo, 25, GLAccountNo, 75);
+            ExpectedLineCount := 2;
+        end else
+            CreateFixedAllocationAccountWithInheritFromParentShares(AllocationAccount, 25, 25, 50);
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GeneralPostingSetup."Gen. Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Currency Code", Currency.Code);
+        PurchaseHeader.Validate("Prices Including VAT", true);
+        PurchaseHeader.Modify(true);
+
+        // [GIVEN] A Full VAT source of 100 with quantity 3 includes an allocation share of 25.
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccountNo, 3);
+        PurchaseLine.Validate("Direct Unit Cost", Round(100 / 3, UnitAmountRoundingPrecision));
+        PurchaseLine.Validate("Selected Alloc. Account No.", AllocationAccount."No.");
+        PurchaseLine.Modify(true);
+        PurchaseLine.TestField("Line Amount", 100);
+
+        // [WHEN] Purchase lines are generated from the allocation.
+        CreateLinesFromAllocationAccountLine(PurchaseLine);
+        PurchaseLine.Delete();
+
+        // [THEN] Every generated unit cost is rounded to 0.00001 and the 25 share stores 8.33333 exactly.
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::"G/L Account");
+        Assert.RecordCount(PurchaseLine, ExpectedLineCount);
+        PurchaseLine.FindSet();
+        repeat
+            PurchaseLine.TestField(Quantity, 3);
+            PurchaseLine.TestField("Direct Unit Cost", Round(PurchaseLine."Line Amount" / PurchaseLine.Quantity, UnitAmountRoundingPrecision));
+            PurchaseLine.TestField(Amount, 0);
+            PurchaseLine.TestField("Amount Including VAT", PurchaseLine."Line Amount");
+        until PurchaseLine.Next() = 0;
+        PurchaseLine.CalcSums("Line Amount", "Amount Including VAT");
+        PurchaseLine.TestField("Line Amount", 100);
+        PurchaseLine.TestField("Amount Including VAT", 100);
+        PurchaseLine.SetRange("Line Amount", 25);
+        PurchaseLine.FindFirst();
+        PurchaseLine.TestField("Direct Unit Cost", 8.33333);
+    end;
+
+    [Test]
     procedure FullVATAllocationWithoutPricesInclVATGeneratesAndPostsLines()
     begin
         VerifyFullVATAllocationGeneratesAndPostsLines(false, false);
