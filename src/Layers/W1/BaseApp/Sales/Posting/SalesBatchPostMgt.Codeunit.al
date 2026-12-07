@@ -10,6 +10,7 @@ using Microsoft.Foundation.NoSeries;
 using Microsoft.Intercompany.Outbox;
 using Microsoft.Inventory.Analysis;
 using Microsoft.Sales.Document;
+using Microsoft.Sales.History;
 using Microsoft.Sales.Setup;
 using System.Automation;
 using System.Threading;
