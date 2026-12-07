@@ -21,6 +21,7 @@ codeunit 30106 "Shpfy Upgrade Mgt."
     Access = Internal;
     Subtype = Upgrade;
     Permissions = tabledata "Shpfy Shop" = RM,
+                  tabledata "Shpfy Store Authentication" = rim,
                   tabledata "Shpfy Tax Area" = rimd,
                   tabledata "Webhook Subscription" = rimd;
 
@@ -47,6 +48,7 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         StaffMemberAccessUpgrade();
         ItalianSardinianProvinceRenameUpgrade();
         ProcessReturnsAsUpgrade();
+        StoreAuthenticationUpgrade();
     end;
 
     internal procedure UpgradeTemplatesData()
@@ -701,6 +703,57 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         exit(CreateDateTime(DMY2Date(1, 8, 2022), 0T));
     end;
 
+    internal procedure StoreAuthenticationUpgrade()
+    var
+        RegisteredStoreNew: Record "Shpfy Registered Store New";
+        AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetStoreAuthenticationUpgradeTag()) then
+            exit;
+
+        if RegisteredStoreNew.FindSet() then
+            repeat
+                // Only registrations that obtained their own token through Request Access keep their access.
+                if not RegisteredStoreNew.GetAccessToken().IsEmpty() then begin
+                    CopyToStoreAuthentication(RegisteredStoreNew);
+                    AuthenticationMgt.SetAccessRequested(RegisteredStoreNew.Store);
+                end;
+            until RegisteredStoreNew.Next() = 0;
+
+        UpgradeTag.SetUpgradeTag(GetStoreAuthenticationUpgradeTag());
+    end;
+
+    [NonDebuggable]
+    local procedure CopyToStoreAuthentication(RegisteredStoreNew: Record "Shpfy Registered Store New")
+    var
+        StoreAuthentication: Record "Shpfy Store Authentication";
+    begin
+        // Each new token revokes the previous one, so only the most recently issued token still works.
+        if StoreAuthentication.Get(RegisteredStoreNew.Store) then begin
+            if RegisteredStoreNew."Refresh Token Expires At" <= StoreAuthentication."Refresh Token Expires At" then
+                exit;
+        end else begin
+            StoreAuthentication.Init();
+            StoreAuthentication.Store := RegisteredStoreNew.Store;
+            StoreAuthentication.Insert();
+        end;
+
+        StoreAuthentication."Actual Scope" := RegisteredStoreNew."Actual Scope";
+        StoreAuthentication."Token Expires At" := RegisteredStoreNew."Token Expires At";
+        StoreAuthentication."Refresh Token Expires At" := RegisteredStoreNew."Refresh Token Expires At";
+        StoreAuthentication."Token Generation" := CreateGuid();
+        StoreAuthentication.Modify();
+        StoreAuthentication.SetAccessToken(RegisteredStoreNew.GetAccessToken());
+        if RegisteredStoreNew.HasRefreshToken() then
+            StoreAuthentication.SetRefreshToken(RegisteredStoreNew.GetRefreshToken());
+    end;
+
+    internal procedure GetStoreAuthenticationUpgradeTag(): Code[250]
+    begin
+        exit('MS-661521-StoreAuthenticationUpgrade-20261207');
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerCompanyUpgradeTags', '', false, false)]
     local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
     begin
@@ -719,5 +772,6 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         PerCompanyUpgradeTags.Add(GetStaffMemberAccessUpgradeTag());
         PerCompanyUpgradeTags.Add(GetItalianSardinianProvinceRenameUpgradeTag());
         PerCompanyUpgradeTags.Add(GetProcessReturnsAsUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetStoreAuthenticationUpgradeTag());
     end;
 }
