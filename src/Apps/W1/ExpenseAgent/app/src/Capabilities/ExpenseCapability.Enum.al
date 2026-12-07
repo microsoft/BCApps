@@ -139,9 +139,17 @@ enum 6984 "Expense Capability"
     }
 
     /// <summary>
+    /// Card receipt data can replace the current receipt of a corporate card expense and its expense report line.
+    /// </summary>
+    value(14; CardReceiptReplace)
+    {
+        Caption = 'Card Receipt Replace', Locked = true;
+    }
+
+    /// <summary>
     /// V2 consumption reporting and principal-aware quota checks are supported.
     /// </summary>
-    value(14; ConsumptionV2)
+    value(15; ConsumptionV2)
     {
         Caption = 'Consumption V2', Locked = true;
     }
