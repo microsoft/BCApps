@@ -11398,14 +11398,14 @@ codeunit 137072 "SCM Production Orders II"
 
     local procedure CreateItemTrackingCodeChangeLog(ItemNo: Code[20]; ChangeDateTime: DateTime; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
     var
-    // ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
+        ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
     begin
-        // ItemTrackingCodeChangeLog.Init();
-        // ItemTrackingCodeChangeLog."Item No." := ItemNo;
-        // ItemTrackingCodeChangeLog."Change DateTime" := ChangeDateTime;
-        // ItemTrackingCodeChangeLog."Previous Item Tracking Code" := PreviousItemTrackingCode;
-        // ItemTrackingCodeChangeLog."New Item Tracking Code" := NewItemTrackingCode;
-        // ItemTrackingCodeChangeLog.Insert(true);
+        ItemTrackingCodeChangeLog.Init();
+        ItemTrackingCodeChangeLog."Item No." := ItemNo;
+        ItemTrackingCodeChangeLog."Change DateTime" := ChangeDateTime;
+        ItemTrackingCodeChangeLog."Previous Item Tracking Code" := PreviousItemTrackingCode;
+        ItemTrackingCodeChangeLog."New Item Tracking Code" := NewItemTrackingCode;
+        ItemTrackingCodeChangeLog.Insert(true);
     end;
 
     local procedure VerifyReversedConsumption(ItemNo: Code[20]; ExpectedQuantity: Decimal)
