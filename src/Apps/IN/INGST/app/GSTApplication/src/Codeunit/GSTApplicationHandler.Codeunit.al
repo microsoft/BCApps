@@ -2966,7 +2966,7 @@ codeunit 18430 "GST Application Handler"
         end;
     end;
 
-    local procedure SubcontractingEntryNosAfterPostItemJnlLine(var ItemJournalLine: Record "Item Journal Line"; var ItemLedgEntryNo: BigInteger; var ItemApplnEntryNo: BigInteger; var ValueEntryNo: BigInteger)
+    local procedure SubcontractingEntryNosAfterPostItemJnlLine(var ItemJournalLine: Record "Item Journal Line"; ItemLedgEntryNo: BigInteger; ItemApplnEntryNo: BigInteger; ValueEntryNo: BigInteger)
     begin
         if not GSTApplSessionMgt.GetSubcontracting() then
             exit;
