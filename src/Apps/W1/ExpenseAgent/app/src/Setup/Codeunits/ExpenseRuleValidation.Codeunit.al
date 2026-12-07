@@ -162,7 +162,7 @@ codeunit 6902 "Expense Rule Validation"
         CheckForDuplicateExpense(Expense);
         CheckEmployeePostingGroupOnExpense(Expense);
         if ExpenseAgentSetup."Receipt No. Mandatory" and not WaitingForReceipt then
-            if (Expense."Expense Ext. Doc. No." = '') and IsMerchantReceiptRequirementApplicable(Expense."Expense Detail Required") then
+            if (Expense."Expense Ext. Doc. No." = '') and (Expense."No Receipt Type" = Expense."No Receipt Type"::" ") and IsMerchantReceiptRequirementApplicable(Expense."Expense Detail Required") then
                 ExpenseRuleViolation.AddRuleViolation(Expense."No.", StrSubstNo(ReceiptNoMandatoryOnExpenseErr, Expense."No."));
         if ExpenseAgentSetup."Merchant Name Mandatory" then
             if (Expense."Merchant Name" = '') and IsMerchantReceiptRequirementApplicable(Expense."Expense Detail Required") then
@@ -184,7 +184,7 @@ codeunit 6902 "Expense Rule Validation"
         CheckEmployeePostingGroupOnExpenseReport(ExpenseReportLine);
         CheckAttestationStatementOnExpenseReport(ExpenseReportLine);
         if ExpenseAgentSetup."Receipt No. Mandatory" and not WaitingForReceipt then
-            if (ExpenseReportLine."Expense Ext. Doc. No." = '') and IsMerchantReceiptRequirementApplicable(ExpenseReportLine."Expense Detail Required") then
+            if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (ExpenseReportLine."No Receipt Type" = ExpenseReportLine."No Receipt Type"::" ") and IsMerchantReceiptRequirementApplicable(ExpenseReportLine."Expense Detail Required") then
                 ExpenseReportRuleViolation.AddRuleViolation(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.", StrSubstNo(ReceiptNoMandatoryOnReportLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No."));
         if ExpenseAgentSetup."Merchant Name Mandatory" then
             if (ExpenseReportLine."Merchant Name" = '') and IsMerchantReceiptRequirementApplicable(ExpenseReportLine."Expense Detail Required") then
