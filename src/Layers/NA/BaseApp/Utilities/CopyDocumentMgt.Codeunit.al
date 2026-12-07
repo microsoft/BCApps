@@ -2278,6 +2278,8 @@ codeunit 6620 "Copy Document Mgt."
             CopyDocLines(RecalculateAmount, ToPurchLine, FromPurchLine);
 
             ToPurchLine.UpdateWithWarehouseReceive();
+            ToPurchLine."VAT Difference" := FromPurchLine."VAT Difference";
+            ToPurchLine."Non-Deductible VAT Diff." := FromPurchLine."Non-Deductible VAT Diff.";
             ToPurchLine."Pay-to Vendor No." := ToPurchHeader."Pay-to Vendor No.";
             OnUpdatePurchLineOnAfterCopyDocLine(ToPurchLine, FromPurchLine);
         end;
@@ -8123,6 +8125,10 @@ codeunit 6620 "Copy Document Mgt."
             ToPurchLine."Non-Deductible VAT Base" := PurchLineBeforeJobFields."Non-Deductible VAT Base";
             ToPurchLine."Non-Deductible VAT Amount" := PurchLineBeforeJobFields."Non-Deductible VAT Amount";
             ToPurchLine."Non-Deductible VAT Diff." := PurchLineBeforeJobFields."Non-Deductible VAT Diff.";
+            ToPurchLine."Recalculate Invoice Disc." := PurchLineBeforeJobFields."Recalculate Invoice Disc.";
+            ToPurchLine."VAT %" := PurchLineBeforeJobFields."VAT %";
+            ToPurchLine."Tax To Be Expensed" := PurchLineBeforeJobFields."Tax To Be Expensed";
+            ToPurchLine.InitOutstandingAmount();
             ToPurchLine.UpdateUnitCost();
         end;
         ToPurchLine.Validate("Job Unit Price", FromPurchLine."Job Unit Price");

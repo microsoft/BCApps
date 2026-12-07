@@ -3192,6 +3192,87 @@ codeunit 136302 "Job Consumption Purchase"
         VerifyCopyJobPurchOrderAmounts(false, true, true, false, Currency.Code);
     end;
 
+    [Test]
+    procedure CopyJobPurchOrderPreservesInvDiscountInForeignCurrency()
+    var
+        Currency: Record Currency;
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        JobTask: Record "Job Task";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NewPurchaseHeader: Record "Purchase Header";
+        NewPurchaseLine: Record "Purchase Line";
+        PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
+        LineIndex: Integer;
+    begin
+        // [SCENARIO 662502] Copying project-linked lines without recalculation preserves invoice discounts and LCY costs in a foreign currency.
+        Initialize();
+
+        // [GIVEN] Currency with exchange rate 1.3579.
+        Currency.Get(LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 1.3579, 1.3579));
+        Currency.Validate("Amount Rounding Precision", 0.01);
+        Currency.Validate("Unit-Amount Rounding Precision", 0.00001);
+        Currency.Modify(true);
+        GeneralLedgerSetup.Get();
+
+        // [GIVEN] Purchase order in that currency with two project-linked lines with manual Direct Unit Cost and Line Discount %.
+        CreateJobWithJobTask(JobTask);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
+        PurchaseHeader.Validate("Currency Code", Currency.Code);
+        PurchaseHeader.Modify(true);
+        for LineIndex := 1 to 2 do begin
+            LibraryPurchase.CreatePurchaseLine(
+                PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, LibraryInventory.CreateItemNo(), 26 / LineIndex);
+            PurchaseLine.Validate("Job No.", JobTask."Job No.");
+            PurchaseLine.Validate("Job Task No.", JobTask."Job Task No.");
+            PurchaseLine.Validate("Direct Unit Cost", 21.91);
+            PurchaseLine.Validate("Line Discount %", 58);
+            PurchaseLine.Validate("Allow Invoice Disc.", true);
+            PurchaseLine.Modify(true);
+        end;
+
+        // [GIVEN] Invoice discount amount 7.77 is applied to the order.
+        PurchCalcDiscByType.ApplyInvDiscBasedOnAmt(7.77, PurchaseHeader);
+        PurchaseHeader.Find();
+        PurchaseHeader.CalcFields("Recalculate Invoice Disc.");
+
+        // [WHEN] Copy the purchase order with Recalculate Lines = No.
+        LibraryPurchase.CreatePurchHeader(NewPurchaseHeader, NewPurchaseHeader."Document Type"::Order, PurchaseHeader."Buy-from Vendor No.");
+        LibraryPurchase.CopyPurchaseDocument(
+            NewPurchaseHeader, "Purchase Document Type From"::Order, PurchaseHeader."No.", true, false);
+
+        // [THEN] The reopened order keeps the currency factor and invoice-discount state of the source order.
+        NewPurchaseHeader.Get(NewPurchaseHeader."Document Type", NewPurchaseHeader."No.");
+        NewPurchaseHeader.CalcFields("Recalculate Invoice Disc.");
+        NewPurchaseHeader.TestField("Currency Factor", PurchaseHeader."Currency Factor");
+        NewPurchaseHeader.TestField("Recalculate Invoice Disc.", PurchaseHeader."Recalculate Invoice Disc.");
+
+        // [THEN] Each persisted line keeps its invoice discounts, and Unit Cost (LCY) is converted with the exchange rate.
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        NewPurchaseLine.SetRange("Document Type", NewPurchaseHeader."Document Type");
+        NewPurchaseLine.SetRange("Document No.", NewPurchaseHeader."No.");
+        Assert.AreEqual(PurchaseLine.Count(), NewPurchaseLine.Count(), 'All purchase lines must be copied.');
+        PurchaseLine.FindSet();
+        NewPurchaseLine.FindSet();
+        repeat
+            PurchaseLine.TestField("Inv. Discount Amount");
+            NewPurchaseLine.TestField("Inv. Discount Amount", PurchaseLine."Inv. Discount Amount");
+            NewPurchaseLine.TestField("Inv. Disc. Amount to Invoice", PurchaseLine."Inv. Disc. Amount to Invoice");
+            NewPurchaseLine.TestField("Recalculate Invoice Disc.", PurchaseLine."Recalculate Invoice Disc.");
+            NewPurchaseLine.TestField("Direct Unit Cost", PurchaseLine."Direct Unit Cost");
+            NewPurchaseLine.TestField("Line Discount %", PurchaseLine."Line Discount %");
+            NewPurchaseLine.TestField("Unit Cost", PurchaseLine."Unit Cost");
+            NewPurchaseLine.TestField("Unit Cost (LCY)", PurchaseLine."Unit Cost (LCY)");
+            Assert.AreNotEqual(NewPurchaseLine."Unit Cost", NewPurchaseLine."Unit Cost (LCY)", 'Unit Cost (LCY) must be converted with the exchange rate.');
+            Assert.AreNearlyEqual(
+                NewPurchaseLine."Unit Cost" / NewPurchaseHeader."Currency Factor", NewPurchaseLine."Unit Cost (LCY)",
+                GeneralLedgerSetup."Unit-Amount Rounding Precision" + Currency."Unit-Amount Rounding Precision",
+                StrSubstNo(ValueMustMatchErr, NewPurchaseLine.FieldCaption("Unit Cost (LCY)"), NewPurchaseLine."Unit Cost (LCY)"));
+            NewPurchaseLine.Next();
+        until PurchaseLine.Next() = 0;
+    end;
+
     local procedure VerifyCopyJobPurchOrderAmounts(ExtendedPricing: Boolean; WithJob: Boolean; WithTask: Boolean; RecalculateLines: Boolean)
     begin
         VerifyCopyJobPurchOrderAmounts(ExtendedPricing, WithJob, WithTask, RecalculateLines, '');
@@ -3212,6 +3293,7 @@ codeunit 136302 "Job Consumption Purchase"
         NewPurchaseLine: Record "Purchase Line";
         CopyFromToPriceListLine: Codeunit CopyFromToPriceListLine;
         LibraryPriceCalculation: Codeunit "Library - Price Calculation";
+        ExpectedPurchaseLine: Record "Purchase Line";
         VendorNo: Code[20];
         AmountRoundingPrecision: Decimal;
         ItemIndex: Integer;
@@ -3308,6 +3390,7 @@ codeunit 136302 "Job Consumption Purchase"
                 NewPurchaseHeader, "Purchase Document Type From"::Order, PurchaseHeader."No.", true, RecalculateLines);
 
             // [THEN] Project fields are copied; amounts are repriced only when Recalculate Lines = Yes.
+            // [THEN] Persisted outstanding amounts are derived from the final line amounts.
 
             PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
             PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
@@ -3341,6 +3424,11 @@ codeunit 136302 "Job Consumption Purchase"
                     NewPurchaseLine."Amount Including VAT",
                     AmountRoundingPrecision,
                     StrSubstNo(ValueMustMatchErr, NewPurchaseLine.FieldCaption("Amount Including VAT"), NewPurchaseLine."Amount Including VAT"));
+                ExpectedPurchaseLine := NewPurchaseLine;
+                ExpectedPurchaseLine.InitOutstandingAmount();
+                NewPurchaseLine.TestField("Outstanding Amount", ExpectedPurchaseLine."Outstanding Amount");
+                NewPurchaseLine.TestField("Outstanding Amount (LCY)", ExpectedPurchaseLine."Outstanding Amount (LCY)");
+                NewPurchaseLine.TestField("Outstanding Amt. Ex. VAT (LCY)", ExpectedPurchaseLine."Outstanding Amt. Ex. VAT (LCY)");
                 NewPurchaseLine.Next();
             until PurchaseLine.Next() = 0;
         end;

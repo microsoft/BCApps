@@ -650,6 +650,65 @@
             'Prepayment VAT Amount should apply Maximum Amount once to document total');
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure CopyJobPurchOrderWithoutRecalcKeepsSalesTaxAcrossRateChange()
+    var
+        TaxArea: Record "Tax Area";
+        TaxGroup: Record "Tax Group";
+        TaxDetail: Record "Tax Detail";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NewPurchaseHeader: Record "Purchase Header";
+        NewPurchaseLine: Record "Purchase Line";
+        ExpectedPurchaseLine: Record "Purchase Line";
+        TaxJurisdictionCode: Code[10];
+    begin
+        // [FEATURE] [Job] [Copy Document]
+        // [SCENARIO 662502] Copying a project-linked purchase order without recalculation keeps sales tax fields consistent across a tax rate change.
+        Initialize();
+        UpdatePurchaseSetup(true);
+
+        // [GIVEN] Expensed sales tax of 5% from WORKDATE and 10% from WORKDATE + 10 days.
+        CreateSalesTaxSetup(TaxArea, TaxGroup);
+        TaxJurisdictionCode := CreateTaxJurisdictionWithTaxRate(TaxArea.Code, TaxGroup.Code, 5, true);
+        LibraryERM.CreateTaxDetail(TaxDetail, TaxJurisdictionCode, TaxGroup.Code, TaxDetail."Tax Type"::"Sales and Use Tax", WorkDate() + 10);
+        TaxDetail.Validate("Tax Below Maximum", 10);
+        TaxDetail.Validate("Expense/Capitalize", true);
+        TaxDetail.Modify(true);
+
+        // [GIVEN] Project-linked purchase order dated WORKDATE with "Tax To Be Expensed" calculated at 5%.
+        CreateJobPurchaseOrderInLocalCurrency(PurchaseHeader, PurchaseLine, TaxGroup.Code, TaxArea.Code, 3, 123.45);
+        PurchaseLine.Find();
+        PurchaseLine.TestField("Tax To Be Expensed");
+
+        // [GIVEN] New purchase order for the same vendor with Posting Date = WORKDATE + 10 days.
+        LibraryPurchase.CreatePurchHeader(NewPurchaseHeader, NewPurchaseHeader."Document Type"::Order, PurchaseHeader."Buy-from Vendor No.");
+        NewPurchaseHeader.Validate("Posting Date", WorkDate() + 10);
+        NewPurchaseHeader.Modify(true);
+
+        // [WHEN] Copy the order lines with Recalculate Lines = No.
+        LibraryPurchase.CopyPurchaseDocument(
+            NewPurchaseHeader, "Purchase Document Type From"::Order, PurchaseHeader."No.", false, false);
+
+        // [THEN] Tax fields and amounts of the copied line match the source line.
+        NewPurchaseLine.SetRange("Document Type", NewPurchaseHeader."Document Type");
+        NewPurchaseLine.SetRange("Document No.", NewPurchaseHeader."No.");
+        NewPurchaseLine.SetRange(Type, PurchaseLine.Type);
+        NewPurchaseLine.FindFirst();
+        NewPurchaseLine.TestField("Job No.", PurchaseLine."Job No.");
+        NewPurchaseLine.TestField("VAT %", PurchaseLine."VAT %");
+        NewPurchaseLine.TestField("Tax To Be Expensed", PurchaseLine."Tax To Be Expensed");
+        NewPurchaseLine.TestField(Amount, PurchaseLine.Amount);
+        NewPurchaseLine.TestField("Amount Including VAT", PurchaseLine."Amount Including VAT");
+
+        // [THEN] Persisted outstanding amounts are derived from the final line amounts.
+        ExpectedPurchaseLine := NewPurchaseLine;
+        ExpectedPurchaseLine.InitOutstandingAmount();
+        NewPurchaseLine.TestField("Outstanding Amount", ExpectedPurchaseLine."Outstanding Amount");
+        NewPurchaseLine.TestField("Outstanding Amount (LCY)", ExpectedPurchaseLine."Outstanding Amount (LCY)");
+    end;
+
     local procedure Initialize()
     var
         ReportSelections: Record "Report Selections";
