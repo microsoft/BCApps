@@ -10,7 +10,6 @@ using Microsoft.Foundation.Company;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Receivables;
-using System.TestLibraries.Utilities;
 using System.Utilities;
 
 codeunit 148510 "euBP Export Tests"
@@ -123,13 +122,13 @@ codeunit 148510 "euBP Export Tests"
         AuditFileExportLine.Get(AuditFileExportHeader.ID, LohnLineNo);
         Assert.AreEqual('euBP_LOHN_20900630.xml', EUBPDataHandling.GetFileNameForAuditFileExportLine(AuditFileExportLine), 'Wrong LOHN file name.');
         EUBPDataHandling.GenerateFileContentForAuditFileExportLine(AuditFileExportLine, TempBlob);
-        Assert.IsTrue(TempBlob.ReadAsText('', TextEncoding::UTF8).Contains('<EntgeltDaten'), 'LOHN content expected.');
+        Assert.IsTrue(ReadTextFromBlob(TempBlob).Contains('<EntgeltDaten'), 'LOHN content expected.');
 
         Clear(TempBlob);
         AuditFileExportLine.Get(AuditFileExportHeader.ID, FibuLineNo);
         Assert.AreEqual('euBP_FIBU_20900630.xml', EUBPDataHandling.GetFileNameForAuditFileExportLine(AuditFileExportLine), 'Wrong FIBU file name.');
         EUBPDataHandling.GenerateFileContentForAuditFileExportLine(AuditFileExportLine, TempBlob);
-        Assert.IsTrue(TempBlob.ReadAsText('', TextEncoding::UTF8).Contains('<fibu:FinanzDaten'), 'FIBU content expected.');
+        Assert.IsTrue(ReadTextFromBlob(TempBlob).Contains('<fibu:FinanzDaten'), 'FIBU content expected.');
     end;
 
     local procedure Initialize()
@@ -149,6 +148,20 @@ codeunit 148510 "euBP Export Tests"
         EUBPSetup."Sender ID" := 'SENDER';
         EUBPSetup."Receiver ID" := 'RECEIVER';
         EUBPSetup.Modify();
+    end;
+
+    local procedure ReadTextFromBlob(var TempBlob: Codeunit "Temp Blob"): Text
+    var
+        BlobInStream: InStream;
+        TextBuilder: TextBuilder;
+        Line: Text;
+    begin
+        TempBlob.CreateInStream(BlobInStream, TextEncoding::UTF8);
+        while not BlobInStream.EOS() do begin
+            BlobInStream.ReadText(Line);
+            TextBuilder.Append(Line);
+        end;
+        exit(TextBuilder.ToText());
     end;
 
     local procedure UploadLohnPayload(var EUBPSetup: Record "euBP Setup")
