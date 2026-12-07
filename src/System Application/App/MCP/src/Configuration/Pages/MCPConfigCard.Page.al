@@ -29,6 +29,19 @@ page 8351 "MCP Config Card"
                 {
                     ShowCaption = false;
 
+                    field(BillingNotice; BillingNoticeLbl)
+                    {
+                        ShowCaption = false;
+                        Editable = false;
+                        DrillDown = true;
+                        Style = StrongAccent;
+                        ToolTip = 'Learn more about billing for MCP tool calls.';
+
+                        trigger OnDrillDown()
+                        begin
+                            Hyperlink(BillingLearnMoreUrlLbl);
+                        end;
+                    }
                     field(Name; Rec.Name)
                     {
                         ToolTip = 'Specifies the name of the MCP configuration.';
@@ -226,6 +239,8 @@ page 8351 "MCP Config Card"
         IsDefault: Boolean;
         APIToolsActive: Boolean;
         DesignatedDefaultCannotBeDeactivatedErr: Label 'The designated default configuration cannot be deactivated. Clear the default designation first.';
+        BillingNoticeLbl: Label 'MCP tools use Copilot credits. Learn more';
+        BillingLearnMoreUrlLbl: Label 'https://go.microsoft.com/fwlink/?LinkId=2383165', Locked = true;
 
     local procedure RefreshSubPages()
     var
