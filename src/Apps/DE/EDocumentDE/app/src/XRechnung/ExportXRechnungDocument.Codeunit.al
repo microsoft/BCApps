@@ -20,6 +20,7 @@ using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Peppol;
+using Microsoft.Peppol.DE;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
@@ -44,6 +45,7 @@ codeunit 13916 "Export XRechnung Document"
         PeppolVATHelper: Codeunit "PEPPOL VAT Helper";
         TypeHelper: Codeunit "Type Helper";
         EDocumentDEHelper: Codeunit "E-Document DE Helper";
+        PEPPOL30DEDeliveryDates: Codeunit "PEPPOL30 DE Delivery Dates";
         EDocItemChargeMapping: Codeunit "E-Doc. Item Charge Mapping";
         DEPaymentMeansHelper: Codeunit "DE Payment Means Helper";
         SourceDocumentRecordRef: RecordRef;
@@ -205,7 +207,7 @@ codeunit 13916 "Export XRechnung Document"
         CalculateLineAmounts(SalesInvoiceHeader, SalesInvLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(SalesInvLine);
         ClassifyItemCharges(SalesInvoiceHeader, SalesInvLine);
-        EDocumentDEHelper.CollectActualDeliveryDates(SalesInvLine, ActualDeliveryStartDates, ActualDeliveryEndDates);
+        PEPPOL30DEDeliveryDates.CollectActualDeliveryDates(SalesInvLine, ActualDeliveryStartDates, ActualDeliveryEndDates);
         InsertAccountingSupplierParty(SalesInvoiceHeader."Responsibility Center", SalesInvoiceHeader."Salesperson Code", RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code");
         InsertAccountingCustomerParty(RootXMLNode, SalesInvoiceHeader);
         InsertDelivery(RootXMLNode, SalesInvoiceHeader);
@@ -258,7 +260,7 @@ codeunit 13916 "Export XRechnung Document"
         CalculateLineAmounts(SalesCrMemoHeader, SalesCrMemoLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(SalesCrMemoLine);
         ClassifyItemCharges(SalesCrMemoHeader, SalesCrMemoLine);
-        EDocumentDEHelper.CollectActualDeliveryDates(SalesCrMemoLine, ActualDeliveryStartDates, ActualDeliveryEndDates);
+        PEPPOL30DEDeliveryDates.CollectActualDeliveryDates(SalesCrMemoLine, ActualDeliveryStartDates, ActualDeliveryEndDates);
         InsertAccountingSupplierParty(SalesCrMemoHeader."Responsibility Center", SalesCrMemoHeader."Salesperson Code", RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code");
         InsertAccountingCustomerParty(RootXMLNode, SalesCrMemoHeader);
         InsertDelivery(RootXMLNode, SalesCrMemoHeader);
@@ -1019,7 +1021,7 @@ codeunit 13916 "Export XRechnung Document"
         DeliveryAddress."Post Code" := SalesInvoiceHeader."Ship-to Post Code";
         DeliveryAddress.County := SalesInvoiceHeader."Ship-to County";
         DeliveryAddress."Country/Region Code" := SalesInvoiceHeader."Ship-to Country/Region Code";
-        ActualDeliveryDate := EDocumentDEHelper.GetDocumentActualDeliveryDate(ActualDeliveryStartDates, ActualDeliveryEndDates, SalesInvoiceHeader."Shipment Date");
+        ActualDeliveryDate := PEPPOL30DEDeliveryDates.GetDocumentActualDeliveryDate(ActualDeliveryStartDates, ActualDeliveryEndDates, SalesInvoiceHeader."Shipment Date");
         DeliveryGLN := GetDeliveryGLN(SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Ship-to Code");
 
         OnInsertDeliveryOnBeforeCreateSalesInvDeliveryElement(SalesInvoiceHeader, ActualDeliveryDate, DeliveryAddress, DeliveryGLN);
@@ -1044,7 +1046,7 @@ codeunit 13916 "Export XRechnung Document"
         DeliveryAddress."Post Code" := SalesCrMemoHeader."Ship-to Post Code";
         DeliveryAddress.County := SalesCrMemoHeader."Ship-to County";
         DeliveryAddress."Country/Region Code" := SalesCrMemoHeader."Ship-to Country/Region Code";
-        ActualDeliveryDate := EDocumentDEHelper.GetDocumentActualDeliveryDate(ActualDeliveryStartDates, ActualDeliveryEndDates, SalesCrMemoHeader."Shipment Date");
+        ActualDeliveryDate := PEPPOL30DEDeliveryDates.GetDocumentActualDeliveryDate(ActualDeliveryStartDates, ActualDeliveryEndDates, SalesCrMemoHeader."Shipment Date");
         DeliveryGLN := GetDeliveryGLN(SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Ship-to Code");
 
         OnInsertDeliveryOnBeforeCreateSalesCrMemoDeliveryElement(SalesCrMemoHeader, ActualDeliveryDate, DeliveryAddress, DeliveryGLN);
@@ -1292,7 +1294,7 @@ codeunit 13916 "Export XRechnung Document"
         StartDate: Date;
         EndDate: Date;
     begin
-        if EDocumentDEHelper.GetActualDeliveryPeriod(LineNo, ActualDeliveryStartDates, ActualDeliveryEndDates, StartDate, EndDate) then
+        if PEPPOL30DEDeliveryDates.GetActualDeliveryPeriod(LineNo, ActualDeliveryStartDates, ActualDeliveryEndDates, StartDate, EndDate) then
             InsertInvoicePeriod(LineElement, StartDate, EndDate)
         else
             if ShipmentDate <> 0D then

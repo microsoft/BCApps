@@ -26,7 +26,13 @@
       "version": "30.0.0.0"
     }
   ],
-  "internalsVisibleTo": [],
+  "internalsVisibleTo": [
+    {
+      "id": "fdeb586e-beff-49d8-947d-1e73ce980b34",
+      "name": "E-Document for Germany",
+      "publisher": "Microsoft"
+    }
+  ],
   "platform": "30.0.0.0",
   "idRanges": [
     {

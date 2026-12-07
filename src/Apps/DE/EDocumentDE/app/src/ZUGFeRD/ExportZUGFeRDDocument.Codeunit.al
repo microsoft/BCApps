@@ -19,6 +19,7 @@ using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Peppol;
+using Microsoft.Peppol.DE;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.History;
 using Microsoft.Service.History;
@@ -40,6 +41,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         FeatureTelemetry: Codeunit "Feature Telemetry";
         PeppolVATHelper: Codeunit "PEPPOL VAT Helper";
         EDocumentDEHelper: Codeunit "E-Document DE Helper";
+        PEPPOL30DEDeliveryDates: Codeunit "PEPPOL30 DE Delivery Dates";
         EDocItemChargeMapping: Codeunit "E-Doc. Item Charge Mapping";
         DEPaymentMeansHelper: Codeunit "DE Payment Means Helper";
         SourceDocumentRecordRef: RecordRef;
@@ -784,7 +786,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         DeliveryAddress."Country/Region Code" := SalesInvoiceHeader."Ship-to Country/Region Code";
 
         InsertApplicableHeaderTradeDelivery(
-            RootXMLNode, EDocumentDEHelper.GetDocumentActualDeliveryDate(ActualDeliveryStartDates, ActualDeliveryEndDates, SalesInvoiceHeader."Shipment Date"), SalesInvoiceHeader."Ship-to Name", DeliveryAddress,
+            RootXMLNode, PEPPOL30DEDeliveryDates.GetDocumentActualDeliveryDate(ActualDeliveryStartDates, ActualDeliveryEndDates, SalesInvoiceHeader."Shipment Date"), SalesInvoiceHeader."Ship-to Name", DeliveryAddress,
             GetDeliveryGLN(SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Ship-to Code"));
     end;
 
@@ -800,7 +802,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         DeliveryAddress."Country/Region Code" := SalesCrMemoHeader."Ship-to Country/Region Code";
 
         InsertApplicableHeaderTradeDelivery(
-            RootXMLNode, EDocumentDEHelper.GetDocumentActualDeliveryDate(ActualDeliveryStartDates, ActualDeliveryEndDates, SalesCrMemoHeader."Shipment Date"), SalesCrMemoHeader."Ship-to Name", DeliveryAddress,
+            RootXMLNode, PEPPOL30DEDeliveryDates.GetDocumentActualDeliveryDate(ActualDeliveryStartDates, ActualDeliveryEndDates, SalesCrMemoHeader."Shipment Date"), SalesCrMemoHeader."Ship-to Name", DeliveryAddress,
             GetDeliveryGLN(SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Ship-to Code"));
     end;
 
@@ -1046,7 +1048,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SupplyChainTradeTransactionElement: XmlElement;
     begin
         SupplyChainTradeTransactionElement := XmlElement.Create('SupplyChainTradeTransaction', XmlNamespaceRSM);
-        EDocumentDEHelper.CollectActualDeliveryDates(SalesInvoiceLine, ActualDeliveryStartDates, ActualDeliveryEndDates);
+        PEPPOL30DEDeliveryDates.CollectActualDeliveryDates(SalesInvoiceLine, ActualDeliveryStartDates, ActualDeliveryEndDates);
         if SalesInvoiceLine.FindSet() then
             repeat
                 if not IsItemChargeAllowanceCharge(SalesInvoiceLine."Line No.") then
@@ -1064,7 +1066,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         StartDate: Date;
         EndDate: Date;
     begin
-        if EDocumentDEHelper.GetActualDeliveryPeriod(LineNo, ActualDeliveryStartDates, ActualDeliveryEndDates, StartDate, EndDate) then
+        if PEPPOL30DEDeliveryDates.GetActualDeliveryPeriod(LineNo, ActualDeliveryStartDates, ActualDeliveryEndDates, StartDate, EndDate) then
             InsertBillingSpecifiedPeriod(LineTradeSettlementElement, StartDate, EndDate)
         else
             if ShipmentDate <> 0D then
@@ -1191,7 +1193,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SupplyChainTradeTransactionElement: XmlElement;
     begin
         SupplyChainTradeTransactionElement := XmlElement.Create('SupplyChainTradeTransaction', XmlNamespaceRSM);
-        EDocumentDEHelper.CollectActualDeliveryDates(SalesCrMemoLine, ActualDeliveryStartDates, ActualDeliveryEndDates);
+        PEPPOL30DEDeliveryDates.CollectActualDeliveryDates(SalesCrMemoLine, ActualDeliveryStartDates, ActualDeliveryEndDates);
         if SalesCrMemoLine.FindSet() then
             repeat
                 if not IsItemChargeAllowanceCharge(SalesCrMemoLine."Line No.") then

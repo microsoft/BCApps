@@ -9,11 +9,14 @@ using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
 using Microsoft.eServices.EDocument.IO.Peppol;
 using Microsoft.Foundation.Address;
+using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.UOM;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
+using Microsoft.Sales.Setup;
 using System.IO;
 using System.Utilities;
 
@@ -255,6 +258,101 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
         // [THEN] Error is raised when checking the sales header
         asserterror CheckSalesHeader(SalesHeader);
     end;
+
+    [Test]
+    procedure ExportSalesInvFromShipmentsOnDifferentDatesOmitsActualDeliveryDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A sales invoice that collects two shipments posted on different days exports no single actual delivery date
+        Initialize();
+
+        // [GIVEN] A sales order for an item, shipped in two parts on different posting dates
+        // [GIVEN] A sales invoice that takes both shipments with Get Shipment Lines, posted on the work date
+        SalesInvoiceHeader.Get(PostInvoiceFromTwoShipments(CalcDate('<-20D>', WorkDate()), CalcDate('<-10D>', WorkDate())));
+
+        // [WHEN] Export PEPPOL BIS 3.0 DE Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] No ActualDeliveryDate (BT-72) is exported
+        VerifyActualDeliveryDateNotExported(TempXMLBuffer, '/Invoice');
+    end;
+
+    [Test]
+    procedure ExportSalesInvFromShipmentsOnSameDateExportsShipmentPostingDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ShipmentDate: Date;
+    begin
+        // [SCENARIO] A sales invoice whose shipments were all posted on one day exports that day as the actual delivery date, not the invoice's Shipment Date
+        Initialize();
+
+        // [GIVEN] A sales order for an item, shipped in two parts on the same posting date
+        // [GIVEN] A sales invoice that takes both shipments with Get Shipment Lines, posted on the work date
+        ShipmentDate := CalcDate('<-15D>', WorkDate());
+        SalesInvoiceHeader.Get(PostInvoiceFromTwoShipments(ShipmentDate, ShipmentDate));
+        Assert.AreNotEqual(ShipmentDate, SalesInvoiceHeader."Shipment Date", 'The invoice Shipment Date must differ from the shipment posting date.');
+
+        // [GIVEN] Another sales invoice for the customer, posted afterwards
+        CreateAndPostSalesDocumentWithLineType("Sales Document Type"::Invoice, Enum::"Sales Line Type"::"G/L Account", SalesInvoiceHeader."Sell-to Customer No.");
+
+        // [WHEN] Export PEPPOL BIS 3.0 DE Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] ActualDeliveryDate (BT-72) is the shipments' posting date
+        VerifyActualDeliveryDate(TempXMLBuffer, '/Invoice', ShipmentDate);
+    end;
+
+    [Test]
+    procedure ExportSalesInvOfOrderWithItemAndGLAccountShippedOnDifferentDatesOmitsActualDeliveryDate()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A sales invoice of an order whose item and G/L account lines were shipped on different days exports no single actual delivery date
+        Initialize();
+
+        // [GIVEN] A sales order with an item line and a G/L account line
+        // [GIVEN] The item line is shipped first, the G/L account line ten days later
+        CreateSalesDocumentWithItemAndGLAccountLine(SalesHeader, SalesHeader."Document Type"::Order);
+        PostItemAndGLAccountLineOnTwoDates(SalesHeader, CalcDate('<-20D>', WorkDate()), CalcDate('<-10D>', WorkDate()));
+
+        // [GIVEN] The order is invoiced on the work date
+        SalesInvoiceHeader.Get(PostSalesDocumentOnDate(SalesHeader, WorkDate(), false, true));
+
+        // [WHEN] Export PEPPOL BIS 3.0 DE Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] No ActualDeliveryDate (BT-72) is exported
+        VerifyActualDeliveryDateNotExported(TempXMLBuffer, '/Invoice');
+    end;
+
+    [Test]
+    procedure ExportSalesInvWithoutPostedDeliveryKeepsShipmentDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A sales invoice whose lines cannot be traced to a posted shipment keeps the Shipment Date as actual delivery date
+        Initialize();
+
+        // [GIVEN] Posting a sales invoice does not create a shipment
+        SetShipmentOnInvoice(false);
+
+        // [GIVEN] Posted sales invoice with a G/L account line, and a header Shipment Date that differs from the posting date
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithLineType("Sales Document Type"::Invoice, Enum::"Sales Line Type"::"G/L Account"));
+        SalesInvoiceHeader."Shipment Date" := CalcDate('<-3D>', SalesInvoiceHeader."Posting Date");
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export PEPPOL BIS 3.0 DE Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] ActualDeliveryDate (BT-72) is the header Shipment Date
+        VerifyActualDeliveryDate(TempXMLBuffer, '/Invoice', SalesInvoiceHeader."Shipment Date");
+    end;
     #endregion
 
     #region SalesCreditMemo
@@ -408,6 +506,58 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
 
         // [THEN] Error is raised when checking the sales header
         asserterror CheckSalesHeader(SalesHeader);
+    end;
+
+    [Test]
+    procedure ExportSalesCrMemoOfReturnOrderReceivedOnOneDateExportsReceiptPostingDate()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ReceiptDate: Date;
+    begin
+        // [SCENARIO] A sales credit memo of a return order received on one day exports the receipt's posting date as the actual delivery date, not the credit memo's Shipment Date
+        Initialize();
+
+        // [GIVEN] A sales return order for an item, received in two parts on the same posting date
+        ReceiptDate := CalcDate('<-15D>', WorkDate());
+        CreateSalesDocumentPostedInTwoParts(SalesHeader, SalesHeader."Document Type"::"Return Order", ReceiptDate, ReceiptDate);
+
+        // [GIVEN] The return order is invoiced on the work date
+        SalesCrMemoHeader.Get(PostSalesDocumentOnDate(SalesHeader, WorkDate(), false, true));
+        Assert.AreNotEqual(ReceiptDate, SalesCrMemoHeader."Shipment Date", 'The credit memo Shipment Date must differ from the receipt posting date.');
+
+        // [GIVEN] Another sales credit memo for the customer, posted afterwards
+        CreateAndPostSalesDocumentWithLineType("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::"G/L Account", SalesCrMemoHeader."Sell-to Customer No.");
+
+        // [WHEN] Export PEPPOL BIS 3.0 DE Electronic Document
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] ActualDeliveryDate (BT-72) is the return receipts' posting date
+        VerifyActualDeliveryDate(TempXMLBuffer, '/CreditNote', ReceiptDate);
+    end;
+
+    [Test]
+    procedure ExportSalesCrMemoOfReturnOrderReceivedOnTwoDatesOmitsActualDeliveryDate()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A sales credit memo of a return order line received on two days exports no single actual delivery date
+        Initialize();
+
+        // [GIVEN] A sales return order for an item, received in two parts on different posting dates
+        CreateSalesDocumentPostedInTwoParts(SalesHeader, SalesHeader."Document Type"::"Return Order", CalcDate('<-20D>', WorkDate()), CalcDate('<-10D>', WorkDate()));
+
+        // [GIVEN] The return order is invoiced on the work date
+        SalesCrMemoHeader.Get(PostSalesDocumentOnDate(SalesHeader, WorkDate(), false, true));
+
+        // [WHEN] Export PEPPOL BIS 3.0 DE Electronic Document
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] No ActualDeliveryDate (BT-72) is exported
+        VerifyActualDeliveryDateNotExported(TempXMLBuffer, '/CreditNote');
     end;
     #endregion
 
@@ -564,19 +714,134 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
     end;
 
     local procedure CreateSalesLine(SalesHeader: Record "Sales Header")
+    begin
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item);
+    end;
+
+    local procedure CreateSalesLine(SalesHeader: Record "Sales Header"; LineType: Enum "Sales Line Type")
     var
         SalesLine: Record "Sales Line";
         UnitOfMeasure: Record "Unit of Measure";
+        LineNo: Code[20];
     begin
         LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
         UnitOfMeasure."International Standard Code" := LibraryUtility.GenerateGUID();
         UnitOfMeasure.Modify(true);
+        if LineType = LineType::"G/L Account" then
+            LineNo := LibraryERM.CreateGLAccountWithSalesSetup()
+        else
+            LineNo := LibraryInventory.CreateItemNo();
         LibrarySales.CreateSalesLine(
-            SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), LibraryRandom.RandDecInRange(10, 20, 5));
+            SalesLine, SalesHeader, LineType, LineNo, LibraryRandom.RandDecInRange(10, 20, 5));
         SalesLine.Validate("Unit Price", LibraryRandom.RandDecInRange(100, 200, 5));
         SalesLine.Validate("Unit of Measure", UnitOfMeasure.Code);
         SalesLine.Validate("Tax Category", LibraryRandom.RandText(2));
         SalesLine.Modify(true);
+    end;
+
+    local procedure CreateAndPostSalesDocumentWithLineType(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20]
+    begin
+        exit(CreateAndPostSalesDocumentWithLineType(DocumentType, LineType, CreateCustomer()));
+    end;
+
+    local procedure CreateAndPostSalesDocumentWithLineType(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; CustomerNo: Code[20]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo);
+        CreateSalesLine(SalesHeader, LineType);
+        exit(PostSalesDocumentOnDate(SalesHeader, WorkDate(), true, true));
+    end;
+
+    local procedure PostInvoiceFromTwoShipments(FirstShipmentDate: Date; SecondShipmentDate: Date): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        InvoiceSalesHeader: Record "Sales Header";
+        SalesShipmentLine: Record "Sales Shipment Line";
+        SalesGetShipment: Codeunit "Sales-Get Shipment";
+    begin
+        CreateSalesDocumentPostedInTwoParts(SalesHeader, SalesHeader."Document Type"::Order, FirstShipmentDate, SecondShipmentDate);
+        CreateSalesHeader(InvoiceSalesHeader, InvoiceSalesHeader."Document Type"::Invoice, SalesHeader."Sell-to Customer No.");
+        SalesShipmentLine.SetRange("Order No.", SalesHeader."No.");
+        SalesGetShipment.SetSalesHeader(InvoiceSalesHeader);
+        SalesGetShipment.CreateInvLines(SalesShipmentLine);
+        exit(PostSalesDocumentOnDate(InvoiceSalesHeader, WorkDate(), false, true));
+    end;
+
+    local procedure CreateSalesDocumentPostedInTwoParts(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; FirstPostingDate: Date; SecondPostingDate: Date)
+    var
+        SalesLine: Record "Sales Line";
+    begin
+        CreateSalesHeader(SalesHeader, DocumentType);
+        CreateSalesLine(SalesHeader);
+        LibrarySales.FindFirstSalesLine(SalesLine, SalesHeader);
+        SalesLine.Validate(Quantity, 2);
+        if DocumentType = DocumentType::"Return Order" then
+            SalesLine.Validate("Return Qty. to Receive", 1)
+        else
+            SalesLine.Validate("Qty. to Ship", 1);
+        SalesLine.Modify(true);
+        PostSalesDocumentOnDate(SalesHeader, FirstPostingDate, true, false);
+        PostSalesDocumentOnDate(SalesHeader, SecondPostingDate, true, false);
+    end;
+
+    local procedure CreateSalesDocumentWithItemAndGLAccountLine(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type")
+    begin
+        CreateSalesHeader(SalesHeader, DocumentType);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::"G/L Account");
+    end;
+
+    local procedure PostItemAndGLAccountLineOnTwoDates(var SalesHeader: Record "Sales Header"; ItemPostingDate: Date; GLAccountPostingDate: Date)
+    var
+        SalesLine: Record "Sales Line";
+    begin
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::"G/L Account");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Qty. to Ship", 0);
+        SalesLine.Modify(true);
+        PostSalesDocumentOnDate(SalesHeader, ItemPostingDate, true, false);
+        PostSalesDocumentOnDate(SalesHeader, GLAccountPostingDate, true, false);
+    end;
+
+    local procedure PostSalesDocumentOnDate(var SalesHeader: Record "Sales Header"; PostingDate: Date; Ship: Boolean; Invoice: Boolean): Code[20]
+    var
+        ReasonCode: Record "Reason Code";
+    begin
+        ResetPostingNoSeriesDateUsage();
+        SalesHeader.Find();
+        SalesHeader.Validate("Posting Date", PostingDate);
+        SalesHeader.Validate("Document Date", PostingDate);
+        if SalesHeader."Document Type" in [SalesHeader."Document Type"::"Credit Memo", SalesHeader."Document Type"::"Return Order"] then begin
+            LibraryERM.CreateReasonCode(ReasonCode);
+            SalesHeader.Validate("Reason Code", ReasonCode.Code);
+        end;
+        SalesHeader.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, Ship, Invoice));
+    end;
+
+    local procedure ResetPostingNoSeriesDateUsage()
+    var
+        NoSeriesLine: Record "No. Series Line";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        SalesReceivablesSetup.Get();
+        NoSeriesLine.SetFilter(
+            "Series Code", '%1|%2|%3|%4',
+            SalesReceivablesSetup."Posted Shipment Nos.", SalesReceivablesSetup."Posted Invoice Nos.",
+            SalesReceivablesSetup."Posted Credit Memo Nos.", SalesReceivablesSetup."Posted Return Receipt Nos.");
+        NoSeriesLine.ModifyAll("Last Date Used", 0D);
+    end;
+
+    local procedure SetShipmentOnInvoice(ShipmentOnInvoice: Boolean)
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        SalesReceivablesSetup.Get();
+        SalesReceivablesSetup.Validate("Shipment on Invoice", ShipmentOnInvoice);
+        SalesReceivablesSetup.Modify(true);
     end;
 
     local procedure CreateSalesperson(var Salesperson: Record "Salesperson/Purchaser")
@@ -684,6 +949,24 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
     begin
         Path := DocumentTok + '/cbc:BuyerReference';
         Assert.AreEqual(BuyerReference, GetNodeByPath(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    local procedure VerifyActualDeliveryDate(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; ActualDeliveryDate: Date)
+    var
+        Path: Text;
+    begin
+        Path := DocumentTok + '/cac:Delivery/cbc:ActualDeliveryDate';
+        Assert.AreEqual(Format(ActualDeliveryDate, 0, 9), GetNodeByPath(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    local procedure VerifyActualDeliveryDateNotExported(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
+    var
+        Path: Text;
+    begin
+        Path := DocumentTok + '/cac:Delivery/cbc:ActualDeliveryDate';
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Path, Path);
+        Assert.RecordIsEmpty(TempXMLBuffer);
     end;
 
     local procedure GetNodeByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Text
