@@ -775,24 +775,30 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatWithDirectDebitPaymentMethodExportsCreditTransfer();
     var
+        BankAccount: Record "Bank Account";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
-        Path: Text;
+        CompanyBankAccountCode: Code[20];
+        SettlementTok: Text;
     begin
         // [SCENARIO] Export posted sales credit memo with a SEPA direct debit payment method exports a credit transfer, because a credit memo has no mandate and is refunded by transfer
         Initialize();
 
-        // [GIVEN] Create and Post Sales Credit Memo with a Payment Method for SEPA direct debit (59)
-        SalesCrMemoHeader.Get(CreateAndPostSalesCrMemoWithDirectDebitPaymentMethod());
+        // [GIVEN] Create and Post Sales Credit Memo with a Payment Method for SEPA direct debit (59) and a company Bank Account with a Creditor No.
+        SalesCrMemoHeader.Get(CreateAndPostSalesCrMemoWithDirectDebitPaymentMethod(CompanyBankAccountCode));
+        BankAccount.Get(CompanyBankAccountCode);
+        SettlementTok := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement';
 
         // [WHEN] Export ZUGFeRD Electronic Document.
         ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
 
-        // [THEN] Payment means type code is 58 (SEPA credit transfer), and no mandate or payer account is exported
-        Path := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode';
-        Assert.AreEqual('58', GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
-        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms/ram:DirectDebitMandateID'), 'DirectDebitMandateID must not be exported for a credit memo.');
-        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerPartyDebtorFinancialAccount'), 'PayerPartyDebtorFinancialAccount must not be exported for a credit memo.');
+        // [THEN] Payment means type code is 58 (SEPA credit transfer) with the company account as payment account (BT-84, BR-DE-23-a)
+        VerifyPaymentMeans(TempXMLBuffer, SettlementTok, BankAccount.IBAN, BankAccount."SWIFT Code");
+
+        // [THEN] No mandate (BT-89), no payer account (BT-91) and no creditor identifier (BT-90) is exported (BR-DE-23-b)
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, SettlementTok + '/ram:SpecifiedTradePaymentTerms/ram:DirectDebitMandateID'), 'DirectDebitMandateID must not be exported for a credit memo.');
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, SettlementTok + '/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerPartyDebtorFinancialAccount'), 'PayerPartyDebtorFinancialAccount must not be exported for a credit memo.');
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, SettlementTok + '/ram:CreditorReferenceID'), 'CreditorReferenceID must not be exported for a credit memo.');
     end;
 
     [Test]
@@ -4568,7 +4574,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-    local procedure CreateAndPostSalesCrMemoWithDirectDebitPaymentMethod(): Code[20]
+    local procedure CreateAndPostSalesCrMemoWithDirectDebitPaymentMethod(var CompanyBankAccountCode: Code[20]): Code[20]
     var
         SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
         CustomerBankAccount: Record "Customer Bank Account";
@@ -4579,9 +4585,10 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // A credit memo never carries a mandate, but it inherits the direct debit payment method of the customer and of a cancelled invoice.
         PaymentMethodCode := LibraryEDocDE.CreateDirectDebitPaymentMethod();
         CustomerNo := LibraryEDocDE.AddDirectDebitMandateToCustomer(SEPADirectDebitMandate, CustomerBankAccount, CreateCustomer(), PaymentMethodCode);
+        CompanyBankAccountCode := CreateCreditorBankAccount();
         CreateSalesHeader(SalesHeader, "Sales Document Type"::"Credit Memo", CustomerNo);
         SalesHeader.Validate("Payment Method Code", PaymentMethodCode);
-        SalesHeader.Validate("Company Bank Account Code", CreateCreditorBankAccount());
+        SalesHeader.Validate("Company Bank Account Code", CompanyBankAccountCode);
         SalesHeader.Modify(true);
         CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
