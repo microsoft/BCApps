@@ -5,14 +5,14 @@
 namespace System.AI;
 
 using System;
-using System.Agents;
+using System.Security.AccessControl;
 
 codeunit 7786 "Copilot Quota Impl."
 {
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata Agent = r;
+    Permissions = tabledata User = r;
 
     var
         CopilotCapabilityImpl: Codeunit "Copilot Capability Impl";
@@ -67,11 +67,13 @@ codeunit 7786 "Copilot Quota Impl."
 
     procedure CanAgentConsume(AgentUserSecurityId: Guid): Boolean
     var
-        Agent: Record Agent;
+        User: Record User;
         ALCopilotFunctions: DotNet ALCopilotFunctions;
         AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
     begin
-        if not Agent.Get(AgentUserSecurityId) then
+        if not User.Get(AgentUserSecurityId) then
+            Error(NotAnAgentErr, AgentUserSecurityId);
+        if User."License Type" <> User."License Type"::Agent then
             Error(NotAnAgentErr, AgentUserSecurityId);
 
         AIConsumptionQuotaResult := ALCopilotFunctions.GetAgentAIConsumptionQuota(AgentUserSecurityId);
