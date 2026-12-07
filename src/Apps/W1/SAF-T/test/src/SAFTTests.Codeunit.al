@@ -27,6 +27,7 @@ codeunit 139511 "SAF-T Tests"
         FileNameStartErrLbl: Label 'File name must start with %1', Comment = '%1: File name prefix';
         FileNameEndErrLbl: Label 'File name must end with %1', Comment = '%1: File name suffix';
         SAFTAppIdTxt: Label '4ce93371-6bd6-4027-a78f-021064ad250e', Locked = true;
+        DataCheckFailedErr: Label 'Data check failed: %1', Comment = '%1 - error messages';
 
     [Test]
     procedure SAFTVisibilityIsSelectedThroughInterface()
@@ -114,6 +115,7 @@ codeunit 139511 "SAF-T Tests"
         // [FEATURE] [Products]
         // [SCENARIO 650146] Only existing items are exported as products when there are no resources
         Initialize();
+        ClearSourceCode();
 
         // [GIVEN] Export of products is enabled
         AuditExportDataTypeSetup.InsertRecord(
@@ -126,6 +128,7 @@ codeunit 139511 "SAF-T Tests"
         // [GIVEN] G/L Account Mapping which has all G/L Accounts mapped and Audit File Export document
         SAFTTestsHelper.CreateGLAccMappingWithLine(GLAccountMappingLine);
         SAFTTestsHelper.CreateAuditFileExportDoc(AuditFileExportHeader, WorkDate(), WorkDate(), false);
+        VerifyDataCheckPassed(AuditFileExportHeader);
 
         // [WHEN] Start export
         SAFTTestsHelper.StartExport(AuditFileExportHeader);
@@ -1286,6 +1289,29 @@ codeunit 139511 "SAF-T Tests"
         LibraryXPathXMLReader.VerifyNodeValueByXPathWithIndex('/AuditFile/SourceDocuments/Payments/Payment/Line/SupplierID', GenJournalLineVend."Account No.", 0);
         LibraryXPathXMLReader.VerifyNodeValueByXPathWithIndex('/AuditFile/SourceDocuments/Payments/Payment/Line/PaymentLineAmount/Amount', GetSAFTMonetaryDecimal(GenJournalLineVend.Amount), 1);
         LibraryXPathXMLReader.VerifyNodeValueByXPathWithIndex('/AuditFile/SourceDocuments/Payments/Payment/DocumentTotals/GrossTotal', GetSAFTMonetaryDecimal(GenJournalLineVend.Amount), 1);
+    end;
+
+    local procedure VerifyDataCheckPassed(var AuditFileExportHeader: Record "Audit File Export Header")
+    var
+        TempErrorMessage: Record "Error Message" temporary;
+        ErrorMessageHandler: Codeunit "Error Message Handler";
+        ErrorMessageManagement: Codeunit "Error Message Management";
+        IAuditFileExportDataCheck: Interface "Audit File Export Data Check";
+        Errors: Text;
+    begin
+        // Reports the data check errors in the test result instead of opening the Error Messages page during the export
+        ErrorMessageManagement.Activate(ErrorMessageHandler);
+        IAuditFileExportDataCheck := AuditFileExportHeader."Audit File Export Format";
+        IAuditFileExportDataCheck.CheckAuditDocReadyToExport(AuditFileExportHeader);
+        if not ErrorMessageHandler.HasErrors() then
+            exit;
+
+        ErrorMessageHandler.AppendTo(TempErrorMessage);
+        TempErrorMessage.FindSet();
+        repeat
+            Errors += TempErrorMessage."Message" + ' ';
+        until TempErrorMessage.Next() = 0;
+        Assert.Fail(StrSubstNo(DataCheckFailedErr, Errors));
     end;
 
     local procedure ClearSourceCode()
