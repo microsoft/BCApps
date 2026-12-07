@@ -579,11 +579,11 @@ page 6991 "Expense Agent Setup Wizard"
                 group(AntiCorruptionSection)
                 {
                     Caption = 'Display anti-corruption attestation';
-                    InstructionalText = 'Require users to confirm an anti-corruption attestation before submitting expenses.';
+                    InstructionalText = 'Let users attest that expenses comply with anti-corruption rules.';
                     field("Enable Anti-Corp. Statement"; Rec."Enable Anti-Corp. Statement")
                     {
                         ShowCaption = false;
-                        ToolTip = 'Specifies whether users must confirm an anti-corruption attestation before submitting expenses.';
+                        ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
 
                         trigger OnValidate()
                         begin

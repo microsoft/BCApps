@@ -256,15 +256,19 @@ table 6906 "Expense Report Header"
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                if xRec."Anti-Corruption Attestation" <> Rec."Anti-Corruption Attestation" then
+                    UpdateReportLines(Rec.FieldCaption("Anti-Corruption Attestation"));
             end;
         }
         field(25; "Anti-Corruption Description"; Text[100])
         {
-            Caption = 'Anti-Corruption Description';
+            Caption = 'Attestation Statement';
 
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                if xRec."Anti-Corruption Description" <> Rec."Anti-Corruption Description" then
+                    UpdateReportLines(Rec.FieldCaption("Anti-Corruption Description"));
             end;
         }
         field(26; Corrected; Boolean)
@@ -785,7 +789,7 @@ table 6906 "Expense Report Header"
         if not ExpenseLinesExist() then
             exit;
 
-        if CalledFromFieldCaption <> Rec.FieldCaption("Employee Posting Group") then
+        if not (CalledFromFieldCaption in [Rec.FieldCaption("Employee Posting Group"), Rec.FieldCaption("Anti-Corruption Attestation"), Rec.FieldCaption("Anti-Corruption Description")]) then
             if not ConfirmManagement.GetResponseOrDefault(StrSubstNo(CanModifyLinesQst, CalledFromFieldCaption), true) then
                 Error('');
 
@@ -803,7 +807,7 @@ table 6906 "Expense Report Header"
                         UpdatePostingDateOnReportLine(ExpenseReportLine);
                     Rec.FieldCaption("Spend Request No."):
                         UpdateSpendRequestOnReportLine(ExpenseReportLine);
-                    Rec.FieldCaption("Employee Posting Group"):
+                    Rec.FieldCaption("Employee Posting Group"), Rec.FieldCaption("Anti-Corruption Attestation"), Rec.FieldCaption("Anti-Corruption Description"):
                         ExpenseReportLine.ApplyRule(false, true);
                 end;
             until ExpenseReportLine.Next() = 0;
