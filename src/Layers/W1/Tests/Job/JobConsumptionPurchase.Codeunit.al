@@ -3321,6 +3321,11 @@ codeunit 136302 "Job Consumption Purchase"
                     PurchaseLine.Validate("Direct Unit Cost", 21.91);
                     PurchaseLine.Validate("Line Discount %", 58);
                 end;
+                if LineVariant = 3 then begin
+                    PurchaseLine."VAT Difference" := 0.01;
+                    PurchaseLine."Amount Including VAT" := PurchaseLine."Amount Including VAT" + PurchaseLine."VAT Difference";
+                    PurchaseLine.UpdateUnitCost();
+                end;
                 PurchaseLine.Modify(true);
             end;
 
@@ -3352,8 +3357,17 @@ codeunit 136302 "Job Consumption Purchase"
                     NewPurchaseLine.TestField("Line Discount %", PurchaseLine."Line Discount %");
                     NewPurchaseLine.TestField("Line Discount Amount", PurchaseLine."Line Discount Amount");
                     NewPurchaseLine.TestField("Line Amount", PurchaseLine."Line Amount");
+                    NewPurchaseLine.TestField("Unit Cost", PurchaseLine."Unit Cost");
+                    NewPurchaseLine.TestField("Allow Invoice Disc.", PurchaseLine."Allow Invoice Disc.");
+                    NewPurchaseLine.TestField("VAT Difference", PurchaseLine."VAT Difference");
+                    NewPurchaseLine.TestField("Amount Including VAT", PurchaseLine."Amount Including VAT");
                 end;
-                NewPurchaseLine.TestField("Amount Including VAT", NewPurchaseLine.Amount + Round(NewPurchaseLine."VAT Base Amount" * NewPurchaseLine."VAT %" / 100, AmountRoundingPrecision));
+                Assert.AreNearlyEqual(
+                    NewPurchaseLine.Amount + Round(NewPurchaseLine."VAT Base Amount" * NewPurchaseLine."VAT %" / 100, AmountRoundingPrecision) +
+                    NewPurchaseLine."VAT Difference",
+                    NewPurchaseLine."Amount Including VAT",
+                    AmountRoundingPrecision,
+                    StrSubstNo(ValueMustMatchErr, NewPurchaseLine.FieldCaption("Amount Including VAT"), NewPurchaseLine."Amount Including VAT"));
                 NewPurchaseLine.Next();
             until PurchaseLine.Next() = 0;
         end;

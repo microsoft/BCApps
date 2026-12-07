@@ -8055,7 +8055,15 @@ codeunit 6620 "Copy Document Mgt."
             ToPurchLine."Line Discount Amount" := PurchLineBeforeJobFields."Line Discount Amount";
             ToPurchLine."Inv. Discount Amount" := PurchLineBeforeJobFields."Inv. Discount Amount";
             ToPurchLine."Inv. Disc. Amount to Invoice" := PurchLineBeforeJobFields."Inv. Disc. Amount to Invoice";
+            ToPurchLine."Allow Invoice Disc." := PurchLineBeforeJobFields."Allow Invoice Disc.";
             ToPurchLine.UpdateAmounts();
+            ToPurchLine.Amount := PurchLineBeforeJobFields.Amount;
+            ToPurchLine."Amount Including VAT" := PurchLineBeforeJobFields."Amount Including VAT";
+            ToPurchLine."VAT Base Amount" := PurchLineBeforeJobFields."VAT Base Amount";
+            ToPurchLine."VAT Difference" := PurchLineBeforeJobFields."VAT Difference";
+            ToPurchLine."Non-Deductible VAT Base" := PurchLineBeforeJobFields."Non-Deductible VAT Base";
+            ToPurchLine."Non-Deductible VAT Amount" := PurchLineBeforeJobFields."Non-Deductible VAT Amount";
+            ToPurchLine."Non-Deductible VAT Diff." := PurchLineBeforeJobFields."Non-Deductible VAT Diff.";
             ToPurchLine.UpdateUnitCost();
         end;
         ToPurchLine.Validate("Job Unit Price", FromPurchLine."Job Unit Price");
