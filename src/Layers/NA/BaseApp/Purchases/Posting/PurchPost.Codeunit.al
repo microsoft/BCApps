@@ -7027,15 +7027,15 @@ codeunit 90 "Purch.-Post"
         Window.Update(1, StrSubstNo('%1 %2', PurchHeader."Document Type", PurchHeader."No."));
     end;
 
+    /// <summary>
+    /// Sets global variable PreviewMode
+    /// </summary>
     /// <param name="NewPreviewMode">New value for preview mode</param>
     procedure SetPreviewMode(NewPreviewMode: Boolean)
     begin
         PreviewMode := NewPreviewMode;
     end;
 
-    /// <summary>
-    /// Sets global variable HideProgressWindow
-    /// </summary>
     /// <param name="NewHideProgressWindow">New value for hide progress window</param>
     procedure SetHideProgressWindow(NewHideProgressWindow: Boolean)
     begin
