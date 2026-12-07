@@ -76,6 +76,7 @@ codeunit 161370 "Create Payment Terms Lines"
     end;
 
 #if not CLEAN30
+    [Obsolete('Replaced by global Payment Installments feature.', '30.0')]
     procedure InsertData(Type: Enum "Payment Lines Document Type"; "Code": Code[10]; "Line No.": Integer; "Payment %": Decimal; "Due Date Calculation": DateFormula; "Discount Date Calculation": DateFormula; "Discount %": Decimal; "Due Date": Date; "Pmt. Discount Date": Date; "Sales/Purchase": Option; "Journal Template Name": Code[10]; "Journal Line No.": Integer)
     begin
         PaymentLines.Init();
