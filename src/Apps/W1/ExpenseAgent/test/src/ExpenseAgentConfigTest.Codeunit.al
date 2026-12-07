@@ -5,8 +5,10 @@
 namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
+using System.Agents;
 using System.Environment.Configuration;
 using System.Security.AccessControl;
+using System.TestLibraries.Azure.KeyVault;
 using System.TestLibraries.Security.AccessControl;
 
 codeunit 148361 "Expense Agent Config. Test"
@@ -35,6 +37,14 @@ codeunit 148361 "Expense Agent Config. Test"
         UserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
         TenantMismatchErr: Label 'You cannot enable or disable Expense Agent. Guest users and external administrators have currently limited access to the Expense Agent.';
         TemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
+        RetryAfterMinutesErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in %1 minutes.', Comment = '%1 = number of minutes';
+        MockServiceBaseUrlTok: Label 'https://expense-agent.test', Locked = true;
+        ErpConfigPathTok: Label '/api/v1.0/erp/config', Locked = true;
+        MockResponseStatusCode: Integer;
+        MockResponseBody: Text;
+        MockRequestCount: Integer;
+        MockRequestPath: Text;
+        MockRequestType: HttpRequestType;
 
     [Test]
     procedure ActivatingWithOtherCompanyPermissionAddsCurrentCompanyPermission()
@@ -530,6 +540,7 @@ codeunit 148361 "Expense Agent Config. Test"
     [Test]
     procedure ErpConfigCanConfigureCodeShowsGuidance()
     var
+        AgentSystemPermissions: Codeunit "Agent System Permissions";
         EAHttpClient: Codeunit "EA Http Client";
         FailureErrorInfo: ErrorInfo;
         CorrelationId: Guid;
@@ -541,8 +552,10 @@ codeunit 148361 "Expense Agent Config. Test"
         FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"status":403,"detail":"x","retryable":false,"errorCode":"ERP_CONFIGURE_PERMISSION_REQUIRED"}', CorrelationId);
         // [THEN] The message points to Can Configure Agent in Agent Access Control, any action opens Expense Management Setup, and the details carry the support context
         Assert.ExpectedMessage(CanConfigureRequiredErr, FailureErrorInfo.Message);
-        if FailureErrorInfo.PageNo <> 0 then
-            Assert.AreEqual(Page::"Expense Agent Setup", FailureErrorInfo.PageNo, 'The recovery action must open Expense Management Setup.');
+        if AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
+            Assert.AreEqual(Page::"Expense Agent Setup", FailureErrorInfo.PageNo, 'A user who can manage agents must get the action that opens Expense Management Setup.')
+        else
+            Assert.AreEqual(0, FailureErrorInfo.PageNo, 'A user who can''t manage agents must not get an action to a page they can''t open.');
         Assert.IsSubstring(FailureErrorInfo.DetailedMessage, '403');
         Assert.IsSubstring(FailureErrorInfo.DetailedMessage, LowerCase(Format(CorrelationId, 0, 4)));
     end;
@@ -565,19 +578,51 @@ codeunit 148361 "Expense Agent Config. Test"
         EAHttpClient: Codeunit "EA Http Client";
         FailureErrorInfo: ErrorInfo;
     begin
-        // [SCENARIO 659672] A 403 without the Can Configure Agent code is not reported as a missing Can Configure Agent permission
+        // [SCENARIO 659672] A 403 without an error code is not reported as a missing Can Configure Agent permission
         // [GIVEN] The service rejects registration with HTTP 403 and only a detail text
         // [WHEN] The registration failure error is built
         FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"detail":"Sample service text"}', CreateGuid());
         // [THEN] A generic access message without a recovery action is shown and the service text is not repeated
         Assert.ExpectedMessage(AccessDeniedErr, FailureErrorInfo.Message);
         Assert.AreEqual(0, FailureErrorInfo.PageNo, 'No recovery action is expected for an unclassified 403.');
+    end;
 
+    [Test]
+    procedure ErpConfigUnknownForbiddenCodeShowsGenericAccessDenied()
+    begin
+        // [SCENARIO 659672] A 403 with an error code that BC doesn't map shows the generic access message
         // [GIVEN] The service rejects registration with HTTP 403 and another error code
         // [WHEN] The registration failure error is built
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"errorCode":"SOME_OTHER_CODE","detail":"Sample service text"}', CreateGuid());
         // [THEN] The generic access message is shown
-        Assert.ExpectedMessage(AccessDeniedErr, FailureErrorInfo.Message);
+        Assert.ExpectedMessage(AccessDeniedErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"SOME_OTHER_CODE","detail":"Sample service text"}'));
+    end;
+
+    [Test]
+    procedure ErpConfigRetryAfterSetsWaitTime()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        FailureErrorInfo: ErrorInfo;
+    begin
+        // [SCENARIO 659672] A long Retry-After value tells the user how long to wait
+        // [GIVEN] The service answers HTTP 503 with Retry-After: 3600
+        // [WHEN] The registration failure error is built
+        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 503, '', '3600', CreateGuid());
+        // [THEN] The message asks the user to wait 60 minutes
+        Assert.ExpectedMessage(StrSubstNo(RetryAfterMinutesErr, 60), FailureErrorInfo.Message);
+    end;
+
+    [Test]
+    procedure ErpConfigShortOrInvalidRetryAfterKeepsGenericRetryMessage()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        FailureErrorInfo: ErrorInfo;
+    begin
+        // [SCENARIO 659672] Short, date-formatted or invalid Retry-After values keep the generic retry message
+        // [GIVEN] The service answers HTTP 429 with a date-formatted Retry-After value
+        // [WHEN] The registration failure error is built
+        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 429, '', 'Wed, 21 Oct 2026 07:28:00 GMT', CreateGuid());
+        // [THEN] The generic retry message is shown
+        Assert.ExpectedMessage(TemporarilyUnavailableErr, FailureErrorInfo.Message);
     end;
 
     [Test]
@@ -605,6 +650,118 @@ codeunit 148361 "Expense Agent Config. Test"
         Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 502, '<html>Bad gateway</html>'));
         Assert.ExpectedMessage(AccessDeniedErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":{"value":"ERP_CONFIGURE_PERMISSION_REQUIRED"}}'));
         Assert.ExpectedMessage(ErpUnregistrationFailedErr, GetErpConfigFailureMessage('DELETE', true, 500, ''));
+    end;
+
+    [Test]
+    [HandlerFunctions('ErpConfigServiceHttpHandler')]
+    procedure RegisterErpConfigurationRaisesMappedErrorFromServiceResponse()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+    begin
+        // [SCENARIO 659672] Registration sends the request to the service and raises the message mapped from its error response
+        Initialize();
+        // [GIVEN] The service address is configured and the service rejects registration with HTTP 403 and ERP_CONFIGURE_USER_NOT_FOUND
+        SetMockServiceBaseUrl();
+        SetMockServiceResponse(403, '{"status":403,"detail":"Sample service text","retryable":false,"errorCode":"ERP_CONFIGURE_USER_NOT_FOUND"}');
+        // [WHEN] The environment is registered
+        asserterror EAHttpClient.RegisterErpConfiguration(false);
+        // [THEN] One POST reached the ERP configuration endpoint and the missing access entry message is raised, not the service text
+        Assert.AreEqual(1, MockRequestCount, 'Exactly one request must be sent to the service.');
+        Assert.IsTrue(MockRequestType = HttpRequestType::POST, 'Registration must use POST.');
+        Assert.IsSubstring(MockRequestPath, ErpConfigPathTok);
+        Assert.ExpectedError(UserNotFoundErr);
+        ClearMockServiceBaseUrl();
+    end;
+
+    [Test]
+    [HandlerFunctions('ErpConfigServiceHttpHandler')]
+    procedure UnregisterErpConfigurationRaisesRetryMessageForUnavailableService()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+    begin
+        // [SCENARIO 659672] Unregistration raises the retry message when the service is temporarily unavailable
+        Initialize();
+        // [GIVEN] The service address is configured and the service answers HTTP 503
+        SetMockServiceBaseUrl();
+        SetMockServiceResponse(503, '{"status":503,"detail":"Sample service text","retryable":true,"errorCode":"SERVICE_UNAVAILABLE"}');
+        // [WHEN] The environment is unregistered
+        asserterror EAHttpClient.UnregisterErpConfiguration(false);
+        // [THEN] One DELETE reached the service and the retry message is raised
+        Assert.AreEqual(1, MockRequestCount, 'Exactly one request must be sent to the service.');
+        Assert.IsTrue(MockRequestType = HttpRequestType::DELETE, 'Unregistration must use DELETE.');
+        Assert.ExpectedError(TemporarilyUnavailableErr);
+        ClearMockServiceBaseUrl();
+    end;
+
+    [Test]
+    [HandlerFunctions('ErpConfigServiceHttpHandler')]
+    procedure RegisterErpConfigurationSucceedsForSuccessfulResponse()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+    begin
+        // [SCENARIO 659672] A successful service response still completes registration without an error
+        Initialize();
+        // [GIVEN] The service address is configured and the service answers HTTP 201
+        SetMockServiceBaseUrl();
+        SetMockServiceResponse(201, '{"success":true}');
+        // [WHEN] The environment is registered
+        // [THEN] Registration succeeds after one request
+        Assert.IsTrue(EAHttpClient.RegisterErpConfiguration(false), 'Registration must succeed for a successful response.');
+        Assert.AreEqual(1, MockRequestCount, 'Exactly one request must be sent to the service.');
+        ClearMockServiceBaseUrl();
+    end;
+
+    [Test]
+    procedure RegisterErpConfigurationWithoutServiceAddressSendsNoRequest()
+    var
+        AzureKeyVaultTestLibrary: Codeunit "Azure Key Vault Test Library";
+        EAHttpClient: Codeunit "EA Http Client";
+    begin
+        // [SCENARIO 659672] Without a configured service address, registration fails with the registration message and sends nothing
+        Initialize();
+        // [GIVEN] No service address secret is available
+        AzureKeyVaultTestLibrary.ClearSecrets();
+        MockRequestCount := 0;
+        // [WHEN] The environment is registered
+        asserterror EAHttpClient.RegisterErpConfiguration(false);
+        // [THEN] The registration failure message is raised and no request is sent
+        Assert.ExpectedError(ErpRegistrationFailedErr);
+        Assert.AreEqual(0, MockRequestCount, 'No request may be sent without a service address.');
+    end;
+
+    [HttpClientHandler]
+    procedure ErpConfigServiceHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        MockRequestCount += 1;
+        MockRequestPath := Request.Path;
+        MockRequestType := Request.RequestType;
+        Response.HttpStatusCode := MockResponseStatusCode;
+        Response.Content.WriteFrom(MockResponseBody);
+        exit(false);
+    end;
+
+    local procedure SetMockServiceBaseUrl()
+    var
+        LibraryAzureKVMockMgmt: Codeunit "Library - Azure KV Mock Mgmt.";
+    begin
+        LibraryAzureKVMockMgmt.InitMockAzureKeyvaultSecretProvider();
+        LibraryAzureKVMockMgmt.AddMockAzureKeyvaultSecretProviderMapping('EABaseUrl', MockServiceBaseUrlTok);
+        LibraryAzureKVMockMgmt.UseAzureKeyvaultSecretProvider();
+    end;
+
+    local procedure ClearMockServiceBaseUrl()
+    var
+        AzureKeyVaultTestLibrary: Codeunit "Azure Key Vault Test Library";
+    begin
+        AzureKeyVaultTestLibrary.ClearSecrets();
+    end;
+
+    local procedure SetMockServiceResponse(StatusCode: Integer; Body: Text)
+    begin
+        MockResponseStatusCode := StatusCode;
+        MockResponseBody := Body;
+        MockRequestCount := 0;
+        MockRequestPath := '';
     end;
 
     local procedure GetErpConfigFailureMessage(HttpMethod: Text; ResponseReceived: Boolean; HttpStatusCode: Integer; ResponseBody: Text): Text

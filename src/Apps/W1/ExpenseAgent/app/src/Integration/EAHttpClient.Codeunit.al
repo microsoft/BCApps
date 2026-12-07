@@ -38,6 +38,8 @@ codeunit 6941 "EA Http Client"
         ErpConfigTenantMismatchErr: Label 'You cannot enable or disable Expense Agent. Guest users and external administrators have currently limited access to the Expense Agent.';
         ErpConfigAccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
         ErpConfigTemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
+        ErpConfigRetryAfterMinutesErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in %1 minutes.', Comment = '%1 = number of minutes to wait before trying again';
+        RetryAfterHeaderTok: Label 'Retry-After', Locked = true;
         ErpConfigFailureDetailsTxt: Label 'Operation: %1, HTTP status: %2, correlation ID: %3, time (UTC): %4', Comment = '%1 = HTTP method, such as POST or DELETE; %2 = HTTP status code or the text "No response"; %3 = correlation ID; %4 = UTC date and time';
         ErpConfigNoResponseTxt: Label 'No response';
         OpenExpenseManagementSetupLbl: Label 'Open Expense Management Setup';
@@ -596,7 +598,7 @@ codeunit 6941 "EA Http Client"
             TelemetryDimensions.Add(HttpStatusCodeDimensionTok, Format(ResponseMessage.HttpStatusCode(), 0, 9));
             TelemetryDimensions.Add(ServiceErrorCodeDimensionTok, GetServiceErrorCode(ResponseBody));
             FeatureTelemetry.LogError('0000RID', ExpenseAgentSetup.GetFeatureName(), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod), StrSubstNo(ErpConfigRequestFailedTxt, HttpMethod), '', TelemetryDimensions);
-            Error(GetErpConfigFailureErrorInfo(HttpMethod, true, ResponseMessage.HttpStatusCode(), ResponseBody, CorrelationId));
+            Error(GetErpConfigFailureErrorInfo(HttpMethod, true, ResponseMessage.HttpStatusCode(), ResponseBody, GetRetryAfterHeader(ResponseMessage), CorrelationId));
         end;
 
         if HttpMethod = 'POST' then
@@ -611,9 +613,19 @@ codeunit 6941 "EA Http Client"
     /// Builds the error shown when registering or unregistering the environment with the Expense Agent service fails.
     /// The message is chosen from the HTTP status and the service error code only; the service's own text is never shown.
     /// </summary>
-    internal procedure GetErpConfigFailureErrorInfo(HttpMethod: Text; ResponseReceived: Boolean; HttpStatusCode: Integer; ResponseBody: Text; CorrelationId: Guid) FailureErrorInfo: ErrorInfo
+    internal procedure GetErpConfigFailureErrorInfo(HttpMethod: Text; ResponseReceived: Boolean; HttpStatusCode: Integer; ResponseBody: Text; CorrelationId: Guid): ErrorInfo
+    begin
+        exit(GetErpConfigFailureErrorInfo(HttpMethod, ResponseReceived, HttpStatusCode, ResponseBody, '', CorrelationId));
+    end;
+
+    /// <summary>
+    /// Builds the error shown when registering or unregistering the environment with the Expense Agent service fails.
+    /// The message is chosen from the HTTP status, the service error code and a valid Retry-After value only; the service's own text is never shown.
+    /// </summary>
+    internal procedure GetErpConfigFailureErrorInfo(HttpMethod: Text; ResponseReceived: Boolean; HttpStatusCode: Integer; ResponseBody: Text; RetryAfter: Text; CorrelationId: Guid) FailureErrorInfo: ErrorInfo
     var
         StatusText: Text;
+        RetryAfterMinutes: Integer;
     begin
         FailureErrorInfo.ErrorType := ErrorType::Client;
         FailureErrorInfo.DataClassification := DataClassification::SystemMetadata;
@@ -644,10 +656,44 @@ codeunit 6941 "EA Http Client"
                         FailureErrorInfo.Message := ErpConfigAccessDeniedErr;
                 end;
             429, 503:
-                FailureErrorInfo.Message := ErpConfigTemporarilyUnavailableErr;
+                if TryGetRetryAfterMinutes(RetryAfter, RetryAfterMinutes) then
+                    FailureErrorInfo.Message := StrSubstNo(ErpConfigRetryAfterMinutesErr, RetryAfterMinutes)
+                else
+                    FailureErrorInfo.Message := ErpConfigTemporarilyUnavailableErr;
             else
                 FailureErrorInfo.Message := GetErpConfigGenericFailureMessage(HttpMethod);
         end;
+    end;
+
+    local procedure GetRetryAfterHeader(ResponseMessage: HttpResponseMessage): Text
+    var
+        ResponseHeaders: HttpHeaders;
+        Values: List of [Text];
+    begin
+        ResponseHeaders := ResponseMessage.Headers();
+        if not ResponseHeaders.Contains(RetryAfterHeaderTok) then
+            exit('');
+        if not ResponseHeaders.GetValues(RetryAfterHeaderTok, Values) then
+            exit('');
+        if Values.Count() = 0 then
+            exit('');
+        exit(Values.Get(1));
+    end;
+
+    local procedure TryGetRetryAfterMinutes(RetryAfter: Text; var RetryAfterMinutes: Integer): Boolean
+    var
+        RetryAfterSeconds: Integer;
+    begin
+        // Only delta-seconds values longer than the generic "a few minutes" guidance and at most a day are used.
+        RetryAfter := DelChr(RetryAfter, '<>', ' ');
+        if (RetryAfter = '') or (DelChr(RetryAfter, '=', '0123456789') <> '') or (StrLen(RetryAfter) > 6) then
+            exit(false);
+        if not Evaluate(RetryAfterSeconds, RetryAfter) then
+            exit(false);
+        if (RetryAfterSeconds <= 300) or (RetryAfterSeconds > 86400) then
+            exit(false);
+        RetryAfterMinutes := (RetryAfterSeconds + 59) div 60;
+        exit(true);
     end;
 
     local procedure SetErpConfigAccessControlError(var FailureErrorInfo: ErrorInfo; Message: Text)
