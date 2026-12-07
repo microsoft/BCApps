@@ -8610,6 +8610,8 @@ codeunit 148301 "Expense Rule Test"
     begin
         // [SCENARIO] Missing itemization is a rule violation only for explicit Itemize detail, not policy enforcement.
         Initialize();
+
+        // [GIVEN] An expense and a report line with an enabled category policy and no itemization.
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
         LibraryExpense.CreateExpensePolicy(ExpensePolicy, ExpenseCategory.Code, 'Itemize expenses for this category.');
