@@ -693,33 +693,74 @@ codeunit 139400 "Permissions Test"
     [Test]
     [HandlerFunctions('CheckObjectTypeInLookup')]
     [TransactionModel(TransactionModel::AutoRollback)]
-    procedure PermOverviewObjectIDLookup()
+    procedure PermOverviewObjectIDLookupTable()
     var
         ExpandedPermission: Record "Expanded Permission";
         TenantPermissionSet: Record "Tenant Permission Set";
         PermissionsOverview: TestPage "Permissions Overview";
     begin
-        // [GIVEN] A permission set with the Customer table and both Customer and Vendor table data permissions
+        // [SCENARIO] The Table lookup offers table objects, not table data with the same ID.
+        // [GIVEN] A permission set with both Customer table and table data permissions, filtered to Table
         CreatePermSetData(TenantPermissionSet, NullGuid);
         LibraryPermissions.AddTenantPermission(TenantPermissionSet."App ID", TenantPermissionSet."Role ID", ExpandedPermission."Object Type"::Table, Database::Customer);
         PermissionsOverview.OpenEdit();
         PermissionsOverview.RoleIDFilter.SetValue(TenantPermissionSet."Role ID");
-
-        // [WHEN] Looking up an ID for Table, then for Table Data
         PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::Table + 1);
-        LookupPermissionObject(PermissionsOverview, false, true);
-        Assert.AreEqual(Format(Database::Customer), PermissionsOverview.ObjIDFilter.Value, 'Expected the selected table ID.');
 
+        // [WHEN] Customer is selected from the Table lookup
+        LookupPermissionObject(PermissionsOverview, false, true);
+
+        // [THEN] The Object ID filter contains the Customer table ID
+        Assert.AreEqual(Format(Database::Customer), PermissionsOverview.ObjIDFilter.Value, 'Expected the selected table ID.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CheckObjectTypeInLookup')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure PermOverviewObjectIDLookupTableData()
+    var
+        ExpandedPermission: Record "Expanded Permission";
+        TenantPermissionSet: Record "Tenant Permission Set";
+        PermissionsOverview: TestPage "Permissions Overview";
+    begin
+        // [SCENARIO] Selecting a table data ID narrows the permission rows to that table's data.
+        // [GIVEN] A permission set with Customer and Vendor table data permissions, filtered to Table Data
+        CreatePermSetData(TenantPermissionSet, NullGuid);
+        PermissionsOverview.OpenEdit();
+        PermissionsOverview.RoleIDFilter.SetValue(TenantPermissionSet."Role ID");
         PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::"Table Data" + 1);
+
+        // [WHEN] Vendor is selected from the Table Data lookup
         LookupPermissionObject(PermissionsOverview, true, false);
+
+        // [THEN] The Object ID filter contains the Vendor ID and only its permission row is visible
         Assert.AreEqual(Format(Database::Vendor), PermissionsOverview.ObjIDFilter.Value, 'Expected the selected table data ID.');
         Assert.IsTrue(PermissionsOverview.First(), 'The Vendor permission should be visible.');
         Assert.AreEqual(Format(Database::Vendor), PermissionsOverview.ObjectID.Value, 'The lookup must filter the permission rows.');
         Assert.IsFalse(PermissionsOverview.Next(), 'The Customer permission should be filtered out.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
 
-        // [WHEN] Clearing the type and cancelling a lookup on another object
+    [Test]
+    [HandlerFunctions('CheckObjectTypeInLookup')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure PermOverviewObjectIDLookupCancel()
+    var
+        ExpandedPermission: Record "Expanded Permission";
+        PermissionsOverview: TestPage "Permissions Overview";
+    begin
+        // [SCENARIO] Cancelling the unrestricted lookup preserves the previous Object ID filter.
+        // [GIVEN] Vendor is the current ID and the Table Data type filter has been cleared
+        PermissionsOverview.OpenEdit();
+        PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::"Table Data" + 1);
+        PermissionsOverview.ObjIDFilter.SetValue(Database::Vendor);
         PermissionsOverview.ObjTypeFilter.SetValue(0);
+
+        // [WHEN] The user navigates to Customer Card in the unrestricted lookup and cancels
         LookupPermissionObject(PermissionsOverview, true, true);
+
+        // [THEN] The Object ID filter still contains the Vendor ID
         Assert.AreEqual(Format(Database::Vendor), PermissionsOverview.ObjIDFilter.Value, 'Cancel must preserve the previous ID filter.');
         LibraryVariableStorage.AssertEmpty();
     end;
