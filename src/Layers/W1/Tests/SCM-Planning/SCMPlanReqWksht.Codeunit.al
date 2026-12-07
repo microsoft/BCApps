@@ -21,6 +21,7 @@
         LibraryPlanning: Codeunit "Library - Planning";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryManufacturing: Codeunit "Library - Manufacturing";
+        LibraryAssembly: Codeunit "Library - Assembly";
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryWarehouse: Codeunit "Library - Warehouse";
@@ -6068,6 +6069,58 @@
         // [THEN] Accept Action Message is cleared on "L1" and selected on "L2".
         VerifyAcceptActionMessage(RequisitionLine[1], false);
         VerifyAcceptActionMessage(RequisitionLine[2], true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ResetAcceptancesKeepsCancelProposalForReleasedAssemblyOrderUnaccepted()
+    var
+        AssemblyItem: Record Item;
+        ComponentItem: Record Item;
+        BOMComponent: Record "BOM Component";
+        Location: Record Location;
+        AssemblyHeader: Record "Assembly Header";
+        RequisitionLine: Record "Requisition Line";
+        PlanningWorksheet: TestPage "Planning Worksheet";
+    begin
+        // [FEATURE] [Accept Action Message] [Assembly]
+        // [SCENARIO 321912] Reset Acceptances leaves a proposal to cancel a released assembly order unaccepted, as planning does.
+        Initialize();
+        LibraryAssembly.SetStockoutWarning(false);
+
+        // [GIVEN] Lot-for-lot assembly item "A" with a BOM component.
+        LibraryInventory.CreateItem(AssemblyItem);
+        AssemblyItem.Validate("Replenishment System", AssemblyItem."Replenishment System"::Assembly);
+        AssemblyItem.Validate("Reordering Policy", AssemblyItem."Reordering Policy"::"Lot-for-Lot");
+        AssemblyItem.Modify(true);
+        LibraryInventory.CreateItem(ComponentItem);
+        LibraryInventory.CreateBOMComponent(
+            BOMComponent, AssemblyItem."No.", BOMComponent.Type::Item, ComponentItem."No.", 1, ComponentItem."Base Unit of Measure");
+
+        // [GIVEN] Released assembly order for "A" and no demand for "A".
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LibraryAssembly.CreateAssemblyHeader(
+            AssemblyHeader, CalcDate('<+10D>', WorkDate()), AssemblyItem."No.", Location.Code, LibraryRandom.RandInt(10), '');
+        LibraryAssembly.ReleaseAO(AssemblyHeader);
+
+        // [GIVEN] Regenerative plan proposes to cancel the assembly order and leaves Accept Action Message cleared.
+        LibraryPlanning.CalcRegenPlanForPlanWksh(AssemblyItem, WorkDate(), CalcDate('<+30D>', WorkDate()));
+        SelectRequisitionLine(RequisitionLine, AssemblyItem."No.");
+        RequisitionLine.TestField("Ref. Order Type", RequisitionLine."Ref. Order Type"::Assembly);
+        RequisitionLine.TestField("Ref. Order No.", AssemblyHeader."No.");
+        RequisitionLine.TestField("Action Message", RequisitionLine."Action Message"::Cancel);
+        RequisitionLine.TestField("Accept Action Message", false);
+
+        // [GIVEN] Accept Action Message is selected on the cancel proposal.
+        RequisitionLine.Validate("Accept Action Message", true);
+        RequisitionLine.Modify(true);
+
+        // [WHEN] Choose Reset Acceptances on the Planning Worksheet.
+        OpenPlanningWorksheetPage(PlanningWorksheet, RequisitionLine."Journal Batch Name");
+        PlanningWorksheet.ResetAcceptances.Invoke();
+
+        // [THEN] Accept Action Message is cleared on the cancel proposal.
+        VerifyAcceptActionMessage(RequisitionLine, false);
     end;
 
     local procedure Initialize()
