@@ -9626,5 +9626,25 @@
         "name": "OnPremExtensions"
       }
     ]
+  },
+  {
+    "name": "Electronic Reporting Procedure Tests",
+    "groups": [
+      {
+        "name": "AllExtensions"
+      },
+      {
+        "name": "Financials"
+      },
+      {
+        "name": "FinancialsExtensions"
+      },
+      {
+        "name": "OnPrem"
+      },
+      {
+        "name": "OnPremExtensions"
+      }
+    ]
   }
 ]

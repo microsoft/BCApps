@@ -7106,6 +7106,16 @@
       "logLevel": "warning",
       "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
+    },
+    "Electronic Reporting Procedure Tests": {
+      "projectPath": "$env:INETROOT\\App\\Apps\\DE\\euBP\\test",
+      "dvdFolder": "Applications\\euBP\\Test",
+      "supportedCountries": "DE",
+      "isTest": true,
+      "runStaticCodeAnalysis": true,
+      "logLevel": "warning",
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
     }
-  }
-}
+        }
+      }

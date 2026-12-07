@@ -57,7 +57,7 @@ codeunit 6543 "euBP Data Handling" implements "Audit File Export Data Handling"
         EUBPSetup.Get();
         AuditFileExportHeader.Get(AuditFileExportLine.ID);
 
-        if AuditFileExportLine."Line No." = 10000 then
+        if IsLohnLine(AuditFileExportLine) then
             FileContent := EUBPXmlMgt.GenerateLohnEnvelope(EUBPSetup, AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date")
         else
             FileContent := EUBPXmlMgt.GenerateFibuEnvelope(EUBPSetup, AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
@@ -75,7 +75,7 @@ codeunit 6543 "euBP Data Handling" implements "Audit File Export Data Handling"
             exit('');
 
         ExportDateSuffix := Format(AuditFileExportHeader."Ending Date", 0, '<Year4><Month,2><Day,2>');
-        if AuditFileExportLine."Line No." = 10000 then
+        if IsLohnLine(AuditFileExportLine) then
             exit(CopyStr('euBP_LOHN_' + ExportDateSuffix + '.xml', 1, MaxStrLen(FileName)));
 
         exit(CopyStr('euBP_FIBU_' + ExportDateSuffix + '.xml', 1, MaxStrLen(FileName)));
@@ -83,5 +83,17 @@ codeunit 6543 "euBP Data Handling" implements "Audit File Export Data Handling"
 
     procedure InitAuditExportDataTypeSetup()
     begin
+    end;
+
+    // The LOHN line is the first line created by CreateAuditFileExportLines; the FIBU line follows it.
+    local procedure IsLohnLine(AuditFileExportLine: Record "Audit File Export Line"): Boolean
+    var
+        FirstAuditFileExportLine: Record "Audit File Export Line";
+    begin
+        FirstAuditFileExportLine.SetRange(ID, AuditFileExportLine.ID);
+        if not FirstAuditFileExportLine.FindFirst() then
+            exit(false);
+
+        exit(AuditFileExportLine."Line No." = FirstAuditFileExportLine."Line No.");
     end;
 }
