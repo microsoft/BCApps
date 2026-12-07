@@ -50,6 +50,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         StartEventNameTok: Label 'E-document ZUGFeRD export started', Locked = true;
         EndEventNameTok: Label 'E-document ZUGFeRD export completed', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
+        UnitOfMeasureWithoutISOCodeErr: Label 'The unit of measure %1 has no International Standard Code. Specify a valid UN/ECE Recommendation 20 code for it before you export the document.', Comment = '%1 = Unit of Measure Code';
         XmlNamespaceRSM: Text;
         XmlNamespaceRAM: Text;
         XmlNamespaceUDT: Text;
@@ -2078,11 +2079,14 @@ codeunit 13917 "Export ZUGFeRD Document"
     var
         UnitofMeasure: Record "Unit of Measure";
     begin
-        // A unit of measure is optional on G/L Account and Fixed Asset lines, and a BC unit code is not a UN/ECE Rec. 20 code (BR-23, BR-CL-23).
+        // A unit of measure is optional on G/L Account and Fixed Asset lines (BR-23), so a blank unit falls back to C62.
+        // A unit that is specified must resolve to a UN/ECE Rec. 20 code (BR-CL-23); the BC unit code is not one, so C62 is not substituted silently.
+        if UoMCode = '' then
+            exit(EDocItemChargeMapping.GetFallbackUnitOfMeasureCode());
         if UnitofMeasure.Get(UoMCode) then
             if UnitofMeasure."International Standard Code" <> '' then
                 exit(UnitofMeasure."International Standard Code");
-        exit(EDocItemChargeMapping.GetFallbackUnitOfMeasureCode());
+        Error(UnitOfMeasureWithoutISOCodeErr, UoMCode);
     end;
 
     local procedure GetCurrencyCode(DocumentCurrencyCode: Code[10]; var Currency: Record Currency): Code[10]

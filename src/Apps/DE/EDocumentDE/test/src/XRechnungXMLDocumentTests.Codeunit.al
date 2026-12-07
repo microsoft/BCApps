@@ -67,6 +67,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ExportXRechnungDocument: Codeunit "Export XRechnung Document";
         IncorrectValueErr: Label 'Incorrect value for %1', Locked = true;
         AttributeNotFoundErr: Label 'Attribute %1 not found for node: %2', Locked = true, Comment = '%1 = XML attribute name, %2 = XML element XPath';
+        UnitOfMeasureWithoutISOCodeErr: Label 'The unit of measure %1 has no International Standard Code.', Locked = true;
         SellerContactReasonErr: Label 'must be filled in. It is required for the seller contact (BG-6) of the electronic document', Locked = true;
         UnexpectedNodeErr: Label 'Node %1 must not exist.', Locked = true;
         DocumentAllowanceChargeTok: Label '/ubl:Invoice/cac:AllowanceCharge', Locked = true;
@@ -3526,15 +3527,14 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
-    procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyUnitOfMeasureWithoutInternationalStandardCodeUsesFallbackUnitCode()
+    procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyUnitOfMeasureWithoutInternationalStandardCodeFails()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
         UnitOfMeasure: Record "Unit of Measure";
         TempXMLBuffer: Record "XML Buffer" temporary;
-        Path: Text;
     begin
-        // [SCENARIO 14626] A unit of measure without an International Standard Code is not exported as the BC code, which is no UN/ECE Rec. 20 code (BR-CL-23)
+        // [SCENARIO 14626] A unit of measure that is specified but has no International Standard Code is not exported as the BC code (BR-CL-23) and not silently replaced by C62
         Initialize();
 
         // [GIVEN] A posted sales invoice whose line has a unit of measure without an International Standard Code
@@ -3546,11 +3546,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         UnitOfMeasure.Modify(true);
 
         // [WHEN] Export XRechnung Electronic Document.
-        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-        // [THEN] The invoiced quantity carries the unit code C62
-        Path := InvoiceLineTok + '/cbc:InvoicedQuantity';
-        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+        // [THEN] The export fails and names the unit of measure
+        Assert.ExpectedError(StrSubstNo(UnitOfMeasureWithoutISOCodeErr, SalesInvoiceLine."Unit of Measure Code"));
     end;
 
     [Test]
