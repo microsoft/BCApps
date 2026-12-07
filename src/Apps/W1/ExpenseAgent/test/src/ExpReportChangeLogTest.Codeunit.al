@@ -793,6 +793,7 @@ codeunit 148375 "Exp. Report Change Log Test"
             ExpReportChangeLogEntry, Database::"Expense Report Header", ExpenseReportHeader.SystemId, ExpenseReportLine."Line No.",
             Database::"Expense Report Line", FieldNo);
 
+        ExpReportChangeLogEntry.CalcFields("Field Caption");
         RecordRef.GetTable(ExpenseReportLine);
         Assert.AreEqual(RecordRef.Field(FieldNo).Caption(), ExpReportChangeLogEntry."Field Caption", FieldCaptionMustBeLoggedErr);
         Assert.AreEqual(ExpectedOldValue, ExpReportChangeLogEntry."Old Value", OldValueMustBeLoggedErr);

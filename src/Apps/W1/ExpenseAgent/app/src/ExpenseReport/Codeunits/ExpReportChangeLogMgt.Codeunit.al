@@ -13,7 +13,6 @@ codeunit 6927 "Exp. Report Change Log Mgt."
                   tabledata "Dimension Set Entry" = r;
 
     var
-        DimensionsLbl: Label 'Dimensions';
         DimensionValueTok: Label '%1: %2', Locked = true;
         DimensionSeparatorTok: Label '; ', Locked = true;
 
@@ -56,7 +55,7 @@ codeunit 6927 "Exp. Report Change Log Mgt."
         if OldExpenseReportLine."Dimension Set ID" <> NewExpenseReportLine."Dimension Set ID" then
             InsertEntry(
                 ExpenseReportHeader, NewExpenseReportLine."Line No.", NewExpenseReportLine."Expense No.", Database::"Expense Report Line",
-                NewExpenseReportLine.FieldNo("Dimension Set ID"), DimensionsLbl,
+                NewExpenseReportLine.FieldNo("Dimension Set ID"),
                 GetDimensionSetText(OldExpenseReportLine."Dimension Set ID"), GetDimensionSetText(NewExpenseReportLine."Dimension Set ID"));
 
         LogLineFieldChange(ExpenseReportHeader, NewExpenseReportLine, NewExpenseReportLine.FieldNo("Account Type"), Format(OldExpenseReportLine."Account Type"), Format(NewExpenseReportLine."Account Type"));
@@ -84,7 +83,7 @@ codeunit 6927 "Exp. Report Change Log Mgt."
             exit;
 
         InsertEntry(
-            ExpenseReportHeader, 0, '', Database::"Expense Report Header", ExpenseReportHeader.FieldNo("Dimension Set ID"), DimensionsLbl,
+            ExpenseReportHeader, 0, '', Database::"Expense Report Header", ExpenseReportHeader.FieldNo("Dimension Set ID"),
             GetDimensionSetText(OldDimensionSetID), GetDimensionSetText(ExpenseReportHeader."Dimension Set ID"));
     end;
 
@@ -188,19 +187,16 @@ codeunit 6927 "Exp. Report Change Log Mgt."
     end;
 
     local procedure LogLineFieldChange(ExpenseReportHeader: Record "Expense Report Header"; ExpenseReportLine: Record "Expense Report Line"; FieldNo: Integer; OldValue: Text; NewValue: Text)
-    var
-        RecordRef: RecordRef;
     begin
         if OldValue = NewValue then
             exit;
 
-        RecordRef.GetTable(ExpenseReportLine);
         InsertEntry(
             ExpenseReportHeader, ExpenseReportLine."Line No.", ExpenseReportLine."Expense No.", Database::"Expense Report Line",
-            FieldNo, RecordRef.Field(FieldNo).Caption(), OldValue, NewValue);
+            FieldNo, OldValue, NewValue);
     end;
 
-    local procedure InsertEntry(ExpenseReportHeader: Record "Expense Report Header"; DocumentLineNo: Integer; ExpenseNo: Code[20]; TableID: Integer; FieldNo: Integer; FieldCaption: Text; OldValue: Text; NewValue: Text)
+    local procedure InsertEntry(ExpenseReportHeader: Record "Expense Report Header"; DocumentLineNo: Integer; ExpenseNo: Code[20]; TableID: Integer; FieldNo: Integer; OldValue: Text; NewValue: Text)
     var
         ExpReportChangeLogEntry: Record "Exp. Report Change Log Entry";
     begin
@@ -211,7 +207,6 @@ codeunit 6927 "Exp. Report Change Log Mgt."
         ExpReportChangeLogEntry."Expense No." := ExpenseNo;
         ExpReportChangeLogEntry."Table ID" := TableID;
         ExpReportChangeLogEntry."Field No." := FieldNo;
-        ExpReportChangeLogEntry."Field Caption" := CopyStr(FieldCaption, 1, MaxStrLen(ExpReportChangeLogEntry."Field Caption"));
         ExpReportChangeLogEntry."Old Value" := CopyStr(OldValue, 1, MaxStrLen(ExpReportChangeLogEntry."Old Value"));
         ExpReportChangeLogEntry."New Value" := CopyStr(NewValue, 1, MaxStrLen(ExpReportChangeLogEntry."New Value"));
         ExpReportChangeLogEntry."User ID" := CopyStr(UserId(), 1, MaxStrLen(ExpReportChangeLogEntry."User ID"));

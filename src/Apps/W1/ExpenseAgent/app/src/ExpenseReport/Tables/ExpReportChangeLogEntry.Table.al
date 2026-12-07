@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.ExpenseAgent;
 
+using System.Reflection;
 using System.Security.AccessControl;
 
 table 6944 "Exp. Report Change Log Entry"
@@ -69,8 +70,10 @@ table 6944 "Exp. Report Change Log Entry"
         }
         field(9; "Field Caption"; Text[80])
         {
+            CalcFormula = lookup(Field."Field Caption" where(TableNo = field("Table ID"),
+                                                              "No." = field("Field No.")));
             Caption = 'Field';
-            DataClassification = SystemMetadata;
+            FieldClass = FlowField;
             ToolTip = 'Specifies the field that was changed.';
         }
         field(10; "Old Value"; Text[2048])
