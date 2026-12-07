@@ -123,6 +123,46 @@ codeunit 148372 "EA Corporate Cards API Tests"
         Assert.ExpectedError('Read corporate cards through a single expense user.');
     end;
 
+    [Test]
+    procedure CorporateCardsAPIReturnsConfiguredAndLegacyDigits()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        Response: JsonObject;
+        Rows: JsonToken;
+        Row: JsonToken;
+        Digits: JsonToken;
+        ResponseText: Text;
+    begin
+        // [SCENARIO] The corporate cards API exposes configured identification digits alongside the legacy last four digits.
+        Initialize();
+
+        // [GIVEN] An expense user's card has six identification digits, including leading zeroes.
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCard.Get(FirstCardIdTok);
+        CorpCard."Masked Card No." := '****001234';
+        CorpCard.Modify();
+        Commit();
+
+        // [WHEN] Corporate cards are retrieved through the expense user's API endpoint.
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, GetUserScopedURL(CorpCard."Expense User No."), 200);
+
+        // [THEN] Only that user's card is returned with its full identification, legacy suffix, and configured digit count.
+        Response.ReadFrom(ResponseText);
+        Response.Get('value', Rows);
+        Assert.AreEqual(1, Rows.AsArray().Count(), 'Only the expense user''s card must be returned.');
+        Rows.AsArray().Get(0, Row);
+        Row.AsObject().Get('identificationDigits', Digits);
+        Assert.AreEqual('001234', Digits.AsValue().AsText(), 'The API must preserve the configured suffix and leading zeroes.');
+        Row.AsObject().Get('lastFourDigits', Digits);
+        Assert.AreEqual('1234', Digits.AsValue().AsText(), 'The legacy API property must still contain exactly the last four digits.');
+        Row.AsObject().Get('noOfIdentificationDigits', Digits);
+        Assert.AreEqual(6, Digits.AsValue().AsInteger(), 'The API must expose the provider-configured number of identification digits.');
+        CompleteTest();
+    end;
+
     local procedure Initialize()
     begin
         CorpCardTestLib.InitializeCorpCardData();
