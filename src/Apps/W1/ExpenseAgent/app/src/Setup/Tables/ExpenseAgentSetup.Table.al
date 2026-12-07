@@ -1141,13 +1141,15 @@ table 6930 "Expense Agent Setup"
     end;
 
     /// <summary>
-    /// Specifies whether the agent exists and can access the current company.
+    /// Specifies whether the user is an Expense Agent that can access the current company.
     /// </summary>
     local procedure CanAgentAccessCurrentCompany(AgentUserSecurityID: Guid): Boolean
     var
         Agent: Record Agent;
     begin
         if not Agent.Get(AgentUserSecurityID) then
+            exit(false);
+        if Agent."Agent Metadata Provider" <> "Agent Metadata Provider"::"Expense Agent" then
             exit(false);
         exit(CanUserAccessCurrentCompany(AgentUserSecurityID));
     end;

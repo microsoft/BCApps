@@ -673,7 +673,7 @@ codeunit 148361 "Expense Agent Config. Test"
         UserName := CopyStr('EA TEST ' + DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(UserName));
         AgentUserSecurityID := Agent.Create("Agent Metadata Provider"::"Expense Agent", UserName, 'Expense Agent', TempAgentAccessControl);
 
-        // Control the agent's company access and originating company explicitly.
+        // Agent.Create grants access to the current company; replace it with the access the scenario needs.
         AccessControl.SetRange("User Security ID", AgentUserSecurityID);
         AccessControl.DeleteAll();
         if WithCurrentCompanyAccess then begin
