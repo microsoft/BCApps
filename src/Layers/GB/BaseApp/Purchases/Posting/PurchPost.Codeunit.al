@@ -6252,10 +6252,12 @@ codeunit 90 "Purch.-Post"
         GetGLSetup();
         FullLineDiscAmountPerQty :=
             Round((FullLineDiscAmount + FullLineInvDiscAmount) / PurchLine2.Quantity, GLSetup."Unit-Amount Rounding Precision");
-        // UpdateUnitCost of the purchase line deducts the whole "VAT Difference" from "Unit Cost", so the baseline does the same.
+        // UpdateUnitCost of the purchase line deducts the per-unit "VAT Difference" from "Unit Cost", so the baseline does the same.
         if PurchLine2."Unit Cost" <>
            Round(
-               CalcJobUnitCostFromDiscAmountPerQty(PurchHeader, PurchLine2, FullLineDiscAmountPerQty, PurchLine2."VAT Difference"),
+               CalcJobUnitCostFromDiscAmountPerQty(
+                   PurchHeader, PurchLine2, FullLineDiscAmountPerQty,
+                   Round(PurchLine2."VAT Difference" / PurchLine2.Quantity, GLSetup."Unit-Amount Rounding Precision")),
                Currency."Unit-Amount Rounding Precision")
         then
             exit(false);
