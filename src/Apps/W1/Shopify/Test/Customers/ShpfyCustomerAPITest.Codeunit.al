@@ -236,8 +236,10 @@ codeunit 139589 "Shpfy Customer API Test"
     var
         AccessToken: SecretText;
     begin
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         IsInitialized := true;
         Shop := InitializeTest.CreateShop();
         AccessToken := Any.AlphanumericText(20);
@@ -247,11 +249,16 @@ codeunit 139589 "Shpfy Customer API Test"
 
     [HttpClientHandler]
     internal procedure HttpClientHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
         Response.Content.WriteFrom(ResponseContent);
         exit(false);
     end;
+
 }

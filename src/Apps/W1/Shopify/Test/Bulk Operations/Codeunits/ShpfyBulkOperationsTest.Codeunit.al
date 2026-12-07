@@ -45,8 +45,10 @@ codeunit 139633 "Shpfy Bulk Operations Test"
     var
         AccessToken: SecretText;
     begin
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         IsInitialized := true;
         Codeunit.Run(Codeunit::"Shpfy Initialize Test");
         Shop := CommunicationMgt.GetShopRecord();
@@ -271,6 +273,7 @@ codeunit 139633 "Shpfy Bulk Operations Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestBulkOperationRevertAll()
     var
         ShopifyVariant: Record "Shpfy Variant";
@@ -535,6 +538,7 @@ codeunit 139633 "Shpfy Bulk Operations Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestBulkUpdateProductPriceClearsCompareAtPriceAsNull()
     var
         ShopifyVariant: Record "Shpfy Variant";
@@ -573,6 +577,7 @@ codeunit 139633 "Shpfy Bulk Operations Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestBulkUpdateProductPriceOmitsUnchangedCompareAtPrice()
     var
         ShopifyVariant: Record "Shpfy Variant";
@@ -610,6 +615,7 @@ codeunit 139633 "Shpfy Bulk Operations Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestBulkUpdateProductPriceSendsValidCompareAtPriceAsQuoted()
     var
         ShopifyVariant: Record "Shpfy Variant";
@@ -647,6 +653,7 @@ codeunit 139633 "Shpfy Bulk Operations Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestBulkUpdateProductPriceOmitsUnchangedPositiveCompareAtPrice()
     var
         ShopifyVariant: Record "Shpfy Variant";
@@ -749,7 +756,10 @@ codeunit 139633 "Shpfy Bulk Operations Test"
         BodyLine: Text;
         ResInStream: InStream;
         ResponseType: Text;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         // Handle POST to staged upload URL (file upload)
         if Request.Path.Contains(UploadUrlLbl) then
             exit(false);
@@ -810,5 +820,13 @@ codeunit 139633 "Shpfy Bulk Operations Test"
         BulkOperationMsg: Label 'A bulk request was sent to Shopify. You can check the status of the synchronization in the Shopify Bulk Operations page.', Locked = true;
     begin
         LibraryAssert.ExpectedMessage(BulkOperationMsg, Message);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

@@ -17,13 +17,22 @@ codeunit 30273 "Shpfy Installer"
     Access = Internal;
     Permissions = tabledata "Retention Policy Setup" = ri;
 
+    trigger OnInstallAppPerDatabase()
+    var
+        AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
+    begin
+        AuthenticationMgt.InitializeStoreApprovalMigration();
+    end;
+
     trigger OnInstallAppPerCompany()
     var
+        AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
         UpgradeMgt: Codeunit "Shpfy Upgrade Mgt.";
         UpgradeTag: Codeunit "Upgrade Tag";
     begin
         AddRetentionPolicyAllowedTables();
         AddShopifyCueSetup();
+        AuthenticationMgt.InitializeStoreApprovalMigration();
         if not UpgradeTag.HasUpgradeTag(UpgradeMgt.GetApplicationOnlyTokensUpgradeTag()) then
             UpgradeTag.SetUpgradeTag(UpgradeMgt.GetApplicationOnlyTokensUpgradeTag());
     end;

@@ -8,7 +8,8 @@ The connector uses **application-only access tokens** as its only runtime authen
 
 `ShpfyCommunicationMgt.GetAccessToken` calls `ShpfyAuthenticationMgt.EnsureValidAccessToken` before every API request, so the following happens transparently in any session, interactive or background:
 
-- **Fast path** -- reuse a token with a non-null generation, valid expiry, required scopes and a renewal threshold still in the future.
+- **Approval gate** -- require app-private approval matching the permanent store, runtime tenant database/environment and current company ID before using a cached token or acquiring another. The editable registered-store row is not approval. Approval is written only after a successful, correlated authorization-code exchange or validated legacy migration.
+- **Fast path** -- reuse an approved token with a non-null generation, valid expiry, required scopes and a renewal threshold still in the future.
 - **Acquisition/renewal** -- acquire another independent token when the cache is absent or renewal is due. Renewal is five minutes before expiry, or halfway through a returned lifetime shorter than ten minutes. Transport failures, HTTP 429 and 5xx receive at most three attempts with one- and two-second backoff. Each token request has a ten-second timeout. Permanent errors and invalid responses stop immediately.
 - **Transient failure** -- only proactive renewal can retain a still-valid application-only token. An old offline cache, expired token or rejected generation is never a fallback.
 
@@ -16,13 +17,17 @@ Acquisition uses the existing table-lock/double-check pattern within the current
 
 An API 401 carries the used generation into `ReacquireAccessToken`. A stale response can use a newer accepted generation without invalidating it. Otherwise the rejected generation is invalidated and committed before acquisition, so an acquisition error cannot restore it. Reactive acquisition has a one-minute cooldown. Retry the API once; a second 401 invalidates that replacement and stops. A 401 after a normal server-error retry receives the same bounded recovery.
 
-Enable / Request Access still uses merchant OAuth approval and authorization-code exchange. A GUID state replaces the former short random nonce. The returned offline pair is validated but not cached; runtime access comes from application-only acquisition. Required scopes must be covered, but extra grants and corresponding write-to-read permissions are accepted. Missing scopes have a reconnect action; ordinary token expiry does not.
+Enable / Request Access still uses merchant OAuth approval and authorization-code exchange. The GUID state, expected store and runtime context are correlated in the authentication instance before completing approval. The returned offline pair is validated but not cached; runtime access comes from application-only acquisition. Required scopes must be covered, but extra grants and corresponding write-to-read permissions are accepted. Missing approval or scopes has a reconnect action; ordinary token expiry does not.
 
-The tagged per-company upgrade clears old access/refresh secrets and active cache metadata without network calls. A null generation also prevents old credentials from being used if the upgrade has not run. `Refresh Token Expires At` and `Last Migration Attempt` are Pending obsolete from 30.0 and have no runtime effect. Existing storage keys/scope and company/environment copy-disable behavior are unchanged.
+The first genuine offline-to-application-only upgrade stages an existing protected access token as a company/environment-bound pending migration record before clearing the old access/refresh cache. Staging requires upgrade execution context, an earlier nonzero platform data version, and an app-private first-transition epoch matching the target package version and tenant database. The transition decision is recorded at database install/upgrade even when no registrations or companies exist; an editable upgrade tag alone cannot reopen migration. Fresh installs initialize migration closed. The upgrade makes no network calls.
 
-**Release gate:** This AL implementation does not add an independent trusted connection-association service or prove that app-wide private-key/signing access is isolated from tenant-controlled code. Key provisioning, that authorization boundary and controlled Shopify validation must be approved before production deployment.
+Pending migration is not approval. Matching existing candidates are preserved; foreign or inconsistent pending artifacts are rejected and never rebound. On first use, a read-only Shopify call checks that the old token belongs to the expected permanent store and app. Success establishes current-context approval, after which independent token acquisition can proceed. Rejected/expired legacy access requires Request Access; migration never refreshes an offline token chain. Temporary verification failures retain pending state without granting approval. This grandfathers validated existing capability, not an immutable historical company/environment consent record.
 
-*Updated: 2026-11-27 -- Direct application-only cutover and AL signing*
+A null generation still prevents an offline cache from being used by normal synchronization. `Refresh Token Expires At` and `Last Migration Attempt` remain Pending obsolete from 30.0. The access-token key/layout and copy-disable subscribers are unchanged; copied approval/pending records fail their context check rather than being automatically rebound.
+
+**Release gate:** App-private store approval is implemented, but production key-provider/signing isolation, real upgrade/copy behavior and controlled Shopify validation still require approval and integration evidence.
+
+*Updated: 2026-12-06 -- Protected store approval and validated read-only legacy migration*
 
 ## Product synchronization
 

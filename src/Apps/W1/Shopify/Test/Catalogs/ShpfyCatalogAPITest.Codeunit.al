@@ -26,6 +26,7 @@ codeunit 139645 "Shpfy Catalog API Test"
         IsInitialized: Boolean;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExtractShopifyCatalogs()
     var
         ShopifyCompany: Record "Shpfy Company";
@@ -55,6 +56,7 @@ codeunit 139645 "Shpfy Catalog API Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExtractShopifyCatalogPrices()
     var
         TempCatalogPrice: Record "Shpfy Catalog Price" temporary;
@@ -124,7 +126,10 @@ codeunit 139645 "Shpfy Catalog API Test"
         Body: Text;
         ResponseKey: Text;
         CatalogResultLbl: Label '{"data": {"catalogCreate": {"catalog": {"id": %1}}}}', Comment = '%1 - catalogId', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -147,8 +152,10 @@ codeunit 139645 "Shpfy Catalog API Test"
     var
         AccessToken: SecretText;
     begin
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         IsInitialized := true;
         Shop := InitializeTest.CreateShop();
         AccessToken := Any.AlphanumericText(20);
@@ -163,5 +170,13 @@ codeunit 139645 "Shpfy Catalog API Test"
         ShopifyCompanyInitialize.CreateShopifyCompany(ShopifyCompany);
         ShopifyCompany."Customer SystemId" := CustomerSystemId;
         ShopifyCompany.Modify(false);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

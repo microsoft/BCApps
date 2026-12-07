@@ -36,6 +36,7 @@ codeunit 139695 "Shpfy Invoices Test"
 
     #region Test Methods
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestCopyInvoice()
     var
         SalesHeader: Record "Sales Header";
@@ -58,6 +59,7 @@ codeunit 139695 "Shpfy Invoices Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestGroupedInvoiceLinksAllShopifyOrders()
     var
         DocLinkToBCDoc: Record "Shpfy Doc. Link To Doc.";
@@ -99,6 +101,7 @@ codeunit 139695 "Shpfy Invoices Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestMapPostedSalesInvoice()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -146,6 +149,7 @@ codeunit 139695 "Shpfy Invoices Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestMapZeroQuantityLine()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -172,6 +176,7 @@ codeunit 139695 "Shpfy Invoices Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportWithoutSettingEnabled()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -203,6 +208,7 @@ codeunit 139695 "Shpfy Invoices Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportWithoutShopifyCustomerOrCompanySet()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -234,6 +240,7 @@ codeunit 139695 "Shpfy Invoices Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportWithoutShopifyPaymentTerms()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -268,6 +275,7 @@ codeunit 139695 "Shpfy Invoices Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportWithDefaultCustomerFromSetup()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -305,6 +313,7 @@ codeunit 139695 "Shpfy Invoices Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportWithFractionQuantity()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -337,6 +346,7 @@ codeunit 139695 "Shpfy Invoices Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportWithCustomerTemplateSet()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -575,8 +585,10 @@ codeunit 139695 "Shpfy Invoices Test"
         LibraryInventory: Codeunit "Library - Inventory";
         AccessToken: SecretText;
     begin
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         Codeunit.Run(Codeunit::"Shpfy Initialize Test");
 
@@ -715,7 +727,10 @@ codeunit 139695 "Shpfy Invoices Test"
     var
         Body: Text;
         ResponseKey: Text;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -739,4 +754,12 @@ codeunit 139695 "Shpfy Invoices Test"
         exit(false);
     end;
     #endregion
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
+    end;
 }

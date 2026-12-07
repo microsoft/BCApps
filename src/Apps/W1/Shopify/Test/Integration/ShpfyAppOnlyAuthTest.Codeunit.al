@@ -34,6 +34,11 @@ codeunit 139627 "Shpfy App-Only Auth Test"
         TransientFailures: Integer;
         ApiFailures: Integer;
         InitialApiTransientFailure: Boolean;
+        LegacyValidationMode: Boolean;
+        LegacyValidationStatus: Integer;
+        LegacyValidationStore: Text;
+        LegacyValidationClientId: Text;
+        LegacyValidationRequests: Integer;
         TokenStatus: Integer;
         ExpiresIn: Integer;
         GrantedScope: Text;
@@ -43,8 +48,11 @@ codeunit 139627 "Shpfy App-Only Auth Test"
         AcquiredTokenTok: Label 'test-application-only-token', Locked = true;
         CachedTokenTok: Label 'test-cached-token', Locked = true;
         UpgradeRollbackTok: Label 'Roll back the token upgrade verification.', Locked = true;
+        OtherStoreTok: Label 'shpfyotherapplicationtokentest.myshopify.com', Locked = true;
+        AuthorizationCodeTok: Label 'test-shopify-authorization-code', Locked = true;
 
     [Test]
+    [HandlerFunctions('HttpHandler')]
     [NonDebuggable]
     procedure AssertionIsSignedForTheStoreAndHasUniqueNonce()
     var
@@ -229,6 +237,7 @@ codeunit 139627 "Shpfy App-Only Auth Test"
     end;
 
     [Test]
+    [HandlerFunctions('HttpHandler')]
     procedure StaleUnauthorizedResponseDoesNotInvalidateANewerToken()
     var
         RegisteredStore: Record "Shpfy Registered Store New";
@@ -309,6 +318,7 @@ codeunit 139627 "Shpfy App-Only Auth Test"
     end;
 
     [Test]
+    [HandlerFunctions('HttpHandler')]
     procedure UpgradeInvalidatesExistingCredentialsOnlyOnce()
     begin
         Initialize();
@@ -318,12 +328,147 @@ codeunit 139627 "Shpfy App-Only Auth Test"
         Cleanup();
     end;
 
+    [Test]
+    [HandlerFunctions('HttpHandler')]
+    procedure FabricatedRegistrationDoesNotAcquireAToken()
+    var
+        RegisteredStore: Record "Shpfy Registered Store New";
+    begin
+        Initialize();
+        RegisteredStore.Get(StoreTok);
+        RegisteredStore.ClearTokens();
+        RegisteredStore."Actual Scope" := AuthenticationMgt.GetScope();
+        RegisteredStore."Token Expires At" := CurrentDateTime() + 3600000;
+        RegisteredStore."Token Generation" := CreateGuid();
+        RegisteredStore.Modify();
+        Commit();
+        asserterror ExecuteApi(0);
+        LibraryAssert.ExpectedError('not approved to connect');
+        LibraryAssert.AreEqual(0, TokenRequests, 'Editable registration metadata must not authorize token issuance.');
+        LibraryAssert.AreEqual(0, ApiRequests, 'An unapproved connection must not call Shopify.');
+        Cleanup();
+    end;
+
+    [Test]
+    [HandlerFunctions('HttpHandler')]
+    procedure CachedTokenWithoutApprovalIsNotUsed()
+    var
+        RegisteredStore: Record "Shpfy Registered Store New";
+    begin
+        Initialize();
+        RegisteredStore.Get(StoreTok);
+        RegisteredStore.ClearTokens();
+        SeedAcceptedToken();
+        LibraryAssert.IsFalse(AuthenticationMgt.AccessTokenExist(StoreTok), 'A cached token is not company authorization.');
+        asserterror ExecuteApi(0);
+        LibraryAssert.ExpectedError('not approved to connect');
+        LibraryAssert.AreEqual(0, TokenRequests, 'A copied cache must not authorize replacement tokens.');
+        LibraryAssert.AreEqual(0, ApiRequests, 'A copied cache must not bypass approval.');
+        Cleanup();
+    end;
+
+    [Test]
+    [HandlerFunctions('HttpHandler')]
+    procedure RenamedRegistrationCannotReuseApproval()
+    var
+        RegisteredStore: Record "Shpfy Registered Store New";
+    begin
+        Initialize();
+        RegisteredStore.Get(StoreTok);
+        RegisteredStore.Rename(OtherStoreTok);
+        asserterror AuthenticationMgt.EnsureValidAccessToken(OtherStoreTok);
+        LibraryAssert.ExpectedError('not approved to connect');
+        LibraryAssert.AreEqual(0, TokenRequests, 'Approval must bind the store, not only the row SystemId.');
+        RegisteredStore.Rename(StoreTok);
+        Cleanup();
+    end;
+
+    [Test]
+    [HandlerFunctions('HttpHandler')]
+    procedure LegacyValidationRequiresMatchingStoreAndApp()
+    var
+        RegisteredStore: Record "Shpfy Registered Store New";
+    begin
+        Initialize();
+        RegisteredStore.Get(StoreTok);
+        RegisteredStore.ClearTokens();
+        SeedAcceptedToken();
+        RegisteredStore.Get(StoreTok);
+        LegacyValidationMode := true;
+        LegacyValidationStore := OtherStoreTok;
+        LibraryAssert.IsFalse(AuthenticationMgt.ValidateLegacyStoreAccess(StoreTok, RegisteredStore.GetAccessToken()), 'The returned permanent store must match.');
+        LegacyValidationStore := StoreTok;
+        LegacyValidationClientId := 'another-shopify-app';
+        LibraryAssert.IsFalse(AuthenticationMgt.ValidateLegacyStoreAccess(StoreTok, RegisteredStore.GetAccessToken()), 'The credential must belong to the connector app.');
+        LegacyValidationClientId := ClientIdTok;
+        LibraryAssert.IsTrue(AuthenticationMgt.ValidateLegacyStoreAccess(StoreTok, RegisteredStore.GetAccessToken()), 'Matching legacy access can be validated.');
+        LibraryAssert.IsFalse(AuthenticationMgt.AccessTokenExist(StoreTok), 'Read-only validation alone must not grant approval.');
+        LibraryAssert.AreEqual(0, TokenRequests, 'Legacy validation must not mint tokens.');
+        Cleanup();
+    end;
+
+    [Test]
+    [HandlerFunctions('HttpHandler')]
+    procedure RejectedLegacyAccessDoesNotUseRefresh()
+    var
+        RegisteredStore: Record "Shpfy Registered Store New";
+    begin
+        Initialize();
+        SeedAcceptedToken();
+        RegisteredStore.Get(StoreTok);
+        LegacyValidationMode := true;
+        LegacyValidationStatus := 401;
+        LibraryAssert.IsFalse(AuthenticationMgt.ValidateLegacyStoreAccess(StoreTok, RegisteredStore.GetAccessToken()), 'Expired or rejected access requires approval.');
+        LibraryAssert.AreEqual(1, LegacyValidationRequests, 'A rejected legacy credential must not be retried.');
+        LibraryAssert.AreEqual(0, TokenRequests, 'Migration must never refresh the offline chain.');
+        Cleanup();
+    end;
+
+    [Test]
+    [HandlerFunctions('HttpHandler')]
+    procedure MigrationCannotBeStagedOutsideUpgrade()
+    var
+        RegisteredStore: Record "Shpfy Registered Store New";
+    begin
+        Initialize();
+        SeedAcceptedToken();
+        RegisteredStore.Get(StoreTok);
+        asserterror AuthenticationMgt.StageLegacyStoreApproval(RegisteredStore);
+        LibraryAssert.ExpectedError('only be staged during the upgrade');
+        LibraryAssert.AreEqual(0, TokenRequests, 'Ordinary callers must not create migration eligibility.');
+        Cleanup();
+    end;
+
+    [Test]
+    [HandlerFunctions('HttpHandler')]
+    procedure ApprovalCompletionRequiresMatchingState()
+    var
+        RegisteredStore: Record "Shpfy Registered Store New";
+        AuthorizationCode: SecretText;
+        CodeText: Text;
+    begin
+        Initialize();
+        RegisteredStore.Get(StoreTok);
+        RegisteredStore.ClearTokens();
+        AuthenticationMgt.BeginStoreApproval(StoreTok);
+        CodeText := AuthorizationCodeTok;
+        AuthorizationCode := CodeText;
+        asserterror AuthenticationMgt.CompleteStoreApproval(StoreTok, Format(CreateGuid(), 0, 4), AuthorizationCode);
+        LibraryAssert.ExpectedError('state parameter value does not match');
+        LibraryAssert.AreEqual(0, TokenRequests, 'Invalid correlation must fail before exchanging the code.');
+        LibraryAssert.IsFalse(AuthenticationMgt.AccessTokenExist(StoreTok), 'Invalid state must not create approval.');
+        Cleanup();
+    end;
+
     [NonDebuggable]
     local procedure Initialize()
     var
         RegisteredStore: Record "Shpfy Registered Store New";
         RSA: Codeunit RSA;
         MockKeyVault: DotNet MockAzureKeyVaultSecretProvider;
+        State: Text;
+        CodeText: Text;
+        AuthorizationCode: SecretText;
     begin
         if RegisteredStore.Get(StoreTok) then begin
             RegisteredStore.ClearTokens();
@@ -337,6 +482,7 @@ codeunit 139627 "Shpfy App-Only Auth Test"
         PrivateKey := RSA.ToSecretXmlString(true);
         MockKeyVault := MockKeyVault.MockAzureKeyVaultSecretProvider();
         MockKeyVault.AddSecretMapping('ShopifyApiKey', ClientIdTok);
+        MockKeyVault.AddSecretMapping('ShopifyApiSecret', 'test-shopify-client-secret');
         MockKeyVault.AddSecretMapping('ShopifySigningKeyId', KeyIdTok);
         MockKeyVault.AddSecretMapping('ShopifySigningKey', PrivateKey.Unwrap());
         AzureKeyVaultLibrary.SetAzureKeyVaultSecretProvider(MockKeyVault);
@@ -345,10 +491,24 @@ codeunit 139627 "Shpfy App-Only Auth Test"
         TransientFailures := 0;
         ApiFailures := 0;
         InitialApiTransientFailure := false;
+        LegacyValidationMode := false;
+        LegacyValidationStatus := 200;
+        LegacyValidationStore := StoreTok;
+        LegacyValidationClientId := ClientIdTok;
+        LegacyValidationRequests := 0;
         TokenStatus := 200;
         ExpiresIn := 3600;
         GrantedScope := AuthenticationMgt.GetScope();
         Commit();
+        State := AuthenticationMgt.BeginStoreApproval(StoreTok);
+        CodeText := AuthorizationCodeTok;
+        AuthorizationCode := CodeText;
+        AuthenticationMgt.CompleteStoreApproval(StoreTok, State, AuthorizationCode);
+        RegisteredStore.Get(StoreTok);
+        RegisteredStore.ClearTokenCache();
+        Commit();
+        TokenRequests := 0;
+        ApiRequests := 0;
     end;
 
     local procedure Cleanup()
@@ -474,6 +634,12 @@ codeunit 139627 "Shpfy App-Only Auth Test"
             exit(false);
         end;
         if Request.Path = 'https://' + StoreTok + '/admin/api/2026-07/graphql.json' then begin
+            if LegacyValidationMode then begin
+                LegacyValidationRequests += 1;
+                Response.HttpStatusCode(LegacyValidationStatus);
+                Response.Content.WriteFrom(StrSubstNo('{"data":{"app":{"apiKey":"%1"},"shop":{"myshopifyDomain":"%2"}}}', LegacyValidationClientId, LegacyValidationStore));
+                exit(false);
+            end;
             ApiRequests += 1;
             if InitialApiTransientFailure and (ApiRequests = 1) then
                 Response.HttpStatusCode(503)

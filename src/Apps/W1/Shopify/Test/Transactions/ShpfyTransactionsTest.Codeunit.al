@@ -32,8 +32,10 @@ codeunit 139697 "Shpfy Transactions Test"
     var
         AccessToken: SecretText;
     begin
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         Codeunit.Run(Codeunit::"Shpfy Initialize Test");
         Shop := CommunicationMgt.GetShopRecord();
@@ -173,6 +175,7 @@ codeunit 139697 "Shpfy Transactions Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TranslateCurrencyCodeWithISOCodeMatch()
     var
         Currency: Record Currency;
@@ -199,6 +202,7 @@ codeunit 139697 "Shpfy Transactions Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TranslateCurrencyCodeWithEmptyInput()
     var
         ImportOrder: Codeunit "Shpfy Import Order";
@@ -216,6 +220,7 @@ codeunit 139697 "Shpfy Transactions Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TranslateCurrencyCodeFallsBackToCodeMatch()
     var
         Currency: Record Currency;
@@ -242,6 +247,7 @@ codeunit 139697 "Shpfy Transactions Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TranslateCurrencyCodeReturnsEmptyWhenNotFound()
     var
         ImportOrder: Codeunit "Shpfy Import Order";
@@ -259,6 +265,7 @@ codeunit 139697 "Shpfy Transactions Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TranslateCurrencyCodeReturnsEmptyWhenResolvedCodeIsLcy()
     var
         Currency: Record Currency;
@@ -365,7 +372,10 @@ codeunit 139697 "Shpfy Transactions Test"
         TransactionId: BigInteger;
         Body: Text;
         TransactionResponseLbl: Label '{"data":{"order":{"transactions":[{"authorizationCode":"","createdAt":"%1","errorCode":null,"formattedGateway":"Shopify Payments","gateway":"shopify_payments","id":"gid://shopify/OrderTransaction/%2","kind":"SALE","paymentId":"gid://shopify/Payment/%3","receiptJson":"{}","status":"SUCCESS","test":true,"amountSet":{"shopMoney":{"amount":"%4","currencyCode":"%5"},"presentmentMoney":{"amount":"%6","currencyCode":"%7"}},"amountRoundingSet":{"shopMoney":{"amount":"0","currencyCode":"%5"},"presentmentMoney":{"amount":"0","currencyCode":"%7"}},"paymentDetails":null}]}},"extensions":{"cost":{"requestedQueryCost":3,"actualQueryCost":3,"throttleStatus":{"maximumAvailable":2000.0,"currentlyAvailable":1997,"restoreRate":100.0}}}}', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -400,5 +410,13 @@ codeunit 139697 "Shpfy Transactions Test"
         if OrderTransaction.FindLast() then
             exit(OrderTransaction."Shopify Transaction Id" + 1);
         exit(1);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

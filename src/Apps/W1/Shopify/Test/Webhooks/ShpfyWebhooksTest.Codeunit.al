@@ -42,8 +42,10 @@ codeunit 139612 "Shpfy Webhooks Test"
     begin
         OutboundHttpRequests.Clear();
         BindSubscription(WebhooksTest);
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         IsInitialized := true;
         Shop := InitializeTest.CreateShop();
         AccessToken := LibraryRandom.RandText(20);
@@ -294,7 +296,10 @@ codeunit 139612 "Shpfy Webhooks Test"
     var
         ResponseBody: Text;
         ResponseKey: Text;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 

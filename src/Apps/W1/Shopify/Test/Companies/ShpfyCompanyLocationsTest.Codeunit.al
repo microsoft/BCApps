@@ -92,6 +92,7 @@ codeunit 139539 "Shpfy Company Locations Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestCreateCompanyLocationCustomerAlreadyExportedAsCompany()
     var
         Company: Record "Shpfy Company";
@@ -120,6 +121,7 @@ codeunit 139539 "Shpfy Company Locations Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestCreateCompanyLocationCustomerAlreadyExportedAsLocation()
     var
         SkippedRecord: Record "Shpfy Skipped Record";
@@ -160,8 +162,10 @@ codeunit 139539 "Shpfy Company Locations Test"
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Shpfy Company Locations Test");
         ClearLastError();
         ResponseResourceUrl := 'Companies/CompanyLocations.txt';
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         LibraryRandom.Init();
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Shpfy Company Locations Test");
@@ -188,7 +192,10 @@ codeunit 139539 "Shpfy Company Locations Test"
         CompanyLocationCreateResponseTok: Label 'Companies/CompanyLocations.txt', Locked = true;
         CompanyAssignContactResponseTok: Label 'Companies/CompanyAssignContact.txt', Locked = true;
         CompanyAssignContactRoleResponseTok: Label 'Companies/CompanyAssignContactRole.txt', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -216,5 +223,13 @@ codeunit 139539 "Shpfy Company Locations Test"
     begin
         Response.Content.WriteFrom(NavApp.GetResourceAsText(ResourceText, TextEncoding::UTF8));
         OutboundHttpRequests.DequeueText();
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

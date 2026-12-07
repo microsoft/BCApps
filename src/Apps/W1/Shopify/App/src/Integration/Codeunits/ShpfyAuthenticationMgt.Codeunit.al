@@ -37,7 +37,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
         TokenResponseInvalidErr: Label 'Shopify returned an invalid application-only token response for store "%1". Contact your administrator.', Comment = '%1 = Store';
         MissingScopesErr: Label 'The Shopify app is missing required permissions for store "%1". Choose Reconnect to approve the required permissions.', Comment = '%1 = Store';
         TokenAcquireCooldownErr: Label 'The Shopify access token for store "%1" was rejected after a recent token acquisition attempt. Please try again later.', Comment = '%1 = Store';
-        CredentialsMissingErr: Label 'The Shopify application credentials are not configured. Contact your administrator.';
+        // CredentialsMissingErr: Label 'The Shopify application credentials are not configured. Contact your administrator.';
         ReconnectActionLbl: Label 'Reconnect';
         StoreDimensionTok: Label 'Store', Locked = true;
         TokenAcquiredTxt: Label 'Acquired a Shopify application-only access token.', Locked = true;
@@ -49,6 +49,24 @@ codeunit 30199 "Shpfy Authentication Mgt."
         ClientIdParamTok: Label '%1&client_id=%2', Comment = '%1 = Authorization URL, %2 = Client ID', Locked = true;
         NotMatchingStateErr: Label 'The state parameter value does not match.';
         StoreMismatchLbl: Label 'The store URL returned from Shopify differs from the URL you entered. You can find your store''s internal URL in Shopify Admin under Domains settings. Do you want to update the store URL to match?';
+        StoreApprovalRequiredTitleLbl: Label 'Shopify connection approval required';
+        StoreApprovalRequiredErr: Label 'This Business Central company is not approved to connect to Shopify store "%1". Choose Reconnect to approve the connection.', Comment = '%1 = Store';
+        StoreApprovalContextErr: Label 'The Business Central connection identity is unavailable. Contact your administrator.';
+        LegacyApprovalTransientErr: Label 'Existing access to Shopify store "%1" could not be verified because of a temporary communication problem. Try again later.', Comment = '%1 = Store';
+        LegacyApprovalUpgradeOnlyErr: Label 'Legacy Shopify access can only be staged during the upgrade from offline authentication.';
+        LegacyApprovalContextMismatchTxt: Label 'Copied or inconsistent Shopify migration state was rejected. The connection requires merchant approval.', Locked = true;
+        StoreApprovalKeyTok: Label 'StoreApproval(%1)', Comment = '%1 = Registered-store SystemId', Locked = true;
+        StoreMigrationContextKeyTok: Label 'StoreApprovalMigrationContext(%1)', Comment = '%1 = Registered-store SystemId', Locked = true;
+        StoreMigrationTokenKeyTok: Label 'StoreApprovalMigrationToken(%1)', Comment = '%1 = Registered-store SystemId', Locked = true;
+        StoreMigrationEpochKeyTok: Label 'StoreApprovalMigrationEpoch', Locked = true;
+        LegacyApprovalUrlTok: Label 'https://%1/admin/api/%2/graphql.json', Comment = '%1 = Store, %2 = API version', Locked = true;
+        LegacyApprovalQueryTok: Label '{"query":"{app{apiKey} shop{myshopifyDomain}}"}', Locked = true;
+        [NonDebuggable]
+        PendingApprovalState: Text;
+        [NonDebuggable]
+        PendingApprovalStore: Text;
+        [NonDebuggable]
+        PendingApprovalContext: Text;
         AccessTokenUrlTok: Label 'https://%1/admin/oauth/access_token', Comment = '%1 = Store', Locked = true;
         ShopUrlPatternTok: Label '^(https)\:\/\/[a-zA-Z0-9][a-zA-Z0-9\-]*\.myshopify\.com[\/]*$', Locked = true;
         HostNamePatternTok: Label '^[a-zA-Z0-9][a-zA-Z0-9\-]*\.myshopify\.com$', Locked = true;
@@ -103,7 +121,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
             Error(InvalidShopUrlErr);
 
         OAuth2.GetDefaultRedirectURL(RedirectUrl);
-        State := Format(CreateGuid(), 0, 4);
+        State := BeginStoreApproval(InstallToStore);
         Url := StrSubstNo(InstallUrlTok, InstallToStore, GetScope(), RedirectUrl, State, GrantOptionsTok);
         FullUrl := StrSubstNo(ClientIdParamTok, Url, GetClientId());
         ShopifyAuthentication.SetOAuth2Properties(FullUrl);
@@ -112,9 +130,16 @@ codeunit 30199 "Shpfy Authentication Mgt."
         Store := ShopifyAuthentication.Store();
         if not IsValidHostName(Store) then
             Error(InvalidShopUrlErr);
+        if State <> ShopifyAuthentication.State() then
+            Error(NotMatchingStateErr);
+        if PendingApprovalContext <> BuildStoreApprovalContext(PendingApprovalStore) then
+            Error(NotMatchingStateErr);
         if Store <> InstallToStore then
-            if Confirm(StoreMismatchLbl) then
-                Shop.SetStoreName(Store)
+            if Confirm(StoreMismatchLbl) then begin
+                Shop.SetStoreName(Store);
+                PendingApprovalStore := Store.ToLower();
+                PendingApprovalContext := BuildStoreApprovalContext(PendingApprovalStore);
+            end
             else
                 Error('');
 
@@ -124,9 +149,50 @@ codeunit 30199 "Shpfy Authentication Mgt."
                 Error(ShopifyAuthentication.GetAuthError())
             else
                 Error(NoCallbackErr);
-        if State <> ShopifyAuthentication.State() then
+        CompleteStoreApproval(Store, State, AuthorizationCode);
+    end;
+
+    [NonDebuggable]
+    internal procedure BeginStoreApproval(Store: Text): Text
+    begin
+        if not IsValidHostName(Store) then
+            Error(InvalidShopUrlErr);
+        InitializeStoreApprovalMigration();
+        PendingApprovalStore := Store.ToLower();
+        PendingApprovalContext := BuildStoreApprovalContext(PendingApprovalStore);
+        PendingApprovalState := Format(CreateGuid(), 0, 4);
+        exit(PendingApprovalState);
+    end;
+
+    [NonDebuggable]
+    internal procedure CompleteStoreApproval(Store: Text; State: Text; AuthorizationCode: SecretText)
+    var
+        RegisteredStore: Record "Shpfy Registered Store New";
+    begin
+        RegisterStoreApproval(Store, State, AuthorizationCode);
+        Store := Store.ToLower();
+        RegisteredStore.LockTable();
+        if not RegisteredStore.Get(Store) then
+            Error(CreateStoreApprovalErrorInfo(Store));
+        AcquireAccessToken(Store, RegisteredStore, false);
+        Commit();
+    end;
+
+    [NonDebuggable]
+    internal procedure RegisterStoreApproval(Store: Text; State: Text; AuthorizationCode: SecretText)
+    begin
+        if AuthorizationCode.IsEmpty() then
+            Error(NoCallbackErr);
+        Store := Store.ToLower();
+        if (PendingApprovalState = '') or (State <> PendingApprovalState) or
+            (Store <> PendingApprovalStore) or
+            (PendingApprovalContext <> BuildStoreApprovalContext(Store))
+        then
             Error(NotMatchingStateErr);
-        GetToken(Store.ToLower(), AuthorizationCode);
+        Clear(PendingApprovalState);
+        Clear(PendingApprovalStore);
+        Clear(PendingApprovalContext);
+        GetToken(Store, AuthorizationCode);
     end;
 
     [NonDebuggable]
@@ -163,8 +229,8 @@ codeunit 30199 "Shpfy Authentication Mgt."
             RegisteredStoreNew.Store := CopyStr(Store, 1, MaxStrLen(RegisteredStoreNew.Store));
             RegisteredStoreNew.Insert();
         end;
+        SaveStoreApproval(RegisteredStoreNew);
         // The authorization-code exchange proves approval; its offline pair is not cached.
-        AcquireAccessToken(Store, RegisteredStoreNew, false);
         Commit();
     end;
 
@@ -242,12 +308,14 @@ codeunit 30199 "Shpfy Authentication Mgt."
         Store := Store.ToLower();
         if not RegisteredStoreNew.Get(Store) then
             exit;
+        RequireStoreApproval(RegisteredStoreNew);
         if not TokenNeedsRefresh(RegisteredStoreNew) then
             exit;
 
         RegisteredStoreNew.LockTable();
         if not RegisteredStoreNew.Get(Store) then
             exit;
+        RequireStoreApproval(RegisteredStoreNew);
         if TokenNeedsRefresh(RegisteredStoreNew) then
             AcquireAccessToken(Store, RegisteredStoreNew, true);
 
@@ -262,6 +330,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
         Store := Store.ToLower();
         if not RegisteredStoreNew.Get(Store) then
             exit(false);
+        RequireStoreApproval(RegisteredStoreNew);
 
         RegisteredStoreNew.LockTable();
         if not RegisteredStoreNew.Get(Store) then
@@ -324,6 +393,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
         StatusCode: Integer;
         Attempt: Integer;
     begin
+        RequireStoreApproval(RegisteredStoreNew);
         for Attempt := 1 to 3 do begin
             StatusCode := AppOnlyAuth.RequestToken(Store, GetClientId(), ResponseBody, RequestedAt);
             if IsSuccessStatusCode(StatusCode) then begin
@@ -389,7 +459,309 @@ codeunit 30199 "Shpfy Authentication Mgt."
         RegisteredStoreNew: Record "Shpfy Registered Store New";
     begin
         if RegisteredStoreNew.Get(Store.ToLower()) then
-            exit(HasUsableToken(RegisteredStoreNew));
+            exit(HasMatchingStoreApproval(RegisteredStoreNew) and HasUsableToken(RegisteredStoreNew));
+    end;
+
+    local procedure BuildStoreApprovalContext(Store: Text) Context: Text
+    var
+        Value: JsonObject;
+        CurrentCompanyId: Guid;
+        RuntimeTenantId: Text;
+    begin
+        CurrentCompanyId := CompanyProperty.Id();
+        RuntimeTenantId := TenantId();
+        if IsNullGuid(CurrentCompanyId) or (RuntimeTenantId = '') then
+            Error(StoreApprovalContextErr);
+        Value.Add('version', 1);
+        Value.Add('store', Store.ToLower());
+        Value.Add('tenantDatabase', RuntimeTenantId);
+        Value.Add('company', Format(CurrentCompanyId, 0, 4));
+        Value.WriteTo(Context);
+    end;
+
+    local procedure StoreStorageKey(KeyPattern: Text; RegisteredStore: Record "Shpfy Registered Store New"): Text
+    begin
+        exit(StrSubstNo(KeyPattern, Format(RegisteredStore.SystemId, 0, 4)));
+    end;
+
+    local procedure HasMatchingStoreApproval(RegisteredStore: Record "Shpfy Registered Store New"): Boolean
+    var
+        Approval: Text;
+    begin
+        if not IsolatedStorage.Get(StoreStorageKey(StoreApprovalKeyTok, RegisteredStore), DataScope::Company, Approval) then
+            exit(false);
+        exit(Approval = BuildStoreApprovalContext(RegisteredStore.Store));
+    end;
+
+    local procedure SaveStoreApproval(RegisteredStore: Record "Shpfy Registered Store New")
+    begin
+        IsolatedStorage.Set(StoreStorageKey(StoreApprovalKeyTok, RegisteredStore),
+            BuildStoreApprovalContext(RegisteredStore.Store), DataScope::Company);
+        ClearStoreMigration(RegisteredStore);
+    end;
+
+    internal procedure ClearStoreApproval(RegisteredStore: Record "Shpfy Registered Store New")
+    var
+        Key: Text;
+    begin
+        Key := StoreStorageKey(StoreApprovalKeyTok, RegisteredStore);
+        if IsolatedStorage.Contains(Key, DataScope::Company) then
+            IsolatedStorage.Delete(Key, DataScope::Company);
+        ClearStoreMigration(RegisteredStore);
+    end;
+
+    local procedure ClearStoreMigration(RegisteredStore: Record "Shpfy Registered Store New")
+    var
+        Key: Text;
+    begin
+        Key := StoreStorageKey(StoreMigrationContextKeyTok, RegisteredStore);
+        if IsolatedStorage.Contains(Key, DataScope::Company) then
+            IsolatedStorage.Delete(Key, DataScope::Company);
+        Key := StoreStorageKey(StoreMigrationTokenKeyTok, RegisteredStore);
+        if IsolatedStorage.Contains(Key, DataScope::Company) then
+            IsolatedStorage.Delete(Key, DataScope::Company);
+    end;
+
+    [Scope('OnPrem')]
+    [NonDebuggable]
+    internal procedure StageLegacyStoreApproval(RegisteredStore: Record "Shpfy Registered Store New")
+    var
+        CurrentRegisteredStore: Record "Shpfy Registered Store New";
+        LegacyToken: SecretText;
+        ExistingContext: Text;
+        ExpectedContext: Text;
+        TokenKey: Text;
+    begin
+        if not IsLegacyStoreApprovalUpgrade() then
+            Error(LegacyApprovalUpgradeOnlyErr);
+        SaveStoreMigrationEpoch(true);
+        if not IsLegacyStoreApprovalUpgrade() then
+            Error(LegacyApprovalUpgradeOnlyErr);
+        if not CurrentRegisteredStore.Get(RegisteredStore.Store) then
+            Error(LegacyApprovalUpgradeOnlyErr);
+        if CurrentRegisteredStore.SystemId <> RegisteredStore.SystemId then
+            Error(LegacyApprovalUpgradeOnlyErr);
+        if IsolatedStorage.Contains(StoreStorageKey(StoreApprovalKeyTok, CurrentRegisteredStore), DataScope::Company) then
+            exit;
+        ExpectedContext := BuildStoreApprovalContext(CurrentRegisteredStore.Store);
+        TokenKey := StoreStorageKey(StoreMigrationTokenKeyTok, CurrentRegisteredStore);
+        if IsolatedStorage.Get(StoreStorageKey(StoreMigrationContextKeyTok, CurrentRegisteredStore), DataScope::Company, ExistingContext) then begin
+            if ExistingContext <> ExpectedContext then begin
+                LogRejectedMigrationContext();
+                exit;
+            end;
+            if IsolatedStorage.Contains(TokenKey, DataScope::Company) then
+                exit;
+        end else
+            if IsolatedStorage.Contains(TokenKey, DataScope::Company) then begin
+                LogRejectedMigrationContext();
+                exit;
+            end;
+        LegacyToken := CurrentRegisteredStore.GetAccessToken();
+        if LegacyToken.IsEmpty() then
+            exit;
+        IsolatedStorage.Set(StoreStorageKey(StoreMigrationContextKeyTok, CurrentRegisteredStore),
+            ExpectedContext, DataScope::Company);
+        if EncryptionEnabled() then
+            IsolatedStorage.SetEncrypted(StoreStorageKey(StoreMigrationTokenKeyTok, CurrentRegisteredStore), LegacyToken, DataScope::Company)
+        else
+            IsolatedStorage.Set(StoreStorageKey(StoreMigrationTokenKeyTok, CurrentRegisteredStore), LegacyToken, DataScope::Company);
+    end;
+
+    local procedure LogRejectedMigrationContext()
+    begin
+        Session.LogMessage('ShpfyStoreMigrationContextMismatch', LegacyApprovalContextMismatchTxt,
+            Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
+    end;
+
+    internal procedure PrepareStoreApprovalUpgrade()
+    begin
+        if GetExecutionContext() <> ExecutionContext::Upgrade then
+            Error(LegacyApprovalUpgradeOnlyErr);
+        SaveStoreMigrationEpoch(IsLegacyStoreApprovalUpgrade());
+    end;
+
+    internal procedure InitializeStoreApprovalMigration()
+    begin
+        if not IsolatedStorage.Contains(StoreMigrationEpochKeyTok, DataScope::Module) then
+            SaveStoreMigrationEpoch(false);
+    end;
+
+    internal procedure IsLegacyStoreApprovalUpgrade(): Boolean
+    var
+        CurrentModule: ModuleInfo;
+        Epoch: Text;
+    begin
+        NavApp.GetCurrentModuleInfo(CurrentModule);
+        if (GetExecutionContext() <> ExecutionContext::Upgrade) or
+            (CurrentModule.DataVersion.Major() = 0) or
+            not IsEarlierVersion(CurrentModule.DataVersion, CurrentModule.AppVersion)
+        then
+            exit(false);
+        if not IsolatedStorage.Get(StoreMigrationEpochKeyTok, DataScope::Module, Epoch) then
+            exit(true);
+        exit(TryReadStoreMigrationEpoch(Epoch, Format(CurrentModule.AppVersion)));
+    end;
+
+    local procedure SaveStoreMigrationEpoch(AllowLegacy: Boolean)
+    var
+        CurrentModule: ModuleInfo;
+        Value: JsonObject;
+        Epoch: Text;
+    begin
+        if IsolatedStorage.Contains(StoreMigrationEpochKeyTok, DataScope::Module) then
+            exit;
+        NavApp.GetCurrentModuleInfo(CurrentModule);
+        Value.Add('tenantDatabase', TenantId());
+        Value.Add('targetVersion', Format(CurrentModule.AppVersion));
+        Value.Add('legacy', AllowLegacy);
+        Value.WriteTo(Epoch);
+        IsolatedStorage.Set(StoreMigrationEpochKeyTok, Epoch, DataScope::Module);
+    end;
+
+    [TryFunction]
+    local procedure TryReadStoreMigrationEpoch(Epoch: Text; TargetVersion: Text)
+    var
+        Value: JsonObject;
+        Property: JsonToken;
+    begin
+        Value.ReadFrom(Epoch);
+        Value.Get('tenantDatabase', Property);
+        if Property.AsValue().AsText() <> TenantId() then
+            Error('');
+        Value.Get('targetVersion', Property);
+        if Property.AsValue().AsText() <> TargetVersion then
+            Error('');
+        Value.Get('legacy', Property);
+        if not Property.AsValue().AsBoolean() then
+            Error('');
+    end;
+
+    local procedure IsEarlierVersion(CurrentVersion: Version; TargetVersion: Version): Boolean
+    begin
+        if CurrentVersion.Major() <> TargetVersion.Major() then
+            exit(CurrentVersion.Major() < TargetVersion.Major());
+        if CurrentVersion.Minor() <> TargetVersion.Minor() then
+            exit(CurrentVersion.Minor() < TargetVersion.Minor());
+        if CurrentVersion.Build() <> TargetVersion.Build() then
+            exit(CurrentVersion.Build() < TargetVersion.Build());
+        exit(CurrentVersion.Revision() < TargetVersion.Revision());
+    end;
+
+    [NonDebuggable]
+    local procedure RequireStoreApproval(RegisteredStore: Record "Shpfy Registered Store New")
+    var
+        Context: Text;
+        ExpectedContext: Text;
+        LegacyToken: SecretText;
+    begin
+        ExpectedContext := BuildStoreApprovalContext(RegisteredStore.Store);
+        if IsolatedStorage.Get(StoreStorageKey(StoreApprovalKeyTok, RegisteredStore), DataScope::Company, Context) then begin
+            if Context = ExpectedContext then
+                exit;
+            Error(CreateStoreApprovalErrorInfo(RegisteredStore.Store));
+        end;
+        if not IsolatedStorage.Get(StoreStorageKey(StoreMigrationContextKeyTok, RegisteredStore), DataScope::Company, Context) then
+            Error(CreateStoreApprovalErrorInfo(RegisteredStore.Store));
+        if Context <> ExpectedContext then
+            Error(CreateStoreApprovalErrorInfo(RegisteredStore.Store));
+        if not IsolatedStorage.Get(StoreStorageKey(StoreMigrationTokenKeyTok, RegisteredStore), DataScope::Company, LegacyToken) then
+            Error(CreateStoreApprovalErrorInfo(RegisteredStore.Store));
+        if LegacyToken.IsEmpty() then
+            Error(CreateStoreApprovalErrorInfo(RegisteredStore.Store));
+        if not ValidateLegacyStoreAccess(RegisteredStore.Store, LegacyToken) then begin
+            ClearStoreMigration(RegisteredStore);
+            Commit();
+            Error(CreateStoreApprovalErrorInfo(RegisteredStore.Store));
+        end;
+        SaveStoreApproval(RegisteredStore);
+        Commit();
+    end;
+
+    [NonDebuggable]
+    internal procedure ValidateLegacyStoreAccess(Store: Text; LegacyToken: SecretText): Boolean
+    var
+        CommunicationMgt: Codeunit "Shpfy Communication Mgt.";
+        Client: HttpClient;
+        Content: HttpContent;
+        Headers: HttpHeaders;
+        Response: HttpResponseMessage;
+        BlockedError: ErrorInfo;
+        ResponseBody: Text;
+        ClientId: Text;
+        Status: Integer;
+        Attempt: Integer;
+    begin
+        AssertValidShopUrl('https://' + Store);
+        if LegacyToken.IsEmpty() then
+            exit(false);
+        ClientId := GetClientId();
+        for Attempt := 1 to 3 do begin
+            Clear(Client);
+            Clear(Content);
+            Clear(Response);
+            Clear(ResponseBody);
+            Client.Timeout(10000);
+            Client.DefaultRequestHeaders().Add('X-Shopify-Access-Token', LegacyToken);
+            Content.WriteFrom(LegacyApprovalQueryTok);
+            Content.GetHeaders(Headers);
+            Headers.Clear();
+            Headers.Add('Content-Type', 'application/json');
+            Status := 0;
+            if Client.Post(StrSubstNo(LegacyApprovalUrlTok, Store, CommunicationMgt.GetApiVersion()), Content, Response) then begin
+                Status := Response.HttpStatusCode();
+                if IsSuccessStatusCode(Status) then begin
+                    Response.Content().ReadAs(ResponseBody);
+                    if TryReadLegacyApprovalResponse(ResponseBody, Store, ClientId) then
+                        exit(true);
+                    if not ResponseBody.Contains('"THROTTLED"') then
+                        exit(false);
+                    Status := 429;
+                end;
+            end else
+                if Response.IsBlockedByEnvironment() then begin
+                    BlockedError.DataClassification := BlockedError.DataClassification::SystemMetadata;
+                    BlockedError.ErrorType := BlockedError.ErrorType::Client;
+                    BlockedError.Verbosity := BlockedError.Verbosity::Error;
+                    BlockedError.Message := HttpRequestBlockedErr;
+                    BlockedError.AddAction(EnableHttpRequestActionLbl, Codeunit::"Shpfy Authentication Mgt.", 'EnableHttpRequestForShopifyConnector');
+                    Error(BlockedError);
+                end;
+            if not (Status in [0, 429, 500 .. 599]) then
+                exit(false);
+            if Attempt < 3 then
+                Sleep(1000 * Attempt);
+        end;
+        Error(LegacyApprovalTransientErr, Store);
+    end;
+
+    [TryFunction]
+    [NonDebuggable]
+    local procedure TryReadLegacyApprovalResponse(ResponseBody: Text; Store: Text; ClientId: Text)
+    var
+        Response: JsonObject;
+        Value: JsonToken;
+    begin
+        Response.ReadFrom(ResponseBody);
+        if Response.Contains('errors') then
+            Error('');
+        Response.SelectToken('data.app.apiKey', Value);
+        if Value.AsValue().AsText() <> ClientId then
+            Error('');
+        Response.SelectToken('data.shop.myshopifyDomain', Value);
+        if Value.AsValue().AsText().ToLower() <> Store.ToLower() then
+            Error('');
+    end;
+
+    local procedure CreateStoreApprovalErrorInfo(Store: Text) ReconnectError: ErrorInfo
+    begin
+        ReconnectError.DataClassification := ReconnectError.DataClassification::CustomerContent;
+        ReconnectError.ErrorType := ReconnectError.ErrorType::Client;
+        ReconnectError.Verbosity := ReconnectError.Verbosity::Error;
+        ReconnectError.Title := StoreApprovalRequiredTitleLbl;
+        ReconnectError.Message := StrSubstNo(StoreApprovalRequiredErr, Store);
+        ReconnectError.CustomDimensions.Add(StoreDimensionTok, Store);
+        ReconnectError.AddAction(ReconnectActionLbl, Codeunit::"Shpfy Authentication Mgt.", 'ReconnectFromError');
     end;
 
     local procedure CreateScopeErrorInfo(Store: Text) ReconnectError: ErrorInfo

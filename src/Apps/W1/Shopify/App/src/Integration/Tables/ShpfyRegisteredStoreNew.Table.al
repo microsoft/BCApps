@@ -102,6 +102,14 @@ table 30138 "Shpfy Registered Store New"
     end;
 
     internal procedure ClearTokens()
+    var
+        AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
+    begin
+        AuthenticationMgt.ClearStoreApproval(Rec);
+        ClearTokenCache();
+    end;
+
+    internal procedure ClearTokenCache()
     begin
         if IsolatedStorage.Contains('AccessToken(' + Rec.SystemId + ')', DataScope::Module) then
             IsolatedStorage.Delete('AccessToken(' + Rec.SystemId + ')', DataScope::Module);

@@ -191,6 +191,7 @@ codeunit 139632 "Shpfy Create Item Variant Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestCreateVariantFromSameItem()
     var
         Item: Record "Item";
@@ -229,7 +230,10 @@ codeunit 139632 "Shpfy Create Item Variant Test"
         DefaultVariantId: BigInteger;
         RequestType: Text;
         BodyTxt: Text;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -272,8 +276,10 @@ codeunit 139632 "Shpfy Create Item Variant Test"
         AccessToken: SecretText;
     begin
         Any.SetDefaultSeed();
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         Shop := InitializeTest.CreateShop();
         AccessToken := Any.AlphanumericText(20);
         InitializeTest.RegisterAccessTokenForShop(Shop.GetStoreName(), AccessToken);
@@ -300,5 +306,13 @@ codeunit 139632 "Shpfy Create Item Variant Test"
         repeat
             ProductId := Any.IntegerInRange(10000, 99999);
         until not ExistingShopifyProduct.Get(ProductId);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

@@ -44,6 +44,7 @@ codeunit 139538 "Shpfy Sync Variant Images Test"
             Product.DeleteAll(false);
             Variant.SetRange("Shop Code", Shop.Code);
             Variant.DeleteAll(false);
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
         end;
         Shop := InitializeTest.CreateShop();
@@ -173,7 +174,10 @@ codeunit 139538 "Shpfy Sync Variant Images Test"
         GetProductImagesResponseTok: Label 'Products/EmptyProdImagesResponse.txt', Locked = true;
         GetVariantImagesResponseTok: Label 'Products/GetVariantImagesResponse.txt', Locked = true;
         ImageResponseTok: Label 'Products/ImageResponse.txt', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         case OutboundHttpRequests.Length() of
             3:
                 LoadResourceIntoHttpResponse(GetProductImagesResponseTok, Response);
@@ -191,7 +195,10 @@ codeunit 139538 "Shpfy Sync Variant Images Test"
     var
         CreateUploadUrlTok: Label 'Products/CreateUploadUrl.txt', Locked = true;
         UploadVariantImageResponseTok: Label 'Products/UploadVariantImageResponse.txt', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         case OutboundHttpRequests.Length() of
             3:
                 LoadResourceIntoHttpResponse(CreateUploadUrlTok, Response);
@@ -211,7 +218,10 @@ codeunit 139538 "Shpfy Sync Variant Images Test"
         CreateUploadUrlTok: Label 'Products/CreateUploadUrl.txt', Locked = true;
         UploadImageTok: Label 'Products/UploadImageToProductResponse.txt', Locked = true;
         UploadVariantImageResponseTok: Label 'Products/UploadVariantImageResponse.txt', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         case OutboundHttpRequests.Length() of
             5:
                 LoadVariantResourceIntoHttpResponse(GetVariantImageResponseTok, Response);

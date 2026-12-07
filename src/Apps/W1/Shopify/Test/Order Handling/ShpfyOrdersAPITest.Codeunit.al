@@ -44,6 +44,7 @@ codeunit 139608 "Shpfy Orders API Test"
         DowngradedPlanShopResponseTok: Label '{"data":{"shop":{"name":"Test","plan":{"publicDisplayName":"Basic Shopify","partnerDevelopment":false,"shopifyPlus":false},"weightUnit":"KILOGRAMS"}},"extensions":{"cost":{"requestedQueryCost":1,"actualQueryCost":1,"throttleStatus":{"maximumAvailable":2000.0,"currentlyAvailable":1999,"restoreRate":100.0}}}}', Locked = true;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExtractShopifyOrdersToImport()
     var
         OrdersToImport: Record "Shpfy Orders to Import";
@@ -79,6 +80,7 @@ codeunit 139608 "Shpfy Orders API Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExtractB2BShopifyOrdersToImport()
     var
         OrdersToImport: Record "Shpfy Orders to Import";
@@ -784,6 +786,7 @@ codeunit 139608 "Shpfy Orders API Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExtractShopifyOrdersToImportHighRisk()
     var
         OrdersToImport: Record "Shpfy Orders to Import";
@@ -823,6 +826,7 @@ codeunit 139608 "Shpfy Orders API Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExtractShopifyOrdersToImportLowRisk()
     var
         OrdersToImport: Record "Shpfy Orders to Import";
@@ -1060,6 +1064,7 @@ codeunit 139608 "Shpfy Orders API Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure ChannelLiableFlagMissingDefaultsToFalseOnOrdersToImport()
     var
         OrdersToImport: Record "Shpfy Orders to Import";
@@ -1092,6 +1097,7 @@ codeunit 139608 "Shpfy Orders API Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure ChannelLiableFlagTrueIsStoredOnOrdersToImport()
     var
         OrdersToImport: Record "Shpfy Orders to Import";
@@ -1124,6 +1130,7 @@ codeunit 139608 "Shpfy Orders API Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure ChannelLiableFlagFalseIsStoredOnOrdersToImport()
     var
         OrdersToImport: Record "Shpfy Orders to Import";
@@ -1156,6 +1163,7 @@ codeunit 139608 "Shpfy Orders API Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure ChannelLiableFlagNullDefaultsToFalseOnOrdersToImport()
     var
         OrdersToImport: Record "Shpfy Orders to Import";
@@ -1592,6 +1600,7 @@ codeunit 139608 "Shpfy Orders API Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestTipFlagNotPropagatedToSubsequentOrderLines()
     var
         OrderLine: Record "Shpfy Order Line";
@@ -2083,7 +2092,11 @@ codeunit 139608 "Shpfy Orders API Test"
 
     [HttpClientHandler]
     internal procedure ExchangeImportHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         LibraryAssert.IsTrue(InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL"), 'Unexpected Shopify request URL.');
         Response.Content.WriteFrom(HttpResponses.DequeueText());
         exit(false);
@@ -2197,8 +2210,10 @@ codeunit 139608 "Shpfy Orders API Test"
         PlanRefreshCallCount := 0;
         HttpResponses.Clear();
 
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         Codeunit.Run(Codeunit::"Shpfy Initialize Test");
         Shop := CommunicationMgt.GetShopRecord();
@@ -2213,7 +2228,10 @@ codeunit 139608 "Shpfy Orders API Test"
     internal procedure OrdersAPIHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
     var
         Body: Text;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -2408,5 +2426,13 @@ codeunit 139608 "Shpfy Orders API Test"
             NoSeries."Manual Nos." := true;
             NoSeries.Modify();
         end;
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

@@ -29,6 +29,7 @@ codeunit 139647 "Shpfy Company Import Test"
         LocationValues: Dictionary of [Text, Text];
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestFindMappingBetweenCompanyAndCustomer()
     var
         Customer: Record Customer;
@@ -83,6 +84,7 @@ codeunit 139647 "Shpfy Company Import Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestUpdateCustomerFromCompanyWithPaymentTerms()
     var
         Customer: Record Customer;
@@ -115,6 +117,7 @@ codeunit 139647 "Shpfy Company Import Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestCreateCustomerFromCompanyWithPaymentTerms()
     var
         Customer: Record Customer;
@@ -151,6 +154,7 @@ codeunit 139647 "Shpfy Company Import Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestCreateCustomerFromCompanyWithRegistrationNo()
     var
         Customer: Record Customer;
@@ -187,6 +191,7 @@ codeunit 139647 "Shpfy Company Import Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestCreateCustomerFromCompanyWithVATRegistrationNo()
     var
         CompanyInformation: Record "Company Information";
@@ -229,8 +234,10 @@ codeunit 139647 "Shpfy Company Import Test"
         AccessToken: SecretText;
     begin
         Any.SetDefaultSeed();
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         IsInitialized := true;
         Shop := InitializeTest.CreateShop();
         AccessToken := Any.AlphanumericText(20);
@@ -364,7 +371,10 @@ codeunit 139647 "Shpfy Company Import Test"
         RequestType: Text;
         ResponseBody: Text;
         CompanyResponseLbl: Label '{ "data": { "company" :{ "mainContact" : {}, "updatedAt" : "%1" } }}', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -388,5 +398,13 @@ codeunit 139647 "Shpfy Company Import Test"
         end;
 
         exit(true);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

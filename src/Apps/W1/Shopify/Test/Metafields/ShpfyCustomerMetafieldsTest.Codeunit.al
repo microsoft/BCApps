@@ -50,6 +50,7 @@ codeunit 139548 "Shpfy Customer Metafields Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestGetMetafieldOwnerTableId()
     var
         ShpfyMetafield: Record "Shpfy Metafield";
@@ -73,6 +74,7 @@ codeunit 139548 "Shpfy Customer Metafields Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestImportCustomerMetafieldFromShopify()
     var
         ShpfyMetafield: Record "Shpfy Metafield";
@@ -106,6 +108,7 @@ codeunit 139548 "Shpfy Customer Metafields Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestUpdateRemovedCustomerMetafieldFromShopify()
     var
         ShpfyMetafield: Record "Shpfy Metafield";
@@ -132,6 +135,7 @@ codeunit 139548 "Shpfy Customer Metafields Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestUpdateCustomerMetafieldFromShopify()
     var
         ShpfyMetafield: Record "Shpfy Metafield";
@@ -219,8 +223,10 @@ codeunit 139548 "Shpfy Customer Metafields Test"
     begin
         Any.SetDefaultSeed();
 
-        if IsInitialized then
+        if IsInitialized then begin
+            ShpfyInitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         IsInitialized := true;
         Shop := ShpfyInitializeTest.CreateShop();
         AccessToken := Any.AlphanumericText(20);
@@ -280,7 +286,10 @@ codeunit 139548 "Shpfy Customer Metafields Test"
     var
         Body: Text;
         ResponseKey: Text;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not ShpfyInitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -298,5 +307,13 @@ codeunit 139548 "Shpfy Customer Metafields Test"
                 Response.Content.WriteFrom(Body);
         end;
         exit(false);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

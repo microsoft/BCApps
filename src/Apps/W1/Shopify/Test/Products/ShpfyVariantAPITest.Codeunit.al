@@ -103,7 +103,10 @@ codeunit 139613 "Shpfy Variant API Test"
         VariantResponseTok: Label 'Products/ProductVariantDetailsResponse.txt', Locked = true;
         MissingVariantResponseTok: Label '{"data":{"productVariant":null},"extensions":{}}', Locked = true;
         ResultTxt: Text;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -126,8 +129,10 @@ codeunit 139613 "Shpfy Variant API Test"
         AccessToken: SecretText;
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Shpfy Variant API Test");
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Shpfy Variant API Test");
 

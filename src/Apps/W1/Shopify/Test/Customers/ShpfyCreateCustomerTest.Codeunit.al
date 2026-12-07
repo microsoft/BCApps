@@ -30,6 +30,7 @@ codeunit 139565 "Shpfy Create Customer Test"
         OnCreateCustomerEventMsg: Label 'OnCreateCustomer', Locked = true;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UniTestCreateCustomerFromShopifyInfo()
     var
         Customer: Record Customer;
@@ -60,6 +61,7 @@ codeunit 139565 "Shpfy Create Customer Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestMapCustomerWithoutDefaultAddressStillCreatesCustomer()
     var
         Customer: Record Customer;
@@ -97,6 +99,7 @@ codeunit 139565 "Shpfy Create Customer Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestUpdateCustomerWithoutDefaultAddressDoesNotError()
     var
         Customer: Record Customer;
@@ -134,8 +137,10 @@ codeunit 139565 "Shpfy Create Customer Test"
         MarketingSetup: Record "Marketing Setup";
         AccessToken: SecretText;
     begin
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         IsInitialized := true;
         Shop := InitializeTest.CreateShop();
         Shop."Name Source" := "Shpfy Name Source"::CompanyName;
@@ -165,10 +170,22 @@ codeunit 139565 "Shpfy Create Customer Test"
 
     [HttpClientHandler]
     internal procedure HttpClientHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
         exit(false);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

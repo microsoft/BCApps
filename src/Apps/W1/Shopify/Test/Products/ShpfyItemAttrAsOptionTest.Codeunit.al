@@ -41,6 +41,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
 
     #region UoM as Variant validation Tests
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestValidateUoMAsVariantWhenAsOptionAttributesExist()
     var
         ItemAttribute: Record "Item Attribute";
@@ -65,6 +66,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
 
     #region No Variants, No As Option Attributes
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportItemWithoutVariantsAndWithoutAsOptionAttributes()
     var
         Item: Record Item;
@@ -124,6 +126,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
 
     #region No Variants, 2 As Option Attributes
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportItemWithoutVariantsAndWith2AsOptionAttributes()
     var
         Item: Record Item;
@@ -152,6 +155,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestValidateItemAttributesForNewVariantMissingAttributes()
     var
         Item: Record Item;
@@ -188,6 +192,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestValidateItemAttributesForNewVariantDuplicateCombination()
     var
         Item: Record Item;
@@ -260,6 +265,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
 
     #region 2 Variants, No As Option Attributes
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportItemWith2VariantsAndWithoutAsOptionAttributes()
     var
         Item: Record Item;
@@ -289,6 +295,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
 
     #region 2 Variants, 3 As Option Attributes
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportItemWith2VariantsAnd3AsOptionAttributesDifferentCombinations()
     var
         Item: Record Item;
@@ -317,6 +324,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportItemWith2VariantsAnd3AsOptionAttributesDuplicateCombinations()
     var
         Item: Record Item;
@@ -342,6 +350,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportItemWithMoreThan3AsOptionAttributes()
     var
         Item: Record Item;
@@ -369,6 +378,7 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
 
     #region Product facade
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestCheckItemAttributesCompatibleForProductOptionsFromFacade()
     var
         Item: Record Item;
@@ -402,8 +412,10 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
         OutboundHttpRequests.Clear();
         HttpHandlerParams.Clear();
         Any.SetDefaultSeed();
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         Shop := InitializeTest.CreateShop();
 
@@ -738,7 +750,10 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
         ResponseText: Text;
         ProductOptionsResponseTok: Label 'Products/ProductOptionsResponse.txt', Locked = true;
         VariantCreatedFromItemResponseTok: Label 'Products/VariantCreatedFromItemResponse.txt', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -754,5 +769,13 @@ codeunit 139596 "Shpfy Item Attr As Option Test"
         Response.Content.WriteFrom(ResponseText);
         OutboundHttpRequests.DequeueText();
         exit(false);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

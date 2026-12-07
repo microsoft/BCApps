@@ -25,6 +25,7 @@ codeunit 139606 "Shpfy Shipping Test"
         IsInitialized: Boolean;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportShipment()
     var
         SalesShipmentHeader: Record "Sales Shipment Header";
@@ -70,6 +71,7 @@ codeunit 139606 "Shpfy Shipping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportShipment250Lines()
     var
         SalesShipmentHeader: Record "Sales Shipment Header";
@@ -156,6 +158,7 @@ codeunit 139606 "Shpfy Shipping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportShipmentThirdParty()
     var
         SalesShipmentHeader: Record "Sales Shipment Header";
@@ -186,6 +189,7 @@ codeunit 139606 "Shpfy Shipping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestExportShipmentMultipleLocations()
     var
         SalesShipmentHeader: Record "Sales Shipment Header";
@@ -300,8 +304,10 @@ codeunit 139606 "Shpfy Shipping Test"
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Shpfy Shipping Test");
         ClearLastError();
 
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Shpfy Shipping Test");
 
@@ -335,7 +341,11 @@ codeunit 139606 "Shpfy Shipping Test"
 
     [HttpClientHandler]
     internal procedure HttpSubmitHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -349,7 +359,10 @@ codeunit 139606 "Shpfy Shipping Test"
         FeatureResponseTok: Label 'Shipping/MarketDrivenShippingFeatureResponse.txt', Locked = true;
         MarketShippingResponseTok: Label 'Shipping/MarketShippingMethodsResponse.txt', Locked = true;
         UnexpectedApiCallErr: Label 'Unexpected number of API calls.', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -370,5 +383,13 @@ codeunit 139606 "Shpfy Shipping Test"
     begin
         Response.Content.WriteFrom(NavApp.GetResourceAsText(ResourceText, TextEncoding::UTF8));
         OutboundHttpRequests.DequeueText();
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

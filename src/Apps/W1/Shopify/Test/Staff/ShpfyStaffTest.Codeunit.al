@@ -34,6 +34,7 @@ codeunit 139551 "Shpfy Staff Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestStaffMembersActionVisibleOnlyForSupportedPlans()
     var
         LibraryAssert: Codeunit "Library Assert";
@@ -194,6 +195,7 @@ codeunit 139551 "Shpfy Staff Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestAutoCreateCatalogRequiresAdvancedPlan()
     var
         LibraryAssert: Codeunit "Library Assert";
@@ -221,6 +223,7 @@ codeunit 139551 "Shpfy Staff Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestAdvancedPlanDowngradeDisablesAutoCreateCatalog()
     var
         LibraryAssert: Codeunit "Library Assert";
@@ -301,6 +304,7 @@ codeunit 139551 "Shpfy Staff Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure TestCannotAssignSameSalespersonToMultipleStaff()
     var
         StaffMember: Record "Shpfy Staff Member";
@@ -406,6 +410,10 @@ codeunit 139551 "Shpfy Staff Test"
         LibraryRandom: Codeunit "Library - Random";
         AccessToken: SecretText;
     begin
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
+            exit;
+        end;
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Shpfy Staff Test");
         ClearLastError();
         ResponseResourceUrl := 'Staff/StaffMembers.txt';
@@ -441,7 +449,11 @@ codeunit 139551 "Shpfy Staff Test"
 
     [HttpClientHandler]
     internal procedure ShopSettingsHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -452,7 +464,11 @@ codeunit 139551 "Shpfy Staff Test"
 
     [HttpClientHandler]
     internal procedure HttpSubmitHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -490,5 +506,13 @@ codeunit 139551 "Shpfy Staff Test"
     local procedure LoadResourceIntoHttpResponse(ResourceText: Text; var Response: TestHttpResponseMessage)
     begin
         Response.Content.WriteFrom(NavApp.GetResourceAsText(ResourceText, TextEncoding::UTF8));
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

@@ -226,7 +226,10 @@ codeunit 139552 "Shpfy Create Item API Test"
         ProductResponseTok: Label 'Products/ProductDetailsResponse.txt', Locked = true;
         ProductVariantsResponseTok: Label 'Products/ProductVariantsResponse.txt', Locked = true;
         ProductVariantResponseTok: Label 'Products/ProductVariantDetailsResponse.txt', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -250,8 +253,10 @@ codeunit 139552 "Shpfy Create Item API Test"
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Shpfy Create Item API Test");
         ClearLastError();
         OutboundHttpRequests.Clear();
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Shpfy Create Item API Test");
 

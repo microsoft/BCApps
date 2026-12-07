@@ -267,7 +267,10 @@ codeunit 139698 "Shpfy Sales Channel Test"
         BodyTxt: Text;
         EdgesTxt: Text;
         ResponseLbl: Label '{ "data": { "publications": { "edges": %1 } }}', Comment = '%1 - edges', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -310,8 +313,10 @@ codeunit 139698 "Shpfy Sales Channel Test"
         AccessToken: SecretText;
     begin
         Any.SetDefaultSeed();
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         Shop := InitializeTest.CreateShop();
         AccessToken := Any.AlphanumericText(20);
         InitializeTest.RegisterAccessTokenForShop(Shop.GetStoreName(), AccessToken);

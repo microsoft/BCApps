@@ -167,7 +167,10 @@ codeunit 139556 "Shpfy Product Collection Test"
         BodyTxt: Text;
         EdgesTxt: Text;
         GetProductCollectionsResponseTok: Label '{ "data": { "collections": { "edges": %1 } }}', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -212,8 +215,10 @@ codeunit 139556 "Shpfy Product Collection Test"
         Any.SetDefaultSeed();
         // Collection Ids are generated from a reset seed, so remove leftovers from previous tests to avoid duplicate keys.
         ProductCollection.DeleteAll(false);
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
         Shop := InitializeTest.CreateShop();
         CreateDefaultSalesChannel();
         AccessToken := Any.AlphanumericText(20);

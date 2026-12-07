@@ -30,6 +30,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
         IsInitialized: Boolean;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogEmptyCustomerEmail()
     var
 
@@ -52,6 +53,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogCustomerForSameEmailExist()
     var
         Customer: Record Customer;
@@ -77,7 +79,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
 
     [Test]
 
-    [HandlerFunctions('AddItemToShopifyHandler')]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler,AddItemToShopifyHandler')]
     procedure UnitTestLogItemBlocked()
     var
         Item: Record Item;
@@ -105,7 +107,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
 
     [Test]
 
-    [HandlerFunctions('AddItemToShopifyHandler')]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler,AddItemToShopifyHandler')]
     procedure UnitTestLogItemEmptyDescription()
     var
 
@@ -133,6 +135,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogItemVariantBlocked()
     var
         Item: Record Item;
@@ -160,6 +163,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogTooManyVariants()
     var
         Item: Record Item;
@@ -197,6 +201,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogProductItemBlocked()
     var
 
@@ -225,6 +230,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogProductItemBlockedAndProductArchived()
     var
         Item: Record Item;
@@ -255,6 +261,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogProductItemBlockedAndProductIsDraft()
     var
         Item: Record Item;
@@ -287,6 +294,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestSkipShopifyVariantPriceCalcWithItemUnitOfMeasureForVariantWithBlockedItem()
     var
         Item: Record Item;
@@ -317,6 +325,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestSkipShopifyVariantPriceCalcWithItemVariantForVariantWithBlockedItem()
     var
         Item: Record Item;
@@ -347,6 +356,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestSkipShopifyVariantPriceCalcWithItemUnitOfMeasureAndItemVariantForVariantWithBlockedItem()
     var
         Item: Record Item;
@@ -378,6 +388,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestSkipShopifyVariantPriceCalcWithItemVariantForVariantWithBlockedItemVariant()
     var
         Item: Record Item;
@@ -409,6 +420,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestSkipShopifyVariantPriceCalcWithItemUnitOfMeasureAndItemVariantForVariantWithBlockedItemVariant()
     var
         Item: Record Item;
@@ -441,6 +453,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestSkipItemPriceCalcWithNonExistingUoM()
     var
         Item: Record Item;
@@ -470,6 +483,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestSkipItemPriceCalcWithUoMNotAssignedToItem()
     var
         Item: Record Item;
@@ -501,6 +515,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogSalesInvoiceWithNotExistingShopifyCustomer()
     var
         Customer: Record Customer;
@@ -527,6 +542,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogSalesInvoiceWithNotExistingShopifyPaymentTerms()
     var
         Customer: Record Customer;
@@ -558,6 +574,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogSalesInvoiceWithCustomerNoIsDefaultCustomerNo()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -593,6 +610,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogSalesInvoiceWithCustomerNoUsedInShopifyCustomerTemplates()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -629,6 +647,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogSalesInvoiceWithoutSalesLine()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -660,6 +679,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogSalesInvoiceWithSalesLineWithDecimalQuantity()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -694,6 +714,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogSalesInvoiceWithSalesLineWithEmptyNoField()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -728,7 +749,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
-    [HandlerFunctions('SyncPostedShipmentsToShopify')]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler,SyncPostedShipmentsToShopify')]
     procedure UnitTestLogSalesShipmentWithoutShipmentLines()
     var
         SalesShipmentHeader: Record "Sales Shipment Header";
@@ -751,7 +772,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
-    [HandlerFunctions('SyncPostedShipmentsToShopify')]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler,SyncPostedShipmentsToShopify')]
     procedure UnitTestLogSalesShipmentWithNotExistingShopifyOrder()
     var
         SalesShipmentHeader: Record "Sales Shipment Header";
@@ -781,6 +802,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogSalesShipmentNoCorrespondingFulfillmentWithFailedResponse()
     var
         SalesShipmentHeader: Record "Sales Shipment Header";
@@ -846,6 +868,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestSkipLoggingWhenShopHasLoggingModeDisabled()
     var
         ShopWithDisabledLogging: Record "Shpfy Shop";
@@ -873,6 +896,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
 
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestLogCatalogDoesNotExistInShopify()
     var
         Catalog: Record "Shpfy Catalog";
@@ -905,8 +929,10 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
         LibraryRandom: Codeunit "Library - Random";
         AccessToken: SecretText;
     begin
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         IsInitialized := true;
 
@@ -1153,7 +1179,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
-    [HandlerFunctions('AddItemConfirmHandler,SkippedRecordNotificationHandler')]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler,AddItemConfirmHandler,SkippedRecordNotificationHandler')]
     procedure UnitTestAddBlockedItemToShopifyFromItemCard()
     var
         Item: Record Item;
@@ -1179,7 +1205,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
-    [HandlerFunctions('AddItemConfirmHandler,SkippedRecordNotificationHandler')]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler,AddItemConfirmHandler,SkippedRecordNotificationHandler')]
     procedure UnitTestAddItemWithEmptyDescriptionToShopifyFromItemCard()
     var
         Item: Record Item;
@@ -1205,7 +1231,7 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     end;
 
     [Test]
-    [HandlerFunctions('AddItemConfirmHandler,SkippedRecordNotificationHandler')]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler,AddItemConfirmHandler,SkippedRecordNotificationHandler')]
     procedure UnitTestAddItemWithTooManyVariantsToShopifyFromItemCard()
     var
         Item: Record Item;
@@ -1251,7 +1277,10 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     var
         ResponseKey: Text;
         GraphQLCmdTxt: Label '/graphql.json', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -1283,5 +1312,13 @@ codeunit 139581 "Shpfy Skipped Record Log Test"
     procedure SkippedRecordNotificationHandler(var Notification: Notification): Boolean
     begin
         exit(true);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

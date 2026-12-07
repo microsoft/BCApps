@@ -30,6 +30,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestFindMappingByDefaultCompanyMapping()
     var
         Customer: Record Customer;
@@ -55,6 +56,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestDoMappingByDefaultCompanyMappingWithRandomGuid()
     var
         Customer: Record Customer;
@@ -92,6 +94,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestDoMappingByDefaultCompanyMappingWithEmptyGuid()
     var
         Customer: Record Customer;
@@ -130,6 +133,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestDoMappingByDefaultCompanyMappingWithExistingShopifyCustomer()
     var
         Customer: Record Customer;
@@ -166,6 +170,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestDoMappingByDefaultCompanyMapping()
     var
         Customer: Record Customer;
@@ -190,6 +195,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestFindMappingByTaxId()
     var
         Customer: Record Customer;
@@ -215,6 +221,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestFindMappingByTaxIdWithRegistrationNo()
     var
         Customer: Record Customer;
@@ -257,6 +264,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestFindMappingByTaxIdWithRegistrationNoAndRandomCustomerSysId()
     var
         Customer: Record Customer;
@@ -298,6 +306,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestFindMappingByTaxIdWithRegistrationNoAndExistingShopifyCustomer()
     var
         Customer: Record Customer;
@@ -338,6 +347,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestFindMappingByTaxIdWithVATRegistrationNo()
     var
         Customer: Record Customer;
@@ -378,6 +388,7 @@ codeunit 134245 "Shpfy Company Mapping Test"
     end;
 
     [Test]
+    [HandlerFunctions('StoreApprovalFixtureHttpHandler')]
     procedure UnitTestDoMappingByTaxId()
     var
         Customer: Record Customer;
@@ -435,8 +446,10 @@ codeunit 134245 "Shpfy Company Mapping Test"
     begin
         Any.SetDefaultSeed();
 
-        if IsInitialized then
+        if IsInitialized then begin
+            ShopifyInitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         Shop := ShopifyInitializeTest.CreateShop();
         AccessToken := Any.AlphanumericText(20);
@@ -554,12 +567,24 @@ codeunit 134245 "Shpfy Company Mapping Test"
 
     [HttpClientHandler]
     internal procedure CompanyMappingHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not ShopifyInitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
         Response.Content.WriteFrom('{}');
         CompanyImportExecuted := true;
         exit(false);
+    end;
+
+    [HttpClientHandler]
+    internal procedure StoreApprovalFixtureHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
+    begin
+        exit(not ApprovalFixture.HandleStoreApprovalRequest(Request, Response));
     end;
 }

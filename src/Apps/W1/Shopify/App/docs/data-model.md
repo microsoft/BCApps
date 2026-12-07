@@ -16,11 +16,17 @@ Shop Location maps Shopify fulfillment locations to BC warehouse locations. Each
 
 Registered Store (`Shpfy Registered Store New`) remains company-specific and keyed by store URL (not Shop Code). It holds required/granted scopes, `Token Expires At`, the new `Token Renew At` (field 11) and `Token Generation` (field 10), plus `Last Force Refresh At` for reactive-acquisition cooldown. A null generation cannot identify a valid application-only cache; zero expiry invalidates a rejected generation.
 
-The application-only access token remains a `SecretText` under `AccessToken(<SystemId>)` with `DataScope::Module`; the existing conditional `SetEncrypted` behavior is preserved. Module scope is not a company security boundary: distinct company-row SystemIds normally separate the keys. There is no new cache key or Company-scope migration. `ClearTokens()` deletes the old access/refresh keys and resets active cache metadata; the tagged upgrade invokes it without network calls. `Refresh Token Expires At` and `Last Migration Attempt` remain schema-compatible, Pending obsolete from 30.0, and unused by authentication. No refresh token is stored for runtime use.
+The application-only access token remains a `SecretText` under `AccessToken(<SystemId>)` with `DataScope::Module`; the existing conditional `SetEncrypted` behavior is preserved. Module scope is not a company security boundary: distinct company-row SystemIds normally separate the keys.
+
+Authorization is separate from the editable row and token cache. `StoreApproval(<SystemId>)` is Company-scoped app-private data binding the canonical store, runtime tenant database/environment and current company ID. A successful correlated code exchange or read-only legacy-token validation is required to write it. Cached-token access and acquisition both require matching approval.
+
+The trusted first upgrade can stage `StoreApprovalMigrationContext(<SystemId>)` and a protected `StoreApprovalMigrationToken(<SystemId>)` in Company scope before normal cleanup. A Module-scoped private transition epoch constrains staging to the genuine first package transition; upgrade tags cannot independently authorize it. Pending migration is not approval and cannot be reused in a copied context. No offline refresh token is retained for runtime use or migration.
+
+`ClearTokenCache()` deletes access/refresh keys and resets active metadata while preserving approval/pending migration. `ClearTokens()` additionally revokes approval and discards pending material. `Refresh Token Expires At` and `Last Migration Attempt` remain schema-compatible, Pending obsolete from 30.0, and unused by authentication.
 
 Companies/environments acquire independent tokens rather than keeping copies of one rotating offline pair. Private signing keys and client assertions are not stored in this table or token cache. See business-logic.md for lifecycle and production authorization prerequisites.
 
-*Updated: 2026-11-27 -- Application-only cache metadata; existing IsolatedStorage layout retained*
+*Updated: 2026-12-06 -- App-private context-bound approval; existing access-token layout retained*
 
 ```mermaid
 erDiagram

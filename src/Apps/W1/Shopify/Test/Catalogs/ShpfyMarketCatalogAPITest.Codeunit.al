@@ -141,7 +141,10 @@ codeunit 134247 "Shpfy Market Catalog API Test"
         CatalogMarketsResponse1Tok: Label 'Catalogs/CatalogMarkets1.txt', Locked = true;
         CatalogMarketsResponse2Tok: Label 'Catalogs/CatalogMarkets2.txt', Locked = true;
         CatalogMarketsResponse3Tok: Label 'Catalogs/CatalogMarkets3.txt', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -166,7 +169,10 @@ codeunit 134247 "Shpfy Market Catalog API Test"
         CatalogProductsResponseTok: Label 'Catalogs/CatalogProducts.txt', Locked = true;
         CatalogPricesResponseTok: Label 'Catalogs/CatalogPrices.txt', Locked = true;
         CatalogPriceUpdateResponseTok: Label 'Catalogs/CatalogPricesUpdate.txt', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not InitializeTest.VerifyRequestUrl(Request.Path, Shop."Shopify URL") then
             exit(true);
 
@@ -191,8 +197,10 @@ codeunit 134247 "Shpfy Market Catalog API Test"
         ClearLastError();
         OutboundHttpRequests.Clear();
         LibraryVariableStorage.Clear();
-        if IsInitialized then
+        if IsInitialized then begin
+            InitializeTest.RefreshStoreApprovalFixture(Shop.GetStoreName());
             exit;
+        end;
 
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Shpfy Market Catalog API Test");
 

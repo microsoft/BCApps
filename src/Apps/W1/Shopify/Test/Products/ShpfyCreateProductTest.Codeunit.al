@@ -3161,7 +3161,10 @@ codeunit 139601 "Shpfy Create Product Test"
         ProductUpdateResponseTok: Label 'Products/ProductUpdateResponse.txt', Locked = true;
         ProductVariantsBulkUpdateResponseTok: Label 'Products/ProductVariantsBulkUpdateResponse.txt', Locked = true;
         UnexpectedAPICallsErr: Label 'More than expected API calls to Shopify detected.';
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not ShpfyInitializeTest.VerifyRequestUrl(Request.Path, ExportShop."Shopify URL") then
             exit(true);
 
@@ -3230,7 +3233,10 @@ codeunit 139601 "Shpfy Create Product Test"
     internal procedure ProductPriceSyncHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
     var
         ProductVariantsBulkUpdateResponseTok: Label 'Products/ProductVariantsBulkUpdateResponse.txt', Locked = true;
+        ApprovalFixture: Codeunit "Shpfy Initialize Test";
     begin
+        if ApprovalFixture.HandleStoreApprovalRequest(Request, Response) then
+            exit(false);
         if not ShpfyInitializeTest.VerifyRequestUrl(Request.Path, ExportShop."Shopify URL") then
             exit(true);
         PriceUpdateHttpCallCount += 1;
@@ -3283,8 +3289,10 @@ codeunit 139601 "Shpfy Create Product Test"
     begin
         Any.SetDefaultSeed();
         OutboundHttpRequests.Clear();
-        if ExportIsInitialized then
+        if ExportIsInitialized then begin
+            ShpfyInitializeTest.RefreshStoreApprovalFixture(ExportShop.GetStoreName());
             exit;
+        end;
 
         ExportShop := ShpfyInitializeTest.CreateShop();
         ExportShop."Can Update Shopify Products" := true;
@@ -3351,4 +3359,5 @@ codeunit 139601 "Shpfy Create Product Test"
         ShopifyVariant.Insert();
         exit(ShopifyVariant);
     end;
+
 }

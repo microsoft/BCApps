@@ -26,7 +26,10 @@ codeunit 30106 "Shpfy Upgrade Mgt."
                   tabledata "Webhook Subscription" = rimd;
 
     trigger OnUpgradePerDatabase()
+    var
+        AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
     begin
+        AuthenticationMgt.PrepareStoreApprovalUpgrade();
         WebhookSubscriptionUpgrade();
     end;
 
@@ -701,13 +704,18 @@ codeunit 30106 "Shpfy Upgrade Mgt."
     internal procedure ApplicationOnlyTokensUpgrade()
     var
         RegisteredStore: Record "Shpfy Registered Store New";
+        AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
         UpgradeTag: Codeunit "Upgrade Tag";
+        StageLegacyAccess: Boolean;
     begin
         if UpgradeTag.HasUpgradeTag(GetApplicationOnlyTokensUpgradeTag()) then
             exit;
+        StageLegacyAccess := AuthenticationMgt.IsLegacyStoreApprovalUpgrade();
         if RegisteredStore.FindSet(true) then
             repeat
-                RegisteredStore.ClearTokens();
+                if StageLegacyAccess then
+                    AuthenticationMgt.StageLegacyStoreApproval(RegisteredStore);
+                RegisteredStore.ClearTokenCache();
             until RegisteredStore.Next() = 0;
         UpgradeTag.SetUpgradeTag(GetApplicationOnlyTokensUpgradeTag());
     end;

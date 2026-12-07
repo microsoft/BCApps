@@ -16,6 +16,10 @@ using Microsoft.Foundation.NoSeries;
 using Microsoft.Integration.Shopify;
 using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
+using System.Environment;
+using System.Test.Library;
+using System.TestLibraries.Azure.KeyVault;
+using System.TestLibraries.Environment;
 using System.TestLibraries.Utilities;
 
 /// <summary>
@@ -35,6 +39,10 @@ codeunit 139561 "Shpfy Initialize Test"
         DummyCustomerEmailLbl: Label 'dummy@customer.com';
 #pragma warning restore AA0240
         DummyItemDescriptionLbl: Label 'Dummy Item Description';
+        ApprovalClientIdTok: Label 'shopify-fixture-client', Locked = true;
+        ApprovalClientSecretTok: Label 'shopify-fixture-secret', Locked = true;
+        ApprovalTokenTok: Label 'shopify-fixture-approval-token', Locked = true;
+        ApprovalFixtureFailedErr: Label 'The approved Shopify test fixture could not be created.';
 
     trigger OnRun()
     begin
@@ -373,6 +381,7 @@ codeunit 139561 "Shpfy Initialize Test"
         OneDay: Duration;
     begin
         Store := Store.ToLower();
+        RegisterApprovedStoreFixture(Store);
         if not RegisteredStoreNew.Get(Store) then begin
             RegisteredStoreNew.Init();
             RegisteredStoreNew.Store := CopyStr(Store, 1, MaxStrLen(RegisteredStoreNew.Store));
@@ -386,6 +395,59 @@ codeunit 139561 "Shpfy Initialize Test"
         RegisteredStoreNew."Token Generation" := CreateGuid();
         RegisteredStoreNew.Modify(false);
         RegisteredStoreNew.SetAccessToken(AccessToken);
+    end;
+
+    [NonDebuggable]
+    internal procedure RefreshStoreApprovalFixture(Store: Text)
+    begin
+        RegisterApprovedStoreFixture(Store.ToLower());
+    end;
+
+    [NonDebuggable]
+    local procedure RegisterApprovedStoreFixture(Store: Text)
+    var
+        AzureKeyVaultLibrary: Codeunit "Azure Key Vault Test Library";
+        EnvironmentLibrary: Codeunit "Environment Info Test Library";
+        EnvironmentInformation: Codeunit "Environment Information";
+        MockKeyVault: DotNet MockAzureKeyVaultSecretProvider;
+        FixtureShop: Record "Shpfy Shop" temporary;
+        WasSaaS: Boolean;
+        Failure: Text;
+    begin
+        WasSaaS := EnvironmentInformation.IsSaaS();
+        MockKeyVault := MockKeyVault.MockAzureKeyVaultSecretProvider();
+        MockKeyVault.AddSecretMapping('ShopifyApiKey', ApprovalClientIdTok);
+        MockKeyVault.AddSecretMapping('ShopifyApiSecret', ApprovalClientSecretTok);
+        AzureKeyVaultLibrary.SetAzureKeyVaultSecretProvider(MockKeyVault);
+        EnvironmentLibrary.SetTestabilitySoftwareAsAService(true);
+        FixtureShop."Shopify URL" := CopyStr('https://' + Store, 1, MaxStrLen(FixtureShop."Shopify URL"));
+        Commit();
+        if not Codeunit.Run(Codeunit::"Shpfy Store Approval Fixture", FixtureShop) then begin
+            Failure := GetLastErrorText();
+            if Failure = '' then
+                Failure := ApprovalFixtureFailedErr;
+        end;
+        AzureKeyVaultLibrary.ClearSecrets();
+        EnvironmentLibrary.SetTestabilitySoftwareAsAService(WasSaaS);
+        if Failure <> '' then
+            Error(Failure);
+    end;
+
+    internal procedure HandleStoreApprovalRequest(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
+        Body: JsonObject;
+    begin
+        if (Request.RequestType <> HttpRequestType::POST) or
+            not Request.Path.EndsWith('/admin/oauth/access_token')
+        then
+            exit(false);
+        Body.Add('access_token', ApprovalTokenTok);
+        Body.Add('scope', AuthenticationMgt.GetScope());
+        Body.Add('expires_in', 3600);
+        Response.HttpStatusCode(200);
+        Response.Content.WriteFrom(Format(Body));
+        exit(true);
     end;
 
     local procedure CreateShippingChargesGLAcc(var VATPostingSetup: Record "VAT Posting Setup"; GenPostingType: Enum "General Posting Type"; PostingGroupCode: Code[20]): Code[20]
