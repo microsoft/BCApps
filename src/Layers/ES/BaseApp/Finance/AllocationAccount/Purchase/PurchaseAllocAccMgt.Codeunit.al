@@ -468,6 +468,7 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         end;
 
         AllocAccHandleDocPost.SetPurchaseAllocationSourceLineFilter(AllocationSourceLineFilter);
+        InvDiscountRounding := 0;
         foreach CreatedLineSystemId in CreatedLines do begin
             PurchaseLine.GetBySystemId(CreatedLineSystemId);
             if PurchaseLine."Allow Invoice Disc." then begin
