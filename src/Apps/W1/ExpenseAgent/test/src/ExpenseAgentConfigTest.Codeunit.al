@@ -554,14 +554,14 @@ codeunit 148361 "Expense Agent Config. Test"
         // [SCENARIO 659672] A 403 without the Can Configure Agent code is not reported as a missing Can Configure Agent permission
         // [GIVEN] The service rejects registration with HTTP 403 and only a detail text
         // [WHEN] The registration failure error is built
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"detail":"Only expense administrators can manage ERP configurations. You need the ''Can Configure Agent'' permission in Business Central."}', CreateGuid());
+        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"detail":"Sample service text"}', CreateGuid());
         // [THEN] A generic access message without a recovery action is shown and the service text is not repeated
         Assert.ExpectedMessage(AccessDeniedErr, FailureErrorInfo.Message);
         Assert.AreEqual(0, FailureErrorInfo.PageNo, 'No recovery action is expected for an unclassified 403.');
 
         // [GIVEN] The service rejects registration with HTTP 403 and another error code
         // [WHEN] The registration failure error is built
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"errorCode":"PERMISSION_DENIED","detail":"Access denied"}', CreateGuid());
+        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, '{"errorCode":"SOME_OTHER_CODE","detail":"Sample service text"}', CreateGuid());
         // [THEN] The generic access message is shown
         Assert.ExpectedMessage(AccessDeniedErr, FailureErrorInfo.Message);
     end;
@@ -573,8 +573,8 @@ codeunit 148361 "Expense Agent Config. Test"
         // [GIVEN] Failed registration responses
         // [WHEN] The registration failure errors are built
         // [THEN] Each status maps to its message
-        Assert.ExpectedMessage(SignInFailedErr, GetErpConfigFailureMessage('POST', true, 401, '{"detail":"Missing or invalid token"}'));
-        Assert.ExpectedMessage(TemporarilyUnavailableErr, GetErpConfigFailureMessage('POST', true, 503, '{"detail":"Unable to verify Business Central permissions."}'));
+        Assert.ExpectedMessage(SignInFailedErr, GetErpConfigFailureMessage('POST', true, 401, '{"detail":"Sample service text"}'));
+        Assert.ExpectedMessage(TemporarilyUnavailableErr, GetErpConfigFailureMessage('POST', true, 503, '{"detail":"Sample service text"}'));
         Assert.ExpectedMessage(TemporarilyUnavailableErr, GetErpConfigFailureMessage('DELETE', true, 429, ''));
         Assert.ExpectedMessage(ServiceUnreachableErr, GetErpConfigFailureMessage('POST', false, 0, ''));
     end;
@@ -586,8 +586,8 @@ codeunit 148361 "Expense Agent Config. Test"
         // [GIVEN] Failed responses with server errors, non-JSON, empty, array-valued detail and malformed errorCode bodies
         // [WHEN] The failure errors are built
         // [THEN] Parsing never fails and the generic message of the operation is used
-        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 500, '{"detail":"Failed to add ERP configuration"}'));
-        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 422, '{"detail":[{"loc":["body","erpCode"],"msg":"bad"}]}'));
+        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 500, '{"detail":"Sample service text"}'));
+        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 422, '{"detail":[{"field":"a","message":"b"}]}'));
         Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 502, '<html>Bad gateway</html>'));
         Assert.ExpectedMessage(AccessDeniedErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":{"value":"ERP_CONFIGURE_PERMISSION_REQUIRED"}}'));
         Assert.ExpectedMessage(ErpUnregistrationFailedErr, GetErpConfigFailureMessage('DELETE', true, 500, ''));
