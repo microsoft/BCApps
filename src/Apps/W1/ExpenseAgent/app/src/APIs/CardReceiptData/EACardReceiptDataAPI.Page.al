@@ -19,7 +19,7 @@ page 7421 "EA Card Receipt Data API"
     DelayedInsert = true;
     Extensible = false;
     AboutTitle = 'Card Receipt Data';
-    AboutText = 'Stages a missing receipt and its extracted data for a corporate card expense that is waiting for a receipt. The apply action attaches the receipt and fills only empty fields on the expense and its expense report line, preserving the expense status. Amount, currency, date, merchant and card always come from the card transaction. Subsequent attachment changes follow the normal expense status and expense report restrictions.';
+    AboutText = 'Stages a receipt and its extracted data for a corporate card expense. The apply action attaches the receipt and fills only empty fields on the expense and its expense report line, preserving the expense status. With replaceReceipt, it replaces the current receipt file in place, or removes a lost-receipt declaration, and replaces the itemization and VAT specification lines of an expense that is not on a report or is on an open report, and overwrites the fields with every non-blank value. Amount, currency, date, merchant and card always come from the card transaction.';
 
     layout
     {
@@ -73,6 +73,10 @@ page 7421 "EA Card Receipt Data API"
                 {
                     Caption = 'Expense External Document No.';
                 }
+                field(replaceReceipt; Rec."Replace Receipt")
+                {
+                    Caption = 'Replace Receipt';
+                }
                 part(cardReceiptParticipants; "EA Card Receipt Particip. API")
                 {
                     Caption = 'Card Receipt Participants';
@@ -117,7 +121,7 @@ page 7421 "EA Card Receipt Data API"
                 Error(ExpenseDoesNotMatchParentErr);
             Rec."Expense SystemId" := ParentExpenseSystemId;
         end;
-        CardReceiptDataApply.GetCardExpense(Rec."Expense SystemId", Expense);
+        CardReceiptDataApply.GetCardExpense(Rec."Expense SystemId", Rec."Replace Receipt", Expense);
         Rec."Expense No." := Expense."No.";
         exit(true);
     end;
