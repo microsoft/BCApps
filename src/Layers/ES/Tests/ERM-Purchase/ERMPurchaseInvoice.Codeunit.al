@@ -3576,6 +3576,10 @@
         // [THEN] Posting fails instead of silently dropping the invoice discount
         Assert.ExpectedError(NoAllocationLinesAllowInvDiscErr);
     end;
+
+    [Test]
+    [HandlerFunctions('HandleEditDimensionSetEntriesPage')]
+    procedure PostPurchInvoiceWithAllocationInvDiscAndDeferralWithoutAutoCalc()
     var
         Vendor: Record Vendor;
         VATPostingSetup: Record "VAT Posting Setup";
