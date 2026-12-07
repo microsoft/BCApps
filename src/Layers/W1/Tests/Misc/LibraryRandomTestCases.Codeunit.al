@@ -3,6 +3,8 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 
+namespace Microsoft.Test.Utilities;
+
 codeunit 139206 "Library Random Test Cases" implements System.Test.ITestDataSource, System.Test.ITestContext
 {
     SingleInstance = true;

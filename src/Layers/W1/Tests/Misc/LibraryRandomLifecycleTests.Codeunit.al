@@ -3,6 +3,10 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 
+namespace Microsoft.Test.Utilities;
+
+using System.TestLibraries.Utilities;
+
 codeunit 139203 "Library Random Lifecycle Tests"
 {
     Subtype = Test;
