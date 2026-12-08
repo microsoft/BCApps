@@ -264,7 +264,8 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradePurchaseLineReceiptOnInvoice();
         UpgradeWarehouseActivitySourceTypeForJobPlanningLine();
         DisableICPartnerCodeIndexesIfICNotUsed();
-        DisableProjectAndSalesTaxIndexesIfNotUsed();
+        DisableProjectIndexesIfNotUsed();
+        DisableSalesTaxIndexesIfNotUsed();
     end;
 
     local procedure ClearTemporaryTables()
@@ -4314,19 +4315,32 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag());
     end;
 
-    local procedure DisableProjectAndSalesTaxIndexesIfNotUsed()
+    local procedure DisableProjectIndexesIfNotUsed()
     var
         FeatureSpecificIndexes: Codeunit "Feature-Specific Indexes";
         UpgradeTag: Codeunit "Upgrade Tag";
         UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
     begin
-        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableProjectAndSalesTaxIndexesUpgradeTag()) then
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableProjectIndexesUpgradeTag()) then
             exit;
 
         FeatureSpecificIndexes.DisableIndexesIfFeatureNotUsed(Enum::"Feature With Specific Indexes"::Projects);
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableProjectIndexesUpgradeTag());
+    end;
+
+    local procedure DisableSalesTaxIndexesIfNotUsed()
+    var
+        FeatureSpecificIndexes: Codeunit "Feature-Specific Indexes";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableSalesTaxIndexesUpgradeTag()) then
+            exit;
+
         FeatureSpecificIndexes.DisableIndexesIfFeatureNotUsed(Enum::"Feature With Specific Indexes"::"Sales Tax");
 
-        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableProjectAndSalesTaxIndexesUpgradeTag());
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableSalesTaxIndexesUpgradeTag());
     end;
 
     local procedure SEPACAMT05300108(): Code[20]
