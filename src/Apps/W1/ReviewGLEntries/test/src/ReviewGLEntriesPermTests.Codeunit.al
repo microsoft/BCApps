@@ -1,4 +1,4 @@
-codeunit 139778 "Review G/L Entries Perm. Tests"
+codeunit 139935 "Review G/L Entries Perm. Tests"
 {
     // Each test creates its data with the full permissions of the test user, then narrows the session with Permissions Mock.
     Subtype = Test;
