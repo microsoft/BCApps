@@ -94,7 +94,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
                     TempSalesLine.Insert();
                 until SourceSalesLine.Next() = 0;
         end;
-        if IncludeCurrentLine then begin
+        if IncludeCurrentLine then
             if TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then begin
                 TempSalesLine.TransferFields(SalesLine, false);
                 TempSalesLine.Modify();
@@ -102,7 +102,6 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
                 TempSalesLine := SalesLine;
                 TempSalesLine.Insert();
             end;
-        end;
 
         if not CalculateSalesDocumentTax(SalesHeader, TempSalesLine, TempSalesTaxAmountLine) then
             exit(false);
@@ -154,7 +153,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
                     TempPurchaseLine.Insert();
                 until SourcePurchaseLine.Next() = 0;
         end;
-        if IncludeCurrentLine then begin
+        if IncludeCurrentLine then
             if TempPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.") then begin
                 TempPurchaseLine.TransferFields(PurchaseLine, false);
                 TempPurchaseLine.Modify();
@@ -162,7 +161,6 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
                 TempPurchaseLine := PurchaseLine;
                 TempPurchaseLine.Insert();
             end;
-        end;
 
         if not CalculatePurchaseDocumentTax(PurchaseHeader, TempPurchaseLine, TempSalesTaxAmountLine) then
             exit(false);

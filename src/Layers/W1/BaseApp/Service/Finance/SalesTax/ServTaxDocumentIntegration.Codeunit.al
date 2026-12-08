@@ -61,7 +61,7 @@ codeunit 5969 "Serv. Tax Document Integration" implements "Serv. Tax Document Ev
                     TempServiceLine.Insert();
                 until SourceServiceLine.Next() = 0;
         end;
-        if IncludeCurrentLine then begin
+        if IncludeCurrentLine then
             if TempServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.") then begin
                 TempServiceLine.TransferFields(ServiceLine, false);
                 TempServiceLine.Modify();
@@ -69,7 +69,6 @@ codeunit 5969 "Serv. Tax Document Integration" implements "Serv. Tax Document Ev
                 TempServiceLine := ServiceLine;
                 TempServiceLine.Insert();
             end;
-        end;
 
         if not CalculateServiceDocumentTax(ServiceHeader, TempServiceLine, TempSalesTaxAmountLine) then
             exit(false);
