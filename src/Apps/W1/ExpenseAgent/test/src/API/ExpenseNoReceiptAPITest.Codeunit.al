@@ -23,6 +23,7 @@ codeunit 148367 "Expense No Receipt API Test"
         LibraryGraphMgt: Codeunit "Library - Graph Mgt";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         IsInitialized: Boolean;
+        SuiteLCYCode: Code[10];
         ExpensesServiceNameTok: Label 'expenses', Locked = true;
         LCYCodeTok: Label 'TSTLCY', Locked = true;
 
@@ -421,7 +422,7 @@ codeunit 148367 "Expense No Receipt API Test"
         LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', 100);
     end;
 
-    // The suite runs without test isolation, so tests restore the LCY code they set.
+    // The suite runs without test isolation, so tests restore the LCY code they set, and Initialize restores it after a failure.
     local procedure SetLCYCode(NewLCYCode: Code[10]) OriginalLCYCode: Code[10]
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
@@ -430,6 +431,14 @@ codeunit 148367 "Expense No Receipt API Test"
         OriginalLCYCode := GeneralLedgerSetup."LCY Code";
         GeneralLedgerSetup."LCY Code" := NewLCYCode;
         GeneralLedgerSetup.Modify();
+    end;
+
+    local procedure GetLCYCode(): Code[10]
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        GeneralLedgerSetup.Get();
+        exit(GeneralLedgerSetup."LCY Code");
     end;
 
     local procedure PostReceiptRequirementCheck(ExpenseUser: Record "Expense User"; ExpenseCategoryCode: Code[20]; Amount: Decimal; CurrencyCode: Code[10]): JsonObject
@@ -495,6 +504,7 @@ codeunit 148367 "Expense No Receipt API Test"
         LibraryExpense.CleanUpBeforeTesting();
         if not IsInitialized then begin
             LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Expense No Receipt API Test");
+            SuiteLCYCode := GetLCYCode();
             LibraryERMCountryData.CreateVATData();
             LibraryERMCountryData.UpdateGeneralPostingSetup();
             LibraryERMCountryData.CreateGeneralPostingSetupData();
@@ -506,6 +516,9 @@ codeunit 148367 "Expense No Receipt API Test"
             IsInitialized := true;
             LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Expense No Receipt API Test");
         end;
+        // Restores the LCY code if a test that set it failed before its own restore.
+        if GetLCYCode() <> SuiteLCYCode then
+            SetLCYCode(SuiteLCYCode);
         ExpenseAgentSetup.Get();
         ExpenseAgentSetup."Allow No Receipt" := true;
         ExpenseAgentSetup."Use Rules" := false;

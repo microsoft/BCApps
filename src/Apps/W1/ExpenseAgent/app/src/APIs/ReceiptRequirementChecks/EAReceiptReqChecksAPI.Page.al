@@ -47,6 +47,7 @@ page 7426 "EA Receipt Req. Checks API"
                 field(currencyCode; CurrencyCodeDisplay)
                 {
                     Caption = 'Currency Code';
+                    ToolTip = 'Specifies the currency of the amount. Leave blank for the local currency.';
 
                     trigger OnValidate()
                     begin
@@ -91,7 +92,7 @@ page 7426 "EA Receipt Req. Checks API"
         Rec.Id := CreateGuid();
         Rec."Expense User SystemId" := GetScopedExpenseUserSystemId();
         if IsNullGuid(Rec."Expense User SystemId") or not ExpenseUser.GetBySystemId(Rec."Expense User SystemId") then
-            Error(ExpenseUserRequiredErr);
+            Error(ExpenseUserRequiredErr, ReceiptReqChecksRouteTok);
         ReceiptRequirement.Check(Rec);
         Rec.Insert();
         exit(false);
@@ -100,7 +101,8 @@ page 7426 "EA Receipt Req. Checks API"
     var
         CurrencyHelper: Codeunit "Expense API Currency Helper";
         CurrencyCodeDisplay: Code[10];
-        ExpenseUserRequiredErr: Label 'A receipt requirement check must be requested for an existing expense user through expenseUsers({id})/receiptRequirementChecks.';
+        ExpenseUserRequiredErr: Label 'A receipt requirement check must be requested for an existing expense user through %1.', Comment = '%1 = API route';
+        ReceiptReqChecksRouteTok: Label 'expenseUsers({id})/receiptRequirementChecks', Locked = true;
 
     // The expense user comes only from the expenseUsers({id}) navigation link, never from the request body.
     local procedure GetScopedExpenseUserSystemId() ExpenseUserSystemId: Guid
