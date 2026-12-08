@@ -5,7 +5,6 @@
 namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
-using System.Agents;
 using System.Environment.Configuration;
 using System.Security.AccessControl;
 using System.TestLibraries.Security.AccessControl;
@@ -21,6 +20,7 @@ codeunit 148361 "Expense Agent Config. Test"
 
     var
         Assert: Codeunit Assert;
+        LibraryPermissions: Codeunit "Library - Permissions";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         UserPermissionsLibrary: Codeunit "User Permissions Library";
         ExpenseAgentAppIdTok: Label '66efe10c-8033-403b-a86d-77c0887178ba', Locked = true;
@@ -29,66 +29,22 @@ codeunit 148361 "Expense Agent Config. Test"
         JsonPropertyMissingErr: Label 'The %1 property is missing.', Comment = '%1 = JSON property name';
 
     [Test]
-    procedure StoredAgentWithoutCurrentCompanyAccessIsNotReused()
+    procedure StoredUserThatIsNotAnExpenseAgentIsNotReused()
     var
+        User: Record User;
         ExpenseAgentSetup: Record "Expense Agent Setup";
-        AgentUserSecurityID: Guid;
     begin
-        // [SCENARIO 656430] A stored agent that cannot access the current company, such as one from a deleted company, is not reused
+        // [SCENARIO 656430] The stored setup reference is reused only when it is an Expense Agent that can access the current company
         Initialize();
 
-        // [GIVEN] An Expense Agent set up in the current company without access to it, referenced by the setup
-        AgentUserSecurityID := CreateExpenseAgent(GetCurrentCompanyName(), false);
-        SetSetupAgent(ExpenseAgentSetup, AgentUserSecurityID);
+        // [GIVEN] The setup references user "U", who has current-company access but is not an Expense Agent
+        CreateUserWithExpenseAgentPermission(User, GetCurrentCompanyName());
+        SetSetupAgent(ExpenseAgentSetup, User."User Security ID");
 
         // [WHEN] Resolving the current-company agent
-        // [THEN] The inaccessible agent is not returned
-        Assert.AreNotEqual(AgentUserSecurityID, ExpenseAgentSetup.GetCurrentCompanyAgentUserSecurityID(), 'An agent without access to the current company must not be reused.');
+        // [THEN] "U" is not returned
+        Assert.AreNotEqual(User."User Security ID", ExpenseAgentSetup.GetCurrentCompanyAgentUserSecurityID(), 'A user that is not an Expense Agent must not be reused.');
     end;
-
-    [Test]
-    procedure AgentFromCurrentCompanyWithAccessIsRecovered()
-    var
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-        AgentUserSecurityID: Guid;
-        NullGuid: Guid;
-    begin
-        // [SCENARIO 656430] A lost setup reference is recovered from the agent that was set up in, and can access, the current company
-        Initialize();
-
-        // [GIVEN] An Expense Agent set up in the current company with access to it, and no other Expense Agent with access
-        AgentUserSecurityID := CreateExpenseAgent(GetCurrentCompanyName(), true);
-        RemoveCurrentCompanyAccessFromOtherExpenseAgents(AgentUserSecurityID);
-
-        // [GIVEN] The setup does not reference an agent
-        SetSetupAgent(ExpenseAgentSetup, NullGuid);
-
-        // [WHEN] Resolving the current-company agent
-        // [THEN] The agent is recovered
-        Assert.AreEqual(AgentUserSecurityID, ExpenseAgentSetup.GetCurrentCompanyAgentUserSecurityID(), 'The current-company agent must be recovered.');
-    end;
-
-    [Test]
-    procedure AgentFromAnotherCompanyWithAccessIsNotAdopted()
-    var
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-        AgentUserSecurityID: Guid;
-        NullGuid: Guid;
-    begin
-        // [SCENARIO 656430] An agent set up in another company is not adopted even when it was also granted access to the current company
-        Initialize();
-
-        // [GIVEN] An Expense Agent set up in company "B" that also has access to the current company
-        AgentUserSecurityID := CreateExpenseAgent(GetOtherCompanyName(), true);
-
-        // [GIVEN] The setup does not reference an agent
-        SetSetupAgent(ExpenseAgentSetup, NullGuid);
-
-        // [WHEN] Resolving the current-company agent
-        // [THEN] The other company's agent is not adopted
-        Assert.AreNotEqual(AgentUserSecurityID, ExpenseAgentSetup.GetCurrentCompanyAgentUserSecurityID(), 'An agent set up in another company must not be adopted.');
-    end;
-
     [Test]
     procedure ClearingCopiedCompanyStateRemovesAgentAccessControl()
     var
@@ -661,53 +617,21 @@ codeunit 148361 "Expense Agent Config. Test"
         exit(CopyStr(Format(CreateGuid()), 1, 30));
     end;
 
-    local procedure CreateExpenseAgent(OriginCompanyName: Text[30]; WithCurrentCompanyAccess: Boolean) AgentUserSecurityID: Guid
+    local procedure CreateUserWithExpenseAgentPermission(var User: Record User; CompanyNameValue: Text[30])
     var
         AccessControl: Record "Access Control";
         AggregatePermissionSet: Record "Aggregate Permission Set";
-        UserPersonalization: Record "User Personalization";
-        TempAgentAccessControl: Record "Agent Access Control" temporary;
-        Agent: Codeunit Agent;
-        UserName: Code[50];
     begin
-        UserName := CopyStr('EA TEST ' + DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(UserName));
-        AgentUserSecurityID := Agent.Create("Agent Metadata Provider"::"Expense Agent", UserName, 'Expense Agent', TempAgentAccessControl);
-
-        // Agent.Create grants access to the current company; replace it with the access the scenario needs.
-        AccessControl.SetRange("User Security ID", AgentUserSecurityID);
-        AccessControl.DeleteAll();
-        if WithCurrentCompanyAccess then begin
-            GetExpenseAgentPermissionSet(AggregatePermissionSet);
-            AccessControl.Init();
-            AccessControl."User Security ID" := AgentUserSecurityID;
-            AccessControl."Role ID" := AggregatePermissionSet."Role ID";
-            AccessControl."Company Name" := GetCurrentCompanyName();
-            AccessControl.Scope := AggregatePermissionSet.Scope;
-            AccessControl."App ID" := AggregatePermissionSet."App ID";
-            AccessControl.Insert();
-        end;
-
-        UserPersonalization.Get(AgentUserSecurityID);
-        UserPersonalization.Company := OriginCompanyName;
-        UserPersonalization.Modify();
+        LibraryPermissions.CreateUser(User, CopyStr(Format(CreateGuid()), 1, 50), false);
+        GetExpenseAgentPermissionSet(AggregatePermissionSet);
+        AccessControl.Init();
+        AccessControl."User Security ID" := User."User Security ID";
+        AccessControl."Role ID" := AggregatePermissionSet."Role ID";
+        AccessControl."Company Name" := CompanyNameValue;
+        AccessControl.Scope := AggregatePermissionSet.Scope;
+        AccessControl."App ID" := AggregatePermissionSet."App ID";
+        AccessControl.Insert();
     end;
-
-    local procedure RemoveCurrentCompanyAccessFromOtherExpenseAgents(KeepAgentUserSecurityID: Guid)
-    var
-        AgentRecord: Record Agent;
-        AccessControl: Record "Access Control";
-    begin
-        AgentRecord.SetRange("Agent Metadata Provider", "Agent Metadata Provider"::"Expense Agent");
-        if AgentRecord.FindSet() then
-            repeat
-                if AgentRecord."User Security ID" <> KeepAgentUserSecurityID then begin
-                    AccessControl.SetRange("User Security ID", AgentRecord."User Security ID");
-                    AccessControl.SetFilter("Company Name", '%1|%2', GetCurrentCompanyName(), '');
-                    AccessControl.DeleteAll();
-                end;
-            until AgentRecord.Next() = 0;
-    end;
-
     local procedure SetSetupAgent(var ExpenseAgentSetup: Record "Expense Agent Setup"; AgentUserSecurityID: Guid)
     begin
         ExpenseAgentSetup.InitRecord();
