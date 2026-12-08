@@ -500,9 +500,6 @@ codeunit 131332 "Library - Cash Flow Helper"
         OnAfterCreatePurchaseLine(PurchaseHeader, GLAccount);
     end;
 
-
-
-
     procedure CreatePrepaymentAccount(GeneralPostingSetup: Record "General Posting Setup"; VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]): Code[20]
     var
         GLAccount: Record "G/L Account";
