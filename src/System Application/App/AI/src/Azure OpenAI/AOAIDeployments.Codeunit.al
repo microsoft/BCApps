@@ -195,4 +195,29 @@ codeunit 7768 "AOAI Deployments"
         NavApp.GetCallerModuleInfo(CallerModuleInfo);
         exit(AOAIDeploymentsImpl.GetGPT56CeresPreview(CallerModuleInfo));
     end;
+
+    /// <summary>
+    /// Returns the name of the latest AOAI deployment model of GPT-6 Chat.
+    /// </summary>
+    /// <returns>The deployment name.</returns>
+    procedure GetGPT6ChatLatest(): Text
+    var
+        CallerModuleInfo: ModuleInfo;
+    begin
+        NavApp.GetCallerModuleInfo(CallerModuleInfo);
+        exit(AOAIDeploymentsImpl.GetGPT6ChatLatest(CallerModuleInfo));
+    end;
+
+    /// <summary>
+    /// Returns the name of the preview AOAI deployment model of GPT-6 Chat.
+    /// </summary>
+    /// <remarks>Use this deployment when the chat messages contain file content parts.</remarks>
+    /// <returns>The deployment name.</returns>
+    procedure GetGPT6ChatPreview(): Text
+    var
+        CallerModuleInfo: ModuleInfo;
+    begin
+        NavApp.GetCallerModuleInfo(CallerModuleInfo);
+        exit(AOAIDeploymentsImpl.GetGPT6ChatPreview(CallerModuleInfo));
+    end;
 }

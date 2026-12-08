@@ -5,7 +5,6 @@
 namespace Microsoft.eServices.EDocument.Processing.AI;
 
 using System.AI;
-using System.Azure.KeyVault;
 using System.Environment;
 using System.Environment.Configuration;
 using System.Globalization;
@@ -28,8 +27,6 @@ codeunit 6195 "E-Doc. AI Tool Processor"
         AISystem: Interface IEDocAISystem;
         DeploymentName: Text;
         TelemetryDimensions: Dictionary of [Text, Text];
-        ModelSwitchSecretNameTok: Label 'EDocAIModelSwitch', Locked = true;
-        GPT56CeresTok: Label 'GPT56Ceres', Locked = true;
 
 
     /// <summary>
@@ -244,27 +241,14 @@ codeunit 6195 "E-Doc. AI Tool Processor"
     internal procedure GetChatCompletionsDeployment(UseCase: Option "Matching Assistance","PDF Extraction"): Text
     var
         AOAIDeployments: Codeunit "AOAI Deployments";
-        AzureKeyVault: Codeunit "Azure Key Vault";
-        ModelSwitchValue: Text;
-        UseGPT56: Boolean;
     begin
-        if not AzureKeyVault.GetAzureKeyVaultSecret(ModelSwitchSecretNameTok, ModelSwitchValue) then
-            ModelSwitchValue := '';
-        UseGPT56 := UpperCase(ModelSwitchValue.Trim()) = UpperCase(GPT56CeresTok);
-
         case UseCase of
             UseCase::"Matching Assistance":
-                if UseGPT56 then
-                    exit(AOAIDeployments.GetGPT56CeresLatest())
-                else
-                    exit(AOAIDeployments.GetGPT41Latest());
+                exit(AOAIDeployments.GetGPT6ChatLatest());
             UseCase::"PDF Extraction":
-                if UseGPT56 then
-                    exit(AOAIDeployments.GetGPT56CeresPreview())
-                else
-                    exit(AOAIDeployments.GetGPT41MiniPreview());
+                exit(AOAIDeployments.GetGPT6ChatPreview());
             else
-                exit(AOAIDeployments.GetGPT41Latest());
+                exit(AOAIDeployments.GetGPT6ChatLatest());
         end;
     end;
 
