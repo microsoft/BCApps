@@ -93,15 +93,15 @@ page 9886 "Effective Permissions Overview"
 
                     trigger OnAssistEdit()
                     var
-                        TempAllObjWithCaption: Record AllObjWithCaption temporary;
-                        Objects: Page Objects;
+                        AllObjWithCaption: Record AllObjWithCaption;
+                        AllObjectsWithCaption: Page "All Objects with Caption";
                         RecRef: RecordRef;
                     begin
-                        Objects.LookupMode(true);
-                        if Objects.RunModal() = Action::LookupOK then begin
-                            Objects.GetSelectedRecords(TempAllObjWithCaption);
-                            RecRef.GetTable(TempAllObjWithCaption);
-                            ObjIDFilter := SelectionFilterMgt.GetSelectionFilter(RecRef, TempAllObjWithCaption.FieldNo("Object ID"));
+                        AllObjectsWithCaption.LookupMode(true);
+                        if AllObjectsWithCaption.RunModal() = Action::LookupOK then begin
+                            AllObjectsWithCaption.GetSelectionFilter(AllObjWithCaption);
+                            RecRef.GetTable(AllObjWithCaption);
+                            ObjIDFilter := SelectionFilterMgt.GetSelectionFilter(RecRef, AllObjWithCaption.FieldNo("Object ID"));
                             ApplyFilters();
                         end;
                     end;
