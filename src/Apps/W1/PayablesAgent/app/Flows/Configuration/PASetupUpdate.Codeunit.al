@@ -9,9 +9,7 @@ using System.Agents;
 using System.Azure.Identity;
 using System.Email;
 using System.Environment;
-using System.Environment.Configuration;
 using System.Privacy;
-using System.Security.AccessControl;
 using System.Utilities;
 
 codeunit 3344 "PA Setup Update"
@@ -160,32 +158,20 @@ codeunit 3344 "PA Setup Update"
     begin
         if not PASetupUpdateParameters.GetSkipAgentConfiguration() then begin // Skipping the agent's configuration is valid in tests
             AppliedInstrConfigHash := DesiredSetup.GetAppliedInstrConfigHash();
-            DesiredSetup.SetUserSecurityId(ConfigureAgent(PASetupUpdateParameters, DesiredSetup, AppliedInstrConfigHash));
+            DesiredSetup.SetUserSecurityId(ConfigureAgent(PASetupUpdateParameters, AppliedInstrConfigHash));
             DesiredSetup.SetAppliedInstrConfigHash(AppliedInstrConfigHash);
         end;
         DesiredSetup.ApplySetup(PASetupUpdateParameters.Activating());
     end;
 
-    local procedure ConfigureAgent(var PASetupUpdateParameters: Codeunit "PA Setup Update Parameters"; DesiredSetup: Codeunit "PA Setup"; var AppliedInstrConfigHash: Text[64]): Guid
+    local procedure ConfigureAgent(var PASetupUpdateParameters: Codeunit "PA Setup Update Parameters"; var AppliedInstrConfigHash: Text[64]): Guid
     var
-        TempAccessControlBuffer: Record "Access Control Buffer" temporary;
         TempAgentSetupBuffer: Record "Agent Setup Buffer";
-        Agent: Codeunit Agent;
         AgentSetup: Codeunit "Agent Setup";
-        CurrentModuleInfo: ModuleInfo;
         AgentUserId: Guid;
     begin
         PASetupUpdateParameters.GetAgentSetupBuffer(TempAgentSetupBuffer);
         AgentUserId := AgentSetup.SaveChanges(TempAgentSetupBuffer);
-
-        NavApp.GetCurrentModuleInfo(CurrentModuleInfo);
-        Agent.SetProfile(AgentUserId, DesiredSetup.GetAgentProfile(), CurrentModuleInfo.Id);
-        TempAccessControlBuffer."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(TempAccessControlBuffer."Company Name"));
-        TempAccessControlBuffer.Scope := TempAccessControlBuffer.Scope::System;
-        TempAccessControlBuffer."App ID" := CurrentModuleInfo.Id;
-        TempAccessControlBuffer."Role ID" := DesiredSetup.GetAgentPermissionSet();
-        TempAccessControlBuffer.Insert();
-        Agent.UpdateAccessControl(AgentUserId, TempAccessControlBuffer);
 
         // Apply agent instructions and capture the hash; ApplySetup saves it together with the rest of the setup.
         if not IsNullGuid(AgentUserId) then
