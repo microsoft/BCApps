@@ -69,6 +69,20 @@ Describe 'PreCompileApp workspace baseline' {
         }
     }
 
+    It 'retains localization and feature symbols in the analyzer-free comparison baseline' {
+        $parameters.PreprocessorSymbols = @('CLEAN30', 'CLEANSCHEMA29', 'INTERCOMPANY_IT', 'DEBUG')
+
+        & "$PSScriptRoot/../PreCompileApp.ps1" -appType app -parameters ([ref]$parameters)
+
+        Should -Invoke CompileAppsInWorkspace -Times 1 -Exactly -ParameterFilter {
+            @($Analyzers).Count -eq 0 -and @($CustomAnalyzers).Count -eq 0 -and
+            @($PreprocessorSymbols).Count -eq 2 -and
+            $PreprocessorSymbols -contains 'INTERCOMPANY_IT' -and
+            $PreprocessorSymbols -contains 'DEBUG'
+        }
+        $parameters.PreprocessorSymbols | Should -Be @('CLEAN30', 'CLEANSCHEMA29', 'INTERCOMPANY_IT', 'DEBUG')
+    }
+
     It 'preserves compiler failures and does not continue to the breaking-change setup' {
         Mock CompileAppsInWorkspace { throw 'baseline compiler failed' }
 
