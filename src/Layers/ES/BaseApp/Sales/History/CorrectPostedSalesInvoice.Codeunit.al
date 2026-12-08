@@ -1109,7 +1109,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
         if RestoreOrderQuantity then begin
             if SalesLine.Type = SalesLine.Type::Item then begin
                 SalesInvoiceLine.GetItemLedgEntries(TempItemLedgerEntry, false);
-                SalesCrMemoLine.GetItemLedgEntries(TempCrMemoItemLedgerEntry, false);
+                SalesCrMemoLine.GetItemLedgEntries(TempCrMemoItemLedgerEntry, true);
                 UndoPostingManagement.FilterItemLedgEntriesByReversedTracking(TempItemLedgerEntry, TempCrMemoItemLedgerEntry);
             end;
 
@@ -1127,7 +1127,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
                     UpdateWhseRequest(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Location Code");
 
                 TempItemLedgerEntry.SetFilter("Item Tracking", '<>%1', TempItemLedgerEntry."Item Tracking"::None.AsInteger());
-                UndoPostingManagement.RevertPostedItemTracking(TempItemLedgerEntry, SalesInvoiceLine."Shipment Date", true);
+                UndoPostingManagement.RevertPostedItemTracking(TempItemLedgerEntry, SalesInvoiceLine."Shipment Date", true, true);
             end;
     end;
 
