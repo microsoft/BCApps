@@ -2,446 +2,535 @@
   {
     "codeunitId": 134077,
     "codeunitName": "ERM Currency Factor",
-    "method": "GeneralJournalWithAmount"
+    "method": "GeneralJournalWithAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134077,
     "codeunitName": "ERM Currency Factor",
-    "method": "GeneralJournalWithApplyEntry"
+    "method": "GeneralJournalWithApplyEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134082,
     "codeunitName": "ERM Apply Invoice EMU Currency",
-    "method": "ApplyInvoiceEMUCurrAdjExchRate"
+    "method": "ApplyInvoiceEMUCurrAdjExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134082,
     "codeunitName": "ERM Apply Invoice EMU Currency",
-    "method": "ApplyInvoiceWithEMUCurrency"
+    "method": "ApplyInvoiceWithEMUCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "CustomerBlockedOpeningBalanceNotCreated"
+    "method": "CustomerBlockedOpeningBalanceNotCreated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "CustomerPrivacyBlockedAllOpeningBalanceNotCreated"
+    "method": "CustomerPrivacyBlockedAllOpeningBalanceNotCreated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "CustomersOpeningBalanceUsesCorrectPostingDateInClassicMode"
+    "method": "CustomersOpeningBalanceUsesCorrectPostingDateInClassicMode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "CustomersOpeningBalanceUsesCorrectPostingDateInSimpleMode"
+    "method": "CustomersOpeningBalanceUsesCorrectPostingDateInSimpleMode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "PrepareCreateCustomerOpeningBalance"
+    "method": "PrepareCreateCustomerOpeningBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "PrepareCreateVendorOpeningBalance"
+    "method": "PrepareCreateVendorOpeningBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "VendorBlockedOpeningBalanceNotCreated"
+    "method": "VendorBlockedOpeningBalanceNotCreated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "VendorPrivacyBlockedAllOpeningBalanceNotCreated"
+    "method": "VendorPrivacyBlockedAllOpeningBalanceNotCreated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "VendorsOpeningBalanceUsesCorrectPostingDateInClassicMode"
+    "method": "VendorsOpeningBalanceUsesCorrectPostingDateInClassicMode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134232,
     "codeunitName": "ERM Prepare Journal",
-    "method": "VendorsOpeningBalanceUsesCorrectPostingDateInSimpleMode"
+    "method": "VendorsOpeningBalanceUsesCorrectPostingDateInSimpleMode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchCustLedgerEntryCustNoVsAmt"
+    "method": "MatchCustLedgerEntryCustNoVsAmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchCustLedgerEntryDescVsDesc2"
+    "method": "MatchCustLedgerEntryDescVsDesc2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchCustLedgerEntryDocNoAndName"
+    "method": "MatchCustLedgerEntryDocNoAndName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchCustLedgerEntryDocNoAndNameDesc2"
+    "method": "MatchCustLedgerEntryDocNoAndNameDesc2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchCustLedgerEntryDocNoVsName"
+    "method": "MatchCustLedgerEntryDocNoVsName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchCustLedgerEntryDocNoVsNameDesc2"
+    "method": "MatchCustLedgerEntryDocNoVsNameDesc2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchCustLedgerEntryDocNoVsNoDesc2"
+    "method": "MatchCustLedgerEntryDocNoVsNoDesc2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchCustLedgerEntryGeneral"
+    "method": "MatchCustLedgerEntryGeneral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchToEarlierCustLedgerEntryNotAllowed"
+    "method": "MatchToEarlierCustLedgerEntryNotAllowed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchToEarlierVendorLedgerEntryNotAllowed"
+    "method": "MatchToEarlierVendorLedgerEntryNotAllowed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchVendorLedgerEntryDocNoAndName"
+    "method": "MatchVendorLedgerEntryDocNoAndName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchVendorLedgerEntryDocNoAndNameDesc2"
+    "method": "MatchVendorLedgerEntryDocNoAndNameDesc2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchVendorLedgerEntryDocNoVsName"
+    "method": "MatchVendorLedgerEntryDocNoVsName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchVendorLedgerEntryDocNoVsNameDesc2"
+    "method": "MatchVendorLedgerEntryDocNoVsNameDesc2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchVendorLedgerEntryDocNoVsNoDesc2"
+    "method": "MatchVendorLedgerEntryDocNoVsNoDesc2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchVendorLedgerEntryGeneral"
+    "method": "MatchVendorLedgerEntryGeneral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134250,
     "codeunitName": "Match General Jnl Lines UT",
-    "method": "MatchVendorLedgerEntryVendorNoVsAmt"
+    "method": "MatchVendorLedgerEntryVendorNoVsAmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134321,
     "codeunitName": "General Journal Batch Approval",
-    "method": "ApprovalRequestSentToFirstQualifiedApproverSalesPersonSalesOrder"
+    "method": "ApprovalRequestSentToFirstQualifiedApproverSalesPersonSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134408,
     "codeunitName": "Incom. Doc. Attach. FactBox",
-    "method": "AttachIncomingDocFilesShouldNotGiveErrorWhenCreatePurchDocUsingRecurringLines"
+    "method": "AttachIncomingDocFilesShouldNotGiveErrorWhenCreatePurchDocUsingRecurringLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134408,
     "codeunitName": "Incom. Doc. Attach. FactBox",
-    "method": "CashReceiptJournal_Multiline_Attach_Prev_Next"
+    "method": "CashReceiptJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134408,
     "codeunitName": "Incom. Doc. Attach. FactBox",
-    "method": "CashReceiptJournalUploadMainAndSupportAttachmentThenInsertNewLine"
+    "method": "CashReceiptJournalUploadMainAndSupportAttachmentThenInsertNewLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134408,
     "codeunitName": "Incom. Doc. Attach. FactBox",
-    "method": "GeneralJournal_Multiline_Attach_Prev_Next"
+    "method": "GeneralJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134408,
     "codeunitName": "Incom. Doc. Attach. FactBox",
-    "method": "PaymentJournal_Multiline_Attach_Prev_Next"
+    "method": "PaymentJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134408,
     "codeunitName": "Incom. Doc. Attach. FactBox",
-    "method": "PaymentJournalPreviewPostingWithMainAttachmentInOneLineAndSupportingAttachmentOnOtherLine"
+    "method": "PaymentJournalPreviewPostingWithMainAttachmentInOneLineAndSupportingAttachmentOnOtherLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134408,
     "codeunitName": "Incom. Doc. Attach. FactBox",
-    "method": "PurchaseJournal_Multiline_Attach_Prev_Next"
+    "method": "PurchaseJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134408,
     "codeunitName": "Incom. Doc. Attach. FactBox",
-    "method": "PurchaseJournalWithMainAttachmentInOneLineAndSupportingAttachmentOnOtherLine"
+    "method": "PurchaseJournalWithMainAttachmentInOneLineAndSupportingAttachmentOnOtherLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134408,
     "codeunitName": "Incom. Doc. Attach. FactBox",
-    "method": "SalesJournal_Multiline_Attach_Prev_Next"
+    "method": "SalesJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134420,
     "codeunitName": "ERM Journal Posting",
-    "method": "RecordLinkDeletedAfterPostingGenJnlLine"
+    "method": "RecordLinkDeletedAfterPostingGenJnlLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134420,
     "codeunitName": "ERM Journal Posting",
-    "method": "TestGenJnlPosting_NoSeries_Match"
+    "method": "TestGenJnlPosting_NoSeries_Match",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134420,
     "codeunitName": "ERM Journal Posting",
-    "method": "TestGenJnlPosting_NoSeries_Match_2lines"
+    "method": "TestGenJnlPosting_NoSeries_Match_2lines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134420,
     "codeunitName": "ERM Journal Posting",
-    "method": "TestGenJnlPosting_NoSeries_Match_2linesReversed"
+    "method": "TestGenJnlPosting_NoSeries_Match_2linesReversed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134420,
     "codeunitName": "ERM Journal Posting",
-    "method": "TestGenJnlPosting_NoSeries_Match_2linesReversedNoForceBalance"
+    "method": "TestGenJnlPosting_NoSeries_Match_2linesReversedNoForceBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134420,
     "codeunitName": "ERM Journal Posting",
-    "method": "TestGenJnlPosting_NoSeries_NoMatch"
+    "method": "TestGenJnlPosting_NoSeries_NoMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134420,
     "codeunitName": "ERM Journal Posting",
-    "method": "TestGenJnlPosting_NoSeries_PatternMatch"
+    "method": "TestGenJnlPosting_NoSeries_PatternMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "AppliesToExtDocNoOnApplyCustLedgEntry"
+    "method": "AppliesToExtDocNoOnApplyCustLedgEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "AppliesToExtDocNoOnApplyVendLedgEntry"
+    "method": "AppliesToExtDocNoOnApplyVendLedgEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "ClearAppliesToExtDocNoOnClearApplyCustLedgEntry"
+    "method": "ClearAppliesToExtDocNoOnClearApplyCustLedgEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "ClearAppliesToExtDocNoOnClearApplyVendLedgEntry"
+    "method": "ClearAppliesToExtDocNoOnClearApplyVendLedgEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "DueDateOnCrMemoGenJournalLineEmptyPaymentTerms"
+    "method": "DueDateOnCrMemoGenJournalLineEmptyPaymentTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "DueDateOnInvoiceGenJournalLineEmptyPaymentTerms"
+    "method": "DueDateOnInvoiceGenJournalLineEmptyPaymentTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "GetAmountFromVendLedgerEntry"
+    "method": "GetAmountFromVendLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "NoDeleteWithJobQueueStatusScheduledOrPosting"
+    "method": "NoDeleteWithJobQueueStatusScheduledOrPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "NoModifyWithJobQueueStatusScheduledOrPosting"
+    "method": "NoModifyWithJobQueueStatusScheduledOrPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "NoRenameWithJobQueueStatusScheduledOrPosting"
+    "method": "NoRenameWithJobQueueStatusScheduledOrPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "NoRenumberingForPrintedDoc"
+    "method": "NoRenumberingForPrintedDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "NoRenumberWithJobQueueStatusScheduledOrPosting"
+    "method": "NoRenumberWithJobQueueStatusScheduledOrPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "RenumberDocNoMultipleLinesWhenGenJnlLineDeleted"
+    "method": "RenumberDocNoMultipleLinesWhenGenJnlLineDeleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "RenumberDocNoMultipleLinesWithAppliesToIdCustomer"
+    "method": "RenumberDocNoMultipleLinesWithAppliesToIdCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "RenumberDocNoMultipleLinesWithAppliesToIdVendor"
+    "method": "RenumberDocNoMultipleLinesWithAppliesToIdVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "RenumberDocNoOneLineWithAppliesToIdCustomer"
+    "method": "RenumberDocNoOneLineWithAppliesToIdCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134920,
     "codeunitName": "ERM General Journal UT",
-    "method": "RenumberDocNoOneLineWithAppliesToIdVendor"
+    "method": "RenumberDocNoOneLineWithAppliesToIdVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AccountNoChangedFromBlankToCustomerWhenValidateApplToDocNo"
+    "method": "AccountNoChangedFromBlankToCustomerWhenValidateApplToDocNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AccountNoChangedFromBlankToVendorWhenValidateApplToDocNo"
+    "method": "AccountNoChangedFromBlankToVendorWhenValidateApplToDocNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AppliesToDocNoClearedOnUpdateVendorAccountNo"
+    "method": "AppliesToDocNoClearedOnUpdateVendorAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AppliesToDocNoClearedOnUpdateVendorBalAccountNo"
+    "method": "AppliesToDocNoClearedOnUpdateVendorBalAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AppliesToDocNoIsNotClearedOnUpdateGLAccountNo"
+    "method": "AppliesToDocNoIsNotClearedOnUpdateGLAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AppliesToDocNoIsNotClearedOnUpdateGLBalAccountNo"
+    "method": "AppliesToDocNoIsNotClearedOnUpdateGLBalAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AppliesToIdClearedOnUpdateVendorAccountNo"
+    "method": "AppliesToIdClearedOnUpdateVendorAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AppliesToIdClearedOnUpdateVendorBalAccountNo"
+    "method": "AppliesToIdClearedOnUpdateVendorBalAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AppliesToIdIsNotClearedOnUpdateGLAccountNo"
+    "method": "AppliesToIdIsNotClearedOnUpdateGLAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134930,
     "codeunitName": "ERM Applies-To Doc. No.",
-    "method": "AppliesToIdIsNotClearedOnUpdateGLBalAccountNo"
+    "method": "AppliesToIdIsNotClearedOnUpdateGLBalAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134932,
     "codeunitName": "ERM Gen. Jnl. Error Handling",
-    "method": "BatchErrorsDrillDown"
+    "method": "BatchErrorsDrillDown",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134932,
     "codeunitName": "ERM Gen. Jnl. Error Handling",
-    "method": "CurrentLineTwoErrors"
+    "method": "CurrentLineTwoErrors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134932,
     "codeunitName": "ERM Gen. Jnl. Error Handling",
-    "method": "GeneralJournalCatchCheckPostError"
+    "method": "GeneralJournalCatchCheckPostError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134932,
     "codeunitName": "ERM Gen. Jnl. Error Handling",
-    "method": "JournalLineErrorsFactBoxFieldErrorNoErrorMessage"
+    "method": "JournalLineErrorsFactBoxFieldErrorNoErrorMessage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134932,
     "codeunitName": "ERM Gen. Jnl. Error Handling",
-    "method": "NumberOfDocumentOutOfBalanceErrors"
+    "method": "NumberOfDocumentOutOfBalanceErrors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134932,
     "codeunitName": "ERM Gen. Jnl. Error Handling",
-    "method": "NumberOfLinesWithErrors"
+    "method": "NumberOfLinesWithErrors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134933,
     "codeunitName": "Net Cust/Vend Balances Test",
-    "method": "T003_DrillDownBalanceAsVendor"
+    "method": "T003_DrillDownBalanceAsVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134933,
     "codeunitName": "Net Cust/Vend Balances Test",
-    "method": "T004_DrillDownBalanceAsCustomer"
+    "method": "T004_DrillDownBalanceAsCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134933,
     "codeunitName": "Net Cust/Vend Balances Test",
-    "method": "T005_DrillDownBalanceAsVendorStatsFactBox"
+    "method": "T005_DrillDownBalanceAsVendorStatsFactBox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134933,
     "codeunitName": "Net Cust/Vend Balances Test",
-    "method": "T006_DrillDownBalanceAsCustomerStatsFactBox"
+    "method": "T006_DrillDownBalanceAsCustomerStatsFactBox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134933,
     "codeunitName": "Net Cust/Vend Balances Test",
-    "method": "T033_VendorInvoiceFCYToCustomerInvoiceFCYOnDiffDates"
+    "method": "T033_VendorInvoiceFCYToCustomerInvoiceFCYOnDiffDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136602,
     "codeunitName": "ERM RS Create Journal Lines",
-    "method": "CheckGLAccTypePostingOnVendorPostingGroup"
+    "method": "CheckGLAccTypePostingOnVendorPostingGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136602,
     "codeunitName": "ERM RS Create Journal Lines",
-    "method": "CustomerWithoutFilter"
+    "method": "CustomerWithoutFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136602,
     "codeunitName": "ERM RS Create Journal Lines",
-    "method": "VendorWithoutFilter"
+    "method": "VendorWithoutFilter",
+    "scope": "BCApps"
   }
 ]
