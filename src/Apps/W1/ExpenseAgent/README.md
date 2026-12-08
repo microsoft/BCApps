@@ -115,7 +115,8 @@ attachment enforcement is `Warning` or blank, because a missing receipt then
 never blocks release. Otherwise it is `true`: the expense report can't be
 released without a receipt or a current no receipt declaration. The amount is
 converted to local currency with the exchange rate on `expenseDate`, or on the
-work date when the date is blank. `currencyCode` and `expenseDate` can be
+work date when the date is blank. `expenseCategory` and a non-zero `amount` are
+required. `currencyCode` and `expenseDate` can be
 omitted for local currency amounts. As on `expenses`, a `currencyCode` equal to
 the LCY code is treated as local currency, and the response returns the LCY
 code for local currency amounts.

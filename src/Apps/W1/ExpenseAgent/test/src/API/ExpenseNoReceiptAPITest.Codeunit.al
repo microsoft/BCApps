@@ -375,6 +375,27 @@ codeunit 148367 "Expense No Receipt API Test"
         Assert.ExpectedError('Expense Category must have a value');
     end;
 
+    [Test]
+    procedure ReceiptRequirementCheckWithoutAmountFails()
+    var
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
+        RequestBody: JsonObject;
+    begin
+        // [SCENARIO] A check needs an amount, so an omitted amount is not treated as zero under the limit
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        CreateCategoryWithNoReceiptLimit(ExpenseCategory, ExpenseCategory."Attachment Enforcement"::"Not needed under limit", 50);
+        RequestBody.Add('expenseCategory', ExpenseCategory.Code);
+        RequestBody.Add('expenseDate', Format(WorkDate(), 0, 9));
+
+        // [WHEN] Checking without an amount
+        asserterror PostReceiptRequirementCheckBody(ExpenseUser, RequestBody);
+
+        // [THEN] The amount is required
+        Assert.ExpectedError('Amount must have a value');
+    end;
+
     local procedure CreateCategoryWithNoReceiptLimit(var ExpenseCategory: Record "Expense Category"; AttachmentEnforcement: Enum "Expense Attachment Enforcement"; NoReceiptLimit: Decimal)
     begin
         LibraryExpense.CreateExpenseCategory(
@@ -411,18 +432,24 @@ codeunit 148367 "Expense No Receipt API Test"
         GeneralLedgerSetup.Modify();
     end;
 
-    local procedure PostReceiptRequirementCheck(ExpenseUser: Record "Expense User"; ExpenseCategoryCode: Code[20]; Amount: Decimal; CurrencyCode: Code[10]) Response: JsonObject
+    local procedure PostReceiptRequirementCheck(ExpenseUser: Record "Expense User"; ExpenseCategoryCode: Code[20]; Amount: Decimal; CurrencyCode: Code[10]): JsonObject
     var
         RequestBody: JsonObject;
+    begin
+        RequestBody.Add('expenseCategory', ExpenseCategoryCode);
+        RequestBody.Add('amount', Amount);
+        RequestBody.Add('currencyCode', CurrencyCode);
+        RequestBody.Add('expenseDate', Format(WorkDate(), 0, 9));
+        exit(PostReceiptRequirementCheckBody(ExpenseUser, RequestBody));
+    end;
+
+    local procedure PostReceiptRequirementCheckBody(ExpenseUser: Record "Expense User"; RequestBody: JsonObject) Response: JsonObject
+    var
         RequestText: Text;
         ResponseText: Text;
         TargetURL: Text;
     begin
         Commit();
-        RequestBody.Add('expenseCategory', ExpenseCategoryCode);
-        RequestBody.Add('amount', Amount);
-        RequestBody.Add('currencyCode', CurrencyCode);
-        RequestBody.Add('expenseDate', Format(WorkDate(), 0, 9));
         RequestBody.WriteTo(RequestText);
         TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(ExpenseUser.SystemId), Page::"Expense Users API", 'expenseUsers', 'receiptRequirementChecks');

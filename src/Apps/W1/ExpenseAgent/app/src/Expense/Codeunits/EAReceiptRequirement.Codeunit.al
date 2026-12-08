@@ -83,6 +83,7 @@ codeunit 7451 "EA Receipt Requirement"
         AmountLCY: Decimal;
     begin
         ReceiptReqCheckBuffer.TestField("Expense Category");
+        ReceiptReqCheckBuffer.TestField(Amount);
         ExpenseCategory.Get(ReceiptReqCheckBuffer."Expense Category");
 
         CurrencyFactor := GetCurrencyFactor(ReceiptReqCheckBuffer."Currency Code", ReceiptReqCheckBuffer."Expense Date");
