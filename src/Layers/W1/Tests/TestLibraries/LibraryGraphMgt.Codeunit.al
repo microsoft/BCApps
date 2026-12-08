@@ -539,7 +539,7 @@ codeunit 130618 "Library - Graph Mgt"
         ResponseTextBuilder: TextBuilder;
         TextLine: Text;
     begin
-        TempBlob.CreateInStream(ResponseInStream);
+        TempBlob.CreateInStream(ResponseInStream, TextEncoding::UTF8);
         while ResponseInStream.ReadText(TextLine) > 0 do
             ResponseTextBuilder.Append(TextLine);
 
