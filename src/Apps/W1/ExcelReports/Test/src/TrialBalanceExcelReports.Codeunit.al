@@ -11,6 +11,7 @@ using Microsoft.Finance.ExcelReports;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Budget;
 using Microsoft.Finance.GeneralLedger.Ledger;
+using System.TestLibraries.Utilities;
 
 codeunit 139544 "Trial Balance Excel Reports"
 {
@@ -23,8 +24,10 @@ codeunit 139544 "Trial Balance Excel Reports"
         LibraryERM: Codeunit "Library - ERM";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         Assert: Codeunit Assert;
         CombinationNotExportedErr: Label 'Combination %1 should be exported.', Comment = '%1 = account and dimension combination', Locked = true;
+        CombinationExportedErr: Label 'Combination %1 should not be exported.', Comment = '%1 = account and dimension combination', Locked = true;
         UnexpectedNetChangeErr: Label 'Unexpected net change for combination %1.', Comment = '%1 = account and dimension combination', Locked = true;
 
     [Test]
@@ -359,6 +362,126 @@ codeunit 139544 "Trial Balance Excel Reports"
         // [THEN] The A1 line is exported in both periods with zero net change, because its balance includes the entry before the lower bound
         VerifyNetChangeForCombination(NetChangePerCombination, GLAccount."No.", WorkDate(), DimensionValueA1.Code, '', 0);
         VerifyNetChangeForCombination(NetChangePerCombination, GLAccount."No.", SecondPeriodStart, DimensionValueA1.Code, '', 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('EXRTrialBalanceByPeriodFilterHandler')]
+    procedure TrialBalanceByPeriodRespectsGlobalDimension1Filter()
+    var
+        GLAccount: Record "G/L Account";
+        Dimension1: Record Dimension;
+        DimensionValueA1: Record "Dimension Value";
+        DimensionValueA2: Record "Dimension Value";
+        NetChangePerCombination: Dictionary of [Text, Decimal];
+        Variant: Variant;
+        RequestPageXml: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662701] Trial Balance by Period (Excel) only includes entries and lines matching the Global Dimension 1 Filter
+        Initialize();
+
+        // [GIVEN] A posting account with entries (A1, 100) and (A2, 50) for global dimension 1 values A1 and A2
+        CreateGLAccount(GLAccount);
+        CreateGlobalDimensionValue(Dimension1, DimensionValueA1, 1);
+        CreateGlobalDimensionValue(Dimension1, DimensionValueA2, 1);
+        CreateGLEntryWithAmount(GLAccount."No.", DimensionValueA1.Code, '', '', WorkDate(), 100);
+        CreateGLEntryWithAmount(GLAccount."No.", DimensionValueA2.Code, '', '', WorkDate(), 50);
+        Commit();
+
+        // [WHEN] Running the report with Global Dimension 1 Filter = A1, showing lines with zero values
+        LibraryVariableStorage.Enqueue(DimensionValueA1.Code);
+        LibraryVariableStorage.Enqueue('');
+        LibraryVariableStorage.Enqueue(false);
+        RequestPageXml := Report.RunRequestPage(Report::"EXR Trial Bal by Period Excel", RequestPageXml);
+        LibraryReportDataset.RunReportAndLoad(Report::"EXR Trial Bal by Period Excel", Variant, RequestPageXml);
+        CollectNetChangePerCombination(NetChangePerCombination);
+
+        // [THEN] The account total and the A1 line only include the A1 entry
+        VerifyNetChangeForCombination(NetChangePerCombination, GLAccount."No.", WorkDate(), '', '', 100);
+        VerifyNetChangeForCombination(NetChangePerCombination, GLAccount."No.", WorkDate(), DimensionValueA1.Code, '', 100);
+
+        // [THEN] No line is exported for A2
+        Assert.IsFalse(
+            NetChangePerCombination.ContainsKey(GetCombinationKey(GLAccount."No.", Format(WorkDate(), 0, 9), DimensionValueA2.Code, '')),
+            StrSubstNo(CombinationExportedErr, GetCombinationKey(GLAccount."No.", Format(WorkDate(), 0, 9), DimensionValueA2.Code, '')));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('EXRTrialBalanceByPeriodFilterHandler')]
+    procedure TrialBalanceByPeriodRespectsGlobalDimension2Filter()
+    var
+        GLAccount: Record "G/L Account";
+        Dimension2: Record Dimension;
+        DimensionValueB1: Record "Dimension Value";
+        DimensionValueB2: Record "Dimension Value";
+        NetChangePerCombination: Dictionary of [Text, Decimal];
+        Variant: Variant;
+        RequestPageXml: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662701] Trial Balance by Period (Excel) only includes entries and lines matching the Global Dimension 2 Filter
+        Initialize();
+
+        // [GIVEN] A posting account with entries (B1, 100) and (B2, 50) for global dimension 2 values B1 and B2
+        CreateGLAccount(GLAccount);
+        CreateGlobalDimensionValue(Dimension2, DimensionValueB1, 2);
+        CreateGlobalDimensionValue(Dimension2, DimensionValueB2, 2);
+        CreateGLEntryWithAmount(GLAccount."No.", '', DimensionValueB1.Code, '', WorkDate(), 100);
+        CreateGLEntryWithAmount(GLAccount."No.", '', DimensionValueB2.Code, '', WorkDate(), 50);
+        Commit();
+
+        // [WHEN] Running the report with Global Dimension 2 Filter = B1, hiding lines with zero values
+        LibraryVariableStorage.Enqueue('');
+        LibraryVariableStorage.Enqueue(DimensionValueB1.Code);
+        LibraryVariableStorage.Enqueue(true);
+        RequestPageXml := Report.RunRequestPage(Report::"EXR Trial Bal by Period Excel", RequestPageXml);
+        LibraryReportDataset.RunReportAndLoad(Report::"EXR Trial Bal by Period Excel", Variant, RequestPageXml);
+        CollectNetChangePerCombination(NetChangePerCombination);
+
+        // [THEN] The account total and the B1 line only include the B1 entry
+        VerifyNetChangeForCombination(NetChangePerCombination, GLAccount."No.", WorkDate(), '', '', 100);
+        VerifyNetChangeForCombination(NetChangePerCombination, GLAccount."No.", WorkDate(), '', DimensionValueB1.Code, 100);
+
+        // [THEN] No line is exported for B2
+        Assert.IsFalse(
+            NetChangePerCombination.ContainsKey(GetCombinationKey(GLAccount."No.", Format(WorkDate(), 0, 9), '', DimensionValueB2.Code)),
+            StrSubstNo(CombinationExportedErr, GetCombinationKey(GLAccount."No.", Format(WorkDate(), 0, 9), '', DimensionValueB2.Code)));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('EXRTrialBalanceByPeriodFilterHandler')]
+    procedure TrialBalanceByPeriodHidesAccountsWithoutLinesWhenHidingZeroValues()
+    var
+        ActiveGLAccount: Record "G/L Account";
+        IdleGLAccount: Record "G/L Account";
+        Variant: Variant;
+        RequestPageXml: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662701] With Hide Lines with Zero Values, Trial Balance by Period (Excel) doesn't export accounts without lines
+        Initialize();
+
+        // [GIVEN] An account with an entry of 100 and an account without entries
+        CreateGLAccount(ActiveGLAccount);
+        CreateGLAccount(IdleGLAccount);
+        CreateGLEntryWithAmount(ActiveGLAccount."No.", '', '', '', WorkDate(), 100);
+        Commit();
+
+        // [WHEN] Running the report hiding lines with zero values
+        LibraryVariableStorage.Enqueue('');
+        LibraryVariableStorage.Enqueue('');
+        LibraryVariableStorage.Enqueue(true);
+        RequestPageXml := Report.RunRequestPage(Report::"EXR Trial Bal by Period Excel", RequestPageXml);
+        LibraryReportDataset.RunReportAndLoad(Report::"EXR Trial Bal by Period Excel", Variant, RequestPageXml);
+
+        // [THEN] Only the account with an entry is exported
+        LibraryReportDataset.SetXmlNodeList('DataItem[@name="TrialBalanceByPeriod"]');
+        Assert.AreEqual(1, LibraryReportDataset.RowCount(), 'Only accounts with lines should be exported');
+        LibraryReportDataset.AssertElementWithValueNotExist('AccountNumber', IdleGLAccount."No.");
+        LibraryReportDataset.AssertElementWithValueExists('AccountNumber', ActiveGLAccount."No.");
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -1244,6 +1367,7 @@ codeunit 139544 "Trial Balance Excel Reports"
         DimensionValue: Record "Dimension Value";
         BusinessUnit: Record "Business Unit";
     begin
+        LibraryVariableStorage.Clear();
         DimensionValue.DeleteAll();
         Dimension.DeleteAll();
         GLAccount.DeleteAll();
@@ -1479,6 +1603,16 @@ codeunit 139544 "Trial Balance Excel Reports"
     begin
         EXRTrialBalanceByPeriodExcel.TrialBalanceByPeriod.SetFilter("Date Filter", Format(WorkDate()));
         EXRTrialBalanceByPeriodExcel.HideLinesWithZeroValuesField.SetValue(false);
+        EXRTrialBalanceByPeriodExcel.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure EXRTrialBalanceByPeriodFilterHandler(var EXRTrialBalanceByPeriodExcel: TestRequestPage "EXR Trial Bal by Period Excel")
+    begin
+        EXRTrialBalanceByPeriodExcel.TrialBalanceByPeriod.SetFilter("Date Filter", Format(WorkDate()));
+        EXRTrialBalanceByPeriodExcel.TrialBalanceByPeriod.SetFilter("Global Dimension 1 Filter", LibraryVariableStorage.DequeueText());
+        EXRTrialBalanceByPeriodExcel.TrialBalanceByPeriod.SetFilter("Global Dimension 2 Filter", LibraryVariableStorage.DequeueText());
+        EXRTrialBalanceByPeriodExcel.HideLinesWithZeroValuesField.SetValue(LibraryVariableStorage.DequeueBoolean());
         EXRTrialBalanceByPeriodExcel.OK().Invoke();
     end;
 
