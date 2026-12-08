@@ -183,7 +183,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         SalesAdvLetterHeaderCZZ.CalcFields("To Pay");
         if SalesAdvLetterHeaderCZZ."To Pay" = 0 then
             exit;
-
         if Cancel then begin
             SalesAdvLetterHeaderCZZ.CalcFields("Amount Including VAT");
             SalesAdvLetterHeaderCZZ.TestField("To Pay", SalesAdvLetterHeaderCZZ."Amount Including VAT");
@@ -196,7 +195,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         if SalesAdvLetterEntryCZZ.FindFirst() then begin
             if EntryDate = 0D then
                 EntryDate := SalesAdvLetterEntryCZZ."Posting Date";
-
             if SalesAdvLetterEntryCZZ."Currency Factor" = 0 then
                 ToPayLCY := SalesAdvLetterHeaderCZZ."To Pay"
             else
@@ -209,7 +207,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
                 -SalesAdvLetterHeaderCZZ."To Pay", -ToPayLCY,
                 SalesAdvLetterHeaderCZZ."Currency Code", SalesAdvLetterEntryCZZ."Currency Factor", SalesAdvLetterHeaderCZZ."No.",
                 SalesAdvLetterHeaderCZZ."Shortcut Dimension 1 Code", SalesAdvLetterHeaderCZZ."Shortcut Dimension 2 Code", SalesAdvLetterHeaderCZZ."Dimension Set ID", false);
-
             if Cancel then begin
                 SalesAdvLetterEntryCZZ.Cancelled := true;
                 SalesAdvLetterEntryCZZ.Modify();
@@ -255,7 +252,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
                 TempSalesAdvLetterEntryCZZ := SalesAdvLetterEntryCZZ;
                 TempSalesAdvLetterEntryCZZ.Insert();
             until TempAdvanceLetterLinkBufferCZZ.Next() = 0;
-
             if TempSalesAdvLetterEntryCZZ.FindSet() then
                 repeat
                     SalesAdvLetterHeaderCZZ.Get(TempSalesAdvLetterEntryCZZ."Sales Adv. Letter No.");
@@ -335,7 +331,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         OnBeforePostPaymentVAT(SalesAdvLetterEntryCZZ, PostingDate, IsHandled);
         if IsHandled then
             exit;
-
         if SalesAdvLetterEntryCZZ."Entry Type" <> SalesAdvLetterEntryCZZ."Entry Type"::Payment then
             exit;
 
@@ -352,7 +347,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         SalesAdvLetterEntryCZZ2.SetRange("Entry Type", SalesAdvLetterEntryCZZ2."Entry Type"::"VAT Payment");
         if not SalesAdvLetterEntryCZZ2.IsEmpty() then
             Error(VATDocumentExistsErr);
-
         if PostingDate = 0D then
             PostingDate := SalesAdvLetterEntryCZZ."Posting Date";
         VATDate := SalesAdvLetterEntryCZZ."VAT Date";
@@ -369,7 +363,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         if TempAdvancePostingBufferCZZ.IsEmpty() then
             DocumentNo := SalesAdvLetterHeaderCZZ."No.";
         TempAdvancePostingBufferCZZ.Reset();
-
         if Silently or not GuiAllowed then begin
             if DocumentNo = '' then
                 DocumentNo := NoSeries.GetNextNo(AdvanceLetterTemplateCZZ."Advance Letter Invoice Nos.", PostingDate);
@@ -411,7 +404,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
     begin
         AdvancePostingBufferCZZ.Reset();
         AdvancePostingBufferCZZ.DeleteAll();
-
         if Amount = 0 then
             exit;
 
@@ -448,6 +440,7 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         SalesAdvLetterEntryCZZ2.SetRange(Cancelled, false);
         SalesAdvLetterEntryCZZ2.SetRange("Related Entry", SalesAdvLetterEntryCZZ."Entry No.");
         SalesAdvLetterEntryCZZ2.SetRange("Entry Type", SalesAdvLetterEntryCZZ2."Entry Type"::"VAT Payment");
+        SalesAdvLetterEntryCZZ2.FindLast();
         SalesAdvLetterEntryCZZ2.EmailRecords(true);
     end;
 
@@ -468,7 +461,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
             repeat
                 TempAdvancePostingBufferCZZ.PrepareForSalesAdvLetterLine(SalesAdvLetterLineCZZ);
                 AdvancePostingBufferCZZ.Update(TempAdvancePostingBufferCZZ);
-
                 if (not AdvanceLetterTemplateCZZ."Post VAT Doc. for Rev. Charge") and
                    (AdvancePostingBufferCZZ."VAT Calculation Type" = "Tax Calculation Type"::"Reverse Charge VAT")
                 then begin
@@ -508,7 +500,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
                     end else
                         AdvanceLetterApplicationCZZ.Delete(true);
                 until AdvanceLetterApplicationCZZ.Next() = 0;
-
             if TempAdvanceLetterApplicationCZZ.FindSet() then
                 repeat
                     AdvanceLetterApplicationCZZ.Init();
@@ -636,7 +627,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         OnBeforeCorrectDocumentAfterPaymentUsage(DocumentNo, CustLedgerEntry, GenJnlPostLine, IsHandled);
         if IsHandled then
             exit;
-
         if DocumentNo = '' then
             exit;
 
@@ -652,7 +642,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
             exit;
 
         SalesAdvLetterEntryCZZ.CalcSums(Amount);
-
         if SalesAdvLetterEntryCZZ.Amount <> SalesInvoiceHeader."Amount Including VAT" then
             exit;
 
@@ -763,7 +752,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         SalesAdvLetterEntryCZZ2.TestField("Entry Type", SalesAdvLetterEntryCZZ2."Entry Type"::Payment);
 
         CustLedgerEntry.Get(SalesAdvLetterEntryCZZ."Cust. Ledger Entry No.");
-
         if SalesInvoiceHeader.Get(CustLedgerEntry."Document No.") then begin
             CurrencyFactor := SalesInvoiceHeader."VAT Currency Factor CZL";
             AddCurrencyFactor := SalesInvoiceHeader."Additional Currency Factor CZL";
@@ -881,7 +869,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
     begin
         if SalesAdvLetterHeaderCZZ.Status = SalesAdvLetterHeaderCZZ.Status::Closed then
             exit;
-
         if SalesAdvLetterHeaderCZZ.Status = SalesAdvLetterHeaderCZZ.Status::New then begin
             SalesAdvLetterHeaderCZZ.UpdateStatus(SalesAdvLetterHeaderCZZ.Status::Closed);
             exit;
@@ -912,12 +899,10 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
     begin
         if SalesAdvLetterHeaderCZZ.Status = SalesAdvLetterHeaderCZZ.Status::Closed then
             exit;
-
         if SalesAdvLetterHeaderCZZ.Status = SalesAdvLetterHeaderCZZ.Status::New then begin
             SalesAdvLetterHeaderCZZ.UpdateStatus(SalesAdvLetterHeaderCZZ.Status::Closed);
             exit;
         end;
-
         if PostingDate = 0D then
             PostingDate := WorkDate();
         if VATDate = 0D then
@@ -1003,7 +988,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
             if TempAdvancePostingBufferCZZ.IsEmpty() then
                 DocumentNo := SalesAdvLetterHeaderCZZ."No.";
             TempAdvancePostingBufferCZZ.Reset();
-
             if DocumentNo = '' then
                 DocumentNo := NoSeries.GetNextNo(AdvanceLetterTemplateCZZ."Advance Letter Cr. Memo Nos.", WorkDate());
 
@@ -1045,21 +1029,18 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         SalesAdvLetterEntryCZZ.SetRange(Cancelled, false);
         if not SalesAdvLetterEntryCZZ.FindSet() then
             exit;
-
         repeat
             if not TempSalesAdvLetterHeaderCZZ.Get(SalesAdvLetterEntryCZZ."Sales Adv. Letter No.") then begin
                 TempSalesAdvLetterHeaderCZZ."No." := SalesAdvLetterEntryCZZ."Sales Adv. Letter No.";
                 TempSalesAdvLetterHeaderCZZ.Insert();
             end;
         until SalesAdvLetterEntryCZZ.Next() = 0;
-
         if TempSalesAdvLetterHeaderCZZ.FindSet() then
             repeat
                 if AdvLetters <> '' then
                     AdvLetters := AdvLetters + ', ';
                 AdvLetters := AdvLetters + TempSalesAdvLetterHeaderCZZ."No.";
             until TempSalesAdvLetterHeaderCZZ.Next() = 0;
-
         if not ConfirmManagement.GetResponseOrDefault(StrSubstNo(UnapplyAdvLetterQst, AdvLetters), false) then
             exit;
 
@@ -1084,10 +1065,8 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         AdvanceLetterApplicationCZZ.SetRange("Document No.", SalesInvoiceHeader."No.");
         if AdvanceLetterApplicationCZZ.IsEmpty() then
             SalesAdvLetterManagementCZZ.LinkAdvanceLetter("Adv. Letter Usage Doc.Type CZZ"::"Posted Sales Invoice", SalesInvoiceHeader."No.", SalesInvoiceHeader."Bill-to Customer No.", SalesInvoiceHeader."Posting Date", SalesInvoiceHeader."Currency Code");
-
         if AdvanceLetterApplicationCZZ.IsEmpty() then
             exit;
-
         if not ConfirmManagement.GetResponseOrDefault(ApplyAdvanceLetterQst, false) then
             exit;
 
@@ -1122,7 +1101,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         OnBeforeCheckAdvancePayment(AdvLetterUsageDocTypeCZZ, DocumentHeader, IsHandled);
         if IsHandled then
             exit;
-
         case AdvLetterUsageDocTypeCZZ of
             AdvLetterUsageDocTypeCZZ::"Posted Sales Invoice":
                 begin
@@ -1203,7 +1181,6 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
                 TempAdvancePostingBufferCZZ2.Insert();
                 AmountRemainder -= TempAdvancePostingBufferCZZ2.Amount;
             until TempAdvancePostingBufferCZZ1.Next() = 0;
-
             if TempAdvancePostingBufferCZZ2.FindSet() then
                 repeat
                     VATPostingSetup.Get(TempAdvancePostingBufferCZZ2."VAT Bus. Posting Group", TempAdvancePostingBufferCZZ2."VAT Prod. Posting Group");
