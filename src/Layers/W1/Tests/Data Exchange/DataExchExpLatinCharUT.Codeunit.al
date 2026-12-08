@@ -303,9 +303,10 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
     end;
 
     [Test]
-    procedure UnicodePaymentPreservesFullLegalSenderAndBankBranch()
+    procedure UnicodePaymentPreservesFullLegalSenderAndRecipient()
     var
         CompanyInformation: Record "Company Information";
+        Vendor: Record Vendor;
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         VendorBankAccount: Record "Vendor Bank Account";
         TempPaymentExportData: Record "Payment Export Data" temporary;
@@ -314,10 +315,10 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
         NonLatinCharacter: Char;
         RegistrationNo: Text[50];
     begin
-        // [SCENARIO] Unicode payment export preserves the complete legal sender identifier and recipient bank branch.
+        // [SCENARIO] Unicode payment export preserves the complete legal sender identifier and recipient number.
         Initialize();
 
-        // [GIVEN] A Unicode payment uses a 50-character legal identifier with non-ASCII text and a bank branch with a leading zero.
+        // [GIVEN] A Unicode payment uses a 50-character legal sender identifier with non-ASCII text and a recipient number with a leading zero.
         LibraryRegistrationNo.SetFeatureEnabled(true);
         NonLatinCharacter := 233;
         RegistrationNo := PadStr('Ab-& /' + Format(NonLatinCharacter), 50, 'x');
@@ -325,6 +326,10 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
         CompanyInformation."Registration Number" := RegistrationNo;
         CompanyInformation.Modify();
         CreateVendLedgEntryPaymentWithNonLatinCharsPreserve(VendorLedgerEntry);
+        // Iceland uses the vendor registration number instead of the bank branch for the recipient number.
+        Vendor.Get(VendorLedgerEntry."Vendor No.");
+        Vendor."Registration Number" := '0123';
+        Vendor.Modify();
         VendorBankAccount.Get(VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Recipient Bank Account");
         VendorBankAccount."Bank Branch No." := '0123';
         VendorBankAccount.Modify();
@@ -332,9 +337,9 @@ codeunit 132557 "Data Exch. Exp. Latin Char UT"
         // [WHEN] Payment export data is prepared from the vendor ledger entry.
         PmtExportMgtVendLedgEntry.PreparePaymentExportDataVLE(TempPaymentExportData, VendorLedgerEntry, 0, 1);
 
-        // [THEN] The full legal identifier and bank branch are copied unchanged.
+        // [THEN] The full legal sender identifier and recipient number are copied unchanged.
         Assert.AreEqual(RegistrationNo, TempPaymentExportData."Sender Reg. No.", 'A Unicode payment must retain the full legal identifier.');
-        TempPaymentExportData.TestField("Recipient Reg. No.", VendorBankAccount."Bank Branch No.");
+        TempPaymentExportData.TestField("Recipient Reg. No.", '0123');
     end;
 
     [Test]
