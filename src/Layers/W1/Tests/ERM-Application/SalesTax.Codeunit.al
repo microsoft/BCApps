@@ -22,6 +22,93 @@ codeunit 134064 "Sales Tax"
 
     [Test]
     [Scope('OnPrem')]
+    procedure TaxDetailCalculatesSignedPercentageThresholds()
+    var
+        TaxDetail: Record "Tax Detail";
+    begin
+        // [SCENARIO] Percentage tax uses the signed amount and applies both rates across the maximum.
+        TaxDetail."Tax Below Maximum" := 7.125;
+        TaxDetail."Tax Above Maximum" := 2.5;
+
+        Assert.AreEqual(10.6875, TaxDetail.CalculateTaxAmount(150, 3), 'An unlimited rate must use the amount, not the quantity.');
+
+        TaxDetail."Maximum Amount/Qty." := 100;
+        Assert.AreEqual(3.5625, TaxDetail.CalculateTaxAmount(50, 3), 'The below-maximum rate must apply below the threshold.');
+        Assert.AreEqual(7.125, TaxDetail.CalculateTaxAmount(100, 3), 'The below-maximum rate must apply at the threshold.');
+        Assert.AreEqual(8.375, TaxDetail.CalculateTaxAmount(150, 3), 'Both rates must apply above the threshold.');
+        Assert.AreEqual(-8.375, TaxDetail.CalculateTaxAmount(-150, 3), 'A credit must retain the sign of its taxable amount.');
+        Assert.AreEqual(0, TaxDetail.CalculateTaxAmount(0, 3), 'A zero amount must not produce percentage tax.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TaxDetailCalculatesSignedExciseThresholds()
+    var
+        TaxDetail: Record "Tax Detail";
+    begin
+        // [SCENARIO] Excise tax uses the signed quantity without interpreting rates as percentages.
+        TaxDetail."Tax Type" := TaxDetail."Tax Type"::"Excise Tax";
+        TaxDetail."Tax Below Maximum" := 2.5;
+        TaxDetail."Tax Above Maximum" := 1.25;
+
+        Assert.AreEqual(37.5, TaxDetail.CalculateTaxAmount(999, 15), 'An unlimited excise rate must use quantity.');
+
+        TaxDetail."Maximum Amount/Qty." := 10;
+        Assert.AreEqual(12.5, TaxDetail.CalculateTaxAmount(999, 5), 'The below-maximum rate must apply below the quantity threshold.');
+        Assert.AreEqual(25, TaxDetail.CalculateTaxAmount(999, 10), 'The below-maximum rate must apply at the quantity threshold.');
+        Assert.AreEqual(31.25, TaxDetail.CalculateTaxAmount(999, 15), 'Both rates must apply above the quantity threshold.');
+        Assert.AreEqual(-31.25, TaxDetail.CalculateTaxAmount(999, -15), 'Excise tax must retain the sign of its quantity.');
+        Assert.AreEqual(0, TaxDetail.CalculateTaxAmount(999, 0), 'A zero quantity must not produce excise tax.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TaxDetailPreservesUnroundedFourDecimalRates()
+    var
+        TaxDetail: Record "Tax Detail";
+    begin
+        // [SCENARIO] Shared arithmetic preserves rate precision and leaves rounding to the caller.
+        TaxDetail."Tax Below Maximum" := 7.1234;
+        TaxDetail."Tax Above Maximum" := 1.2345;
+        TaxDetail."Maximum Amount/Qty." := 10;
+
+        Assert.AreEqual(0.8730719, TaxDetail.CalculateTaxAmount(23.02, 0), 'Percentage tax must not be rounded during rate calculation.');
+        TaxDetail."Tax Type" := TaxDetail."Tax Type"::"Excise Tax";
+        Assert.AreEqual(87.30719, TaxDetail.CalculateTaxAmount(0, 23.02), 'Excise tax must preserve four-decimal rates.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TaxCalculationFiltersRespectDateAndGroup()
+    var
+        TempTaxDetail: Record "Tax Detail" temporary;
+    begin
+        // [SCENARIO] Calculation lookup includes blank-group fallback but excludes other groups and future rates.
+        TempTaxDetail."Tax Jurisdiction Code" := 'JURIS';
+        TempTaxDetail."Effective Date" := 20250101D;
+        TempTaxDetail.Insert();
+        TempTaxDetail."Tax Group Code" := 'GROUP';
+        TempTaxDetail.Insert();
+        TempTaxDetail."Effective Date" := 20250102D;
+        TempTaxDetail.Insert();
+        TempTaxDetail."Tax Group Code" := 'OTHER';
+        TempTaxDetail."Effective Date" := 20250101D;
+        TempTaxDetail.Insert();
+
+        TempTaxDetail.SetTaxCalculationFilters('JURIS', 'GROUP', 20250101D);
+        Assert.RecordCount(TempTaxDetail, 2);
+        TempTaxDetail.FindLast();
+        Assert.AreEqual('GROUP', TempTaxDetail."Tax Group Code", 'The requested tax group must take precedence over the blank group.');
+        Assert.AreEqual(20250101D, TempTaxDetail."Effective Date", 'A future rate must not be selected.');
+
+        TempTaxDetail.SetTaxCalculationFilters('JURIS', '', 20250101D);
+        Assert.RecordCount(TempTaxDetail, 1);
+        TempTaxDetail.FindFirst();
+        Assert.AreEqual('', TempTaxDetail."Tax Group Code", 'A blank group must not match other groups.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure SalesInvoiceSalesTaxBelow()
     var
         SalesHeader: Record "Sales Header";

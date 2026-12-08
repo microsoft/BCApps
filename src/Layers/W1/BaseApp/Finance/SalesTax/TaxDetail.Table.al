@@ -64,7 +64,7 @@ table 322 "Tax Detail"
         {
             Caption = 'Tax Below Maximum';
             ToolTip = 'Specifies the percentage that will be used to calculate tax for all amounts or quantities below the maximum amount quantity in the Maximum Amount/Qty. field.';
-            DecimalPlaces = 1 : 3;
+            DecimalPlaces = 1 : 4;
             MinValue = 0;
             AutoFormatType = 0;
         }
@@ -75,7 +75,7 @@ table 322 "Tax Detail"
         {
             Caption = 'Tax Above Maximum';
             ToolTip = 'Specifies the percentage that will be used to calculate tax for all amounts or quantities above the maximum amount quantity in the Maximum Amount/Qty. field.';
-            DecimalPlaces = 1 : 3;
+            DecimalPlaces = 1 : 4;
             MinValue = 0;
             AutoFormatType = 0;
         }
@@ -94,6 +94,10 @@ table 322 "Tax Detail"
         {
             Caption = 'Calculate Tax on Tax';
             Editable = false;
+        }
+        field(10010; "Expense/Capitalize"; Boolean)
+        {
+            Caption = 'Expense/Capitalize';
         }
     }
 
@@ -128,6 +132,56 @@ table 322 "Tax Detail"
     var
         SpecifyTaxMsg: Label 'Please specify a %1 first.', Comment = '%1=Tax Area Code or Tax Group Code';
         CannotChangeNonTaxableGroupCodeErr: Label 'You cannot change the rate for the non-taxable group.';
+
+    /// <summary>
+    /// Calculates unrounded tax for this rate, using quantity for excise tax and amount for percentage-based tax.
+    /// The caller supplies the tax-on-tax base and controls currency conversion, expense treatment, and rounding.
+    /// </summary>
+    /// <param name="Amount">Taxable amount, including prior taxes when required.</param>
+    /// <param name="Quantity">Taxable quantity for excise tax.</param>
+    /// <returns>Unrounded tax in the same currency as the supplied amount.</returns>
+    procedure CalculateTaxAmount(Amount: Decimal; Quantity: Decimal) TaxAmount: Decimal
+    var
+        TaxBaseAmount: Decimal;
+        MaxAmount: Decimal;
+    begin
+        if "Tax Type" = "Tax Type"::"Excise Tax" then
+            TaxBaseAmount := Quantity
+        else
+            TaxBaseAmount := Amount;
+
+        if (Abs(TaxBaseAmount) <= "Maximum Amount/Qty.") or ("Maximum Amount/Qty." = 0) then
+            TaxAmount := TaxBaseAmount * "Tax Below Maximum"
+        else begin
+            MaxAmount := TaxBaseAmount / Abs(TaxBaseAmount) * "Maximum Amount/Qty.";
+            TaxAmount :=
+                (MaxAmount * "Tax Below Maximum") +
+                ((TaxBaseAmount - MaxAmount) * "Tax Above Maximum");
+        end;
+
+        if "Tax Type" <> "Tax Type"::"Excise Tax" then
+            TaxAmount := TaxAmount / 100;
+    end;
+
+    /// <summary>
+    /// Filters calculation rates by jurisdiction, the requested or blank tax group, and the effective date.
+    /// </summary>
+    /// <param name="TaxJurisdictionCode">Jurisdiction whose rates are required.</param>
+    /// <param name="TaxGroupCode">Requested tax group; blank matches only the blank group.</param>
+    /// <param name="Date">Latest effective date, or zero to use the work date.</param>
+    procedure SetTaxCalculationFilters(TaxJurisdictionCode: Code[10]; TaxGroupCode: Code[20]; Date: Date)
+    begin
+        Reset();
+        SetRange("Tax Jurisdiction Code", TaxJurisdictionCode);
+        if TaxGroupCode = '' then
+            SetFilter("Tax Group Code", '%1', TaxGroupCode)
+        else
+            SetFilter("Tax Group Code", '%1|%2', '', TaxGroupCode);
+        if Date = 0D then
+            SetFilter("Effective Date", '<=%1', WorkDate())
+        else
+            SetFilter("Effective Date", '<=%1', Date);
+    end;
 
     local procedure ApplyCommonFilters(TaxJurisdictionCode: Code[20]; TaxGroupCode: Code[20]; TaxType: Option; EffectiveDate: Date)
     begin

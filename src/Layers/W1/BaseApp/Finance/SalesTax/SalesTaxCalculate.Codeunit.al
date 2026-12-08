@@ -57,7 +57,6 @@ codeunit 398 "Sales Tax Calculate"
     /// <returns>Total calculated tax amount</returns>
     procedure CalculateTax(TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; TaxLiable: Boolean; Date: Date; Amount: Decimal; Quantity: Decimal; ExchangeRate: Decimal) TaxAmount: Decimal
     var
-        MaxAmount: Decimal;
         TaxBaseAmount: Decimal;
         IsHandled: Boolean;
     begin
@@ -90,16 +89,7 @@ codeunit 398 "Sales Tax Calculate"
                     CalculationOrderViolation := true
                 else
                     LastCalculationOrder := TaxAreaLine."Calculation Order";
-                TaxDetail.Reset();
-                TaxDetail.SetRange("Tax Jurisdiction Code", TaxAreaLine."Tax Jurisdiction Code");
-                if TaxGroupCode = '' then
-                    TaxDetail.SetFilter("Tax Group Code", '%1', TaxGroupCode)
-                else
-                    TaxDetail.SetFilter("Tax Group Code", '%1|%2', '', TaxGroupCode);
-                if Date = 0D then
-                    TaxDetail.SetFilter("Effective Date", '<=%1', WorkDate())
-                else
-                    TaxDetail.SetFilter("Effective Date", '<=%1', Date);
+                TaxDetail.SetTaxCalculationFilters(TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Sales Tax");
                 if TaxDetail.FindLast() then begin
                     TaxOnTaxCalculated := TaxOnTaxCalculated or TaxDetail."Calculate Tax on Tax";
@@ -107,29 +97,11 @@ codeunit 398 "Sales Tax Calculate"
                         TaxBaseAmount := Amount + TaxAmount
                     else
                         TaxBaseAmount := Amount;
-                    if (Abs(TaxBaseAmount) <= TaxDetail."Maximum Amount/Qty.") or
-                       (TaxDetail."Maximum Amount/Qty." = 0)
-                    then
-                        TaxAmount := TaxAmount + TaxBaseAmount * TaxDetail."Tax Below Maximum" / 100
-                    else begin
-                        MaxAmount := TaxBaseAmount / Abs(TaxBaseAmount) * TaxDetail."Maximum Amount/Qty.";
-                        TaxAmount :=
-                          TaxAmount + ((MaxAmount * TaxDetail."Tax Below Maximum") +
-                                       ((TaxBaseAmount - MaxAmount) * TaxDetail."Tax Above Maximum")) / 100;
-                    end;
+                    TaxAmount := TaxAmount + TaxDetail.CalculateTaxAmount(TaxBaseAmount, Quantity);
                 end;
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Excise Tax");
                 if TaxDetail.FindLast() then
-                    if (Abs(Quantity) <= TaxDetail."Maximum Amount/Qty.") or
-                       (TaxDetail."Maximum Amount/Qty." = 0)
-                    then
-                        TaxAmount := TaxAmount + Quantity * TaxDetail."Tax Below Maximum"
-                    else begin
-                        MaxAmount := Quantity / Abs(Quantity) * TaxDetail."Maximum Amount/Qty.";
-                        TaxAmount :=
-                          TaxAmount + (MaxAmount * TaxDetail."Tax Below Maximum") +
-                          ((Quantity - MaxAmount) * TaxDetail."Tax Above Maximum");
-                    end;
+                    TaxAmount := TaxAmount + TaxDetail.CalculateTaxAmount(Amount, Quantity);
             until TaxAreaLine.Next(-1) = 0;
             TaxAmount := TaxAmount * ExchangeFactor;
 
@@ -166,7 +138,6 @@ codeunit 398 "Sales Tax Calculate"
         InclinationHigher: Decimal;
         ConstantHigher: Decimal;
         SplitAmount: Decimal;
-        MaxAmount: Decimal;
         Inserted: Boolean;
         Found: Boolean;
     begin
@@ -199,16 +170,7 @@ codeunit 398 "Sales Tax Calculate"
                     CalculationOrderViolation := true
                 else
                     LastCalculationOrder := TaxAreaLine."Calculation Order";
-                TaxDetail.Reset();
-                TaxDetail.SetRange("Tax Jurisdiction Code", TaxAreaLine."Tax Jurisdiction Code");
-                if TaxGroupCode = '' then
-                    TaxDetail.SetFilter("Tax Group Code", '%1', TaxGroupCode)
-                else
-                    TaxDetail.SetFilter("Tax Group Code", '%1|%2', '', TaxGroupCode);
-                if Date = 0D then
-                    TaxDetail.SetFilter("Effective Date", '<=%1', WorkDate())
-                else
-                    TaxDetail.SetFilter("Effective Date", '<=%1', Date);
+                TaxDetail.SetTaxCalculationFilters(TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Sales Tax");
                 if TaxDetail.FindLast() then begin
                     TaxOnTaxCalculated := TaxOnTaxCalculated or TaxDetail."Calculate Tax on Tax";
@@ -299,16 +261,7 @@ codeunit 398 "Sales Tax Calculate"
                 end;
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Excise Tax");
                 if TaxDetail.FindLast() then begin
-                    if (Abs(Quantity) <= TaxDetail."Maximum Amount/Qty.") or
-                       (TaxDetail."Maximum Amount/Qty." = 0)
-                    then
-                        ConstantHigher := Quantity * TaxDetail."Tax Below Maximum"
-                    else begin
-                        MaxAmount := Quantity / Abs(Quantity) * TaxDetail."Maximum Amount/Qty.";
-                        ConstantHigher :=
-                          (MaxAmount * TaxDetail."Tax Below Maximum") +
-                          ((Quantity - MaxAmount) * TaxDetail."Tax Above Maximum");
-                    end;
+                    ConstantHigher := TaxDetail.CalculateTaxAmount(Amount, Quantity);
                     ConstantHigher := Abs(ConstantHigher);
 
                     for i := 1 to Steps do
@@ -365,7 +318,6 @@ codeunit 398 "Sales Tax Calculate"
     procedure InitSalesTaxLines(TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; TaxLiable: Boolean; Amount: Decimal; Quantity: Decimal; Date: Date; DesiredTaxAmount: Decimal)
     var
         GenJnlLine: Record "Gen. Journal Line";
-        MaxAmount: Decimal;
         TaxAmount: Decimal;
         AddedTaxAmount: Decimal;
         TaxBaseAmount: Decimal;
@@ -398,16 +350,7 @@ codeunit 398 "Sales Tax Calculate"
                     CalculationOrderViolation := true
                 else
                     LastCalculationOrder := TaxAreaLine."Calculation Order";
-                TaxDetail.Reset();
-                TaxDetail.SetRange("Tax Jurisdiction Code", TaxAreaLine."Tax Jurisdiction Code");
-                if TaxGroupCode = '' then
-                    TaxDetail.SetFilter("Tax Group Code", '%1', TaxGroupCode)
-                else
-                    TaxDetail.SetFilter("Tax Group Code", '%1|%2', '', TaxGroupCode);
-                if Date = 0D then
-                    TaxDetail.SetFilter("Effective Date", '<=%1', WorkDate())
-                else
-                    TaxDetail.SetFilter("Effective Date", '<=%1', Date);
+                TaxDetail.SetTaxCalculationFilters(TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Sales Tax");
                 if TaxDetail.FindLast() and ((TaxDetail."Tax Below Maximum" <> 0) or (TaxDetail."Tax Above Maximum" <> 0)) then begin
                     TaxOnTaxCalculated := TaxOnTaxCalculated or TaxDetail."Calculate Tax on Tax";
@@ -415,18 +358,9 @@ codeunit 398 "Sales Tax Calculate"
                         TaxBaseAmount := Amount + TaxAmount
                     else
                         TaxBaseAmount := Amount;
-                    if TaxLiable then begin
-                        if (Abs(TaxBaseAmount) <= TaxDetail."Maximum Amount/Qty.") or
-                           (TaxDetail."Maximum Amount/Qty." = 0)
-                        then
-                            AddedTaxAmount := TaxBaseAmount * TaxDetail."Tax Below Maximum" / 100
-                        else begin
-                            MaxAmount := TaxBaseAmount / Abs(TaxBaseAmount) * TaxDetail."Maximum Amount/Qty.";
-                            AddedTaxAmount :=
-                              ((MaxAmount * TaxDetail."Tax Below Maximum") +
-                               ((TaxBaseAmount - MaxAmount) * TaxDetail."Tax Above Maximum")) / 100;
-                        end;
-                    end else
+                    if TaxLiable then
+                        AddedTaxAmount := TaxDetail.CalculateTaxAmount(TaxBaseAmount, Quantity)
+                    else
                         AddedTaxAmount := 0;
                     TaxAmount := TaxAmount + AddedTaxAmount;
                     TempTaxDetail := TaxDetail;
@@ -437,18 +371,9 @@ codeunit 398 "Sales Tax Calculate"
                 end;
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Excise Tax");
                 if TaxDetail.FindLast() and ((TaxDetail."Tax Below Maximum" <> 0) or (TaxDetail."Tax Above Maximum" <> 0)) then begin
-                    if TaxLiable then begin
-                        if (Abs(Quantity) <= TaxDetail."Maximum Amount/Qty.") or
-                           (TaxDetail."Maximum Amount/Qty." = 0)
-                        then
-                            AddedTaxAmount := Quantity * TaxDetail."Tax Below Maximum"
-                        else begin
-                            MaxAmount := Quantity / Abs(Quantity) * TaxDetail."Maximum Amount/Qty.";
-                            AddedTaxAmount :=
-                              (MaxAmount * TaxDetail."Tax Below Maximum") +
-                              ((Quantity - MaxAmount) * TaxDetail."Tax Above Maximum");
-                        end;
-                    end else
+                    if TaxLiable then
+                        AddedTaxAmount := TaxDetail.CalculateTaxAmount(Amount, Quantity)
+                    else
                         AddedTaxAmount := 0;
                     TaxAmount := TaxAmount + AddedTaxAmount;
                     TempTaxDetail := TaxDetail;
