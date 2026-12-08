@@ -35,7 +35,7 @@ codeunit 148361 "Expense Agent Config. Test"
         CanConfigureRequiredErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to turn on Can Configure Agent for you in Agent Access Control in Expense Management Setup.';
         AccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
         UserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
-        TenantMismatchErr: Label 'You cannot enable or disable Expense Agent. Guest users and external administrators have currently limited access to the Expense Agent.';
+        TenantMismatchErr: Label 'You can''t enable or disable Expense Agent because the Microsoft Entra organization you''re signed in with doesn''t match the organization of this Business Central environment. Sign in with an account from this organization. Guest users and external administrators can''t set up Expense Agent.';
         TemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
         RetryAfterMinutesErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in %1 minutes.', Comment = '%1 = number of minutes';
         RetryAfterDateTimePrefixTxt: Label 'The Expense Agent service couldn''t complete the request right now. Try again after ';
