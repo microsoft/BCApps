@@ -57,6 +57,7 @@ codeunit 134386 "ERM Sales Documents II"
         ChangeExtendedTextErr: Label 'You cannot change %1 for Extended Text Line.', Comment = '%1= Field Caption';
         InvalidEmailAddressErr: Label 'The email address "%1" is not valid.', Comment = '%1 = Invalid email address';
         InvalidEmailAddressTxt: Label 'not-an-email', Locked = true;
+        EmailAddressListTxt: Label 'first@example.com;%1;second@example.com', Locked = true;
 
     [Test]
     [Scope('OnPrem')]
@@ -4701,7 +4702,7 @@ codeunit 134386 "ERM Sales Documents II"
     begin
         // [FEATURE] [AI TEST]
         // [SCENARIO 663010] Ship-to email rejects an invalid address within a semicolon-separated list.
-        asserterror ShipToAddress.Validate("E-Mail", StrSubstNo('first@example.com;%1;second@example.com', InvalidEmailAddressTxt));
+        asserterror ShipToAddress.Validate("E-Mail", StrSubstNo(EmailAddressListTxt, InvalidEmailAddressTxt));
 
         Assert.ExpectedError(StrSubstNo(InvalidEmailAddressErr, InvalidEmailAddressTxt));
     end;
