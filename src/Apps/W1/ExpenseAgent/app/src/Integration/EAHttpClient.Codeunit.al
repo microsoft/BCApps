@@ -39,6 +39,8 @@ codeunit 6941 "EA Http Client"
         ErpConfigAccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
         ErpConfigTemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
         ErpConfigRetryAfterMinutesErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in %1 minutes.', Comment = '%1 = number of minutes to wait before trying again';
+        ErpConfigRetryAfterDateTimeErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again after %1.', Comment = '%1 = date and time after which to try again';
+        HttpDateAsXmlDateTimeTok: Label '%1-%2-%3T%4Z', Locked = true;
         RetryAfterHeaderTok: Label 'Retry-After', Locked = true;
         ErpConfigFailureDetailsTxt: Label 'Operation: %1, HTTP status: %2, correlation ID: %3, time (UTC): %4', Comment = '%1 = HTTP method, such as POST or DELETE; %2 = HTTP status code or the text "No response"; %3 = correlation ID; %4 = UTC date and time';
         ErpConfigNoResponseTxt: Label 'No response';
@@ -626,6 +628,7 @@ codeunit 6941 "EA Http Client"
     var
         StatusText: Text;
         RetryAfterMinutes: Integer;
+        RetryAt: DateTime;
     begin
         FailureErrorInfo.ErrorType := ErrorType::Client;
         FailureErrorInfo.DataClassification := DataClassification::SystemMetadata;
@@ -656,10 +659,14 @@ codeunit 6941 "EA Http Client"
                         FailureErrorInfo.Message := ErpConfigAccessDeniedErr;
                 end;
             429, 503:
-                if TryGetRetryAfterMinutes(RetryAfter, RetryAfterMinutes) then
-                    FailureErrorInfo.Message := StrSubstNo(ErpConfigRetryAfterMinutesErr, RetryAfterMinutes)
-                else
-                    FailureErrorInfo.Message := ErpConfigTemporarilyUnavailableErr;
+                case true of
+                    TryGetRetryAfterMinutes(RetryAfter, RetryAfterMinutes):
+                        FailureErrorInfo.Message := StrSubstNo(ErpConfigRetryAfterMinutesErr, RetryAfterMinutes);
+                    TryGetRetryAfterDateTime(RetryAfter, RetryAt):
+                        FailureErrorInfo.Message := StrSubstNo(ErpConfigRetryAfterDateTimeErr, RetryAt);
+                    else
+                        FailureErrorInfo.Message := ErpConfigTemporarilyUnavailableErr;
+                end;
             else
                 FailureErrorInfo.Message := GetErpConfigGenericFailureMessage(HttpMethod);
         end;
@@ -684,16 +691,74 @@ codeunit 6941 "EA Http Client"
     var
         RetryAfterSeconds: Integer;
     begin
-        // Only delta-seconds values longer than the generic "a few minutes" guidance and at most a day are used.
-        RetryAfter := DelChr(RetryAfter, '<>', ' ');
-        if (RetryAfter = '') or (DelChr(RetryAfter, '=', '0123456789') <> '') or (StrLen(RetryAfter) > 6) then
-            exit(false);
-        if not Evaluate(RetryAfterSeconds, RetryAfter) then
+        // Delta-seconds values longer than the generic "a few minutes" guidance and at most a day are shown in minutes.
+        if not TryGetRetryAfterSeconds(RetryAfter, RetryAfterSeconds) then
             exit(false);
         if (RetryAfterSeconds <= 300) or (RetryAfterSeconds > 86400) then
             exit(false);
         RetryAfterMinutes := (RetryAfterSeconds + 59) div 60;
         exit(true);
+    end;
+
+    local procedure TryGetRetryAfterDateTime(RetryAfter: Text; var RetryAt: DateTime): Boolean
+    var
+        RetryAfterSeconds: Integer;
+        WaitTime: Duration;
+    begin
+        // Longer delta-seconds values and HTTP-date values are shown as the time to try again.
+        if TryGetRetryAfterSeconds(RetryAfter, RetryAfterSeconds) then begin
+            if RetryAfterSeconds <= 86400 then
+                exit(false);
+            WaitTime := RetryAfterSeconds;
+            RetryAt := CurrentDateTime() + WaitTime * 1000;
+            exit(true);
+        end;
+        if not TryParseHttpDate(RetryAfter, RetryAt) then
+            exit(false);
+        exit(RetryAt - CurrentDateTime() > 300000);
+    end;
+
+    local procedure TryGetRetryAfterSeconds(RetryAfter: Text; var RetryAfterSeconds: Integer): Boolean
+    begin
+        RetryAfter := DelChr(RetryAfter, '<>', ' ');
+        if (RetryAfter = '') or (DelChr(RetryAfter, '=', '0123456789') <> '') or (StrLen(RetryAfter) > 9) then
+            exit(false);
+        exit(Evaluate(RetryAfterSeconds, RetryAfter));
+    end;
+
+    local procedure TryParseHttpDate(RetryAfter: Text; var RetryAt: DateTime): Boolean
+    var
+        Parts: List of [Text];
+        MonthNumber: Integer;
+        DayNumber: Integer;
+        YearNumber: Integer;
+        TimeText: Text;
+    begin
+        // IMF-fixdate, for example "Wed, 21 Oct 2026 07:28:00 GMT".
+        Parts := DelChr(RetryAfter, '<>', ' ').Split(' ');
+        if Parts.Count() <> 6 then
+            exit(false);
+        if Parts.Get(6) <> 'GMT' then
+            exit(false);
+        MonthNumber := StrPos('JanFebMarAprMayJunJulAugSepOctNovDec', Parts.Get(3));
+        if (StrLen(Parts.Get(3)) <> 3) or (MonthNumber = 0) or ((MonthNumber - 1) mod 3 <> 0) then
+            exit(false);
+        MonthNumber := (MonthNumber - 1) div 3 + 1;
+        if not Evaluate(DayNumber, Parts.Get(2)) then
+            exit(false);
+        if not Evaluate(YearNumber, Parts.Get(4)) then
+            exit(false);
+        TimeText := Parts.Get(5);
+        if (StrLen(TimeText) <> 8) or (DelChr(TimeText, '=', '0123456789:') <> '') then
+            exit(false);
+        exit(Evaluate(RetryAt, StrSubstNo(HttpDateAsXmlDateTimeTok, Format(YearNumber, 0, 9), PadNumber(MonthNumber), PadNumber(DayNumber), TimeText), 9));
+    end;
+
+    local procedure PadNumber(Number: Integer): Text
+    begin
+        if (Number >= 0) and (Number < 10) then
+            exit('0' + Format(Number, 0, 9));
+        exit(Format(Number, 0, 9));
     end;
 
     local procedure SetErpConfigAccessControlError(var FailureErrorInfo: ErrorInfo; Message: Text)

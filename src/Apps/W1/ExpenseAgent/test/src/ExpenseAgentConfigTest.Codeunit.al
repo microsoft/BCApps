@@ -38,6 +38,7 @@ codeunit 148361 "Expense Agent Config. Test"
         TenantMismatchErr: Label 'You cannot enable or disable Expense Agent. Guest users and external administrators have currently limited access to the Expense Agent.';
         TemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
         RetryAfterMinutesErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in %1 minutes.', Comment = '%1 = number of minutes';
+        RetryAfterDateTimePrefixTxt: Label 'The Expense Agent service couldn''t complete the request right now. Try again after ';
         MockServiceBaseUrlTok: Label 'https://expense-agent.test', Locked = true;
         ErpConfigPathTok: Label '/api/v1.0/erp/config', Locked = true;
         MockResponseStatusCode: Integer;
@@ -612,13 +613,41 @@ codeunit 148361 "Expense Agent Config. Test"
     end;
 
     [Test]
-    procedure ErpConfigShortOrInvalidRetryAfterKeepsGenericRetryMessage()
+    procedure ErpConfigLongRetryAfterShowsRetryTime()
     var
         EAHttpClient: Codeunit "EA Http Client";
         FailureErrorInfo: ErrorInfo;
     begin
-        // [SCENARIO 659672] Short, date-formatted or invalid Retry-After values keep the generic retry message
-        // [GIVEN] The service answers HTTP 429 with a date-formatted Retry-After value
+        // [SCENARIO 659672] A Retry-After longer than a day tells the user when to try again
+        // [GIVEN] The service answers HTTP 503 with Retry-After: 172800
+        // [WHEN] The registration failure error is built
+        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 503, '', '172800', CreateGuid());
+        // [THEN] The message names the time after which to try again
+        Assert.IsSubstring(FailureErrorInfo.Message, RetryAfterDateTimePrefixTxt);
+    end;
+
+    [Test]
+    procedure ErpConfigFutureHttpDateRetryAfterShowsRetryTime()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        FailureErrorInfo: ErrorInfo;
+    begin
+        // [SCENARIO 659672] A future HTTP-date Retry-After tells the user when to try again
+        // [GIVEN] The service answers HTTP 429 with a future HTTP-date Retry-After value
+        // [WHEN] The registration failure error is built
+        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 429, '', 'Fri, 01 Jan 2100 00:00:00 GMT', CreateGuid());
+        // [THEN] The message names the time after which to try again
+        Assert.IsSubstring(FailureErrorInfo.Message, RetryAfterDateTimePrefixTxt);
+    end;
+
+    [Test]
+    procedure ErpConfigPastOrInvalidRetryAfterKeepsGenericRetryMessage()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        FailureErrorInfo: ErrorInfo;
+    begin
+        // [SCENARIO 659672] Past or invalid Retry-After values keep the generic retry message
+        // [GIVEN] The service answers HTTP 429 with a Retry-After date in the past
         // [WHEN] The registration failure error is built
         FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 429, '', 'Wed, 21 Oct 2026 07:28:00 GMT', CreateGuid());
         // [THEN] The generic retry message is shown
