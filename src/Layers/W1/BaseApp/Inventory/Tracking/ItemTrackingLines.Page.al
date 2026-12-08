@@ -1219,7 +1219,7 @@ page 6510 "Item Tracking Lines"
         Inbound: Boolean;
         InsertIsBlocked: Boolean;
         IsDirectTransfer: Boolean;
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
         QtyPerUOM: Decimal;
         QtyRoundingPerBase: Decimal;
         UndefinedQtyArray: array[3] of Decimal;
@@ -2188,7 +2188,7 @@ page 6510 "Item Tracking Lines"
     var
         Window: Dialog;
         ChangeType: Option Insert,Modify,Delete;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         NoOfLines: Integer;
         i: Integer;
         ModifyLoop: Integer;
@@ -2354,6 +2354,8 @@ page 6510 "Item Tracking Lines"
         CreateReservEntry: Codeunit "Create Reserv. Entry";
         ReservationMgt: Codeunit "Reservation Management";
         QtyToAdd: Decimal;
+        CrossPeriodApplFromItemEntry: BigInteger;
+        CrossPeriodApplToItemEntry: BigInteger;
         IdenticalArray: array[2] of Boolean;
         IsHandled: Boolean;
     begin
@@ -2375,6 +2377,17 @@ page 6510 "Item Tracking Lines"
                 NewTrackingSpecification."Expiration Date" := 0D;
                 OldTrackingSpecification."Expiration Date" := 0D;
             end;
+
+        if NewTrackingSpecification."Appl.-from Item Entry" = 0 then begin
+            CrossPeriodApplFromItemEntry := GetCrossPeriodSalesReturnApplFromItemEntry();
+            if CrossPeriodApplFromItemEntry <> 0 then
+                NewTrackingSpecification.Validate("Appl.-from Item Entry", CrossPeriodApplFromItemEntry);
+        end;
+        if NewTrackingSpecification."Appl.-to Item Entry" = 0 then begin
+            CrossPeriodApplToItemEntry := GetCrossPeriodPurchaseReturnApplToItemEntry();
+            if CrossPeriodApplToItemEntry <> 0 then
+                NewTrackingSpecification.Validate("Appl.-to Item Entry", CrossPeriodApplToItemEntry);
+        end;
 
         case ChangeType of
             ChangeType::Insert:
@@ -2551,6 +2564,72 @@ page 6510 "Item Tracking Lines"
         SetQtyToHandleAndInvoice(NewTrackingSpecification);
 
         OnAfterRegisterChange(Rec, OldTrackingSpecification, NewTrackingSpecification, CurrentSignFactor, CurrentRunMode.AsInteger(), CurrentPageIsOpen, ChangeType, ModifySharedFields, OK);
+    end;
+
+    local procedure GetCrossPeriodSalesReturnApplFromItemEntry(): BigInteger
+    var
+        SalesLine: Record "Sales Line";
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+        ApplFromItemEntry: BigInteger;
+    begin
+        if SourceTrackingSpecification."Source Type" <> Database::"Sales Line" then
+            exit(0);
+        if not (SourceTrackingSpecification."Source Subtype" in [
+            "Sales Document Type"::"Credit Memo".AsInteger(),
+            "Sales Document Type"::"Return Order".AsInteger()])
+        then
+            exit(0);
+
+        ApplFromItemEntry := SourceTrackingSpecification."Appl.-from Item Entry";
+        if ApplFromItemEntry = 0 then begin
+            if not SalesLine.Get(
+                SourceTrackingSpecification."Source Subtype",
+                SourceTrackingSpecification."Source ID",
+                SourceTrackingSpecification."Source Ref. No.")
+            then
+                exit(0);
+            ApplFromItemEntry := SalesLine."Appl.-from Item Entry";
+        end;
+
+        if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
+            SourceTrackingSpecification."Item No.", ApplFromItemEntry)
+        then
+            exit(ApplFromItemEntry);
+
+        exit(0);
+    end;
+
+    local procedure GetCrossPeriodPurchaseReturnApplToItemEntry(): BigInteger
+    var
+        PurchaseLine: Record "Purchase Line";
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+        ApplToItemEntry: BigInteger;
+    begin
+        if SourceTrackingSpecification."Source Type" <> Database::"Purchase Line" then
+            exit(0);
+        if not (SourceTrackingSpecification."Source Subtype" in [
+            "Purchase Document Type"::"Credit Memo".AsInteger(),
+            "Purchase Document Type"::"Return Order".AsInteger()])
+        then
+            exit(0);
+
+        ApplToItemEntry := SourceTrackingSpecification."Appl.-to Item Entry";
+        if ApplToItemEntry = 0 then begin
+            if not PurchaseLine.Get(
+                SourceTrackingSpecification."Source Subtype",
+                SourceTrackingSpecification."Source ID",
+                SourceTrackingSpecification."Source Ref. No.")
+            then
+                exit(0);
+            ApplToItemEntry := PurchaseLine."Appl.-to Item Entry";
+        end;
+
+        if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
+            SourceTrackingSpecification."Item No.", ApplToItemEntry)
+        then
+            exit(ApplToItemEntry);
+
+        exit(0);
     end;
 
     local procedure ProcessLateBinding(var NewTrackingSpecification: Record "Tracking Specification")
@@ -2796,7 +2875,7 @@ page 6510 "Item Tracking Lines"
     protected procedure AssignSerialNoBatch(QtyToCreate: Integer; CreateLotNo: Boolean; CreatePackageNo: Boolean; CreateSNInfo: Boolean)
     var
         i: Integer;
-        CheckTillEntryNo: Integer;
+        CheckTillEntryNo: BigInteger;
     begin
         if QtyToCreate <= 0 then
             Error(Text009);
@@ -2905,7 +2984,7 @@ page 6510 "Item Tracking Lines"
     var
         TempSelectedTrackingSpecification: Record "Tracking Specification" temporary;
         AssignedLotNo: Code[50];
-        CurrRecEntryNo: Integer;
+        CurrRecEntryNo: BigInteger;
     begin
         if Rec."Entry No." = 0 then
             exit(false);
@@ -3019,7 +3098,7 @@ page 6510 "Item Tracking Lines"
     var
         TempSelectedTrackingSpecification: Record "Tracking Specification" temporary;
         AssignedPackageNo: Code[50];
-        CurrRecEntryNo: Integer;
+        CurrRecEntryNo: BigInteger;
     begin
         if Rec."Entry No." = 0 then
             exit(false);
@@ -3120,7 +3199,7 @@ page 6510 "Item Tracking Lines"
     var
         i: Integer;
         Counter: Integer;
-        CheckTillEntryNo: Integer;
+        CheckTillEntryNo: BigInteger;
     begin
         if IncStr(CustomizedSN) = '' then
             Error(UnincrementableStringErr, CustomizedSN);
@@ -3180,7 +3259,7 @@ page 6510 "Item Tracking Lines"
         exit(TestTempSpecificationExists(-1));
     end;
 
-    local procedure TestTempSpecificationExists(CheckTillEntryNo: Integer) Exists: Boolean
+    local procedure TestTempSpecificationExists(CheckTillEntryNo: BigInteger) Exists: Boolean
     var
         TrackingSpecification: Record "Tracking Specification";
     begin

@@ -2899,8 +2899,7 @@ codeunit 137271 "SCM Reservation IV"
         // [GIVEN] Set "Qty. to Handle" = 0 for lot "L1".
         WarehouseActivityLine.SetRange("Item No.", Item."No.");
         WarehouseActivityLine.SetRange("Lot No.", LotNos[1]);
-        WarehouseActivityLine.ModifyAll("Qty. to Handle", 0);
-        WarehouseActivityLine.ModifyAll("Qty. to Handle (Base)", 0);
+        WarehouseActivityLine.ModifyAll("Qty. to Handle", 0, "Qty. to Handle (Base)", 0);
 
         // [WHEN] Partially register the pick (1 of 2 pcs).
         RegisterWarehouseActivity(
@@ -2950,6 +2949,37 @@ codeunit 137271 "SCM Reservation IV"
 
         asserterror ReservationFromProductionOrderComponents(PurchaseLine."No.");
 
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError(ReserveMustNotBeNeverErr);
+    end;
+
+    [Test]
+    procedure CannotReserveNonInventoryItemFromPurchaseLine()
+    var
+        NonInventoryItem: Record Item;
+        Item: Record Item;
+        PurchaseLine: Record "Purchase Line";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionOrder: Record "Production Order";
+    begin
+        // [FEATURE] [Non-Inventory Item] [Purchase Order]
+        // [SCENARIO 660861] A non-inventory item cannot be reserved from a purchase line against a production order component.
+        Initialize();
+
+        // [GIVEN] A purchase order for a non-inventory item and a released production order requiring that item.
+        LibraryInventory.CreateNonInventoryTypeItem(NonInventoryItem);
+        CreatePurchaseOrder(PurchaseLine, NonInventoryItem."No.", '');
+
+        CreateAndCertifyProductionBOM(ProductionBOMHeader, PurchaseLine."No.", PurchaseLine."Unit of Measure Code", 1);
+        Item.Get(CreateItem(Item."Replenishment System"::"Prod. Order"));
+        UpdateProductionBOMOnItem(Item, ProductionBOMHeader."No.");
+        CreateAndRefreshProductionOrder(
+          ProductionOrder, ProductionOrder.Status::Released, Item."No.", PurchaseLine.Quantity, '');
+
+        // [WHEN] Open reservation from the non-inventory purchase line.
+        asserterror PurchaseLine.ShowReservation();
+
+        // [THEN] Reservation is rejected because Reserve is Never.
         Assert.ExpectedErrorCode('TestField');
         Assert.ExpectedError(ReserveMustNotBeNeverErr);
     end;
