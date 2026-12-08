@@ -1,6 +1,7 @@
 codeunit 134891 "Sales Batch Document Posting"
 {
     Subtype = Test;
+    EventSubscriberInstance = Manual;
     TestPermissions = Disabled;
 
     trigger OnRun()
@@ -217,7 +218,6 @@ codeunit 134891 "Sales Batch Document Posting"
     end;
 
     [Test]
-    [HandlerFunctions('BatchCompletedMessageHandler')]
     [Scope('OnPrem')]
     procedure NonDateOrderedInvoicesRetainDocumentNumberOrder()
     var
@@ -232,12 +232,15 @@ codeunit 134891 "Sales Batch Document Posting"
             exit;
         Initialize();
         LibrarySales.SetPostWithJobQueue(false);
+        SetShipmentOnInvoice(false);
 
         // [GIVEN] Three invoices with posting dates D+1, D, D+1 and a non-date-ordered series.
         StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, false);
 
         // [WHEN] Batch post the invoices.
+        BindSubscription(this);
         SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
+        UnbindSubscription(this);
 
         // [THEN] Posted numbers follow the original document numbers, not the posting dates.
         VerifyPostedInvoiceNumber(SalesHeader[1], StartingNo, CalcDate('<1D>', WorkDate()));
@@ -288,7 +291,6 @@ codeunit 134891 "Sales Batch Document Posting"
     end;
 
     [Test]
-    [HandlerFunctions('BatchCompletedMessageHandler')]
     [Scope('OnPrem')]
     procedure DateOrderedInvoicesWithOrdinaryInvoiceInBatch()
     var
@@ -308,6 +310,7 @@ codeunit 134891 "Sales Batch Document Posting"
             exit;
         Initialize();
         LibrarySales.SetPostWithJobQueue(false);
+        SetShipmentOnInvoice(false);
 
         // [GIVEN] Two date-ordered invoices surrounding an invoice with an ordinary posting series.
         StartingNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, true);
@@ -321,7 +324,9 @@ codeunit 134891 "Sales Batch Document Posting"
         SalesHeader[3].Modify(true);
 
         // [WHEN] Post the batch.
+        BindSubscription(this);
         SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
+        UnbindSubscription(this);
 
         // [THEN] The earlier date-ordered invoice posts first, and the ordinary invoice remains second.
         VerifyPostedInvoiceNumber(SalesHeader[3], StartingNo, WorkDate());
@@ -348,6 +353,122 @@ codeunit 134891 "Sales Batch Document Posting"
     procedure DateOrderedInvoicesRespectMarkedSelection()
     begin
         VerifyDateOrderedInvoiceSelection(true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ShipmentDateOrderWithOrdinaryInvoiceSeries()
+    var
+        EnvironmentInformation: Codeunit "Environment Information";
+    begin
+        // Italy requires a date-ordered invoice posting series.
+        if EnvironmentInformation.GetApplicationFamily() = 'IT' then
+            exit;
+        VerifyShipmentDateOrder(false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ShipmentDateOrderWithOrdinaryInvoiceSeriesInBatchJobQueue()
+    var
+        EnvironmentInformation: Codeunit "Environment Information";
+    begin
+        if EnvironmentInformation.GetApplicationFamily() = 'IT' then
+            exit;
+        VerifyShipmentDateOrder(false, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure InvoiceAndShipmentDateOrder()
+    begin
+        VerifyShipmentDateOrder(true, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure InvoiceAndShipmentDateOrderInBatchJobQueue()
+    begin
+        VerifyShipmentDateOrder(true, true);
+    end;
+
+    local procedure VerifyShipmentDateOrder(InvoiceDateOrder: Boolean; BackgroundPosting: Boolean)
+    var
+        SalesHeader: array[3] of Record "Sales Header";
+        SalesHeaderToPost: Record "Sales Header";
+        JobQueueEntry: Record "Job Queue Entry";
+        NoSeries: Codeunit "No. Series";
+        SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        LibraryJobQueue: Codeunit "Library - Job Queue";
+        StartingInvoiceNo: Code[20];
+        StartingShipmentNo: Code[20];
+        Index: Integer;
+    begin
+        // [SCENARIO] Date-ordered shipment numbering requires chronological sales invoice posting.
+        Initialize();
+        SetShipmentOnInvoice(true);
+        LibrarySales.SetPostWithJobQueue(BackgroundPosting);
+        LibrarySales.SetPostAndPrintWithJobQueue(false);
+        if BackgroundPosting then begin
+            BindSubscription(LibraryJobQueue);
+            LibraryJobQueue.SetDoNotSkipProcessBatchInBackground(true);
+        end;
+
+        // [GIVEN] Three invoices dated D+1, D, D+1, with isolated invoice and shipment series.
+        StartingInvoiceNo := CreateInvoicesWithPostingDates(SalesHeader, SalesHeaderToPost, InvoiceDateOrder);
+        StartingShipmentNo := NoSeries.PeekNextNo(SalesHeader[1]."Shipping No. Series", WorkDate());
+
+        // [WHEN] Post the invoices in a single batch.
+        BindSubscription(this);
+        SalesBatchPostMgt.RunBatch(SalesHeaderToPost, false, 0D, false, false, false, true);
+        UnbindSubscription(this);
+        if BackgroundPosting then begin
+            SalesHeader[1].Get(SalesHeader[1]."Document Type", SalesHeader[1]."No.");
+            JobQueueEntry.Get(SalesHeader[1]."Job Queue Entry ID");
+            JobQueueEntry.TestField("Object ID to Run", Codeunit::"Sales Post Batch via Job Queue");
+            for Index := 1 to ArrayLen(SalesHeader) do begin
+                SalesHeader[Index].Get(SalesHeader[Index]."Document Type", SalesHeader[Index]."No.");
+                SalesHeader[Index].TestField("Job Queue Entry ID", JobQueueEntry.ID);
+                SalesHeader[Index].TestField("Job Queue Status", SalesHeader[Index]."Job Queue Status"::"Scheduled for Posting");
+            end;
+            Codeunit.Run(Codeunit::"Sales Post Batch via Job Queue", JobQueueEntry);
+            UnbindSubscription(LibraryJobQueue);
+        end;
+
+        // [THEN] Both invoice and shipment numbers follow the chronological order.
+        VerifyPostedInvoiceNumber(SalesHeader[2], StartingInvoiceNo, WorkDate());
+        VerifyPostedInvoiceNumber(SalesHeader[1], NextInvoiceNo(StartingInvoiceNo), CalcDate('<1D>', WorkDate()));
+        VerifyPostedInvoiceNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingInvoiceNo)), CalcDate('<1D>', WorkDate()));
+        VerifyPostedShipmentNumber(SalesHeader[2], StartingShipmentNo, WorkDate());
+        VerifyPostedShipmentNumber(SalesHeader[1], NextInvoiceNo(StartingShipmentNo), CalcDate('<1D>', WorkDate()));
+        VerifyPostedShipmentNumber(SalesHeader[3], NextInvoiceNo(NextInvoiceNo(StartingShipmentNo)), CalcDate('<1D>', WorkDate()));
+    end;
+
+    local procedure VerifyPostedShipmentNumber(SalesHeader: Record "Sales Header"; ExpectedNo: Code[20]; ExpectedPostingDate: Date)
+    var
+        SalesShipmentHeader: Record "Sales Shipment Header";
+    begin
+        SalesShipmentHeader.Get(ExpectedNo);
+        SalesShipmentHeader.TestField("Sell-to Customer No.", SalesHeader."Sell-to Customer No.");
+        SalesShipmentHeader.TestField("Posting Date", ExpectedPostingDate);
+    end;
+
+    local procedure SetShipmentOnInvoice(ShipmentOnInvoice: Boolean)
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        SalesReceivablesSetup.Get();
+        SalesReceivablesSetup."Shipment on Invoice" := ShipmentOnInvoice;
+        SalesReceivablesSetup.Modify();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Batch Processing Mgt.", 'OnBatchProcessOnBeforeShowMessage', '', false, false)]
+    local procedure SuppressSuccessfulBatchMessage(CounterPosted: Integer; CounterTotal: Integer; var IsHandled: Boolean; var ErrorMessageHandler: Codeunit "Error Message Handler"; var ErrorMessageMgt: Codeunit "Error Message Management"; FullBatchProcessed: Boolean)
+    begin
+        // These tests may be inapplicable in some localizations, so do not declare a mandatory UI handler.
+        // Leave error reporting untouched.
+        if FullBatchProcessed and (CounterPosted = CounterTotal) then
+            IsHandled := true;
     end;
 
     local procedure VerifyDateOrderedInvoiceSelection(UseMarks: Boolean)
@@ -1036,6 +1157,8 @@ codeunit 134891 "Sales Batch Document Posting"
     var
         NoSeries: Record "No. Series";
         NoSeriesLine: Record "No. Series Line";
+        ShipmentNoSeries: Record "No. Series";
+        ShipmentNoSeriesLine: Record "No. Series Line";
         LibraryUtility: Codeunit "Library - Utility";
         Index: Integer;
     begin
@@ -1043,6 +1166,11 @@ codeunit 134891 "Sales Batch Document Posting"
         LibraryUtility.CreateNoSeriesLine(
             NoSeriesLine, NoSeries.Code, CopyStr(NoSeries.Code + '00001', 1, MaxStrLen(NoSeriesLine."Starting No.")),
             CopyStr(NoSeries.Code + '99999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
+        // Isolate shipment numbering as well as invoice numbering, even when the localization enables shipments.
+        LibraryUtility.CreateNoSeries(ShipmentNoSeries, true, false, true);
+        LibraryUtility.CreateNoSeriesLine(
+            ShipmentNoSeriesLine, ShipmentNoSeries.Code, CopyStr(ShipmentNoSeries.Code + '00001', 1, MaxStrLen(ShipmentNoSeriesLine."Starting No.")),
+            CopyStr(ShipmentNoSeries.Code + '99999', 1, MaxStrLen(ShipmentNoSeriesLine."Ending No.")));
         CreateThreeDocuments(SalesHeader, SalesHeaderToPost, SalesHeader[1]."Document Type"::Invoice, 1);
 
         SalesHeaderToPost.SetCurrentKey("Document Type", "No.");
@@ -1050,6 +1178,7 @@ codeunit 134891 "Sales Batch Document Posting"
         repeat
             Index += 1;
             SalesHeaderToPost."Posting No. Series" := NoSeries.Code;
+            SalesHeaderToPost."Shipping No. Series" := ShipmentNoSeries.Code;
             if Index = 2 then
                 SalesHeaderToPost."Posting Date" := WorkDate()
             else
