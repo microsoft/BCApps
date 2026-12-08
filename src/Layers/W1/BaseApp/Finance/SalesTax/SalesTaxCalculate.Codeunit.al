@@ -5,6 +5,7 @@
 namespace Microsoft.Finance.SalesTax;
 
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Purchases.Document;
 using Microsoft.Sales.Document;
 
@@ -14,6 +15,8 @@ using Microsoft.Sales.Document;
 /// </summary>
 codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sales Tax Document Line Events"
 {
+    Permissions = TableData "Sales Header" = rim,
+                  TableData "Purchase Header" = rim;
 
     trigger OnRun()
     begin
@@ -45,6 +48,66 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         Text004: Label 'The calculated sales tax amount is %5, but was supposed to be %6.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
+
+        ExternalTaxEngine: Interface "External Tax Engine";
+        ExternalTaxEngineInitialized: Boolean;
+
+    procedure InitializeExternalTaxEngine()
+    begin
+        ExternalTaxEngine := "External Tax Engine"::Default;
+        ExternalTaxEngineInitialized := true;
+        OnAfterInitializeExternalTaxEngine(ExternalTaxEngine);
+    end;
+
+    procedure CallExternalTaxEngineForDoc(DocTable: Integer; DocType: Option Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order"; DocNo: Code[20]) STETransactionID: Text[20]
+    begin
+        if not ExternalTaxEngineInitialized then
+            InitializeExternalTaxEngine();
+        STETransactionID := ExternalTaxEngine.CallExternalTaxEngineForDoc(DocTable, DocType, DocNo);
+    end;
+
+    procedure CallExternalTaxEngineForJnl(var GenJnlLine: Record "Gen. Journal Line"; CalculationType: Option Normal,Reverse,Expense): Decimal
+    begin
+        if not ExternalTaxEngineInitialized then
+            InitializeExternalTaxEngine();
+        exit(ExternalTaxEngine.CallExternalTaxEngineForJnl(GenJnlLine, CalculationType));
+    end;
+
+    procedure CallExternalTaxEngineForSales(var SalesHeader2: Record "Sales Header"; UpdateRecIfChanged: Boolean) STETransactionIDChanged: Boolean
+    var
+        OldTransactionID: Text[20];
+    begin
+        OldTransactionID := SalesHeader2."STE Transaction ID";
+        SalesHeader2."STE Transaction ID" := CallExternalTaxEngineForDoc(DATABASE::"Sales Header", SalesHeader2."Document Type".AsInteger(), SalesHeader2."No.");
+        STETransactionIDChanged := (SalesHeader2."STE Transaction ID" <> OldTransactionID);
+        if STETransactionIDChanged and UpdateRecIfChanged then
+            SalesHeader2.Modify();
+    end;
+
+    procedure CallExternalTaxEngineForPurch(var PurchHeader2: Record "Purchase Header"; UpdateRecIfChanged: Boolean) STETransactionIDChanged: Boolean
+    var
+        OldTransactionID: Text[20];
+    begin
+        OldTransactionID := PurchHeader2."STE Transaction ID";
+        PurchHeader2."STE Transaction ID" := CallExternalTaxEngineForDoc(DATABASE::"Purchase Header", PurchHeader2."Document Type".AsInteger(), PurchHeader2."No.");
+        STETransactionIDChanged := (PurchHeader2."STE Transaction ID" <> OldTransactionID);
+        if STETransactionIDChanged and UpdateRecIfChanged then
+            PurchHeader2.Modify();
+    end;
+
+    procedure FinalizeExternalTaxCalcForDoc(DocTable: Integer; DocNo: Code[20])
+    begin
+        if not ExternalTaxEngineInitialized then
+            InitializeExternalTaxEngine();
+        ExternalTaxEngine.FinalizeExternalTaxCalcForDoc(DocTable, DocNo);
+    end;
+
+    procedure FinalizeExternalTaxCalcForJnl(var GLEntry: Record "G/L Entry")
+    begin
+        if not ExternalTaxEngineInitialized then
+            InitializeExternalTaxEngine();
+        ExternalTaxEngine.FinalizeExternalTaxCalcForJnl(GLEntry);
+    end;
 
     /// <summary>
     /// Calculates total sales tax amount for a transaction based on tax area and group codes.
@@ -820,6 +883,11 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
     /// <param name="TotalForAllocation">Total amount available for allocation</param>
     [IntegrationEvent(false, false)]
     local procedure OnBeforeInitSalesTaxLines(var TaxAreaCode: Code[20]; var TaxGroupCode: Code[20]; TaxLiable: Boolean; Amount: Decimal; Quantity: Decimal; Date: Date; DesiredTaxAmount: Decimal; var TMPTaxDetail: Record "Tax Detail"; var IsHandled: Boolean; var Initialised: Boolean; var FirstLine: Boolean; var TotalForAllocation: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterInitializeExternalTaxEngine(var ExternalTaxEngineImplementation: Interface "External Tax Engine")
     begin
     end;
 }

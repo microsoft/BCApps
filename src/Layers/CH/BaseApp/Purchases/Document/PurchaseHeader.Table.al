@@ -2810,6 +2810,11 @@ table 38 "Purchase Header"
             Caption = 'Pending Approvals';
             FieldClass = FlowField;
         }
+        field(10018; "STE Transaction ID"; Text[20])
+        {
+            Caption = 'STE Transaction ID';
+            Editable = false;
+        }
         field(11000; "Registration No."; Text[20])
         {
             Caption = 'Registration No.';

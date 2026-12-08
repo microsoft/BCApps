@@ -2881,6 +2881,11 @@ table 38 "Purchase Header"
             Caption = 'Pending Approvals';
             FieldClass = FlowField;
         }
+        field(10018; "STE Transaction ID"; Text[20])
+        {
+            Caption = 'STE Transaction ID';
+            Editable = false;
+        }
         field(11301; "Doc. Amount Incl. VAT"; Decimal)
         {
             AutoFormatExpression = Rec."Currency Code";

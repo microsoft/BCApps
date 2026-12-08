@@ -1,7 +1,8 @@
-codeunit 134064 "Sales Tax"
+codeunit 134064 "Sales Tax" implements "External Tax Engine"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -19,6 +20,188 @@ codeunit 134064 "Sales Tax"
         LibraryRandom: Codeunit "Library - Random";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         IsInitialized: Boolean;
+        ExternalEngineInitializations: Integer;
+        ExternalDocumentCalls: Integer;
+        ExternalJournalCalls: Integer;
+        ExternalDocumentFinalizations: Integer;
+        ExternalJournalFinalizations: Integer;
+        LastExternalDocumentTable: Integer;
+        LastExternalDocumentType: Option Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order";
+        LastExternalDocumentNo: Code[20];
+        LastExternalCalculationType: Option Normal,Reverse,Expense;
+        ExternalTransactionID: Text[20];
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExternalTaxEngineDispatchPreservesInstanceLifecycle()
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        GLEntry: Record "G/L Entry";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        SecondSalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        CalculationType: Option Normal,Reverse,Expense;
+    begin
+        // [SCENARIO] One provider instance handles calculation and finalization until explicitly reinitialized or cleared.
+        ResetExternalTaxEngine();
+        BindSubscription(this);
+        Assert.AreEqual(
+            ExternalTransactionID, SalesTaxCalculate.CallExternalTaxEngineForDoc(Database::"Sales Header", 2, 'EXT-SALES'),
+            'The provider transaction ID must be returned.');
+        Assert.AreEqual(Database::"Sales Header", LastExternalDocumentTable, 'The document table must reach the provider.');
+        Assert.AreEqual(LastExternalDocumentType::Invoice, LastExternalDocumentType, 'The document type must reach the provider.');
+        Assert.AreEqual('EXT-SALES', LastExternalDocumentNo, 'The document number must reach the provider.');
+        Assert.AreEqual(
+            12.34, SalesTaxCalculate.CallExternalTaxEngineForJnl(GenJnlLine, CalculationType::Expense),
+            'The provider journal tax amount must be returned.');
+        GenJnlLine.TestField(Description, 'EXTERNAL TAX');
+        Assert.AreEqual(LastExternalCalculationType::Expense, LastExternalCalculationType, 'The calculation type must reach the provider.');
+        SalesTaxCalculate.FinalizeExternalTaxCalcForDoc(Database::"Sales Invoice Header", 'EXT-POSTED');
+        Assert.AreEqual(Database::"Sales Invoice Header", LastExternalDocumentTable, 'Finalization must retain the document table.');
+        Assert.AreEqual('EXT-POSTED', LastExternalDocumentNo, 'Finalization must retain the document number.');
+        SalesTaxCalculate.FinalizeExternalTaxCalcForJnl(GLEntry);
+        GLEntry.TestField(Description, 'FINALIZED');
+        Assert.AreEqual(1, ExternalEngineInitializations, 'Calculation and finalization must share the initialized provider.');
+        Assert.AreEqual(1, ExternalDocumentCalls, 'The document must be calculated once.');
+        Assert.AreEqual(1, ExternalJournalCalls, 'The journal must be calculated once.');
+        Assert.AreEqual(1, ExternalDocumentFinalizations, 'The document must be finalized once.');
+        Assert.AreEqual(1, ExternalJournalFinalizations, 'The journal must be finalized once.');
+
+        SecondSalesTaxCalculate.FinalizeExternalTaxCalcForJnl(GLEntry);
+        Assert.AreEqual(2, ExternalEngineInitializations, 'A separate calculator must initialize its own provider.');
+        SalesTaxCalculate.InitializeExternalTaxEngine();
+        Assert.AreEqual(3, ExternalEngineInitializations, 'Explicit initialization must reselect the provider.');
+        Clear(SalesTaxCalculate);
+        SalesTaxCalculate.FinalizeExternalTaxCalcForDoc(Database::"Sales Header", 'EXT-CLEARED');
+        UnbindSubscription(this);
+        Assert.AreEqual(4, ExternalEngineInitializations, 'Clearing the calculator must reset lazy initialization.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExternalTaxEngineHeaderUpdatesOnlyPersistChangedIDsWhenRequested()
+    var
+        TempSalesHeader: Record "Sales Header" temporary;
+        TempStoredSalesHeader: Record "Sales Header" temporary;
+        TempPurchaseHeader: Record "Purchase Header" temporary;
+        TempStoredPurchaseHeader: Record "Purchase Header" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] Header wrappers update their record variable but only persist changed transaction IDs when requested.
+        ResetExternalTaxEngine();
+        TempSalesHeader."Document Type" := TempSalesHeader."Document Type"::Invoice;
+        TempSalesHeader."No." := 'EXT-SALES';
+        TempSalesHeader."STE Transaction ID" := 'ORIGINAL';
+        TempSalesHeader.Insert();
+        TempStoredSalesHeader.Copy(TempSalesHeader, true);
+        TempPurchaseHeader."Document Type" := TempPurchaseHeader."Document Type"::"Credit Memo";
+        TempPurchaseHeader."No." := 'EXT-PURCHASE';
+        TempPurchaseHeader."STE Transaction ID" := 'ORIGINAL';
+        TempPurchaseHeader.Insert();
+        TempStoredPurchaseHeader.Copy(TempPurchaseHeader, true);
+        BindSubscription(this);
+
+        Assert.IsTrue(SalesTaxCalculate.CallExternalTaxEngineForSales(TempSalesHeader, false), 'A changed sales transaction ID must be reported.');
+        TempSalesHeader.TestField("STE Transaction ID", ExternalTransactionID);
+        TempStoredSalesHeader.Get(TempSalesHeader."Document Type", TempSalesHeader."No.");
+        TempStoredSalesHeader.TestField("STE Transaction ID", 'ORIGINAL');
+        Assert.IsFalse(SalesTaxCalculate.CallExternalTaxEngineForSales(TempSalesHeader, true), 'An unchanged sales transaction ID must not be persisted.');
+        TempStoredSalesHeader.Get(TempSalesHeader."Document Type", TempSalesHeader."No.");
+        TempStoredSalesHeader.TestField("STE Transaction ID", 'ORIGINAL');
+        ExternalTransactionID := 'SECOND-ID';
+        Assert.IsTrue(SalesTaxCalculate.CallExternalTaxEngineForSales(TempSalesHeader, true), 'A changed sales transaction ID must be persisted when requested.');
+        TempStoredSalesHeader.Get(TempSalesHeader."Document Type", TempSalesHeader."No.");
+        TempStoredSalesHeader.TestField("STE Transaction ID", ExternalTransactionID);
+        Assert.AreEqual(Database::"Sales Header", LastExternalDocumentTable, 'The sales wrapper must dispatch the sales table.');
+        Assert.AreEqual(LastExternalDocumentType::Invoice, LastExternalDocumentType, 'The sales wrapper must retain the document type.');
+        Assert.AreEqual(TempSalesHeader."No.", LastExternalDocumentNo, 'The sales wrapper must retain the document number.');
+
+        Assert.IsTrue(SalesTaxCalculate.CallExternalTaxEngineForPurch(TempPurchaseHeader, false), 'A changed purchase transaction ID must be reported.');
+        TempPurchaseHeader.TestField("STE Transaction ID", ExternalTransactionID);
+        TempStoredPurchaseHeader.Get(TempPurchaseHeader."Document Type", TempPurchaseHeader."No.");
+        TempStoredPurchaseHeader.TestField("STE Transaction ID", 'ORIGINAL');
+        Assert.IsFalse(SalesTaxCalculate.CallExternalTaxEngineForPurch(TempPurchaseHeader, true), 'An unchanged purchase transaction ID must not be persisted.');
+        TempStoredPurchaseHeader.Get(TempPurchaseHeader."Document Type", TempPurchaseHeader."No.");
+        TempStoredPurchaseHeader.TestField("STE Transaction ID", 'ORIGINAL');
+        ExternalTransactionID := 'THIRD-ID';
+        Assert.IsTrue(SalesTaxCalculate.CallExternalTaxEngineForPurch(TempPurchaseHeader, true), 'A changed purchase transaction ID must be persisted when requested.');
+        TempStoredPurchaseHeader.Get(TempPurchaseHeader."Document Type", TempPurchaseHeader."No.");
+        TempStoredPurchaseHeader.TestField("STE Transaction ID", ExternalTransactionID);
+        UnbindSubscription(this);
+        Assert.AreEqual(Database::"Purchase Header", LastExternalDocumentTable, 'The purchase wrapper must dispatch the purchase table.');
+        Assert.AreEqual(LastExternalDocumentType::"Credit Memo", LastExternalDocumentType, 'The purchase wrapper must retain the document type.');
+        Assert.AreEqual(TempPurchaseHeader."No.", LastExternalDocumentNo, 'The purchase wrapper must retain the document number.');
+        Assert.AreEqual(1, ExternalEngineInitializations, 'Both wrappers must use the same provider instance.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExternalTaxEngineDefaultRejectsUnconfiguredCalls()
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        GLEntry: Record "G/L Entry";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        CalculationType: Option Normal,Reverse,Expense;
+    begin
+        // [SCENARIO] An explicit external-engine call without a provider must fail rather than return an empty result.
+        asserterror SalesTaxCalculate.CallExternalTaxEngineForDoc(Database::"Sales Header", 2, 'EXT-SALES');
+        Assert.ExpectedError('Invalid function call. External tax engine not implemented.');
+        Clear(SalesTaxCalculate);
+        asserterror SalesTaxCalculate.CallExternalTaxEngineForJnl(GenJnlLine, CalculationType::Normal);
+        Assert.ExpectedError('Invalid function call. External tax engine not implemented.');
+        Clear(SalesTaxCalculate);
+        asserterror SalesTaxCalculate.FinalizeExternalTaxCalcForDoc(Database::"Sales Header", 'EXT-SALES');
+        Assert.ExpectedError('Invalid function call. External tax engine not implemented.');
+        Clear(SalesTaxCalculate);
+        asserterror SalesTaxCalculate.FinalizeExternalTaxCalcForJnl(GLEntry);
+        Assert.ExpectedError('Invalid function call. External tax engine not implemented.');
+    end;
+
+    local procedure ResetExternalTaxEngine()
+    begin
+        ExternalEngineInitializations := 0;
+        ExternalDocumentCalls := 0;
+        ExternalJournalCalls := 0;
+        ExternalDocumentFinalizations := 0;
+        ExternalJournalFinalizations := 0;
+        ExternalTransactionID := 'EXTERNAL-TAX';
+    end;
+
+    procedure CallExternalTaxEngineForDoc(DocTable: Integer; DocType: Option Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order"; DocNo: Code[20]) STETransactionID: Text[20]
+    begin
+        ExternalDocumentCalls += 1;
+        LastExternalDocumentTable := DocTable;
+        LastExternalDocumentType := DocType;
+        LastExternalDocumentNo := DocNo;
+        exit(ExternalTransactionID);
+    end;
+
+    procedure CallExternalTaxEngineForJnl(var GenJnlLine: Record "Gen. Journal Line"; CalculationType: Option Normal,Reverse,Expense): Decimal
+    begin
+        ExternalJournalCalls += 1;
+        LastExternalCalculationType := CalculationType;
+        GenJnlLine.Description := 'EXTERNAL TAX';
+        exit(12.34);
+    end;
+
+    procedure FinalizeExternalTaxCalcForDoc(DocTable: Integer; DocNo: Code[20])
+    begin
+        ExternalDocumentFinalizations += 1;
+        LastExternalDocumentTable := DocTable;
+        LastExternalDocumentNo := DocNo;
+    end;
+
+    procedure FinalizeExternalTaxCalcForJnl(var GLEntry: Record "G/L Entry")
+    begin
+        ExternalJournalFinalizations += 1;
+        GLEntry.Description := 'FINALIZED';
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales Tax Calculate", 'OnAfterInitializeExternalTaxEngine', '', false, false)]
+    local procedure OnAfterInitializeExternalTaxEngine(var ExternalTaxEngineImplementation: Interface "External Tax Engine")
+    begin
+        ExternalEngineInitializations += 1;
+        ExternalTaxEngineImplementation := this;
+    end;
 
     [Test]
     [Scope('OnPrem')]
