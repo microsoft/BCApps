@@ -31,6 +31,8 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         SandboxAbandonedDocHeader: Record "IRS 1099 Form Doc. Header";
         SandboxOtherDocHeader: Record "IRS 1099 Form Doc. Header";
         SandboxDraftDocHeader: Record "IRS 1099 Form Doc. Header";
+        ReplacedTransmission: Record "Transmission IRIS";
+        ReplacedDocHeader: Record "IRS 1099 Form Doc. Header";
         Assert: Codeunit Assert;
         LibraryIRSReportingPeriod: Codeunit "Library IRS Reporting Period";
         LibraryIRS1099FormBox: Codeunit "Library IRS 1099 Form Box";
@@ -92,6 +94,25 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         SandboxRecordUnchangedTxt: Label 'Record %1 must not change.', Comment = '%1 = record key', Locked = true;
         SandboxResetDocumentsTxt: Label 'reset 2 documents, keeping their contents', Locked = true;
         SandboxDeleteDocumentsTxt: Label 'delete 2 documents and their contents', Locked = true;
+        WarningReply: Boolean;
+        WarningQuestion: Text;
+        WarningOldTransmissionPresent: Boolean;
+        WarningTransmissionCount: Integer;
+        WarningDocumentTransmissionID: Integer;
+        WarningChangeLineAmount: Boolean;
+        TransmissionDocumentFilterID: Integer;
+        UnreportedWarningTextLbl: Label 'The form box(es) below will not be reported to IRS.', Locked = true;
+        WarningBeforeTransmissionWritesErr: Label 'The existing transmission must still exist when unreported amounts are confirmed.', Locked = true;
+        WarningBeforeDocumentWritesErr: Label 'The document must retain its existing transmission link until unreported amounts are confirmed.', Locked = true;
+        WarningBeforeInsertErr: Label 'No transmission may be inserted before unreported amounts are confirmed.', Locked = true;
+        WarningUnexpectedBoxErr: Label 'Mapped boxes must not be listed in the warning.', Locked = true;
+        WarningReplacementLinkErr: Label 'The selected document must link to the new transmission after the old transmission is deleted.', Locked = true;
+        WarningPreviousTransmissionErr: Label 'Only the captured old transmission must be deleted after replacement succeeds.', Locked = true;
+        WarningCancelledTransmissionErr: Label 'Cancelling the warning must preserve the existing transmission and its document link.', Locked = true;
+        WarningUnselectedDocumentErr: Label 'A document excluded by the selection event must keep its transmission link.', Locked = true;
+        WarningFacadeCreateErr: Label 'Creating through the facade must not delete an existing transmission.', Locked = true;
+        WarningDeletionGuardErr: Label 'A transmission with status other than None cannot be deleted.', Locked = true;
+        WarningAdditionalBoxDescLbl: Label 'Additional recipient amount', Locked = true;
 
     [Test]
     procedure ContactPersonInfoGrpNotAddedWhenContactPersonIsEmpty()
@@ -4424,6 +4445,124 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('CreateWarningTransmissionRequestPageHandler,ReplyToUnreportedAmountsWarning')]
+    procedure CreateTransmissionWarningPrecedesReplacementWrites()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Replacing a transmission confirms all configured unmapped boxes before changing records.
+        Initialize();
+
+        // [GIVEN] Transmission "T" links released document "D" with mapped, unmapped, zero and excluded amounts.
+        CreateTransmissionWithUnreportedAmounts();
+        WarningReply := true;
+        Commit();
+
+        // [WHEN] The user confirms replacement and the unreported-amount warning.
+        Report.RunModal(Report::"Create Transmission IRIS");
+
+        // [THEN] The warning observed the original records and all configured unmapped boxes.
+        VerifyUnreportedAmountsBeforeWrites();
+        VerifyUnreportedAmountWarningBoxes();
+        VerifyReplacedWarningTransmission();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateWarningTransmissionRequestPageHandler,ReplyToUnreportedAmountsWarning')]
+    procedure DecliningUnreportedAmountsPreservesTransmission()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Declining unreported amounts leaves the original transmission and links unchanged.
+        Initialize();
+
+        // [GIVEN] Transmission "T" links released document "D" with an unmapped included amount.
+        CreateTransmissionWithUnreportedAmounts();
+        WarningReply := false;
+        Commit();
+
+        // [WHEN] The user declines the unreported-amount warning.
+        asserterror Report.RunModal(Report::"Create Transmission IRIS");
+
+        // [THEN] Cancellation preserves the records that were displayed at confirmation.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyUnreportedAmountsBeforeWrites();
+        VerifyPreservedWarningTransmission();
+    end;
+
+    [Test]
+    procedure CreateTransmissionFacadePreservesDocumentSelection()
+    var
+        UnselectedDocHeader: Record "IRS 1099 Form Doc. Header";
+        Transmission: Record "Transmission IRIS";
+        IRSFormsFacade: Codeunit "IRS Forms Facade";
+        SelectionSubscriber: Codeunit "IRS 1099 IRIS Tests";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The facade preserves document selection without showing the report's form-box warning.
+        Initialize();
+
+        // [GIVEN] Only document "D1" is selected; its unmapped lines are zero or excluded.
+        CreateTransmissionWithUnreportedAmounts();
+        SetDocLineAmount(ReplacedDocHeader, 'NEC-EXTRA', 0, 0);
+        CreateUnselectedWarningDocument(UnselectedDocHeader);
+        SelectionSubscriber.SetTransmissionDocumentFilter(ReplacedDocHeader.ID);
+        BindSubscription(SelectionSubscriber);
+
+        // [WHEN] A new transmission is created through the public facade.
+        IRSFormsFacade.CreateTransmission(Transmission, ReplacedTransmission."Period No.");
+        UnbindSubscription(SelectionSubscriber);
+
+        // [THEN] Only "D1" is relinked and the existing transmission remains.
+        VerifyWarningDocumentSelection(UnselectedDocHeader);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateWarningTransmissionRequestPageHandler,ReplyToUnreportedAmountsWarning')]
+    procedure CreateTransmissionWarningIgnoresLineAmountChanges()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Changing an unmapped amount does not change the configured-box warning.
+        Initialize();
+
+        // [GIVEN] Transmission "T" links released document "D" with an unmapped included amount.
+        CreateTransmissionWithUnreportedAmounts();
+        WarningReply := true;
+        WarningChangeLineAmount := true;
+        Commit();
+
+        // [WHEN] The amount becomes zero while the confirmation is open.
+        Report.RunModal(Report::"Create Transmission IRIS");
+
+        // [THEN] The warning still lists all configured unmapped boxes and replacement succeeds.
+        VerifyUnreportedAmountWarningBoxes();
+        VerifyReplacedWarningTransmission();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateWarningTransmissionRequestPageHandler,ReplyToUnreportedAmountsWarning')]
+    procedure CreateTransmissionPreservesDeletionGuard()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The existing transmission deletion guard rolls back replacement and document relinking.
+        Initialize();
+
+        // [GIVEN] Transmission "T" has a confirmed processing status and a linked released document.
+        CreateTransmissionWithUnreportedAmounts();
+        ReplacedTransmission.Status := ReplacedTransmission.Status::Processing;
+        ReplacedTransmission.Modify();
+        WarningReply := true;
+        Commit();
+
+        // [WHEN] Replacement is attempted.
+        asserterror Report.RunModal(Report::"Create Transmission IRIS");
+
+        // [THEN] The deletion guard preserves the original transmission, status and document link.
+        Assert.ExpectedError(WarningDeletionGuardErr);
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyPreservedWarningTransmission();
+    end;
+
     local procedure Initialize()
     var
         MockKeyVaultClientIRIS: Codeunit "Mock Key Vault Client IRIS";
@@ -4445,6 +4584,15 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         Clear(CorrectionConfirmationReply);
         Clear(CorrectionConfirmationQuestion);
         Clear(CorrectionLogToChangeDuringConfirmationID);
+        Clear(ReplacedTransmission);
+        Clear(ReplacedDocHeader);
+        Clear(WarningReply);
+        Clear(WarningQuestion);
+        Clear(WarningOldTransmissionPresent);
+        Clear(WarningTransmissionCount);
+        Clear(WarningDocumentTransmissionID);
+        Clear(WarningChangeLineAmount);
+        Clear(TransmissionDocumentFilterID);
         OfflineSubmitHttpStatus := 200;
         OfflineStatusHttpStatus := 200;
         Clear(OfflineUTID);
@@ -4655,6 +4803,29 @@ codeunit 148022 "IRS 1099 IRIS Tests"
     end;
 
 
+    local procedure CreateTransmissionWithUnreportedAmounts()
+    var
+        IRS1099FormBox: Record "IRS 1099 Form Box";
+        ReportingPeriod: Record "IRS Reporting Period";
+    begin
+        CreateContractTransmission(ReplacedTransmission, ReplacedDocHeader, 2026);
+        ReportingPeriod.Get(ReplacedDocHeader."Period No.");
+        LibraryIRS1099FormBox.CreateSpecificFormBoxInReportingPeriod(
+            ReportingPeriod."Starting Date", ReportingPeriod."Ending Date", 'NEC', 'NEC-EXTRA');
+        LibraryIRS1099FormBox.CreateSpecificFormBoxInReportingPeriod(
+            ReportingPeriod."Starting Date", ReportingPeriod."Ending Date", 'NEC', 'NEC-ZERO');
+        LibraryIRS1099FormBox.CreateSpecificFormBoxInReportingPeriod(
+            ReportingPeriod."Starting Date", ReportingPeriod."Ending Date", 'NEC', 'NEC-EXCLUDED');
+        LibraryIRS1099FormBox.CreateSpecificFormBoxInReportingPeriod(
+            ReportingPeriod."Starting Date", ReportingPeriod."Ending Date", 'NEC', 'NEC-UNUSED');
+        IRS1099FormBox.Get(ReplacedDocHeader."Period No.", 'NEC', 'NEC-EXTRA');
+        IRS1099FormBox.Description := WarningAdditionalBoxDescLbl;
+        IRS1099FormBox.Modify();
+        SetDocLineAmount(ReplacedDocHeader, 'NEC-EXTRA', 100, 0);
+        SetDocLineAmount(ReplacedDocHeader, 'NEC-ZERO', 0, 0);
+        SetDocLineAmount(ReplacedDocHeader, 'NEC-EXCLUDED', 200, 300);
+    end;
+
     local procedure CreateTransmissionWithSingleFormDoc(var Transmission: Record "Transmission IRIS"; var IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header")
     var
         ReportingPeriod: Record "IRS Reporting Period";
@@ -4667,6 +4838,19 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         CreateReleasedFormDocument(IRS1099FormDocHeader, 2025);
         LibraryIRS1099IRIS.CreateTransmission(Transmission, IRS1099FormDocHeader."Period No.");
         IRS1099FormDocHeader.Get(IRS1099FormDocHeader.ID);
+    end;
+
+    local procedure CreateUnselectedWarningDocument(var DocHeader: Record "IRS 1099 Form Doc. Header")
+    var
+        Vendor: Record Vendor;
+    begin
+        LibraryIRS1099IRIS.CreateUSVendor(Vendor);
+        DocHeader := ReplacedDocHeader;
+        DocHeader.ID := 0;
+        DocHeader."Vendor No." := Vendor."No.";
+        DocHeader."IRIS Transmission Document ID" := 0;
+        DocHeader.Insert(true);
+        SetDocLineAmount(DocHeader, 'NEC-EXTRA', 500, 0);
     end;
 
     local procedure CreateReleasedFormDocument(var IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header"; Year: Integer)
@@ -5397,6 +5581,14 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         end;
         IRS1099FormDocHeader.Status := SavedStatus;
         IRS1099FormDocHeader.Modify();
+    end;
+
+    /// <summary>
+    /// Selects one document for the manual transmission selection subscriber.
+    /// </summary>
+    procedure SetTransmissionDocumentFilter(DocumentID: Integer)
+    begin
+        TransmissionDocumentFilterID := DocumentID;
     end;
 
     local procedure SetTransmissionUpdateAdjustment(DocHeader: Record "IRS 1099 Form Doc. Header"; BoxNo: Code[20]; Amount: Decimal)
@@ -6510,6 +6702,64 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         Assert.AreEqual(4, OfflineRequestPaths.Count() - OfflineTokenProbeCount, 'The status action must not submit or retry a filing.');
     end;
 
+    local procedure VerifyPreservedWarningTransmission()
+    var
+        Transmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+    begin
+        Assert.IsTrue(Transmission.GetBySystemId(ReplacedTransmission.SystemId), WarningCancelledTransmissionErr);
+        Assert.AreEqual(ReplacedTransmission.Status, Transmission.Status, WarningCancelledTransmissionErr);
+        Transmission.SetRange("Period No.", ReplacedTransmission."Period No.");
+        Assert.RecordCount(Transmission, 1);
+        DocHeader.Get(ReplacedDocHeader.ID);
+        Assert.AreEqual(ReplacedTransmission."Document ID", DocHeader."IRIS Transmission Document ID", WarningCancelledTransmissionErr);
+    end;
+
+    local procedure VerifyReplacedWarningTransmission()
+    var
+        Transmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+    begin
+        Assert.IsFalse(Transmission.GetBySystemId(ReplacedTransmission.SystemId), WarningPreviousTransmissionErr);
+        DocHeader.Get(ReplacedDocHeader.ID);
+        Assert.AreNotEqual(ReplacedTransmission."Document ID", DocHeader."IRIS Transmission Document ID", WarningReplacementLinkErr);
+        Transmission.Get(DocHeader."IRIS Transmission Document ID");
+        Assert.AreEqual(ReplacedTransmission."Period No.", Transmission."Period No.", WarningReplacementLinkErr);
+        Transmission.SetRange("Period No.", ReplacedTransmission."Period No.");
+        Assert.RecordCount(Transmission, 1);
+    end;
+
+    local procedure VerifyUnreportedAmountWarningBoxes()
+    begin
+        Assert.IsSubstring(WarningQuestion, 'NEC-EXTRA');
+        Assert.IsFalse(WarningQuestion.Contains('NEC-01'), WarningUnexpectedBoxErr);
+        Assert.IsSubstring(WarningQuestion, 'NEC-ZERO');
+        Assert.IsSubstring(WarningQuestion, 'NEC-EXCLUDED');
+        Assert.IsSubstring(WarningQuestion, 'NEC-UNUSED');
+    end;
+
+    local procedure VerifyUnreportedAmountsBeforeWrites()
+    begin
+        Assert.IsTrue(WarningOldTransmissionPresent, WarningBeforeTransmissionWritesErr);
+        Assert.AreEqual(1, WarningTransmissionCount, WarningBeforeInsertErr);
+        Assert.AreEqual(ReplacedTransmission."Document ID", WarningDocumentTransmissionID, WarningBeforeDocumentWritesErr);
+    end;
+
+    local procedure VerifyWarningDocumentSelection(UnselectedDocHeader: Record "IRS 1099 Form Doc. Header")
+    var
+        Transmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+    begin
+        Assert.IsTrue(Transmission.GetBySystemId(ReplacedTransmission.SystemId), WarningFacadeCreateErr);
+        Transmission.SetRange("Period No.", ReplacedTransmission."Period No.");
+        Assert.RecordCount(Transmission, 2);
+        DocHeader.Get(ReplacedDocHeader.ID);
+        Assert.AreNotEqual(ReplacedTransmission."Document ID", DocHeader."IRIS Transmission Document ID", WarningReplacementLinkErr);
+        Assert.AreNotEqual(0, DocHeader."IRIS Transmission Document ID", WarningReplacementLinkErr);
+        UnselectedDocHeader.Get(UnselectedDocHeader.ID);
+        Assert.AreEqual(0, UnselectedDocHeader."IRIS Transmission Document ID", WarningUnselectedDocumentErr);
+    end;
+
     local procedure WriteTextBlob(var Payload: Codeunit "Temp Blob"; Content: Text)
     var
         Output: OutStream;
@@ -6565,6 +6815,33 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         end;
         // Never allow any intercepted request, including unexpected destinations, onto the network.
         exit(false);
+    end;
+
+    [RequestPageHandler]
+    procedure CreateWarningTransmissionRequestPageHandler(var CreateTransmissionIRIS: TestRequestPage "Create Transmission IRIS")
+    begin
+        CreateTransmissionIRIS.PeriodNoField.SetValue(ReplacedTransmission."Period No.");
+        CreateTransmissionIRIS.OK().Invoke();
+    end;
+
+    [ConfirmHandler]
+    procedure ReplyToUnreportedAmountsWarning(Question: Text[1024]; var Reply: Boolean)
+    var
+        Transmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+    begin
+        Reply := true;
+        if not Question.Contains(UnreportedWarningTextLbl) then
+            exit;
+
+        WarningQuestion := Question;
+        WarningOldTransmissionPresent := Transmission.GetBySystemId(ReplacedTransmission.SystemId);
+        WarningTransmissionCount := Transmission.Count();
+        DocHeader.Get(ReplacedDocHeader.ID);
+        WarningDocumentTransmissionID := DocHeader."IRIS Transmission Document ID";
+        Reply := WarningReply;
+        if WarningChangeLineAmount then
+            SetDocLineAmount(DocHeader, 'NEC-EXTRA', 0, 0);
     end;
 
     [ConfirmHandler]
@@ -6745,6 +7022,13 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         DocHeader."IRIS Last Receipt ID" := 'NEW-RECEIPT';
         DocHeader.Modify();
         Reply := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Process Trans. IRIS Events", OnAddReleasedFormDocsToTransmissionOnBeforeIRS1099FormDocHeaderFindSet, '', false, false)]
+    local procedure FilterTransmissionDocuments(var IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header"; var Transmission: Record "Transmission IRIS")
+    begin
+        if TransmissionDocumentFilterID <> 0 then
+            IRS1099FormDocHeader.SetRange(ID, TransmissionDocumentFilterID);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transmission Log IRIS", OnBeforeDeleteEvent, '', false, false)]

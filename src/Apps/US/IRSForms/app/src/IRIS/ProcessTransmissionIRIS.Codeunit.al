@@ -159,6 +159,7 @@ codeunit 10056 "Process Transmission IRIS"
 
         CheckTransmHasOpenedOrAbandonedDocs(Transmission);       // check all linked form documents, however only marked Needs Correction will be sent
 
+        IRS1099FormDocHeader.SetLoadFields("Period No.", "Vendor No.", "Form No.", "IRIS Submission Status", "IRIS Submission ID", "IRIS Record ID");
         IRS1099FormDocHeader.SetRange("IRIS Transmission Document ID", Transmission."Document ID");
         IRS1099FormDocHeader.SetFilter(Status, GetFormDocToSendStatusFilter());
         IRS1099FormDocHeader.SetRange("IRIS Needs Correction", true);
@@ -258,6 +259,7 @@ codeunit 10056 "Process Transmission IRIS"
     var
         IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header";
     begin
+        IRS1099FormDocHeader.SetLoadFields("IRIS Last Receipt ID", "IRIS Submission Status", "IRIS Submission ID", "IRIS Record ID");
         IRS1099FormDocHeader.SetRange("IRIS Transmission Document ID", Transmission."Document ID");
         IRS1099FormDocHeader.SetFilter(Status, GetFormDocToSendStatusFilter());
         if IRS1099FormDocHeader.FindSet() then
@@ -616,6 +618,7 @@ codeunit 10056 "Process Transmission IRIS"
             exit;
         end;
 
+        TransmissionLogLine.SetLoadFields("IRS 1099 Form Document ID", "Submission ID", "Record ID");
         TransmissionLogLine.SetRange("Transmission Log ID", TransmissionLog."Line ID");
         if TransmissionLogLine.FindSet() then
             repeat
@@ -779,6 +782,7 @@ codeunit 10056 "Process Transmission IRIS"
 
         RecoveryRecordVersions.Add(Format(Transmission.RecordId()), Transmission.SystemRowVersion);
         RecoveryRecordVersions.Add(Format(TransmissionLog.RecordId()), TransmissionLog.SystemRowVersion);
+        TransmissionLogLine.SetLoadFields("IRS 1099 Form Document ID", "Submission ID", "Record ID", "Previous Receipt ID", "Previous Document Status", SystemRowVersion);
         TransmissionLogLine.SetRange("Transmission Log ID", TransmissionLog."Line ID");
         if not TransmissionLogLine.FindSet() then
             exit(false);
@@ -890,6 +894,7 @@ codeunit 10056 "Process Transmission IRIS"
         if not TempIRS1099FormDocHeader.FindSet() then
             exit;
 
+        Vendor.SetLoadFields(Name, "Federal ID No.");
         repeat
             VendorName := '';
             VendorTIN := '';
@@ -1050,6 +1055,7 @@ codeunit 10056 "Process Transmission IRIS"
         // add new errors
         TempErrorInfo.Reset();
         TempErrorInfo.SetFilter("Error Code", '<>%1', '');
+        IRS1099FormDocHeader.SetLoadFields(ID);
         if TempErrorInfo.FindSet() then
             repeat
                 // find related IRS 1099 Form Document
@@ -1419,6 +1425,7 @@ codeunit 10056 "Process Transmission IRIS"
             until DocLine.Next() = 0;
 
         Supplemental.RecalculateIncludeIn1099(DocumentID);
+        DocLine.SetLoadFields("Include In 1099", "Form Box No.");
         if TempUnselectedLine.FindSet() then
             repeat
                 DocLine.Get(TempUnselectedLine."Period No.", TempUnselectedLine."Vendor No.", TempUnselectedLine."Form No.", TempUnselectedLine."Document ID", TempUnselectedLine."Line No.");
@@ -1479,7 +1486,10 @@ codeunit 10056 "Process Transmission IRIS"
         exit(AddSelectedFormDocsToTransmission(Transmission, TempDocHeaderToAdd));
     end;
 
-    local procedure CollectReleasedFormDocsToAdd(Transmission: Record "Transmission IRIS"; var TempDocHeaderToAdd: Record "IRS 1099 Form Doc. Header" temporary)
+    /// <summary>
+    /// Collects eligible released documents using the transmission selection event without linking them.
+    /// </summary>
+    procedure CollectReleasedFormDocsToAdd(Transmission: Record "Transmission IRIS"; var TempDocHeaderToAdd: Record "IRS 1099 Form Doc. Header" temporary)
     var
         DocHeader: Record "IRS 1099 Form Doc. Header";
         ProcessTransmissionIRISEvents: Codeunit "Process Trans. IRIS Events";
@@ -1499,8 +1509,11 @@ codeunit 10056 "Process Transmission IRIS"
             until DocHeader.Next() = 0;
     end;
 
+    /// <summary>
+    /// Validates and links the selected released documents in the current transaction.
+    /// </summary>
     [CommitBehavior(CommitBehavior::Error)]
-    local procedure AddSelectedFormDocsToTransmission(Transmission: Record "Transmission IRIS"; var TempDocHeaderToAdd: Record "IRS 1099 Form Doc. Header" temporary) DocsCount: Integer
+    procedure AddSelectedFormDocsToTransmission(Transmission: Record "Transmission IRIS"; var TempDocHeaderToAdd: Record "IRS 1099 Form Doc. Header" temporary) DocsCount: Integer
     var
         DocHeader: Record "IRS 1099 Form Doc. Header";
     begin
@@ -1546,6 +1559,7 @@ codeunit 10056 "Process Transmission IRIS"
         TempCalcParameters."Period No." := PeriodNo;
         IRSFormsFacade.GetVendorFormBoxAmount(TempVendFormBoxBuffer, TempCalcParameters);
 
+        FormDocHeader.SetLoadFields(Status);
         FormDocLine.SetRange("Period No.", PeriodNo);
         if FormDocLine.FindSet() then
             repeat
@@ -1738,6 +1752,7 @@ codeunit 10056 "Process Transmission IRIS"
     var
         DocHeader: Record "IRS 1099 Form Doc. Header";
     begin
+        DocHeader.SetLoadFields("Period No.", "Vendor No.", "Form No.", Status);
         if CandidateDocLine."Document ID" <> 0 then begin
             DocHeader.Get(CandidateDocLine."Document ID");
             DocHeader.TestField("Period No.", CandidateDocLine."Period No.");
@@ -1882,6 +1897,7 @@ codeunit 10056 "Process Transmission IRIS"
            (TransmissionLog."Transmission Type" <> Enum::"Transmission Type IRIS"::C)
         then
             exit;
+        TransmissionLogLine.SetLoadFields("IRS 1099 Form Document ID", "Submission ID", "Record ID", "Correction to Zeros");
         TransmissionLogLine.SetRange("Transmission Log ID", TransmissionLog."Line ID");
         if not TransmissionLogLine.FindSet() then
             exit;
@@ -1993,6 +2009,7 @@ codeunit 10056 "Process Transmission IRIS"
             until DocHeader.Next() = 0;
 
         TransmissionLog.SetRange("Transmission Document ID", Transmission."Document ID");
+        TransmissionLogLine.SetLoadFields("IRS 1099 Form Document ID", SystemRowVersion);
         HistoryCount := TransmissionLog.Count();
         if TransmissionLog.FindSet() then
             repeat

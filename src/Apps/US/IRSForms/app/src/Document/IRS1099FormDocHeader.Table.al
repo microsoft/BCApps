@@ -38,6 +38,7 @@ table 10035 "IRS 1099 Form Doc. Header"
                 TestStatusOpen();
                 CheckNoLinesExist();
                 CheckPeriodFormVendUniqueness();
+                Vendor.SetLoadFields("Receiving 1099 E-Form Consent", "E-Mail", "E-Mail For IRS");
                 if "Vendor No." <> '' then
                     if Vendor.Get("Vendor No.") then;
                 Validate("Receiving 1099 E-Form Consent", Vendor."Receiving 1099 E-Form Consent");

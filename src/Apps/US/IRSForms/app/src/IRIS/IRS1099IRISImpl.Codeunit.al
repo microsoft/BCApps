@@ -19,23 +19,28 @@ codeunit 10045 "IRS 1099 IRIS Impl." implements "IRS 1099 IRIS Transmission", "I
         ShowIRS1099FormDocumentsTxt: Label 'Show IRS 1099 Form Documents';
         NoDocumentToReportErr: Label 'There are no 1099 forms to report for the period %1. Make sure that IRS 1099 form documents for the given period are released and have lines to report.', Comment = '%1 - period year, e.g. 2024';
 
+    [CommitBehavior(CommitBehavior::Error)]
     procedure CreateTransmission(Transmission: Record "Transmission IRIS"; PeriodNo: Text[4])
     var
-        DocsCount: Integer;
+        TempDocHeaderToAdd: Record "IRS 1099 Form Doc. Header" temporary;
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        DocLine: Record "IRS 1099 Form Doc. Line";
         ErrorInfo: ErrorInfo;
     begin
+        Transmission.LockTable();
+        DocHeader.LockTable();
+        DocLine.LockTable();
         Transmission.InitTransmissionRecord();
         Transmission."Period No." := PeriodNo;
-        Transmission.Insert();
-
-        // collect all released forms for the period
-        DocsCount := ProcessTransmission.AddReleasedFormDocsToTransmission(Transmission);
-
-        if DocsCount = 0 then begin
+        ProcessTransmission.CollectReleasedFormDocsToAdd(Transmission, TempDocHeaderToAdd);
+        if TempDocHeaderToAdd.IsEmpty() then begin
             ErrorInfo.Message := StrSubstNo(NoDocumentToReportErr, PeriodNo);
             ErrorInfo.AddAction(ShowIRS1099FormDocumentsTxt, Codeunit::"Helper IRIS", 'ShowIRS1099FormDocuments');
             Error(ErrorInfo);
-        end
+        end;
+
+        Transmission.Insert();
+        ProcessTransmission.AddSelectedFormDocsToTransmission(Transmission, TempDocHeaderToAdd);
     end;
 
     procedure CheckDataToReport(var Transmission: Record "Transmission IRIS")

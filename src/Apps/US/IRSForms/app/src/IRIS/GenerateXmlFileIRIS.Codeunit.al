@@ -254,6 +254,7 @@ codeunit 10033 "Generate Xml File IRIS"
 
         Helper.AppendXmlNode('SubmissionId', SubmissionId);
 
+        Transmission.SetLoadFields(Status);
         Transmission.Get(TempDocHeader."IRIS Transmission Document ID");
         PrevTransmissionStatus := Transmission.Status;
         if (TransmissionTypeGlobal = Enum::"Transmission Type IRIS"::"R") and
@@ -410,6 +411,7 @@ codeunit 10033 "Generate Xml File IRIS"
             exit(false);
         if not Evaluate(FormType, TempDocHeader."Form No.") then
             exit(false);
+        Vendor.SetLoadFields("No.");
         if not Vendor.Get(TempDocHeader."Vendor No.") then
             exit(false);
 
@@ -434,6 +436,10 @@ codeunit 10033 "Generate Xml File IRIS"
         FormType: Enum "Form Type IRIS";
         TotalAmounts: Dictionary of [Text, Decimal];
     begin
+        Vendor.SetLoadFields(
+            "Federal ID No.", "Tax Identification Type", Name, "Name 2", "Primary Contact No.",
+            Address, "Address 2", City, County, "Post Code", "Country/Region Code",
+            "Preferred Bank Account Code", "FATCA Requirement");
         Vendor.Get(TempDocHeader."Vendor No.");
         Evaluate(FormType, TempDocHeader."Form No.");
         AddRecipientDetails(Vendor);
@@ -525,6 +531,7 @@ codeunit 10033 "Generate Xml File IRIS"
 
         PrevAcceptedReceiptId := TempIRS1099FormDocHeader."IRIS Last Accepted Receipt ID";
         if PrevAcceptedReceiptId = '' then begin
+            Transmission.SetLoadFields(Status, "Receipt ID");
             Transmission.Get(TempIRS1099FormDocHeader."IRIS Transmission Document ID");
             if Transmission.Status in [Enum::"Transmission Status IRIS"::Accepted, Enum::"Transmission Status IRIS"::"Partially Accepted", Enum::"Transmission Status IRIS"::"Accepted with Errors"] then
                 PrevAcceptedReceiptId := Transmission."Receipt ID";
@@ -596,6 +603,7 @@ codeunit 10033 "Generate Xml File IRIS"
     begin
         Helper.AddParentXmlNode('PersonName');
 
+        Contact.SetLoadFields("First Name", "Middle Name", Surname);
         if Vendor."Primary Contact No." <> '' then
             if Contact.Get(Vendor."Primary Contact No.") then begin
                 FirstName := Contact."First Name";
@@ -736,6 +744,7 @@ codeunit 10033 "Generate Xml File IRIS"
     local procedure FilterIRSFormDocLines(var IRS1099FormDocLine: Record "IRS 1099 Form Doc. Line"; var TempIRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header" temporary)
     begin
         IRS1099FormDocLine.Reset();
+        IRS1099FormDocLine.SetLoadFields("Form Box No.", Amount);
         IRS1099FormDocLine.SetRange("Period No.", TempIRS1099FormDocHeader."Period No.");
         IRS1099FormDocLine.SetRange("Vendor No.", TempIRS1099FormDocHeader."Vendor No.");
         IRS1099FormDocLine.SetRange("Form No.", TempIRS1099FormDocHeader."Form No.");
@@ -815,6 +824,7 @@ codeunit 10033 "Generate Xml File IRIS"
         // get xml element names for form boxes ('DIV-01' -> 'DividendIncomeAmt')
         FormBoxAmtXmlElemNames := Helper.GetFormBoxAmountXmlElementNames(TempIRS1099FormDocHeader."Period No.", TempIRS1099FormDocHeader."Form No.");
 
+        IRS1099FormBox.SetLoadFields("Minimum Reportable Amount");
         foreach FormBoxNo in FormBoxAmtXmlElemNames.Keys() do begin
             FormBoxAmt := 0;
             if FormTotalAmounts.Get(FormBoxNo, FormBoxAmt) then;

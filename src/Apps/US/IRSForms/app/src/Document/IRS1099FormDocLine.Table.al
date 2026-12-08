@@ -121,6 +121,7 @@ table 10036 "IRS 1099 Form Doc. Line"
         SupplLine: Record "IRS 1099 Doc. Suppl. Line";
         ConfirmMgt: Codeunit "Confirm Management";
     begin
+        IRS1099FormDocHeader.SetLoadFields(Status);
         if IRS1099FormDocHeader.Get("Document ID") then
             IRS1099FormDocHeader.TestField(Status, IRS1099FormDocHeader.Status::Open);
         SupplLine.SetRange("Document ID", "Document ID");
@@ -157,6 +158,7 @@ table 10036 "IRS 1099 Form Doc. Line"
     var
         IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header";
     begin
+        IRS1099FormDocHeader.SetLoadFields(Status);
         if "Document ID" <> 0 then
             if IRS1099FormDocHeader.Get("Document ID") then
                 IRS1099FormDocHeader.TestField(Status, IRS1099FormDocHeader.Status::Open);
