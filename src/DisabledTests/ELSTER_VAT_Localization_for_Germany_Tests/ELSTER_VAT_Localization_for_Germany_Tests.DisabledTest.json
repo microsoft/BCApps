@@ -2,46 +2,55 @@
   {
     "codeunitId": 148164,
     "codeunitName": "Elster Report UT",
-    "method": "OnAfterGetRecordStartDateCreateXMLFileVATAdvNotifError"
+    "method": "OnAfterGetRecordStartDateCreateXMLFileVATAdvNotifError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148164,
     "codeunitName": "Elster Report UT",
-    "method": "OnAfterGetRecordTaxOfficeCreateXMLFileVATAdvNotifError"
+    "method": "OnAfterGetRecordTaxOfficeCreateXMLFileVATAdvNotifError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148164,
     "codeunitName": "Elster Report UT",
-    "method": "OnAfterGetRecordVATRepCreateXMLFileVATAdvNotifError"
+    "method": "OnAfterGetRecordVATRepCreateXMLFileVATAdvNotifError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148164,
     "codeunitName": "Elster Report UT",
-    "method": "OnAfterGetRecordXMLExistCreateXMLFileVATAdvNotifError"
+    "method": "OnAfterGetRecordXMLExistCreateXMLFileVATAdvNotifError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148164,
     "codeunitName": "Elster Report UT",
-    "method": "OnPostDataItemCreateXMLFileVATAdvNotif"
+    "method": "OnPostDataItemCreateXMLFileVATAdvNotif",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148164,
     "codeunitName": "Elster Report UT",
-    "method": "OnPostDataItemTransmitXMLFileVATAdvNotif"
+    "method": "OnPostDataItemTransmitXMLFileVATAdvNotif",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148165,
     "codeunitName": "Elster Tables UT",
-    "method": "OnInsertVATStatNameError"
+    "method": "OnInsertVATStatNameError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148166,
     "codeunitName": "Elster Pages UT",
-    "method": "CreateXMLFileSalesVATAdvNotifCard"
+    "method": "CreateXMLFileSalesVATAdvNotifCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148170,
     "codeunitName": "Elster ERM Batch Reports",
-    "method": "ErrorOnCreateXMLFileOnSalesVATAdvNotificationCard"
+    "method": "ErrorOnCreateXMLFileOnSalesVATAdvNotificationCard",
+    "scope": "BCApps"
   }
 ]

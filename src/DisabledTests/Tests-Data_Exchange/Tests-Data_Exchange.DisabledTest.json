@@ -2,37 +2,44 @@
   {
     "codeunitId": 132543,
     "codeunitName": "Data Exch. Def UT",
-    "method": "CheckLineTypesExport"
+    "method": "CheckLineTypesExport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132549,
     "codeunitName": "Import XML Gen Jnl Line",
-    "method": "CurrencyFactorShouldSameGLAccDifferentStatementCurrency"
+    "method": "CurrencyFactorShouldSameGLAccDifferentStatementCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132549,
     "codeunitName": "Import XML Gen Jnl Line",
-    "method": "GLAccDifferentStatementCurrency"
+    "method": "GLAccDifferentStatementCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132549,
     "codeunitName": "Import XML Gen Jnl Line",
-    "method": "GLAccSameStatementCurrency"
+    "method": "GLAccSameStatementCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132549,
     "codeunitName": "Import XML Gen Jnl Line",
-    "method": "VerifyImportedLines"
+    "method": "VerifyImportedLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134161,
     "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
-    "method": "CheckPmtJnlLineAmountAfterExport"
+    "method": "CheckPmtJnlLineAmountAfterExport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134161,
     "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
-    "method": "DataExchangeDefinitionTextPaddingForPaymentExport"
+    "method": "DataExchangeDefinitionTextPaddingForPaymentExport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134161,
@@ -42,7 +49,8 @@
   {
     "codeunitId": 134161,
     "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
-    "method": "ExportPaymentJournalWithEmployee"
+    "method": "ExportPaymentJournalWithEmployee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134161,
@@ -57,236 +65,283 @@
   {
     "codeunitId": 134161,
     "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
-    "method": "SavePaymentDetailsToFileForCurrencyWithFactorforLocalsBankAccount"
+    "method": "SavePaymentDetailsToFileForCurrencyWithFactorforLocalsBankAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134660,
     "codeunitName": "Exp. Workflow Gen. Jnl.",
-    "method": "SavePaymentDetailsToFileUsingFulllSetupClient"
+    "method": "SavePaymentDetailsToFileUsingFulllSetupClient",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134660,
     "codeunitName": "Exp. Workflow Gen. Jnl.",
-    "method": "SavePaymentDetailsToFileUsingFulllSetupServer"
+    "method": "SavePaymentDetailsToFileUsingFulllSetupServer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "StatusRemainsCreatedIfHasLinkedDocWhenReopenIncomingDoc"
+    "method": "StatusRemainsCreatedIfHasLinkedDocWhenReopenIncomingDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestHeaderFieldsExtractedForDefaultAttachment"
+    "method": "TestHeaderFieldsExtractedForDefaultAttachment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolCreditMemoImportLCY"
+    "method": "TestPeppolCreditMemoImportLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolCreditMemoImportNonLCY"
+    "method": "TestPeppolCreditMemoImportNonLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolCreditMemoToGenJnlLineLCY"
+    "method": "TestPeppolCreditMemoToGenJnlLineLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolCreditMemotoGenJnlLineNonLCY"
+    "method": "TestPeppolCreditMemotoGenJnlLineNonLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPEPPOLDataExchDef"
+    "method": "TestPEPPOLDataExchDef",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolImportFails"
+    "method": "TestPeppolImportFails",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolImportMultipleFails"
+    "method": "TestPeppolImportMultipleFails",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolInvoiceImportLCY"
+    "method": "TestPeppolInvoiceImportLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolInvoiceImportNonLCY"
+    "method": "TestPeppolInvoiceImportNonLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPEPPOLInvoiceToGenJnlLineFailsNoMapping"
+    "method": "TestPEPPOLInvoiceToGenJnlLineFailsNoMapping",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolInvoiceToGenJnlLineLCY"
+    "method": "TestPeppolInvoiceToGenJnlLineLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolInvoiceToGenJnlLineNonLCY"
+    "method": "TestPeppolInvoiceToGenJnlLineNonLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolServiceCreditMemoImportLCY"
+    "method": "TestPeppolServiceCreditMemoImportLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolServiceCreditMemoImportNonLCY"
+    "method": "TestPeppolServiceCreditMemoImportNonLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolServiceInvoiceImportLCY"
+    "method": "TestPeppolServiceInvoiceImportLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139154,
     "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolServiceInvoiceImportNonLCY"
+    "method": "TestPeppolServiceInvoiceImportNonLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestAppliesToReferencedInvoice"
+    "method": "TestAppliesToReferencedInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestBuyFromNoGLNUnknownVATRegNo"
+    "method": "TestBuyFromNoGLNUnknownVATRegNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestBuyFromUnknownGLNEmptyVATRegNo"
+    "method": "TestBuyFromUnknownGLNEmptyVATRegNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestBuyFromUnknownGLNNoVATRegNo"
+    "method": "TestBuyFromUnknownGLNNoVATRegNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestBuyFromUnknownGLNUnknownVATRegNo"
+    "method": "TestBuyFromUnknownGLNUnknownVATRegNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestBuyFromWithNoGLNAndNoVATRegNoAndBadName"
+    "method": "TestBuyFromWithNoGLNAndNoVATRegNoAndBadName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestCompanyInfoGLNMismatch"
+    "method": "TestCompanyInfoGLNMismatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestCompanyInfoNameMismatch"
+    "method": "TestCompanyInfoNameMismatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestCompanyInfoVATMismatch"
+    "method": "TestCompanyInfoVATMismatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestCurrencyMismatchOnHeader"
+    "method": "TestCurrencyMismatchOnHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestDocumentCurrencyCodeMissing"
+    "method": "TestDocumentCurrencyCodeMissing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestInvoicePremappingNonItemLinesMissingSetup"
+    "method": "TestInvoicePremappingNonItemLinesMissingSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestItemCurrencyMismatch"
+    "method": "TestItemCurrencyMismatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestMissingDocumentTypeInDataExchangeDefinition"
+    "method": "TestMissingDocumentTypeInDataExchangeDefinition",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestMultipleErrorMessages"
+    "method": "TestMultipleErrorMessages",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestPayToWithEmptyGLNUnknownVATRegNo"
+    "method": "TestPayToWithEmptyGLNUnknownVATRegNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestPayToWithNoGLNAndNoVATRegNoAndBadName"
+    "method": "TestPayToWithNoGLNAndNoVATRegNoAndBadName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestReferencedInvoiceMustBePosted"
+    "method": "TestReferencedInvoiceMustBePosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestSuccessfulInvoicePremappingWithVendorDataFromIncomingDocument"
+    "method": "TestSuccessfulInvoicePremappingWithVendorDataFromIncomingDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestUnableToFindReferencedInvoice"
+    "method": "TestUnableToFindReferencedInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestUnknownItemByGTIN"
+    "method": "TestUnknownItemByGTIN",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestUnknownItemByGTINAndVendorItemNo"
+    "method": "TestUnknownItemByGTINAndVendorItemNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestUnknownItemByVendorItemNo"
+    "method": "TestUnknownItemByVendorItemNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestUnknownUnitOfMeasure"
+    "method": "TestUnknownUnitOfMeasure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestUnsupportedDocumentTypeInDataExchangeDefinition"
+    "method": "TestUnsupportedDocumentTypeInDataExchangeDefinition",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139158,
     "codeunitName": "Invoice Mapping Tests",
-    "method": "VerifyIncomingDocumentsOnPostedPurchaseInvoice"
+    "method": "VerifyIncomingDocumentsOnPostedPurchaseInvoice",
+    "scope": "BCApps"
   }
 ]
