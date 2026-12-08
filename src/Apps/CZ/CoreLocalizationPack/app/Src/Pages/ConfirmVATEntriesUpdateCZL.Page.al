@@ -76,7 +76,6 @@ page 31214 "Confirm VAT Entries Update CZL"
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the Original Document VAT date on the VAT entry.';
-                    Visible = VATDateEnabled;
                 }
                 field("Document No."; Rec."Document No.")
                 {
