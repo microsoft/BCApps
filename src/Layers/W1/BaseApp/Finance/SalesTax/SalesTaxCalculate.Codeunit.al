@@ -5,12 +5,14 @@
 namespace Microsoft.Finance.SalesTax;
 
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Purchases.Document;
+using Microsoft.Sales.Document;
 
 /// <summary>
 /// Provides comprehensive sales tax calculation functionality for transactions.
 /// Handles complex tax scenarios including tax-on-tax calculations and multi-jurisdictional rates.
 /// </summary>
-codeunit 398 "Sales Tax Calculate"
+codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sales Tax Document Line Events"
 {
 
     trigger OnRun()
@@ -21,6 +23,7 @@ codeunit 398 "Sales Tax Calculate"
         TaxArea: Record "Tax Area";
         TaxAreaLine: Record "Tax Area Line";
         TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
         TempTaxDetail: Record "Tax Detail" temporary;
         ExchangeFactor: Decimal;
         TotalTaxAmountRounding: Decimal;
@@ -459,6 +462,326 @@ codeunit 398 "Sales Tax Calculate"
         TaxDetail2 := TempTaxDetail;
 
         exit(true);
+    end;
+
+    procedure AccumulateSalesDocumentLine(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header";
+        TaxCountry: Enum "Sales Tax Country"; ExchangeFactor: Decimal)
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+        DocumentLineEvents: Interface "Sales Tax Document Line Events";
+    begin
+        if (TaxCountry = TaxCountry::US) and (TaxArea.Code <> SalesLine."Tax Area Code") then
+            TaxArea.Get(SalesLine."Tax Area Code");
+        DocumentLineEvents := this;
+        SalesTaxDocumentIntegration.AccumulateSalesLine(
+            TempSalesTaxAmountLine, SalesLine, SalesHeader, TaxCountry, ExchangeFactor, TaxArea, TaxAreaLine, TaxDetail, TaxJurisdiction, DocumentLineEvents);
+        OnAfterAddSalesLine(TempSalesTaxAmountLine, SalesLine, SalesHeader, ExchangeFactor);
+    end;
+
+    procedure AccumulatePurchaseDocumentLine(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header";
+        TaxCountry: Enum "Sales Tax Country"; ExchangeFactor: Decimal)
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+        DocumentLineEvents: Interface "Sales Tax Document Line Events";
+    begin
+        if (TaxCountry = TaxCountry::US) and (TaxArea.Code <> PurchLine."Tax Area Code") then
+            TaxArea.Get(PurchLine."Tax Area Code");
+        DocumentLineEvents := this;
+        SalesTaxDocumentIntegration.AccumulatePurchaseLine(
+            TempSalesTaxAmountLine, PurchLine, PurchHeader, TaxCountry, ExchangeFactor, TaxArea, TaxAreaLine, TaxJurisdiction, DocumentLineEvents);
+        OnAfterAddPurchLine(TempSalesTaxAmountLine, PurchLine, PurchHeader, ExchangeFactor);
+    end;
+
+    procedure AllocateSalesDocumentTax(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header";
+        TaxCountry: Enum "Sales Tax Country"; RoundByJurisdiction: Boolean; ExchangeFactor: Decimal; AmountRoundingPrecision: Decimal;
+        var TotalTaxAmountRounding: Decimal)
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+        DocumentLineEvents: Interface "Sales Tax Document Line Events";
+    begin
+        DocumentLineEvents := this;
+        SalesTaxDocumentIntegration.AllocateSalesLines(
+            TempSalesTaxAmountLine, SalesLine, SalesHeader, TaxCountry, RoundByJurisdiction, ExchangeFactor, AmountRoundingPrecision,
+            TotalTaxAmountRounding, TaxDetail, TaxAreaLine, DocumentLineEvents);
+    end;
+
+    procedure AllocatePurchaseDocumentTax(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header";
+        TaxCountry: Enum "Sales Tax Country"; RoundByJurisdiction: Boolean; ExchangeFactor: Decimal; AmountRoundingPrecision: Decimal;
+        var TotalTaxAmountRounding: Decimal)
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+        DocumentLineEvents: Interface "Sales Tax Document Line Events";
+    begin
+        DocumentLineEvents := this;
+        SalesTaxDocumentIntegration.AllocatePurchaseLines(
+            TempSalesTaxAmountLine, PurchLine, PurchHeader, TaxCountry, RoundByJurisdiction, ExchangeFactor, AmountRoundingPrecision,
+            TotalTaxAmountRounding, TaxAreaLine, DocumentLineEvents);
+    end;
+
+    procedure SalesTaxFiltersSet(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnAddSalesLineOnAfterTempSalesTaxAmountLineSetFilters(TempSalesTaxAmountLine);
+    end;
+
+    procedure SalesTaxJurisdictionSet(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line"; TaxAreaLine: Record "Tax Area Line")
+    begin
+        OnAddSalesLineOnAfterSetSalesTaxAmountLineFilter(TempSalesTaxAmountLine, SalesLine, TaxAreaLine);
+    end;
+
+    procedure BeforeInsertSalesTaxLine(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; var SalesLine: Record "Sales Line")
+    begin
+        OnAddSalesLineOnBeforeTempSalesTaxAmountLineInsert(TempSalesTaxLine, SalesLine);
+    end;
+
+    procedure BeforeModifySalesTaxLine(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line")
+    begin
+        OnAddSalesLineOnBeforeModifySalesTaxAmountLine(TempSalesTaxAmountLine, SalesLine);
+    end;
+
+    procedure PurchaseTaxFiltersSet(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnAddPurchLineOnAfterTempSalesTaxAmountLineSetFilters(TempSalesTaxAmountLine);
+    end;
+
+    procedure SalesLineFiltersSet(var SalesLine: Record "Sales Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnDistTaxOverSalesLinesOnAfterSetSalesLineFilters(SalesLine, TempSalesTaxAmountLine);
+    end;
+
+    procedure SalesTaxLineAmountSet(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; var Amount: Decimal)
+    begin
+        OnDistTaxOverSalesLinesOnTempSalesTaxLineLoopOnAfterSetTempSalesTaxLineAmount(TempSalesTaxLine, SalesLine, SalesHeader, Amount);
+    end;
+
+    procedure SalesLineVATBaseAmountSet(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
+    begin
+        OnDistTaxOverSalesLinesOnTempSalesTaxLineLoopOnAfterSetSalesLineVATBaseAmount(SalesLine, SalesHeader);
+    end;
+
+    procedure BeforeFindSalesLineAmounts(var SalesLine: Record "Sales Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnDistTaxOverSalesLinesOnBeforeFindSalesLineAmounts(SalesLine, TempSalesTaxAmountLine);
+    end;
+
+    procedure SalesLineFinalVATBaseAmountSet(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
+    begin
+        OnDistTaxOverSalesLinesOnSalesLineLoopOnAfterSetSalesLineVATBaseAmount(SalesLine, SalesHeader);
+    end;
+
+    procedure BeforeFindPurchaseLines(var PurchLine: Record "Purchase Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnDistTaxOverPurchLinesOnBeforeFindPurchLineSetTempSalesTaxLineAmount(PurchLine, TempSalesTaxAmountLine);
+    end;
+
+    procedure PurchaseTaxLineAmountSet(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header"; var Amount: Decimal)
+    begin
+        OnDistTaxOverPurchLinesOnTempSalesTaxLineLoopOnAfterSetTempSalesTaxLineAmount(TempSalesTaxLine, PurchLine, PurchHeader, Amount);
+    end;
+
+    procedure PurchaseLineVATBaseAmountSet(var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header")
+    begin
+        OnDistTaxOverPurchLinesOnTempSalesTaxLineLoopOnAfterSetPurchLineVATBaseAmount(PurchLine, PurchHeader);
+    end;
+
+    procedure PurchaseLineVATPercentUpdated(var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header")
+    begin
+        OnAfterUpdatePurchaseLineVatPct(PurchLine, PurchHeader);
+    end;
+
+    procedure BeforeFindPurchaseLineAmounts(var PurchLine: Record "Purchase Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnDistTaxOverPurchLinesOnBeforeFindPurchLineAmounts(PurchLine, TempSalesTaxAmountLine);
+    end;
+
+    procedure PurchaseLineFinalVATBaseAmountSet(var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header")
+    begin
+        OnDistTaxOverPurchLinesOnPurchLineLoopOnAfterSetPurchLineVATBaseAmount(PurchLine, PurchHeader);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAddSalesLineOnAfterTempSalesTaxAmountLineSetFilters(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAddSalesLineOnAfterSetSalesTaxAmountLineFilter(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line"; TaxAreaLine: Record "Tax Area Line");
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAddSalesLineOnBeforeTempSalesTaxAmountLineInsert(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; var SalesLine: Record "Sales Line")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAddSalesLineOnBeforeModifySalesTaxAmountLine(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line");
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAddPurchLineOnAfterTempSalesTaxAmountLineSetFilters(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverSalesLinesOnAfterSetSalesLineFilters(var SalesLine: Record "Sales Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary);
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverSalesLinesOnTempSalesTaxLineLoopOnAfterSetTempSalesTaxLineAmount(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; var Amount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverSalesLinesOnTempSalesTaxLineLoopOnAfterSetSalesLineVATBaseAmount(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverSalesLinesOnBeforeFindSalesLineAmounts(var SalesLine: Record "Sales Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverSalesLinesOnSalesLineLoopOnAfterSetSalesLineVATBaseAmount(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header");
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverPurchLinesOnBeforeFindPurchLineSetTempSalesTaxLineAmount(var PurchLine: Record "Purchase Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverPurchLinesOnTempSalesTaxLineLoopOnAfterSetTempSalesTaxLineAmount(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header"; var Amount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverPurchLinesOnTempSalesTaxLineLoopOnAfterSetPurchLineVATBaseAmount(var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header");
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterUpdatePurchaseLineVatPct(var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverPurchLinesOnBeforeFindPurchLineAmounts(var PurchLine: Record "Purchase Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDistTaxOverPurchLinesOnPurchLineLoopOnAfterSetPurchLineVATBaseAmount(var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterAddSalesLine(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; ExchangeFactor: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterAddPurchLine(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header"; ExchangeFactor: Decimal)
+    begin
+    end;
+
+    procedure AccumulateDocumentTaxLine(
+        var SalesTaxAmountLine: Record "Sales Tax Amount Line"; TaxCountry: Enum "Sales Tax Country"; ExchangeFactor: Decimal;
+        TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; LineType: Integer; LineAmount: Decimal; VATBaseAmount: Decimal; LineQuantity: Decimal; PostingDate: Date; TaxLiable: Boolean; UseTax: Boolean;
+        DocumentArea: Enum "Sales Tax Document Area")
+    var
+        SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
+    begin
+        SalesTaxDocumentCalculate.AccumulateLine(
+            SalesTaxAmountLine, TaxCountry, ExchangeFactor, TaxAreaCode, TaxGroupCode, LineType,
+            LineAmount, VATBaseAmount, LineQuantity, PostingDate, TaxLiable, UseTax, DocumentArea, TaxDetail);
+    end;
+
+    procedure CalculateDocumentTax(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        PostingDate: Date; AmountRoundingPrecision: Decimal; ExchangeFactor: Decimal)
+    var
+        SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
+        DocumentEvents: Interface "Sales Tax Document Events";
+    begin
+        DocumentEvents := this;
+        SalesTaxDocumentCalculate.Calculate(
+            TempSalesTaxAmountLine, TempTaxAmountDifference, TaxDetail, PostingDate, AmountRoundingPrecision, ExchangeFactor, TaxAreaLine."Tax Area",
+            LastCalculationOrder, TaxOnTaxCalculated, CalculationOrderViolation, DocumentEvents);
+    end;
+
+    procedure SummarizeDocumentTax(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SummarizedSalesTaxAmountLine: Record "Sales Tax Amount Line";
+        TaxCountry: Enum "Sales Tax Country"; RoundByJurisdiction: Boolean; AmountRoundingPrecision: Decimal)
+    var
+        SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
+    begin
+        SalesTaxDocumentCalculate.Summarize(
+            TempSalesTaxAmountLine, SummarizedSalesTaxAmountLine, TaxCountry, RoundByJurisdiction, AmountRoundingPrecision, TaxArea);
+    end;
+
+    procedure RoundDocumentTax(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; RoundTax: Option "To Nearest",Up,Down; TotalTaxAmount: Decimal; TaxAreaCode: Code[20]; TaxGroupCode: Code[20])
+    var
+        SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
+    begin
+        SalesTaxDocumentCalculate.RoundTaxAmount(SalesTaxAmountLine, RoundTax, TotalTaxAmount, TaxAreaCode, TaxGroupCode);
+    end;
+
+    procedure BeforeApplyTaxDifference(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; var IsHandled: Boolean)
+    begin
+        OnBeforeApplyDocumentTaxDifference(SalesTaxAmountLine, IsHandled);
+    end;
+
+    procedure BeforeApplyStoredDifference(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnBeforeApplyStoredDocumentTaxDiff(SalesTaxAmountLine);
+    end;
+
+    procedure AfterCalculateMaximum(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; TaxDetail: Record "Tax Detail"; var MaxAmount: Decimal; var AddedTaxAmount: Decimal; TaxBaseAmount: Decimal)
+    begin
+        OnAfterCalculateDocumentTaxMaximum(SalesTaxAmountLine, TaxDetail, MaxAmount, AddedTaxAmount, TaxBaseAmount);
+    end;
+
+    procedure BeforeCopyCalculatedLine(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var TaxBaseAmount: Decimal; var AddedTaxAmount: Decimal; var TotalTaxAmount: Decimal)
+    begin
+        OnBeforeCopyCalculatedDocumentTax(SalesTaxAmountLine, TaxBaseAmount, AddedTaxAmount, TotalTaxAmount);
+    end;
+
+    procedure BeforeInsertCalculatedLine(var CalculatedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnBeforeInsertCalculatedDocumentTax(CalculatedSalesTaxAmountLine, SalesTaxAmountLine);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeApplyDocumentTaxDifference(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeApplyStoredDocumentTaxDiff(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterCalculateDocumentTaxMaximum(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; TaxDetail: Record "Tax Detail"; var MaxAmount: Decimal; var AddedTaxAmount: Decimal; TaxBaseAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeCopyCalculatedDocumentTax(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var TaxBaseAmount: Decimal; var AddedTaxAmount: Decimal; var TotalTaxAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeInsertCalculatedDocumentTax(var CalculatedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
     end;
 
     /// <summary>

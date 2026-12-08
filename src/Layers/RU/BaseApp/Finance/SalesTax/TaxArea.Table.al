@@ -47,6 +47,13 @@ table 318 "Tax Area"
             Caption = 'Last Modified Date Time';
             Editable = false;
         }
+        field(10011; "Round Tax"; Option)
+        {
+            BlankZero = false;
+            Caption = 'Round Tax';
+            OptionCaption = 'To Nearest,Up,Down';
+            OptionMembers = "To Nearest",Up,Down;
+        }
     }
 
     keys

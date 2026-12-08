@@ -192,6 +192,432 @@ codeunit 134064 "Sales Tax"
 
     [Test]
     [Scope('OnPrem')]
+    procedure DocumentTaxAccumulatesByCountryAndPreservesFCY()
+    var
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        FirstTaxAreaCode: Code[20];
+        SecondTaxAreaCode: Code[20];
+    begin
+        // [SCENARIO] US keeps tax areas separate, while CA combines a shared jurisdiction without losing FCY amounts.
+        Initialize();
+        CreateTaxJurisdiction(TaxJurisdiction);
+        FirstTaxAreaCode := CreateTaxArea();
+        SecondTaxAreaCode := CreateTaxArea();
+        CreateTaxAreaLine(FirstTaxAreaCode, TaxJurisdiction.Code);
+        CreateTaxAreaLine(SecondTaxAreaCode, TaxJurisdiction.Code);
+
+        SalesTaxCalculate.AccumulateDocumentTaxLine(
+            TempSalesTaxAmountLine, Enum::"Sales Tax Country"::US, 2, FirstTaxAreaCode, '', 1, 100, 100, 1, WorkDate(), true, false,
+            Enum::"Sales Tax Document Area"::"Posted Sale");
+        SalesTaxCalculate.AccumulateDocumentTaxLine(
+            TempSalesTaxAmountLine, Enum::"Sales Tax Country"::US, 2, SecondTaxAreaCode, '', 1, 200, 200, 2, WorkDate(), true, false,
+            Enum::"Sales Tax Document Area"::"Posted Sale");
+        TempSalesTaxAmountLine.Reset();
+        Assert.RecordCount(TempSalesTaxAmountLine, 2);
+
+        TempSalesTaxAmountLine.DeleteAll();
+        SalesTaxCalculate.AccumulateDocumentTaxLine(
+            TempSalesTaxAmountLine, Enum::"Sales Tax Country"::CA, 2, FirstTaxAreaCode, '', 1, 100, 100, 1, WorkDate(), true, false,
+            Enum::"Sales Tax Document Area"::"Posted Sale");
+        SalesTaxCalculate.AccumulateDocumentTaxLine(
+            TempSalesTaxAmountLine, Enum::"Sales Tax Country"::CA, 2, SecondTaxAreaCode, '', 1, 200, 200, 2, WorkDate(), true, false,
+            Enum::"Sales Tax Document Area"::"Posted Sale");
+        TempSalesTaxAmountLine.Reset();
+        Assert.RecordCount(TempSalesTaxAmountLine, 1);
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Area Code for Key", '');
+        TempSalesTaxAmountLine.TestField("Tax Base Amount FCY", 300);
+        TempSalesTaxAmountLine.TestField("Tax Base Amount", 150);
+        TempSalesTaxAmountLine.TestField(Quantity, 3);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DocumentTaxCalculatesSignedThresholdsExciseAndDifferences()
+    var
+        TaxDetail: Record "Tax Detail";
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] Credit calculations retain signed percentage and excise thresholds and persisted manual differences.
+        Initialize();
+        CreateDocumentTaxLine(TaxDetail, TempSalesTaxAmountLine, -150, -15);
+        TaxDetail."Tax Below Maximum" := 7.125;
+        TaxDetail."Tax Above Maximum" := 2.5;
+        TaxDetail."Maximum Amount/Qty." := 100;
+        TaxDetail.Modify();
+        TaxDetail."Tax Type" := TaxDetail."Tax Type"::"Excise Tax";
+        TaxDetail."Tax Below Maximum" := 2.5;
+        TaxDetail."Tax Above Maximum" := 1.25;
+        TaxDetail."Maximum Amount/Qty." := 10;
+        TaxDetail.Insert();
+        TempTaxAmountDifference."Tax Area Code" := TempSalesTaxAmountLine."Tax Area Code for Key";
+        TempTaxAmountDifference."Tax Jurisdiction Code" := TempSalesTaxAmountLine."Tax Jurisdiction Code";
+        TempTaxAmountDifference."Tax Group Code" := TempSalesTaxAmountLine."Tax Group Code";
+        TempTaxAmountDifference."Tax Difference" := -0.025;
+        TempTaxAmountDifference.Insert();
+
+        SalesTaxCalculate.CalculateDocumentTax(TempSalesTaxAmountLine, TempTaxAmountDifference, WorkDate(), 0.01, 1);
+
+        TempSalesTaxAmountLine.Reset();
+        Assert.RecordCount(TempSalesTaxAmountLine, 2);
+        TempSalesTaxAmountLine.SetRange("Tax Type", TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax");
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", -8.4);
+        TempSalesTaxAmountLine.TestField("Tax Difference", -0.025);
+        TempSalesTaxAmountLine.SetRange("Tax Type", TempSalesTaxAmountLine."Tax Type"::"Excise Tax");
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", -31.25);
+        TempSalesTaxAmountLine.TestField("Tax %", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DocumentTaxRoundsInFCYBeforeConversion()
+    var
+        TaxDetail: Record "Tax Detail";
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] Foreign-currency tax is rounded in document currency before conversion to LCY.
+        Initialize();
+        CreateDocumentTaxLine(TaxDetail, TempSalesTaxAmountLine, 100.03, 1);
+        TaxDetail."Tax Below Maximum" := 7.125;
+        TaxDetail."Maximum Amount/Qty." := 0;
+        TaxDetail.Modify();
+        TempSalesTaxAmountLine."Tax Base Amount" := 50.015;
+        TempSalesTaxAmountLine.Modify();
+
+        SalesTaxCalculate.CalculateDocumentTax(TempSalesTaxAmountLine, TempTaxAmountDifference, WorkDate(), 0.01, 2);
+
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", 3.565);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DocumentTaxCalculatesTaxOnTaxInReverseOrder()
+    var
+        TaxDetail: Record "Tax Detail";
+        SecondTaxDetail: Record "Tax Detail";
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] The lower calculation order includes tax calculated for the higher order.
+        Initialize();
+        CreateDocumentTaxLine(TaxDetail, TempSalesTaxAmountLine, 100, 1);
+        TaxDetail."Tax Below Maximum" := 10;
+        TaxDetail."Maximum Amount/Qty." := 0;
+        TaxDetail."Calculate Tax on Tax" := true;
+        TaxDetail.Modify();
+        CreateDocumentTaxLine(SecondTaxDetail, TempSalesTaxAmountLine, 100, 1);
+        SecondTaxDetail.Delete();
+        SecondTaxDetail."Tax Group Code" := TaxDetail."Tax Group Code";
+        SecondTaxDetail."Tax Below Maximum" := 10;
+        SecondTaxDetail."Maximum Amount/Qty." := 0;
+        SecondTaxDetail.Insert();
+        TempSalesTaxAmountLine.Delete();
+        TempSalesTaxAmountLine."Tax Group Code" := TaxDetail."Tax Group Code";
+        TempSalesTaxAmountLine."Calculation Order" := 2;
+        TempSalesTaxAmountLine.Insert();
+
+        SalesTaxCalculate.CalculateDocumentTax(TempSalesTaxAmountLine, TempTaxAmountDifference, WorkDate(), 0.01, 1);
+
+        TempSalesTaxAmountLine.Reset();
+        TempSalesTaxAmountLine.SetRange("Tax Jurisdiction Code", TaxDetail."Tax Jurisdiction Code");
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", 11);
+        TempSalesTaxAmountLine.SetRange("Tax Jurisdiction Code", SecondTaxDetail."Tax Jurisdiction Code");
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", 10);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DocumentTaxRoundingAdjustsOnlyReportToJurisdiction()
+    var
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] Area rounding changes only the report-to jurisdiction and recalculates its effective rate.
+        TempSalesTaxAmountLine."Tax Area Code for Key" := 'AREA';
+        TempSalesTaxAmountLine."Tax Group Code" := 'GROUP';
+        TempSalesTaxAmountLine."Tax Jurisdiction Code" := 'REPORT';
+        TempSalesTaxAmountLine."Is Report-to Jurisdiction" := true;
+        TempSalesTaxAmountLine."Tax Base Amount" := 100;
+        TempSalesTaxAmountLine."Tax Amount" := 1;
+        TempSalesTaxAmountLine.Insert();
+        TempSalesTaxAmountLine."Tax Jurisdiction Code" := 'OTHER';
+        TempSalesTaxAmountLine."Is Report-to Jurisdiction" := false;
+        TempSalesTaxAmountLine."Tax Amount" := 0.234;
+        TempSalesTaxAmountLine.Insert();
+
+        SalesTaxCalculate.RoundDocumentTax(TempSalesTaxAmountLine, TempSalesTaxAmountLine."Round Tax"::Up, 1.234, 'AREA', 'GROUP');
+
+        TempSalesTaxAmountLine.TestField("Tax Jurisdiction Code", 'REPORT');
+        TempSalesTaxAmountLine.TestField("Tax Amount", 1.006);
+        TempSalesTaxAmountLine.TestField("Tax %", 1.006);
+        TempSalesTaxAmountLine.TestField("Amount Including Tax", 101.006);
+        TempSalesTaxAmountLine.Reset();
+        TempSalesTaxAmountLine.SetRange("Tax Jurisdiction Code", 'OTHER');
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", 0.234);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DocumentTaxSummaryUsesCountryRoundingPolicy()
+    var
+        TaxDetail: Record "Tax Detail";
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        TempSummarizedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] US carries rounding residuals across areas; CA rounds each jurisdiction independently.
+        Initialize();
+        CreateDocumentTaxLine(TaxDetail, TempSalesTaxAmountLine, 1, 1);
+        TempSalesTaxAmountLine.Delete();
+        TempSalesTaxAmountLine."Tax Area Code for Key" := CreateTaxArea();
+        TempSalesTaxAmountLine."Tax %" := 0.6;
+        TempSalesTaxAmountLine.Insert();
+        Clear(TaxDetail);
+        CreateDocumentTaxLine(TaxDetail, TempSalesTaxAmountLine, 1, 1);
+        TempSalesTaxAmountLine.Delete();
+        TempSalesTaxAmountLine."Tax Area Code for Key" := CreateTaxArea();
+        TempSalesTaxAmountLine."Tax %" := 0.6;
+        TempSalesTaxAmountLine.Insert();
+
+        SalesTaxCalculate.SummarizeDocumentTax(
+            TempSalesTaxAmountLine, TempSummarizedSalesTaxAmountLine, Enum::"Sales Tax Country"::US, false, 0.01);
+
+        Assert.RecordCount(TempSummarizedSalesTaxAmountLine, 1);
+        TempSummarizedSalesTaxAmountLine.FindFirst();
+        TempSummarizedSalesTaxAmountLine.TestField("Tax Amount", 0.01);
+
+        SalesTaxCalculate.SummarizeDocumentTax(
+            TempSalesTaxAmountLine, TempSummarizedSalesTaxAmountLine, Enum::"Sales Tax Country"::CA, true, 0.01);
+
+        Assert.RecordCount(TempSummarizedSalesTaxAmountLine, 2);
+        TempSummarizedSalesTaxAmountLine.FindSet();
+        repeat
+            TempSummarizedSalesTaxAmountLine.TestField("Tax Amount", 0.01);
+        until TempSummarizedSalesTaxAmountLine.Next() = 0;
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentTaxGroupsCreditsOnlyForMaximumRates()
+    var
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] A capped rate nets credit lines against the document sign and applies invoice discounts before FCY conversion.
+        Initialize();
+        CreateDocumentTaxLine(TaxDetail, TempSalesTaxAmountLine, 0, 0);
+        TempSalesTaxAmountLine.DeleteAll();
+        TaxDetail."Maximum Amount/Qty." := 100;
+        TaxDetail.Modify();
+        SalesHeader."Tax Area Code" := CreateTaxArea();
+        SalesHeader."Posting Date" := WorkDate();
+        SalesHeader.Amount := 80;
+        CreateTaxAreaLine(SalesHeader."Tax Area Code", TaxDetail."Tax Jurisdiction Code");
+        SalesLine."Tax Area Code" := SalesHeader."Tax Area Code";
+        SalesLine."Tax Group Code" := TaxDetail."Tax Group Code";
+        SalesLine."Line Amount" := 100;
+        SalesLine."Inv. Discount Amount" := 10;
+        SalesLine."Quantity (Base)" := 2;
+        SalesLine."Tax Liable" := true;
+
+        SalesTaxCalculate.AccumulateSalesDocumentLine(
+            TempSalesTaxAmountLine, SalesLine, SalesHeader, Enum::"Sales Tax Country"::CA, 2);
+        SalesLine."Line Amount" := -20;
+        SalesLine."Inv. Discount Amount" := 0;
+        SalesLine."Quantity (Base)" := -1;
+        SalesTaxCalculate.AccumulateSalesDocumentLine(
+            TempSalesTaxAmountLine, SalesLine, SalesHeader, Enum::"Sales Tax Country"::CA, 2);
+
+        TempSalesTaxAmountLine.Reset();
+        Assert.RecordCount(TempSalesTaxAmountLine, 1);
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField(Positive, true);
+        TempSalesTaxAmountLine.TestField("Line Amount", 40);
+        TempSalesTaxAmountLine.TestField("Tax Base Amount FCY", 70);
+        TempSalesTaxAmountLine.TestField("Tax Base Amount", 35);
+        TempSalesTaxAmountLine.TestField("Invoice Discount Amount", 10);
+        TempSalesTaxAmountLine.TestField(Quantity, 1);
+
+        TempSalesTaxAmountLine.DeleteAll();
+        TaxDetail."Maximum Amount/Qty." := 0;
+        TaxDetail.Modify();
+        SalesTaxCalculate.AccumulateSalesDocumentLine(
+            TempSalesTaxAmountLine, SalesLine, SalesHeader, Enum::"Sales Tax Country"::CA, 2);
+        SalesLine."Line Amount" := 100;
+        SalesTaxCalculate.AccumulateSalesDocumentLine(
+            TempSalesTaxAmountLine, SalesLine, SalesHeader, Enum::"Sales Tax Country"::CA, 2);
+        TempSalesTaxAmountLine.Reset();
+        Assert.RecordCount(TempSalesTaxAmountLine, 2);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentTaxAllocatesManualDifferenceAndRemainder()
+    var
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        TempSalesLine: Record "Sales Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        TotalTaxAmountRounding: Decimal;
+    begin
+        // [SCENARIO] A manual document difference is allocated once, with rounding carried across lines and partial outstanding amounts retained.
+        Initialize();
+        CreateDocumentTaxLine(TaxDetail, TempSalesTaxAmountLine, 200, 4);
+        TaxDetail."Maximum Amount/Qty." := 0;
+        TaxDetail.Modify();
+        SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
+        SalesHeader."No." := 'TAX-ALLOCATION';
+        SalesHeader."Posting Date" := WorkDate();
+        SalesHeader."Tax Area Code" := CreateTaxArea();
+        CreateTaxAreaLine(SalesHeader."Tax Area Code", TaxDetail."Tax Jurisdiction Code");
+        TempSalesTaxAmountLine."Tax Area Code" := SalesHeader."Tax Area Code";
+        TempSalesTaxAmountLine."Tax Amount" := 10.01;
+        TempSalesTaxAmountLine."Tax Difference" := 0.01;
+        TempSalesTaxAmountLine."Tax %" := 5.005;
+        TempSalesTaxAmountLine.Modify();
+        CreateTemporarySalesTaxLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 10000);
+        CreateTemporarySalesTaxLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 20000);
+        TempSalesLine.SetSalesHeader(SalesHeader);
+        TotalTaxAmountRounding := 0;
+
+        SalesTaxCalculate.AllocateSalesDocumentTax(
+            TempSalesTaxAmountLine, TempSalesLine, SalesHeader, Enum::"Sales Tax Country"::CA, true, 1, 0.01, TotalTaxAmountRounding);
+
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        TempSalesLine.TestField(Amount, 100);
+        TempSalesLine.TestField("VAT Base Amount", 100);
+        TempSalesLine.TestField("Amount Including VAT", 105.01);
+        TempSalesLine.TestField("Outstanding Amount", 52.51);
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 20000);
+        TempSalesLine.TestField(Amount, 100);
+        TempSalesLine.TestField("Amount Including VAT", 105);
+        TempSalesLine.TestField("Outstanding Amount", 52.5);
+        Assert.AreEqual(0, TotalTaxAmountRounding, 'The allocated manual difference must not leave a rounding remainder.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentTaxSeparatesUseTaxAndExpenseAllocation()
+    var
+        TaxDetail: Record "Tax Detail";
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        TotalTaxAmountRounding: Decimal;
+    begin
+        // [SCENARIO] Expense tax is retained per line, while use tax does not increase the vendor's invoice amount.
+        Initialize();
+        CreateDocumentTaxLine(TaxDetail, TempSalesTaxAmountLine, 0, 0);
+        TempSalesTaxAmountLine.DeleteAll();
+        TaxDetail."Tax Below Maximum" := 10;
+        TaxDetail."Maximum Amount/Qty." := 0;
+        TaxDetail."Expense/Capitalize" := true;
+        TaxDetail.Modify();
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+        PurchaseHeader."No." := 'TAX-ALLOCATION';
+        PurchaseHeader."Posting Date" := WorkDate();
+        PurchaseHeader."Tax Area Code" := CreateTaxArea();
+        CreateTaxAreaLine(PurchaseHeader."Tax Area Code", TaxDetail."Tax Jurisdiction Code");
+        TempPurchaseLine."Document Type" := PurchaseHeader."Document Type";
+        TempPurchaseLine."Document No." := PurchaseHeader."No.";
+        TempPurchaseLine."Line No." := 10000;
+        TempPurchaseLine."Tax Area Code" := PurchaseHeader."Tax Area Code";
+        TempPurchaseLine."Tax Group Code" := TaxDetail."Tax Group Code";
+        TempPurchaseLine."Tax Liable" := true;
+        TempPurchaseLine."Use Tax" := true;
+        TempPurchaseLine."Line Amount" := 110;
+        TempPurchaseLine."Inv. Discount Amount" := 10;
+        TempPurchaseLine.Amount := 100;
+        TempPurchaseLine.Quantity := 2;
+        TempPurchaseLine."Quantity (Base)" := 2;
+        TempPurchaseLine."Outstanding Quantity" := 2;
+        TempPurchaseLine.Insert();
+        SalesTaxCalculate.AccumulatePurchaseDocumentLine(
+            TempSalesTaxAmountLine, TempPurchaseLine, PurchaseHeader, Enum::"Sales Tax Country"::CA, 1);
+        TempPurchaseLine."Line No." := 20000;
+        TempPurchaseLine."Use Tax" := false;
+        TempPurchaseLine.Insert();
+        SalesTaxCalculate.AccumulatePurchaseDocumentLine(
+            TempSalesTaxAmountLine, TempPurchaseLine, PurchaseHeader, Enum::"Sales Tax Country"::CA, 1);
+        TempSalesTaxAmountLine.Reset();
+        Assert.RecordCount(TempSalesTaxAmountLine, 2);
+        SalesTaxCalculate.CalculateDocumentTax(TempSalesTaxAmountLine, TempTaxAmountDifference, WorkDate(), 0.01, 1);
+        TotalTaxAmountRounding := 0;
+
+        SalesTaxCalculate.AllocatePurchaseDocumentTax(
+            TempSalesTaxAmountLine, TempPurchaseLine, PurchaseHeader, Enum::"Sales Tax Country"::CA, true, 1, 0.01, TotalTaxAmountRounding);
+
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        TempPurchaseLine.TestField(Amount, 100);
+        TempPurchaseLine.TestField("VAT Base Amount", 100);
+        TempPurchaseLine.TestField("Amount Including VAT", 100);
+        TempPurchaseLine.TestField("Tax To Be Expensed", 10);
+        TempPurchaseLine.TestField("Outstanding Amount", 100);
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 20000);
+        TempPurchaseLine.TestField(Amount, 100);
+        TempPurchaseLine.TestField("Amount Including VAT", 110);
+        TempPurchaseLine.TestField("Tax To Be Expensed", 10);
+        TempPurchaseLine.TestField("Outstanding Amount", 110);
+    end;
+
+    local procedure CreateTemporarySalesTaxLine(var TempSalesLine: Record "Sales Line" temporary; SalesHeader: Record "Sales Header"; TaxGroupCode: Code[20]; LineNo: Integer)
+    begin
+        TempSalesLine.Init();
+        TempSalesLine."Document Type" := SalesHeader."Document Type";
+        TempSalesLine."Document No." := SalesHeader."No.";
+        TempSalesLine."Line No." := LineNo;
+        TempSalesLine."Tax Area Code" := SalesHeader."Tax Area Code";
+        TempSalesLine."Tax Group Code" := TaxGroupCode;
+        TempSalesLine."Tax Liable" := true;
+        TempSalesLine."Line Amount" := 110;
+        TempSalesLine."Inv. Discount Amount" := 10;
+        TempSalesLine.Amount := 100;
+        TempSalesLine.Quantity := 2;
+        TempSalesLine."Quantity (Base)" := 2;
+        TempSalesLine."Outstanding Quantity" := 1;
+        TempSalesLine.Insert();
+    end;
+
+    local procedure CreateDocumentTaxLine(var TaxDetail: Record "Tax Detail"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; Amount: Decimal; Quantity: Decimal)
+    var
+        TaxJurisdiction: Record "Tax Jurisdiction";
+    begin
+        CreateTaxJurisdiction(TaxJurisdiction);
+        CreateTaxDetail(TaxDetail, TaxJurisdiction.Code, CreateTaxGroup(), TaxDetail."Tax Type", WorkDate(), false);
+        TempSalesTaxAmountLine.Reset();
+        TempSalesTaxAmountLine.Init();
+        TempSalesTaxAmountLine."Tax Jurisdiction Code" := TaxDetail."Tax Jurisdiction Code";
+        TempSalesTaxAmountLine."Tax Group Code" := TaxDetail."Tax Group Code";
+        TempSalesTaxAmountLine."Tax Base Amount" := Amount;
+        TempSalesTaxAmountLine."Tax Base Amount FCY" := Amount;
+        TempSalesTaxAmountLine.Quantity := Quantity;
+        TempSalesTaxAmountLine."Tax Liable" := true;
+        TempSalesTaxAmountLine.Positive := Amount > 0;
+        TempSalesTaxAmountLine."Calculation Order" := 1;
+        TempSalesTaxAmountLine.Insert();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure SalesInvoiceSalesTaxBelow()
     var
         SalesHeader: Record "Sales Header";

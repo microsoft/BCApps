@@ -22,6 +22,67 @@ codeunit 141019 "UT TAB Sales Tax"
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
+    procedure ServiceTaxAllocationRetainsCACountryWithCachedHeader()
+    var
+        TaxArea: Record "Tax Area";
+        TaxAreaLine: Record "Tax Area Line";
+        ServiceHeader: Record "Service Header";
+        TempServiceLine: Record "Service Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
+        SecondTaxAreaCode: Code[20];
+    begin
+        // [SCENARIO] A cached CA header must not make allocation fall back to US area-based filtering.
+        CreateTaxAreaLine(TaxAreaLine, CreateTaxArea(TaxArea."Country/Region"::CA));
+        TaxArea.Get(TaxAreaLine."Tax Area");
+        SecondTaxAreaCode := CreateTaxArea(TaxArea."Country/Region"::CA);
+        TaxAreaLine."Tax Area" := SecondTaxAreaCode;
+        TaxAreaLine.Insert();
+
+        ServiceHeader."Document Type" := ServiceHeader."Document Type"::Invoice;
+        ServiceHeader."No." := LibraryUTUtility.GetNewCode();
+        ServiceHeader."Tax Area Code" := TaxArea.Code;
+        ServiceHeader.Insert();
+        TempServiceLine."Document Type" := ServiceHeader."Document Type";
+        TempServiceLine."Document No." := ServiceHeader."No.";
+        TempServiceLine."Line No." := 10000;
+        TempServiceLine."Tax Area Code" := TaxArea.Code;
+        TempServiceLine."Tax Group Code" := LibraryUTUtility.GetNewCode();
+        TempServiceLine."Tax Liable" := true;
+        TempServiceLine."Line Amount" := 100;
+        TempServiceLine.Amount := 100;
+        TempServiceLine."Amount Including VAT" := 100;
+        TempServiceLine.Insert();
+
+        ServSalesTaxCalculate.StartSalesTaxCalculation();
+        ServSalesTaxCalculate.AddServiceLine(TempServiceLine);
+        TempServiceLine."Line No." := 20000;
+        TempServiceLine."Tax Area Code" := SecondTaxAreaCode;
+        TempServiceLine.Insert();
+        ServSalesTaxCalculate.AddServiceLine(TempServiceLine);
+        ServSalesTaxCalculate.GetSalesTaxAmountLineTable(TempSalesTaxAmountLine);
+        Assert.RecordCount(TempSalesTaxAmountLine, 1);
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine."Tax %" := 10;
+        TempSalesTaxAmountLine."Tax Amount" := 20;
+        TempSalesTaxAmountLine.Modify();
+        ServSalesTaxCalculate.PutSalesTaxAmountLineTable(
+            TempSalesTaxAmountLine, Enum::"Sales Tax Document Area"::Service.AsInteger(),
+            ServiceHeader."Document Type".AsInteger(), ServiceHeader."No.");
+
+        TempServiceLine.SetRange("Document Type", ServiceHeader."Document Type");
+        TempServiceLine.SetRange("Document No.", ServiceHeader."No.");
+        ServSalesTaxCalculate.DistTaxOverServLines(TempServiceLine);
+
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempServiceLine.TestField("Amount Including VAT", 110);
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 20000);
+        TempServiceLine.TestField("Amount Including VAT", 110);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
     procedure OnDeleteTaxArea()
     var
         TaxArea: Record "Tax Area";

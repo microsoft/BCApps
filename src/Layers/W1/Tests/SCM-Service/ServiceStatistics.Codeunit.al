@@ -5,6 +5,7 @@
 namespace Microsoft.Service.Test;
 
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
@@ -30,6 +31,7 @@ codeunit 136130 "Service Statistics"
     var
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryERM: Codeunit "Library - ERM";
+        LibraryUtility: Codeunit "Library - Utility";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryResource: Codeunit "Library - Resource";
         LibraryRandom: Codeunit "Library - Random";
@@ -62,6 +64,214 @@ codeunit 136130 "Service Statistics"
         AdjProfitLCYErr: Label 'Adjusted Profit (LCY) is incorrect for service order %1.', Comment = '%1 is a document number.';
         AdjProfitPctErr: Label 'Adjusted Profit Percent  is incorrect for service order %1.', Comment = '%1 is a document number.';
         InvDiscountAmountErr: Label 'Posted Service Invoice Line should have the Invoice Discount Amount';
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceTaxAccumulatesByCountryWithDiscountsAndFCY()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        TaxGroup: Record "Tax Group";
+        ServiceLine: Record "Service Line";
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
+    begin
+        // [SCENARIO] CA combines a shared jurisdiction across areas; US separates areas, retaining discounted FCY bases.
+        Initialize();
+        CreateServiceTaxSetup(TaxArea, TaxJurisdiction, TaxGroup);
+        CreateServiceTaxArea(SecondTaxArea);
+        CreateServiceTaxAreaLine(SecondTaxArea.Code, TaxJurisdiction.Code, 1);
+        ServiceLine."Tax Area Code" := TaxArea.Code;
+        ServiceLine."Tax Group Code" := TaxGroup.Code;
+        ServiceLine."Line Amount" := 100;
+        ServiceLine."Inv. Discount Amount" := 10;
+        ServiceLine."Quantity (Base)" := 2;
+        ServiceLine."Tax Liable" := true;
+
+        ServTaxDocumentIntegration.AccumulateServiceLine(
+            TempSalesTaxAmountLine, ServiceLine, Enum::"Sales Tax Country"::CA, 2);
+        ServiceLine."Tax Area Code" := SecondTaxArea.Code;
+        ServiceLine."Line Amount" := 200;
+        ServiceLine."Inv. Discount Amount" := 20;
+        ServiceLine."Quantity (Base)" := 4;
+        ServTaxDocumentIntegration.AccumulateServiceLine(
+            TempSalesTaxAmountLine, ServiceLine, Enum::"Sales Tax Country"::CA, 2);
+
+        TempSalesTaxAmountLine.Reset();
+        Assert.RecordCount(TempSalesTaxAmountLine, 1);
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Area Code for Key", '');
+        TempSalesTaxAmountLine.TestField("Line Amount", 150);
+        TempSalesTaxAmountLine.TestField("Tax Base Amount FCY", 270);
+        TempSalesTaxAmountLine.TestField("Tax Base Amount", 135);
+        TempSalesTaxAmountLine.TestField("Invoice Discount Amount", 30);
+        TempSalesTaxAmountLine.TestField(Quantity, 6);
+
+        TempSalesTaxAmountLine.DeleteAll();
+        ServTaxDocumentIntegration.AccumulateServiceLine(
+            TempSalesTaxAmountLine, ServiceLine, Enum::"Sales Tax Country"::US, 2);
+        ServiceLine."Tax Area Code" := TaxArea.Code;
+        ServTaxDocumentIntegration.AccumulateServiceLine(
+            TempSalesTaxAmountLine, ServiceLine, Enum::"Sales Tax Country"::US, 2);
+        TempSalesTaxAmountLine.Reset();
+        Assert.RecordCount(TempSalesTaxAmountLine, 2);
+        TempSalesTaxAmountLine.FindSet();
+        repeat
+            TempSalesTaxAmountLine.TestField("Is Report-to Jurisdiction", true);
+        until TempSalesTaxAmountLine.Next() = 0;
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceTaxAllocatesCAJurisdictionsAcrossAreas()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        SecondTaxJurisdiction: Record "Tax Jurisdiction";
+        TaxGroup: Record "Tax Group";
+        ServiceHeader: Record "Service Header";
+        TempServiceLine: Record "Service Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
+        TotalTaxAmountRounding: Decimal;
+    begin
+        // [SCENARIO] CA allocation includes a shared jurisdiction on both areas and a second jurisdiction on its area only.
+        Initialize();
+        CreateServiceTaxSetup(TaxArea, TaxJurisdiction, TaxGroup);
+        CreateServiceTaxArea(SecondTaxArea);
+        CreateServiceTaxAreaLine(SecondTaxArea.Code, TaxJurisdiction.Code, 1);
+        CreateServiceTaxJurisdiction(SecondTaxJurisdiction);
+        CreateServiceTaxAreaLine(SecondTaxArea.Code, SecondTaxJurisdiction.Code, 2);
+        ServiceHeader."Document Type" := ServiceHeader."Document Type"::Invoice;
+        ServiceHeader."No." := 'SHARED-TAX';
+        ServiceHeader."Tax Area Code" := TaxArea.Code;
+        CreateTemporaryServiceTaxLine(TempServiceLine, ServiceHeader, TaxArea.Code, TaxGroup.Code, 10000, 110, 10, 1);
+        CreateTemporaryServiceTaxLine(TempServiceLine, ServiceHeader, SecondTaxArea.Code, TaxGroup.Code, 20000, 110, 10, 1);
+        InsertServiceTaxAmountLine(TempSalesTaxAmountLine, TaxArea.Code, TaxJurisdiction.Code, TaxGroup.Code, 200, 10);
+        InsertServiceTaxAmountLine(TempSalesTaxAmountLine, SecondTaxArea.Code, SecondTaxJurisdiction.Code, TaxGroup.Code, 100, 5);
+        TotalTaxAmountRounding := 0;
+
+        ServTaxDocumentIntegration.AllocateServiceLines(
+            TempSalesTaxAmountLine, TempServiceLine, ServiceHeader, Enum::"Sales Tax Country"::CA, true, 1, 0.01, TotalTaxAmountRounding);
+
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempServiceLine.TestField(Amount, 100);
+        TempServiceLine.TestField("VAT Base Amount", 100);
+        TempServiceLine.TestField("Amount Including VAT", 110);
+        TempServiceLine.TestField("VAT %", 10);
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 20000);
+        TempServiceLine.TestField(Amount, 100);
+        TempServiceLine.TestField("Amount Including VAT", 115);
+        TempServiceLine.TestField("VAT %", 15);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceTaxAllocatesSignedExciseWithFCYRemainders()
+    var
+        TaxArea: Record "Tax Area";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        TaxGroup: Record "Tax Group";
+        ServiceHeader: Record "Service Header";
+        TempServiceLine: Record "Service Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
+        TotalTaxAmountRounding: Decimal;
+    begin
+        // [SCENARIO] Credit excise tax converts to FCY and carries fractional allocation remainders between quantities.
+        Initialize();
+        CreateServiceTaxSetup(TaxArea, TaxJurisdiction, TaxGroup);
+        ServiceHeader."Document Type" := ServiceHeader."Document Type"::"Credit Memo";
+        ServiceHeader."No." := 'SHARED-TAX';
+        ServiceHeader."Tax Area Code" := TaxArea.Code;
+        CreateTemporaryServiceTaxLine(TempServiceLine, ServiceHeader, TaxArea.Code, TaxGroup.Code, 10000, -100, 0, -1);
+        CreateTemporaryServiceTaxLine(TempServiceLine, ServiceHeader, TaxArea.Code, TaxGroup.Code, 20000, -200, 0, -2);
+        TempSalesTaxAmountLine."Tax Area Code for Key" := TaxArea.Code;
+        TempSalesTaxAmountLine."Tax Area Code" := TaxArea.Code;
+        TempSalesTaxAmountLine."Tax Jurisdiction Code" := TaxJurisdiction.Code;
+        TempSalesTaxAmountLine."Tax Group Code" := TaxGroup.Code;
+        TempSalesTaxAmountLine."Tax Type" := TempSalesTaxAmountLine."Tax Type"::"Excise Tax";
+        TempSalesTaxAmountLine.Quantity := -3;
+        TempSalesTaxAmountLine."Tax Amount" := -1.01;
+        TempSalesTaxAmountLine.Insert();
+        TotalTaxAmountRounding := 0;
+
+        ServTaxDocumentIntegration.AllocateServiceLines(
+            TempSalesTaxAmountLine, TempServiceLine, ServiceHeader, Enum::"Sales Tax Country"::US, false, 2, 0.01, TotalTaxAmountRounding);
+
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempServiceLine.TestField("Amount Including VAT", -100.67);
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 20000);
+        TempServiceLine.TestField("Amount Including VAT", -201.35);
+        Assert.AreNearlyEqual(0, TotalTaxAmountRounding, 0.00001, 'Excise allocation must not lose the FCY rounding remainder.');
+    end;
+
+    local procedure CreateServiceTaxSetup(var TaxArea: Record "Tax Area"; var TaxJurisdiction: Record "Tax Jurisdiction"; var TaxGroup: Record "Tax Group")
+    begin
+        CreateServiceTaxArea(TaxArea);
+        CreateServiceTaxJurisdiction(TaxJurisdiction);
+        CreateServiceTaxAreaLine(TaxArea.Code, TaxJurisdiction.Code, 1);
+        TaxGroup.Init();
+        TaxGroup.Code := LibraryUtility.GenerateRandomCode(TaxGroup.FieldNo(Code), Database::"Tax Group");
+        TaxGroup.Insert();
+    end;
+
+    local procedure CreateServiceTaxArea(var TaxArea: Record "Tax Area")
+    begin
+        TaxArea.Init();
+        TaxArea.Code := LibraryUtility.GenerateRandomCode(TaxArea.FieldNo(Code), Database::"Tax Area");
+        TaxArea.Insert();
+    end;
+
+    local procedure CreateServiceTaxJurisdiction(var TaxJurisdiction: Record "Tax Jurisdiction")
+    begin
+        TaxJurisdiction.Init();
+        TaxJurisdiction.Code := LibraryUtility.GenerateRandomCode(TaxJurisdiction.FieldNo(Code), Database::"Tax Jurisdiction");
+        TaxJurisdiction."Report-to Jurisdiction" := TaxJurisdiction.Code;
+        TaxJurisdiction.Insert();
+    end;
+
+    local procedure CreateServiceTaxAreaLine(TaxAreaCode: Code[20]; TaxJurisdictionCode: Code[10]; CalculationOrder: Integer)
+    var
+        TaxAreaLine: Record "Tax Area Line";
+    begin
+        TaxAreaLine."Tax Area" := TaxAreaCode;
+        TaxAreaLine."Tax Jurisdiction Code" := TaxJurisdictionCode;
+        TaxAreaLine."Calculation Order" := CalculationOrder;
+        TaxAreaLine.Insert();
+    end;
+
+    local procedure CreateTemporaryServiceTaxLine(var TempServiceLine: Record "Service Line" temporary; ServiceHeader: Record "Service Header"; TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; LineNo: Integer; LineAmount: Decimal; InvoiceDiscountAmount: Decimal; Quantity: Decimal)
+    begin
+        TempServiceLine.Init();
+        TempServiceLine."Document Type" := ServiceHeader."Document Type";
+        TempServiceLine."Document No." := ServiceHeader."No.";
+        TempServiceLine."Line No." := LineNo;
+        TempServiceLine."Tax Area Code" := TaxAreaCode;
+        TempServiceLine."Tax Group Code" := TaxGroupCode;
+        TempServiceLine."Tax Liable" := true;
+        TempServiceLine."Line Amount" := LineAmount;
+        TempServiceLine."Inv. Discount Amount" := InvoiceDiscountAmount;
+        TempServiceLine.Amount := LineAmount - InvoiceDiscountAmount;
+        TempServiceLine.Quantity := Quantity;
+        TempServiceLine."Quantity (Base)" := Quantity;
+        TempServiceLine.Insert();
+    end;
+
+    local procedure InsertServiceTaxAmountLine(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; TaxAreaCode: Code[20]; TaxJurisdictionCode: Code[10]; TaxGroupCode: Code[20]; TaxBaseAmount: Decimal; TaxPercent: Decimal)
+    begin
+        TempSalesTaxAmountLine.Init();
+        TempSalesTaxAmountLine."Tax Area Code" := TaxAreaCode;
+        TempSalesTaxAmountLine."Tax Jurisdiction Code" := TaxJurisdictionCode;
+        TempSalesTaxAmountLine."Tax Group Code" := TaxGroupCode;
+        TempSalesTaxAmountLine."Tax Base Amount" := TaxBaseAmount;
+        TempSalesTaxAmountLine."Tax Base Amount FCY" := TaxBaseAmount;
+        TempSalesTaxAmountLine."Tax %" := TaxPercent;
+        TempSalesTaxAmountLine."Tax Amount" := TaxBaseAmount * TaxPercent / 100;
+        TempSalesTaxAmountLine.Insert();
+    end;
 
     [Test]
     [HandlerFunctions('DocumentItemPageHandlerNM')]

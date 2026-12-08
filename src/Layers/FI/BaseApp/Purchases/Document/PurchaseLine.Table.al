@@ -3920,6 +3920,11 @@ table 39 "Purchase Line"
                 MatchedOrderLineMgmt.ApplyPurchaseLineReceiptSettingToMatches(Rec);
             end;
         }
+        field(10001; "Tax To Be Expensed"; Decimal)
+        {
+            AutoFormatType = 0;
+            Caption = 'Tax To Be Expensed';
+        }
 #if not CLEANSCHEMA25
         field(11200; "Auto. Acc. Group"; Code[10])
         {

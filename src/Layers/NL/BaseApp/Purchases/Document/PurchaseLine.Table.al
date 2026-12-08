@@ -3919,6 +3919,11 @@ table 39 "Purchase Line"
                 MatchedOrderLineMgmt.ApplyPurchaseLineReceiptSettingToMatches(Rec);
             end;
         }
+        field(10001; "Tax To Be Expensed"; Decimal)
+        {
+            AutoFormatType = 0;
+            Caption = 'Tax To Be Expensed';
+        }
         field(11303; "Suggested Line"; Boolean)
         {
             Caption = 'Suggested Line';
