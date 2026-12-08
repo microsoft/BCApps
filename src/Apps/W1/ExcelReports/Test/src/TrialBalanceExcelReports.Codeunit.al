@@ -27,6 +27,7 @@ codeunit 139544 "Trial Balance Excel Reports"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         Assert: Codeunit Assert;
         CombinationNotExportedErr: Label 'Combination %1 should be exported.', Comment = '%1 = account and dimension combination', Locked = true;
+        AccountNotExportedErr: Label 'G/L account %1 should be exported.', Comment = '%1 = G/L account number', Locked = true;
         CombinationExportedErr: Label 'Combination %1 should not be exported.', Comment = '%1 = account and dimension combination', Locked = true;
         UnexpectedNetChangeErr: Label 'Unexpected net change for combination %1.', Comment = '%1 = account and dimension combination', Locked = true;
 
@@ -83,6 +84,7 @@ codeunit 139544 "Trial Balance Excel Reports"
     [HandlerFunctions('EXRTrialBalanceHideNoActivityHandler')]
     procedure TrialBalanceHidesTotalBlocksWithoutActivity()
     var
+        ExpectedAccounts: List of [Code[20]];
         ExportedAccounts: List of [Text];
         Variant: Variant;
         RequestPageXml: Text;
@@ -90,9 +92,9 @@ codeunit 139544 "Trial Balance Excel Reports"
         // [FEATURE] [Trial Balance]
         // [SCENARIO 662556] With Hide Accounts with No Activity, a Begin-Total is exported together with the End-Total closing its block.
         Initialize();
-        // [GIVEN] Block TB1000..TB1999 with an account with activity and one without
-        // [GIVEN] Block TB2000..TB2999 with an account without activity
-        CreateChartOfAccountsWithTotalBlocks();
+        // [GIVEN] A Begin-Total/End-Total block with an account with activity and one without
+        // [GIVEN] A second block with an account without activity
+        CreateChartOfAccountsWithTotalBlocks(false, ExpectedAccounts);
         Commit();
 
         // [WHEN] Running the report with Hide Accounts with No Activity enabled
@@ -105,7 +107,7 @@ codeunit 139544 "Trial Balance Excel Reports"
             LibraryReportDataset.FindCurrentRowValue('AccountNumber', Variant);
             ExportedAccounts.Add(Format(Variant));
         end;
-        VerifyExportedAccounts(ExportedAccounts);
+        VerifyExportedAccounts(ExportedAccounts, ExpectedAccounts);
 
         // [THEN] The trial balance data of the account with activity is exported
         LibraryReportDataset.SetXmlNodeList('DataItem[@name="TrialBalanceData"]');
@@ -442,7 +444,8 @@ codeunit 139544 "Trial Balance Excel Reports"
         // [THEN] The Global Dimension 2 values exported with the report are limited to B1
         LibraryReportDataset.SetXmlNodeList('DataItem[@name="Dimension2"]');
         Assert.AreEqual(1, LibraryReportDataset.RowCount(), 'Only the filtered Global Dimension 2 value should be exported');
-        LibraryReportDataset.GetNextRow();
+        // The cursor is still on the last buffer line read above, so it is moved to the first Global Dimension 2 value.
+        LibraryReportDataset.MoveToRow(1);
         LibraryReportDataset.FindCurrentRowValue('Dim2Code', Variant);
         Assert.AreEqual(DimensionValueB1.Code, Format(Variant), 'The exported Global Dimension 2 value should be the filtered one');
     end;
@@ -492,6 +495,7 @@ codeunit 139544 "Trial Balance Excel Reports"
     [HandlerFunctions('EXRTrialBalanceByPeriodHideZeroValuesHandler')]
     procedure TrialBalanceByPeriodHidesAccountsWithoutLines()
     var
+        ExpectedAccounts: List of [Code[20]];
         ExportedAccounts: List of [Text];
         Variant: Variant;
         RequestPageXml: Text;
@@ -500,12 +504,9 @@ codeunit 139544 "Trial Balance Excel Reports"
         // [SCENARIO 662556] With Hide Lines with Zero Values, G/L accounts without lines are not exported,
         // and a Begin-Total is exported together with the End-Total closing its block.
         Initialize();
-        // [GIVEN] Block TB1000..TB1999 with an account with a net change, one without entries and one whose entries net to zero
-        // [GIVEN] Block TB2000..TB2999 with an account without entries
-        CreateChartOfAccountsWithTotalBlocks();
-        CreateIndentedGLAccount('TB1300', Enum::"G/L Account Type"::Posting, '', 1);
-        CreateGLEntryWithAmount('TB1300', '', '', '', WorkDate(), 50);
-        CreateGLEntryWithAmount('TB1300', '', '', '', WorkDate(), -50);
+        // [GIVEN] A Begin-Total/End-Total block with an account with a net change, one without entries and one whose entries net to zero
+        // [GIVEN] A second block with an account without entries
+        CreateChartOfAccountsWithTotalBlocks(true, ExpectedAccounts);
         Commit();
 
         // [WHEN] Running the report hiding zero lines
@@ -518,7 +519,7 @@ codeunit 139544 "Trial Balance Excel Reports"
             LibraryReportDataset.FindCurrentRowValue('AccountNumber', Variant);
             ExportedAccounts.Add(Format(Variant));
         end;
-        VerifyExportedAccounts(ExportedAccounts);
+        VerifyExportedAccounts(ExportedAccounts, ExpectedAccounts);
     end;
 
     [Test]
@@ -1379,34 +1380,69 @@ codeunit 139544 "Trial Balance Excel Reports"
         GLAccount.Modify();
     end;
 
-    local procedure CreateChartOfAccountsWithTotalBlocks()
+    local procedure CreateChartOfAccountsWithTotalBlocks(WithNetZeroAccount: Boolean; var ExpectedAccounts: List of [Code[20]])
+    var
+        GLAccount: Record "G/L Account";
+        AccountNos: List of [Code[20]];
+        NoOfAccounts: Integer;
+        Offset: Integer;
+        i: Integer;
     begin
-        // Two blocks as set up by Indent Chart of Accounts; only TB1100 has an entry.
-        CreateIndentedGLAccount('TB1000', Enum::"G/L Account Type"::"Begin-Total", '', 0);
-        CreateIndentedGLAccount('TB1100', Enum::"G/L Account Type"::Posting, '', 1);
-        CreateIndentedGLAccount('TB1200', Enum::"G/L Account Type"::Posting, '', 1);
-        CreateIndentedGLAccount('TB1999', Enum::"G/L Account Type"::"End-Total", 'TB1000..TB1999', 0);
-        CreateIndentedGLAccount('TB2000', Enum::"G/L Account Type"::"Begin-Total", '', 0);
-        CreateIndentedGLAccount('TB2100', Enum::"G/L Account Type"::Posting, '', 1);
-        CreateIndentedGLAccount('TB2999', Enum::"G/L Account Type"::"End-Total", 'TB2000..TB2999', 0);
-        CreateGLEntryWithAmount('TB1100', '', '', '', WorkDate(), 100);
+        // Two blocks as set up by Indent Chart of Accounts, in "No." order: Begin-Total, an account with an entry,
+        // an account without entries, optionally an account whose entries net to zero, End-Total; then Begin-Total,
+        // an account without entries, End-Total. The expected accounts are the first block without its inactive accounts.
+        if WithNetZeroAccount then
+            Offset := 1;
+        NoOfAccounts := 7 + Offset;
+        for i := 1 to NoOfAccounts do
+            LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount.Reset();
+        GLAccount.SetLoadFields("No.");
+        GLAccount.FindSet();
+        repeat
+            AccountNos.Add(GLAccount."No.");
+        until GLAccount.Next() = 0;
+        Assert.AreEqual(NoOfAccounts, AccountNos.Count(), 'Only the accounts of the two blocks should exist');
+
+        SetTotalBlockAccount(AccountNos.Get(1), Enum::"G/L Account Type"::"Begin-Total", '', 0);
+        SetTotalBlockAccount(AccountNos.Get(2), Enum::"G/L Account Type"::Posting, '', 1);
+        SetTotalBlockAccount(AccountNos.Get(3), Enum::"G/L Account Type"::Posting, '', 1);
+        if WithNetZeroAccount then
+            SetTotalBlockAccount(AccountNos.Get(4), Enum::"G/L Account Type"::Posting, '', 1);
+        SetTotalBlockAccount(AccountNos.Get(4 + Offset), Enum::"G/L Account Type"::"End-Total", AccountNos.Get(1) + '..' + AccountNos.Get(4 + Offset), 0);
+        SetTotalBlockAccount(AccountNos.Get(5 + Offset), Enum::"G/L Account Type"::"Begin-Total", '', 0);
+        SetTotalBlockAccount(AccountNos.Get(6 + Offset), Enum::"G/L Account Type"::Posting, '', 1);
+        SetTotalBlockAccount(AccountNos.Get(7 + Offset), Enum::"G/L Account Type"::"End-Total", AccountNos.Get(5 + Offset) + '..' + AccountNos.Get(7 + Offset), 0);
+
+        CreateGLEntryWithAmount(AccountNos.Get(2), '', '', '', WorkDate(), 100);
+        if WithNetZeroAccount then begin
+            CreateGLEntryWithAmount(AccountNos.Get(4), '', '', '', WorkDate(), 50);
+            CreateGLEntryWithAmount(AccountNos.Get(4), '', '', '', WorkDate(), -50);
+        end;
+
+        ExpectedAccounts.Add(AccountNos.Get(1));
+        ExpectedAccounts.Add(AccountNos.Get(2));
+        ExpectedAccounts.Add(AccountNos.Get(4 + Offset));
     end;
 
-    local procedure CreateIndentedGLAccount(No: Code[20]; AccountType: Enum "G/L Account Type"; Totaling: Text; Indentation: Integer)
+    local procedure SetTotalBlockAccount(AccountNo: Code[20]; AccountType: Enum "G/L Account Type"; Totaling: Text; Indentation: Integer)
     var
         GLAccount: Record "G/L Account";
     begin
-        GLAccount.Get(CreateGLAccountWithNo(No, AccountType, Totaling));
+        GLAccount.Get(AccountNo);
+        GLAccount."Account Type" := AccountType;
+        GLAccount.Totaling := CopyStr(Totaling, 1, MaxStrLen(GLAccount.Totaling));
         GLAccount.Indentation := Indentation;
         GLAccount.Modify();
     end;
 
-    local procedure VerifyExportedAccounts(ExportedAccounts: List of [Text])
+    local procedure VerifyExportedAccounts(ExportedAccounts: List of [Text]; ExpectedAccounts: List of [Code[20]])
+    var
+        ExpectedAccountNo: Code[20];
     begin
-        Assert.AreEqual(3, ExportedAccounts.Count(), 'Only the block with a net change should be exported');
-        Assert.IsTrue(ExportedAccounts.Contains('TB1000'), 'The Begin-Total of the block with a net change should be exported');
-        Assert.IsTrue(ExportedAccounts.Contains('TB1100'), 'The account with a net change should be exported');
-        Assert.IsTrue(ExportedAccounts.Contains('TB1999'), 'The End-Total of the block with a net change should be exported');
+        Assert.AreEqual(ExpectedAccounts.Count(), ExportedAccounts.Count(), 'Only the block with a net change should be exported');
+        foreach ExpectedAccountNo in ExpectedAccounts do
+            Assert.IsTrue(ExportedAccounts.Contains(ExpectedAccountNo), StrSubstNo(AccountNotExportedErr, ExpectedAccountNo));
     end;
 
     local procedure CreateGLAccountWithNo(No: Code[20]; AccountType: Enum "G/L Account Type"; Totaling: Text): Code[20]

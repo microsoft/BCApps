@@ -21,15 +21,32 @@ codeunit 4410 "Trial Balance"
         GlobalIncludeBudgetData := IncludeBudgetData;
     end;
 
-    internal procedure FindEndTotalOfBeginTotal(BeginTotalGLAccount: Record "G/L Account"; var EndTotalGLAccount: Record "G/L Account"): Boolean
+    internal procedure GetEndTotalsOfBeginTotals(var EndTotalOfBeginTotal: Dictionary of [Code[20], Code[20]])
+    var
+        GLAccount: Record "G/L Account";
+        OpenBeginTotalNos: List of [Code[20]];
+        OpenBeginTotalIndentations: List of [Integer];
+        i: Integer;
     begin
         // Indent Chart of Accounts gives a Begin-Total and the End-Total closing its block the same indentation,
         // and indents the accounts in between further, so the first End-Total after it at that indentation closes it.
-        EndTotalGLAccount.Reset();
-        EndTotalGLAccount.SetFilter("No.", '>%1', BeginTotalGLAccount."No.");
-        EndTotalGLAccount.SetRange("Account Type", "G/L Account Type"::"End-Total");
-        EndTotalGLAccount.SetRange(Indentation, BeginTotalGLAccount.Indentation);
-        exit(EndTotalGLAccount.FindFirst());
+        Clear(EndTotalOfBeginTotal);
+        GLAccount.SetLoadFields("No.", "Account Type", Indentation);
+        GLAccount.SetFilter("Account Type", '%1|%2', "G/L Account Type"::"Begin-Total", "G/L Account Type"::"End-Total");
+        if not GLAccount.FindSet() then
+            exit;
+        repeat
+            if GLAccount."Account Type" = "G/L Account Type"::"Begin-Total" then begin
+                OpenBeginTotalNos.Add(GLAccount."No.");
+                OpenBeginTotalIndentations.Add(GLAccount.Indentation);
+            end else
+                for i := OpenBeginTotalNos.Count() downto 1 do
+                    if OpenBeginTotalIndentations.Get(i) = GLAccount.Indentation then begin
+                        EndTotalOfBeginTotal.Add(OpenBeginTotalNos.Get(i), GLAccount."No.");
+                        OpenBeginTotalNos.RemoveAt(i);
+                        OpenBeginTotalIndentations.RemoveAt(i);
+                    end;
+        until GLAccount.Next() = 0;
     end;
 
     internal procedure InsertTrialBalanceReportData(var GLAccount: Record "G/L Account"; var Dimension1Values: Record "Dimension Value" temporary; var Dimension2Values: Record "Dimension Value" temporary; var TrialBalanceData: Record "EXR Trial Balance Buffer")
