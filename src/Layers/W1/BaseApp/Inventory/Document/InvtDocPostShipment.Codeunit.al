@@ -65,6 +65,7 @@ codeunit 5851 "Invt. Doc.-Post Shipment"
         SetInvtDocumentLineFiltersFromDocument(InvtDocLine, InvtDocHeader);
         if not InvtDocLine.Find('-') then
             Error(DocumentErrorsMgt.GetNothingToPostErrorMsg());
+        CheckDirectedLocationBins(InvtDocLine);
 
         OnRunOnAfterCheckLocation(Rec);
 
@@ -195,6 +196,7 @@ codeunit 5851 "Invt. Doc.-Post Shipment"
                 InvtShptLine."Location Code" := InvtDocLine."Location Code";
                 InvtShptLine."Shipment No." := InvtDocLine."Document No.";
                 InvtShptLine."Bin Code" := InvtDocLine."Bin Code";
+                InvtShptLine."Zone Code" := InvtDocLine."Zone Code";
                 InvtShptLine."Item Category Code" := InvtDocLine."Item Category Code";
                 InvtShptLine."FA No." := InvtDocLine."FA No.";
                 InvtShptLine."Depreciation Book Code" := InvtDocLine."Depreciation Book Code";
@@ -436,6 +438,17 @@ codeunit 5851 "Invt. Doc.-Post Shipment"
     procedure SetPreviewMode(NewPreviewMode: Boolean)
     begin
         PreviewMode := NewPreviewMode;
+    end;
+
+    local procedure CheckDirectedLocationBins(var InvtDocumentLine: Record "Invt. Document Line")
+    var
+        InvtDocumentLine2: Record "Invt. Document Line";
+    begin
+        InvtDocumentLine2.CopyFilters(InvtDocumentLine);
+        if InvtDocumentLine2.FindSet() then
+            repeat
+                InvtDocumentLine2.CheckDirectedLocationBin();
+            until InvtDocumentLine2.Next() = 0;
     end;
 
     local procedure InsertValueEntryRelation()

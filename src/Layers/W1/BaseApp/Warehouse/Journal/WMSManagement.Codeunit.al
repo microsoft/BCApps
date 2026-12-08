@@ -437,10 +437,13 @@ codeunit 7302 "WMS Management"
 
         GetLocation(ItemJnlLine."Location Code");
         OnCheckIfBinIsEligible(ItemJnlLine, BinIsEligible);
+        BinIsEligible := BinIsEligible or IsItemJournalBinEnabled(ItemJnlLine."Location Code", ItemJnlLine."Bin Code");
 
         ShowError := CheckBinCodeChange(ItemJnlLine."Location Code", ItemJnlLine."Bin Code", xItemJnlLine."Bin Code") and not BinIsEligible;
         if not ShowError then
-            ShowError := CheckBinCodeChange(ItemJnlLine."New Location Code", ItemJnlLine."New Bin Code", xItemJnlLine."New Bin Code");
+            ShowError :=
+                CheckBinCodeChange(ItemJnlLine."New Location Code", ItemJnlLine."New Bin Code", xItemJnlLine."New Bin Code") and
+                not IsItemJournalBinEnabled(ItemJnlLine."New Location Code", ItemJnlLine."New Bin Code");
 
         OnCheckItemJnlLineFieldChangeOnAfterCheckBinCodeChange(ItemJnlLine, xItemJnlLine, CurrFieldCaption, ShowError, BinIsEligible);
         if ShowError then begin
@@ -457,7 +460,8 @@ codeunit 7302 "WMS Management"
         then begin
             if (ItemJnlLine."Location Code" <> xItemJnlLine."Location Code") and (xItemJnlLine."Location Code" <> '') then begin
                 GetLocation(xItemJnlLine."Location Code");
-                ShowError := Location."Directed Put-away and Pick";
+                ShowError := Location."Directed Put-away and Pick" and
+                    not IsDirectItemJournalBin(xItemJnlLine, xItemJnlLine."Location Code", xItemJnlLine."Bin Code");
             end;
 
             if ((ItemJnlLine."Item No." <> xItemJnlLine."Item No.") and (xItemJnlLine."Item No." <> '')) or
@@ -470,7 +474,8 @@ codeunit 7302 "WMS Management"
                 (ItemJnlLine.Quantity <> xItemJnlLine.Quantity))
             then begin
                 GetLocation(ItemJnlLine."Location Code");
-                ShowError := Location."Directed Put-away and Pick";
+                ShowError := Location."Directed Put-away and Pick" and
+                    not IsDirectItemJournalBin(ItemJnlLine, ItemJnlLine."Location Code", ItemJnlLine."Bin Code");
             end;
 
             OnCheckItemJnlLineFieldChangeOnAfterAssignShowError(ItemJnlLine, xItemJnlLine, CurrFieldCaption, ShowError);
@@ -549,7 +554,10 @@ codeunit 7302 "WMS Management"
                 GetLocation(xItemJournalLine."Location Code");
                 if not Location."Directed Put-away and Pick" then begin
                     GetLocation(ItemJournalLine."Location Code");
-                    if Location."Directed Put-away and Pick" then
+                    if Location."Directed Put-away and Pick" and
+                       (ItemJournalLine."Bin Code" <> '') and
+                       not IsItemJournalBinEnabled(ItemJournalLine."Location Code", ItemJournalLine."Bin Code")
+                    then
                         Error(Text011,
                           LowerCase(Location.TableCaption()), Location.Code, Location.FieldCaption("Directed Put-away and Pick"),
                           WhseItemJournal.Caption());
@@ -562,10 +570,12 @@ codeunit 7302 "WMS Management"
                 (ItemJournalLine."New Location Code" <> xItemJournalLine."New Location Code"))
             then begin
                 GetLocation(ItemJournalLine."Location Code");
-                ShowError := Location."Directed Put-away and Pick";
+                ShowError := Location."Directed Put-away and Pick" and
+                    not IsItemJournalBinEnabled(ItemJournalLine."Location Code", ItemJournalLine."Bin Code");
                 if not Location."Directed Put-away and Pick" then begin
                     GetLocation(ItemJournalLine."New Location Code");
-                    ShowError := Location."Directed Put-away and Pick";
+                    ShowError := Location."Directed Put-away and Pick" and
+                        not IsItemJournalBinEnabled(ItemJournalLine."New Location Code", ItemJournalLine."New Bin Code");
                 end;
             end;
 
@@ -589,6 +599,9 @@ codeunit 7302 "WMS Management"
             (TrackingSpecification."Item No." <> '') and
             (TrackingSpecification."Location Code" <> '')
         then begin
+            if IsDirectItemJournalTracking(TrackingSpecification, xTrackingSpecification) then
+                exit;
+
             if TrackingSpecification."Source Subtype" in [0, 1, 2, 3] then
                 if not TrackingSpecification.HasSameTracking(xTrackingSpecification) or
                    ((xTrackingSpecification."Expiration Date" <> 0D) and
@@ -617,6 +630,45 @@ codeunit 7302 "WMS Management"
                     end;
                 end;
         end;
+    end;
+
+    local procedure IsDirectItemJournalTracking(TrackingSpecification: Record "Tracking Specification"; xTrackingSpecification: Record "Tracking Specification"): Boolean
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        NewLocation: Record Location;
+    begin
+        // The tracking page deletes lines by passing a specification without source keys, so fall back to the existing line.
+        if TrackingSpecification."Source ID" = '' then begin
+            TrackingSpecification."Source ID" := xTrackingSpecification."Source ID";
+            TrackingSpecification."Source Batch Name" := xTrackingSpecification."Source Batch Name";
+            TrackingSpecification."Source Ref. No." := xTrackingSpecification."Source Ref. No.";
+        end;
+        if not ItemJournalLine.Get(
+             TrackingSpecification."Source ID", TrackingSpecification."Source Batch Name", TrackingSpecification."Source Ref. No.")
+        then
+            exit(false);
+        if (ItemJournalLine."Item No." <> TrackingSpecification."Item No.") or
+           (ItemJournalLine."Location Code" <> TrackingSpecification."Location Code") or
+           (ItemJournalLine."Entry Type".AsInteger() <> TrackingSpecification."Source Subtype")
+        then
+            exit(false);
+        if ItemJournalLine."Warehouse Adjustment" or ItemJournalLine.Adjustment or ItemJournalLine."Drop Shipment" or
+           (ItemJournalLine."Job No." <> '') or (ItemJournalLine."Order No." <> '')
+        then
+            exit(false);
+        if not (ItemJournalLine."Entry Type" in
+                [ItemJournalLine."Entry Type"::Purchase, ItemJournalLine."Entry Type"::Sale,
+                 ItemJournalLine."Entry Type"::"Positive Adjmt.", ItemJournalLine."Entry Type"::"Negative Adjmt.",
+                 ItemJournalLine."Entry Type"::Transfer])
+        then
+            exit(false);
+        if not IsDirectItemJournalBin(ItemJournalLine, ItemJournalLine."Location Code", ItemJournalLine."Bin Code") then
+            exit(false);
+        if ItemJournalLine."Entry Type" = ItemJournalLine."Entry Type"::Transfer then
+            if NewLocation.Get(ItemJournalLine."New Location Code") then
+                if NewLocation."Directed Put-away and Pick" then
+                    exit(IsDirectItemJournalBin(ItemJournalLine, NewLocation.Code, ItemJournalLine."New Bin Code"));
+        exit(true);
     end;
 
     local procedure CheckBinCodeChange(LocationCode: Code[10]; BinCode: Code[20]; xRecBinCode: Code[20]): Boolean
@@ -1392,10 +1444,16 @@ codeunit 7302 "WMS Management"
             IsDirectedPutAwayAndPick := Location."Directed Put-away and Pick";
             OnSetZoneAndBinsOnAfterCalcIsDirectedPutAwayAndPick(ItemJournalLine, Location, IsDirectedPutAwayAndPick, true);
             if IsDirectedPutAwayAndPick then
-                if CheckItemJournalLineBinCodeForDirectedPutAwayAndPickLocation(ItemJournalLine) then
-                    WarehouseJournalLine."To Bin Code" := ItemJournalLine."Bin Code"
-                else
-                    WarehouseJournalLine."To Bin Code" := GetWhseJnlLineBinCode(ItemJournalLine."Source Code", ItemJournalLine."Bin Code", Location."Adjustment Bin Code")
+                if ToTransfer then begin
+                    if IsDirectItemJournalBin(ItemJournalLine, ItemJournalLine."Location Code", ItemJournalLine."New Bin Code") then
+                        WarehouseJournalLine."To Bin Code" := ItemJournalLine."New Bin Code"
+                    else
+                        WarehouseJournalLine."To Bin Code" := GetWhseJnlLineBinCode(ItemJournalLine."Source Code", ItemJournalLine."Bin Code", Location."Adjustment Bin Code");
+                end else
+                    if CheckItemJournalLineBinCodeForDirectedPutAwayAndPickLocation(ItemJournalLine) then
+                        WarehouseJournalLine."To Bin Code" := ItemJournalLine."Bin Code"
+                    else
+                        WarehouseJournalLine."To Bin Code" := GetWhseJnlLineBinCode(ItemJournalLine."Source Code", ItemJournalLine."Bin Code", Location."Adjustment Bin Code")
             else
                 if ToTransfer then
                     WarehouseJournalLine."To Bin Code" := ItemJournalLine."New Bin Code"
@@ -1438,7 +1496,10 @@ codeunit 7302 "WMS Management"
                 if ItemJournalLine."Phys. Inventory" and (ItemJournalLine.Quantity = 0) and (ItemJournalLine."Invoiced Quantity" = 0) then begin
                     WarehouseJournalLine."Entry Type" := WarehouseJournalLine."Entry Type"::"Positive Adjmt.";
                     if Location."Directed Put-away and Pick" then
-                        WarehouseJournalLine."To Bin Code" := Location."Adjustment Bin Code"
+                        if IsDirectItemJournalBin(ItemJournalLine, ItemJournalLine."Location Code", ItemJournalLine."Bin Code") then
+                            WarehouseJournalLine."To Bin Code" := ItemJournalLine."Bin Code"
+                        else
+                            WarehouseJournalLine."To Bin Code" := Location."Adjustment Bin Code"
                     else
                         WarehouseJournalLine."To Bin Code" := ItemJournalLine."Bin Code";
                     GetBin(ItemJournalLine."Location Code", WarehouseJournalLine."To Bin Code");
@@ -1452,9 +1513,48 @@ codeunit 7302 "WMS Management"
     begin
         Result :=
             ((ItemJournalLine."Entry Type" = ItemJournalLine."Entry Type"::"Negative Adjmt.") and (ItemJournalLine."Job No." <> '')) or
-            (ItemJournalLine."Entry Type" in [ItemJournalLine."Entry Type"::"Assembly Output", ItemJournalLine."Entry Type"::"Assembly Consumption"]);
+            (ItemJournalLine."Entry Type" in [ItemJournalLine."Entry Type"::"Assembly Output", ItemJournalLine."Entry Type"::"Assembly Consumption"]) or
+            IsDirectItemJournalBin(ItemJournalLine, ItemJournalLine."Location Code", ItemJournalLine."Bin Code");
 
         OnAfterCheckItemJournalLineBinCodeForDirectedPutAwayAndPickLocation(ItemJournalLine, Result);
+    end;
+
+    local procedure IsDirectItemJournalBin(ItemJournalLine: Record "Item Journal Line"; LocationCode: Code[10]; BinCode: Code[20]): Boolean
+    begin
+        // Lines created by Calculate Warehouse Adjustment always reconcile through the adjustment bin.
+        if ItemJournalLine."Warehouse Adjustment" then
+            exit(false);
+        exit(IsItemJournalBinEnabled(LocationCode, BinCode));
+    end;
+
+    /// <summary>
+    /// Checks whether a bin at a directed put-away and pick location belongs to a zone where Allow Item Journal is turned on.
+    /// The zone is read without locking, so concurrent postings to the same zone are not serialized.
+    /// </summary>
+    /// <param name="LocationCode">The location of the bin.</param>
+    /// <param name="BinCode">The bin to check.</param>
+    /// <returns>True if item journals and supported inventory documents can post directly to the bin.</returns>
+    procedure IsItemJournalBinEnabled(LocationCode: Code[10]; BinCode: Code[20]): Boolean
+    var
+        Location2: Record Location;
+        Bin2: Record Bin;
+        Zone2: Record Zone;
+    begin
+        if (LocationCode = '') or (BinCode = '') then
+            exit(false);
+        if not Location2.Get(LocationCode) then
+            exit(false);
+        if not Location2."Directed Put-away and Pick" then
+            exit(false);
+        if BinCode = Location2."Adjustment Bin Code" then
+            exit(false);
+        if not Bin2.Get(LocationCode, BinCode) then
+            exit(false);
+
+        Zone2.ReadIsolation(IsolationLevel::ReadCommitted);
+        if not Zone2.Get(LocationCode, Bin2."Zone Code") then
+            exit(false);
+        exit(Zone2."Allow Item Journal");
     end;
 
     procedure SerialNoOnInventory(LocationCode: Code[10]; ItemNo: Code[20]; VariantCode: Code[10]; SerialNo: Code[50]): Boolean

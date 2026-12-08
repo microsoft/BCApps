@@ -65,6 +65,11 @@ page 6565 "Invt. Shipment Subform"
                     ApplicationArea = Warehouse;
                     Visible = false;
                 }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
+                    Visible = false;
+                }
                 field(Description; Rec.Description)
                 {
                     ApplicationArea = Basic, Suite;

@@ -4,6 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Warehouse.Structure;
 
+using Microsoft.Inventory.Location;
+
 page 7300 Zones
 {
     Caption = 'Zones';
@@ -47,6 +49,11 @@ page 7300 Zones
                 {
                     ApplicationArea = Warehouse;
                     Caption = 'Zone Ranking';
+                }
+                field("Allow Item Journal"; Rec."Allow Item Journal")
+                {
+                    ApplicationArea = Warehouse;
+                    Editable = IsDirectedPutAwayAndPick;
                 }
                 field("Cross-Dock Bin Zone"; Rec."Cross-Dock Bin Zone")
                 {
@@ -96,5 +103,16 @@ page 7300 Zones
             }
         }
     }
-}
 
+    trigger OnAfterGetRecord()
+    var
+        Location: Record Location;
+    begin
+        IsDirectedPutAwayAndPick := false;
+        if Location.Get(Rec."Location Code") then
+            IsDirectedPutAwayAndPick := Location."Directed Put-away and Pick";
+    end;
+
+    var
+        IsDirectedPutAwayAndPick: Boolean;
+}

@@ -5,6 +5,7 @@
 namespace Microsoft.Warehouse.Structure;
 
 using Microsoft.Foundation.UOM;
+using Microsoft.Inventory.Counting.Journal;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
@@ -620,7 +621,21 @@ table 7302 "Bin Content"
         CalcFields("Quantity (Base)", "Negative Adjmt. Qty. (Base)", "Pick Quantity (Base)", "ATO Components Pick Qty (Base)");
         exit(
           "Quantity (Base)" -
-          (("Pick Quantity (Base)" + "ATO Components Pick Qty (Base)") - ExcludeQtyBase + "Negative Adjmt. Qty. (Base)"));
+          (("Pick Quantity (Base)" + "ATO Components Pick Qty (Base)") - ExcludeQtyBase + "Negative Adjmt. Qty. (Base)" +
+           CalcPendingPhysInvtShortageQtyBase(false)));
+    end;
+
+    /// <summary>
+    /// Calculates the quantity in the bin that is held back by pending negative differences on Physical Inventory Journal
+    /// lines and finished Physical Inventory Orders at directed put-away and pick locations.
+    /// </summary>
+    /// <param name="AllUnitsOfMeasure">Specifies whether the quantity is calculated for all units of measure of the bin content.</param>
+    /// <returns>The pending shortage quantity in the base unit of measure.</returns>
+    procedure CalcPendingPhysInvtShortageQtyBase(AllUnitsOfMeasure: Boolean): Decimal
+    var
+        PhysInvtPendingShortage: Codeunit "Phys. Invt. Pending Shortage";
+    begin
+        exit(PhysInvtPendingShortage.CalcBinContentShortageQtyBase(Rec, AllUnitsOfMeasure));
     end;
 
     procedure CalcQtyAvailToTakeUOM() Result: Decimal
@@ -647,7 +662,7 @@ table 7302 "Bin Content"
             exit(Result);
 
         TotalQtyBase := CalcTotalQtyBase();
-        TotalNegativeAdjmtQtyBase := CalcTotalNegativeAdjmtQtyBase();
+        TotalNegativeAdjmtQtyBase := CalcTotalNegativeAdjmtQtyBase() + CalcPendingPhysInvtShortageQtyBase(true);
         TotalATOComponentsPickQtyBase := CalcTotalATOComponentsPickQtyBase();
         SetFilterOnUnitOfMeasure();
         CalcFields("Pick Quantity (Base)");

@@ -17,6 +17,7 @@ using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
+using Microsoft.Warehouse.Journal;
 using Microsoft.Warehouse.Ledger;
 using Microsoft.Warehouse.Structure;
 
@@ -142,8 +143,11 @@ table 5876 "Phys. Invt. Order Line"
                 TestStatusOpen();
                 TestField("On Recording Lines", false);
 
-                if "Location Code" <> xRec."Location Code" then
+                if "Location Code" <> xRec."Location Code" then begin
+                    "Bin Code" := '';
+                    "Zone Code" := '';
                     ResetQtyExpected();
+                end;
 
                 GetShelfNo();
                 CreateDimFromDefaultDim(Rec.FieldNo("Location Code"));
@@ -155,9 +159,21 @@ table 5876 "Phys. Invt. Order Line"
             ToolTip = 'Specifies the bin where the item must be counted.';
             TableRelation = Bin.Code where("Location Code" = field("Location Code"));
 
+            trigger OnLookup()
+            var
+                WMSManagement: Codeunit "WMS Management";
+                BinCode: Code[20];
+            begin
+                BinCode := WMSManagement.BinLookUp("Location Code", "Item No.", "Variant Code", "Zone Code");
+                if BinCode <> '' then
+                    Validate("Bin Code", BinCode);
+            end;
+
             trigger OnValidate()
             var
                 Location: Record Location;
+                Bin: Record Bin;
+                Zone: Record Zone;
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -172,11 +188,40 @@ table 5876 "Phys. Invt. Order Line"
                     TestField("Location Code");
                     Location.Get("Location Code");
                     Location.TestField("Bin Mandatory", true);
-                    Location.TestField("Directed Put-away and Pick", false);
+                    Bin.Get("Location Code", "Bin Code");
+                    if ("Zone Code" <> '') and (Bin."Zone Code" <> "Zone Code") then
+                        FieldError("Zone Code");
+                    "Zone Code" := Bin."Zone Code";
+                    if Location."Directed Put-away and Pick" then begin
+                        Zone.Get("Location Code", Bin."Zone Code");
+                        Zone.TestField("Allow Item Journal", true);
+                    end;
                 end;
 
                 if "Bin Code" <> xRec."Bin Code" then
                     ResetQtyExpected();
+            end;
+        }
+        field(24; "Zone Code"; Code[10])
+        {
+            Caption = 'Zone Code';
+            ToolTip = 'Specifies the warehouse zone that contains the bin on this line.';
+            TableRelation = Zone.Code where("Location Code" = field("Location Code"));
+
+            trigger OnValidate()
+            var
+                Bin: Record Bin;
+                Zone: Record Zone;
+            begin
+                if "Zone Code" <> '' then begin
+                    TestField("Location Code");
+                    Zone.Get("Location Code", "Zone Code");
+                    if ("Bin Code" <> '') and Bin.Get("Location Code", "Bin Code") then
+                        if Bin."Zone Code" <> "Zone Code" then
+                            "Bin Code" := '';
+                end else
+                    "Bin Code" := '';
+                ResetQtyExpected();
             end;
         }
         field(30; Description; Text[100])
@@ -439,6 +484,9 @@ table 5876 "Phys. Invt. Order Line"
         {
         }
         key(Key3; "Document No.", "Entry Type", "Without Difference")
+        {
+        }
+        key(Key4; "Item No.", "Location Code", "Bin Code", "Variant Code", "Entry Type")
         {
         }
     }
@@ -790,6 +838,9 @@ table 5876 "Phys. Invt. Order Line"
     procedure CheckLine()
     var
         IsHandled: Boolean;
+        Location: Record Location;
+        Bin: Record Bin;
+        Zone: Record Zone;
     begin
         IsHandled := false;
         OnBeforeCheckLine(Rec, IsHandled);
@@ -800,6 +851,18 @@ table 5876 "Phys. Invt. Order Line"
         TestQtyExpected();
         TestField("On Recording Lines", true);
         TestQtyRecorded();
+        if "Location Code" <> '' then begin
+            Location.Get("Location Code");
+            if Location."Directed Put-away and Pick" then begin
+                TestField("Bin Code");
+                Bin.Get("Location Code", "Bin Code");
+                Zone.ReadIsolation(IsolationLevel::ReadCommitted);
+                Zone.Get("Location Code", Bin."Zone Code");
+                Zone.TestField("Allow Item Journal", true);
+                if ("Zone Code" <> '') and ("Zone Code" <> Bin."Zone Code") then
+                    FieldError("Zone Code");
+            end;
+        end;
     end;
 
     procedure EmptyLine(): Boolean
@@ -832,6 +895,7 @@ table 5876 "Phys. Invt. Order Line"
         else
             PrepareLineArgs(ItemLedgEntry."Item No.", ItemLedgEntry."Variant Code", ItemLedgEntry."Location Code");
         "Bin Code" := WhseEntry."Bin Code";
+        "Zone Code" := WhseEntry."Zone Code";
         OnAfterPrepareLineArgs(Rec, ItemLedgEntry, WhseEntry);
     end;
 
@@ -861,6 +925,7 @@ table 5876 "Phys. Invt. Order Line"
         Validate("Item No.", PhysInvtOrderLineArgs."Item No.");
         Validate("Variant Code", PhysInvtOrderLineArgs."Variant Code");
         Validate("Location Code", PhysInvtOrderLineArgs."Location Code");
+        Validate("Zone Code", PhysInvtOrderLineArgs."Zone Code");
         Validate("Bin Code", PhysInvtOrderLineArgs."Bin Code");
         "Phys Invt Counting Period Code" := PeriodCode;
         "Phys Invt Counting Period Type" := PeriodType;

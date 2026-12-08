@@ -51,11 +51,13 @@ codeunit 23 "Item Jnl.-Post Batch"
         InvtSetup: Record "Inventory Setup";
         AccountingPeriod: Record "Accounting Period";
         Location: Record Location;
+        TempPostedShortageItemJnlLine: Record "Item Journal Line" temporary;
         ItemJnlCheckLine: Codeunit "Item Jnl.-Check Line";
         ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
         NoSeriesBatch: Codeunit "No. Series - Batch";
         WMSMgmt: Codeunit "WMS Management";
         WhseJnlPostLine: Codeunit "Whse. Jnl.-Register Line";
+        PhysInvtPendingShortage: Codeunit "Phys. Invt. Pending Shortage";
         InvtAdjmtHandler: Codeunit "Inventory Adjustment Handler";
         Window: Dialog;
         ItemsToAdjust: List of [Code[20]];
@@ -187,6 +189,8 @@ codeunit 23 "Item Jnl.-Post Batch"
         Clear(ItemJnlPostLine);
         Clear(WhseJnlPostLine);
         Clear(InvtAdjmtHandler);
+        TempPostedShortageItemJnlLine.Reset();
+        TempPostedShortageItemJnlLine.DeleteAll();
 
         UpdateAnalysisView.UpdateAll(0, true);
         UpdateItemAnalysisView.UpdateAll(0, true);
@@ -746,6 +750,7 @@ codeunit 23 "Item Jnl.-Post Batch"
         WhseJnlLine: Record "Warehouse Journal Line";
         TempWhseJnlLine: Record "Warehouse Journal Line" temporary;
         ItemTrackingMgt: Codeunit "Item Tracking Management";
+        ExcludeQtyBase: Decimal;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -756,16 +761,60 @@ codeunit 23 "Item Jnl.-Post Batch"
         if Location."Bin Mandatory" then
             if WMSMgmt.CreateWhseJnlLine(ItemJnlLine, ItemJnlTemplateType.AsInteger(), WhseJnlLine, ToTransfer) then begin
                 ItemTrackingMgt.SplitWhseJnlLine(WhseJnlLine, TempWhseJnlLine, TempTrackingSpecification, ToTransfer);
+                if not ToTransfer then
+                    ExcludeQtyBase := CalcPendingShortageToExclude(ItemJnlLine);
                 if TempWhseJnlLine.FindSet() then
                     repeat
-                        WMSMgmt.CheckWhseJnlLine(TempWhseJnlLine, 1, 0, ToTransfer);
+                        WMSMgmt.CheckWhseJnlLine(TempWhseJnlLine, 1, ExcludeQtyBase, ToTransfer);
                         IsHandled := false;
                         OnBeforeWhseJnlPostLineRun(ItemJnlLine, TempWhseJnlLine, IsHandled);
                         if not IsHandled then
                             WhseJnlPostLine.Run(TempWhseJnlLine);
                     until TempWhseJnlLine.Next() = 0;
+                if not ToTransfer then
+                    AddPostedPendingShortage(ItemJnlLine);
                 OnAfterPostWhseJnlLine(ItemJnlLine, SuppressCommit);
             end;
+    end;
+
+    local procedure CalcPendingShortageToExclude(PostingItemJnlLine: Record "Item Journal Line") ExcludeQtyBase: Decimal
+    begin
+        // The line being posted and lines posted earlier in this batch still exist until the batch completes,
+        // so their pending physical inventory shortages must not be deducted a second time.
+        ExcludeQtyBase := PhysInvtPendingShortage.GetItemJournalLineShortageQtyBase(PostingItemJnlLine);
+        TempPostedShortageItemJnlLine.Reset();
+        TempPostedShortageItemJnlLine.SetRange("Item No.", PostingItemJnlLine."Item No.");
+        TempPostedShortageItemJnlLine.SetRange("Variant Code", PostingItemJnlLine."Variant Code");
+        TempPostedShortageItemJnlLine.SetRange("Location Code", PostingItemJnlLine."Location Code");
+        TempPostedShortageItemJnlLine.SetRange("Bin Code", PostingItemJnlLine."Bin Code");
+        TempPostedShortageItemJnlLine.CalcSums("Quantity (Base)");
+        ExcludeQtyBase += TempPostedShortageItemJnlLine."Quantity (Base)";
+        TempPostedShortageItemJnlLine.Reset();
+    end;
+
+    local procedure AddPostedPendingShortage(PostedItemJnlLine: Record "Item Journal Line")
+    var
+        ShortageQtyBase: Decimal;
+    begin
+        ShortageQtyBase := PhysInvtPendingShortage.GetItemJournalLineShortageQtyBase(PostedItemJnlLine);
+        if ShortageQtyBase = 0 then
+            exit;
+
+        TempPostedShortageItemJnlLine.Reset();
+        if TempPostedShortageItemJnlLine.Get(
+            PostedItemJnlLine."Journal Template Name", PostedItemJnlLine."Journal Batch Name", PostedItemJnlLine."Line No.")
+        then
+            exit;
+        TempPostedShortageItemJnlLine.Init();
+        TempPostedShortageItemJnlLine."Journal Template Name" := PostedItemJnlLine."Journal Template Name";
+        TempPostedShortageItemJnlLine."Journal Batch Name" := PostedItemJnlLine."Journal Batch Name";
+        TempPostedShortageItemJnlLine."Line No." := PostedItemJnlLine."Line No.";
+        TempPostedShortageItemJnlLine."Item No." := PostedItemJnlLine."Item No.";
+        TempPostedShortageItemJnlLine."Variant Code" := PostedItemJnlLine."Variant Code";
+        TempPostedShortageItemJnlLine."Location Code" := PostedItemJnlLine."Location Code";
+        TempPostedShortageItemJnlLine."Bin Code" := PostedItemJnlLine."Bin Code";
+        TempPostedShortageItemJnlLine."Quantity (Base)" := ShortageQtyBase;
+        TempPostedShortageItemJnlLine.Insert();
     end;
 
     local procedure CheckWMSBin(ItemJnlLine: Record "Item Journal Line")
@@ -788,7 +837,7 @@ codeunit 23 "Item Jnl.-Post Batch"
         case ItemJnlLine."Entry Type" of
             ItemJnlLine."Entry Type"::Purchase, ItemJnlLine."Entry Type"::Sale,
             ItemJnlLine."Entry Type"::"Positive Adjmt.", ItemJnlLine."Entry Type"::"Negative Adjmt.":
-                if Location."Directed Put-away and Pick" then
+                if Location."Directed Put-away and Pick" and not IsDirectItemJournalBin(ItemJnlLine, ItemJnlLine."Location Code", ItemJnlLine."Bin Code") then
                     WMSMgmt.CheckAdjmtBin(
                         Location, ItemJnlLine.Quantity,
                         (ItemJnlLine."Entry Type" in
@@ -796,15 +845,22 @@ codeunit 23 "Item Jnl.-Post Batch"
                         ItemJnlLine."Entry Type"::"Positive Adjmt."]));
             ItemJnlLine."Entry Type"::Transfer:
                 begin
-                    if Location."Directed Put-away and Pick" then
+                    if Location."Directed Put-away and Pick" and not IsDirectItemJournalBin(ItemJnlLine, ItemJnlLine."Location Code", ItemJnlLine."Bin Code") then
                         WMSMgmt.CheckAdjmtBin(Location, -ItemJnlLine.Quantity, false);
                     GetLocation(ItemJnlLine."New Location Code");
-                    if Location."Directed Put-away and Pick" then
+                    if Location."Directed Put-away and Pick" and not IsDirectItemJournalBin(ItemJnlLine, ItemJnlLine."New Location Code", ItemJnlLine."New Bin Code") then
                         WMSMgmt.CheckAdjmtBin(Location, ItemJnlLine.Quantity, true);
                     if Location."Bin Mandatory" then
                         WhseTransaction := true;
                 end;
         end;
+    end;
+
+    local procedure IsDirectItemJournalBin(ItemJournalLine: Record "Item Journal Line"; LocationCode: Code[10]; BinCode: Code[20]): Boolean
+    begin
+        if ItemJournalLine."Warehouse Adjustment" then
+            exit(false);
+        exit(WMSMgmt.IsItemJournalBinEnabled(LocationCode, BinCode));
     end;
 
     local procedure GetLocation(LocationCode: Code[10])

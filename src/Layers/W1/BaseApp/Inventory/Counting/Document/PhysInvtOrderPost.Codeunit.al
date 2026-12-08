@@ -322,6 +322,7 @@ codeunit 5884 "Phys. Invt. Order-Post"
         ItemJnlLine."Item Category Code" := PhysInvtOrderLine."Item Category Code";
         ItemJnlLine."Location Code" := PhysInvtOrderLine."Location Code";
         ItemJnlLine."Bin Code" := PhysInvtOrderLine."Bin Code";
+        ItemJnlLine."Zone Code" := PhysInvtOrderLine."Zone Code";
         ItemJnlLine."Shortcut Dimension 1 Code" := PhysInvtOrderLine."Shortcut Dimension 1 Code";
         ItemJnlLine."Shortcut Dimension 2 Code" := PhysInvtOrderLine."Shortcut Dimension 2 Code";
         ItemJnlLine."Dimension Set ID" := PhysInvtOrderLine."Dimension Set ID";
@@ -519,6 +520,8 @@ codeunit 5884 "Phys. Invt. Order-Post"
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         WMSMgt: Codeunit "WMS Management";
         WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line";
+        PhysInvtPendingShortage: Codeunit "Phys. Invt. Pending Shortage";
+        ExcludeQtyBase: Decimal;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -538,10 +541,12 @@ codeunit 5884 "Phys. Invt. Order-Post"
                 WhseJnlLine."Entry Type" := WhseJnlLine."Entry Type"::"Negative Adjmt.";
 
             ItemTrackingMgt.SplitWhseJnlLine(WhseJnlLine, TempWhseJnlLine2, TempWhseTrackingSpecification, false);
+            if not Positive then
+                ExcludeQtyBase := PhysInvtPendingShortage.GetPhysInvtOrderLineShortageQtyBase(PhysInvtOrderLine);
             if TempWhseJnlLine2.Find('-') then
                 repeat
                     OnPostWhseJnlLineOnBeforeCheckWhseJnlLine(TempWhseJnlLine2, Positive, Location, PhysInvtOrderLine);
-                    WMSMgt.CheckWhseJnlLine(TempWhseJnlLine2, 1, 0, false);
+                    WMSMgt.CheckWhseJnlLine(TempWhseJnlLine2, 1, ExcludeQtyBase, false);
                     WhseJnlRegisterLine.Run(TempWhseJnlLine2);
                     Clear(WhseJnlRegisterLine);
                 until TempWhseJnlLine2.Next() = 0;
@@ -602,13 +607,17 @@ codeunit 5884 "Phys. Invt. Order-Post"
     local procedure ChecLocationDirectedPutAwayAndPick()
     var
         IsHandled: Boolean;
+        WMSMgt: Codeunit "WMS Management";
     begin
         IsHandled := false;
         OnBeforeChecLocationDirectedPutAwayAndPick(PhysInvtOrderLine, IsHandled);
         if IsHandled then
             exit;
 
-        Location.TestField("Directed Put-away and Pick", false);
+        if Location."Directed Put-away and Pick" and
+           not WMSMgt.IsItemJournalBinEnabled(PhysInvtOrderLine."Location Code", PhysInvtOrderLine."Bin Code")
+        then
+            PhysInvtOrderLine.FieldError("Bin Code");
     end;
 
     local procedure IsDifference() Result: Boolean
