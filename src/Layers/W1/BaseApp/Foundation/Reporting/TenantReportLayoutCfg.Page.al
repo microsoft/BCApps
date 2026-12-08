@@ -114,7 +114,7 @@ page 9663 "Tenant Report Layout Cfg"
                     ApplicationArea = Basic, Suite;
                     Caption = 'Header/Footer Part';
                     Editable = false;
-                    ToolTip = 'Specifies the header/footer layout part. Use the assist-edit (...) to pick an approved part.';
+                    ToolTip = 'Specifies the header/footer part. Use the assist-edit to inherit defaults, use no part, or select an approved shared or report-local part.';
 
                     trigger OnAssistEdit()
                     begin
@@ -126,7 +126,7 @@ page 9663 "Tenant Report Layout Cfg"
                     ApplicationArea = Basic, Suite;
                     Caption = 'Theme Part';
                     Editable = false;
-                    ToolTip = 'Specifies the theme layout part. Use the assist-edit (...) to pick an approved part.';
+                    ToolTip = 'Specifies the theme part. Use the assist-edit to inherit defaults, use no part, or select an approved shared or report-local part.';
 
                     trigger OnAssistEdit()
                     begin
@@ -247,8 +247,8 @@ page 9663 "Tenant Report Layout Cfg"
 
         // The Header/Theme Part Name columns store the composite reference (<guid>::<name>); decode to the
         // plain layout name for display so the list shows names instead of the raw GUID-prefixed value.
-        HeaderPartDisplay := LookupHelper.DecodeLayoutName(Rec."Header Part Name");
-        ThemePartDisplay := LookupHelper.DecodeLayoutName(Rec."Theme Part Name");
+        HeaderPartDisplay := LookupHelper.PartAssignmentDisplay(Rec."Header Part Name");
+        ThemePartDisplay := LookupHelper.PartAssignmentDisplay(Rec."Theme Part Name");
     end;
 
     local procedure ScopeDescription(): Text
@@ -381,22 +381,28 @@ page 9663 "Tenant Report Layout Cfg"
     local procedure SetHeaderPart()
     var
         Composite: Text;
+        LookupReportID: Integer;
     begin
-        if not LookupHelper.LookupCompositePart(Enum::"Report Layout Subtype"::HeaderFooter, Composite) then
+        if Rec."Layout Name" <> '' then
+            LookupReportID := Rec."Report ID";
+        if not LookupHelper.LookupCompositePart(LookupReportID, Enum::"Report Layout Subtype"::HeaderFooter, Composite) then
             exit;
         Rec."Header Part Name" := CopyStr(Composite, 1, MaxStrLen(Rec."Header Part Name"));
-        HeaderPartDisplay := LookupHelper.DecodeLayoutName(Composite);
+        HeaderPartDisplay := LookupHelper.PartAssignmentDisplay(Composite);
         CurrPage.Update(true);
     end;
 
     local procedure SetThemePart()
     var
         Composite: Text;
+        LookupReportID: Integer;
     begin
-        if not LookupHelper.LookupCompositePart(Enum::"Report Layout Subtype"::Theme, Composite) then
+        if Rec."Layout Name" <> '' then
+            LookupReportID := Rec."Report ID";
+        if not LookupHelper.LookupCompositePart(LookupReportID, Enum::"Report Layout Subtype"::Theme, Composite) then
             exit;
         Rec."Theme Part Name" := CopyStr(Composite, 1, MaxStrLen(Rec."Theme Part Name"));
-        ThemePartDisplay := LookupHelper.DecodeLayoutName(Composite);
+        ThemePartDisplay := LookupHelper.PartAssignmentDisplay(Composite);
         CurrPage.Update(true);
     end;
 

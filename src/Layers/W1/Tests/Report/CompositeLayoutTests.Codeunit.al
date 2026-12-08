@@ -41,7 +41,7 @@ codeunit 134619 "Composite Layout Tests"
         Initialize();
 
         // [WHEN] Resolving the parts for a report layout with no configuration.
-        LookupHelper.GetResolvedPartDisplays(TestReportID, 'Body', HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        LookupHelper.GetResolvedPartDisplays(BodyReportID, CreateLayoutOnReport(BodyReportID, 'NoCfgBody', Enum::"Report Layout Subtype"::Body), HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
 
         // [THEN] Both display None and carry no source.
         Assert.AreEqual(NoneTok, HeaderDisplay, 'Header should resolve to None.');
@@ -130,10 +130,10 @@ codeunit 134619 "Composite Layout Tests"
     begin
         // [SCENARIO] A report-level default (empty layout, empty company) resolves with source 'Report default'.
         Initialize();
-        InsertCfg(TestReportID, '', '', CreatePart('RepHF', Enum::"Report Layout Subtype"::HeaderFooter), CreatePart('RepTheme', Enum::"Report Layout Subtype"::Theme));
+        InsertCfg(BodyReportID, '', '', CreatePart('RepHF', Enum::"Report Layout Subtype"::HeaderFooter), CreatePart('RepTheme', Enum::"Report Layout Subtype"::Theme));
 
         // [WHEN] Resolving the parts for any layout of that report.
-        LookupHelper.GetResolvedPartDisplays(TestReportID, 'Body', HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        LookupHelper.GetResolvedPartDisplays(BodyReportID, CreateLayoutOnReport(BodyReportID, 'ReportCfgBody', Enum::"Report Layout Subtype"::Body), HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
 
         // [THEN] The report default applies.
         Assert.AreEqual('RepHF', HeaderDisplay, 'Header part name.');
@@ -153,7 +153,7 @@ codeunit 134619 "Composite Layout Tests"
         InsertCfg(0, '', CopyStr(CompanyName(), 1, 30), CreatePart('CoHF', Enum::"Report Layout Subtype"::HeaderFooter), CreatePart('CoTheme', Enum::"Report Layout Subtype"::Theme));
 
         // [WHEN] Resolving the parts for a report with no more specific configuration.
-        LookupHelper.GetResolvedPartDisplays(TestReportID, 'Body', HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        LookupHelper.GetResolvedPartDisplays(BodyReportID, CreateLayoutOnReport(BodyReportID, 'CompanyCfgBody', Enum::"Report Layout Subtype"::Body), HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
 
         // [THEN] The company default applies.
         Assert.AreEqual('CoHF', HeaderDisplay, 'Header part name.');
@@ -173,7 +173,7 @@ codeunit 134619 "Composite Layout Tests"
         InsertCfg(0, '', '', CreatePart('GlobHF', Enum::"Report Layout Subtype"::HeaderFooter), CreatePart('GlobTheme', Enum::"Report Layout Subtype"::Theme));
 
         // [WHEN] Resolving the parts for a report with no more specific configuration.
-        LookupHelper.GetResolvedPartDisplays(TestReportID, 'Body', HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        LookupHelper.GetResolvedPartDisplays(BodyReportID, CreateLayoutOnReport(BodyReportID, 'GlobalCfgBody', Enum::"Report Layout Subtype"::Body), HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
 
         // [THEN] The global default applies.
         Assert.AreEqual('GlobHF', HeaderDisplay, 'Header part name.');
@@ -457,7 +457,7 @@ codeunit 134619 "Composite Layout Tests"
         ActualMessage := LibraryVariableStorage.DequeueText();
         Assert.ExpectedMessage('ThemeInfo', ActualMessage);
         Assert.ExpectedMessage('Theme', ActualMessage);
-        Assert.ExpectedMessage('Used in 1 report configuration', ActualMessage);
+        Assert.ExpectedMessage('Used in 1 report assignment', ActualMessage);
         LibraryVariableStorage.AssertEmpty();
         RestoreDocumentReportExperience();
     end;
@@ -1078,6 +1078,8 @@ codeunit 134619 "Composite Layout Tests"
         // with the 'Report default' source, resolved through the layout the report actually uses.
         Initialize();
         EnableDocumentReportExperience();
+        CreateLayoutOnReport(BodyReportID, 'ReportDefaultBody', Enum::"Report Layout Subtype"::Body);
+        SetDefaultLayout(BodyReportID, 'ReportDefaultBody');
 
         // [GIVEN] A report-level assignment (this report, all layouts) and no layout-scoped assignment.
         InsertCfg(BodyReportID, '', '', CreatePart('SelectionRepHF', Enum::"Report Layout Subtype"::HeaderFooter), CreatePart('SelectionRepTheme', Enum::"Report Layout Subtype"::Theme));
@@ -1396,6 +1398,247 @@ codeunit 134619 "Composite Layout Tests"
         LibraryVariableStorage.Enqueue(FallbackNotification.Message);
     end;
 
+    [Test]
+    [HandlerFunctions('PartChoiceHandler')]
+    [Scope('OnPrem')]
+    procedure PickerDistinguishesNoneInheritAndCancel()
+    var
+        Composite: Text;
+        EmptyAppId: Guid;
+    begin
+        Initialize();
+        Composite := LookupHelper.EncodeCompositeName(EmptyAppId, 'None');
+        LibraryVariableStorage.Enqueue(0);
+        Assert.IsFalse(LookupHelper.LookupCompositePart(Enum::"Report Layout Subtype"::Theme, Composite), 'Cancel must not assign.');
+        Assert.AreEqual(LookupHelper.EncodeCompositeName(EmptyAppId, 'None'), Composite, 'Cancel must preserve the reference.');
+
+        LibraryVariableStorage.Enqueue(2);
+        Assert.IsTrue(LookupHelper.LookupCompositePart(Enum::"Report Layout Subtype"::Theme, Composite), 'None is an explicit choice.');
+        Assert.AreEqual('::none', Composite, 'None must use the exact platform sentinel.');
+        Assert.AreEqual(NoneTok, LookupHelper.DecodeLayoutName(Composite), 'The sentinel must display as None.');
+
+        LibraryVariableStorage.Enqueue(1);
+        Assert.IsTrue(LookupHelper.LookupCompositePart(Enum::"Report Layout Subtype"::Theme, Composite), 'Inheritance is an explicit choice.');
+        Assert.AreEqual('', Composite, 'Inheritance must clear the reference.');
+        Assert.AreEqual('Inherit', LookupHelper.PartAssignmentDisplay(Composite), 'Inheritance must have an explicit display.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PartReferenceUsesExactReportAndTenantOwner()
+    var
+        Part: Record "Report Layout List";
+        EmptyAppId: Guid;
+        WrongAppId: Guid;
+        Composite: Text;
+    begin
+        Initialize();
+        Composite := CreateLayoutOnReport(BodyReportID, 'LocalScopeTheme', Enum::"Report Layout Subtype"::Theme);
+        Assert.IsTrue(LookupHelper.FindPartReference(BodyReportID, Composite, Enum::"Report Layout Subtype"::Theme, Part), 'The owning report can use a local part.');
+        Assert.AreEqual(EmptyAppId, Part."Application ID", 'Tenant ownership must be matched exactly.');
+        Assert.IsFalse(LookupHelper.FindPartReference(0, Composite, Enum::"Report Layout Subtype"::Theme, Part), 'Company/global defaults cannot use a report-local part.');
+        Assert.IsFalse(LookupHelper.FindPartReference(Report::"Notification Email", Composite, Enum::"Report Layout Subtype"::Theme, Part), 'Another report cannot use the local part.');
+        WrongAppId := CreateGuid();
+        Assert.IsFalse(LookupHelper.FindPartReference(BodyReportID, LookupHelper.EncodeCompositeName(WrongAppId, 'LocalScopeTheme'), Enum::"Report Layout Subtype"::Theme, Part), 'Another application cannot match a tenant part.');
+        Assert.IsFalse(LookupHelper.FindPartReference(BodyReportID, '::none', Enum::"Report Layout Subtype"::Theme, Part), 'None is not a layout.');
+        Composite := CreatePart('None', Enum::"Report Layout Subtype"::Theme);
+        Assert.IsTrue(LookupHelper.FindPartReference(BodyReportID, Composite, Enum::"Report Layout Subtype"::Theme, Part), 'A real part named None must remain selectable.');
+    end;
+
+    [Test]
+    [HandlerFunctions('PartChoiceHandler')]
+    [Scope('OnPrem')]
+    procedure CompanyPickerStoresNoneAndClearsInheritance()
+    var
+        Cfg: Record "Tenant Report Layout Cfg";
+        Display: Text;
+    begin
+        Initialize();
+        LibraryVariableStorage.Enqueue(2);
+        Assert.IsTrue(LookupHelper.AssignCompanyDefaultPart(Enum::"Report Layout Subtype"::Theme, Display), 'The company None choice must be accepted.');
+        Cfg.Get(0, '', CompanyName());
+        Assert.AreEqual('::none', Cfg."Theme Part Name", 'Company None must persist the platform sentinel.');
+        Assert.AreEqual(NoneTok, Display, 'Company None must display a localized value.');
+
+        LibraryVariableStorage.Enqueue(1);
+        Assert.IsTrue(LookupHelper.AssignCompanyDefaultPart(Enum::"Report Layout Subtype"::Theme, Display), 'The company inheritance choice must be accepted.');
+        Assert.IsFalse(Cfg.Get(0, '', CompanyName()), 'Inheritance must remove an otherwise empty company configuration.');
+        Assert.AreEqual('Inherit', Display, 'Company inheritance must remain distinguishable from None.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TenantReferenceCannotBindToAnExtensionPart()
+    var
+        Part: Record "Report Layout List";
+        EmptyAppId: Guid;
+        Composite: Text;
+    begin
+        Initialize();
+        Part.SetRange("Report ID", PartsReportID);
+        Part.SetRange("Layout Subtype", Enum::"Report Layout Subtype"::Theme);
+        Part.SetFilter("Application ID", '<>%1', EmptyAppId);
+        Part.FindFirst();
+        Composite := LookupHelper.EncodeCompositeName(EmptyAppId, Part.Name);
+        Assert.IsFalse(LookupHelper.FindPartReference(BodyReportID, Composite, Enum::"Report Layout Subtype"::Theme, Part), 'An empty application ID must not fall back to an extension-owned part with the same name.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ClearingSharedPartPreservesSameNamedLocalPartAssignments()
+    var
+        SharedPart: Record "Report Layout List";
+        Cfg: Record "Tenant Report Layout Cfg";
+        Composite: Text;
+        BodyKey: Text;
+    begin
+        Initialize();
+        Composite := CreatePart('ScopedTheme', Enum::"Report Layout Subtype"::Theme);
+        CreateLayoutOnReport(BodyReportID, 'ScopedTheme', Enum::"Report Layout Subtype"::Theme);
+        BodyKey := CreateLayoutOnReport(BodyReportID, 'ScopedBody', Enum::"Report Layout Subtype"::Body);
+        InsertCfg(0, '', '', '', Composite);
+        InsertCfg(BodyReportID, BodyKey, '', '', Composite);
+        FindLayout(PartsReportID, 'ScopedTheme', SharedPart);
+
+        Assert.AreEqual(1, LookupHelper.CountPartAssignments(SharedPart), 'The report-local part must not count as a reference to the shared part.');
+        Assert.AreEqual(1, LookupHelper.ClearPartAssignments(SharedPart), 'Only references to the shared part must be cleared.');
+        Cfg.Get(BodyReportID, BodyKey, '');
+        Assert.AreEqual(Composite, Cfg."Theme Part Name", 'A same-named local part must keep its assignment.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ExplicitNoneStopsFallbackAndInheritRestoresIt()
+    var
+        HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource : Text;
+        BodyKey: Text;
+    begin
+        Initialize();
+        BodyKey := CreateLayoutOnReport(BodyReportID, 'NoneBody', Enum::"Report Layout Subtype"::Body);
+        InsertCfg(0, '', '', '', CreatePart('InheritedTheme', Enum::"Report Layout Subtype"::Theme));
+        InsertCfg(BodyReportID, BodyKey, '', '', '::none');
+        LookupHelper.GetResolvedPartDisplays(BodyReportID, BodyKey, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        Assert.AreEqual(NoneTok, ThemeDisplay, 'An explicit None must stop fallback.');
+        Assert.AreEqual(ThisLayoutSourceTok, ThemeSource, 'An explicit None retains its source.');
+
+        InsertCfg(BodyReportID, BodyKey, '', '', '');
+        LookupHelper.GetResolvedPartDisplays(BodyReportID, BodyKey, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        Assert.AreEqual('InheritedTheme', ThemeDisplay, 'An empty reference inherits again.');
+        Assert.AreEqual(GlobalDefaultSourceTok, ThemeSource, 'The platform fallback source must be displayed.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure StandaloneDefaultLayoutDoesNotResolveCompositeParts()
+    var
+        ReportLayoutParts: Codeunit "Report Layout Parts";
+        HeaderPart, ThemePart, LayoutKey: Text;
+        HeaderSource, ThemeSource: Enum "Composite Part Source";
+    begin
+        Initialize();
+        LayoutKey := CreateLayoutOnReport(BodyReportID, 'StandaloneDefault', Enum::"Report Layout Subtype"::Default);
+        InsertCfg(0, '', '', CreatePart('StandaloneGlobalHF', Enum::"Report Layout Subtype"::HeaderFooter), CreatePart('StandaloneGlobalTheme', Enum::"Report Layout Subtype"::Theme));
+        ReportLayoutParts.Resolve(BodyReportID, LayoutKey, HeaderPart, ThemePart, HeaderSource, ThemeSource);
+        Assert.AreEqual('', HeaderPart, 'A standalone Default layout must not resolve header/footer parts.');
+        Assert.AreEqual('', ThemePart, 'A standalone Default layout must not resolve themes.');
+        Assert.AreEqual(HeaderSource::None, HeaderSource, 'There must be no header/footer source.');
+        Assert.AreEqual(ThemeSource::None, ThemeSource, 'There must be no theme source.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SelectionAssignmentsAreCountedClearedAndDisplayed()
+    var
+        Selection: Record "Tenant Report Layout Selection";
+        Part: Record "Report Layout List";
+        ReportLayoutParts: Codeunit "Report Layout Parts";
+        HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource : Text;
+        HeaderPart, ThemePart, Composite: Text;
+        PlatformHeaderSource, PlatformThemeSource: Enum "Composite Part Source";
+    begin
+        Initialize();
+        CreateLayoutOnReport(BodyReportID, 'SelectedBody', Enum::"Report Layout Subtype"::Body);
+        SetDefaultLayout(BodyReportID, 'SelectedBody');
+        Composite := CreatePart('SelectionTheme', Enum::"Report Layout Subtype"::Theme);
+        FindLayout(PartsReportID, 'SelectionTheme', Part);
+        Selection.SetRange("Report ID", BodyReportID);
+        Selection.FindFirst();
+        Selection."Theme Part Name" := CopyStr(Composite, 1, MaxStrLen(Selection."Theme Part Name"));
+        Selection.Modify(true);
+
+        Assert.AreEqual(1, LookupHelper.CountPartAssignments(Part), 'Selection references must be counted.');
+        ReportLayoutParts.Resolve(BodyReportID, '', HeaderPart, ThemePart, PlatformHeaderSource, PlatformThemeSource);
+        Assert.AreEqual(Composite, ThemePart, 'The selected theme must be effective.');
+        Assert.AreEqual(PlatformThemeSource::Selection, PlatformThemeSource, 'The platform must report selection as the source.');
+        LookupHelper.GetReportLevelPartDisplays(BodyReportID, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        Assert.AreEqual('SelectionTheme', ThemeDisplay, 'Display must use the effective selection.');
+        Assert.AreEqual(LookupHelper.PartSourceDisplay(PlatformThemeSource), ThemeSource, 'Display source must align with the platform.');
+        Assert.AreEqual(1, LookupHelper.ClearPartAssignments(Part), 'Selection references must be cleared.');
+        Selection.FindFirst();
+        Assert.AreEqual('', Selection."Theme Part Name", 'Deleting a part must not leave a selected reference.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LabelReportDefaultsProtectTenantBodyLayouts()
+    begin
+        Initialize();
+        InsertCfg(0, '', '', CreatePart('LabelGlobalHF', Enum::"Report Layout Subtype"::HeaderFooter), CreatePart('LabelGlobalTheme', Enum::"Report Layout Subtype"::Theme));
+        AssertLabelBodyOptsOut(Report::"Item GTIN Label");
+        AssertLabelBodyOptsOut(Report::"Reference No Label");
+        AssertLabelBodyOptsOut(Report::"SN Label");
+        AssertLabelBodyOptsOut(Report::"Lot No Label");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure NotificationEmailBodyUsesSharedDefaultTheme()
+    var
+        BodyLayout: Record "Report Layout List";
+        ThemeLayout: Record "Report Layout List";
+        ReportLayoutParts: Codeunit "Report Layout Parts";
+        HeaderPart, ThemePart: Text;
+        HeaderSource, ThemeSource: Enum "Composite Part Source";
+        BaseAppId: Guid;
+    begin
+        Initialize();
+        Evaluate(BaseAppId, '437dbf0e-84ff-417a-965d-ed2bb9650972');
+        BodyLayout.Get(Report::"Notification Email", 'WordBody', BaseAppId);
+        Assert.AreEqual(BodyLayout."Layout Subtype"::Body, BodyLayout."Layout Subtype", 'Notification email must ship a genuine Body layout.');
+        ThemeLayout.Get(PartsReportID, 'DefaultTheme', BaseAppId);
+
+        ReportLayoutParts.Resolve(Report::"Notification Email", LookupHelper.CompositeLayoutKey(BodyLayout), HeaderPart, ThemePart, HeaderSource, ThemeSource);
+        Assert.AreEqual(LookupHelper.CompositeLayoutKey(ThemeLayout), ThemePart, 'Notification email must use the shared default theme.');
+        Assert.AreEqual(ThemeSource::ReportAL, ThemeSource, 'The notification theme must come from the report declaration.');
+    end;
+
+    local procedure AssertLabelBodyOptsOut(ReportID: Integer)
+    var
+        TenantReportLayout: Record "Tenant Report Layout";
+        ReportLayoutsImpl: Codeunit "Report Layouts Impl.";
+        ReportLayoutParts: Codeunit "Report Layout Parts";
+        HeaderPart, ThemePart, BodyKey: Text;
+        HeaderSource, ThemeSource: Enum "Composite Part Source";
+        EmptyAppId: Guid;
+    begin
+        BodyKey := CreateLayoutOnReport(ReportID, 'OptOutBody', Enum::"Report Layout Subtype"::Body);
+        ReportLayoutParts.Resolve(ReportID, BodyKey, HeaderPart, ThemePart, HeaderSource, ThemeSource);
+        Assert.AreEqual('::none', HeaderPart, 'Label reports must opt out of inherited header/footer parts.');
+        Assert.AreEqual('::none', ThemePart, 'Label reports must opt out of inherited themes.');
+        Assert.AreEqual(HeaderSource::ReportAL, HeaderSource, 'Header opt-out must come from the report declaration.');
+        Assert.AreEqual(ThemeSource::ReportAL, ThemeSource, 'Theme opt-out must come from the report declaration.');
+        TenantReportLayout.Get(ReportID, 'OptOutBody', EmptyAppId);
+        ReportLayoutsImpl.DeleteReportLayout(TenantReportLayout);
+    end;
+
+    [StrMenuHandler]
+    procedure PartChoiceHandler(Options: Text[1024]; var Choice: Integer; Instruction: Text[1024])
+    begin
+        Choice := LibraryVariableStorage.DequeueInteger();
+    end;
+
     local procedure Initialize()
     var
         TenantReportLayoutCfg: Record "Tenant Report Layout Cfg";
@@ -1612,6 +1855,7 @@ codeunit 134619 "Composite Layout Tests"
         ExcelSheetConfiguration: Enum "Excel Sheet Configuration";
         ReturnReportID: Integer;
         ReturnLayoutName: Text;
+        EmptyAppId: Guid;
     begin
         // Remove only this specific layout if a previous run left it behind, then create it fresh. The name is unique
         // per test, so (Report ID, Name) identifies exactly this layout. CreateEmptyLayout generates a valid empty Word
@@ -1627,6 +1871,7 @@ codeunit 134619 "Composite Layout Tests"
         ReportLayoutList.SetRange("Report ID", ReportID);
         ReportLayoutList.SetRange("Name", CopyStr(LayoutName, 1, 250));
         ReportLayoutList.SetRange("Layout Subtype", Subtype);
+        ReportLayoutList.SetRange("Application ID", EmptyAppId);
         ReportLayoutList.FindFirst();
         exit(LookupHelper.EncodeCompositeName(ReportLayoutList."Application ID", ReportLayoutList.Name));
     end;

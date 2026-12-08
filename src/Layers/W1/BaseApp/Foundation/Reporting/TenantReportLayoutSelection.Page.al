@@ -105,8 +105,8 @@ page 9664 "Tenant Report Layout Selection"
 
     trigger OnAfterGetCurrRecord()
     begin
-        HeaderPartDisplay := LookupHelper.DecodeLayoutName(Rec."Header Part Name");
-        ThemePartDisplay := LookupHelper.DecodeLayoutName(Rec."Theme Part Name");
+        HeaderPartDisplay := LookupHelper.PartAssignmentDisplay(Rec."Header Part Name");
+        ThemePartDisplay := LookupHelper.PartAssignmentDisplay(Rec."Theme Part Name");
     end;
 
     trigger OnOpenPage()

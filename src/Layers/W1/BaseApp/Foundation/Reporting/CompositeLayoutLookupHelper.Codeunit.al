@@ -13,24 +13,50 @@ using System.Reflection;
 codeunit 9665 "Composite Layout Lookup Helper"
 {
     Access = Internal;
-    Permissions = tabledata "Tenant Report Layout Cfg" = RIMD;
+    Permissions = tabledata "Tenant Report Layout Cfg" = RIMD,
+                  tabledata "Tenant Report Layout Selection" = RIMD;
 
     /// <summary>
-    /// Opens the Report Themes and Header/Footers registry as a lookup filtered to the given subtype. Non-approved
+    /// Chooses inheritance, an explicit None, or a shared part of the given subtype. Non-approved
     /// parts (Draft, Pending Approval, Retired) are shown so they can be reviewed, but only an approved part may be
     /// picked: selecting a non-approved part raises an error and nothing is returned. On a successful pick the part's
     /// composite reference is encoded and returned via <paramref name="Composite"/>.
     /// </summary>
     /// <param name="Subtype">The subtype to filter the lookup to.</param>
-    /// <param name="Composite">The encoded composite reference of the picked approved part on success.</param>
-    /// <returns>True when an approved part was picked; false when the user cancelled.</returns>
+    /// <param name="Composite">The empty inheritance value, None sentinel, or encoded part reference on success.</param>
+    /// <returns>True when a choice was made; false when the user cancelled.</returns>
     procedure LookupCompositePart(Subtype: Enum "Report Layout Subtype"; var Composite: Text): Boolean
+    begin
+        exit(this.LookupCompositePart(0, Subtype, Composite));
+    end;
+
+    /// <summary>
+    /// Chooses inheritance, an explicit opt-out, or an approved shared or report-local part.
+    /// </summary>
+    internal procedure LookupCompositePart(ReportID: Integer; Subtype: Enum "Report Layout Subtype"; var Composite: Text): Boolean
+    var
+        Choice: Integer;
+    begin
+        Choice := StrMenu(PartChoicesTxt, 1);
+        case Choice of
+            1:
+                Composite := '';
+            2:
+                Composite := '::none';
+            3:
+                exit(this.LookupPartReference(ReportID, Subtype, Composite));
+            else
+                exit(false);
+        end;
+        exit(true);
+    end;
+
+    local procedure LookupPartReference(ReportID: Integer; Subtype: Enum "Report Layout Subtype"; var Composite: Text): Boolean
     var
         ReportLayoutList: Record "Report Layout List";
         ReportThemeHeaderFooter: Page "Report Theme and Header/Footer";
     begin
-        ReportLayoutList.SetRange("Report ID", this.GetTenantReportDefaultsReportID());
-        ReportLayoutList.SetRange("Layout Subtype", Subtype);
+        this.SetPartLookupScope(ReportLayoutList, ReportID, Subtype);
         ReportThemeHeaderFooter.SetTableView(ReportLayoutList);
         ReportThemeHeaderFooter.SetLookupSubtype(Subtype);
         ReportThemeHeaderFooter.LookupMode(true);
@@ -49,12 +75,40 @@ codeunit 9665 "Composite Layout Lookup Helper"
     end;
 
     /// <summary>
+    /// Filters parts to the shared registry and, for report-specific assignments, the exact report.
+    /// </summary>
+    internal procedure SetPartLookupScope(var ReportLayoutList: Record "Report Layout List"; ReportID: Integer; Subtype: Enum "Report Layout Subtype")
+    begin
+        if ReportID = 0 then
+            ReportLayoutList.SetRange("Report ID", this.GetTenantReportDefaultsReportID())
+        else
+            ReportLayoutList.SetFilter("Report ID", '%1|%2', this.GetTenantReportDefaultsReportID(), ReportID);
+        ReportLayoutList.SetRange("Layout Subtype", Subtype);
+    end;
+
+    /// <summary>
+    /// Finds a real part using its report scope and exact owning application, including tenant-owned parts.
+    /// </summary>
+    internal procedure FindPartReference(ReportID: Integer; Composite: Text; Subtype: Enum "Report Layout Subtype"; var ReportLayoutList: Record "Report Layout List"): Boolean
+    begin
+        if Composite in ['', '::none'] then
+            exit(false);
+        ReportLayoutList.Reset();
+        this.SetPartLookupScope(ReportLayoutList, ReportID, Subtype);
+        ReportLayoutList.SetRange(Name, CopyStr(this.DecodeLayoutName(Composite), 1, MaxStrLen(ReportLayoutList.Name)));
+        ReportLayoutList.SetRange("Application ID", this.DecodeAppId(Composite));
+        exit(ReportLayoutList.FindFirst());
+    end;
+
+    /// <summary>
     /// Returns the plain layout name embedded in a composite reference. Returns the input unchanged when no <c>::</c> separator is present so legacy or hand-edited values still display sensibly.
     /// </summary>
     procedure DecodeLayoutName(CompositeName: Text): Text
     var
         SeparatorPos: Integer;
     begin
+        if CompositeName = '::none' then
+            exit(NoneTxt);
         SeparatorPos := StrPos(CompositeName, '::');
         if SeparatorPos = 0 then
             exit(CompositeName);
@@ -62,9 +116,18 @@ codeunit 9665 "Composite Layout Lookup Helper"
     end;
 
     /// <summary>
+    /// Displays inheritance distinctly from an explicit None or a named part.
+    /// </summary>
+    internal procedure PartAssignmentDisplay(Composite: Text): Text
+    begin
+        if Composite = '' then
+            exit(InheritTxt);
+        exit(this.DecodeLayoutName(Composite));
+    end;
+
+    /// <summary>
     /// Returns the application ID embedded in a composite reference (the <c>&lt;guid&gt;</c> before the <c>::</c>
-    /// separator). Returns an empty GUID when there is no separator or the segment is not a valid GUID, so callers
-    /// can fall back to matching by name alone.
+    /// separator). Returns an empty GUID for a tenant-owned or legacy unqualified reference.
     /// </summary>
     internal procedure DecodeAppId(CompositeName: Text) AppId: Guid
     var
@@ -85,58 +148,92 @@ codeunit 9665 "Composite Layout Lookup Helper"
     end;
 
     /// <summary>
-    /// Counts how many Tenant Report Layout Cfg entries currently assign the given part (matched by its composite
+    /// Counts how many configuration and selection entries currently assign the given part (matched by its composite
     /// reference in the Header Part Name column for header/footer parts, or the Theme Part Name column for theme parts).
     /// </summary>
     /// <param name="PartLayout">The theme or header/footer part.</param>
-    /// <returns>The number of configuration rows that reference the part.</returns>
+    /// <returns>The number of configuration and selection rows that reference the part.</returns>
     procedure CountPartAssignments(PartLayout: Record "Report Layout List"): Integer
-    var
-        Cfg: Record "Tenant Report Layout Cfg";
-        Composite: Text;
     begin
-        Composite := this.EncodeCompositeName(PartLayout."Application ID", PartLayout.Name);
-        case PartLayout."Layout Subtype" of
-            PartLayout."Layout Subtype"::HeaderFooter:
-                Cfg.SetRange("Header Part Name", CopyStr(Composite, 1, MaxStrLen(Cfg."Header Part Name")));
-            PartLayout."Layout Subtype"::Theme:
-                Cfg.SetRange("Theme Part Name", CopyStr(Composite, 1, MaxStrLen(Cfg."Theme Part Name")));
-            else
-                exit(0);
-        end;
-        exit(Cfg.Count());
+        exit(this.ProcessPartAssignments(PartLayout, false));
     end;
 
     /// <summary>
-    /// Clears every Tenant Report Layout Cfg assignment of the given part, blanking the composite reference in the
-    /// Header Part Name column for header/footer parts, or the Theme Part Name column for theme parts. Call before
-    /// deleting a part so no configuration is left pointing at — or able to silently re-bind to — a part that no
-    /// longer exists.
+    /// Clears configuration and selection references to the exact part before it is deleted.
     /// </summary>
-    /// <param name="PartLayout">The theme or header/footer part being removed.</param>
-    /// <returns>The number of configuration rows that were cleared.</returns>
     procedure ClearPartAssignments(PartLayout: Record "Report Layout List"): Integer
+    begin
+        exit(this.ProcessPartAssignments(PartLayout, true));
+    end;
+
+    local procedure ProcessPartAssignments(PartLayout: Record "Report Layout List"; ClearReferences: Boolean): Integer
     var
         Cfg: Record "Tenant Report Layout Cfg";
+        Selection: Record "Tenant Report Layout Selection";
         Composite: Text;
-        ClearedCount: Integer;
+        AssignmentCount: Integer;
     begin
         Composite := this.EncodeCompositeName(PartLayout."Application ID", PartLayout.Name);
+        if PartLayout."Report ID" <> this.GetTenantReportDefaultsReportID() then begin
+            Cfg.SetRange("Report ID", PartLayout."Report ID");
+            Selection.SetRange("Report ID", PartLayout."Report ID");
+        end;
         case PartLayout."Layout Subtype" of
             PartLayout."Layout Subtype"::HeaderFooter:
                 begin
                     Cfg.SetRange("Header Part Name", CopyStr(Composite, 1, MaxStrLen(Cfg."Header Part Name")));
-                    ClearedCount := Cfg.Count();
-                    Cfg.ModifyAll("Header Part Name", '');
+                    Selection.SetRange("Header Part Name", CopyStr(Composite, 1, MaxStrLen(Selection."Header Part Name")));
                 end;
             PartLayout."Layout Subtype"::Theme:
                 begin
                     Cfg.SetRange("Theme Part Name", CopyStr(Composite, 1, MaxStrLen(Cfg."Theme Part Name")));
-                    ClearedCount := Cfg.Count();
-                    Cfg.ModifyAll("Theme Part Name", '');
+                    Selection.SetRange("Theme Part Name", CopyStr(Composite, 1, MaxStrLen(Selection."Theme Part Name")));
                 end;
+            else
+                exit(0);
         end;
-        exit(ClearedCount);
+        if Cfg.FindSet(ClearReferences) then
+            repeat
+                if this.ReferenceTargetsPart(Cfg."Report ID", Cfg."Layout Name" <> '', PartLayout) then begin
+                    AssignmentCount += 1;
+                    if ClearReferences then begin
+                        if PartLayout."Layout Subtype" = PartLayout."Layout Subtype"::HeaderFooter then
+                            Cfg."Header Part Name" := ''
+                        else
+                            Cfg."Theme Part Name" := '';
+                        Cfg.Modify();
+                    end;
+                end;
+            until Cfg.Next() = 0;
+        if Selection.FindSet(ClearReferences) then
+            repeat
+                if this.ReferenceTargetsPart(Selection."Report ID", true, PartLayout) then begin
+                    AssignmentCount += 1;
+                    if ClearReferences then begin
+                        if PartLayout."Layout Subtype" = PartLayout."Layout Subtype"::HeaderFooter then
+                            Selection."Header Part Name" := ''
+                        else
+                            Selection."Theme Part Name" := '';
+                        Selection.Modify();
+                    end;
+                end;
+            until Selection.Next() = 0;
+        exit(AssignmentCount);
+    end;
+
+    local procedure ReferenceTargetsPart(ReportID: Integer; AllowLocal: Boolean; PartLayout: Record "Report Layout List"): Boolean
+    var
+        LocalPart: Record "Report Layout List";
+    begin
+        if PartLayout."Report ID" <> this.GetTenantReportDefaultsReportID() then
+            exit(AllowLocal and (ReportID = PartLayout."Report ID"));
+        if not AllowLocal then
+            exit(true);
+        if (ReportID = 0) or (ReportID = this.GetTenantReportDefaultsReportID()) then
+            exit(true);
+        if LocalPart.Get(ReportID, PartLayout.Name, PartLayout."Application ID") then
+            exit(LocalPart."Layout Subtype" <> PartLayout."Layout Subtype");
+        exit(true);
     end;
 
     /// <summary>
@@ -147,6 +244,8 @@ codeunit 9665 "Composite Layout Lookup Helper"
     /// <returns>The encoded composite reference.</returns>
     internal procedure EncodeCompositeName(AppId: Guid; LayoutName: Text): Text
     begin
+        if LayoutName in ['', '::none'] then
+            exit(LayoutName);
         // Mirrors CompositeLayoutPartName.Encode on the platform side: <guid>::<layoutname>, where the guid is the
         // canonical dashed form lowercased (the platform writes it lowercase via Guid.ToString("D")). Format(_, 0, 4)
         // on a Guid produces the dashed form in AL but uppercase, so lowercase it to match exactly.
@@ -154,33 +253,28 @@ codeunit 9665 "Composite Layout Lookup Helper"
     end;
 
     /// <summary>
-    /// Returns the platform Tenant Report Defaults report ID, under which reusable composite layout parts (themes and
-    /// header/footer layouts) are stored so they can be assigned as defaults for any report.
+    /// Returns the encoded key of a layout using its exact declaring application identity.
     /// </summary>
-    /// <returns>The Tenant Report Defaults report ID.</returns>
+    /// <returns>The encoded layout key.</returns>
     procedure CompositeLayoutKey(LayoutRec: Record "Report Layout List"): Text
     begin
-        exit(this.EncodeCompositeName(LayoutRec."Application ID", this.DecodeLayoutName(LayoutRec.Name)));
+        exit(this.EncodeCompositeName(LayoutRec."Application ID", LayoutRec.Name));
     end;
 
     procedure IsBodyLayout(ReportID: Integer; LayoutName: Text): Boolean
     var
         ReportLayoutList: Record "Report Layout List";
-        WantedAppId: Guid;
         PlainWanted: Text;
-        AppIdGiven: Boolean;
     begin
+        if LayoutName in ['', '::none'] then
+            exit(false);
         PlainWanted := this.DecodeLayoutName(LayoutName);
-        AppIdGiven := StrPos(LayoutName, '::') > 1;
-        if AppIdGiven then
-            WantedAppId := this.DecodeAppId(LayoutName);
 
         ReportLayoutList.SetRange("Report ID", ReportID);
         ReportLayoutList.SetRange("Layout Format", ReportLayoutList."Layout Format"::Word);
         ReportLayoutList.SetRange("Layout Subtype", ReportLayoutList."Layout Subtype"::Body);
         ReportLayoutList.SetRange(Name, CopyStr(PlainWanted, 1, MaxStrLen(ReportLayoutList.Name)));
-        if AppIdGiven then
-            ReportLayoutList.SetRange("Application ID", WantedAppId);
+        ReportLayoutList.SetRange("Application ID", this.DecodeAppId(LayoutName));
 
         exit(not ReportLayoutList.IsEmpty());
     end;
@@ -192,9 +286,7 @@ codeunit 9665 "Composite Layout Lookup Helper"
 
     /// <summary>
     /// Resolves the header/footer and theme parts that effectively apply to a report layout and reports both the part
-    /// name and where it resolved from. Mirrors the platform resolver (Stage 2 of ReportLayoutSelection), walking the
-    /// same six Tenant Report Layout Cfg precedence levels — most specific first — with header and theme resolved
-    /// independently, so the FactBox shows what will actually render rather than only the layout-level assignment.
+    /// name and where it resolved from using the same platform resolver as rendering.
     /// </summary>
     /// <param name="ReportID">The report.</param>
     /// <param name="LayoutName">The body layout name.</param>
@@ -204,33 +296,22 @@ codeunit 9665 "Composite Layout Lookup Helper"
     /// <param name="ThemeSource">Out: where the theme resolved from, or blank when 'None'.</param>
     procedure GetResolvedPartDisplays(ReportID: Integer; LayoutName: Text; var HeaderDisplay: Text; var HeaderSource: Text; var ThemeDisplay: Text; var ThemeSource: Text)
     var
-        ReportHeaderDisplay: Text;
-        ReportHeaderSource: Text;
-        ReportThemeDisplay: Text;
-        ReportThemeSource: Text;
-        HeaderResolved: Boolean;
-        ThemeResolved: Boolean;
+        ReportLayoutParts: Codeunit "Report Layout Parts";
+        HeaderPart: Text;
+        ThemePart: Text;
+        ResolvedHeaderSource: Enum "Composite Part Source";
+        ResolvedThemeSource: Enum "Composite Part Source";
     begin
-        this.GetLayoutLevelPartDisplays(ReportID, LayoutName, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource, HeaderResolved, ThemeResolved);
-        if HeaderResolved and ThemeResolved then
-            exit;
-
-        // Whatever the layout level did not resolve falls back to the layout-independent report/global defaults.
-        this.GetReportLevelPartDisplays(ReportID, ReportHeaderDisplay, ReportHeaderSource, ReportThemeDisplay, ReportThemeSource);
-        if not HeaderResolved then begin
-            HeaderDisplay := ReportHeaderDisplay;
-            HeaderSource := ReportHeaderSource;
-        end;
-        if not ThemeResolved then begin
-            ThemeDisplay := ReportThemeDisplay;
-            ThemeSource := ReportThemeSource;
-        end;
+        ReportLayoutParts.Resolve(ReportID, LayoutName, HeaderPart, ThemePart, ResolvedHeaderSource, ResolvedThemeSource);
+        HeaderDisplay := this.ResolvedPartDisplay(HeaderPart);
+        ThemeDisplay := this.ResolvedPartDisplay(ThemePart);
+        HeaderSource := this.PartSourceDisplay(ResolvedHeaderSource);
+        ThemeSource := this.PartSourceDisplay(ResolvedThemeSource);
     end;
 
     /// <summary>
-    /// Resolves the header/footer and theme parts assigned at the layout level (this report + this layout) — the two most
-    /// specific precedence levels. Reports whether each part was resolved so the caller can fall back to the
-    /// layout-independent report/global defaults only for the parts not assigned at the layout level.
+    /// Returns effective selection or layout-level parts from the platform resolver.
+    /// Other sources remain unresolved in this compatibility view; callers showing effective values should use GetResolvedPartDisplays.
     /// </summary>
     /// <param name="ReportID">The report.</param>
     /// <param name="LayoutName">The body layout name.</param>
@@ -242,27 +323,31 @@ codeunit 9665 "Composite Layout Lookup Helper"
     /// <param name="ThemeResolved">Out: true when the theme was assigned at the layout level.</param>
     internal procedure GetLayoutLevelPartDisplays(ReportID: Integer; LayoutName: Text; var HeaderDisplay: Text; var HeaderSource: Text; var ThemeDisplay: Text; var ThemeSource: Text; var HeaderResolved: Boolean; var ThemeResolved: Boolean)
     var
-        CompanyFilter: Text;
+        ReportLayoutParts: Codeunit "Report Layout Parts";
+        HeaderPart: Text;
+        ThemePart: Text;
+        ResolvedHeaderSource: Enum "Composite Part Source";
+        ResolvedThemeSource: Enum "Composite Part Source";
     begin
+        ReportLayoutParts.Resolve(ReportID, LayoutName, HeaderPart, ThemePart, ResolvedHeaderSource, ResolvedThemeSource);
+        HeaderResolved := ResolvedHeaderSource in [ResolvedHeaderSource::Selection, ResolvedHeaderSource::LayoutCompany, ResolvedHeaderSource::Layout, ResolvedHeaderSource::LayoutAL];
+        ThemeResolved := ResolvedThemeSource in [ResolvedThemeSource::Selection, ResolvedThemeSource::LayoutCompany, ResolvedThemeSource::Layout, ResolvedThemeSource::LayoutAL];
         HeaderDisplay := NoneTxt;
         ThemeDisplay := NoneTxt;
         HeaderSource := '';
         ThemeSource := '';
-        HeaderResolved := false;
-        ThemeResolved := false;
-        CompanyFilter := CompanyName();
-
-        // Precedence mirrors ReportLayoutSelection.FillEmptyPartsFromCfg on the platform, most specific first.
-        // Level 1: this report + this layout + this company.
-        this.TryApplyCfgLevel(ReportID, LayoutName, CompanyFilter, ThisLayoutTxt, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource, HeaderResolved, ThemeResolved);
-        // Level 2: this report + this layout, all companies.
-        this.TryApplyCfgLevel(ReportID, LayoutName, '', ThisLayoutTxt, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource, HeaderResolved, ThemeResolved);
+        if HeaderResolved then begin
+            HeaderDisplay := this.ResolvedPartDisplay(HeaderPart);
+            HeaderSource := this.PartSourceDisplay(ResolvedHeaderSource);
+        end;
+        if ThemeResolved then begin
+            ThemeDisplay := this.ResolvedPartDisplay(ThemePart);
+            ThemeSource := this.PartSourceDisplay(ResolvedThemeSource);
+        end;
     end;
 
     /// <summary>
-    /// Resolves the header/footer and theme parts from the layout-independent precedence levels: the report default (all
-    /// layouts) and the company/global wildcard defaults. These do not depend on the body layout, so a page listing the
-    /// layouts of a single report can resolve them once and reuse the result for every row.
+    /// Resolves parts for the effective selected or default body layout of a report.
     /// </summary>
     /// <param name="ReportID">The report.</param>
     /// <param name="HeaderDisplay">Out: the resolved header/footer name, or 'None' when nothing applies.</param>
@@ -270,66 +355,64 @@ codeunit 9665 "Composite Layout Lookup Helper"
     /// <param name="ThemeDisplay">Out: the resolved theme name, or 'None' when nothing applies.</param>
     /// <param name="ThemeSource">Out: where the theme resolved from, or blank when 'None'.</param>
     internal procedure GetReportLevelPartDisplays(ReportID: Integer; var HeaderDisplay: Text; var HeaderSource: Text; var ThemeDisplay: Text; var ThemeSource: Text)
-    var
-        CompanyFilter: Text;
-        HeaderResolved: Boolean;
-        ThemeResolved: Boolean;
     begin
-        HeaderDisplay := NoneTxt;
-        ThemeDisplay := NoneTxt;
-        HeaderSource := '';
-        ThemeSource := '';
-        CompanyFilter := CompanyName();
-
-        // Level 3: this report (all layouts) + this company.
-        this.TryApplyCfgLevel(ReportID, '', CompanyFilter, ReportDefaultTxt, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource, HeaderResolved, ThemeResolved);
-        // Level 4: this report (all layouts), all companies.
-        this.TryApplyCfgLevel(ReportID, '', '', ReportDefaultTxt, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource, HeaderResolved, ThemeResolved);
-        // Level 5: global wildcard report + this company.
-        this.TryApplyCfgLevel(0, '', CompanyFilter, CompanyTxt, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource, HeaderResolved, ThemeResolved);
-        // Level 6: global wildcard report, all companies.
-        this.TryApplyCfgLevel(0, '', '', GlobalTxt, HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource, HeaderResolved, ThemeResolved);
+        this.GetResolvedPartDisplays(ReportID, '', HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
     end;
 
-    local procedure TryApplyCfgLevel(ReportID: Integer; LayoutName: Text; CompanyFilter: Text; SourceLabel: Text; var HeaderDisplay: Text; var HeaderSource: Text; var ThemeDisplay: Text; var ThemeSource: Text; var HeaderResolved: Boolean; var ThemeResolved: Boolean)
-    var
-        Cfg: Record "Tenant Report Layout Cfg";
+    local procedure ResolvedPartDisplay(Part: Text): Text
     begin
-        if HeaderResolved and ThemeResolved then
-            exit;
-        if not Cfg.Get(ReportID, CopyStr(LayoutName, 1, MaxStrLen(Cfg."Layout Name")), CopyStr(CompanyFilter, 1, MaxStrLen(Cfg."Company Name"))) then
-            exit;
-        if (not HeaderResolved) and (Cfg."Header Part Name" <> '') then begin
-            HeaderDisplay := this.DecodeLayoutName(Cfg."Header Part Name");
-            HeaderSource := SourceLabel;
-            HeaderResolved := true;
-        end;
-        if (not ThemeResolved) and (Cfg."Theme Part Name" <> '') then begin
-            ThemeDisplay := this.DecodeLayoutName(Cfg."Theme Part Name");
-            ThemeSource := SourceLabel;
-            ThemeResolved := true;
-        end;
+        if Part = '' then
+            exit(NoneTxt);
+        exit(this.DecodeLayoutName(Part));
     end;
 
     /// <summary>
-    /// Returns the decoded company-default header/footer and theme part names (the Tenant Report Layout Cfg row with
-    /// Report ID 0 and the current company), or empty when no company default is configured.
+    /// Returns the localized source of a platform-resolved composite part.
+    /// </summary>
+    internal procedure PartSourceDisplay(Source: Enum "Composite Part Source"): Text
+    begin
+        case Source of
+            Source::Selection:
+                exit(SelectionTxt);
+            Source::LayoutCompany:
+                exit(LayoutCompanyTxt);
+            Source::Layout:
+                exit(ThisLayoutTxt);
+            Source::ReportCompany:
+                exit(ReportCompanyTxt);
+            Source::Report:
+                exit(ReportDefaultTxt);
+            Source::Company:
+                exit(CompanyTxt);
+            Source::Global:
+                exit(GlobalTxt);
+            Source::LayoutAL:
+                exit(LayoutALTxt);
+            Source::ReportAL:
+                exit(ReportALTxt);
+            Source::ExtensionAL:
+                exit(ExtensionALTxt);
+        end;
+        exit('');
+    end;
+
+    /// <summary>
+    /// Returns the company-default assignments, displaying Inherit when no company assignment is configured.
     /// </summary>
     procedure GetCompanyDefaultDisplays(var HeaderDisplay: Text; var ThemeDisplay: Text)
     var
         Cfg: Record "Tenant Report Layout Cfg";
     begin
-        HeaderDisplay := '';
-        ThemeDisplay := '';
+        HeaderDisplay := InheritTxt;
+        ThemeDisplay := InheritTxt;
         if Cfg.Get(0, '', CopyStr(CompanyName(), 1, MaxStrLen(Cfg."Company Name"))) then begin
-            HeaderDisplay := this.DecodeLayoutName(Cfg."Header Part Name");
-            ThemeDisplay := this.DecodeLayoutName(Cfg."Theme Part Name");
+            HeaderDisplay := this.PartAssignmentDisplay(Cfg."Header Part Name");
+            ThemeDisplay := this.PartAssignmentDisplay(Cfg."Theme Part Name");
         end;
     end;
 
     /// <summary>
-    /// Prompts the user to pick a part of the given subtype and stores it as this company's default (Report ID 0,
-    /// empty layout, current company). Returns true and the decoded display name when a part was picked.
+    /// Prompts for inheritance, None, or a shared part and stores this company's assignment.
     /// </summary>
     procedure AssignCompanyDefaultPart(Subtype: Enum "Report Layout Subtype"; var Display: Text): Boolean
     var
@@ -339,6 +422,11 @@ codeunit 9665 "Composite Layout Lookup Helper"
         if not this.LookupCompositePart(Subtype, Composite) then
             exit(false);
 
+        if Composite = '' then begin
+            this.ClearCompanyDefaultPart(Subtype);
+            Display := InheritTxt;
+            exit(true);
+        end;
         this.GetOrCreateCompanyCfg(Cfg);
         if Subtype = Enum::"Report Layout Subtype"::HeaderFooter then
             Cfg."Header Part Name" := CopyStr(Composite, 1, MaxStrLen(Cfg."Header Part Name"))
@@ -346,7 +434,7 @@ codeunit 9665 "Composite Layout Lookup Helper"
             Cfg."Theme Part Name" := CopyStr(Composite, 1, MaxStrLen(Cfg."Theme Part Name"));
         Cfg.Modify(true);
 
-        Display := this.DecodeLayoutName(Composite);
+        Display := this.PartAssignmentDisplay(Composite);
         exit(true);
     end;
 
@@ -385,7 +473,15 @@ codeunit 9665 "Composite Layout Lookup Helper"
 
     var
         PartNotApprovedErr: Label 'The part %1 is not approved. Only approved themes and header/footer parts can be assigned. Approve it in Report themes and header-footer setup first.', Comment = '%1 = part name';
+        PartChoicesTxt: Label 'Inherit,None,Select part', Comment = 'Comma-separated choices: inherit a less specific default, explicitly use no part, or select a layout part.';
         NoneTxt: Label 'None';
+        InheritTxt: Label 'Inherit';
+        SelectionTxt: Label 'Selection';
+        LayoutCompanyTxt: Label 'This layout (company)';
+        ReportCompanyTxt: Label 'Report default (company)';
+        LayoutALTxt: Label 'Layout (AL)';
+        ReportALTxt: Label 'Report (AL)';
+        ExtensionALTxt: Label 'Report extension (AL)';
         ThisLayoutTxt: Label 'This layout';
         ReportDefaultTxt: Label 'Report default';
         CompanyTxt: Label 'Company';
