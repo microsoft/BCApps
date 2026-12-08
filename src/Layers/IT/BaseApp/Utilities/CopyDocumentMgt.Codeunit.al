@@ -2103,7 +2103,7 @@ codeunit 6620 "Copy Document Mgt."
         CopyPurchLineExtText(ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine, DocLineNo, NextLineNo);
 
         if FromPurchLine."Job No." <> '' then
-            CopyPurchaseJobFields(ToPurchLine, FromPurchLine);
+            CopyPurchaseJobFields(ToPurchLine, FromPurchLine, RecalculateAmount);
 
         if not RecalculateLines then begin
             ToPurchLine."Dimension Set ID" := FromPurchLine."Dimension Set ID";
@@ -8051,9 +8051,10 @@ codeunit 6620 "Copy Document Mgt."
           LinesNotCopied, MissingExCostRevLink, RecalculateLines, IncludeHeader);
     end;
 
-    local procedure CopyPurchaseJobFields(var ToPurchLine: Record "Purchase Line"; FromPurchLine: Record "Purchase Line")
+    local procedure CopyPurchaseJobFields(var ToPurchLine: Record "Purchase Line"; FromPurchLine: Record "Purchase Line"; RecalculateAmount: Boolean)
     var
         PurchLineBeforeJobFields: Record "Purchase Line";
+        VATAmountsUnchanged: Boolean;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -8066,21 +8067,35 @@ codeunit 6620 "Copy Document Mgt."
         ToPurchLine.Validate("Job Task No.", FromPurchLine."Job Task No.");
         ToPurchLine.Validate("Job Planning Line No.", FromPurchLine."Job Planning Line No.");
         if not RecalculateLines then begin
+            VATAmountsUnchanged :=
+              not RecalculateAmount and
+              (ToPurchLine.Amount = PurchLineBeforeJobFields.Amount) and
+              (ToPurchLine."Amount Including VAT" = PurchLineBeforeJobFields."Amount Including VAT") and
+              (ToPurchLine."VAT Base Amount" = PurchLineBeforeJobFields."VAT Base Amount") and
+              (ToPurchLine."VAT Difference" = PurchLineBeforeJobFields."VAT Difference") and
+              (ToPurchLine."Non-Deductible VAT Diff." = PurchLineBeforeJobFields."Non-Deductible VAT Diff.");
             ToPurchLine."Direct Unit Cost" := PurchLineBeforeJobFields."Direct Unit Cost";
             ToPurchLine."Line Discount %" := PurchLineBeforeJobFields."Line Discount %";
             ToPurchLine."Line Discount Amount" := PurchLineBeforeJobFields."Line Discount Amount";
             ToPurchLine."Inv. Discount Amount" := PurchLineBeforeJobFields."Inv. Discount Amount";
             ToPurchLine."Inv. Disc. Amount to Invoice" := PurchLineBeforeJobFields."Inv. Disc. Amount to Invoice";
             ToPurchLine."Allow Invoice Disc." := PurchLineBeforeJobFields."Allow Invoice Disc.";
+            ToPurchLine."Recalculate Invoice Disc." := PurchLineBeforeJobFields."Recalculate Invoice Disc.";
+            if not VATAmountsUnchanged then begin
+                ToPurchLine."VAT Difference" := 0;
+                ToPurchLine."Non-Deductible VAT Diff." := 0;
+            end;
             ToPurchLine.UpdateAmounts();
             ToPurchLine.Amount := PurchLineBeforeJobFields.Amount;
             ToPurchLine."Amount Including VAT" := PurchLineBeforeJobFields."Amount Including VAT";
             ToPurchLine."VAT Base Amount" := PurchLineBeforeJobFields."VAT Base Amount";
-            ToPurchLine."VAT Difference" := PurchLineBeforeJobFields."VAT Difference";
             ToPurchLine."Non-Deductible VAT Base" := PurchLineBeforeJobFields."Non-Deductible VAT Base";
             ToPurchLine."Non-Deductible VAT Amount" := PurchLineBeforeJobFields."Non-Deductible VAT Amount";
-            ToPurchLine."Non-Deductible VAT Diff." := PurchLineBeforeJobFields."Non-Deductible VAT Diff.";
-            ToPurchLine."Recalculate Invoice Disc." := PurchLineBeforeJobFields."Recalculate Invoice Disc.";
+            if VATAmountsUnchanged then begin
+                ToPurchLine."VAT Difference" := PurchLineBeforeJobFields."VAT Difference";
+                ToPurchLine."Non-Deductible VAT Diff." := PurchLineBeforeJobFields."Non-Deductible VAT Diff.";
+            end;
+            ToPurchLine.UpdateUnitCost();
             ToPurchLine.InitOutstandingAmount();
             ToPurchLine.UpdateUnitCost();
         end;
