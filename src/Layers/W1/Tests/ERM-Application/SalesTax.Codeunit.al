@@ -33,6 +33,54 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
 
     [Test]
     [Scope('OnPrem')]
+    procedure TaxAreaDocumentModeDefaultsToLegacy()
+    var
+        TaxArea: Record "Tax Area";
+    begin
+        // [SCENARIO] Existing tax areas do not implicitly become US document-tax areas.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+
+        TaxArea.Init();
+        Assert.AreEqual(
+            TaxArea."Sales Tax Calculation Mode"::Legacy, TaxArea.GetSalesTaxCalculationMode(),
+            'The default calculation policy must preserve legacy behavior.');
+        asserterror TaxArea.GetDocumentTaxCountry();
+        Assert.ExpectedError('Select a US or CA document sales tax calculation mode');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TaxAreaDocumentModesAreExplicitAndIndependent()
+    var
+        TempTaxArea: Record "Tax Area" temporary;
+    begin
+        // [SCENARIO] Each tax area selects its own country without changing an unconfigured area.
+        if not TempTaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+
+        TempTaxArea.Code := 'US-AREA';
+        TempTaxArea.Validate("Sales Tax Calculation Mode", TempTaxArea."Sales Tax Calculation Mode"::"US Document");
+        TempTaxArea.Insert();
+        TempTaxArea.Init();
+        TempTaxArea.Code := 'CA-AREA';
+        TempTaxArea.Insert();
+        TempTaxArea.Get('US-AREA');
+        Assert.AreEqual(Enum::"Sales Tax Country"::US, TempTaxArea.GetDocumentTaxCountry(), 'The US area must use US document tax.');
+        TempTaxArea.Get('CA-AREA');
+        Assert.AreEqual(
+            TempTaxArea."Sales Tax Calculation Mode"::Legacy, TempTaxArea.GetSalesTaxCalculationMode(),
+            'Configuring another area must not change this area.');
+        TempTaxArea.Validate("Sales Tax Calculation Mode", TempTaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TempTaxArea.Modify();
+        TempTaxArea.Get('CA-AREA');
+        Assert.AreEqual(Enum::"Sales Tax Country"::CA, TempTaxArea.GetDocumentTaxCountry(), 'The CA area must use CA document tax.');
+        TempTaxArea.Get('US-AREA');
+        Assert.AreEqual(Enum::"Sales Tax Country"::US, TempTaxArea.GetDocumentTaxCountry(), 'The US area must remain unchanged.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure ExternalTaxEngineDispatchPreservesInstanceLifecycle()
     var
         GenJnlLine: Record "Gen. Journal Line";

@@ -22,6 +22,29 @@ codeunit 141019 "UT TAB Sales Tax"
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
+    procedure DocumentTaxPolicyPreservesNACountrySelection()
+    var
+        TaxArea: Record "Tax Area";
+    begin
+        // [SCENARIO] Existing NA country settings remain authoritative without configuring the W1 mode.
+        Assert.IsFalse(TaxArea.IsDocumentTaxModeConfigurable(), 'NA must retain its existing country configuration.');
+        TaxArea."Country/Region" := TaxArea."Country/Region"::US;
+        Assert.AreEqual(
+            TaxArea."Sales Tax Calculation Mode"::"US Document", TaxArea.GetSalesTaxCalculationMode(),
+            'Existing US tax areas must retain US document calculation.');
+        Assert.AreEqual(Enum::"Sales Tax Country"::US, TaxArea.GetDocumentTaxCountry(), 'US country selection must be preserved.');
+        TaxArea."Country/Region" := TaxArea."Country/Region"::CA;
+        Assert.AreEqual(
+            TaxArea."Sales Tax Calculation Mode"::"CA Document", TaxArea.GetSalesTaxCalculationMode(),
+            'Existing CA tax areas must retain CA document calculation.');
+        Assert.AreEqual(Enum::"Sales Tax Country"::CA, TaxArea.GetDocumentTaxCountry(), 'CA country selection must be preserved.');
+        asserterror TaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode"::"US Document");
+        Assert.ExpectedErrorCode(TestFieldErr);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
     procedure ServiceTaxAllocationRetainsCACountryWithCachedHeader()
     var
         TaxArea: Record "Tax Area";
