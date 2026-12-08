@@ -92,7 +92,9 @@ codeunit 148105 "SAF-T Job Queue Tests"
         SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
 
         SAFTExportLine.SetRange(ID, SAFTExportHeader.ID);
+#pragma warning disable AA0210
         SAFTExportLine.SetRange("Master Data", true);
+#pragma warning restore AA0210
         SAFTExportLine.FindFirst();
         SAFTExportLine.TestField("Task ID");
         OriginalTaskID := SAFTExportLine."Task ID";
@@ -115,7 +117,9 @@ codeunit 148105 "SAF-T Job Queue Tests"
         LibraryVariableStorage.Enqueue(RestartExportLineQst);
         SAFTExportMgt.RestartTaskOnExportLine(SAFTExportLine);
 
+#pragma warning disable AA0210
         SAFTExportLine.SetRange(Status);
+#pragma warning restore AA0210
         SAFTExportLine.Find();
         SAFTExportLine.TestField(Status, SAFTExportLine.Status::"In Progress");
         Assert.AreNotEqual(OriginalTaskID, SAFTExportLine."Task ID", 'Restart must schedule a new task after the ISO code is restored.');

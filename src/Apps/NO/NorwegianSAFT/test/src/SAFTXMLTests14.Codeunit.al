@@ -99,7 +99,9 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
         SAFTExportHeader.Find();
         SAFTExportHeader.TestField(Status, SAFTExportHeader.Status::Completed);
+#pragma warning disable AA0210
         SAFTExportLine.SetRange("Master Data", false);
+#pragma warning restore AA0210
         SAFTTestHelper.FindSAFTExportLine(SAFTExportLine, SAFTExportHeader.ID);
         SAFTExportLine.TestField(Status, SAFTExportLine.Status::Completed);
         OriginalTaskID := SAFTExportLine."Task ID";
