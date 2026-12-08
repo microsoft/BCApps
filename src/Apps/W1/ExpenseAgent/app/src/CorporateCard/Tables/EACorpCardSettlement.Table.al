@@ -185,7 +185,7 @@ table 7430 "EA Corp Card Settlement"
             TableRelation = "Bank Account Ledger Entry"."Entry No.";
             ToolTip = 'Specifies the bank account ledger entry for the payment from the real bank account.';
         }
-        field(16; "G/L Register No."; Integer)
+        field(16; "G/L Register No."; BigInteger)
         {
             Caption = 'G/L Register No.';
             DataClassification = SystemMetadata;
