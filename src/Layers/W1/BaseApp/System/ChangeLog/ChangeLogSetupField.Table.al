@@ -101,12 +101,14 @@ table 404 "Change Log Setup (Field)"
 
     var
         MonitorSensitiveField: Codeunit "Monitor Sensitive Field";
+        TableSetupMissingErr: Label 'The change log setup for table %1 no longer exists. Reopen the Change Log Setup (Table) List page and enable logging for the table before changing its field settings.', Comment = '%1 = Table number';
 
     internal procedure ClearOrphanedFieldMonitoring()
     var
         ChangeLogSetupTable: Record "Change Log Setup (Table)";
     begin
-        ChangeLogSetupTable.Get("Table No.");
+        if not ChangeLogSetupTable.Get("Table No.") then
+            Error(TableSetupMissingErr, "Table No.");
         ChangeLogSetupTable.TestField("Monitor Sensitive Field", false);
         if "Monitor Sensitive Field" then begin
             Validate("Monitor Sensitive Field", false);

@@ -33,6 +33,7 @@ codeunit 139031 "Change Log"
         RunWithoutFilterQst: Label 'You have not defined a date filter. Do you want to continue?';
         NothingToDeleteErr: Label 'There are no entries within the filter.';
         DeletedMsg: Label 'The selected entries were deleted.';
+        TableSetupMissingErr: Label 'The change log setup for table %1 no longer exists. Reopen the Change Log Setup (Table) List page and enable logging for the table before changing its field settings.', Comment = '%1 = Table number';
 
     local procedure Initialize()
     var
@@ -1980,6 +1981,50 @@ codeunit 139031 "Change Log"
         Assert.IsFalse(ChangeLogSetupField.Get(GlobalTableNo, GlobalExtraFieldNo[3]), 'The rejected edit must not create a field setup.');
         ChangeLogSetupTable.Get(GlobalTableNo);
         ChangeLogSetupTable.TestField("Monitor Sensitive Field", true);
+        TearDown();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmNoHandler')]
+    procedure ChangeLogFieldEditRejectsDeletedTableSetup()
+    var
+        ChangeLogSetupTable: Record "Change Log Setup (Table)";
+        ChangeLogSetupField: Record "Change Log Setup (Field)";
+        ChangeLogSetupTableListPage: TestPage "Change Log Setup (Table) List";
+        ChangeLogSetupFieldListPage: TestPage "Change Log Setup (Field) List";
+    begin
+        // [SCENARIO 648216] An open field setup page cannot save after table logging is disabled.
+        Initialize();
+
+        // [GIVEN] A field setup page is open for a table with retained field selections and stale monitoring flags.
+        SetTableForChangeLog(GlobalTableNo, LogOption::" ", LogOption::"Some Fields", LogOption::" ");
+        SetFieldsForChangeLog(GlobalTableNo, GlobalExtraFieldNo[3], false, true, true);
+        ChangeLogSetupField.Get(GlobalTableNo, GlobalExtraFieldNo[3]);
+        ChangeLogSetupField."Monitor Sensitive Field" := true;
+        ChangeLogSetupField.Notify := true;
+        ChangeLogSetupField.Modify();
+        OpenChangeLogSetupFieldList(ChangeLogSetupFieldListPage, GlobalTableNo, GlobalExtraFieldNo[3]);
+
+        // [GIVEN] Table logging is disabled from another page without removing the field selections.
+        OpenChangeLogSetupTableList(ChangeLogSetupTableListPage, GlobalTableNo);
+        ChangeLogSetupTableListPage.LogModification.SetValue(LogOption::" ");
+        ChangeLogSetupTableListPage.Close();
+        Assert.IsFalse(ChangeLogSetupTable.Get(GlobalTableNo), 'The disabled table setup must be deleted.');
+        Commit();
+
+        // [WHEN] The user changes a selection on the already open field setup page.
+        asserterror ChangeLogSetupFieldListPage."Log Insertion".SetValue(true);
+
+        // [THEN] A recovery message is shown, no table setup is recreated, and all retained field settings are unchanged.
+        Assert.ExpectedError(StrSubstNo(TableSetupMissingErr, GlobalTableNo));
+        ChangeLogSetupFieldListPage.Close();
+        Assert.IsFalse(ChangeLogSetupTable.Get(GlobalTableNo), 'The rejected edit must not recreate table logging.');
+        ChangeLogSetupField.Get(GlobalTableNo, GlobalExtraFieldNo[3]);
+        ChangeLogSetupField.TestField("Monitor Sensitive Field", true);
+        ChangeLogSetupField.TestField(Notify, true);
+        ChangeLogSetupField.TestField("Log Insertion", false);
+        ChangeLogSetupField.TestField("Log Modification", true);
+        ChangeLogSetupField.TestField("Log Deletion", true);
         TearDown();
     end;
 
