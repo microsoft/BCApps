@@ -156,7 +156,7 @@ function Install-BcAppsVerificationFramework {
 
 <#
 .SYNOPSIS
-    Executes the selected app's enabled methods natively with codeunit-scoped session renewal and no coverage.
+    Executes the selected app's enabled methods natively without session renewal or coverage.
 .DESCRIPTION
     Uses the pinned action's ToolResponse parser and JUnit writer for actual method outcomes.
     Persists missing outcomes as NativeTestResultUnreported errors, not AL assertion failures
@@ -182,7 +182,7 @@ function Invoke-BcAppsNativeTestRun {
     $runnerModule = Import-Module $Parameters["_bcAppsAlToolModulePath"] -PassThru
 
     # Reuse the pinned action's protocol parser, method-list serializer and JUnit reconciliation.
-    # Only native invocation differs: renewal is explicit and coverage is never requested.
+    # This comparison omits session renewal; coverage is never requested.
     return (& $runnerModule {
         param($parameters)
 
@@ -252,13 +252,13 @@ function Invoke-BcAppsNativeTestRun {
                 $env:BC_SERVER_USERNAME = $parameters.credential.UserName
                 $env:BC_SERVER_PASSWORD = $parameters.credential.GetNetworkCredential().Password
                 $arguments = @(
-                    "runtests", "--renewsession", "--testgroups", $groupsPath,
+                    "runtests", "--testgroups", $groupsPath,
                     "--company", $parameters.companyName,
                     "--server", $connection.Server, "--serverinstance", $connection.ServerInstance,
                     "--port", "$($connection.Port)", "--environmenttype", "OnPrem",
                     "--authentication", "UserPassword", "--tenant", $parameters.tenant
                 )
-                Write-Host "Native ALTool --renewsession (per codeunit): '$($parameters.appName)', tenant '$($parameters.tenant)', $($codeunits.Count) codeunits, $(($codeunits.Tests | Measure-Object).Count) explicit methods."
+                Write-Host "Native ALTool without session renewal (comparison experiment): '$($parameters.appName)', tenant '$($parameters.tenant)', $($codeunits.Count) codeunits, $(($codeunits.Tests | Measure-Object).Count) explicit methods."
                 $native = Invoke-AlNativeCommand -FilePath $parameters["_bcAppsAlToolPath"] -ArgumentList $arguments
                 if ($native.ExitCode -notin @(0, 1)) {
                     $infrastructureErrors.Add("Native ALTool exited $($native.ExitCode).")

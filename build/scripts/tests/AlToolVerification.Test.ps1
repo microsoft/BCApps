@@ -134,7 +134,7 @@ Describe "Native renewal contract preparation" {
     }
 
     It "rejects <Scope> provenance before extraction or executable invocation" -ForEach @(
-        @{ Scope = "method"; ExpectedError = "*must renew once per ordered codeunit group*" }
+        @{ Scope = "method"; ExpectedError = "*provenance must identify the verified codeunit-renewal build*" }
         @{ Scope = ""; ExpectedError = "*renewSessionScope*has not been supplied*" }
     ) {
         $scripts = New-Item -ItemType Directory -Path (Join-Path $TestDrive "scripts") -Force
@@ -282,7 +282,7 @@ Describe "Native ALTool verification adapter" {
                 @{ ServerInstance = "BC"; DeveloperServicesPort = 7049 }
             }
             Mock -ModuleName AlToolTestRunner Invoke-AlNativeCommand {
-                $ArgumentList | Should -Contain "--renewsession"
+                $ArgumentList | Should -Not -Contain "--renewsession"
                 $ArgumentList | Should -Not -Contain "--renewsession-per-method"
                 $index = [array]::IndexOf($ArgumentList, "--testgroups")
                 $groups = @(Get-Content -LiteralPath $ArgumentList[$index + 1] -Raw | ConvertFrom-Json)
@@ -578,7 +578,7 @@ Describe "Native ALTool verification adapter" {
         }
         Mock -ModuleName BcAppsActionRunnerFixture Invoke-AlNativeCommand {
             $FilePath | Should -Be "verified-altool.exe"
-            $ArgumentList | Should -Contain "--renewsession"
+            $ArgumentList | Should -Not -Contain "--renewsession"
             $ArgumentList | Should -Not -Contain "--renewsession-per-method"
             $ArgumentList | Should -Contain "--testgroups"
             ($ArgumentList -join " ") | Should -Not -Match "\-\-coverage"

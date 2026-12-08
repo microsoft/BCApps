@@ -10,7 +10,7 @@ foreach ($field in @("archiveSha256", "exeSha256", "dllSha256", "languageModelTo
     }
 }
 if ($provenance.renewSessionScope -ne "codeunit") {
-    throw "Custom ALTool must renew once per ordered codeunit group, not per method."
+    throw "Custom ALTool provenance must identify the verified codeunit-renewal build."
 }
 foreach ($field in @("archiveSha256", "exeSha256", "dllSha256", "languageModelToolsSha256", "stagedSourcePatchSha256", "sourceProvenanceSha256", "sourceScopeSha256")) {
     if ($provenance.$field -notmatch '^[0-9a-fA-F]{64}$') {
@@ -63,4 +63,4 @@ if ($LASTEXITCODE -ne 0 -or $helpText -notmatch '(?m)--renewsession(?=\s|$)' -or
     throw "Custom ALTool must advertise --renewsession and the separate --renewsession-per-method option."
 }
 Add-Content -Encoding UTF8 -Path $env:GITHUB_ENV -Value "AlToolPath=$alToolPath"
-Write-Host "Using verified native ALTool $($provenance.version), archive SHA256 $($provenance.archiveSha256), with --renewsession (one session per ordered codeunit group)."
+Write-Host "Using verified native ALTool $($provenance.version), archive SHA256 $($provenance.archiveSha256). The adapter omits session renewal for this comparison experiment."
