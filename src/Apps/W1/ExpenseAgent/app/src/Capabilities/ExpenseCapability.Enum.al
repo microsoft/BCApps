@@ -150,7 +150,7 @@ enum 6984 "Expense Capability"
     /// The receipt of a corporate card expense report line on an open expense report can be declared lost, when Allow No
     /// Receipt is enabled in Expense Agent Setup.
     /// </summary>
-    value(15; CardLineNoReceiptDeclaration)
+    value(16; CardLineNoReceiptDeclaration)
     {
         Caption = 'Card Line No Receipt Declaration', Locked = true;
     }

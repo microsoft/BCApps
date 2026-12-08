@@ -97,10 +97,11 @@ codeunit 7450 "EA Card Receipt Data Apply"
         if OriginalStatus <> Expense.Status::Open then
             SetExpenseStatus(Expense, Expense.Status::Open);
 
-        if CardReceiptData."Replace Receipt" then begin
-            ClearLostReceiptDeclaration(Expense, OnReport, ExpenseReportLine);
+        // Without a replace, only the expense can still be declared lost: its declaration stays when only the copy on its
+        // report line was cancelled.
+        ClearLostReceiptDeclaration(Expense, OnReport, ExpenseReportLine);
+        if CardReceiptData."Replace Receipt" then
             DeleteReceiptDetails(Expense, OnReport, ExpenseReportLine);
-        end;
 
         if not (CardReceiptData."Replace Receipt" and ReplaceExpenseReceipt(CardReceiptData, Expense, DocumentAttachment)) then
             AttachReceiptToExpense(CardReceiptData, Expense, DocumentAttachment);

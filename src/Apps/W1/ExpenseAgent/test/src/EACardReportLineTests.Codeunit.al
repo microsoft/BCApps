@@ -370,6 +370,44 @@ codeunit 148373 "EA Card Report Line Tests"
     end;
 
     [Test]
+    procedure FillingBlankMerchantOnDeclaredCardLineRemovesDeclaration()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportHeader: Record "Expense Report Header";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] Filling in a merchant that the card feed left blank changes a value printed on the line's declaration, so
+        // the report cannot be released until the receipt is declared lost again.
+        Initialize();
+        LibraryExpense.UpdateUseRulesInAgentSetup(false);
+
+        // [GIVEN] A card line without a merchant whose receipt is declared lost.
+        SetAllowNoReceipt(true);
+        CreateCardLine(Expense, ExpenseReportLine, CardIdTok);
+        // Assigned directly: it simulates a transaction without a merchant, which the source-field check would not allow.
+        ExpenseReportLine."Merchant Name" := '';
+        ExpenseReportLine.Modify();
+        ExpenseReportLine.Validate(Description, 'Coffee with a client');
+        ExpenseReportLine.Modify(true);
+        NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, LostReceiptReasonTok, true);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+
+        // [WHEN] The merchant is filled in.
+        ExpenseReportLine.Validate("Merchant Name", MerchantNameTok);
+        ExpenseReportLine.Modify(true);
+
+        // [THEN] The declaration document is removed, the line is still a lost receipt, and the report cannot be released.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Lost Receipt");
+        Assert.IsTrue(IsNullGuid(ExpenseReportLine."No Receipt Declaration ID"), 'The line must not point at a declaration.');
+        Assert.IsFalse(NoReceiptDeclarationMgt.HasDeclaration(ExpenseReportLine), 'The outdated declaration document must be deleted.');
+        ExpenseReportHeader.Get(ExpenseReportLine."Document No.");
+        asserterror Codeunit.Run(Codeunit::"Release Exp. Report Document", ExpenseReportHeader);
+        Assert.ExpectedError(StrSubstNo(NoReceiptDeclarationNotCurrentErr, ExpenseReportLine."Expense No."));
+    end;
+
+    [Test]
     procedure CancellingCardLineDeclarationRecalculatesNoReceiptType()
     var
         Expense: Record Expense;

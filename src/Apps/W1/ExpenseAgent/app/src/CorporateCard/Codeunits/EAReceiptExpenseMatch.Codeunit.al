@@ -240,12 +240,12 @@ codeunit 7438 "EA Receipt Expense Match"
 
     local procedure SetCandidateFilters(var Expense: Record Expense; ExpenseUserNo: Code[20]; ExpenseDate: Date; DateWindow: Integer; Amount: Decimal; CurrencyCode: Code[10])
     begin
-        // The not-on-a-report or open-report-line part of the rule is checked per record in IsWaitingForReceipt.
+        // The not-on-a-report or open-report-line part of the rule, including the lost-receipt check, is done per record in
+        // IsWaitingForReceipt: on a report, the line can wait for a receipt while the expense keeps its own declaration.
         Expense.SetRange("Expense User No.", ExpenseUserNo);
         Expense.SetRange(Source, Expense.Source::CorporateCard);
         Expense.SetFilter("Credit Card Feed No.", '<>%1', 0);
         Expense.SetRange("Receipt Attached", false);
-        Expense.SetFilter("No Receipt Type", '<>%1', Expense."No Receipt Type"::"Lost Receipt");
         Expense.SetFilter(Status, '%1|%2|%3', Expense.Status::Open, Expense.Status::Released, Expense.Status::Submitted);
         Expense.SetRange(Amount, Amount);
         Expense.SetRange("Expense Date", ExpenseDate - DateWindow, ExpenseDate + DateWindow);

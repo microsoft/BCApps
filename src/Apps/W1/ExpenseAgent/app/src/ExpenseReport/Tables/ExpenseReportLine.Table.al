@@ -297,6 +297,7 @@ table 6907 "Expense Report Line"
                 if xRec."Merchant Name" <> Rec."Merchant Name" then begin
                     TestStatusOpen();
                     CheckCorporateCardSourceFields();
+                    MarkNoReceiptDeclarationOutdated();
                     ApplyRule(false, true);
                 end;
             end;
