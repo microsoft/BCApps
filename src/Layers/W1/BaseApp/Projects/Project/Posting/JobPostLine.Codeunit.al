@@ -8,6 +8,9 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Calculation;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
@@ -144,7 +147,7 @@ codeunit 1001 "Job Post-Line"
         JobTask: Record "Job Task";
         JobPlanningLine: Record "Job Planning Line";
         JobPlanningLineInvoice: Record "Job Planning Line Invoice";
-        DummyJobLedgEntryNo: Integer;
+        DummyJobLedgEntryNo: BigInteger;
         JobLineChecked: Boolean;
         IsHandled: Boolean;
     begin
@@ -355,11 +358,57 @@ codeunit 1001 "Job Post-Line"
             JobTask.TestField("Job Task Type", JobTask."Job Task Type"::Posting);
         end;
         JobTransferLine.FromGenJnlLineToJnlLine(GenJnlLine, JobJnlLine);
+        if GenJnlLine."Source Currency Amount" <> 0 then
+            JobJnlLine."Source Currency Total Cost" := GetSourceCurrencyTotalCost(GenJnlLine, GLEntry);
         OnPostGenJnlLineOnAfterTransferToJnlLine(JobJnlLine, GenJnlLine, JobJnlPostLine);
 
         JobJnlPostLine.SetGLEntryNo(GLEntry."Entry No.");
         JobJnlPostLine.RunWithCheck(JobJnlLine);
         JobJnlPostLine.SetGLEntryNo(0);
+    end;
+
+    local procedure GetSourceCurrencyTotalCost(GenJnlLine: Record "Gen. Journal Line"; GLEntry: Record "G/L Entry") SourceCurrencyTotalCost: Decimal
+    var
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // The G/L entry amount excludes VAT; non-deductible VAT is posted separately and belongs to the project cost.
+        SourceCurrencyTotalCost := GLEntry."Additional-Currency Amount";
+        if NonDeductibleVAT.UseNonDeductibleVATAmountForJobCost() then
+            SourceCurrencyTotalCost += GetSourceCurrencyNonDeductibleVATAmount(GenJnlLine, GLEntry);
+    end;
+
+    local procedure GetSourceCurrencyNonDeductibleVATAmount(GenJnlLine: Record "Gen. Journal Line"; GLEntry: Record "G/L Entry"): Decimal
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SourceCurrency: Record Currency;
+        VATPostingSetup: Record "VAT Posting Setup";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        SourceCurrencyVATAmount: Decimal;
+    begin
+        // VAT posting splits the non-deductible part of the source currency VAT only after the project entry is posted, so repeat that split with the same rounding.
+        if not NonDeductibleVAT.IsNonDeductibleVATEnabled() or (GenJnlLine."Non-Deductible VAT %" = 0) then
+            exit(0);
+        case GenJnlLine."VAT Calculation Type" of
+            GenJnlLine."VAT Calculation Type"::"Normal VAT",
+            GenJnlLine."VAT Calculation Type"::"Full VAT":
+                SourceCurrencyVATAmount := GenJnlLine."Source Currency Amount" - GLEntry."Additional-Currency Amount";
+            GenJnlLine."VAT Calculation Type"::"Reverse Charge VAT":
+                if GenJnlLine."VAT Difference" <> 0 then
+                    SourceCurrencyVATAmount := GenJnlLine."Source Curr. VAT Amount"
+                else begin
+                    VATPostingSetup.Get(
+                        GenJnlLine."VAT Bus. Posting Group", GenJnlLine."VAT Prod. Posting Group");
+                    SourceCurrency.Initialize(GenJnlLine."Source Currency Code");
+                    SourceCurrencyVATAmount :=
+                        Round(
+                            GLEntry."Additional-Currency Amount" * VATPostingSetup."VAT %" / 100,
+                            SourceCurrency."Amount Rounding Precision", SourceCurrency.VATRoundingDirection());
+                end;
+            else
+                exit(0);
+        end;
+        GeneralLedgerSetup.Get();
+        exit(Round(SourceCurrencyVATAmount * GenJnlLine."Non-Deductible VAT %" / 100, GeneralLedgerSetup."Amount Rounding Precision"));
     end;
 
     procedure PostJobOnPurchaseLine(var PurchHeader: Record "Purchase Header"; var PurchInvHeader: Record "Purch. Inv. Header"; var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."; PurchLine: Record "Purchase Line"; SourceCode: Code[10])
@@ -493,7 +542,7 @@ codeunit 1001 "Job Post-Line"
               PurchaseLine.FieldCaption("Line No."), PurchaseLine."Line No.");
     end;
 
-    procedure PostJobPurchaseLines(JobLineFilters: Text; GLEntryNo: Integer)
+    procedure PostJobPurchaseLines(JobLineFilters: Text; GLEntryNo: BigInteger)
     var
         IsHandled: Boolean;
     begin
@@ -518,7 +567,7 @@ codeunit 1001 "Job Post-Line"
         TempPurchaseLineJob.DeleteAll();
     end;
 
-    procedure PostJobSalesLines(JobLineFilters: Text; GLEntryNo: Integer)
+    procedure PostJobSalesLines(JobLineFilters: Text; GLEntryNo: BigInteger)
     var
         IsHandled: Boolean;
     begin
@@ -577,13 +626,13 @@ codeunit 1001 "Job Post-Line"
 
     local procedure PostSalesJobJournalLine(var JobJournalLine: Record "Job Journal Line")
     var
-        JobLedgerEntryNo: Integer;
+        JobLedgerEntryNo: BigInteger;
     begin
         JobLedgerEntryNo := JobJnlPostLine.RunWithCheck(JobJournalLine);
         UpdateJobLedgerEntryNoOnJobPlanLineInvoice(JobJournalLine, JobLedgerEntryNo);
     end;
 
-    local procedure UpdateJobLedgerEntryNoOnJobPlanLineInvoice(JobJournalLine: Record "Job Journal Line"; JobLedgerEntryNo: Integer)
+    local procedure UpdateJobLedgerEntryNoOnJobPlanLineInvoice(JobJournalLine: Record "Job Journal Line"; JobLedgerEntryNo: BigInteger)
     var
         JobPlanningLineInvoice: Record "Job Planning Line Invoice";
     begin
@@ -604,7 +653,7 @@ codeunit 1001 "Job Post-Line"
 
 
     [IntegrationEvent(true, false)]
-    local procedure OnAfterPostJobPurchaseLines(var TempPurchaseLineJob: Record "Purchase Line" temporary; var JobJnlPostLine: Codeunit "Job Jnl.-Post Line"; GLEntryNo: Integer)
+    local procedure OnAfterPostJobPurchaseLines(var TempPurchaseLineJob: Record "Purchase Line" temporary; var JobJnlPostLine: Codeunit "Job Jnl.-Post Line"; GLEntryNo: BigInteger)
     begin
     end;
 
@@ -629,7 +678,7 @@ codeunit 1001 "Job Post-Line"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeJobPlanningLineUpdateQtyToInvoice(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; var JobPlanningLine: Record "Job Planning Line"; var JobPlanningLineInvoice: Record "Job Planning Line Invoice"; JobLedgerEntryNo: Integer)
+    local procedure OnBeforeJobPlanningLineUpdateQtyToInvoice(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; var JobPlanningLine: Record "Job Planning Line"; var JobPlanningLineInvoice: Record "Job Planning Line Invoice"; JobLedgerEntryNo: BigInteger)
     begin
     end;
 
