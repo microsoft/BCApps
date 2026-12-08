@@ -1,3 +1,7 @@
+namespace Microsoft.Test.Finance.GeneralLedger.Review;
+
+using Microsoft.Finance.GeneralLedger.Account;
+
 permissionset 139935 "Review GL Test Acc."
 {
     Assignable = true;

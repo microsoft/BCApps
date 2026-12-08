@@ -1,3 +1,10 @@
+namespace Microsoft.Test.Finance.GeneralLedger.Review;
+
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.GeneralLedger.Review;
+using System.TestLibraries.Security.AccessControl;
+
 codeunit 139935 "Review G/L Entries Perm. Tests"
 {
     // Each test creates its data with the full permissions of the test user, then narrows the session with Permissions Mock.
