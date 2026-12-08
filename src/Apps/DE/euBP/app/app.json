@@ -4,7 +4,7 @@
   "publisher": "Microsoft",
   "brief": "Electronic Reporting Procedure",
   "description": "Electronic Reporting Procedure",
-  "version": "30.0.0.0",
+  "version": "29.3.0.0",
   "privacyStatement": "https://go.microsoft.com/fwlink/?LinkId=724009",
   "EULA": "https://go.microsoft.com/fwlink/?linkid=2009120",
   "help": "https://go.microsoft.com/fwlink/?linkid=2043382",
@@ -16,7 +16,7 @@
       "id": "a41b0c3e-bf1c-4c97-ad1b-b430a3933ada",
       "name": "Audit File Export",
       "publisher": "Microsoft",
-      "version": "30.0.0.0"
+      "version": "29.3.0.0"
     }
   ],
   "screenshots": [],
@@ -41,7 +41,7 @@
     "allowDownloadingSource": true,
     "includeSourceInSymbolFile": true
   },
-  "platform": "30.0.0.0",
+  "platform": "29.0.0.0",
   "target": "Cloud",
-  "application": "30.0.0.0"
+  "application": "29.3.0.0"
 }
