@@ -86,7 +86,7 @@ table 7775 "Copilot Settings"
     }
 
     var
-        MicrosoftCopilotLbl: Label 'Microsoft Copilot';
+        MicrosoftCopilotLbl: Label 'Microsoft Copilot', Locked = true;
 
     procedure GetCapabilityDisplayName(): Text
     var
