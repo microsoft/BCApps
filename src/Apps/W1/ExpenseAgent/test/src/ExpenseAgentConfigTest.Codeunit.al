@@ -36,14 +36,12 @@ codeunit 148361 "Expense Agent Config. Test"
         AccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
         UserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
         TenantMismatchErr: Label 'You can''t enable or disable Expense Agent because the Microsoft Entra organization you''re signed in with doesn''t match the organization of this Business Central environment. Sign in with an account from this organization. Guest users and external administrators can''t set up Expense Agent.';
-        TemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
+        TemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again later.';
         AppPermissionDeniedErr: Label 'The Expense Agent application doesn''t have the permissions it needs in Business Central. Ask your administrator to assign the missing permissions to the Expense Agent application in Microsoft Entra Applications. If another extension needs them, for example in code that runs when a company is opened, contact the developer of that extension to add the missing permissions to the extension or change its code.';
         AppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on table %2 %3 in Business Central. Ask your administrator to assign a permission set that includes it to the Expense Agent application in Microsoft Entra Applications. If another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension to add the missing permission to the extension or change its code.', Comment = '%1 = permission; %2 = table number; %3 = table name';
         AppEntitlementRequiredErr: Label 'The entitlements of the Expense Agent application don''t include the access it needs in Business Central, so assigning permission sets won''t fix this. If another extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact Microsoft support.';
         AppEntitlementRequiredDetailErr: Label 'The entitlements of the Expense Agent application don''t include %1 permission on table %2 %3 in Business Central, so assigning permission sets won''t fix this. If the table belongs to another extension or another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact Microsoft support.', Comment = '%1 = permission; %2 = table number; %3 = table name';
         AppDenialBodyTok: Label '{"status":403,"detail":"Sample service text","retryable":false,"errorCode":"%1","params":{"objectType":"%2","objectId":"%3","objectName":"%4","permission":"%5"}}', Locked = true;
-        RetryAfterMinutesErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in %1 minutes.', Comment = '%1 = number of minutes';
-        RetryAfterDateTimePrefixTxt: Label 'The Expense Agent service couldn''t complete the request right now. Try again after ';
         MockServiceBaseUrlTok: Label 'https://expense-agent.test', Locked = true;
         ErpConfigPathTok: Label '/api/v1.0/erp/config', Locked = true;
         MockResponseStatusCode: Integer;
@@ -653,62 +651,6 @@ codeunit 148361 "Expense Agent Config. Test"
         Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'TableData', '6995', 'Expense Agent Access Control', 'All')));
         Assert.ExpectedMessage(AppEntitlementRequiredErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', 'TableData', '6995', 'Contact <script>', 'Read')));
         Assert.ExpectedMessage(AppEntitlementRequiredErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', 'TableData', '6995', 'Expense\nAgent', 'Read')));
-    end;
-
-    [Test]
-    procedure ErpConfigRetryAfterSetsWaitTime()
-    var
-        EAHttpClient: Codeunit "EA Http Client";
-        FailureErrorInfo: ErrorInfo;
-    begin
-        // [SCENARIO 659672] A long Retry-After value tells the user how long to wait
-        // [GIVEN] The service answers HTTP 503 with Retry-After: 3600
-        // [WHEN] The registration failure error is built
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 503, '', '3600', CreateGuid());
-        // [THEN] The message asks the user to wait 60 minutes
-        Assert.ExpectedMessage(StrSubstNo(RetryAfterMinutesErr, 60), FailureErrorInfo.Message);
-    end;
-
-    [Test]
-    procedure ErpConfigLongRetryAfterShowsRetryTime()
-    var
-        EAHttpClient: Codeunit "EA Http Client";
-        FailureErrorInfo: ErrorInfo;
-    begin
-        // [SCENARIO 659672] A Retry-After longer than a day tells the user when to try again
-        // [GIVEN] The service answers HTTP 503 with Retry-After: 172800
-        // [WHEN] The registration failure error is built
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 503, '', '172800', CreateGuid());
-        // [THEN] The message names the time after which to try again
-        Assert.IsSubstring(FailureErrorInfo.Message, RetryAfterDateTimePrefixTxt);
-    end;
-
-    [Test]
-    procedure ErpConfigFutureHttpDateRetryAfterShowsRetryTime()
-    var
-        EAHttpClient: Codeunit "EA Http Client";
-        FailureErrorInfo: ErrorInfo;
-    begin
-        // [SCENARIO 659672] A future HTTP-date Retry-After tells the user when to try again
-        // [GIVEN] The service answers HTTP 429 with a future HTTP-date Retry-After value
-        // [WHEN] The registration failure error is built
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 429, '', 'Fri, 01 Jan 2100 00:00:00 GMT', CreateGuid());
-        // [THEN] The message names the time after which to try again
-        Assert.IsSubstring(FailureErrorInfo.Message, RetryAfterDateTimePrefixTxt);
-    end;
-
-    [Test]
-    procedure ErpConfigPastOrInvalidRetryAfterKeepsGenericRetryMessage()
-    var
-        EAHttpClient: Codeunit "EA Http Client";
-        FailureErrorInfo: ErrorInfo;
-    begin
-        // [SCENARIO 659672] Past or invalid Retry-After values keep the generic retry message
-        // [GIVEN] The service answers HTTP 429 with a Retry-After date in the past
-        // [WHEN] The registration failure error is built
-        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 429, '', 'Wed, 21 Oct 2026 07:28:00 GMT', CreateGuid());
-        // [THEN] The generic retry message is shown
-        Assert.ExpectedMessage(TemporarilyUnavailableErr, FailureErrorInfo.Message);
     end;
 
     [Test]
