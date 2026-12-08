@@ -714,6 +714,7 @@ codeunit 134333 "ERM Purchase Prepayments"
         SecondPurchaseLineBeforeCreditMemo: Record "Purchase Line";
         RemainingPurchaseLine: Record "Purchase Line";
         PurchRcptLine: Record "Purch. Rcpt. Line";
+        PurchInvLine: Record "Purch. Inv. Line";
         CreditMemoPurchaseHeader: Record "Purchase Header";
         CreditMemoPurchaseLine: Record "Purchase Line";
         PurchaseCrMemoLine: Record "Purch. Cr. Memo Line";
@@ -838,11 +839,13 @@ codeunit 134333 "ERM Purchase Prepayments"
             CreditMemoPurchaseHeader.Modify(true);
 
             ExpectedReversalAmount := PurchaseLineBeforeCreditMemo."Prepmt Amt Deducted";
-            ExpectedVATReversalAmount :=
-                PurchaseLineBeforeCreditMemo."Prepmt. Amt. Incl. VAT" - PurchaseLineBeforeCreditMemo."Prepmt. VAT Base Amt.";
-            if AddSecondPrepaidLine then
-                ExpectedVATReversalAmount +=
-                    SecondPurchaseLineBeforeCreditMemo."Prepmt. Amt. Incl. VAT" - SecondPurchaseLineBeforeCreditMemo."Prepmt. VAT Base Amt.";
+            // Posted invoice deductions include VAT from all prepayment installments.
+            PurchInvLine.SetRange("Document No.", InvoiceNo);
+            PurchInvLine.SetRange("Prepayment Line", true);
+            PurchInvLine.SetRange(Type, PurchInvLine.Type::"G/L Account");
+            PurchInvLine.SetFilter(Amount, '<%1', 0);
+            PurchInvLine.CalcSums(Amount, "Amount Including VAT");
+            ExpectedVATReversalAmount := PurchInvLine.Amount - PurchInvLine."Amount Including VAT";
         end else begin
             // [GIVEN] A Purchase Credit Memo copied from a posted Purchase Receipt retains its exact-cost reversal link but does not reverse any prepayment deduction.
             PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
@@ -1058,7 +1061,7 @@ codeunit 134333 "ERM Purchase Prepayments"
         PrepmtDocumentType: Option Invoice,"Credit Memo",Statistic;
     begin
         if ExpectedReversalAmount <> 0 then
-            ExpectedVATReversalAmount := PurchaseLineBeforeCreditMemo."Prepmt. Amt. Incl. VAT" - PurchaseLineBeforeCreditMemo."Prepmt. VAT Base Amt.";
+            ExpectedVATReversalAmount := Round(ExpectedReversalAmount * PurchaseLineBeforeCreditMemo."Prepayment VAT %" / 100);
         PurchaseLine.Get(PurchaseLineBeforeCreditMemo."Document Type", PurchaseLineBeforeCreditMemo."Document No.", PurchaseLineBeforeCreditMemo."Line No.");
         PurchaseLine.TestField("Prepmt Amt Deducted", PurchaseLineBeforeCreditMemo."Prepmt Amt Deducted" - ExpectedReversalAmount);
         PurchaseLine.TestField("Prepmt. Amount Inv. (LCY)", PurchaseLineBeforeCreditMemo."Prepmt. Amount Inv. (LCY)" + ExpectedReversalAmount);

@@ -10,6 +10,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.UOM;
@@ -64,7 +65,10 @@ codeunit 1303 "Correct Posted Sales Invoice"
                 Commit();
             CODEUNIT.Run(CODEUNIT::"Sales-Post", SalesHeader);
             SetTrackInfoForCancellation(Rec);
-            UpdateSalesOrderLinesFromCancelledInvoice(Rec."No.", SalesHeader."Last Posting No.");
+            if SalesHeader."Last Posting No." = '' then
+                UpdateSalesOrderLinesFromCancelledInvoice(Rec."No.", SalesHeader."No.")
+            else
+                UpdateSalesOrderLinesFromCancelledInvoice(Rec."No.", SalesHeader."Last Posting No.");
             ResetIncomingDocumentForCancelledInvoice(Rec."No.");
         end;
         OnOnRunOnAfterUpdateSalesOrderLinesFromCancelledInvoice(Rec, SalesHeader);
@@ -1282,6 +1286,8 @@ codeunit 1303 "Correct Posted Sales Invoice"
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         Currency: Record Currency;
+        PrepaymentAmount: Decimal;
+        PrepaymentVATAmount: Decimal;
         IsHandled: Boolean;
     begin
         if not SalesLine.Get(
@@ -1291,7 +1297,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
         then
             exit;
 
-        if (SalesLine."Prepayment Amount" = 0) or SalesInvoiceLine."Prepayment Line" then
+        if (SalesLine."Prepmt. Amt. Inv." = 0) or SalesInvoiceLine."Prepayment Line" then
             exit;
 
         SalesHeader.Get(SalesLine."Document Type"::Order, SalesLine."Document No.");
@@ -1302,6 +1308,8 @@ codeunit 1303 "Correct Posted Sales Invoice"
         if IsHandled then
             exit;
 
+        GetInvoicedSalesPrepaymentAmounts(SalesHeader, SalesLine, PrepaymentAmount, PrepaymentVATAmount);
+
         if SalesHeader."Currency Code" <> '' then
             SalesLine.Validate(
                 "Prepmt. Amount Inv. (LCY)",
@@ -1311,7 +1319,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
                             SalesHeader."Posting Date",
                             SalesHeader."Currency Code",
                             Round(
-                                SalesInvoiceLine.Quantity * (SalesLine."Prepayment Amount" / SalesLine.Quantity),
+                                SalesInvoiceLine.Quantity * (PrepaymentAmount / SalesLine.Quantity),
                                 Currency."Amount Rounding Precision"),
                             SalesHeader."Currency Factor"),
                         Currency."Amount Rounding Precision"))
@@ -1320,7 +1328,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
                 "Prepmt. Amount Inv. (LCY)",
                 SalesLine."Prepmt. Amount Inv. (LCY)" +
                     Round(
-                        SalesInvoiceLine.Quantity * (SalesLine."Prepayment Amount" / SalesLine.Quantity),
+                        SalesInvoiceLine.Quantity * (PrepaymentAmount / SalesLine.Quantity),
                         Currency."Amount Rounding Precision"));
 
         if SalesHeader."Currency Code" <> '' then
@@ -1332,7 +1340,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
                             SalesHeader."Posting Date",
                             SalesHeader."Currency Code",
                             Round(
-                                SalesInvoiceLine.Quantity * ((SalesLine."Prepmt. Amt. Incl. VAT" - SalesLine."Prepmt. VAT Base Amt.") / SalesLine.Quantity),
+                                SalesInvoiceLine.Quantity * (PrepaymentVATAmount / SalesLine.Quantity),
                                 Currency."Amount Rounding Precision"),
                             SalesHeader."Currency Factor"),
                         Currency."Amount Rounding Precision"))
@@ -1341,7 +1349,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
                 "Prepmt. VAT Amount Inv. (LCY)",
                 SalesLine."Prepmt. VAT Amount Inv. (LCY)" +
                     Round(
-                        SalesInvoiceLine.Quantity * ((SalesLine."Prepmt. Amt. Incl. VAT" - SalesLine."Prepmt. VAT Base Amt.") / SalesLine.Quantity),
+                        SalesInvoiceLine.Quantity * (PrepaymentVATAmount / SalesLine.Quantity),
                         Currency."Amount Rounding Precision"));
 
         SalesLine.Validate(
@@ -1403,6 +1411,25 @@ codeunit 1303 "Correct Posted Sales Invoice"
     begin
         SalesReceivablesSetup.GetRecordOnce();
         exit(SalesReceivablesSetup."Restore Order Qty. on Return");
+    end;
+
+    local procedure GetInvoicedSalesPrepaymentAmounts(SalesHeader: Record "Sales Header"; SalesLine: Record "Sales Line"; var PrepaymentAmount: Decimal; var PrepaymentVATAmount: Decimal)
+    var
+        TempSalesLine: Record "Sales Line" temporary;
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        SalesPostPrepayments: Codeunit "Sales-Post Prepayments";
+        PrepmtDocumentType: Option Invoice,"Credit Memo",Statistic;
+    begin
+        // The working prepayment amounts may contain only the latest installment.
+        TempSalesLine := SalesLine;
+        TempSalesLine."Prepmt. Line Amount" := SalesLine."Prepmt. Amt. Inv.";
+        TempSalesLine."Prepmt. Amt. Inv." := 0;
+        TempSalesLine.Insert();
+        SalesPostPrepayments.CalcVATAmountLines(SalesHeader, TempSalesLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
+        TempVATAmountLine.Reset();
+        TempVATAmountLine.CalcSums("Amount Including VAT", "VAT Amount");
+        PrepaymentAmount := TempVATAmountLine."Amount Including VAT" - TempVATAmountLine."VAT Amount";
+        PrepaymentVATAmount := TempVATAmountLine."VAT Amount";
     end;
 
     /// <summary>
