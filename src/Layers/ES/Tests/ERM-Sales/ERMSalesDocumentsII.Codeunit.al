@@ -60,7 +60,7 @@ codeunit 134386 "ERM Sales Documents II"
         ChangeExtendedTextErr: Label 'You cannot change %1 for Extended Text Line.', Comment = '%1= Field Caption';
         InvalidEmailAddressErr: Label 'The email address "%1" is not valid.', Comment = '%1 = Invalid email address';
         InvalidEmailAddressTxt: Label 'not-an-email', Locked = true;
-        EmailAddressListTxt: Label 'first@example.com;%1;second@example.com', Locked = true;
+        EmailAddressListTxt: Label '%1;%2;%3', Locked = true;
         WrongAmountErr: Label 'Wrong %1 on %2. The invoice discount was applied more than once by the allocation account split.', Comment = '%1 = Field Caption, %2 = Table Caption';
 
 
@@ -4697,7 +4697,7 @@ codeunit 134386 "ERM Sales Documents II"
     begin
         // [FEATURE] [AI TEST]
         // [SCENARIO 663010] Ship-to email rejects an invalid address within a semicolon-separated list.
-        asserterror ShipToAddress.Validate("E-Mail", StrSubstNo(EmailAddressListTxt, InvalidEmailAddressTxt));
+        asserterror ShipToAddress.Validate("E-Mail", StrSubstNo(EmailAddressListTxt, 'first@example.com', InvalidEmailAddressTxt, 'second@example.com'));
 
         Assert.ExpectedError(StrSubstNo(InvalidEmailAddressErr, InvalidEmailAddressTxt));
     end;
