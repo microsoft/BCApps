@@ -11,6 +11,7 @@ using Microsoft.Bank.ElectronicFundsTransfer;
 using Microsoft.Bank.Reconciliation;
 using Microsoft.EServices.EDocument;
 using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Reporting;
 using Microsoft.HumanResources.Absence;
 using Microsoft.HumanResources.Employee;

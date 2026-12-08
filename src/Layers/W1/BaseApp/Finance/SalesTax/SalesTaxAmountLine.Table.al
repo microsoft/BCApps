@@ -271,6 +271,7 @@ table 10011 "Sales Tax Amount Line"
         PrevJurisdiction: Code[10];
     begin
         TaxAmount := 0;
+        PrevJurisdiction := '';
         if Find('-') then
             repeat
                 if PrevJurisdiction <> "Tax Jurisdiction Code" then begin
@@ -288,6 +289,7 @@ table 10011 "Sales Tax Amount Line"
         TaxAmount: Decimal;
         PrevJurisdiction: Code[10];
     begin
+        PrevJurisdiction := '';
         if FindSet() then
             repeat
                 if PrevJurisdiction <> "Tax Jurisdiction Code" then begin

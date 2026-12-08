@@ -122,7 +122,7 @@ table 10012 "Sales Tax Amount Difference"
         TaxAmountDifference.SetRange("Document Product Area", "Sales Tax Document Area".FromInteger(ProductArea));
         TaxAmountDifference.SetRange("Document Type", DocType);
         TaxAmountDifference.SetRange("Document No.", DocNo);
-        exit(TaxAmountDifference.FindFirst())
+        exit(not TaxAmountDifference.IsEmpty())
     end;
 
     procedure CopyTaxDifferenceRecords(FromProductArea: Enum "Sales Tax Document Area"; FromDocType: Option Quote,"Order",Invoice,"Credit Memo","Blanket Order","Return Order"; FromDocNo: Code[20]; ToProductArea: Enum "Sales Tax Document Area"; ToDocType: Option ,,Invoice,"Credit Memo"; ToDocNo: Code[20])
