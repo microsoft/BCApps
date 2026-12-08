@@ -653,15 +653,15 @@ codeunit 12184 "Fattura Doc. Helper"
     [Scope('OnPrem')]
     procedure GetFileName(ProgressiveNo: Code[20]): Text[40]
     var
-        ZeroNo: Code[10];
         BaseString: Text;
     begin
-        // - country code + the transmitter's unique identity code + unique progressive number of the file
+        // - country code + the transmitter's unique identity code + unique progressive number of the file (max 5 chars)
         CompanyInformation.Get();
-        BaseString := CopyStr(DelChr(ProgressiveNo, '=', ',?;.:/-_ '), 1, 10);
-        ZeroNo := PadStr('', 10 - StrLen(BaseString), '0');
+        BaseString := DelChr(ProgressiveNo, '=', ',?;.:/-_ ');
+        if StrLen(BaseString) > 5 then
+            BaseString := CopyStr(BaseString, StrLen(BaseString) - 4);
         exit(CompanyInformation."Country/Region Code" +
-          GetCompanyTransmitterId(CompanyInformation) + '_' + ZeroNo + BaseString);
+          GetCompanyTransmitterId(CompanyInformation) + '_' + PadStr('', 5 - StrLen(BaseString), '0') + BaseString);
     end;
 
     internal procedure GetCompanyTransmitterId(CompanyInfo: Record "Company Information"): Text[20]

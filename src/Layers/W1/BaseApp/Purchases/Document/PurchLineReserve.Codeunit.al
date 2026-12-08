@@ -6,6 +6,7 @@ namespace Microsoft.Purchases.Document;
 
 using Microsoft.Foundation.Navigate;
 using Microsoft.Foundation.UOM;
+using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
@@ -306,6 +307,17 @@ codeunit 99000834 "Purch. Line-Reserve"
     begin
         if FindReservEntry(PurchaseLine, ReservationEntry) then
             ReservationEntry.ModifyAll("Planning Flexibility", PurchaseLine."Planning Flexibility");
+    end;
+
+    internal procedure SynchronizeApplToItemEntry(PurchaseLine: Record "Purchase Line"; PreviousApplToItemEntry: BigInteger)
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        PurchaseLine.SetReservationFilters(ReservationEntry);
+        ReservationEntry.SetRange(Positive, false);
+        ReservationEntry.SetFilter(
+            "Appl.-to Item Entry", '%1|%2', 0, PreviousApplToItemEntry);
+        ReservationEntry.ModifyAll("Appl.-to Item Entry", PurchaseLine."Appl.-to Item Entry");
     end;
 
     procedure TransferPurchLineToItemJnlLine(var PurchaseLine: Record "Purchase Line"; var ItemJournalLine: Record "Item Journal Line"; TransferQty: Decimal; var CheckApplToItemEntry: Boolean) Result: Decimal
@@ -696,12 +708,16 @@ codeunit 99000834 "Purch. Line-Reserve"
     local procedure SetReservSourceFor(SourceRecordRef: RecordRef; var ReservationEntry: Record "Reservation Entry"; var CaptionText: Text)
     var
         PurchaseLine: Record "Purchase Line";
+        Item: Record Item;
     begin
         SourceRecordRef.SetTable(PurchaseLine);
         PurchaseLine.TestField("Job No.", '');
         PurchaseLine.TestField("Drop Shipment", false);
         PurchaseLine.TestField(Type, PurchaseLine.Type::Item);
         PurchaseLine.TestField("Expected Receipt Date");
+        Item.SetLoadFields(Reserve);
+        Item.Get(PurchaseLine."No.");
+        Item.TestField(Reserve);
 
         PurchaseLine.SetReservationEntry(ReservationEntry);
 
@@ -1210,6 +1226,8 @@ codeunit 99000834 "Purch. Line-Reserve"
     end;
 
     procedure InitFromPurchLine(var TransactionSpecification: Record "Tracking Specification"; PurchLine: Record "Purchase Line")
+    var
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
     begin
         TransactionSpecification.Init();
         TransactionSpecification.SetItemData(
@@ -1217,6 +1235,10 @@ codeunit 99000834 "Purch. Line-Reserve"
           PurchLine."Qty. per Unit of Measure", PurchLine."Qty. Rounding Precision (Base)");
         TransactionSpecification.SetSource(
           Database::"Purchase Line", PurchLine."Document Type".AsInteger(), PurchLine."Document No.", PurchLine."Line No.", '', 0);
+        if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
+            PurchLine."No.", PurchLine."Appl.-to Item Entry")
+        then
+            TransactionSpecification."Appl.-to Item Entry" := PurchLine."Appl.-to Item Entry";
         if PurchLine.IsCreditDocType() then
             TransactionSpecification.SetQuantities(
               PurchLine."Quantity (Base)", PurchLine."Return Qty. to Ship", PurchLine."Return Qty. to Ship (Base)",
