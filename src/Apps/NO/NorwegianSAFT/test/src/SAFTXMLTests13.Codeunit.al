@@ -1042,6 +1042,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] Currency with "Unrealized Gain Acc." = "U1", "Unrealized Loss Acc." = "U2", "Realized Gain Acc." = "R1", "Realized Loss Acc." = "R2"
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             GLAccount.Next();
             CurrGLAccNo[i] := GLAccount."No.";
@@ -1102,7 +1103,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         Assert.RecordCount(TempXMLBuffer, 6);
         // [THEN] The first one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
         // [THEN] The second to fifth have only "n1:Amount""        "
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             TempXMLBuffer.Next();
@@ -1112,10 +1113,10 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         // [THEN] The sixth one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         TempXMLBuffer.Next();
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
 
         // [THEN] Both credit lines retain their parent, positive magnitudes, currency code and exchange rate
-        VerifyCreditCurrencyAmounts(TempXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCreditCurrencyAmounts(TempXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -1173,6 +1174,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] Currency with "Unrealized Gain Acc." = "U1", "Unrealized Loss Acc." = "U2", "Realized Gain Acc." = "R1", "Realized Loss Acc." = "R2"
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             GLAccount.Next();
             CurrGLAccNo[i] := GLAccount."No.";
@@ -1233,7 +1235,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         Assert.RecordCount(TempXMLBuffer, 6);
         // [THEN] The first one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
         // [THEN] The second to fifth have only "n1:Amount""        "
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             TempXMLBuffer.Next();
@@ -1243,10 +1245,10 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         // [THEN] The sixth one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         TempXMLBuffer.Next();
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
 
         // [THEN] Both credit lines retain their parent, positive magnitudes, currency code and exchange rate
-        VerifyCreditCurrencyAmounts(TempXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCreditCurrencyAmounts(TempXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -1305,6 +1307,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] Currency with "Unrealized Gain Acc." = "U1", "Unrealized Loss Acc." = "U2", "Realized Gain Acc." = "R1", "Realized Loss Acc." = "R2"
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             GLAccount.Next();
             CurrGLAccNo[i] := GLAccount."No.";
@@ -1365,7 +1368,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         Assert.RecordCount(TempXMLBuffer, 6);
         // [THEN] The first one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
         // [THEN] The second to fifth have only "n1:Amount""        "
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             TempXMLBuffer.Next();
@@ -1375,10 +1378,10 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         // [THEN] The sixth one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         TempXMLBuffer.Next();
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
 
         // [THEN] Both credit lines retain their parent, positive magnitudes, currency code and exchange rate
-        VerifyCreditCurrencyAmounts(TempXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCreditCurrencyAmounts(TempXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -1436,6 +1439,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] Currency with "Unrealized Gain Acc." = "U1", "Unrealized Loss Acc." = "U2", "Realized Gain Acc." = "R1", "Realized Loss Acc." = "R2"
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             GLAccount.Next();
             CurrGLAccNo[i] := GLAccount."No.";
@@ -1540,6 +1544,8 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] Vendor Ledger Entry with "Entry No."  = "X", "Currency Code" = EUR, "Transaction No." = "Y", Amount = 0.1 and "Amount (LCY)" = 0
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'EUR');
+        Currency.Modify(true);
         SAFTTestHelper.MockVendLedgEntry(
             GLEntryNo, SAFTExportHeader."Starting Date", Vendor."No.", TransactionNo, Currency.Code, Amount, Amount, AmountLCY, 1 / ExchangeRate, "Gen. Journal Document Type"::Invoice);
 
@@ -1558,7 +1564,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         Assert.RecordCount(TempXMLBuffer, 1);
         // [THEN] The node has subnodes: "n1:Amount" = 0, "n1:CurrencyCode" = EUR, "n1:CurrencyAmount" = 0.1 and "n1:ExchangeRate" = 0.1
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
     end;
 
     [Test]
@@ -1610,6 +1616,8 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] Customer Ledger Entry with "Entry No."  = "X", "Currency Code" = EUR, "Transaction No." = "Y", Amount = 0.1 and "Amount (LCY)" = 0
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'EUR');
+        Currency.Modify(true);
         SAFTTestHelper.MockCustLedgEntry(
             GLEntryNo, SAFTExportHeader."Starting Date", Customer."No.", TransactionNo, Currency.Code, Amount, Amount, AmountLCY, 1 / ExchangeRate, "Gen. Journal Document Type"::Invoice);
 
@@ -1628,7 +1636,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         Assert.RecordCount(TempXMLBuffer, 1);
         // [THEN] The node has subnodes: "n1:Amount" = 0, "n1:CurrencyCode" = EUR, "n1:CurrencyAmount" = 0.1 and "n1:ExchangeRate" = 0.1
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
     end;
 
     [Test]
@@ -1680,6 +1688,8 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] Bank Ledger Entry with "Entry No."  = "X", "Currency Code" = EUR, "Transaction No." = "Y", Amount = 0.1 and "Amount (LCY)" = 0
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'EUR');
+        Currency.Modify(true);
         SAFTTestHelper.MockBankLedgEntry(
             GLEntryNo, SAFTExportHeader."Starting Date", BankAccount."No.", TransactionNo, Currency.Code, Amount, AmountLCY, "Gen. Journal Document Type"::Invoice);
 
@@ -1698,7 +1708,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         Assert.RecordCount(TempXMLBuffer, 1);
         // [THEN] The node has subnodes: "n1:Amount" = 0, "n1:CurrencyCode" = EUR, "n1:CurrencyAmount" = 0.1 and "n1:ExchangeRate" = 0
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, 0);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, 0);
     end;
 
     [Test]
@@ -1898,6 +1908,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         TempXMLBuffer: Record "XML Buffer" temporary;
         TempChildXMLBuffer: Record "XML Buffer" temporary;
         GenJournalLine: array[3] of Record "Gen. Journal Line";
+        Currency: Record Currency;
     begin
         // [SCENARIO 539115] SAF-T Export is exporting currency information for a line that is posted with LCY
         Initialize();
@@ -1912,6 +1923,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] Create and Post Payment Journal
         CreateAndPostPaymentJnl(GenJournalLine, SAFTExportHeader);
+        Currency.Get(GenJournalLine[1]."Currency Code");
 
         // [WHEN] Export G/L Entries to the XML file
         SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
@@ -1929,7 +1941,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         // [THEN] The first one has currency information with an exchange rate in LCY per FCY
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
         VerifyCurrencyAmountInfo(
-            TempChildXMLBuffer, GenJournalLine[1]."Currency Code",
+            TempChildXMLBuffer, Currency."ISO Code",
             GenJournalLine[1].Amount, GenJournalLine[1]."Amount (LCY)", Round(1 / GenJournalLine[1]."Currency Factor", 0.00001));
 
         // [THEN] The second have only "n1:Amount"
@@ -2061,6 +2073,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         TempXMLBuffer: Record "XML Buffer" temporary;
         TempChildXMLBuffer: Record "XML Buffer" temporary;
         GenJournalLine: Record "Gen. Journal Line";
+        Currency: Record Currency;
     begin
         // [FEATURE] [AI test 1.0] [Currency] [Sales]
         // [SCENARIO 564905] A foreign-currency cash receipt exports positive credit magnitudes in SAF-T 1.30.
@@ -2074,6 +2087,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
 
         // [GIVEN] A posted foreign-currency cash receipt for customer "C"
         CreateAndPostCashReceiptJnl(GenJournalLine, SAFTExportHeader);
+        Currency.Get(GenJournalLine."Currency Code");
 
         // [WHEN] Export G/L entries
         SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
@@ -2089,7 +2103,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         Assert.RecordCount(TempXMLBuffer, 1);
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
         VerifyCurrencyAmountInfo(
-            TempChildXMLBuffer, GenJournalLine."Currency Code", Abs(GenJournalLine.Amount),
+            TempChildXMLBuffer, Currency."ISO Code", Abs(GenJournalLine.Amount),
             Abs(GenJournalLine."Amount (LCY)"), Round(1 / GenJournalLine."Currency Factor", 0.00001));
 
         // [THEN] The balancing bank line remains a debit in local currency
@@ -2501,6 +2515,8 @@ codeunit 148110 "SAF-T XML Tests 1.3"
         // [GIVEN] Customer "C" has two foreign-currency credits at 0.5 LCY per FCY in separate months, sharing the debit's transaction number
         Customer.FindFirst();
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
         GLEntryNo :=
             SAFTTestHelper.MockGLEntry(
                 SAFTExportHeader."Starting Date", 'HOLISTIC', GLEntry."G/L Account No.", GLEntry."Transaction No.",
@@ -2547,7 +2563,7 @@ codeunit 148110 "SAF-T XML Tests 1.3"
                 'The foreign-currency line must remain a credit.');
             Assert.RecordCount(TempXMLBuffer, 1);
             VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-            VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, 50, 100, 2);
+            VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", 50, 100, 2);
         until SAFTExportLine.Next() = 0;
 
         // [THEN] The last month contains both journals and the unchanged local-currency debit
@@ -3771,8 +3787,13 @@ codeunit 148110 "SAF-T XML Tests 1.3"
     end;
 
     local procedure GetDifferentCurrencyCode(): Code[10]
+    var
+        Currency: Record Currency;
     begin
-        exit(LibraryERM.CreateCurrencyWithRandomExchRates());
+        Currency.Get(LibraryERM.CreateCurrencyWithRandomExchRates());
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
+        exit(Currency.Code);
     end;
 
     [MessageHandler]
