@@ -293,6 +293,7 @@ codeunit 148318 "Expense Capabilities API Test"
         ExpenseAgentSetup."Allow No Receipt" := true;
         ExpenseAgentSetup.Modify();
 
+        // [WHEN] Receipt compliance support is queried.
         // [THEN] receiptCompliance is enabled
         Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::ReceiptCompliance),
             'receiptCompliance must be enabled when Allow No Receipt is true.');
@@ -318,6 +319,7 @@ codeunit 148318 "Expense Capabilities API Test"
         ExpenseAgentSetup."Allow No Receipt" := false;
         ExpenseAgentSetup.Modify();
 
+        // [WHEN] Receipt compliance support is queried.
         // [THEN] receiptCompliance is disabled
         Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::ReceiptCompliance),
             'receiptCompliance must be disabled when Allow No Receipt is false.');
