@@ -75,6 +75,138 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         MixedDocumentTaxModeErr: Label 'Tax area %1 must use the same document sales tax calculation mode as tax area %2.', Comment = '%1 = line tax area code, %2 = document tax area code';
         TaxAreaWithoutJurisdictionsErr: Label 'Specify at least one tax jurisdiction for tax area %1 before using document tax calculation.', Comment = '%1 = tax area code';
 
+    procedure PreviewSalesDocumentTax(
+        SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; IncludeCurrentLine: Boolean;
+        var TempPreviewSalesLine: Record "Sales Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    var
+        SourceSalesLine: Record "Sales Line";
+        TempSourceSalesLine: Record "Sales Line" temporary;
+        TempSalesLine: Record "Sales Line" temporary;
+    begin
+        if not IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then
+            exit(false);
+        if IncludeCurrentLine then begin
+            SalesLine.TestField("Document Type", SalesHeader."Document Type");
+            SalesLine.TestField("Document No.", SalesHeader."No.");
+        end;
+
+        if SalesLine.IsTemporary() then begin
+            TempSourceSalesLine.Copy(SalesLine, true);
+            TempSourceSalesLine.Reset();
+            TempSourceSalesLine.SetRange("Document Type", SalesHeader."Document Type");
+            TempSourceSalesLine.SetRange("Document No.", SalesHeader."No.");
+            if TempSourceSalesLine.FindSet() then
+                repeat
+                    TempSalesLine := TempSourceSalesLine;
+                    TempSalesLine.Insert();
+                until TempSourceSalesLine.Next() = 0;
+        end else begin
+            SourceSalesLine.SetRange("Document Type", SalesHeader."Document Type");
+            SourceSalesLine.SetRange("Document No.", SalesHeader."No.");
+            if SourceSalesLine.FindSet() then
+                repeat
+                    TempSalesLine := SourceSalesLine;
+                    TempSalesLine.Insert();
+                until SourceSalesLine.Next() = 0;
+        end;
+        if IncludeCurrentLine then begin
+            if TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then begin
+                TempSalesLine.TransferFields(SalesLine, false);
+                TempSalesLine.Modify();
+            end else begin
+                TempSalesLine := SalesLine;
+                TempSalesLine.Insert();
+            end;
+        end;
+
+        if not CalculateSalesDocumentTax(SalesHeader, TempSalesLine, TempSalesTaxAmountLine) then
+            exit(false);
+        TempPreviewSalesLine.Reset();
+        TempPreviewSalesLine.DeleteAll();
+        TempSalesLine.Reset();
+        if TempSalesLine.FindSet() then
+            repeat
+                TempPreviewSalesLine := TempSalesLine;
+                TempPreviewSalesLine.Insert();
+            until TempSalesLine.Next() = 0;
+        if IncludeCurrentLine then
+            if TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then
+                SalesLine.TransferFields(TempSalesLine, false);
+        exit(true);
+    end;
+
+    procedure PreviewPurchaseDocumentTax(
+        PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; IncludeCurrentLine: Boolean;
+        var TempPreviewPurchaseLine: Record "Purchase Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    var
+        SourcePurchaseLine: Record "Purchase Line";
+        TempSourcePurchaseLine: Record "Purchase Line" temporary;
+        TempPurchaseLine: Record "Purchase Line" temporary;
+    begin
+        if not IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code") then
+            exit(false);
+        if IncludeCurrentLine then begin
+            PurchaseLine.TestField("Document Type", PurchaseHeader."Document Type");
+            PurchaseLine.TestField("Document No.", PurchaseHeader."No.");
+        end;
+
+        if PurchaseLine.IsTemporary() then begin
+            TempSourcePurchaseLine.Copy(PurchaseLine, true);
+            TempSourcePurchaseLine.Reset();
+            TempSourcePurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+            TempSourcePurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+            if TempSourcePurchaseLine.FindSet() then
+                repeat
+                    TempPurchaseLine := TempSourcePurchaseLine;
+                    TempPurchaseLine.Insert();
+                until TempSourcePurchaseLine.Next() = 0;
+        end else begin
+            SourcePurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+            SourcePurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+            if SourcePurchaseLine.FindSet() then
+                repeat
+                    TempPurchaseLine := SourcePurchaseLine;
+                    TempPurchaseLine.Insert();
+                until SourcePurchaseLine.Next() = 0;
+        end;
+        if IncludeCurrentLine then begin
+            if TempPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.") then begin
+                TempPurchaseLine.TransferFields(PurchaseLine, false);
+                TempPurchaseLine.Modify();
+            end else begin
+                TempPurchaseLine := PurchaseLine;
+                TempPurchaseLine.Insert();
+            end;
+        end;
+
+        if not CalculatePurchaseDocumentTax(PurchaseHeader, TempPurchaseLine, TempSalesTaxAmountLine) then
+            exit(false);
+        TempPreviewPurchaseLine.Reset();
+        TempPreviewPurchaseLine.DeleteAll();
+        TempPurchaseLine.Reset();
+        if TempPurchaseLine.FindSet() then
+            repeat
+                TempPreviewPurchaseLine := TempPurchaseLine;
+                TempPreviewPurchaseLine.Insert();
+            until TempPurchaseLine.Next() = 0;
+        if IncludeCurrentLine then
+            if TempPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.") then
+                PurchaseLine.TransferFields(TempPurchaseLine, false);
+        exit(true);
+    end;
+
+    internal procedure IsDocumentTaxCalculationEnabled(TaxAreaCode: Code[20]): Boolean
+    var
+        DocumentTaxArea: Record "Tax Area";
+    begin
+        if TaxAreaCode = '' then
+            exit(false);
+        DocumentTaxArea.Get(TaxAreaCode);
+        if not DocumentTaxArea.IsDocumentTaxModeConfigurable() then
+            exit(false);
+        exit(DocumentTaxArea.GetSalesTaxCalculationMode() <> "Sales Tax Calculation Mode"::Legacy);
+    end;
+
     procedure CalculateSalesDocumentTax(
         var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
         var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean

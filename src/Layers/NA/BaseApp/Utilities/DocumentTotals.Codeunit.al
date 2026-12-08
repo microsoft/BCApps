@@ -56,8 +56,10 @@ codeunit 57 "Document Totals"
         TotalSalesLine2.SetRange("Document Type", SalesLine."Document Type");
         TotalSalesLine2.SetRange("Document No.", SalesLine."Document No.");
         OnAfterSalesLineSetFilters(TotalSalesLine2, SalesLine);
-        TotalSalesLine2.CalcSums("Line Amount", Amount, "Amount Including VAT", "Inv. Discount Amount");
-        VATAmount := TotalSalesLine2."Amount Including VAT" - TotalSalesLine2.Amount;
+        if not CalculateSalesDocumentTaxTotals(SalesLine, TotalSalesLine2, VATAmount) then begin
+            TotalSalesLine2.CalcSums("Line Amount", Amount, "Amount Including VAT", "Inv. Discount Amount");
+            VATAmount := TotalSalesLine2."Amount Including VAT" - TotalSalesLine2.Amount;
+        end;
         TotalSalesLine := TotalSalesLine2;
     end;
 
@@ -105,8 +107,10 @@ codeunit 57 "Document Totals"
                 end;
         end;
 
-        TotalSalesLine2.CalcSums(Amount, "Amount Including VAT", "Line Amount", "Inv. Discount Amount");
-        VATAmount := TotalSalesLine2."Amount Including VAT" - TotalSalesLine2.Amount;
+        if not CalculateSalesDocumentTaxTotals(TotalSalesHeader, TotalSalesLine2, false, TotalSalesLine2, VATAmount) then begin
+            TotalSalesLine2.CalcSums(Amount, "Amount Including VAT", "Line Amount", "Inv. Discount Amount");
+            VATAmount := TotalSalesLine2."Amount Including VAT" - TotalSalesLine2.Amount;
+        end;
         InvoiceDiscountAmount := TotalSalesLine2."Inv. Discount Amount";
 
         if (InvoiceDiscountAmount = 0) or (TotalSalesLine2."Line Amount" = 0) then begin
@@ -432,10 +436,12 @@ codeunit 57 "Document Totals"
         if IsHandled then
             exit;
 
-        TotalSalesLine."Line Amount" += SalesLine."Line Amount" - xSalesLine."Line Amount";
-        TotalSalesLine."Amount Including VAT" += SalesLine."Amount Including VAT" - xSalesLine."Amount Including VAT";
-        TotalSalesLine.Amount += SalesLine.Amount - xSalesLine.Amount;
-        VATAmount := TotalSalesLine."Amount Including VAT" - TotalSalesLine.Amount;
+        if not CalculateSalesDocumentTaxTotals(SalesLine, TotalSalesLine, VATAmount) then begin
+            TotalSalesLine."Line Amount" += SalesLine."Line Amount" - xSalesLine."Line Amount";
+            TotalSalesLine."Amount Including VAT" += SalesLine."Amount Including VAT" - xSalesLine."Amount Including VAT";
+            TotalSalesLine.Amount += SalesLine.Amount - xSalesLine.Amount;
+            VATAmount := TotalSalesLine."Amount Including VAT" - TotalSalesLine.Amount;
+        end;
         if SalesLine."Inv. Discount Amount" <> xSalesLine."Inv. Discount Amount" then begin
             if (InvoiceDiscountPct > -0.01) and (InvoiceDiscountPct < 0.01) then // To avoid decimal overflow later
                 InvDiscountBaseAmount := 0
@@ -623,10 +629,12 @@ codeunit 57 "Document Totals"
         if IsHandled then
             exit;
 
-        TotalPurchaseLine."Line Amount" += PurchaseLine."Line Amount" - xPurchaseLine."Line Amount";
-        TotalPurchaseLine."Amount Including VAT" += PurchaseLine."Amount Including VAT" - xPurchaseLine."Amount Including VAT";
-        TotalPurchaseLine.Amount += PurchaseLine.Amount - xPurchaseLine.Amount;
-        VATAmount := TotalPurchaseLine."Amount Including VAT" - TotalPurchaseLine.Amount;
+        if not CalculatePurchaseDocumentTaxTotals(PurchaseLine, TotalPurchaseLine, VATAmount) then begin
+            TotalPurchaseLine."Line Amount" += PurchaseLine."Line Amount" - xPurchaseLine."Line Amount";
+            TotalPurchaseLine."Amount Including VAT" += PurchaseLine."Amount Including VAT" - xPurchaseLine."Amount Including VAT";
+            TotalPurchaseLine.Amount += PurchaseLine.Amount - xPurchaseLine.Amount;
+            VATAmount := TotalPurchaseLine."Amount Including VAT" - TotalPurchaseLine.Amount;
+        end;
         if PurchaseLine."Inv. Discount Amount" <> xPurchaseLine."Inv. Discount Amount" then begin
             if (InvoiceDiscountPct > -0.01) and (InvoiceDiscountPct < 0.01) then // To avoid decimal overflow later
                 InvDiscountBaseAmount := 0
@@ -651,8 +659,10 @@ codeunit 57 "Document Totals"
         TotalPurchaseLine2.SetRange("Document Type", PurchaseLine."Document Type");
         TotalPurchaseLine2.SetRange("Document No.", PurchaseLine."Document No.");
         OnAfterPurchaseLineSetFilters(TotalPurchaseLine2, PurchaseLine);
-        TotalPurchaseLine2.CalcSums("Line Amount", Amount, "Amount Including VAT", "Inv. Discount Amount");
-        VATAmount := TotalPurchaseLine2."Amount Including VAT" - TotalPurchaseLine2.Amount;
+        if not CalculatePurchaseDocumentTaxTotals(PurchaseLine, TotalPurchaseLine2, VATAmount) then begin
+            TotalPurchaseLine2.CalcSums("Line Amount", Amount, "Amount Including VAT", "Inv. Discount Amount");
+            VATAmount := TotalPurchaseLine2."Amount Including VAT" - TotalPurchaseLine2.Amount;
+        end;
         OnCalculatePurchasePageTotalsOnAfterCalculateVATAmount(TotalPurchaseLine, VATAmount, PurchaseLine, TotalPurchaseLine2);
         TotalPurchaseLine := TotalPurchaseLine2;
     end;
@@ -669,6 +679,7 @@ codeunit 57 "Document Totals"
         TotalPurchaseLine2: Record "Purchase Line";
         GroupedVATAmount: Decimal;
         IsHandled: Boolean;
+        DocumentTaxCalculated: Boolean;
     begin
         IsHandled := false;
         OnBeforeCalculatePurchaseSubPageTotals(TotalPurchaseHeader, TotalPurchaseLine, VATAmount, InvoiceDiscountAmount, InvoiceDiscountPct, IsHandled);
@@ -697,7 +708,9 @@ codeunit 57 "Document Totals"
                 end;
         end;
 
-        TotalPurchaseLine2.CalcSums(Amount, "Amount Including VAT", "Line Amount", "Inv. Discount Amount");
+        DocumentTaxCalculated := CalculatePurchaseDocumentTaxTotals(TotalPurchaseHeader, TotalPurchaseLine2, false, TotalPurchaseLine2, VATAmount);
+        if not DocumentTaxCalculated then
+            TotalPurchaseLine2.CalcSums(Amount, "Amount Including VAT", "Line Amount", "Inv. Discount Amount");
         OnCalculatePurchaseSubPageTotalsOnAfterRecalculate(TotalPurchaseLine2);
         VATAmount := TotalPurchaseLine2."Amount Including VAT" - TotalPurchaseLine2.Amount;
         InvoiceDiscountAmount := TotalPurchaseLine2."Inv. Discount Amount";
@@ -725,16 +738,76 @@ codeunit 57 "Document Totals"
                     end;
             end;
 
-        if GetGroupedVATAmount(TotalPurchaseHeader, GroupedVATAmount) and (GroupedVATAmount <> VATAmount) then begin
-            VATAmount := GroupedVATAmount;
-            TotalPurchaseLine2."Amount Including VAT" := TotalPurchaseLine2.Amount + VATAmount;
-            TotalPurchaseLine."Amount Including VAT" := TotalPurchaseLine2."Amount Including VAT";
-        end;
+        if not DocumentTaxCalculated then
+            if GetGroupedVATAmount(TotalPurchaseHeader, GroupedVATAmount) and (GroupedVATAmount <> VATAmount) then begin
+                VATAmount := GroupedVATAmount;
+                TotalPurchaseLine2."Amount Including VAT" := TotalPurchaseLine2.Amount + VATAmount;
+                TotalPurchaseLine."Amount Including VAT" := TotalPurchaseLine2."Amount Including VAT";
+            end;
 
         OnAfterCalculatePurchaseSubPageTotals(
           TotalPurchaseHeader, TotalPurchaseLine, VATAmount, InvoiceDiscountAmount, InvoiceDiscountPct, TotalPurchaseLine2);
 
         TotalPurchaseLine := TotalPurchaseLine2;
+    end;
+
+    local procedure CalculateSalesDocumentTaxTotals(var SalesLine: Record "Sales Line"; var TotalSalesLine: Record "Sales Line"; var VATAmount: Decimal): Boolean
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        if not SalesHeader.Get(SalesLine."Document Type", SalesLine."Document No.") then
+            exit(false);
+        exit(CalculateSalesDocumentTaxTotals(SalesHeader, SalesLine, true, TotalSalesLine, VATAmount));
+    end;
+
+    local procedure CalculateSalesDocumentTaxTotals(
+        SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; IncludeCurrentLine: Boolean;
+        var TotalSalesLine: Record "Sales Line"; var VATAmount: Decimal): Boolean
+    var
+        TempSalesLine: Record "Sales Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        if not SalesTaxCalculate.PreviewSalesDocumentTax(SalesHeader, SalesLine, IncludeCurrentLine, TempSalesLine, TempSalesTaxAmountLine) then
+            exit(false);
+        TempSalesLine.SetView(TotalSalesLine.GetView());
+        TempSalesLine.CalcSums("Line Amount", "Inv. Discount Amount", Amount, "Amount Including VAT");
+        TotalSalesLine."Line Amount" := TempSalesLine."Line Amount";
+        TotalSalesLine."Inv. Discount Amount" := TempSalesLine."Inv. Discount Amount";
+        TotalSalesLine.Amount := TempSalesLine.Amount;
+        TotalSalesLine."Amount Including VAT" := TempSalesLine."Amount Including VAT";
+        VATAmount := TotalSalesLine."Amount Including VAT" - TotalSalesLine.Amount;
+        exit(true);
+    end;
+
+    local procedure CalculatePurchaseDocumentTaxTotals(var PurchaseLine: Record "Purchase Line"; var TotalPurchaseLine: Record "Purchase Line"; var VATAmount: Decimal): Boolean
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        if not PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.") then
+            exit(false);
+        exit(CalculatePurchaseDocumentTaxTotals(PurchaseHeader, PurchaseLine, true, TotalPurchaseLine, VATAmount));
+    end;
+
+    local procedure CalculatePurchaseDocumentTaxTotals(
+        PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; IncludeCurrentLine: Boolean;
+        var TotalPurchaseLine: Record "Purchase Line"; var VATAmount: Decimal): Boolean
+    var
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        if not SalesTaxCalculate.PreviewPurchaseDocumentTax(PurchaseHeader, PurchaseLine, IncludeCurrentLine, TempPurchaseLine, TempSalesTaxAmountLine) then
+            exit(false);
+        TempPurchaseLine.SetView(TotalPurchaseLine.GetView());
+        TempPurchaseLine.CalcSums("Line Amount", "Inv. Discount Amount", Amount, "Amount Including VAT", "Tax To Be Expensed");
+        TotalPurchaseLine."Line Amount" := TempPurchaseLine."Line Amount";
+        TotalPurchaseLine."Inv. Discount Amount" := TempPurchaseLine."Inv. Discount Amount";
+        TotalPurchaseLine.Amount := TempPurchaseLine.Amount;
+        TotalPurchaseLine."Amount Including VAT" := TempPurchaseLine."Amount Including VAT";
+        TotalPurchaseLine."Tax To Be Expensed" := TempPurchaseLine."Tax To Be Expensed";
+        VATAmount := TotalPurchaseLine."Amount Including VAT" - TotalPurchaseLine.Amount;
+        exit(true);
     end;
 
     local procedure GetGroupedVATAmount(var PurchHeader: Record "Purchase Header"; var GroupedVATAmount: Decimal): Boolean

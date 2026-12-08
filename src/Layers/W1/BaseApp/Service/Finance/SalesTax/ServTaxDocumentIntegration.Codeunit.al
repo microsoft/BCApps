@@ -14,6 +14,79 @@ codeunit 5969 "Serv. Tax Document Integration" implements "Serv. Tax Document Ev
     var
         SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
 
+    procedure PreviewServiceDocumentTax(var ServiceLine: Record "Service Line"): Boolean
+    var
+        ServiceHeader: Record "Service Header";
+        TempPreviewServiceLine: Record "Service Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+    begin
+        if (ServiceLine."Document No." = '') or (ServiceLine.Type = ServiceLine.Type::" ") or (ServiceLine."No." = '') then
+            exit(false);
+        ServiceHeader.Get(ServiceLine."Document Type", ServiceLine."Document No.");
+        exit(PreviewServiceDocumentTax(ServiceHeader, ServiceLine, true, TempPreviewServiceLine, TempSalesTaxAmountLine));
+    end;
+
+    procedure PreviewServiceDocumentTax(
+        ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; IncludeCurrentLine: Boolean;
+        var TempPreviewServiceLine: Record "Service Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    var
+        SourceServiceLine: Record "Service Line";
+        TempSourceServiceLine: Record "Service Line" temporary;
+        TempServiceLine: Record "Service Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        if not SalesTaxCalculate.IsDocumentTaxCalculationEnabled(ServiceHeader."Tax Area Code") then
+            exit(false);
+        if IncludeCurrentLine then begin
+            ServiceLine.TestField("Document Type", ServiceHeader."Document Type");
+            ServiceLine.TestField("Document No.", ServiceHeader."No.");
+        end;
+
+        if ServiceLine.IsTemporary() then begin
+            TempSourceServiceLine.Copy(ServiceLine, true);
+            TempSourceServiceLine.Reset();
+            TempSourceServiceLine.SetRange("Document Type", ServiceHeader."Document Type");
+            TempSourceServiceLine.SetRange("Document No.", ServiceHeader."No.");
+            if TempSourceServiceLine.FindSet() then
+                repeat
+                    TempServiceLine := TempSourceServiceLine;
+                    TempServiceLine.Insert();
+                until TempSourceServiceLine.Next() = 0;
+        end else begin
+            SourceServiceLine.SetRange("Document Type", ServiceHeader."Document Type");
+            SourceServiceLine.SetRange("Document No.", ServiceHeader."No.");
+            if SourceServiceLine.FindSet() then
+                repeat
+                    TempServiceLine := SourceServiceLine;
+                    TempServiceLine.Insert();
+                until SourceServiceLine.Next() = 0;
+        end;
+        if IncludeCurrentLine then begin
+            if TempServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.") then begin
+                TempServiceLine.TransferFields(ServiceLine, false);
+                TempServiceLine.Modify();
+            end else begin
+                TempServiceLine := ServiceLine;
+                TempServiceLine.Insert();
+            end;
+        end;
+
+        if not CalculateServiceDocumentTax(ServiceHeader, TempServiceLine, TempSalesTaxAmountLine) then
+            exit(false);
+        TempPreviewServiceLine.Reset();
+        TempPreviewServiceLine.DeleteAll();
+        TempServiceLine.Reset();
+        if TempServiceLine.FindSet() then
+            repeat
+                TempPreviewServiceLine := TempServiceLine;
+                TempPreviewServiceLine.Insert();
+            until TempServiceLine.Next() = 0;
+        if IncludeCurrentLine then
+            if TempServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.") then
+                ServiceLine.TransferFields(TempServiceLine, false);
+        exit(true);
+    end;
+
     procedure CalculateServiceDocumentTax(
         var ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line";
         var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean

@@ -371,6 +371,281 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         TempPurchaseLine.TestField("Amount Including VAT", 123);
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentPreviewUsesPendingAmountsWithoutWritingLines()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        OtherSalesHeader: Record "Sales Header";
+        TempSalesLine: Record "Sales Line" temporary;
+        TempPreviewSalesLine: Record "Sales Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        OriginalView: Text;
+    begin
+        // [SCENARIO] A filtered pending edit uses the whole document for thresholds without saving any source lines.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        PreparePolicySalesHeader(SalesHeader, TaxArea.Code);
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 10000);
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 20000);
+        PreparePolicySalesHeader(OtherSalesHeader, TaxArea.Code);
+        CreatePolicySalesLine(TempSalesLine, OtherSalesHeader, TaxDetail."Tax Group Code", 10000);
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        TempSalesLine."Line Amount" := 210;
+        TempSalesLine.SetRange("Line No.", 10000);
+        OriginalView := TempSalesLine.GetView();
+
+        Assert.IsTrue(
+            SalesTaxCalculate.PreviewSalesDocumentTax(SalesHeader, TempSalesLine, true, TempPreviewSalesLine, TempSalesTaxAmountLine),
+            'The explicit CA policy must enable a document preview.');
+
+        Assert.AreEqual(OriginalView, TempSalesLine.GetView(), 'Preview must preserve the caller view.');
+        TempSalesLine.TestField("Amount Including VAT", 233.33);
+        SalesHeader.TestField(Amount, 0);
+        Assert.RecordCount(TempPreviewSalesLine, 2);
+        TempPreviewSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 20000);
+        TempPreviewSalesLine.TestField("Amount Including VAT", 116.67);
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        TempSalesLine.TestField("Line Amount", 110);
+        TempSalesLine.TestField("Amount Including VAT", 0);
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 20000);
+        TempSalesLine.TestField("Amount Including VAT", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentTotalsPreviewPendingEditsAndStoredSubpageAmounts()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        OldSalesLine: Record "Sales Line";
+        TotalSalesLine: Record "Sales Line";
+        TempSalesLine: Record "Sales Line" temporary;
+        DocumentTotals: Codeunit "Document Totals";
+        VATAmount: Decimal;
+        InvoiceDiscountAmount: Decimal;
+        InvoiceDiscountPct: Decimal;
+    begin
+        // [SCENARIO] Page/delta totals include unsaved edits; subpage refresh uses stored lines without rewriting them.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        PreparePolicySalesHeader(SalesHeader, TaxArea.Code);
+        SalesHeader.Insert();
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 10000);
+        SalesLine := TempSalesLine;
+        SalesLine.Insert();
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 20000);
+        SalesLine := TempSalesLine;
+        SalesLine.Insert();
+        SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        OldSalesLine := SalesLine;
+        SalesLine."Line Amount" := 210;
+        InvoiceDiscountAmount := 20;
+
+        DocumentTotals.SalesDeltaUpdateTotals(SalesLine, OldSalesLine, TotalSalesLine, VATAmount, InvoiceDiscountAmount, InvoiceDiscountPct);
+
+        TotalSalesLine.TestField(Amount, 300);
+        TotalSalesLine.TestField("Amount Including VAT", 350);
+        SalesLine.TestField("Amount Including VAT", 233.33);
+        Assert.AreEqual(50, VATAmount, 'Delta totals must include the changed CA document threshold.');
+        DocumentTotals.CalculateSalesSubPageTotals(SalesHeader, TotalSalesLine, VATAmount, InvoiceDiscountAmount, InvoiceDiscountPct);
+        TotalSalesLine.TestField(Amount, 200);
+        TotalSalesLine.TestField("Amount Including VAT", 230);
+        Assert.AreEqual(30, VATAmount, 'A stored-only refresh must not accidentally overlay the aggregate as a document line.');
+        DocumentTotals.CalculateSalesPageTotals(TotalSalesLine, VATAmount, SalesLine);
+        TotalSalesLine.TestField("Amount Including VAT", 350);
+        SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        SalesLine.TestField("Line Amount", 110);
+        SalesLine.TestField("Amount Including VAT", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentPreviewIncludesNewUseTaxLineInFCY()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        Currency: Record Currency;
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        TempPreviewPurchaseLine: Record "Purchase Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] An uninserted use-tax line is previewed with FCY expense tax without appearing in source storage.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"US Document");
+        LibraryERM.CreateCurrency(Currency);
+        Currency."Amount Rounding Precision" := 0.01;
+        Currency.Modify();
+        LibraryERM.CreateExchangeRate(Currency.Code, WorkDate(), 2, 2);
+        PreparePolicyPurchaseHeader(PurchaseHeader, TaxArea.Code);
+        PurchaseHeader."Currency Code" := Currency.Code;
+        PurchaseHeader."Currency Factor" := 2;
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 10000);
+        TempPurchaseLine."Line Amount" := 210;
+        TempPurchaseLine.Modify();
+        TempPurchaseLine."Line No." := 20000;
+        TempPurchaseLine."Use Tax" := true;
+        TempPurchaseLine.SetRange("Line No.", 20000);
+
+        Assert.IsTrue(
+            SalesTaxCalculate.PreviewPurchaseDocumentTax(PurchaseHeader, TempPurchaseLine, true, TempPreviewPurchaseLine, TempSalesTaxAmountLine),
+            'The explicit US policy must enable a document preview.');
+
+        TempPurchaseLine.TestField("Amount Including VAT", 200);
+        TempPurchaseLine.TestField("Tax To Be Expensed", 20);
+        TempPurchaseLine.TestField("Outstanding Amount (LCY)", 50);
+        Assert.IsTrue(TempPurchaseLine.IsEmpty(), 'The pending line must not be inserted into source storage.');
+        Assert.RecordCount(TempPreviewPurchaseLine, 2);
+        TempPreviewPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        TempPreviewPurchaseLine.TestField("Amount Including VAT", 220);
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        TempPurchaseLine.TestField("Amount Including VAT", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentTotalsKeepUseTaxOutOfVendorAmounts()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        OldPurchaseLine: Record "Purchase Line";
+        TotalPurchaseLine: Record "Purchase Line";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        DocumentTotals: Codeunit "Document Totals";
+        VATAmount: Decimal;
+        InvoiceDiscountAmount: Decimal;
+        InvoiceDiscountPct: Decimal;
+    begin
+        // [SCENARIO] Preview totals expose expense tax without charging use tax to the vendor or applying legacy VAT grouping.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxDetail."Expense/Capitalize" := true;
+        TaxDetail.Modify();
+        PreparePolicyPurchaseHeader(PurchaseHeader, TaxArea.Code);
+        PurchaseHeader.Insert();
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 10000);
+        PurchaseLine := TempPurchaseLine;
+        PurchaseLine.Insert();
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 20000);
+        TempPurchaseLine."Use Tax" := true;
+        PurchaseLine := TempPurchaseLine;
+        PurchaseLine.Insert();
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        OldPurchaseLine := PurchaseLine;
+        PurchaseLine."Line Amount" := 210;
+        InvoiceDiscountAmount := 20;
+
+        DocumentTotals.PurchaseDeltaUpdateTotals(PurchaseLine, OldPurchaseLine, TotalPurchaseLine, VATAmount, InvoiceDiscountAmount, InvoiceDiscountPct);
+
+        TotalPurchaseLine.TestField(Amount, 300);
+        TotalPurchaseLine.TestField("Amount Including VAT", 330);
+        TotalPurchaseLine.TestField("Tax To Be Expensed", 40);
+        Assert.AreEqual(30, VATAmount, 'Vendor VAT must exclude use tax.');
+        DocumentTotals.CalculatePurchaseSubPageTotals(PurchaseHeader, TotalPurchaseLine, VATAmount, InvoiceDiscountAmount, InvoiceDiscountPct);
+        TotalPurchaseLine.TestField(Amount, 200);
+        TotalPurchaseLine.TestField("Amount Including VAT", 210);
+        TotalPurchaseLine.TestField("Tax To Be Expensed", 20);
+        Assert.AreEqual(10, VATAmount, 'Legacy VAT grouping must not overwrite document tax.');
+        DocumentTotals.CalculatePurchasePageTotals(TotalPurchaseLine, VATAmount, PurchaseLine);
+        TotalPurchaseLine.TestField("Amount Including VAT", 330);
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        PurchaseLine.TestField("Line Amount", 110);
+        PurchaseLine.TestField("Tax To Be Expensed", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DocumentTaxPreviewPreservesLegacyBuffers()
+    var
+        TaxArea: Record "Tax Area";
+        SalesHeader: Record "Sales Header";
+        TempSalesLine: Record "Sales Line" temporary;
+        TempPreviewSalesLine: Record "Sales Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] Legacy must not clear preview buffers or apply unsupported-setup checks.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        TaxArea.Get(CreateTaxArea());
+        PreparePolicySalesHeader(SalesHeader, TaxArea.Code);
+        SalesHeader."Prices Including VAT" := true;
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, '', 10000);
+        TempSalesLine."Amount Including VAT" := 123;
+        TempPreviewSalesLine."Amount Including VAT" := 321;
+        TempPreviewSalesLine.Insert();
+        TempSalesTaxAmountLine."Tax Amount" := 23;
+        TempSalesTaxAmountLine.Insert();
+
+        Assert.IsFalse(
+            SalesTaxCalculate.PreviewSalesDocumentTax(SalesHeader, TempSalesLine, true, TempPreviewSalesLine, TempSalesTaxAmountLine),
+            'Legacy must retain the existing preview path.');
+
+        TempSalesLine.TestField("Amount Including VAT", 123);
+        TempPreviewSalesLine.FindFirst();
+        TempPreviewSalesLine.TestField("Amount Including VAT", 321);
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", 23);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DocumentTaxPreviewRestoresPendingLineOnValidationError()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        TempSalesLine: Record "Sales Line" temporary;
+        TempPreviewSalesLine: Record "Sales Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        OriginalView: Text;
+    begin
+        // [SCENARIO] Invalid pending setup does not overwrite the source record/view or an existing preview result.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"US Document");
+        SecondTaxArea.Get(CreateTaxArea());
+        PreparePolicySalesHeader(SalesHeader, TaxArea.Code);
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 10000);
+        TempSalesLine."Tax Area Code" := SecondTaxArea.Code;
+        TempSalesLine.SetRange("Line No.", 10000);
+        OriginalView := TempSalesLine.GetView();
+        TempPreviewSalesLine."Amount Including VAT" := 321;
+        TempPreviewSalesLine.Insert();
+
+        asserterror SalesTaxCalculate.PreviewSalesDocumentTax(SalesHeader, TempSalesLine, true, TempPreviewSalesLine, TempSalesTaxAmountLine);
+        Assert.ExpectedError('must use the same document sales tax calculation mode');
+
+        Assert.AreEqual(OriginalView, TempSalesLine.GetView(), 'An invalid preview must restore the source view.');
+        TempSalesLine.TestField("Tax Area Code", SecondTaxArea.Code);
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        TempSalesLine.TestField("Tax Area Code", TaxArea.Code);
+        TempSalesLine.TestField("Amount Including VAT", 0);
+        TempPreviewSalesLine.FindFirst();
+        TempPreviewSalesLine.TestField("Amount Including VAT", 321);
+    end;
+
     local procedure PreparePolicyPurchaseHeader(var PurchaseHeader: Record "Purchase Header"; TaxAreaCode: Code[20])
     begin
         PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;

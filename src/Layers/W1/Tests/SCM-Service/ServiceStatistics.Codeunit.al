@@ -224,6 +224,180 @@ codeunit 136130 "Service Statistics"
         TempServiceLine.TestField("Amount Including VAT", 123);
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceDocumentPreviewIncludesNewLineWithoutWritingSource()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        ServiceHeader: Record "Service Header";
+        TempServiceLine: Record "Service Line" temporary;
+        TempPreviewServiceLine: Record "Service Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
+        OriginalView: Text;
+    begin
+        // [SCENARIO] A pending service line shares document thresholds without changing stored taxable or exempt lines.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreateServiceDocumentTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        PreparePolicyServiceHeader(ServiceHeader, TaxArea.Code);
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 10000);
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 20000);
+        TempServiceLine."Tax Liable" := false;
+        TempServiceLine.Modify();
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempServiceLine."Line No." := 30000;
+        TempServiceLine.SetRange("Line No.", 30000);
+        OriginalView := TempServiceLine.GetView();
+
+        Assert.IsTrue(
+            ServTaxDocumentIntegration.PreviewServiceDocumentTax(
+                ServiceHeader, TempServiceLine, true, TempPreviewServiceLine, TempSalesTaxAmountLine),
+            'Document tax policy must enable the service preview.');
+
+        Assert.AreEqual(OriginalView, TempServiceLine.GetView(), 'Preview must preserve the caller view.');
+        TempServiceLine.TestField("Amount Including VAT", 115);
+        TempServiceLine.TestField("Outstanding Amount", 57.5);
+        TempServiceLine.TestField("Shipped Not Invoiced", 57.5);
+        Assert.IsTrue(TempServiceLine.IsEmpty(), 'The pending service line must not be inserted.');
+        Assert.RecordCount(TempPreviewServiceLine, 3);
+        TempPreviewServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempPreviewServiceLine.TestField("Amount Including VAT", 115);
+        TempPreviewServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 20000);
+        TempPreviewServiceLine.TestField("Amount Including VAT", 100);
+        TempPreviewServiceLine.TestField("VAT %", 0);
+        TempServiceLine.Reset();
+        Assert.RecordCount(TempServiceLine, 2);
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempServiceLine.TestField("Amount Including VAT", 0);
+        ServiceHeader.TestField(Amount, 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceInvoicePageSaveUsesDocumentTaxWithoutWritingSiblingLines()
+    var
+        TaxArea: Record "Tax Area";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        ServiceInvoiceSubform: TestPage "Service Invoice Subform";
+    begin
+        // [SCENARIO] Saving an invoice line uses document thresholds but does not save calculated sibling lines.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreateServiceTaxPageDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice);
+
+        ServiceInvoiceSubform.OpenEdit();
+        ServiceInvoiceSubform.Filter.SetFilter("Document No.", ServiceHeader."No.");
+        ServiceInvoiceSubform.GoToRecord(ServiceLine);
+        ServiceInvoiceSubform.Description.SetValue('Document tax UI edit');
+        ServiceInvoiceSubform.Close();
+
+        ServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        ServiceLine.TestField("Amount Including VAT", 115);
+        ServiceLine.TestField("Outstanding Amount", 57.5);
+        ServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 20000);
+        ServiceLine.TestField("Amount Including VAT", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceCreditMemoPageSaveUsesDocumentTaxWithoutWritingSiblingLines()
+    var
+        TaxArea: Record "Tax Area";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        ServiceCreditMemoSubform: TestPage "Service Credit Memo Subform";
+    begin
+        // [SCENARIO] The credit memo page applies the same gated document preview before saving the edited line.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreateServiceTaxPageDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::"Credit Memo");
+
+        ServiceCreditMemoSubform.OpenEdit();
+        ServiceCreditMemoSubform.Filter.SetFilter("Document No.", ServiceHeader."No.");
+        ServiceCreditMemoSubform.GoToRecord(ServiceLine);
+        ServiceCreditMemoSubform.Description.SetValue('Document tax UI edit');
+        ServiceCreditMemoSubform.Close();
+
+        ServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        ServiceLine.TestField("Amount Including VAT", 115);
+        ServiceLine.TestField("Outstanding Amount", 57.5);
+        ServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 20000);
+        ServiceLine.TestField("Amount Including VAT", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServicePageTaxPreviewDefersIncompleteLinesAndPreservesLegacy()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        ServiceHeader: Record "Service Header";
+        TempServiceLine: Record "Service Line" temporary;
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
+    begin
+        // [SCENARIO] Incomplete UI rows and Legacy documents are not subjected to document-tax setup validation.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreateServiceDocumentTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"US Document");
+        PreparePolicyServiceHeader(ServiceHeader, TaxArea.Code);
+        ServiceHeader."Prices Including VAT" := true;
+        ServiceHeader.Insert();
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 10000);
+        TempServiceLine."Amount Including VAT" := 123;
+
+        Assert.IsFalse(
+            ServTaxDocumentIntegration.PreviewServiceDocumentTax(TempServiceLine),
+            'An unfinished line must not require document-tax setup yet.');
+        TempServiceLine."No." := 'TEST';
+        TempServiceLine.Type := TempServiceLine.Type::" ";
+        Assert.IsFalse(
+            ServTaxDocumentIntegration.PreviewServiceDocumentTax(TempServiceLine),
+            'Comment lines must not trigger document tax calculation.');
+        TempServiceLine.Type := TempServiceLine.Type::Item;
+        TaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode"::Legacy);
+        TaxArea.Modify();
+        Assert.IsFalse(
+            ServTaxDocumentIntegration.PreviewServiceDocumentTax(TempServiceLine),
+            'Legacy must retain the existing line amounts and validation behavior.');
+        TempServiceLine.TestField("Amount Including VAT", 123);
+    end;
+
+    local procedure CreateServiceTaxPageDocument(var ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; DocumentType: Enum "Service Document Type")
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TempServiceLine: Record "Service Line" temporary;
+        ServiceItemNo: Code[20];
+    begin
+        CreateServiceDocumentTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        LibraryService.CreateServiceHeader(ServiceHeader, DocumentType, CreateCustomer());
+        ServiceHeader."Tax Area Code" := TaxArea.Code;
+        ServiceHeader."Tax Liable" := true;
+        ServiceHeader."Prices Including VAT" := false;
+        ServiceHeader."VAT Base Discount %" := 0;
+        ServiceHeader."Currency Code" := '';
+        ServiceHeader."Currency Factor" := 0;
+        ServiceHeader."Posting Date" := WorkDate();
+        ServiceHeader.Modify();
+        ServiceItemNo := LibraryInventory.CreateItemNo();
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 10000);
+        TempServiceLine."No." := ServiceItemNo;
+        ServiceLine := TempServiceLine;
+        ServiceLine.Insert();
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 20000);
+        TempServiceLine."No." := ServiceItemNo;
+        ServiceLine := TempServiceLine;
+        ServiceLine.Insert();
+        ServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+    end;
+
     local procedure CreateServiceDocumentTaxSetup(var TaxArea: Record "Tax Area"; var TaxDetail: Record "Tax Detail"; CalculationMode: Enum "Sales Tax Calculation Mode")
     var
         TaxJurisdiction: Record "Tax Jurisdiction";
