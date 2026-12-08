@@ -66,14 +66,25 @@ page 6996 "Expense Agent Setup"
                 field("Exchange Rate for Expenses"; Rec."Exchange Rate for Expenses")
                 {
                 }
+#if not CLEAN30
                 field("Allow Prepayment-Cash Advance"; Rec."Allow Prepayment-Cash Advance")
                 {
+                    Visible = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
                 }
                 field("Allow Grp. of Trans. in Report"; Rec."Allow Grp. of Trans. in Report")
                 {
+                    Visible = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
                 }
+#endif
                 field("Allow VAT Reclaim"; Rec."Allow VAT Reclaim")
                 {
+                    ApplicationArea = VAT;
                 }
                 field("Expense Report Grouping"; Rec."Expense Report Grouping")
                 {
@@ -98,6 +109,7 @@ page 6996 "Expense Agent Setup"
                 }
                 field("Default VAT Bus. Posting Group"; Rec."Default VAT Bus. Posting Group")
                 {
+                    ApplicationArea = VAT;
                 }
                 field("Payment Methods Applied"; Rec."Payment Methods Applied")
                 {
@@ -226,6 +238,29 @@ page 6996 "Expense Agent Setup"
                 }
             }
 #endif
+            group("Corporate Card")
+            {
+                Caption = 'Corporate Card';
+
+                field("Require Corporate Card"; Rec."Require Corporate Card")
+                {
+                }
+                field("Corp Card Default Provider"; Rec."Corp Card Default Provider")
+                {
+                }
+                field("Corp Card Create Mode"; Rec."Corp Card Create Mode")
+                {
+                }
+                field("Corp Card Auto Create Draft"; Rec."Corp Card Auto Create Draft")
+                {
+                }
+                field("Corp Card Date Match Window"; Rec."Corp Card Date Match Window")
+                {
+                }
+                field("Corp Card Amount Tolerance"; Rec."Corp Card Amount Tolerance")
+                {
+                }
+            }
             group("Rule & Controls")
             {
                 field("Receipt No. Mandatory"; Rec."Receipt No. Mandatory")
@@ -279,6 +314,9 @@ page 6996 "Expense Agent Setup"
                 field("Display Anti-Corruption attestation"; Rec."Enable Anti-Corp. Statement")
                 {
                 }
+                field("Allow No Receipt"; Rec."Allow No Receipt")
+                {
+                }
                 field("Management Rules Applied"; Rec."Management Rules Applied")
                 {
                     Importance = Additional;
@@ -311,8 +349,12 @@ page 6996 "Expense Agent Setup"
                         if ExpenseUsers.RunModal() = Action::LookupOK then begin
                             ExpenseUsers.GetRecord(ExpenseUser);
                             if ExpenseUser."No." <> Rec."Default Approver No." then begin
-                                if not ExpenseUser."Can Approve" then begin
-                                    ExpenseUser.Validate("Can Approve", true);
+                                if (not ExpenseUser."Can Approve") or (not ExpenseUser."Unlimited Approval") then begin
+                                    if not ExpenseUser."Can Approve" then
+                                        ExpenseUser.Validate("Can Approve", true);
+
+                                    if not ExpenseUser."Unlimited Approval" then
+                                        ExpenseUser.Validate("Unlimited Approval", true);
                                     ExpenseUser.Modify();
                                 end;
                                 Rec.Validate("Default Approver No.", ExpenseUser."No.");
@@ -397,6 +439,9 @@ page 6996 "Expense Agent Setup"
                 {
                 }
                 field("Percentage For Partial Day"; Rec."Percentage For Partial Day")
+                {
+                }
+                field("Partial Day Rounding Precision"; Rec."Partial Day Rounding Precision")
                 {
                 }
                 field("Reduction for Breakfast %"; Rec."Reduction for Breakfast %")
@@ -494,7 +539,7 @@ page 6996 "Expense Agent Setup"
                 }
                 action("Expense VAT Posting Setup")
                 {
-                    ApplicationArea = Basic, Suite;
+                    ApplicationArea = VAT;
                     Caption = 'Expense VAT Posting Setup';
                     Image = VATPostingSetup;
                     RunObject = Page "VAT Posting Setup";
@@ -514,11 +559,39 @@ page 6996 "Expense Agent Setup"
                     Caption = 'Apply default settings';
                     Image = SetupPayment;
                     ToolTip = 'Applies all default settings (number series, payment methods, posting groups, expense categories and subcategories, expense locations, and management rules) for the expense agent. Defaults that have already been applied are skipped.';
-                    Enabled = not (Rec."No. Series Applied" and Rec."Posting Groups Applied" and Rec."Exp. Categories Applied" and Rec."Exp. Locations Applied" and Rec."Management Rules Applied");
+                    Enabled = not (Rec."No. Series Applied" and Rec."Posting Groups Applied" and Rec."Exp. Categories Applied" and Rec."Exp. Locations Applied" and Rec."Management Rules Applied") or (Rec."Expense Vendor Nos." = '');
 
                     trigger OnAction()
                     begin
                         Rec.CreateDefaultSettings();
+                    end;
+                }
+                action("Apply Corp Card Default Settings")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Apply corp card default settings';
+                    Image = SetupPayment;
+                    ToolTip = 'Applies corporate card defaults, including provider setup, data exchange mapping, user card links, the corporate card settlement bank account, and corporate card setup values.';
+
+                    trigger OnAction()
+                    var
+                        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
+                    begin
+                        CreateCorpCardSetup.CreateDefaults();
+                    end;
+                }
+                action("Create Corp Card CSV Sample Scenario")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Create corp card samples';
+                    Image = Import;
+                    ToolTip = 'Open corporate card providers to create and post a CSV or XML sample scenario for one provider at a time.';
+
+                    trigger OnAction()
+                    begin
+                        Page.RunModal(Page::"EA Corp Card Providers");
+                        Rec.Get();
+                        CurrPage.Update(false);
                     end;
                 }
             }

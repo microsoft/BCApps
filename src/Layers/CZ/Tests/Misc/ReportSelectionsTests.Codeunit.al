@@ -1,5 +1,6 @@
 codeunit 134421 "Report Selections Tests"
 {
+    EventSubscriberInstance = Manual;
     Subtype = Test;
     TestPermissions = NonRestrictive;
 
@@ -117,6 +118,31 @@ codeunit 134421 "Report Selections Tests"
 
         // Verify
         VerifySendEmailPage(FromEmailBodyTemplateTxt, TemplateIdentificationTxt, PurchaseOrder."No.".Value);
+    end;
+
+    [Test]
+    procedure VendorEmailBodyUsesSubscriberReportSelection()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        ReportSelections: Record "Report Selections";
+        ReportSelectionsTests: Codeunit "Report Selections Tests";
+        EmailBody: Codeunit "Temp Blob";
+        VendorEmailAddress: Text[250];
+    begin
+        Initialize();
+        LibraryPurchase.CreatePurchaseOrder(PurchaseHeader);
+        PurchaseHeader.SetRecFilter();
+        SetupReportSelectionsVendor(true, false);
+
+        Assert.IsFalse(
+          ReportSelections.GetEmailBodyForVend(EmailBody, ReportSelections.Usage::"P.Order", PurchaseHeader, PurchaseHeader."Buy-from Vendor No.", VendorEmailAddress),
+          'No email body should be found without a subscriber.');
+
+        BindSubscription(ReportSelectionsTests);
+        Assert.IsTrue(
+          ReportSelections.GetEmailBodyForVend(EmailBody, ReportSelections.Usage::"P.Order", PurchaseHeader, PurchaseHeader."Buy-from Vendor No.", VendorEmailAddress),
+          'The subscriber supplied an email body report selection.');
+        Assert.IsTrue(EmailBody.HasValue(), 'The subscriber-selected purchase order report should render an email body.');
     end;
 
     [Test]
@@ -361,128 +387,6 @@ codeunit 134421 "Report Selections Tests"
         // Verify is within handler
     end;
 
-#if not CLEAN27
-    [Test]
-    [Scope('OnPrem')]
-    procedure TestHTMLEmailBodyLoad()
-    var
-        ReportSelections: Record "Report Selections";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
-        TempEmailItem: Record "Email Item" temporary;
-        FileManagement: Codeunit "File Management";
-        FileName: Text[250];
-        DummyEmailAddress: Text[250];
-    begin
-        // Validates that EmailItem loads the body from the HTML file
-        Initialize();
-
-        // Setup
-        CreateAndPostSalesInvoice(SalesInvoiceHeader);
-        FileName := Format(FileManagement.ServerTempFileName('.html'), 250);
-        SetupReportSelections(true, true);
-
-        // Save a report to get some HTML to test the email item with
-        SalesInvoiceHeader.SetRecFilter();
-        ReportSelections.GetEmailBodyForCust(
-          FileName, ReportSelections.Usage::"S.Invoice", SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Customer No.", DummyEmailAddress);
-        GetEmailItem(TempEmailItem, TempEmailItem."Message Type"::"From Email Body Template", FileName, false);
-
-        // Verify
-        Assert.IsTrue(TempEmailItem.GetBodyText() <> '', 'Expected text in the body of the EmailItem');
-    end;
-
-    [Test]
-    [Scope('OnPrem')]
-    procedure TestEmailAddressSelectionDefaultLayoutOld()
-    var
-        ReportSelections: Record "Report Selections";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
-        Customer: Record Customer;
-        FileManagement: Codeunit "File Management";
-        FileName: Text[250];
-        EmailAddress: Text[80];
-    begin
-        // Validates that EmailItem gathers the customer's email address when one is not defined in the custom layouts
-        Initialize();
-
-        // Setup
-        CreateAndPostSalesInvoice(SalesInvoiceHeader);
-        FileName := Format(FileManagement.ServerTempFileName('.html'), 250);
-        SetupReportSelections(true, true);
-
-        Customer.Get(SalesInvoiceHeader."Bill-to Customer No.");
-        Customer."E-Mail" := CustomerEmailTxt;
-        Customer.Modify(true);
-
-        // Save a report to get some HTML to test the email item with
-        SalesInvoiceHeader.SetRecFilter();
-        ReportSelections.GetEmailBodyForCust(
-          FileName, ReportSelections.Usage::"S.Invoice", SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Customer No.", EmailAddress);
-
-        // Verify
-        Assert.IsTrue(
-          EmailAddress = CustomerEmailTxt, StrSubstNo('Destination email address does not match expected address %1', CustomerEmailTxt));
-    end;
-
-    [Test]
-    [Scope('OnPrem')]
-    procedure TestEmailAddressSelectionCustomLayoutOld()
-    var
-        ReportSelections: Record "Report Selections";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
-        FileManagement: Codeunit "File Management";
-        FileName: Text[250];
-        EmailAddress: Text[80];
-    begin
-        // Validates that EmailItem gathers the custom layout email address when one is defined.
-        Initialize();
-
-        // Setup
-        CreateAndPostSalesInvoice(SalesInvoiceHeader);
-        FileName := Format(FileManagement.ServerTempFileName('.html'), 250);
-        SetUpCustomEmail(SalesInvoiceHeader, CustomLayoutEmailTxt, true);
-
-        // Save a report to get some HTML to test the email item with
-        SalesInvoiceHeader.SetRecFilter();
-        ReportSelections.GetEmailBodyForCust(
-          FileName, ReportSelections.Usage::"S.Invoice", SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Customer No.", EmailAddress);
-
-        // Verify
-        Assert.IsTrue(
-          EmailAddress = CustomLayoutEmailTxt,
-          StrSubstNo('Destination email address does not match expected address %1', CustomLayoutEmailTxt));
-    end;
-
-    [Test]
-    [Scope('OnPrem')]
-    procedure TestEmailAddressSelectionCustomAddressNoLayoutOld()
-    var
-        ReportSelections: Record "Report Selections";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
-        FileManagement: Codeunit "File Management";
-        FileName: Text[250];
-        EmailAddress: Text[80];
-    begin
-        // Validates that the email address in the dialog is from the Customer when set in a custom report selection
-        // and when the custom report selection does not specify the email body.
-        Initialize();
-
-        // Setup
-        CreateAndPostSalesInvoice(SalesInvoiceHeader);
-        FileName := Format(FileManagement.ServerTempFileName('.html'), 250);
-        SetUpCustomEmail(SalesInvoiceHeader, CustomLayoutEmailTxt, false);
-
-        // Save a report to get some HTML to test the email item with
-        SalesInvoiceHeader.SetRecFilter();
-        ReportSelections.GetEmailBodyForCust(
-          FileName, ReportSelections.Usage::"S.Invoice", SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Customer No.", EmailAddress);
-
-        // Verify
-        Assert.IsTrue(
-          EmailAddress = CustomLayoutEmailTxt,
-          StrSubstNo('Destination email address does not match expected address %1', CustomLayoutEmailTxt));
-    end;
-#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -3040,14 +2944,6 @@ codeunit 134421 "Report Selections Tests"
         end;
     end;
 
-#if not CLEAN27
-    local procedure GetEmailItem(var EmailItem: Record "Email Item"; MessageType: Integer; BodyFilePath: Text[250]; Plaintext: Boolean)
-    begin
-        EmailItem.Validate("Plaintext Formatted", Plaintext);
-        EmailItem.Validate("Message Type", MessageType);
-        EmailItem.Validate("Body File Path", BodyFilePath);
-    end;
-#endif
 
     local procedure GetEmailItem(var EmailItem: Record "Email Item"; MessageType: Option "Custom Message","From Email Body Template"; var EmailBody: Codeunit "Temp Blob")
     begin
@@ -3449,6 +3345,18 @@ codeunit 134421 "Report Selections Tests"
     begin
         SalesHeader."Your Reference" := YourReference;
         SalesHeader.Modify();
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Report Selections", 'OnGetEmailBodyVendorTextOnAfterNotFindEmailBodyUsage', '', false, false)]
+    local procedure SupplyVendorEmailBodySelection(ReportUsage: Integer; var TempBodyReportSelections: Record "Report Selections" temporary; var EmailBodyUsageFound: Boolean)
+    begin
+        TempBodyReportSelections.Init();
+        TempBodyReportSelections.Usage := "Report Selection Usage".FromInteger(ReportUsage);
+        TempBodyReportSelections.Sequence := '1';
+        TempBodyReportSelections."Report ID" := Report::"Standard Purchase - Order";
+        TempBodyReportSelections.Validate("Email Body Layout Name", 'StandardPurchaseOrderEmail.docx');
+        TempBodyReportSelections.Insert();
+        EmailBodyUsageFound := true;
     end;
 
     [RequestPageHandler]
