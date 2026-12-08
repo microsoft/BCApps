@@ -150,27 +150,38 @@ Describe "ParallelTestExecution churn selection" {
         }
     }
 
-    It "applies the proposal on PRs through discovery, warmup and dispatch in candidate order" {
+    It "applies the proposal on PRs through warmup and both isolation phases in candidate order" {
         $env:GITHUB_EVENT_NAME = 'pull_request'
+        $script:selectionDispatchOrder = [System.Collections.Generic.List[string]]::new()
+        Mock -ModuleName ParallelTestExecution Start-TestAppDispatch {
+            $phase = if ($Parameters.ContainsKey('requiredTestIsolation')) { $Parameters['requiredTestIsolation'] } else { 'Codeunit' }
+            $script:selectionDispatchOrder.Add("${phase}:$AppName")
+        }
         Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = 'Tests B' } |
             Should -BeTrue
 
         Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 1 -Exactly
-        Should -Invoke -ModuleName ParallelTestExecution Get-RequiredDisabledWorkItems -Times 1 -Exactly -ParameterFilter {
-            ($AppNamesToTest -join ',') -eq 'Tests C,Tests A'
-        }
         Should -Invoke -ModuleName ParallelTestExecution Invoke-WarmupDispatch -Times 1 -Exactly -ParameterFilter {
-            ($Pending -join ',') -eq 'Tests C,Tests A' -and ($CleanTenantAppNames -join ',') -eq 'Tests C,Tests A'
+            ($Pending -join ',') -eq 'Tests C,Tests A'
         }
-        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 2 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 4 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 2 -Exactly -ParameterFilter {
+            $AppName -in @('Tests C', 'Tests A') -and $SkipAutomaticDisabledPass -and
+            -not $Parameters.ContainsKey('requiredTestIsolation')
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 2 -Exactly -ParameterFilter {
+            $AppName -in @('Tests C', 'Tests A') -and $SkipAutomaticDisabledPass -and
+            $Parameters['requiredTestIsolation'] -eq 'Disabled' -and $Parameters['testRunnerCodeunitId'] -eq '130451'
+        }
         Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 0 -Exactly -ParameterFilter {
             $AppName -eq 'Tests B'
         }
+        ($script:selectionDispatchOrder -join ',') | Should -Be 'Codeunit:Tests C,Codeunit:Tests A,Disabled:Tests C,Disabled:Tests A'
         $script:selectionLog | Should -Contain 'Affected-app selection applied: 2 of 3 test apps will run.'
         $script:selectionLog | Should -Not -Contain 'Logging only: full bucket will run (3 test apps).'
     }
 
-    It "caches an empty PR proposal so later hooks skip discovery and dispatch" {
+    It "caches an empty PR proposal so later hooks skip warmup and both isolation phases" {
         $env:GITHUB_EVENT_NAME = 'pull_request'
         Mock -ModuleName BuildOptimization Get-AffectedAppNames {
             [PSCustomObject]@{ RunAll = $false; AppNames = @('Unrelated Tests') }
@@ -181,8 +192,10 @@ Describe "ParallelTestExecution churn selection" {
 
         Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 1 -Exactly
         Should -Invoke -ModuleName ParallelTestExecution Get-InstalledTestAppNames -Times 1 -Exactly
-        Should -Invoke -ModuleName ParallelTestExecution Get-RequiredDisabledWorkItems -Times 0 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Get-AvailableBcTenantInfo -Times 0 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Invoke-WarmupDispatch -Times 0 -Exactly
         Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 0 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Merge-TenantTestResults -Times 0 -Exactly
         $state = Get-Content (Join-Path $env:RUNNER_TEMP 'parallelTests_selection.json') -Raw | ConvertFrom-Json
         $state.completed | Should -BeTrue
         $state.finalResult | Should -BeTrue
@@ -190,7 +203,7 @@ Describe "ParallelTestExecution churn selection" {
         $script:selectionLog | Should -Contain 'Affected-app selection applied: 0 of 3 test apps will run.'
     }
 
-    It "runs the full PR bucket when impact analysis requires all apps" {
+    It "runs the full PR bucket in both isolation phases when impact analysis requires all apps" {
         $env:GITHUB_EVENT_NAME = 'pull_request'
         Mock -ModuleName BuildOptimization Get-AffectedAppNames {
             [PSCustomObject]@{ RunAll = $true; AppNames = @() }
@@ -199,7 +212,20 @@ Describe "ParallelTestExecution churn selection" {
             Should -BeTrue
 
         Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 1 -Exactly
-        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 3 -Exactly
+        Should -Invoke -ModuleName ParallelTestExecution Invoke-WarmupDispatch -Times 1 -Exactly -ParameterFilter {
+            ($Pending -join ',') -eq 'Tests C,Tests B,Tests A'
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 6 -Exactly
+        foreach ($expectedApp in @('Tests C', 'Tests B', 'Tests A')) {
+            Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 1 -Exactly -ParameterFilter {
+                $AppName -eq $expectedApp -and $SkipAutomaticDisabledPass -and
+                -not $Parameters.ContainsKey('requiredTestIsolation')
+            }
+            Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 1 -Exactly -ParameterFilter {
+                $AppName -eq $expectedApp -and $SkipAutomaticDisabledPass -and
+                $Parameters['requiredTestIsolation'] -eq 'Disabled' -and $Parameters['testRunnerCodeunitId'] -eq '130451'
+            }
+        }
         $script:selectionLog | Should -Contain 'Churn-based testing: Enabled; full bucket (RunAll)'
         $script:selectionLog | Should -Contain 'Affected-app selection applied: 3 of 3 test apps will run.'
     }
