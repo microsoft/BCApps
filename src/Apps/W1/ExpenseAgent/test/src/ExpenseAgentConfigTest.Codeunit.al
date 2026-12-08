@@ -41,7 +41,7 @@ codeunit 148361 "Expense Agent Config. Test"
         AppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on table %2 %3 in Business Central. Ask your administrator to assign a permission set that includes it to the Expense Agent application in Microsoft Entra Applications. If another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension to add the missing permission to the extension or change its code.', Comment = '%1 = permission; %2 = table number; %3 = table name';
         AppEntitlementRequiredErr: Label 'The entitlements of the Expense Agent application don''t include the access it needs in Business Central, so assigning permission sets won''t fix this. If another extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact Microsoft support.';
         AppEntitlementRequiredDetailErr: Label 'The entitlements of the Expense Agent application don''t include %1 permission on table %2 %3 in Business Central, so assigning permission sets won''t fix this. If the table belongs to another extension or another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact Microsoft support.', Comment = '%1 = permission; %2 = table number; %3 = table name';
-        AppDenialBodyTok: Label '{"status":403,"detail":"Sample service text","retryable":false,"errorCode":"%1","params":{"objectType":"%2","objectId":"%3","objectName":"%4","permission":"%5"}}', Locked = true;
+        AppDenialBodyTok: Label '{"status":403,"detail":"Sample service text","retryable":false,"errorCode":"%1","params":{"objectType":"%2","objectId":"%3","objectName":"%4","permission":"%5"}}', Locked = true, Comment = '%1 = service error code; %2 = object type; %3 = object ID; %4 = object name; %5 = permission';
         MockServiceBaseUrlTok: Label 'https://expense-agent.test', Locked = true;
         ErpConfigPathTok: Label '/api/v1.0/erp/config', Locked = true;
         MockResponseStatusCode: Integer;
@@ -606,7 +606,6 @@ codeunit 148361 "Expense Agent Config. Test"
     var
         AadApplication: Record "AAD Application";
         EAHttpClient: Codeunit "EA Http Client";
-        ExpenseAgentEntraApp: Codeunit "Expense Agent Entra App Mgt.";
         FailureErrorInfo: ErrorInfo;
     begin
         // [SCENARIO 659672] When Business Central denies the Expense Agent application a permission, the admin sees which one
@@ -615,11 +614,20 @@ codeunit 148361 "Expense Agent Config. Test"
         FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'TableData', '6995', 'Expense Agent Access Control', 'Read'), CreateGuid());
         // [THEN] The message names the permission and the table, and users who can change the application get an action that opens it
         Assert.ExpectedMessage(StrSubstNo(AppPermissionDeniedDetailErr, 'Read', '6995', 'Expense Agent Access Control'), FailureErrorInfo.Message);
-        if AadApplication.ReadPermission() and AadApplication.WritePermission() and AadApplication.Get(ExpenseAgentEntraApp.GetAadAppId()) then begin
+        if CanOpenExpenseAgentApplication(AadApplication) then begin
             Assert.AreEqual(Page::"AAD Application Card", FailureErrorInfo.PageNo, 'A user who can change the Expense Agent application must get the action that opens it.');
             Assert.AreEqual(AadApplication.RecordId(), FailureErrorInfo.RecordId, 'The action must open the Expense Agent application.');
         end else
             Assert.AreEqual(0, FailureErrorInfo.PageNo, 'Without access to the Expense Agent application, no action is expected.');
+    end;
+
+    local procedure CanOpenExpenseAgentApplication(var AadApplication: Record "AAD Application"): Boolean
+    var
+        ExpenseAgentEntraApp: Codeunit "Expense Agent Entra App Mgt.";
+    begin
+        if not (AadApplication.ReadPermission() and AadApplication.WritePermission()) then
+            exit(false);
+        exit(AadApplication.Get(ExpenseAgentEntraApp.GetAadAppId()));
     end;
 
     [Test]
