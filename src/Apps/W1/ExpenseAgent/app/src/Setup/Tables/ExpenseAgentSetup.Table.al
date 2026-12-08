@@ -92,23 +92,32 @@ table 6930 "Expense Agent Setup"
             Caption = 'If expense is older than allowed';
             ToolTip = 'Specifies how the system handles expenses older than the allowed date: warn, require justification, or block submission.';
         }
+#if not CLEANSCHEMA30
         field(10; "Allow Prepayment-Cash Advance"; Boolean)
         {
             Caption = 'Allow prepayment-cash advance';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies whether prepayments and cash advances are allowed.';
         }
         field(11; "Allow Grp. of Trans. in Report"; Boolean)
         {
             Caption = 'Allow grouping of transactions in report';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies whether similar transactions are grouped together in expense reports.';
-
-            trigger OnValidate()
-            var
-                FeatureTelemetry: Codeunit "Feature Telemetry";
-            begin
-                FeatureTelemetry.LogUptake('0000TE9', GetFeatureName(), Enum::"Feature Uptake Status"::Used);
-            end;
         }
+#endif
         field(12; "Exp. Report Rounding Precision"; Decimal)
         {
             AutoFormatType = 0;
@@ -384,6 +393,14 @@ table 6930 "Expense Agent Setup"
             Access = Internal;
             Caption = 'Only Shortest Route';
             ToolTip = 'Specifies whether only the shortest route is shown for mileage expenses. When enabled, alternative routes are not displayed on the map and only the shortest route is used for distance calculation.';
+        }
+        field(43; "Partial Day Rounding Precision"; Decimal)
+        {
+            AutoFormatType = 0;
+            Caption = 'Partial Day Rounding Precision';
+            DecimalPlaces = 0 : 5;
+            MinValue = 0;
+            ToolTip = 'Specifies the rounding precision applied to the calculated partial-day per diem amount, for example 0.01, 0.10, or 1. Amounts are rounded to the nearest increment. If the field is empty, the partial-day amount is not rounded.';
         }
         field(52; "User Security ID"; Guid)
         {
@@ -789,6 +806,13 @@ table 6930 "Expense Agent Setup"
             Caption = 'Require Corporate Card';
             DataClassification = SystemMetadata;
             ToolTip = 'Specifies whether a corporate card must be selected for credit-card expenses before release or posting. This also applies to existing unposted expenses and expense reports.';
+        }
+        field(129; "Allow Interim Approvers"; Boolean)
+        {
+            Caption = 'Allow interim approvers';
+            DataClassification = SystemMetadata;
+            InitValue = true;
+            ToolTip = 'Specifies whether expense submitters can assign interim approvers to expense reports.';
         }
         field(150; "Use Canary Endpoint"; Boolean)
         {

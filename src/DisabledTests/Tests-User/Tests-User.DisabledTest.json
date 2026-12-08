@@ -2,261 +2,313 @@
   {
     "codeunitId": 132901,
     "codeunitName": "RTCAdmin_User_PermissionSet",
-    "method": "RTCAdmin_AddAdministratorsTest"
+    "method": "RTCAdmin_AddAdministratorsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132901,
     "codeunitName": "RTCAdmin_User_PermissionSet",
-    "method": "RTCAdmin_AddEveryoneTest"
+    "method": "RTCAdmin_AddEveryoneTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135402,
     "codeunitName": "Location Trans. Plan-based E2E",
-    "method": "CassieSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocation"
+    "method": "CassieSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135402,
     "codeunitName": "Location Trans. Plan-based E2E",
-    "method": "SusanSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocation"
+    "method": "SusanSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135402,
     "codeunitName": "Location Trans. Plan-based E2E",
-    "method": "SusanSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocationAsDeviceISVEmbUser"
+    "method": "SusanSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocationAsDeviceISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135402,
     "codeunitName": "Location Trans. Plan-based E2E",
-    "method": "SusanSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocationAsEssentialISVEmbUser"
+    "method": "SusanSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocationAsEssentialISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135402,
     "codeunitName": "Location Trans. Plan-based E2E",
-    "method": "TriciaSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocation"
+    "method": "TriciaSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135402,
     "codeunitName": "Location Trans. Plan-based E2E",
-    "method": "TriciaSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocationAsTeamMemberISVEmb"
+    "method": "TriciaSellsAnItemExistingInSpecificLocationAfterTransferringItToAnotherLocationAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135403,
     "codeunitName": "Assembly BOM Plan-based E2E",
-    "method": "AssemblyBOMCreateShowStructureAndExplodeAsTeamMember"
+    "method": "AssemblyBOMCreateShowStructureAndExplodeAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135403,
     "codeunitName": "Assembly BOM Plan-based E2E",
-    "method": "AssemblyBOMCreateShowStructureAndExplodeAsTeamMemberISVEmb"
+    "method": "AssemblyBOMCreateShowStructureAndExplodeAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135405,
     "codeunitName": "Logged Segment E2E",
-    "method": "DeleteLogSegmentAsTeamMember"
+    "method": "DeleteLogSegmentAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsBusinessManager"
+    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsDeviceISVEmbUser"
+    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsDeviceISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsEssentialISVEmbUser"
+    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsEssentialISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsEsternalAccountant"
+    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsEsternalAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsTeamMember"
+    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsTeamMemberISVEmb"
+    "method": "ItemChargesCreatePostAndCorrectPurchaseInvoiceAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsBusinessManager"
+    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsDeviceISVEmb"
+    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsDeviceISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsEssentialISVEmb"
+    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsEssentialISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsExternalAccountant"
+    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsExternalAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsTeamMember"
+    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135406,
     "codeunitName": "Item Charges Plan-based E2E",
-    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsTeamMemberISVEmb"
+    "method": "ItemChargesCreatePostAndCorrectSalesInvoiceAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreatePurchaseReturnOrderAsBusinessManager"
+    "method": "CreatePurchaseReturnOrderAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreatePurchaseReturnOrderAsDeviceISVEmbUser"
+    "method": "CreatePurchaseReturnOrderAsDeviceISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreatePurchaseReturnOrderAsEssentialISVEmbUser"
+    "method": "CreatePurchaseReturnOrderAsEssentialISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreatePurchaseReturnOrderAsExternalAccountant"
+    "method": "CreatePurchaseReturnOrderAsExternalAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreatePurchaseReturnOrderAsTeamMember"
+    "method": "CreatePurchaseReturnOrderAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreatePurchaseReturnOrderAsTeamMemberISVEmb"
+    "method": "CreatePurchaseReturnOrderAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreateSalesReturnOrderAsBusinessManager"
+    "method": "CreateSalesReturnOrderAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreateSalesReturnOrderAsDeviceISVEmbUser"
+    "method": "CreateSalesReturnOrderAsDeviceISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreateSalesReturnOrderAsEssentialISVEmbUser"
+    "method": "CreateSalesReturnOrderAsEssentialISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreateSalesReturnOrderAsExternalAccountant"
+    "method": "CreateSalesReturnOrderAsExternalAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreateSalesReturnOrderAsTeamMember"
+    "method": "CreateSalesReturnOrderAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135408,
     "codeunitName": "Return Order Plan-based E2E",
-    "method": "CreateSalesReturnOrderAsTeamMemberISVEmb"
+    "method": "CreateSalesReturnOrderAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135409,
     "codeunitName": "Item Costing Plan-based E2E",
-    "method": "ItemCostingMethodLIFOAsBusinessManager"
+    "method": "ItemCostingMethodLIFOAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135409,
     "codeunitName": "Item Costing Plan-based E2E",
-    "method": "ItemCostingMethodLIFOAsDeviceISVEmbUser"
+    "method": "ItemCostingMethodLIFOAsDeviceISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135409,
     "codeunitName": "Item Costing Plan-based E2E",
-    "method": "ItemCostingMethodLIFOAsEssentialISVEmbUser"
+    "method": "ItemCostingMethodLIFOAsEssentialISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135409,
     "codeunitName": "Item Costing Plan-based E2E",
-    "method": "ItemCostingMethodLIFOAsExternalAccountant"
+    "method": "ItemCostingMethodLIFOAsExternalAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135409,
     "codeunitName": "Item Costing Plan-based E2E",
-    "method": "ItemCostingMethodStandardAsBusinessManager"
+    "method": "ItemCostingMethodStandardAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135409,
     "codeunitName": "Item Costing Plan-based E2E",
-    "method": "ItemCostingMethodStandardAsDeviceISVEmbUser"
+    "method": "ItemCostingMethodStandardAsDeviceISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135409,
     "codeunitName": "Item Costing Plan-based E2E",
-    "method": "ItemCostingMethodStandardAsEssentialISVEmbUser"
+    "method": "ItemCostingMethodStandardAsEssentialISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135409,
     "codeunitName": "Item Costing Plan-based E2E",
-    "method": "ItemCostingMethodStandardAsExternalAccountant"
+    "method": "ItemCostingMethodStandardAsExternalAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135414,
     "codeunitName": "Purchase Quote Plan-based E2E",
-    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsAccountant"
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135414,
     "codeunitName": "Purchase Quote Plan-based E2E",
-    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsBusinessManager"
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135414,
     "codeunitName": "Purchase Quote Plan-based E2E",
-    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsDeviceISVEmbUser"
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsDeviceISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135414,
     "codeunitName": "Purchase Quote Plan-based E2E",
-    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsEssentialISVEmbUser"
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsEssentialISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135414,
     "codeunitName": "Purchase Quote Plan-based E2E",
-    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsTeamMember"
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135414,
     "codeunitName": "Purchase Quote Plan-based E2E",
-    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsTeamMemberISVEmb"
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135415,
     "codeunitName": "Reserv. & Order Promising E2E",
-    "method": "CreateReservationAndOrderPromisingAsAccountant"
+    "method": "CreateReservationAndOrderPromisingAsAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135415,
     "codeunitName": "Reserv. & Order Promising E2E",
-    "method": "CreateReservationAndOrderPromisingAsBusinessManager"
+    "method": "CreateReservationAndOrderPromisingAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135415,
     "codeunitName": "Reserv. & Order Promising E2E",
-    "method": "CreateReservationAndOrderPromisingAsTeamMember"
+    "method": "CreateReservationAndOrderPromisingAsTeamMember",
+    "scope": "BCApps"
   }
 ]
