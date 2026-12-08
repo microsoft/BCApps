@@ -29,7 +29,7 @@ codeunit 149552 "Filename Notification Tests"
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [HandlerFunctions('RoleCenterNotificationHandler,DiscoveryRecallHandler,SetupHandler')]
-    procedure RoleCenterEntryPointRetainsTheSessionSender()
+    procedure RoleCenterDiscoverySessionFlowRetainsTheSender()
     var
         ReportFilenameSetup: Record "Report Filename Setup";
         MyNotifications: Record "My Notifications";
@@ -37,7 +37,7 @@ codeunit 149552 "Filename Notification Tests"
         FilenameNotifSub: Codeunit "Report Filename Notif. Sub.";
         DiscoveryNotification: Notification;
     begin
-        // [SCENARIO] Role Center discovery respects eligibility and sends only once while its subscriber retains the sender.
+        // [SCENARIO] A single Role Center session progresses from ineligible to eligible without losing its retained sender.
         // [GIVEN] A disabled company and a reset subscriber; the test does not create another session.
         Initialize();
         NotificationCount := 0;
@@ -45,31 +45,27 @@ codeunit 149552 "Filename Notification Tests"
         ReportFilenameSetup.Get();
         ReportFilenameSetup.Enabled := true;
         ReportFilenameSetup.Modify();
-        // [WHEN] The real Role Center entry point is called for an enabled company.
+        // [WHEN] The same subscriber handles enabled-company, opt-out, restored-preference, and setup-return visits in sequence.
         ShowRoleCenterNotifications();
-        // [THEN] Discovery is excluded.
+        // [THEN] Ineligible visits do not consume the session's opportunity to send discovery.
         Assert.AreEqual(0, NotificationCount, 'The real Role Center entry point must exclude enabled companies.');
 
         ReportFilenameSetup.Enabled := false;
         ReportFilenameSetup.Modify();
         MyNotifications.InsertDefault(FilenameNotification.GetNotificationId(), '', '', false);
-        // [WHEN] The company is disabled but the user opted out.
         ShowRoleCenterNotifications();
-        // [THEN] Discovery remains excluded.
         Assert.AreEqual(0, NotificationCount, 'The real Role Center entry point must respect persistent opt-out.');
 
         Assert.IsTrue(MyNotifications.SetStatus(FilenameNotification.GetNotificationId(), true), 'The discovery preference must exist.');
-        // [WHEN] The preference is restored and the Role Center is revisited.
         ShowRoleCenterNotifications();
-        // [THEN] The actual subscriber sends discovery once and retains its sender.
+        // Restoring eligibility allows one send, and later visits must reuse that sender.
         Assert.AreEqual(1, NotificationCount, 'Restoring the preference must allow discovery through the actual subscriber.');
         ShowRoleCenterNotifications();
         Assert.AreEqual(1, NotificationCount, 'Repeated entry must reuse the subscriber-held sender, not send from a new instance.');
 
         FilenameNotification.OpenSetup(DiscoveryNotification);
-        // [WHEN] Setup is closed and the Role Center is visited again.
         ShowRoleCenterNotifications();
-        // [THEN] Discovery is not resent and existing company settings remain unchanged.
+        // Returning from setup preserves both the sent flag and the company's settings.
         Assert.AreEqual(1, NotificationCount, 'Returning to the Role Center after setup must not resend discovery.');
         ReportFilenameSetup.Get();
         Assert.IsFalse(ReportFilenameSetup.Enabled, 'Role Center discovery and setup navigation must not enable patterns.');
