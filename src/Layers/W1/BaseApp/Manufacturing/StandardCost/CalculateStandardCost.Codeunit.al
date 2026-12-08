@@ -1366,7 +1366,7 @@ codeunit 5812 "Calculate Standard Cost"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterCalcRtngLineCostSKU(RoutingLine: Record "Routing Line"; MfgItemQtyBase: Decimal; var SLCap: Decimal; var SLSub: Decimal; var SLCapOvhd: Decimal; var StdCostWkshName: Text[50]; CostTime: Decimal; var DirUnitCost: Decimal)
+    local procedure OnAfterCalcRtngLineCostSKU(RoutingLine: Record "Routing Line"; ManufacturingItemQuantityBase: Decimal; var SingleLevelCapacityCost: Decimal; var SingleLevelSubcontractedCost: Decimal; var SingleLevelCapacityOverheadCost: Decimal; var StandardCostWorksheetName: Text[50]; CostTime: Decimal; var DirectUnitCost: Decimal)
     begin
     end;
 
