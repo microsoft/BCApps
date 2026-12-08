@@ -126,8 +126,6 @@ table 5878 "Phys. Invt. Record Line"
             trigger OnValidate()
             var
                 IsHandled: Boolean;
-                Bin: Record Bin;
-                Zone: Record Zone;
             begin
                 TestStatusOpen();
                 TestField("Item No.");
