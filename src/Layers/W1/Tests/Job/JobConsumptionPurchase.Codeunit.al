@@ -3375,6 +3375,65 @@ codeunit 136302 "Job Consumption Purchase"
         NewPurchaseLine.TestField("VAT Difference", 0);
     end;
 
+    [Test]
+    procedure CopyJobPurchOrderGLLineToPricesInclVATDocDoesNotKeepVATDifference()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        JobTask: Record "Job Task";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NewPurchaseHeader: Record "Purchase Header";
+        NewPurchaseLine: Record "Purchase Line";
+        VendorNo: Code[20];
+    begin
+        // [SCENARIO 662502] Copying a project-linked G/L Account line without the header into a document with different Prices Including VAT does not keep the source VAT difference.
+        Initialize();
+
+        // [GIVEN] Unit-Amount Rounding Precision = 0.00001 and VAT 20 %.
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := 0.00001;
+        GeneralLedgerSetup.Modify();
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        VendorNo := LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        CreateJobWithJobTask(JobTask);
+
+        // [GIVEN] Purchase order with prices excluding VAT and a project-linked G/L Account line: Quantity = 1, Direct Unit Cost = 100.00, VAT Difference = 0.01.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, VendorNo);
+        PurchaseHeader.Validate("Prices Including VAT", false);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(
+            PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account",
+            LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase), 1);
+        PurchaseLine.Validate("Job No.", JobTask."Job No.");
+        PurchaseLine.Validate("Job Task No.", JobTask."Job Task No.");
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine."VAT Difference" := 0.01;
+        PurchaseLine."Amount Including VAT" := PurchaseLine."Amount Including VAT" + PurchaseLine."VAT Difference";
+        PurchaseLine.Modify(true);
+
+        // [GIVEN] New purchase order with prices including VAT.
+        LibraryPurchase.CreatePurchHeader(NewPurchaseHeader, NewPurchaseHeader."Document Type"::Order, VendorNo);
+        NewPurchaseHeader.Validate("Prices Including VAT", true);
+        NewPurchaseHeader.Modify(true);
+
+        // [WHEN] Copy the purchase order lines without the header and with Recalculate Lines = No.
+        LibraryPurchase.CopyPurchaseDocument(
+            NewPurchaseHeader, "Purchase Document Type From"::Order, PurchaseHeader."No.", false, false);
+
+        // [THEN] The copied line has Amount = 83.33, Amount Including VAT = 100.00 and no VAT difference.
+        NewPurchaseLine.SetRange("Document Type", NewPurchaseHeader."Document Type");
+        NewPurchaseLine.SetRange("Document No.", NewPurchaseHeader."No.");
+        NewPurchaseLine.FindFirst();
+        NewPurchaseLine.TestField("Direct Unit Cost", 100);
+        NewPurchaseLine.TestField(Amount, 83.33);
+        NewPurchaseLine.TestField("Amount Including VAT", 100);
+        NewPurchaseLine.TestField("VAT Difference", 0);
+
+        // [THEN] Unit Cost and Unit Cost (LCY) = 83.33333.
+        NewPurchaseLine.TestField("Unit Cost", 83.33333);
+        NewPurchaseLine.TestField("Unit Cost (LCY)", 83.33333);
+    end;
     local procedure CreateJobPurchOrderWithVATDifference(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; PricesIncludingVAT: Boolean)
     var
         Item: Record Item;
@@ -3420,6 +3479,7 @@ codeunit 136302 "Job Consumption Purchase"
         PurchaseLine.Modify(true);
         PurchaseLine.TestField("VAT Difference");
     end;
+
     local procedure VerifyCopyJobPurchOrderAmounts(ExtendedPricing: Boolean; WithJob: Boolean; WithTask: Boolean; RecalculateLines: Boolean)
     begin
         VerifyCopyJobPurchOrderAmounts(ExtendedPricing, WithJob, WithTask, RecalculateLines, '');

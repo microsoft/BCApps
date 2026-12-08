@@ -2260,7 +2260,12 @@ codeunit 6620 "Copy Document Mgt."
             if PurchLineAmountsMatchSource(ToPurchLine, FromPurchLine) then begin
                 ToPurchLine."VAT Difference" := FromPurchLine."VAT Difference";
                 ToPurchLine."Non-Deductible VAT Diff." := FromPurchLine."Non-Deductible VAT Diff.";
-            end;
+            end else
+                if (FromPurchLine."VAT Difference" <> 0) or (FromPurchLine."Non-Deductible VAT Diff." <> 0) then begin
+                    ToPurchLine."VAT Difference" := 0;
+                    ToPurchLine."Non-Deductible VAT Diff." := 0;
+                    ToPurchLine.UpdateUnitCost();
+                end;
             ToPurchLine."Pay-to Vendor No." := ToPurchHeader."Pay-to Vendor No.";
             OnUpdatePurchLineOnAfterCopyDocLine(ToPurchLine, FromPurchLine);
         end;
