@@ -42,6 +42,12 @@
       "name": "Library Variable Storage",
       "publisher": "Microsoft",
       "version": "30.0.0.0"
+    },
+    {
+      "id": "5afe217e-507a-40b4-9aa5-f4325b6e8230",
+      "name": "Agent Test Library",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
     }
   ],
   "platform": "30.0.0.0",
