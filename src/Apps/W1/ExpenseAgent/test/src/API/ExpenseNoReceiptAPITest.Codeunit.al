@@ -6,6 +6,7 @@ namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.GeneralLedger.Setup;
 
 codeunit 148367 "Expense No Receipt API Test"
 {
@@ -23,6 +24,7 @@ codeunit 148367 "Expense No Receipt API Test"
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         IsInitialized: Boolean;
         ExpensesServiceNameTok: Label 'expenses', Locked = true;
+        LCYCodeTok: Label 'TSTLCY', Locked = true;
 
     [Test]
     procedure BlankDraftCanBeCreatedThroughAPI()
@@ -256,6 +258,48 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
+    procedure ReceiptRequirementCheckWithExplicitLCYCodeMatchesSavedExpense()
+    var
+        Expense: Record Expense;
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Response: JsonObject;
+        OriginalLCYCode: Code[10];
+    begin
+        // [SCENARIO] A check that sends the LCY code explicitly is treated as LCY, as when saving an expense
+        Initialize();
+        // [GIVEN] An LCY code that has no exchange rates
+        GeneralLedgerSetup.Get();
+        OriginalLCYCode := GeneralLedgerSetup."LCY Code";
+        GeneralLedgerSetup."LCY Code" := LCYCodeTok;
+        GeneralLedgerSetup.Modify();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        CreateCategoryWithNoReceiptLimit(ExpenseCategory, ExpenseCategory."Attachment Enforcement"::Error, 100.01);
+        // [GIVEN] A saved LCY expense under the limit doesn't need a receipt
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', 100);
+        Assert.AreEqual(Expense."No Receipt Type"::"Receipt not needed", Expense."No Receipt Type", 'The saved expense must not need a receipt.');
+
+        // [WHEN] Checking the same amount with the LCY code
+        Response := PostReceiptRequirementCheck(ExpenseUser, ExpenseCategory.Code, 100, LCYCodeTok);
+        // [THEN] No receipt is needed, as for the saved expense, and the LCY code is returned
+        Assert.IsFalse(GetResponseBoolean(Response, 'receiptRequired'), 'Under the limit no receipt is needed.');
+        Assert.AreEqual(LCYCodeTok, GetResponseText(Response, 'currencyCode'), 'The LCY code must be returned.');
+
+        // [GIVEN] The limit equals the amount
+        ExpenseCategory."Amount Limit for No Receipt" := 100;
+        ExpenseCategory.Modify();
+        // [WHEN] Checking again with the LCY code
+        Response := PostReceiptRequirementCheck(ExpenseUser, ExpenseCategory.Code, 100, LCYCodeTok);
+        // [THEN] A receipt is required
+        Assert.IsTrue(GetResponseBoolean(Response, 'receiptRequired'), 'At the limit a receipt is required.');
+
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := OriginalLCYCode;
+        GeneralLedgerSetup.Modify();
+    end;
+
+    [Test]
     procedure ReceiptRequirementCheckWithWarningEnforcementIsNotRequired()
     var
         ExpenseCategory: Record "Expense Category";
@@ -346,6 +390,14 @@ codeunit 148367 "Expense No Receipt API Test"
     begin
         Response.Get(PropertyName, Token);
         exit(Token.AsValue().AsBoolean());
+    end;
+
+    local procedure GetResponseText(Response: JsonObject; PropertyName: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        Response.Get(PropertyName, Token);
+        exit(Token.AsValue().AsText());
     end;
 
     local procedure CreateExpense(var Expense: Record Expense)

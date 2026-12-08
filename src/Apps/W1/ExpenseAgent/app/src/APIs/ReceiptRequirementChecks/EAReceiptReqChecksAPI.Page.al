@@ -44,9 +44,14 @@ page 7426 "EA Receipt Req. Checks API"
                 {
                     Caption = 'Amount';
                 }
-                field(currencyCode; Rec."Currency Code")
+                field(currencyCode; CurrencyCodeDisplay)
                 {
                     Caption = 'Currency Code';
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Validate("Currency Code", CurrencyHelper.GetCurrencyCodeFromAPI(CurrencyCodeDisplay));
+                    end;
                 }
                 field(expenseDate; Rec."Expense Date")
                 {
@@ -68,6 +73,16 @@ page 7426 "EA Receipt Req. Checks API"
         ExpenseAgentAPIValidation.VerifyAgentAccess();
     end;
 
+    trigger OnAfterGetRecord()
+    begin
+        CurrencyCodeDisplay := CurrencyHelper.GetCurrencyCodeForAPI(Rec."Currency Code");
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        CurrencyCodeDisplay := '';
+    end;
+
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
         ExpenseUser: Record "Expense User";
@@ -83,6 +98,8 @@ page 7426 "EA Receipt Req. Checks API"
     end;
 
     var
+        CurrencyHelper: Codeunit "Expense API Currency Helper";
+        CurrencyCodeDisplay: Code[10];
         ExpenseUserRequiredErr: Label 'A receipt requirement check must be requested for an existing expense user through expenseUsers({id})/receiptRequirementChecks.';
 
     // The expense user comes only from the expenseUsers({id}) navigation link, never from the request body.

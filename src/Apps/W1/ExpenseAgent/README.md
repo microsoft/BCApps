@@ -116,7 +116,9 @@ never blocks release. Otherwise it is `true`: the expense report can't be
 released without a receipt or a current no receipt declaration. The amount is
 converted to local currency with the exchange rate on `expenseDate`, or on the
 work date when the date is blank. `currencyCode` and `expenseDate` can be
-omitted for local currency amounts.
+omitted for local currency amounts. As on `expenses`, a `currencyCode` equal to
+the LCY code is treated as local currency, and the response returns the LCY
+code for local currency amounts.
 
 The check saves nothing and uses no number series. It uses the same procedures
 (codeunit **EA Receipt Requirement**) that expenses and expense report lines
