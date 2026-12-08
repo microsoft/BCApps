@@ -2509,6 +2509,9 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
     procedure EmailBodyFallsBackToCompanyNamedLayout()
     begin
         // [SCENARIO 659821] A blank customer body inherits the company named body layout.
+        // [GIVEN] An enabled company named body layout and an enabled customer body with no layout.
+        // [WHEN] The shared helper emails the statement from the customer card with real sending disabled.
+        // [THEN] It verifies that HTML uses the company named layout and that PDF generation and the customer recipient are retained.
         VerifyStatementEmailBodyLayout(BodyLayoutType::Named, BodyLayoutType::None, true, true, BodyLayoutSource::Company);
     end;
 
@@ -2517,6 +2520,9 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
     procedure EmailBodyFallsBackToCompanyLegacyLayout()
     begin
         // [SCENARIO 659821] A blank customer body also inherits a legacy company body layout.
+        // [GIVEN] An enabled company legacy body layout and an enabled customer body with no layout.
+        // [WHEN] The shared helper emails the statement from the customer card with real sending disabled.
+        // [THEN] It verifies that HTML uses the company legacy layout and that PDF generation and the customer recipient are retained.
         VerifyStatementEmailBodyLayout(BodyLayoutType::Legacy, BodyLayoutType::None, true, true, BodyLayoutSource::Company);
     end;
 
@@ -2525,6 +2531,9 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
     procedure EmailBodyCustomerNamedLayoutOverridesCompanyLegacyLayout()
     begin
         // [SCENARIO 659821] A customer named body must not be combined with the company legacy body.
+        // [GIVEN] Enabled company legacy and customer named body layouts.
+        // [WHEN] The shared helper emails the statement from the customer card with real sending disabled.
+        // [THEN] It verifies that HTML uses only the customer named layout and that PDF generation and the customer recipient are retained.
         VerifyStatementEmailBodyLayout(BodyLayoutType::Legacy, BodyLayoutType::Named, true, true, BodyLayoutSource::Customer);
     end;
 
@@ -2533,6 +2542,9 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
     procedure EmailBodyCustomerLegacyLayoutOverridesCompanyNamedLayout()
     begin
         // [SCENARIO 659821] A customer legacy body takes precedence over the company named body.
+        // [GIVEN] Enabled company named and customer legacy body layouts.
+        // [WHEN] The shared helper emails the statement from the customer card with real sending disabled.
+        // [THEN] It verifies that HTML uses only the customer legacy layout and that PDF generation and the customer recipient are retained.
         VerifyStatementEmailBodyLayout(BodyLayoutType::Named, BodyLayoutType::Legacy, true, true, BodyLayoutSource::Customer);
     end;
 
@@ -2541,6 +2553,9 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
     procedure EmailBodyUsesCompanyLayoutWhenCustomerBodyDisabled()
     begin
         // [SCENARIO 659821] An attachment-only customer selection still inherits the company body.
+        // [GIVEN] An enabled company named body layout and a customer selection with email body disabled.
+        // [WHEN] The shared helper emails the statement from the customer card with real sending disabled.
+        // [THEN] It verifies that HTML uses the company named layout and that PDF generation and the customer recipient are retained.
         VerifyStatementEmailBodyLayout(BodyLayoutType::Named, BodyLayoutType::None, true, false, BodyLayoutSource::Company);
     end;
 
@@ -2549,6 +2564,9 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
     procedure EmailBodyDoesNotUseDisabledCompanyLayout()
     begin
         // [SCENARIO 659821] A company selection not enabled for email body does not supply a body.
+        // [GIVEN] A disabled company named body layout and an enabled customer body with no layout.
+        // [WHEN] The shared helper emails the statement from the customer card with real sending disabled.
+        // [THEN] It verifies that no HTML body is rendered and that PDF generation and the customer recipient are retained.
         VerifyStatementEmailBodyLayout(BodyLayoutType::Named, BodyLayoutType::None, false, true, BodyLayoutSource::None);
     end;
 
@@ -2557,6 +2575,9 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
     procedure EmailBodyRemainsBlankWithoutConfiguredLayout()
     begin
         // [SCENARIO 659821] No HTML is rendered when neither selection defines a body layout.
+        // [GIVEN] Company and customer selections enabled for email body but neither defining a body layout.
+        // [WHEN] The shared helper emails the statement from the customer card with real sending disabled.
+        // [THEN] It verifies that no HTML body is rendered and that PDF generation and the customer recipient are retained.
         VerifyStatementEmailBodyLayout(BodyLayoutType::None, BodyLayoutType::None, true, true, BodyLayoutSource::None);
     end;
 
