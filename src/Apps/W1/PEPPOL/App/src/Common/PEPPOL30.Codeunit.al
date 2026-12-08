@@ -12,6 +12,7 @@ using Microsoft.Sales.History;
 using Microsoft.Service.Document;
 
 codeunit 37200 "PEPPOL30" implements "PEPPOL Attachment Provider"
+                                            , "PEPPOL Billing Ref. Provider"
                                             , "PEPPOL Delivery Info Provider"
                                             , "PEPPOL Document Info Provider"
                                             , "PEPPOL Line Info Provider"

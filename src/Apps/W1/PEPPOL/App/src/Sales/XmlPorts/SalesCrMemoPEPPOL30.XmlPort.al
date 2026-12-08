@@ -213,8 +213,12 @@ xmlport 37200 "Sales Cr.Memo - PEPPOL30"
                         end;
 
                     PEPPOLDocumentInfoProvider := GetFormat();
-                    PEPPOLDocumentInfoProvider.GetCrMemoBillingReferenceInfo(
-                      SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate, ProcessedDocType);
+                    if PEPPOLDocumentInfoProvider is "PEPPOL Billing Ref. Provider" then
+                        (PEPPOLDocumentInfoProvider as "PEPPOL Billing Ref. Provider").GetCrMemoBillingReferenceInfo(
+                          SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate, ProcessedDocType)
+                    else
+                        PEPPOLDocumentInfoProvider.GetCrMemoBillingReferenceInfo(
+                          SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate);
 
                     if InvoiceDocRefID = '' then
                         currXMLport.Skip();
