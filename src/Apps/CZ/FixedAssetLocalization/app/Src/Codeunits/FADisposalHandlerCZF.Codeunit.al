@@ -258,11 +258,11 @@ codeunit 31235 "FA Disposal Handler CZF"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"FA Jnl.-Post Line", 'OnBeforePostDisposalEntry', '', false, false)]
-    local procedure PostDisposalEntryOnBeforePostDisposalEntry(var FALedgEntry: Record "FA Ledger Entry"; DeprBook: Record "Depreciation Book"; FANo: Code[20]; ErrorEntryNo: Integer; var FAInsertLedgEntry: Codeunit "FA Insert Ledger Entry"; var IsHandled: Boolean)
+    local procedure PostDisposalEntryOnBeforePostDisposalEntry(var FALedgEntry: Record "FA Ledger Entry"; DeprBook: Record "Depreciation Book"; FANo: Code[20]; ErrorEntryNo: BigInteger; var FAInsertLedgEntry: Codeunit "FA Insert Ledger Entry"; var IsHandled: Boolean)
     var
         FAPostingGroup: Record "FA Posting Group";
         CalculateDisposal: Codeunit "Calculate Disposal";
-        MaxDisposalNo, SalesEntryNo : Integer;
+        MaxDisposalNo, SalesEntryNo : BigInteger;
         DisposalType: Option FirstDisposal,SecondDisposal,ErrorDisposal,LastErrorDisposal;
         OldDisposalMethod: Option " ",Net,Gross;
         EntryAmounts: array[15] of Decimal;
@@ -562,7 +562,7 @@ codeunit 31235 "FA Disposal Handler CZF"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"FA Insert G/L Account", 'OnBeforeFAInsertGLAccount', '', false, false)]
-    local procedure OnRunOnBeforeFAInsertGLAccount(var FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostBuf: Record "FA G/L Posting Buffer"; var FAGLPostBuf: Record "FA G/L Posting Buffer"; DisposalEntry: Boolean; BookValueEntry: Boolean; var NextEntryNo: Integer; var GLEntryNo: Integer; var OrgGenJnlLine: Boolean; var NetDisp: Boolean; var NumberOfEntries: Integer; var DisposalEntryNo: Integer; var DisposalAmount: Decimal; var GainLossAmount: Decimal; var FAPostingGr2: Record "FA Posting Group"; var IsHandled: Boolean)
+    local procedure OnRunOnBeforeFAInsertGLAccount(var FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostBuf: Record "FA G/L Posting Buffer"; var FAGLPostBuf: Record "FA G/L Posting Buffer"; DisposalEntry: Boolean; BookValueEntry: Boolean; var NextEntryNo: BigInteger; var GLEntryNo: BigInteger; var OrgGenJnlLine: Boolean; var NetDisp: Boolean; var NumberOfEntries: Integer; var DisposalEntryNo: BigInteger; var DisposalAmount: Decimal; var GainLossAmount: Decimal; var FAPostingGr2: Record "FA Posting Group"; var IsHandled: Boolean)
     var
         DepreciationBook: Record "Depreciation Book";
         DepreciationDisposalEntry: Boolean;
@@ -658,7 +658,7 @@ codeunit 31235 "FA Disposal Handler CZF"
         IsHandled := true;
     end;
 
-    local procedure InsertBufferEntry(var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var FAGLPostingBuffer: Record "FA G/L Posting Buffer"; var NextEntryNo: Integer; GLEntryNo: Integer; OrgGenJnlLine: Boolean; NetDisp: Boolean; var NumberOfEntries: Integer)
+    local procedure InsertBufferEntry(var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var FAGLPostingBuffer: Record "FA G/L Posting Buffer"; var NextEntryNo: BigInteger; GLEntryNo: BigInteger; OrgGenJnlLine: Boolean; NetDisp: Boolean; var NumberOfEntries: Integer)
     begin
         if TempFAGLPostingBuffer.IsEmpty() then
             NextEntryNo := GLEntryNo
@@ -673,7 +673,7 @@ codeunit 31235 "FA Disposal Handler CZF"
         NumberOfEntries += 1;
     end;
 
-    local procedure CalcDisposalAmount(FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var DisposalEntryNo: Integer; var DisposalAmount: Decimal; var GainLossAmount: Decimal; var FAPostingGroup2: Record "FA Posting Group")
+    local procedure CalcDisposalAmount(FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var DisposalEntryNo: BigInteger; var DisposalAmount: Decimal; var GainLossAmount: Decimal; var FAPostingGroup2: Record "FA Posting Group")
     begin
         DisposalEntryNo := TempFAGLPostingBuffer."Entry No.";
         FADepreciationBook.Get(FALedgerEntry."FA No.", FALedgerEntry."Depreciation Book Code");
@@ -683,7 +683,7 @@ codeunit 31235 "FA Disposal Handler CZF"
         FAPostingGroup2.Get(FALedgerEntry."FA Posting Group");
     end;
 
-    local procedure CorrectDisposalEntry(var FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var FAGLPostingBuffer: Record "FA G/L Posting Buffer"; DisposalEntryNo: Integer; DisposalAmount: Decimal; GainLossAmount: Decimal; var FAPostingGroup2: Record "FA Posting Group"; var NextEntryNo: Integer; GLEntryNo: Integer; var OrgGenJnlLine: Boolean; NetDisp: Boolean; var NumberOfEntries: Integer)
+    local procedure CorrectDisposalEntry(var FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var FAGLPostingBuffer: Record "FA G/L Posting Buffer"; DisposalEntryNo: BigInteger; DisposalAmount: Decimal; GainLossAmount: Decimal; var FAPostingGroup2: Record "FA Posting Group"; var NextEntryNo: BigInteger; GLEntryNo: BigInteger; var OrgGenJnlLine: Boolean; NetDisp: Boolean; var NumberOfEntries: Integer)
     var
         LastDisposal: Boolean;
         GLAmount: Decimal;
@@ -737,7 +737,7 @@ codeunit 31235 "FA Disposal Handler CZF"
         end;
     end;
 
-    local procedure CorrectBookValueEntry(var FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var FAGLPostingBuffer: Record "FA G/L Posting Buffer"; DisposalEntryNo: Integer; GainLossAmount: Decimal; var FAPostingGroup2: Record "FA Posting Group"; var NextEntryNo: Integer; GLEntryNo: Integer; var OrgGenJnlLine: Boolean; NetDisp: Boolean; var NumberOfEntries: Integer)
+    local procedure CorrectBookValueEntry(var FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var FAGLPostingBuffer: Record "FA G/L Posting Buffer"; DisposalEntryNo: BigInteger; GainLossAmount: Decimal; var FAPostingGroup2: Record "FA Posting Group"; var NextEntryNo: BigInteger; GLEntryNo: BigInteger; var OrgGenJnlLine: Boolean; NetDisp: Boolean; var NumberOfEntries: Integer)
     var
         DisposalFALedgerEntry: Record "FA Ledger Entry";
         BookValueAmount: Decimal;
@@ -847,7 +847,7 @@ codeunit 31235 "FA Disposal Handler CZF"
         exit(ProceedsOnDisposalFALedgerEntry.IsEmpty());
     end;
 
-    local procedure InsertBufferBalAcc(var FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var FAGLPostingBuffer: Record "FA G/L Posting Buffer"; var NextEntryNo: Integer; GLEntryNo: Integer; OrgGenJnlLine: Boolean; NetDisp: Boolean; var NumberOfEntries: Integer; FAPostingType2: Enum "FA Posting Group Account Type"; AllocAmount: Decimal; DeprBookCode2: Code[10]; PostingGrCode: Code[20]; GlobalDim1Code: Code[20]; GlobalDim2Code: Code[20]; DimSetID: Integer; AutomaticEntry: Boolean; Correction: Boolean)
+    local procedure InsertBufferBalAcc(var FALedgerEntry: Record "FA Ledger Entry"; var TempFAGLPostingBuffer: Record "FA G/L Posting Buffer" temporary; var FAGLPostingBuffer: Record "FA G/L Posting Buffer"; var NextEntryNo: BigInteger; GLEntryNo: BigInteger; OrgGenJnlLine: Boolean; NetDisp: Boolean; var NumberOfEntries: Integer; FAPostingType2: Enum "FA Posting Group Account Type"; AllocAmount: Decimal; DeprBookCode2: Code[10]; PostingGrCode: Code[20]; GlobalDim1Code: Code[20]; GlobalDim2Code: Code[20]; DimSetID: Integer; AutomaticEntry: Boolean; Correction: Boolean)
     var
         FAAllocation: Record "FA Allocation";
         FAPostingGroup: Record "FA Posting Group";
