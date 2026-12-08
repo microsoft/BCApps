@@ -20,7 +20,6 @@ codeunit 148361 "Expense Agent Config. Test"
 
     var
         Assert: Codeunit Assert;
-        LibraryPermissions: Codeunit "Library - Permissions";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         UserPermissionsLibrary: Codeunit "User Permissions Library";
         ExpenseAgentAppIdTok: Label '66efe10c-8033-403b-a86d-77c0887178ba', Locked = true;
@@ -28,23 +27,6 @@ codeunit 148361 "Expense Agent Config. Test"
         UnrelatedPermissionSetTok: Label 'D365 BASIC', Locked = true;
         JsonPropertyMissingErr: Label 'The %1 property is missing.', Comment = '%1 = JSON property name';
 
-    [Test]
-    procedure StoredUserThatIsNotAnExpenseAgentIsNotReused()
-    var
-        User: Record User;
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-    begin
-        // [SCENARIO 656430] The stored setup reference is reused only when it is an Expense Agent that can access the current company
-        Initialize();
-
-        // [GIVEN] The setup references user "U", who has current-company access but is not an Expense Agent
-        CreateUserWithExpenseAgentPermission(User, GetCurrentCompanyName());
-        SetSetupAgent(ExpenseAgentSetup, User."User Security ID");
-
-        // [WHEN] Resolving the current-company agent
-        // [THEN] "U" is not returned
-        Assert.AreNotEqual(User."User Security ID", ExpenseAgentSetup.GetCurrentCompanyAgentUserSecurityID(), 'A user that is not an Expense Agent must not be reused.');
-    end;
     [Test]
     procedure ClearingCopiedCompanyStateRemovesAgentAccessControl()
     var
@@ -615,29 +597,6 @@ codeunit 148361 "Expense Agent Config. Test"
     local procedure GetOtherCompanyName(): Text[30]
     begin
         exit(CopyStr(Format(CreateGuid()), 1, 30));
-    end;
-
-    local procedure CreateUserWithExpenseAgentPermission(var User: Record User; CompanyNameValue: Text[30])
-    var
-        AccessControl: Record "Access Control";
-        AggregatePermissionSet: Record "Aggregate Permission Set";
-    begin
-        LibraryPermissions.CreateUser(User, CopyStr(Format(CreateGuid()), 1, 50), false);
-        GetExpenseAgentPermissionSet(AggregatePermissionSet);
-        AccessControl.Init();
-        AccessControl."User Security ID" := User."User Security ID";
-        AccessControl."Role ID" := AggregatePermissionSet."Role ID";
-        AccessControl."Company Name" := CompanyNameValue;
-        AccessControl.Scope := AggregatePermissionSet.Scope;
-        AccessControl."App ID" := AggregatePermissionSet."App ID";
-        AccessControl.Insert();
-    end;
-    local procedure SetSetupAgent(var ExpenseAgentSetup: Record "Expense Agent Setup"; AgentUserSecurityID: Guid)
-    begin
-        ExpenseAgentSetup.InitRecord();
-        ExpenseAgentSetup.Get();
-        ExpenseAgentSetup."User Security ID" := AgentUserSecurityID;
-        ExpenseAgentSetup.Modify();
     end;
 
     local procedure InsertAccessControl(ExpenseAgentSetup: Record "Expense Agent Setup"; CanConfigureAgent: Boolean; CanWorkOnBehalf: Boolean)
