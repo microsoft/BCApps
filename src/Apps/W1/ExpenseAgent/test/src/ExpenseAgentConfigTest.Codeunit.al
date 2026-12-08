@@ -25,6 +25,7 @@ codeunit 148361 "Expense Agent Config. Test"
         ExpenseAgentAppIdTok: Label '66efe10c-8033-403b-a86d-77c0887178ba', Locked = true;
         ExpenseAgentPermissionSetTok: Label 'Expense Agent', Locked = true;
         UnrelatedPermissionSetTok: Label 'D365 BASIC', Locked = true;
+        JsonPropertyMissingErr: Label 'The %1 property is missing.', Comment = '%1 = JSON property name';
 
     [Test]
     procedure ActivatingWithOtherCompanyPermissionAddsCurrentCompanyPermission()
@@ -228,6 +229,293 @@ codeunit 148361 "Expense Agent Config. Test"
         VerifyAadApplicationState(AadApplication.State::Disabled);
         VerifyPermissionExists(AadApplication, ExpenseAgentPermissionSetTok, '');
         VerifyPermissionDoesNotExist(AadApplication, ExpenseAgentPermissionSetTok, GetCurrentCompanyName());
+    end;
+
+    [Test]
+    procedure ServiceIdentityIsExpenseAgentApplicationUser()
+    var
+        AadApplication: Record "AAD Application";
+        User: Record User;
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        IdentityManagement: Codeunit "Identity Management";
+        ServiceIdentity: JsonObject;
+    begin
+        // [SCENARIO] The E2E service identity is the Expense Agent Entra application user with only the current company permission
+        Initialize();
+
+        // [GIVEN] Disabled Entra app "EA" without permissions
+        PrepareAadApplication(AadApplication, AadApplication.State::Disabled);
+
+        // [WHEN] Enabling "EA" as activating the agent does, and getting the service identity for E2E tests
+        ExpenseTestHandlerAPI.EnableEntraApplication();
+        ExpenseTestHandlerAPI.GetServiceIdentity(ServiceIdentity);
+
+        // [THEN] "EA" is enabled with one current company Expense Agent permission
+        VerifyAadApplicationState(AadApplication.State::Enabled);
+        VerifyPermissionCount(AadApplication, ExpenseAgentPermissionSetTok, GetCurrentCompanyName(), 1);
+
+        // [THEN] The identity is the application user of "EA" with its current web service access key, which does not expire
+        AadApplication.Get(AadApplication."Client Id");
+        User.Get(AadApplication."User ID");
+        Assert.AreEqual(User."User Name", GetJsonText(ServiceIdentity, 'userName'), 'The service user name is incorrect.');
+        Assert.AreNotEqual('', GetJsonText(ServiceIdentity, 'webServicesKey'), 'The web service access key must be returned.');
+        Assert.AreEqual(
+            IdentityManagement.GetWebServicesKey(AadApplication."User ID"),
+            GetJsonText(ServiceIdentity, 'webServicesKey'),
+            'The returned key must be the key of the application user.');
+        Assert.AreEqual(0DT, IdentityManagement.GetWebServiceExpiryDate(AadApplication."User ID"), 'The web service access key must not expire.');
+    end;
+
+    [Test]
+    procedure ServiceIdentityReusesKeyWithoutExpiry()
+    var
+        AadApplication: Record "AAD Application";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        FirstServiceIdentity: JsonObject;
+        SecondServiceIdentity: JsonObject;
+    begin
+        // [SCENARIO] Getting the E2E service identity again keeps the key that running services already use
+        Initialize();
+
+        // [GIVEN] Enabled Entra app "EA" whose service identity was already requested
+        PrepareAadApplication(AadApplication, AadApplication.State::Enabled);
+        ExpenseTestHandlerAPI.EnableEntraApplication();
+        ExpenseTestHandlerAPI.GetServiceIdentity(FirstServiceIdentity);
+
+        // [WHEN] Enabling "EA" and getting the service identity again, as a repeated Configure does
+        ExpenseTestHandlerAPI.EnableEntraApplication();
+        ExpenseTestHandlerAPI.GetServiceIdentity(SecondServiceIdentity);
+
+        // [THEN] The same key is returned and "EA" keeps one current company Expense Agent permission
+        Assert.AreEqual(
+            GetJsonText(FirstServiceIdentity, 'webServicesKey'),
+            GetJsonText(SecondServiceIdentity, 'webServicesKey'),
+            'A web service access key without expiry must be reused.');
+        VerifyPermissionCount(AadApplication, ExpenseAgentPermissionSetTok, GetCurrentCompanyName(), 1);
+    end;
+
+    [Test]
+    procedure ServiceIdentityRepairsEnabledApplicationWithoutUser()
+    var
+        AadApplication: Record "AAD Application";
+        User: Record User;
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        ServiceIdentity: JsonObject;
+    begin
+        // [SCENARIO] Enabling an Entra app whose user ID does not exist, as in a prepared container database, repairs its user
+        Initialize();
+
+        // [GIVEN] Enabled Entra app "EA" whose user ID does not refer to a user
+        PrepareAadApplication(AadApplication, AadApplication.State::Enabled);
+        AadApplication."User ID" := CreateGuid();
+        AadApplication.Modify();
+
+        // [WHEN] Enabling "EA" and getting the service identity for E2E tests
+        ExpenseTestHandlerAPI.EnableEntraApplication();
+        ExpenseTestHandlerAPI.GetServiceIdentity(ServiceIdentity);
+
+        // [THEN] "EA" is enabled for an existing application user, which is the returned identity
+        VerifyAadApplicationState(AadApplication.State::Enabled);
+        AadApplication.Get(AadApplication."Client Id");
+        User.Get(AadApplication."User ID");
+        Assert.AreEqual(User."User Name", GetJsonText(ServiceIdentity, 'userName'), 'The service user name is incorrect.');
+        VerifyPermissionCount(AadApplication, ExpenseAgentPermissionSetTok, GetCurrentCompanyName(), 1);
+    end;
+
+    [Test]
+    procedure CompanyScopeIdMatchesKnownValue()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        ActualScopeId: Text;
+    begin
+        // [SCENARIO] The company scope is a version 5 UUID over the length-prefixed identity
+        // [GIVEN] A tenant, environment, and company identity
+        // [WHEN] The company scope is calculated
+        ActualScopeId := EAHttpClient.CalculateCompanyScopeId('72f988bf-86f1-41af-91ab-2d7cd011db47', 'production', '11111111-2222-3333-4444-555555555555');
+        // [THEN] The known version 5 UUID is returned
+        Assert.AreEqual(
+            '2433efa5-0404-5e0a-ab5e-77a8083344e9',
+            ActualScopeId,
+            'The company scope is incorrect.');
+    end;
+
+    [Test]
+    procedure CompanyScopeIdNormalizesWhitespaceCaseAndCompanyGuidFormat()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        ExpectedScopeId: Text;
+        ScopeIdWithWhitespaceAndCase: Text;
+        ScopeIdWithAsciiWhitespace: Text;
+        ScopeIdWithBraces: Text;
+        ScopeIdWithUrn: Text;
+        ScopeIdWithRepeatedSeparators: Text;
+        ScopeIdWithoutHyphens: Text;
+        ScopeIdWithInternalWhitespace: Text;
+        Whitespace: Text;
+        WhitespaceCharacter: Char;
+    begin
+        // [SCENARIO] Equivalent identity formats produce the same scope while internal whitespace is preserved
+        // [GIVEN] Identity values with surrounding whitespace, case variations, and GUID format variations
+        ExpectedScopeId := '2433efa5-0404-5e0a-ab5e-77a8083344e9';
+        WhitespaceCharacter := 13;
+        Whitespace := Format(WhitespaceCharacter);
+        WhitespaceCharacter := 10;
+        Whitespace += Format(WhitespaceCharacter) + Tab() + ' ';
+
+        // [WHEN] The company scopes are calculated for each identity variation
+        ScopeIdWithWhitespaceAndCase := EAHttpClient.CalculateCompanyScopeId('  72F988BF-86F1-41AF-91AB-2D7CD011DB47' + Tab(), '  ProDuction ', ' 11111111-2222-3333-4444-555555555555 ');
+        ScopeIdWithAsciiWhitespace := EAHttpClient.CalculateCompanyScopeId(Whitespace + '72F988BF-86F1-41AF-91AB-2D7CD011DB47' + Whitespace, Whitespace + 'ProDuction' + Whitespace, Whitespace + '11111111-2222-3333-4444-555555555555' + Whitespace);
+        ScopeIdWithBraces := EAHttpClient.CalculateCompanyScopeId('72f988bf-86f1-41af-91ab-2d7cd011db47', 'production', '{11111111-2222-3333-4444-555555555555}');
+        ScopeIdWithUrn := EAHttpClient.CalculateCompanyScopeId('72f988bf-86f1-41af-91ab-2d7cd011db47', 'production', 'urn:uuid:11111111-2222-3333-4444-555555555555');
+        ScopeIdWithRepeatedSeparators := EAHttpClient.CalculateCompanyScopeId('72f988bf-86f1-41af-91ab-2d7cd011db47', 'production', 'urn:uuid:{{11111111--2222-3333-4444-555555555555}}');
+        ScopeIdWithoutHyphens := EAHttpClient.CalculateCompanyScopeId('72f988bf-86f1-41af-91ab-2d7cd011db47', 'production', '11111111222233334444555555555555');
+        ScopeIdWithInternalWhitespace := EAHttpClient.CalculateCompanyScopeId('tenant', 'ab' + Tab() + 'c', 'company');
+
+        // [THEN] Equivalent forms match the known scope, and internal whitespace remains significant
+        Assert.AreEqual(ExpectedScopeId, ScopeIdWithWhitespaceAndCase, 'Whitespace and case must be ignored.');
+        Assert.AreEqual(ExpectedScopeId, ScopeIdWithAsciiWhitespace, 'Only leading and trailing ASCII whitespace must be ignored.');
+        Assert.AreEqual(ExpectedScopeId, ScopeIdWithBraces, 'Braces must be ignored.');
+        Assert.AreEqual(ExpectedScopeId, ScopeIdWithUrn, 'The URN prefix must be ignored.');
+        Assert.AreEqual(ExpectedScopeId, ScopeIdWithRepeatedSeparators, 'Repeated braces and hyphens must be ignored.');
+        Assert.AreEqual(ExpectedScopeId, ScopeIdWithoutHyphens, 'Missing hyphens must be ignored.');
+        Assert.AreEqual('cd72c104-3374-51c3-a84d-d76055db8f83', ScopeIdWithInternalWhitespace, 'Whitespace inside a value must be preserved.');
+    end;
+
+    [Test]
+    procedure CompanyScopeIdKeepsNonAsciiCharacters()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        TurkishScopeId: Text;
+        UnicodeScopeId: Text;
+        DelimiterScopeId: Text;
+    begin
+        // [SCENARIO] Only ASCII letters are lowercased and non-ASCII values are hashed as UTF-8
+        // [GIVEN] Identity values containing Turkish, CJK, and supplementary Unicode characters
+        // [WHEN] The company scopes are calculated
+        TurkishScopeId := EAHttpClient.CalculateCompanyScopeId('TENANT', 'İstanbul', 'LEGACY-ŞİRKET');
+        UnicodeScopeId := EAHttpClient.CalculateCompanyScopeId('CONTOSO', 'Ünïcode-ENV', 'company-Ä-😀');
+        DelimiterScopeId := EAHttpClient.CalculateCompanyScopeId('TENANT', '€|漢', 'company-😀');
+        // [THEN] UTF-8 encoding and ASCII-only case normalization produce the known UUIDs
+        Assert.AreEqual(
+            '06c05990-a88c-5374-baee-dac1d706964d',
+            TurkishScopeId,
+            'The company scope of non-ASCII values is incorrect.');
+        Assert.AreEqual(
+            '4da78c66-53e1-559d-88a8-9a5137589dd3',
+            UnicodeScopeId,
+            'The company scope of non-ASCII values is incorrect.');
+        Assert.AreEqual(
+            'b32bbbb8-5d85-5628-a755-96517fc38039',
+            DelimiterScopeId,
+            'The company scope must use the UTF-8 byte length without a byte-order mark.');
+    end;
+
+    [Test]
+    procedure CompanyScopeIdPreservesNonAsciiWhitespace()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        NonBreakingSpace: Char;
+        EnvironmentName: Text;
+        ActualScopeId: Text;
+    begin
+        // [SCENARIO] Non-ASCII whitespace is part of the scope identity
+        // [GIVEN] An environment name surrounded by non-breaking spaces
+        NonBreakingSpace := 160;
+        EnvironmentName := Format(NonBreakingSpace) + 'ENV' + Format(NonBreakingSpace);
+        // [WHEN] The company scope is calculated
+        ActualScopeId := EAHttpClient.CalculateCompanyScopeId('TENANT', EnvironmentName, 'company');
+        // [THEN] The non-breaking spaces remain part of the identity
+        Assert.AreEqual('c02a7c41-5664-5e30-b920-5b066f4269e1', ActualScopeId, 'Non-ASCII whitespace must not be trimmed.');
+    end;
+
+    [Test]
+    procedure CompanyScopeIdRejectsInvalidUnicode()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        InvalidText: Text[2];
+    begin
+        // [SCENARIO] Unpaired UTF-16 surrogates must not be silently replaced during UTF-8 conversion
+        // [GIVEN] A high surrogate without a low surrogate
+        InvalidText := 'a';
+        InvalidText[1] := 55296;
+        // [WHEN] The company scope is calculated
+        asserterror EAHttpClient.CalculateCompanyScopeId('tenant', InvalidText, 'company');
+        // [THEN] The invalid identity is rejected
+        Assert.ExpectedError('invalid characters');
+
+        // [GIVEN] A high surrogate followed by a non-surrogate character
+        InvalidText := 'ab';
+        InvalidText[1] := 55296;
+        // [WHEN] The company scope is calculated
+        asserterror EAHttpClient.CalculateCompanyScopeId('tenant', InvalidText, 'company');
+        // [THEN] The invalid identity is rejected
+        Assert.ExpectedError('invalid characters');
+
+        // [GIVEN] A low surrogate without a high surrogate
+        InvalidText := 'a';
+        InvalidText[1] := 56320;
+        // [WHEN] The company scope is calculated
+        asserterror EAHttpClient.CalculateCompanyScopeId('tenant', InvalidText, 'company');
+        // [THEN] The invalid identity is rejected
+        Assert.ExpectedError('invalid characters');
+    end;
+
+    [Test]
+    procedure CompanyScopeIdLengthPrefixPreventsDelimiterCollision()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        FirstScopeId: Text;
+        SecondScopeId: Text;
+    begin
+        // [SCENARIO] Values containing the delimiter do not collide
+        // [GIVEN] Two distinct identities that would collide without length-prefixing
+        // [WHEN] The company scopes are calculated
+        FirstScopeId := EAHttpClient.CalculateCompanyScopeId('contoso', 'a|b', 'c');
+        SecondScopeId := EAHttpClient.CalculateCompanyScopeId('contoso', 'a', 'b|c');
+        // [THEN] Each identity has its own known scope
+        Assert.AreEqual('ea555b32-5add-5fa6-9b41-f89ec8e71190', FirstScopeId, 'The company scope is incorrect.');
+        Assert.AreEqual('2e93100f-eb78-5916-bfd7-096409a680fc', SecondScopeId, 'The company scope is incorrect.');
+    end;
+
+    [Test]
+    procedure CompanyScopeIdFailsForMissingIdentity()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+    begin
+        // [SCENARIO] A blank identity value blocks the scope calculation and names the value
+        // [GIVEN] The tenant identity is blank
+        // [WHEN] The company scope is calculated
+        asserterror EAHttpClient.CalculateCompanyScopeId(' ', 'sandbox', 'company');
+        // [THEN] The error names the missing tenant identity
+        Assert.ExpectedError('tenant_id');
+
+        // [GIVEN] The environment identity contains only whitespace
+        // [WHEN] The company scope is calculated
+        asserterror EAHttpClient.CalculateCompanyScopeId('contoso', Tab(), 'company');
+        // [THEN] The error names the missing environment identity
+        Assert.ExpectedError('environment_name');
+
+        // [GIVEN] The company identity is blank
+        // [WHEN] The company scope is calculated
+        asserterror EAHttpClient.CalculateCompanyScopeId('contoso', 'sandbox', '');
+        // [THEN] The error names the missing company identity
+        Assert.ExpectedError('company_id');
+    end;
+
+    local procedure Tab(): Text[1]
+    var
+        TabChar: Char;
+    begin
+        TabChar := 9;
+        exit(Format(TabChar));
+    end;
+
+    local procedure GetJsonText(JsonObject: JsonObject; PropertyName: Text): Text
+    var
+        JsonToken: JsonToken;
+    begin
+        Assert.IsTrue(JsonObject.Get(PropertyName, JsonToken), StrSubstNo(JsonPropertyMissingErr, PropertyName));
+        exit(JsonToken.AsValue().AsText());
     end;
 
     local procedure Initialize()
