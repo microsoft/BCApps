@@ -2,66 +2,79 @@
   {
     "codeunitId": 139768,
     "codeunitName": "UT Page Bank Deposit",
-    "method": "FCYDepositWithTwoLinesChangeBankToFCY2"
+    "method": "FCYDepositWithTwoLinesChangeBankToFCY2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139768,
     "codeunitName": "UT Page Bank Deposit",
-    "method": "FCYDepositWithTwoLinesChangeBankToLCY"
+    "method": "FCYDepositWithTwoLinesChangeBankToLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139768,
     "codeunitName": "UT Page Bank Deposit",
-    "method": "FCYDepositWithTwoLinesChangePostingDate"
+    "method": "FCYDepositWithTwoLinesChangePostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139768,
     "codeunitName": "UT Page Bank Deposit",
-    "method": "OnActionPostAndPrintDeposit"
+    "method": "OnActionPostAndPrintDeposit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139768,
     "codeunitName": "UT Page Bank Deposit",
-    "method": "OnActionPostDeposit"
+    "method": "OnActionPostDeposit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139768,
     "codeunitName": "UT Page Bank Deposit",
-    "method": "VerifyPostBankDepositfromPage"
+    "method": "VerifyPostBankDepositfromPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139769,
     "codeunitName": "Bank Deposit Posting Tests",
-    "method": "BankDepositWithNewGenJournalBatch"
+    "method": "BankDepositWithNewGenJournalBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139769,
     "codeunitName": "Bank Deposit Posting Tests",
-    "method": "DoNotPostBankDepositAsLumpSum"
+    "method": "DoNotPostBankDepositAsLumpSum",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139769,
     "codeunitName": "Bank Deposit Posting Tests",
-    "method": "GLBankDeposit"
+    "method": "GLBankDeposit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139769,
     "codeunitName": "Bank Deposit Posting Tests",
-    "method": "PostBankDepositWithLink"
+    "method": "PostBankDepositWithLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139769,
     "codeunitName": "Bank Deposit Posting Tests",
-    "method": "PostedBankDepositAndBankAccLedger"
+    "method": "PostedBankDepositAndBankAccLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139769,
     "codeunitName": "Bank Deposit Posting Tests",
-    "method": "PostedBankDepositShowsReversed"
+    "method": "PostedBankDepositShowsReversed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139769,
     "codeunitName": "Bank Deposit Posting Tests",
-    "method": "TestThatLumpSumCanBePostedWithOneCustomerLineAndOneGLLine"
+    "method": "TestThatLumpSumCanBePostedWithOneCustomerLineAndOneGLLine",
+    "scope": "BCApps"
   }
 ]

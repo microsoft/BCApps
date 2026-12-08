@@ -121,7 +121,7 @@ page 6999 "Expense Report SubPage"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Corporate Card';
-                    ToolTip = 'Specifies the provider short name and last four card digits. Expenses copied to a report retain the card selected on the expense.';
+                    ToolTip = 'Specifies the provider short name and configured card identification digits. Expenses copied to a report retain the card selected on the expense.';
                     Editable = CardFieldsEditable and (Rec."Expense No." = '');
                     ShowMandatory = CorporateCardMandatory;
 
