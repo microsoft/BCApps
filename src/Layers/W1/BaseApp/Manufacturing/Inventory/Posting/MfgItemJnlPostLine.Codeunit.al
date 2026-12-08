@@ -1502,10 +1502,11 @@ codeunit 99000822 "Mfg. Item Jnl.-Post Line"
         Error(MustNotDefineItemTrackingErr, ItemJournalLine.FieldCaption("Operation No."), ItemJournalLine."Operation No.");
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnAfterPrepareItem', '', true, false)]
-    local procedure OnAfterPrepareItem(var ItemJnlLineToPost: Record "Item Journal Line")
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnAfterCheckItemAndVariant', '', true, false)]
+    local procedure OnAfterCheckItemAndVariant(var ItemJournalLine: Record "Item Journal Line"; CalledFromAdjustment: Boolean)
     begin
-        CheckItemAndItemVariantProductionBlocked(ItemJnlLineToPost);
+        if not CalledFromAdjustment then
+            CheckItemAndItemVariantProductionBlocked(ItemJournalLine);
     end;
 
     local procedure CheckItemAndItemVariantProductionBlocked(ItemJournalLine: Record "Item Journal Line")
