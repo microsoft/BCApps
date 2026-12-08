@@ -2575,6 +2575,7 @@ table 27 Item
 
     trigger OnDelete()
     var
+        Item: Record Item;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -2589,8 +2590,11 @@ table 27 Item
 
         MoveEntries.MoveItemEntries(Rec);
 
-        if not "Cost is Adjusted" then
-            RunCostAdjustment(Rec);
+        if not "Cost is Adjusted" then begin
+            Item.Copy(Rec);
+            RunCostAdjustment(Item);
+            Rec.Get(Item."No.");
+        end;
 
         DeleteRelatedData();
 
