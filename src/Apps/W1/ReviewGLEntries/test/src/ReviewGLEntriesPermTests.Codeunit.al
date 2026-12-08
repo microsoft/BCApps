@@ -30,7 +30,7 @@ codeunit 139935 "Review G/L Entries Perm. Tests"
         GLEntry: Record "G/L Entry";
         ReviewGLEntries: TestPage "Review G/L Entries";
     begin
-        // [FEATURE] [Permissions]
+        // [FEATURE] [Review G/L Entries] [Permissions]
         // [SCENARIO] A user without direct read permission on G/L Entry cannot read G/L entries through the Review G/L Entries page
         // [GIVEN] A G/L entry on a G/L account that allows review
         CreateReviewableGLEntry(GLEntry);
@@ -54,7 +54,7 @@ codeunit 139935 "Review G/L Entries Perm. Tests"
         ReviewGLEntries: TestPage "Review G/L Entries";
         AmountToReview: Decimal;
     begin
-        // [FEATURE] [Permissions]
+        // [FEATURE] [Review G/L Entries] [Permissions]
         // [SCENARIO] A reviewer with direct read on G/L Entry can open Review G/L Entries and set Amount to Review
         // [GIVEN] A G/L entry with Amount = 100 on a G/L account that allows review
         CreateReviewableGLEntry(GLEntry);
