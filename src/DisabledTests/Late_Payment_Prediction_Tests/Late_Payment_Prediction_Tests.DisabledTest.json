@@ -2,21 +2,25 @@
   {
     "codeunitId": 139575,
     "codeunitName": "LP Prediction Test",
-    "method": "TestCreateMyModelWhenNotEnoughDataAvailable"
+    "method": "TestCreateMyModelWhenNotEnoughDataAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139575,
     "codeunitName": "LP Prediction Test",
-    "method": "TestEvaluateMyModelSunshine"
+    "method": "TestEvaluateMyModelSunshine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139575,
     "codeunitName": "LP Prediction Test",
-    "method": "TestBackgroundTaskOnCompanyOpen"
+    "method": "TestBackgroundTaskOnCompanyOpen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139575,
     "codeunitName": "LP Prediction Test",
-    "method": "PredictAllPaymentsDoesNotErrorWhenAllInvoicesClosed"
+    "method": "PredictAllPaymentsDoesNotErrorWhenAllInvoicesClosed",
+    "scope": "BCApps"
   }
 ]

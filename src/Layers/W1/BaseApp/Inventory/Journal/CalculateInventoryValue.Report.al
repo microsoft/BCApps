@@ -652,7 +652,7 @@ report 5899 "Calculate Inventory Value"
         ValidateCalcLevel();
     end;
 
-    local procedure ItemJnlLineExists(ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; ApplyToEntry: Integer): Boolean
+    local procedure ItemJnlLineExists(ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; ApplyToEntry: BigInteger): Boolean
     begin
         ItemJournalLine.SetRange("Journal Template Name", ItemJournalLine."Journal Template Name");
         ItemJournalLine.SetRange("Journal Batch Name", ItemJournalLine."Journal Batch Name");
@@ -668,7 +668,8 @@ report 5899 "Calculate Inventory Value"
         UntilValuationDate: Date;
         UntilPostingDate: Date;
     begin
-        if ItemLedgerEntry."Entry Type" in [ItemLedgerEntry."Entry Type"::Output, ItemLedgerEntry."Entry Type"::"Assembly Output"] then
+        // Output and transfers applied to it inherit the later valuation date of consumption posted after the output.
+        if ItemLedgerEntry."Entry Type" in [ItemLedgerEntry."Entry Type"::Output, ItemLedgerEntry."Entry Type"::"Assembly Output", ItemLedgerEntry."Entry Type"::Transfer] then
             UntilPostingDate := PostingDate
         else
             UntilValuationDate := PostingDate;
