@@ -38,6 +38,10 @@ codeunit 137019 "SCM Correct Invoice"
         InvoiceLinesNotCopiedErr: Label 'All posted invoice lines must be copied.';
         MissingExactCostReversingLinkErr: Label 'The credit memo must retain the exact cost reversing link.';
         ReopenedItemTrackingErr: Label 'Only the item tracking included in the credit memo must be reopened on the order line. Reopened: %1', Comment = '%1 = reopened serial or lot numbers with quantities';
+        OrderLineTrackingErr: Label 'Unexpected %1 on the order line. Order line tracking: %2', Comment = '%1 = field caption, %2 = tracking specifications and reservation entries of the order line';
+        SharedShipmentEntryErr: Label 'Both invoices must be posted against the same shipment item ledger entry.';
+        HandledTrackingStateTok: Label 'Handled entry %1 lot %2: quantity %3, handled %4, invoiced %5; ', Locked = true;
+        OpenTrackingStateTok: Label 'Open lot %1: quantity %2; ', Locked = true;
 
     [Test]
     procedure CancelPostedSalesInvoiceIsBlockedAfterTrackingCodeChange()
@@ -1649,6 +1653,64 @@ codeunit 137019 "SCM Correct Invoice"
         VerifyReopenedSerialNosOnSalesLine(SalesLine, SerialNos, 5);
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandler')]
+    procedure SequentialCrMemosForTwoInvoicesOfSameLotShipmentRestoreOrderTracking()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: array[2] of Record "Sales Line";
+        SalesInvoiceHeader: array[2] of Record "Sales Invoice Header";
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+        ItemNo: Code[20];
+        LotNos: array[2] of Code[50];
+        Index: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662057] Two invoices posted against the same lot-tracked shipment and reversed by two sequential corrective credit memos restore the order lines and their item tracking step by step.
+        Initialize();
+        SetRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Lot-tracked item with 10 units of lot "A" and 10 units of lot "B" in inventory.
+        ItemNo := CreateTrackedItem();
+        LotNos[1] := LibraryUtility.GenerateGUID();
+        LotNos[2] := LibraryUtility.GenerateGUID();
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, ItemNo, '', '', 20);
+        LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNos[1], 10);
+        LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNos[2], 10);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [GIVEN] Sales order with two lines of 15 units, 10 units of lot "A" shipped on the first line and 10 units of lot "B" on the second.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        for Index := 1 to ArrayLen(SalesLine) do begin
+            LibrarySales.CreateSalesLineWithUnitPrice(SalesLine[Index], SalesHeader, ItemNo, 10, 15);
+            SalesLine[Index].Validate("Qty. to Ship", 10);
+            SalesLine[Index].Modify(true);
+            LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine[Index], '', LotNos[Index], 10);
+        end;
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        // [GIVEN] Invoice "I1" for 5 units of each line and invoice "I2" for the other 5 shipped units, both against the same shipment entries.
+        for Index := 1 to ArrayLen(SalesInvoiceHeader) do
+            SalesInvoiceHeader[Index].Get(InvoiceSalesOrderLines(SalesHeader, SalesLine, 5));
+        for Index := 1 to ArrayLen(SalesLine) do
+            VerifyInvoicesShareShipmentEntry(SalesInvoiceHeader, SalesLine[Index]);
+
+        // [WHEN] Round 1: post a corrective credit memo for "I1" and update the sales order as the Sales Credit Memo page does.
+        PostCorrectiveCrMemoAndUpdateOrder(SalesInvoiceHeader[1]);
+
+        // [THEN] Each order line has 5 units shipped and invoiced, 5 units of its lot still handled and 5 units reopened.
+        for Index := 1 to ArrayLen(SalesLine) do
+            VerifyOrderLineTrackingForLot(SalesLine[Index], LotNos[Index], 5, 10);
+
+        // [WHEN] Round 2: post a corrective credit memo for "I2" and update the sales order as the Sales Credit Memo page does.
+        PostCorrectiveCrMemoAndUpdateOrder(SalesInvoiceHeader[2]);
+
+        // [THEN] Each order line has nothing shipped or invoiced, no handled tracking, and all 10 units of its lot reopened.
+        for Index := 1 to ArrayLen(SalesLine) do
+            VerifyOrderLineTrackingForLot(SalesLine[Index], LotNos[Index], 0, 10);
+    end;
+
     local procedure VerifyCreditMemoUOMUpdatesOrderQuantities(ChangeUOM: Boolean; CreditQuantity: Decimal; ExpectedQuantity: Decimal; ExpectedQtyBase: Decimal)
     var
         Item: Record Item;
@@ -2197,6 +2259,92 @@ codeunit 137019 "SCM Correct Invoice"
         if ReservationEntry.FindSet() then
             repeat
                 ReopenedItemTracking += StrSubstNo('%1%2 (%3); ', ReservationEntry."Serial No.", ReservationEntry."Lot No.", ReservationEntry."Quantity (Base)");
+            until ReservationEntry.Next() = 0;
+    end;
+
+    local procedure InvoiceSalesOrderLines(var SalesHeader: Record "Sales Header"; var SalesLine: array[2] of Record "Sales Line"; QtyToInvoice: Decimal): Code[20]
+    var
+        Index: Integer;
+    begin
+        for Index := 1 to ArrayLen(SalesLine) do begin
+            SalesLine[Index].Find();
+            SalesLine[Index].Validate("Qty. to Ship", 0);
+            SalesLine[Index].Validate("Qty. to Invoice", QtyToInvoice);
+            SalesLine[Index].Modify(true);
+        end;
+        SalesHeader.Find();
+        exit(LibrarySales.PostSalesDocument(SalesHeader, false, true));
+    end;
+
+    local procedure VerifyInvoicesShareShipmentEntry(SalesInvoiceHeader: array[2] of Record "Sales Invoice Header"; SalesLine: Record "Sales Line")
+    var
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
+        EntryNos: array[2] of Integer;
+        Index: Integer;
+    begin
+        for Index := 1 to ArrayLen(SalesInvoiceHeader) do begin
+            SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader[Index]."No.");
+            SalesInvoiceLine.SetRange("Order Line No.", SalesLine."Line No.");
+            SalesInvoiceLine.FindFirst();
+            TempItemLedgerEntry.DeleteAll();
+            SalesInvoiceLine.GetItemLedgEntries(TempItemLedgerEntry, false);
+            Assert.RecordCount(TempItemLedgerEntry, 1);
+            TempItemLedgerEntry.FindFirst();
+            EntryNos[Index] := TempItemLedgerEntry."Entry No.";
+        end;
+        Assert.AreEqual(EntryNos[1], EntryNos[2], SharedShipmentEntryErr);
+    end;
+
+    local procedure PostCorrectiveCrMemoAndUpdateOrder(var SalesInvoiceHeader: Record "Sales Invoice Header")
+    var
+        CreditMemoHeader: Record "Sales Header";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+    begin
+        CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, CreditMemoHeader);
+        LibrarySales.PostSalesDocument(CreditMemoHeader, true, true);
+        CreditMemoHeader.UpdateSalesOrderLineIfExist();
+    end;
+
+    local procedure VerifyOrderLineTrackingForLot(SalesLine: Record "Sales Line"; LotNo: Code[50]; ExpectedHandledQty: Decimal; ShippedQty: Decimal)
+    var
+        TrackingSpecification: Record "Tracking Specification";
+        ReservationEntry: Record "Reservation Entry";
+        TrackingState: Text;
+    begin
+        SalesLine.Find();
+        TrackingState := GetOrderLineTrackingState(SalesLine);
+        Assert.AreEqual(ExpectedHandledQty, SalesLine."Quantity Shipped", StrSubstNo(OrderLineTrackingErr, SalesLine.FieldCaption("Quantity Shipped"), TrackingState));
+        Assert.AreEqual(ExpectedHandledQty, SalesLine."Quantity Invoiced", StrSubstNo(OrderLineTrackingErr, SalesLine.FieldCaption("Quantity Invoiced"), TrackingState));
+
+        TrackingSpecification.SetSourceFilter(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        TrackingSpecification.SetRange("Lot No.", LotNo);
+        TrackingSpecification.CalcSums("Quantity Handled (Base)", "Quantity Invoiced (Base)");
+        Assert.AreEqual(ExpectedHandledQty, Abs(TrackingSpecification."Quantity Handled (Base)"), StrSubstNo(OrderLineTrackingErr, TrackingSpecification.FieldCaption("Quantity Handled (Base)"), TrackingState));
+        Assert.AreEqual(ExpectedHandledQty, Abs(TrackingSpecification."Quantity Invoiced (Base)"), StrSubstNo(OrderLineTrackingErr, TrackingSpecification.FieldCaption("Quantity Invoiced (Base)"), TrackingState));
+
+        ReservationEntry.SetSourceFilter(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        ReservationEntry.SetRange("Lot No.", LotNo);
+        ReservationEntry.CalcSums("Quantity (Base)");
+        Assert.AreEqual(ShippedQty - ExpectedHandledQty, Abs(ReservationEntry."Quantity (Base)"), StrSubstNo(OrderLineTrackingErr, ReservationEntry.FieldCaption("Quantity (Base)"), TrackingState));
+        ReservationEntry.SetFilter("Lot No.", '<>%1', LotNo);
+        Assert.RecordIsEmpty(ReservationEntry);
+    end;
+
+    local procedure GetOrderLineTrackingState(SalesLine: Record "Sales Line") TrackingState: Text
+    var
+        TrackingSpecification: Record "Tracking Specification";
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        TrackingSpecification.SetSourceFilter(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        if TrackingSpecification.FindSet() then
+            repeat
+                TrackingState += StrSubstNo(HandledTrackingStateTok, TrackingSpecification."Entry No.", TrackingSpecification."Lot No.", TrackingSpecification."Quantity (Base)", TrackingSpecification."Quantity Handled (Base)", TrackingSpecification."Quantity Invoiced (Base)");
+            until TrackingSpecification.Next() = 0;
+        ReservationEntry.SetSourceFilter(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        if ReservationEntry.FindSet() then
+            repeat
+                TrackingState += StrSubstNo(OpenTrackingStateTok, ReservationEntry."Lot No.", ReservationEntry."Quantity (Base)");
             until ReservationEntry.Next() = 0;
     end;
 

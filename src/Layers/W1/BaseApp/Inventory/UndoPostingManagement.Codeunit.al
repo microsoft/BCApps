@@ -1083,6 +1083,18 @@ codeunit 5817 "Undo Posting Management"
 
 
     procedure RevertPostedItemTracking(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; AvailabilityDate: Date; RevertInvoiced: Boolean)
+    begin
+        RevertPostedItemTracking(TempItemLedgEntry, AvailabilityDate, RevertInvoiced, false);
+    end;
+
+    /// <summary>
+    /// Reverts the posted item tracking of the item ledger entries back to the source document line.
+    /// </summary>
+    /// <param name="TempItemLedgEntry">The item ledger entries whose item tracking is reverted.</param>
+    /// <param name="AvailabilityDate">The date to set on the reverted item tracking.</param>
+    /// <param name="RevertInvoiced">Specifies whether the invoiced quantity is reverted.</param>
+    /// <param name="RevertEntryQuantity">Specifies whether the Quantity of each entry is the base quantity to revert instead of the whole invoiced quantity of its item tracking.</param>
+    internal procedure RevertPostedItemTracking(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; AvailabilityDate: Date; RevertInvoiced: Boolean; RevertEntryQuantity: Boolean)
     var
         TrackingSpecification: Record "Tracking Specification";
         ReservEntry: Record "Reservation Entry";
@@ -1101,6 +1113,8 @@ codeunit 5817 "Undo Posting Management"
                     if not IsHandled then begin
                         TrackingSpecification.Get(TempItemLedgEntry."Entry No.");
                         QtyToRevert := TrackingSpecification."Quantity Invoiced (Base)";
+                        if RevertEntryQuantity then
+                            QtyToRevert := TempItemLedgEntry.Quantity;
 
                         IsHandled := false;
                         OnRevertPostedItemTrackingOnBeforeUpdateReservEntry(TempItemLedgEntry, TrackingSpecification, IsHandled);
@@ -1110,7 +1124,7 @@ codeunit 5817 "Undo Posting Management"
                                 ReservEntry.TransferFields(TrackingSpecification);
                                 if RevertInvoiced then begin
                                     ReservEntry."Quantity (Base)" := QtyToRevert;
-                                    ReservEntry."Quantity Invoiced (Base)" -= QtyToRevert;
+                                    ReservEntry."Quantity Invoiced (Base)" := 0;
                                 end;
                                 ReservEntry.Validate("Quantity (Base)");
                                 ReservEntry."Reservation Status" := ReservEntry."Reservation Status"::Surplus;
@@ -1132,7 +1146,7 @@ codeunit 5817 "Undo Posting Management"
                         if RevertInvoiced and (TrackingSpecification."Quantity (Base)" <> QtyToRevert) then begin
                             TrackingSpecification."Quantity (Base)" -= QtyToRevert;
                             TrackingSpecification."Quantity Handled (Base)" -= QtyToRevert;
-                            TrackingSpecification."Quantity Invoiced (Base)" := 0;
+                            TrackingSpecification."Quantity Invoiced (Base)" -= QtyToRevert;
                             TrackingSpecification."Buffer Value1" -= QtyToRevert;
                             TrackingSpecification.Modify();
                         end else
@@ -1145,20 +1159,44 @@ codeunit 5817 "Undo Posting Management"
     end;
 
     /// <summary>
-    /// Limits the item ledger entries of a posted document line to the entries whose item tracking was reversed by a corrective document line.
+    /// Limits the item ledger entries of a posted document line to the entries whose item tracking was reversed by a corrective document line,
+    /// and sets the Quantity of each remaining entry to the base quantity that the corrective document line reverses from it.
     /// </summary>
     /// <param name="TempItemLedgEntry">The item ledger entries of the original posted document line. Only the matching entries remain marked.</param>
-    /// <param name="TempReversingItemLedgEntry">The item ledger entries of the corrective document line.</param>
+    /// <param name="TempReversingItemLedgEntry">The item ledger entries of the corrective document line, with Quantity set to the quantity it invoiced.</param>
     internal procedure FilterItemLedgEntriesByReversedTracking(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; var TempReversingItemLedgEntry: Record "Item Ledger Entry" temporary)
+    var
+        TrackingSpecification: Record "Tracking Specification";
+        QtyToAssign: Decimal;
+        QtyAssigned: Decimal;
     begin
         TempItemLedgEntry.ClearMarks();
+        if TempItemLedgEntry.FindSet() then
+            repeat
+                TempItemLedgEntry.Quantity := 0;
+                TempItemLedgEntry.Modify();
+            until TempItemLedgEntry.Next() = 0;
+
         if TempReversingItemLedgEntry.FindSet() then
             repeat
+                QtyToAssign := Abs(TempReversingItemLedgEntry.Quantity);
                 TempItemLedgEntry.SetTrackingFilterFromItemLedgEntry(TempReversingItemLedgEntry);
                 if TempItemLedgEntry.FindSet() then
                     repeat
-                        TempItemLedgEntry.Mark(true);
-                    until TempItemLedgEntry.Next() = 0;
+                        if TrackingSpecification.Get(TempItemLedgEntry."Entry No.") then begin
+                            QtyAssigned := Abs(TrackingSpecification."Quantity Invoiced (Base)") - Abs(TempItemLedgEntry.Quantity);
+                            if QtyAssigned > QtyToAssign then
+                                QtyAssigned := QtyToAssign;
+                            if QtyAssigned > 0 then begin
+                                QtyToAssign -= QtyAssigned;
+                                if TrackingSpecification."Quantity Invoiced (Base)" < 0 then
+                                    QtyAssigned := -QtyAssigned;
+                                TempItemLedgEntry.Quantity += QtyAssigned;
+                                TempItemLedgEntry.Modify();
+                                TempItemLedgEntry.Mark(true);
+                            end;
+                        end;
+                    until (TempItemLedgEntry.Next() = 0) or (QtyToAssign = 0);
             until TempReversingItemLedgEntry.Next() = 0;
         TempItemLedgEntry.ClearTrackingFilter();
         TempItemLedgEntry.MarkedOnly(true);
