@@ -1061,6 +1061,9 @@ codeunit 13917 "Export ZUGFeRD Document"
         SalesShipmentLine: Record "Sales Shipment Line";
     begin
         // Lines added with Get Shipment Lines inherit the order line's current Shipment Date, so take it from the posted shipment line.
+        // Service invoice lines keep their service shipment keys when converted, so they must not be looked up as sales shipments.
+        if SourceDocumentRecordRef.Number() = Database::"Service Invoice Header" then
+            exit(SalesInvoiceLine."Shipment Date");
         if (SalesInvoiceLine."Shipment No." <> '') and (SalesInvoiceLine."Shipment Line No." <> 0) then
             if SalesShipmentLine.Get(SalesInvoiceLine."Shipment No.", SalesInvoiceLine."Shipment Line No.") then
                 if SalesShipmentLine."Shipment Date" <> 0D then

@@ -40,7 +40,9 @@ codeunit 13918 "XRechnung XML Document Tests"
 {
     Subtype = Test;
     TestType = Uncategorized;
-    Permissions = tabledata "Sales Invoice Header" = m;
+    Permissions = tabledata "Sales Invoice Header" = m,
+                  tabledata "Sales Shipment Line" = i,
+                  tabledata "Service Invoice Line" = m;
 
     trigger OnRun();
     begin
@@ -1057,6 +1059,26 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := InvoiceLineTok + '/cac:InvoicePeriod/cbc:StartDate';
         Assert.AreEqual(FormatDate(FirstShipmentDate), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         Assert.AreEqual(FormatDate(SecondShipmentDate), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportServiceInvoiceWithShipmentKeysOfSalesShipmentDoesNotExportSalesShipmentDate()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 661589] Service invoice lines are not looked up as sales shipment lines, even when their shipment keys match one
+        Initialize();
+
+        // [GIVEN] Posted service invoice whose line has "Shipment No." and "Shipment Line No." of an existing sales shipment line with a "Shipment Date"
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        LinkServiceInvoiceLineToSalesShipmentLineKeys(ServiceInvoiceHeader."No.");
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] No invoice line period is exported from the unrelated sales shipment
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceLineTok + '/cac:InvoicePeriod');
     end;
 
     #endregion
@@ -4586,6 +4608,22 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesGetShipment.SetSalesHeader(InvoiceSalesHeader);
         SalesGetShipment.CreateInvLines(SalesShipmentLine);
         exit(LibrarySales.PostSalesDocument(InvoiceSalesHeader, false, true));
+    end;
+
+    local procedure LinkServiceInvoiceLineToSalesShipmentLineKeys(ServiceInvoiceNo: Code[20])
+    var
+        ServiceInvoiceLine: Record "Service Invoice Line";
+        SalesShipmentLine: Record "Sales Shipment Line";
+    begin
+        SalesShipmentLine.Init();
+        SalesShipmentLine."Document No." := LibraryUtility.GenerateGUID();
+        SalesShipmentLine."Line No." := 10000;
+        SalesShipmentLine."Shipment Date" := CalcDate('<-1D>', WorkDate());
+        SalesShipmentLine.Insert(false);
+
+        ServiceInvoiceLine.SetRange("Document No.", ServiceInvoiceNo);
+        ServiceInvoiceLine.ModifyAll("Shipment No.", SalesShipmentLine."Document No.", false);
+        ServiceInvoiceLine.ModifyAll("Shipment Line No.", SalesShipmentLine."Line No.", false);
     end;
 
     local procedure CreateAndPostSalesDocumentWithTwoLinesLineDiscount(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
