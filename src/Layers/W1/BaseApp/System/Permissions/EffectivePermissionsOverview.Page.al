@@ -373,7 +373,8 @@ page 9886 "Effective Permissions Overview"
                 Rec."Modify Permission" := TempPermission."Modify Permission";
                 Rec."Delete Permission" := TempPermission."Delete Permission";
                 Rec."Execute Permission" := TempPermission."Execute Permission";
-                if Rec.Insert() then;
+                if not Rec.Insert() then
+                    Rec.Modify();
 
                 ProcessCount += 1;
                 if CurrentDateTime() - LastUpdateDateTime > 1000 then begin
