@@ -147,19 +147,12 @@ enum 6984 "Expense Capability"
     }
 
     /// <summary>
-    /// The receipt of a corporate card expense report line on an open expense report can be declared lost, when Allow No
-    /// Receipt is enabled in Expense Agent Setup.
+    /// expenseUsers({id})/receiptRequirementChecks returns whether an expense needs a receipt without saving anything, and
+    /// the receipt of a corporate card expense report line on an open expense report can be declared lost
+    /// (expenseReportLines create/cancelNoReceiptDeclaration). Requires Allow No Receipt in Expense Agent Setup.
     /// </summary>
-    value(16; CardLineNoReceiptDeclaration)
+    value(16; ReceiptCompliance)
     {
-        Caption = 'Card Line No Receipt Declaration', Locked = true;
-    }
-
-    /// <summary>
-    /// expenseUsers({id})/receiptRequirementChecks returns whether an expense needs a receipt without saving anything.
-    /// </summary>
-    value(17; ReceiptRequirementCheck)
-    {
-        Caption = 'Receipt Requirement Check', Locked = true;
+        Caption = 'Receipt Compliance', Locked = true;
     }
 }

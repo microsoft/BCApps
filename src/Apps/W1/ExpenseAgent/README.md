@@ -128,7 +128,8 @@ so its result matches a saved expense. It fails like expense validation: the
 category must be filled in and active, the currency must exist and have an
 exchange rate on the date. For a card expense report line, send the line's
 category, amount, currency and date. The endpoint supports `$batch`. The
-`ReceiptRequirementCheck` capability (ordinal 17) reports that it's available.
+`ReceiptCompliance` capability (ordinal 16) reports that it's available; like
+`NoReceipt`, it requires **Allow No Receipt**.
 
 ## Regression coverage
 

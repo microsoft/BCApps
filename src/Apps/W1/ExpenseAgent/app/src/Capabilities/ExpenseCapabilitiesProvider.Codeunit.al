@@ -37,7 +37,7 @@ codeunit 6906 "Expense Capabilities Provider"
             Capability::InterimApprover:
                 exit(IsInterimApproverEnabled());
             Capability::NoReceipt,
-            Capability::CardLineNoReceiptDeclaration:
+            Capability::ReceiptCompliance:
                 exit(IsNoReceiptEnabled());
             Capability::ActivityLog,
             Capability::MileageRateSetup,
@@ -46,8 +46,7 @@ codeunit 6906 "Expense Capabilities Provider"
             Capability::CreditCardFeed,
             Capability::ActiveApproverRouting,
             Capability::ApprovalsWithOutcome,
-            Capability::CardReceiptReplace,
-            Capability::ReceiptRequirementCheck:
+            Capability::CardReceiptReplace:
                 exit(true);
         end;
         exit(false);
