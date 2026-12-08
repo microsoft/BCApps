@@ -47,7 +47,6 @@ using Microsoft.Integration.SyncEngine;
 using Microsoft.Intercompany.Inbox;
 using Microsoft.Intercompany.Journal;
 using Microsoft.Intercompany.Outbox;
-using Microsoft.Intercompany.Partner;
 using Microsoft.Inventory.Analysis;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -261,6 +260,7 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradePurchaseLineReceiptOnInvoice();
         UpgradeWarehouseActivitySourceTypeForJobPlanningLine();
         DisableICPartnerCodeIndexesIfICNotUsed();
+        DisableProjectAndSalesTaxIndexesIfNotUsed();
     end;
 
     local procedure ClearTemporaryTables()
@@ -4321,16 +4321,31 @@ codeunit 104000 "Upgrade - BaseApp"
 
     local procedure DisableICPartnerCodeIndexesIfICNotUsed()
     var
-        ICPartner: Record "IC Partner";
+        FeatureSpecificIndexes: Codeunit "Feature-Specific Indexes";
         UpgradeTag: Codeunit "Upgrade Tag";
         UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
     begin
         if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag()) then
             exit;
 
-        ICPartner.DisableICPartnerCodeIndexesIfICNotUsed();
+        FeatureSpecificIndexes.DisableIndexesIfFeatureNotUsed(Enum::"Feature With Specific Indexes"::Intercompany);
 
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag());
+    end;
+
+    local procedure DisableProjectAndSalesTaxIndexesIfNotUsed()
+    var
+        FeatureSpecificIndexes: Codeunit "Feature-Specific Indexes";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableProjectAndSalesTaxIndexesUpgradeTag()) then
+            exit;
+
+        FeatureSpecificIndexes.DisableIndexesIfFeatureNotUsed(Enum::"Feature With Specific Indexes"::Projects);
+        FeatureSpecificIndexes.DisableIndexesIfFeatureNotUsed(Enum::"Feature With Specific Indexes"::"Sales Tax");
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableProjectAndSalesTaxIndexesUpgradeTag());
     end;
 
     local procedure SEPACAMT05300108(): Code[20]

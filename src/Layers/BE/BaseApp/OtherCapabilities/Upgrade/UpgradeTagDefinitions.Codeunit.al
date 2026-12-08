@@ -1427,4 +1427,10 @@ codeunit 9998 "Upgrade Tag Definitions"
         // Not registered as a per-company tag, so that companies created after this upgrade are also handled, at the next upgrade.
         exit('MS-661822-DisableICPartnerCodeIndexes-20261202');
     end;
+
+    internal procedure GetDisableProjectAndSalesTaxIndexesUpgradeTag(): Code[250]
+    begin
+        // Not registered as a per-company tag, so that companies created after this upgrade are also handled, at the next upgrade.
+        exit('MS-663252-DisableProjectAndSalesTaxIndexes-20261208');
+    end;
 }
