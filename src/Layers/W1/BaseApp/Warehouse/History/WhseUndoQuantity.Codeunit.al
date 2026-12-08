@@ -5,7 +5,10 @@
 namespace Microsoft.Warehouse.History;
 
 using Microsoft.Assembly.History;
+using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Journal;
+using Microsoft.Inventory.Ledger;
+using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
@@ -40,50 +43,118 @@ codeunit 7320 "Whse. Undo Quantity"
     procedure InsertTempWhseJnlLine(ItemJnlLine: Record "Item Journal Line"; SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; RefDoc: Integer; var TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var NextLineNo: Integer)
     var
         WarehouseEntry: Record "Warehouse Entry";
-        WhseManagement: Codeunit "Whse. Management";
-        WMSManagement: Codeunit "WMS Management";
+    begin
+        SetUndoWhseEntryFilters(WarehouseEntry, ItemJnlLine, SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc);
+        if WarehouseEntry.Find('+') then
+            repeat
+                InsertTempWhseJnlLineFromWhseEntry(
+                    ItemJnlLine, WarehouseEntry, Abs(WarehouseEntry.Quantity), Abs(WarehouseEntry."Qty. (Base)"),
+                    SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc, TempWhseJnlLine, NextLineNo);
+            until WarehouseEntry.Next(-1) = 0;
+    end;
+
+    /// <summary>
+    /// Inserts warehouse journal lines that reverse only the warehouse quantity of the item ledger entries being undone.
+    /// Warehouse entries are matched to the undone entries by item tracking, newest warehouse entry first.
+    /// </summary>
+    /// <param name="TempUndoneItemLedgEntry">Item ledger entries being undone. Quantity holds the base quantity to reverse; it is reduced as warehouse entries are matched.</param>
+    internal procedure InsertTempWhseJnlLine(ItemJnlLine: Record "Item Journal Line"; SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; RefDoc: Integer; var TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var NextLineNo: Integer; var TempUndoneItemLedgEntry: Record "Item Ledger Entry" temporary)
+    var
+        WarehouseEntry: Record "Warehouse Entry";
+        UOMMgt: Codeunit "Unit of Measure Management";
+        QtyBaseToUndo: Decimal;
+        QtyToUndo: Decimal;
+    begin
+        SetUndoWhseEntryFilters(WarehouseEntry, ItemJnlLine, SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc);
+        WarehouseEntry.SetCurrentKey("Entry No.");
+        if WarehouseEntry.Find('+') then
+            repeat
+                QtyBaseToUndo := TakeUndoneQtyBase(TempUndoneItemLedgEntry, WarehouseEntry);
+                if QtyBaseToUndo <> 0 then begin
+                    if QtyBaseToUndo = Abs(WarehouseEntry."Qty. (Base)") then
+                        QtyToUndo := Abs(WarehouseEntry.Quantity)
+                    else
+                        QtyToUndo := UOMMgt.CalcQtyFromBase(QtyBaseToUndo, WarehouseEntry."Qty. per Unit of Measure");
+                    InsertTempWhseJnlLineFromWhseEntry(
+                        ItemJnlLine, WarehouseEntry, QtyToUndo, QtyBaseToUndo,
+                        SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc, TempWhseJnlLine, NextLineNo);
+                end;
+            until WarehouseEntry.Next(-1) = 0;
+    end;
+
+    local procedure SetUndoWhseEntryFilters(var WarehouseEntry: Record "Warehouse Entry"; ItemJnlLine: Record "Item Journal Line"; SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; RefDoc: Integer)
     begin
         WarehouseEntry.SetSourceFilter(SourceType, SourceSubType, SourceNo, SourceLineNo, true);
         WarehouseEntry.SetRange("Reference No.", ItemJnlLine."Document No.");
         WarehouseEntry.SetRange("Item No.", ItemJnlLine."Item No.");
         OnInsertTempWhseJnlLineOnAfterWhseEntrySetFilters(ItemJnlLine, SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc, WarehouseEntry);
-        if WarehouseEntry.Find('+') then
+    end;
+
+    local procedure TakeUndoneQtyBase(var TempUndoneItemLedgEntry: Record "Item Ledger Entry" temporary; WarehouseEntry: Record "Warehouse Entry") QtyBaseToUndo: Decimal
+    var
+        TempItemTrackingSetup: Record "Item Tracking Setup" temporary;
+        RemQtyBase: Decimal;
+        TakenQtyBase: Decimal;
+    begin
+        RemQtyBase := Abs(WarehouseEntry."Qty. (Base)");
+        TempItemTrackingSetup.CopyTrackingFromWhseEntry(WarehouseEntry);
+        TempUndoneItemLedgEntry.Reset();
+        TempUndoneItemLedgEntry.SetTrackingFilterFromItemTrackingSetupIfNotBlank(TempItemTrackingSetup);
+        if TempUndoneItemLedgEntry.FindSet() then
             repeat
-                TempWhseJnlLine.Init();
-                OnInsertTempWhseJnlLineOnAfterTempWhseJnlLineInit(ItemJnlLine, WarehouseEntry, TempWhseJnlLine);
-                if WarehouseEntry."Entry Type" = WarehouseEntry."Entry Type"::"Positive Adjmt." then
-                    ItemJnlLine."Entry Type" := ItemJnlLine."Entry Type"::"Negative Adjmt."
-                else
-                    ItemJnlLine."Entry Type" := ItemJnlLine."Entry Type"::"Positive Adjmt.";
-                ItemJnlLine.Quantity := Abs(WarehouseEntry.Quantity);
-                ItemJnlLine."Quantity (Base)" := Abs(WarehouseEntry."Qty. (Base)");
-                ItemJnlLine."Qty. per Unit of Measure" := WarehouseEntry."Qty. per Unit of Measure";
-                OnInsertTempWhseJnlLineOnBeforeCreateWhseJnlLine(ItemJnlLine);
-                WMSManagement.CreateWhseJnlLine(ItemJnlLine, 0, TempWhseJnlLine, false);
-                TempWhseJnlLine.SetSource(SourceType, SourceSubType, SourceNo, SourceLineNo, 0);
-                TempWhseJnlLine."Source Document" :=
-                  WhseManagement.GetWhseJnlSourceDocument(TempWhseJnlLine."Source Type", TempWhseJnlLine."Source Subtype");
-                TempWhseJnlLine."Reference Document" := Enum::"Whse. Reference Document Type".FromInteger(RefDoc);
-                TempWhseJnlLine."Reference No." := ItemJnlLine."Document No.";
-                TempWhseJnlLine."Location Code" := ItemJnlLine."Location Code";
-                TempWhseJnlLine."Zone Code" := WarehouseEntry."Zone Code";
-                TempWhseJnlLine."Bin Code" := WarehouseEntry."Bin Code";
-                TempWhseJnlLine.SetWhseDocument(WarehouseEntry."Whse. Document Type", WarehouseEntry."Whse. Document No.", 0);
-                TempWhseJnlLine."Unit of Measure Code" := WarehouseEntry."Unit of Measure Code";
-                TempWhseJnlLine."Line No." := NextLineNo;
-                TempWhseJnlLine.CopyTrackingFromWhseEntry(WarehouseEntry);
-                TempWhseJnlLine."Expiration Date" := WarehouseEntry."Expiration Date";
-                if ItemJnlLine."Entry Type" = ItemJnlLine."Entry Type"::"Negative Adjmt." then begin
-                    TempWhseJnlLine."From Zone Code" := TempWhseJnlLine."Zone Code";
-                    TempWhseJnlLine."From Bin Code" := TempWhseJnlLine."Bin Code";
-                end else begin
-                    TempWhseJnlLine."To Zone Code" := TempWhseJnlLine."Zone Code";
-                    TempWhseJnlLine."To Bin Code" := TempWhseJnlLine."Bin Code";
+                if TempUndoneItemLedgEntry.Quantity > 0 then begin
+                    if TempUndoneItemLedgEntry.Quantity < RemQtyBase then
+                        TakenQtyBase := TempUndoneItemLedgEntry.Quantity
+                    else
+                        TakenQtyBase := RemQtyBase;
+                    TempUndoneItemLedgEntry.Quantity -= TakenQtyBase;
+                    TempUndoneItemLedgEntry.Modify();
+                    QtyBaseToUndo += TakenQtyBase;
+                    RemQtyBase -= TakenQtyBase;
                 end;
-                OnBeforeTempWhseJnlLineInsert(TempWhseJnlLine, WarehouseEntry, ItemJnlLine);
-                TempWhseJnlLine.Insert();
-                NextLineNo := TempWhseJnlLine."Line No." + 10000;
-            until WarehouseEntry.Next(-1) = 0;
+            until (RemQtyBase = 0) or (TempUndoneItemLedgEntry.Next() = 0);
+        TempUndoneItemLedgEntry.Reset();
+    end;
+
+    local procedure InsertTempWhseJnlLineFromWhseEntry(var ItemJnlLine: Record "Item Journal Line"; WarehouseEntry: Record "Warehouse Entry"; QtyToUndo: Decimal; QtyBaseToUndo: Decimal; SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; RefDoc: Integer; var TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var NextLineNo: Integer)
+    var
+        WhseManagement: Codeunit "Whse. Management";
+        WMSManagement: Codeunit "WMS Management";
+    begin
+        TempWhseJnlLine.Init();
+        OnInsertTempWhseJnlLineOnAfterTempWhseJnlLineInit(ItemJnlLine, WarehouseEntry, TempWhseJnlLine);
+        if WarehouseEntry."Entry Type" = WarehouseEntry."Entry Type"::"Positive Adjmt." then
+            ItemJnlLine."Entry Type" := ItemJnlLine."Entry Type"::"Negative Adjmt."
+        else
+            ItemJnlLine."Entry Type" := ItemJnlLine."Entry Type"::"Positive Adjmt.";
+        ItemJnlLine.Quantity := QtyToUndo;
+        ItemJnlLine."Quantity (Base)" := QtyBaseToUndo;
+        ItemJnlLine."Qty. per Unit of Measure" := WarehouseEntry."Qty. per Unit of Measure";
+        OnInsertTempWhseJnlLineOnBeforeCreateWhseJnlLine(ItemJnlLine);
+        WMSManagement.CreateWhseJnlLine(ItemJnlLine, 0, TempWhseJnlLine, false);
+        TempWhseJnlLine.SetSource(SourceType, SourceSubType, SourceNo, SourceLineNo, 0);
+        TempWhseJnlLine."Source Document" :=
+          WhseManagement.GetWhseJnlSourceDocument(TempWhseJnlLine."Source Type", TempWhseJnlLine."Source Subtype");
+        TempWhseJnlLine."Reference Document" := Enum::"Whse. Reference Document Type".FromInteger(RefDoc);
+        TempWhseJnlLine."Reference No." := ItemJnlLine."Document No.";
+        TempWhseJnlLine."Location Code" := ItemJnlLine."Location Code";
+        TempWhseJnlLine."Zone Code" := WarehouseEntry."Zone Code";
+        TempWhseJnlLine."Bin Code" := WarehouseEntry."Bin Code";
+        TempWhseJnlLine.SetWhseDocument(WarehouseEntry."Whse. Document Type", WarehouseEntry."Whse. Document No.", 0);
+        TempWhseJnlLine."Unit of Measure Code" := WarehouseEntry."Unit of Measure Code";
+        TempWhseJnlLine."Line No." := NextLineNo;
+        TempWhseJnlLine.CopyTrackingFromWhseEntry(WarehouseEntry);
+        TempWhseJnlLine."Expiration Date" := WarehouseEntry."Expiration Date";
+        if ItemJnlLine."Entry Type" = ItemJnlLine."Entry Type"::"Negative Adjmt." then begin
+            TempWhseJnlLine."From Zone Code" := TempWhseJnlLine."Zone Code";
+            TempWhseJnlLine."From Bin Code" := TempWhseJnlLine."Bin Code";
+        end else begin
+            TempWhseJnlLine."To Zone Code" := TempWhseJnlLine."Zone Code";
+            TempWhseJnlLine."To Bin Code" := TempWhseJnlLine."Bin Code";
+        end;
+        OnBeforeTempWhseJnlLineInsert(TempWhseJnlLine, WarehouseEntry, ItemJnlLine);
+        TempWhseJnlLine.Insert();
+        NextLineNo := TempWhseJnlLine."Line No." + 10000;
     end;
 
     procedure PostTempWhseJnlLine(var TempWhseJnlLine: Record "Warehouse Journal Line" temporary)
