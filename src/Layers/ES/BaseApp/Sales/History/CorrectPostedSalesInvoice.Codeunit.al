@@ -1067,6 +1067,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         SalesInvoiceLine: Record "Sales Invoice Line";
         TempProcessedSalesInvoiceLine: Record "Sales Invoice Line" temporary;
+        TempPrepaymentSalesLine: Record "Sales Line" temporary;
         RestoreOrderQuantity: Boolean;
         SourcePostedInvoiceNoWithPrepaymentDeduction: Code[20];
     begin
@@ -1091,7 +1092,8 @@ codeunit 1303 "Correct Posted Sales Invoice"
                     UpdateSalesOrderLinesFromCreditMemo(
                         SalesInvoiceLine, SalesCrMemoLine, RestoreOrderQuantity,
                         (SalesInvoiceLine."Document No." = SourcePostedInvoiceNoWithPrepaymentDeduction) and
-                        not TempProcessedSalesInvoiceLine.Get(SalesInvoiceLine."Document No.", SalesInvoiceLine."Line No."));
+                        not TempProcessedSalesInvoiceLine.Get(SalesInvoiceLine."Document No.", SalesInvoiceLine."Line No."),
+                        TempPrepaymentSalesLine);
 
                     TempProcessedSalesInvoiceLine := SalesInvoiceLine;
                     if TempProcessedSalesInvoiceLine.Insert() then;
@@ -1099,7 +1101,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
             until SalesCrMemoLine.Next() = 0;
     end;
 
-    local procedure UpdateSalesOrderLinesFromCreditMemo(SalesInvoiceLine: Record "Sales Invoice Line"; SalesCrMemoLine: Record "Sales Cr.Memo Line"; RestoreOrderQuantity: Boolean; RevertOrderPrepaymentDeduction: Boolean)
+    local procedure UpdateSalesOrderLinesFromCreditMemo(SalesInvoiceLine: Record "Sales Invoice Line"; SalesCrMemoLine: Record "Sales Cr.Memo Line"; RestoreOrderQuantity: Boolean; RevertOrderPrepaymentDeduction: Boolean; var TempPrepaymentSalesLine: Record "Sales Line" temporary)
     var
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
         SalesLine: Record "Sales Line";
@@ -1127,7 +1129,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
         end;
 
         if RevertOrderPrepaymentDeduction then
-            UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine);
+            UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine, TempPrepaymentSalesLine);
 
         if RestoreOrderQuantity then
             if SalesLine.Type = SalesLine.Type::Item then begin
@@ -1182,6 +1184,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
     local procedure UpdateSalesOrderLinesFromCancelledInvoice(SalesInvoiceHeaderNo: Code[20]; SalesCrMemoHeaderNo: Code[20])
     var
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
+        TempPrepaymentSalesLine: Record "Sales Line" temporary;
         SalesLine: Record "Sales Line";
         SalesInvoiceLine: Record "Sales Invoice Line";
         UndoPostingManagement: Codeunit "Undo Posting Management";
@@ -1208,7 +1211,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
                     end;
 
                     if RevertOrderPrepaymentDeduction then
-                        UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine);
+                        UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine, TempPrepaymentSalesLine);
 
                     if RestoreOrderQuantity then begin
                         if SalesLine."Qty. to Ship" = 0 then
@@ -1280,7 +1283,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
             Error(WMSLocationCancelCorrectErr, SalesInvoiceLine."Line No.");
     end;
 
-    local procedure UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine: Record "Sales Invoice Line")
+    local procedure UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine: Record "Sales Invoice Line"; var TempPrepaymentSalesLine: Record "Sales Line" temporary)
     var
         CurrExchRate: Record "Currency Exchange Rate";
         SalesHeader: Record "Sales Header";
@@ -1308,7 +1311,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
         if IsHandled then
             exit;
 
-        GetInvoicedSalesPrepaymentAmounts(SalesHeader, SalesLine, PrepaymentAmount, PrepaymentVATAmount);
+        GetInvoicedSalesPrepaymentAmounts(SalesHeader, SalesLine, TempPrepaymentSalesLine, PrepaymentAmount, PrepaymentVATAmount);
 
         if SalesHeader."Currency Code" <> '' then
             SalesLine.Validate(
@@ -1413,30 +1416,31 @@ codeunit 1303 "Correct Posted Sales Invoice"
         exit(SalesReceivablesSetup."Restore Order Qty. on Return");
     end;
 
-    local procedure GetInvoicedSalesPrepaymentAmounts(SalesHeader: Record "Sales Header"; SalesLine: Record "Sales Line"; var PrepaymentAmount: Decimal; var PrepaymentVATAmount: Decimal)
+    local procedure GetInvoicedSalesPrepaymentAmounts(SalesHeader: Record "Sales Header"; SalesLine: Record "Sales Line"; var TempPrepaymentSalesLine: Record "Sales Line" temporary; var PrepaymentAmount: Decimal; var PrepaymentVATAmount: Decimal)
     var
         SalesOrderLine: Record "Sales Line";
-        TempSalesLine: Record "Sales Line" temporary;
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         SalesPostPrepayments: Codeunit "Sales-Post Prepayments";
         PrepmtDocumentType: Option Invoice,"Credit Memo",Statistic;
     begin
-        // Allocate cumulative prepayment VAT across the order to preserve grouped rounding.
-        SalesOrderLine.SetRange("Document Type", SalesHeader."Document Type");
-        SalesOrderLine.SetRange("Document No.", SalesHeader."No.");
-        SalesOrderLine.SetFilter("Prepmt. Amt. Inv.", '<>%1', 0);
-        if SalesOrderLine.FindSet() then
-            repeat
-                TempSalesLine := SalesOrderLine;
-                TempSalesLine."Prepmt. Line Amount" := SalesOrderLine."Prepmt. Amt. Inv.";
-                TempSalesLine."Prepmt. Amt. Inv." := 0;
-                TempSalesLine.Insert();
-            until SalesOrderLine.Next() = 0;
-        SalesPostPrepayments.CalcVATAmountLines(SalesHeader, TempSalesLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
-        SalesPostPrepayments.UpdateVATOnLines(SalesHeader, TempSalesLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
-        TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
-        PrepaymentAmount := TempSalesLine."Prepayment Amount";
-        PrepaymentVATAmount := TempSalesLine."Prepmt. Amt. Incl. VAT" - PrepaymentAmount;
+        if not TempPrepaymentSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then begin
+            // Cache the order's grouped allocation for this reconciliation operation.
+            SalesOrderLine.SetRange("Document Type", SalesHeader."Document Type");
+            SalesOrderLine.SetRange("Document No.", SalesHeader."No.");
+            SalesOrderLine.SetFilter("Prepmt. Amt. Inv.", '<>%1', 0);
+            if SalesOrderLine.FindSet() then
+                repeat
+                    TempPrepaymentSalesLine := SalesOrderLine;
+                    TempPrepaymentSalesLine."Prepmt. Line Amount" := SalesOrderLine."Prepmt. Amt. Inv.";
+                    TempPrepaymentSalesLine."Prepmt. Amt. Inv." := 0;
+                    TempPrepaymentSalesLine.Insert();
+                until SalesOrderLine.Next() = 0;
+            SalesPostPrepayments.CalcVATAmountLines(SalesHeader, TempPrepaymentSalesLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
+            SalesPostPrepayments.UpdateVATOnLines(SalesHeader, TempPrepaymentSalesLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
+            TempPrepaymentSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        end;
+        PrepaymentAmount := TempPrepaymentSalesLine."Prepayment Amount";
+        PrepaymentVATAmount := TempPrepaymentSalesLine."Prepmt. Amt. Incl. VAT" - PrepaymentAmount;
     end;
 
     /// <summary>
