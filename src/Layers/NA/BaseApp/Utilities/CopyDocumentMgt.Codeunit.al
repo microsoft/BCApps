@@ -2278,8 +2278,10 @@ codeunit 6620 "Copy Document Mgt."
             CopyDocLines(RecalculateAmount, ToPurchLine, FromPurchLine);
 
             ToPurchLine.UpdateWithWarehouseReceive();
-            ToPurchLine."VAT Difference" := FromPurchLine."VAT Difference";
-            ToPurchLine."Non-Deductible VAT Diff." := FromPurchLine."Non-Deductible VAT Diff.";
+            if (ToPurchLine.Amount = FromPurchLine.Amount) and (ToPurchLine."Amount Including VAT" = FromPurchLine."Amount Including VAT") then begin
+                ToPurchLine."VAT Difference" := FromPurchLine."VAT Difference";
+                ToPurchLine."Non-Deductible VAT Diff." := FromPurchLine."Non-Deductible VAT Diff.";
+            end;
             ToPurchLine."Pay-to Vendor No." := ToPurchHeader."Pay-to Vendor No.";
             OnUpdatePurchLineOnAfterCopyDocLine(ToPurchLine, FromPurchLine);
         end;
@@ -8129,6 +8131,7 @@ codeunit 6620 "Copy Document Mgt."
             ToPurchLine."VAT %" := PurchLineBeforeJobFields."VAT %";
             ToPurchLine."Tax To Be Expensed" := PurchLineBeforeJobFields."Tax To Be Expensed";
             ToPurchLine.InitOutstandingAmount();
+            InitPurchOutstandingAmountFromPreservedSalesTax(ToPurchLine);
             ToPurchLine.UpdateUnitCost();
         end;
         ToPurchLine.Validate("Job Unit Price", FromPurchLine."Job Unit Price");
@@ -8143,6 +8146,32 @@ codeunit 6620 "Copy Document Mgt."
         ToPurchLine.Validate("Job Currency Factor", FromPurchLine."Job Currency Factor");
         ToPurchLine.Validate("Job Currency Code", FromPurchLine."Job Currency Code");
 
+    end;
+
+    local procedure InitPurchOutstandingAmountFromPreservedSalesTax(var ToPurchLine: Record "Purchase Line")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        LineCurrency: Record Currency;
+        AmountInclVAT: Decimal;
+    begin
+        if (ToPurchLine."VAT Calculation Type" <> ToPurchLine."VAT Calculation Type"::"Sales Tax") or ToPurchLine."Use Tax" or (ToPurchLine.Quantity = 0) then
+            exit;
+        ToPurchLine.GetPurchHeader(PurchaseHeader, LineCurrency);
+        if PurchaseHeader."Prices Including VAT" then
+            exit;
+
+        AmountInclVAT := ToPurchLine."Amount Including VAT";
+        ToPurchLine.Validate(
+          "Outstanding Amount",
+          Round(AmountInclVAT * ToPurchLine."Outstanding Quantity" / ToPurchLine.Quantity, LineCurrency."Amount Rounding Precision"));
+        if ToPurchLine.IsCreditDocType() then
+            ToPurchLine.Validate(
+              "Return Shpd. Not Invd.",
+              Round(AmountInclVAT * ToPurchLine."Return Qty. Shipped Not Invd." / ToPurchLine.Quantity, LineCurrency."Amount Rounding Precision"))
+        else
+            ToPurchLine.Validate(
+              "Amt. Rcd. Not Invoiced",
+              Round(AmountInclVAT * ToPurchLine."Qty. Rcd. Not Invoiced" / ToPurchLine.Quantity, LineCurrency."Amount Rounding Precision"));
     end;
 
     local procedure CopyPurchLineExtText(ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; FromPurchHeader: Record "Purchase Header"; FromPurchLine: Record "Purchase Line"; DocLineNo: Integer; var NextLineNo: Integer)

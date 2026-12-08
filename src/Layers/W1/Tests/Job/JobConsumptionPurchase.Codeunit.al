@@ -3318,9 +3318,9 @@ codeunit 136302 "Job Consumption Purchase"
         PurchaseLine: Record "Purchase Line";
         NewPurchaseHeader: Record "Purchase Header";
         NewPurchaseLine: Record "Purchase Line";
+        ExpectedPurchaseLine: Record "Purchase Line";
         CopyFromToPriceListLine: Codeunit CopyFromToPriceListLine;
         LibraryPriceCalculation: Codeunit "Library - Price Calculation";
-        ExpectedPurchaseLine: Record "Purchase Line";
         VendorNo: Code[20];
         AmountRoundingPrecision: Decimal;
         ItemIndex: Integer;

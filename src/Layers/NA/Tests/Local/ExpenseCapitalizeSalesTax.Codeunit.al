@@ -661,7 +661,6 @@
         PurchaseLine: Record "Purchase Line";
         NewPurchaseHeader: Record "Purchase Header";
         NewPurchaseLine: Record "Purchase Line";
-        ExpectedPurchaseLine: Record "Purchase Line";
         TaxJurisdictionCode: Code[10];
     begin
         // [FEATURE] [Job] [Copy Document]
@@ -702,11 +701,64 @@
         NewPurchaseLine.TestField(Amount, PurchaseLine.Amount);
         NewPurchaseLine.TestField("Amount Including VAT", PurchaseLine."Amount Including VAT");
 
-        // [THEN] Persisted outstanding amounts are derived from the final line amounts.
-        ExpectedPurchaseLine := NewPurchaseLine;
-        ExpectedPurchaseLine.InitOutstandingAmount();
-        NewPurchaseLine.TestField("Outstanding Amount", ExpectedPurchaseLine."Outstanding Amount");
-        NewPurchaseLine.TestField("Outstanding Amount (LCY)", ExpectedPurchaseLine."Outstanding Amount (LCY)");
+        // [THEN] Persisted outstanding amounts are derived from the preserved tax amounts, not from the tax rate on the new posting date.
+        VerifyCopiedPurchLineOutstandingAmounts(NewPurchaseLine);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CopyJobPurchOrderWithoutRecalcKeepsOutstandingAmountsAcrossSalesTaxRateChange()
+    var
+        TaxArea: Record "Tax Area";
+        TaxGroup: Record "Tax Group";
+        TaxDetail: Record "Tax Detail";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NewPurchaseHeader: Record "Purchase Header";
+        NewPurchaseLine: Record "Purchase Line";
+        TaxJurisdictionCode: Code[10];
+    begin
+        // [FEATURE] [Job] [Copy Document]
+        // [SCENARIO 662502] Copying a project-linked purchase order without recalculation keeps persisted outstanding amounts consistent with the preserved, non-expensed sales tax across a tax rate change.
+        Initialize();
+        UpdatePurchaseSetup(true);
+
+        // [GIVEN] Non-expensed sales tax of 5% from WORKDATE and 10% from WORKDATE + 10 days.
+        CreateSalesTaxSetup(TaxArea, TaxGroup);
+        TaxJurisdictionCode := CreateTaxJurisdictionWithTaxRate(TaxArea.Code, TaxGroup.Code, 5, false);
+        LibraryERM.CreateTaxDetail(TaxDetail, TaxJurisdictionCode, TaxGroup.Code, TaxDetail."Tax Type"::"Sales and Use Tax", WorkDate() + 10);
+        TaxDetail.Validate("Tax Below Maximum", 10);
+        TaxDetail.Modify(true);
+
+        // [GIVEN] Project-linked purchase order dated WORKDATE with a fully outstanding line of 100.00 and 5% sales tax.
+        CreateJobPurchaseOrderInLocalCurrency(PurchaseHeader, PurchaseLine, TaxGroup.Code, TaxArea.Code, 1, 100);
+        PurchaseLine.Find();
+        PurchaseLine.TestField("Tax To Be Expensed", 0);
+        PurchaseLine.TestField(Amount, 100);
+        PurchaseLine.TestField("Amount Including VAT", 105);
+
+        // [GIVEN] New purchase order for the same vendor with Posting Date = WORKDATE + 10 days.
+        LibraryPurchase.CreatePurchHeader(NewPurchaseHeader, NewPurchaseHeader."Document Type"::Order, PurchaseHeader."Buy-from Vendor No.");
+        NewPurchaseHeader.Validate("Posting Date", WorkDate() + 10);
+        NewPurchaseHeader.Modify(true);
+
+        // [WHEN] Copy the order lines with Recalculate Lines = No.
+        LibraryPurchase.CopyPurchaseDocument(
+            NewPurchaseHeader, "Purchase Document Type From"::Order, PurchaseHeader."No.", false, false);
+
+        // [THEN] Copied line keeps Amount = 100.00 and "Amount Including VAT" = 105.00.
+        NewPurchaseLine.SetRange("Document Type", NewPurchaseHeader."Document Type");
+        NewPurchaseLine.SetRange("Document No.", NewPurchaseHeader."No.");
+        NewPurchaseLine.SetRange(Type, PurchaseLine.Type);
+        NewPurchaseLine.FindFirst();
+        NewPurchaseLine.TestField("VAT %", PurchaseLine."VAT %");
+        NewPurchaseLine.TestField(Amount, 100);
+        NewPurchaseLine.TestField("Amount Including VAT", 105);
+
+        // [THEN] Persisted "Outstanding Amount" = 105.00 and "Outstanding Amt. Ex. VAT (LCY)" = 100.00.
+        NewPurchaseLine.TestField("Outstanding Amount", 105);
+        NewPurchaseLine.TestField("Outstanding Amount (LCY)", 105);
+        NewPurchaseLine.TestField("Outstanding Amt. Ex. VAT (LCY)", 100);
     end;
 
     local procedure Initialize()
@@ -788,6 +840,16 @@
     begin
         CreateJobPurchaseOrder(
           PurchaseHeader, PurchaseLine, TaxGroupCode, TaxAreaCode, Quantity, UnitCost, CreateCurrencyWithExchangeRate());
+    end;
+
+    local procedure VerifyCopiedPurchLineOutstandingAmounts(PurchaseLine: Record "Purchase Line")
+    var
+        AmountRoundingPrecision: Decimal;
+    begin
+        AmountRoundingPrecision := LibraryERM.GetAmountRoundingPrecision();
+        PurchaseLine.TestField("Outstanding Amount", Round(PurchaseLine."Amount Including VAT" * PurchaseLine."Outstanding Quantity" / PurchaseLine.Quantity, AmountRoundingPrecision));
+        PurchaseLine.TestField("Outstanding Amount (LCY)", PurchaseLine."Outstanding Amount");
+        PurchaseLine.TestField("Outstanding Amt. Ex. VAT (LCY)", Round(PurchaseLine."Outstanding Amount (LCY)" / (1 + PurchaseLine."VAT %" / 100), AmountRoundingPrecision));
     end;
 
     local procedure CreateJobPurchaseOrderInLocalCurrency(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; TaxGroupCode: Code[20]; TaxAreaCode: Code[20]; Quantity: Decimal; UnitCost: Decimal)
