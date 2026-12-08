@@ -8,20 +8,24 @@ using Microsoft.Foundation.Attachment;
 using System.IO;
 
 /// <summary>
-/// Applies staged receipt data to a corporate card expense that is waiting for a receipt and, when the expense is on an
-/// open expense report, to its expense report line.
+/// Applies staged receipt data to a corporate card expense and, when the expense is on an open expense report, to its
+/// expense report line.
 /// The card transaction is the source of truth: amount, currency, date, merchant, card and payment method never change.
 /// Scalar fields are filled only where the target is empty. Participants and VAT specification lines are added only to a
 /// target that has none. Itemization is added to the line when it has none, and to the expense only when its category
 /// requires itemization. Expense policies flag any data that does not fit.
-/// Only a missing receipt can be applied. The expense keeps its original status, and subsequent attachment changes follow
-/// the normal expense status and expense report restrictions.
+/// Without Replace Receipt only a missing receipt can be applied. With Replace Receipt the file of the current receipt is
+/// replaced in place on the expense and its line, so other attachments are kept, or a lost-receipt declaration is removed.
+/// The itemization and VAT specification lines of the expense and its line are deleted first, and every non-blank scalar
+/// value overwrites the target. The expense keeps its original status, and subsequent attachment changes follow the normal
+/// expense status and expense report restrictions.
 /// </summary>
 codeunit 7450 "EA Card Receipt Data Apply"
 {
     Access = Internal;
 
     var
+        CannotReplaceReceiptErr: Label 'The receipt of expense %1 cannot be replaced. The expense must be open or released and not on an expense report, or on an open expense report.', Comment = '%1 = Expense No.';
         CurrencyFactorRequiredErr: Label 'A currency factor is required for currency %1.', Comment = '%1 = Currency Code';
         ExpenseNotFoundErr: Label 'Expense %1 was not found.', Comment = '%1 = Expense system ID';
         NotCardExpenseErr: Label 'Receipt data can only be applied to expense %1 when it was created from a corporate card transaction.', Comment = '%1 = Expense No.';
@@ -34,6 +38,15 @@ codeunit 7450 "EA Card Receipt Data Apply"
     /// Checks that receipt data can be staged for the expense and returns the expense.
     /// </summary>
     internal procedure GetCardExpense(ExpenseSystemId: Guid; var Expense: Record Expense)
+    begin
+        GetCardExpense(ExpenseSystemId, false, Expense);
+    end;
+
+    /// <summary>
+    /// Checks that receipt data can be staged for the expense and returns the expense. When ReplaceReceipt is true, the
+    /// expense may also have a receipt that can be replaced.
+    /// </summary>
+    internal procedure GetCardExpense(ExpenseSystemId: Guid; ReplaceReceipt: Boolean; var Expense: Record Expense)
     var
         ReceiptExpenseMatch: Codeunit "EA Receipt Expense Match";
     begin
@@ -42,6 +55,11 @@ codeunit 7450 "EA Card Receipt Data Apply"
         if (Expense.Source <> Expense.Source::CorporateCard) or (Expense."Credit Card Feed No." = 0) then
             Error(NotCardExpenseErr, Expense."No.");
 
+        if ReplaceReceipt then begin
+            if not ReceiptExpenseMatch.CanReceiveReceipt(Expense, true) then
+                Error(CannotReplaceReceiptErr, Expense."No.");
+            exit;
+        end;
         if not ReceiptExpenseMatch.IsWaitingForReceipt(Expense) then
             Error(NotWaitingForReceiptErr, Expense."No.");
         if Expense."Receipt Attached" then
@@ -65,7 +83,7 @@ codeunit 7450 "EA Card Receipt Data Apply"
         OnReport: Boolean;
     begin
         Expense.ReadIsolation := IsolationLevel::UpdLock;
-        GetCardExpense(CardReceiptData."Expense SystemId", Expense);
+        GetCardExpense(CardReceiptData."Expense SystemId", CardReceiptData."Replace Receipt", Expense);
         CardReceiptData.CalcFields("Attachment Content");
         if (CardReceiptData."File Name" = '') or (not CardReceiptData."Attachment Content".HasValue()) then
             Error(ReceiptRequiredErr);
@@ -79,7 +97,14 @@ codeunit 7450 "EA Card Receipt Data Apply"
         if OriginalStatus <> Expense.Status::Open then
             SetExpenseStatus(Expense, Expense.Status::Open);
 
-        AttachReceiptToExpense(CardReceiptData, Expense, DocumentAttachment);
+        if CardReceiptData."Replace Receipt" then begin
+            if Expense."No Receipt Type" = Expense."No Receipt Type"::"Lost Receipt" then
+                ClearLostReceiptDeclaration(Expense, OnReport, ExpenseReportLine);
+            DeleteReceiptDetails(Expense, OnReport, ExpenseReportLine);
+        end;
+
+        if not (CardReceiptData."Replace Receipt" and ReplaceExpenseReceipt(CardReceiptData, Expense, DocumentAttachment)) then
+            AttachReceiptToExpense(CardReceiptData, Expense, DocumentAttachment);
         Expense.Get(Expense."No.");
         SaveExpenseParticipants(Expense, TempExpenseParticipant);
         FillExpenseFields(CardReceiptData, Expense);
@@ -87,14 +112,20 @@ codeunit 7450 "EA Card Receipt Data Apply"
         RestoreExpenseParticipants(Expense, TempExpenseParticipant);
         if TempExpenseParticipant.IsEmpty() then
             AddExpenseParticipants(CardReceiptData, Expense);
+        // Every table added from receipt data must also be deleted in DeleteReceiptDetails, so a replace doesn't keep old data.
         AddExpenseItemization(CardReceiptData, Expense);
         AddExpenseVATSpecs(CardReceiptData, Expense, ExpenseVATLineNos);
         Expense.Get(Expense."No.");
         Expense.ApplyRule(false, true);
 
         if OnReport then begin
-            CopyReceiptToReportLine(DocumentAttachment, ExpenseReportLine);
             ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+            if not (CardReceiptData."Replace Receipt" and ReplaceReportLineReceipt(DocumentAttachment, ExpenseReportLine)) then
+                CopyReceiptToReportLine(DocumentAttachment, ExpenseReportLine);
+            ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+            // The receipt file changed, so earlier policy verdicts no longer apply, even when no line field changes.
+            if CardReceiptData."Replace Receipt" then
+                ExpenseReportLine.InvalidatePolicyEvaluation();
             SaveReportLineParticipants(ExpenseReportLine, TempExpenseReportLineParticip);
             FillReportLineFields(CardReceiptData, ExpenseReportLine);
             ExpenseReportLine.Modify(true);
@@ -135,6 +166,128 @@ codeunit 7450 "EA Card Receipt Data Apply"
         Expense.Modify(false);
     end;
 
+    // The user found the receipt after declaring it lost, so the declaration no longer applies. Deleting without the trigger
+    // skips the attachment restriction, which blocks expenses on a report and the line copy of an expense attachment.
+    local procedure ClearLostReceiptDeclaration(var Expense: Record Expense; OnReport: Boolean; var ExpenseReportLine: Record "Expense Report Line")
+    var
+        Declaration: Record "Document Attachment";
+    begin
+        SetDeclarationFilters(Declaration, Database::Expense, Expense."No.", 0);
+        Declaration.DeleteAll(false);
+        Expense.Get(Expense."No.");
+        Clear(Expense."No Receipt Type");
+        Clear(Expense."No Receipt Reason");
+        Clear(Expense."No Receipt Declaration ID");
+        Clear(Expense."Compliance Status");
+        Clear(Expense."No Receipt Generated At");
+        Clear(Expense."No Receipt Generated By");
+        Expense.Modify(false);
+
+        if not OnReport then
+            exit;
+        SetDeclarationFilters(Declaration, Database::"Expense Report Line", ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        Declaration.DeleteAll(false);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        Clear(ExpenseReportLine."No Receipt Type");
+        Clear(ExpenseReportLine."No Receipt Reason");
+        Clear(ExpenseReportLine."No Receipt Declaration ID");
+        Clear(ExpenseReportLine."Compliance Status");
+        Clear(ExpenseReportLine."No Receipt Generated At");
+        Clear(ExpenseReportLine."No Receipt Generated By");
+        ExpenseReportLine.Modify(false);
+    end;
+
+    local procedure SetDeclarationFilters(var DocumentAttachment: Record "Document Attachment"; TableId: Integer; No: Code[20]; LineNo: Integer)
+    begin
+        DocumentAttachment.SetRange("Document Type", DocumentAttachment."Document Type"::Expense);
+        DocumentAttachment.SetRange("Table ID", TableId);
+        DocumentAttachment.SetRange("No.", No);
+        DocumentAttachment.SetRange("Line No.", LineNo);
+        DocumentAttachment.SetRange("No Receipt Declaration", true);
+    end;
+
+    // Deletes everything Apply derives from a receipt, so the new receipt's data replaces it. When a new table is filled from
+    // receipt data, delete it here and add it again in Apply, or a replaced receipt leaves the old receipt's data behind.
+    // VAT specifications from the agent can't be deleted with the trigger.
+    local procedure DeleteReceiptDetails(Expense: Record Expense; OnReport: Boolean; ExpenseReportLine: Record "Expense Report Line")
+    var
+        ExpenseItemization: Record "Expense Itemization";
+        ExpenseVATSpecification: Record "Expense VAT Specification";
+        ExpenseReportLineItem: Record "Expense Report Line Item";
+        ExpenseReportLineVATSpec: Record "Expense Report Line VAT Spec.";
+    begin
+        ExpenseItemization.SetRange("Expense No.", Expense."No.");
+        ExpenseItemization.DeleteAll(true);
+        ExpenseVATSpecification.SetRange("Expense No.", Expense."No.");
+        ExpenseVATSpecification.DeleteAll(false);
+
+        if not OnReport then
+            exit;
+        ExpenseReportLineItem.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportLineItem.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportLineItem.DeleteAll(true);
+        ExpenseReportLineVATSpec.SetRange("Document No.", ExpenseReportLine."Document No.");
+        ExpenseReportLineVATSpec.SetRange("Document Line No.", ExpenseReportLine."Line No.");
+        if ExpenseReportLineVATSpec.IsEmpty() then
+            exit;
+        ExpenseReportLineVATSpec.DeleteAll(true);
+
+        // The old VAT specifications made the line VAT liable. AddReportLineVATSpecs sets it again when the new receipt has
+        // VAT specifications. A line the user made VAT liable without VAT specifications is kept.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        if ExpenseReportLine."VAT Liable" then begin
+            ExpenseReportLine.Validate("VAT Liable", false);
+            ExpenseReportLine.Modify(true);
+        end;
+    end;
+
+    // Replaces the file of the current receipt in place, so the attachment keeps its ID, stays the expense's Receipt Entry and
+    // other attachments are never touched. Modifying without the trigger and importing the content directly skip the
+    // attachment restriction, which blocks expenses on a report. Returns false when the expense has no receipt.
+    local procedure ReplaceExpenseReceipt(var CardReceiptData: Record "EA Card Receipt Data"; Expense: Record Expense; var DocumentAttachment: Record "Document Attachment"): Boolean
+    var
+        FileManagement: Codeunit "File Management";
+        ContentInStream: InStream;
+        NewFileExtension: Text[30];
+        NewFileName: Text[250];
+    begin
+        if not Expense."Receipt Attached" or (Expense."Receipt Entry" = 0) then
+            exit(false);
+        if not DocumentAttachment.Get(Database::Expense, Expense."No.", DocumentAttachment."Document Type"::Expense, 0, Expense."Receipt Entry") then
+            exit(false);
+
+        // The duplicate file name check would find this attachment itself when the new file has the same name.
+        NewFileExtension := CopyStr(FileManagement.GetExtension(CardReceiptData."File Name"), 1, MaxStrLen(NewFileExtension));
+        NewFileName := CopyStr(FileManagement.GetFileNameWithoutExtension(CardReceiptData."File Name"), 1, MaxStrLen(NewFileName));
+        if (NewFileName <> DocumentAttachment."File Name") or (NewFileExtension <> DocumentAttachment."File Extension") then begin
+            DocumentAttachment.Validate("File Extension", NewFileExtension);
+            DocumentAttachment.Validate("File Name", NewFileName);
+        end;
+        CardReceiptData."Attachment Content".CreateInStream(ContentInStream);
+        DocumentAttachment."Document Reference ID".ImportStream(ContentInStream, '', '', CardReceiptData."File Name");
+        DocumentAttachment."Attached Date" := CurrentDateTime();
+        DocumentAttachment."Attached By" := UserSecurityId();
+        DocumentAttachment.Modify(false);
+        exit(true);
+    end;
+
+    // Points the line's receipt at the new expense receipt in place, like ReplaceExpenseReceipt. Returns false when the line
+    // has no receipt.
+    local procedure ReplaceReportLineReceipt(ExpenseDocumentAttachment: Record "Document Attachment"; ExpenseReportLine: Record "Expense Report Line"): Boolean
+    var
+        LineDocumentAttachment: Record "Document Attachment";
+    begin
+        if not ExpenseReportLine."Receipt Attached" or (ExpenseReportLine."Receipt Entry" = 0) then
+            exit(false);
+        if not LineDocumentAttachment.Get(Database::"Expense Report Line", ExpenseReportLine."Document No.", LineDocumentAttachment."Document Type"::Expense, ExpenseReportLine."Line No.", ExpenseReportLine."Receipt Entry") then
+            exit(false);
+
+        ExpenseDocumentAttachment.Get(ExpenseDocumentAttachment."Table ID", ExpenseDocumentAttachment."No.", ExpenseDocumentAttachment."Document Type", ExpenseDocumentAttachment."Line No.", ExpenseDocumentAttachment.ID);
+        LineDocumentAttachment.TransferFields(ExpenseDocumentAttachment, false);
+        LineDocumentAttachment.Modify(false);
+        exit(true);
+    end;
+
     // Imports the content directly instead of through ImportFromStream, because the attachment restriction on that
     // event blocks expenses that are on an expense report.
     local procedure AttachReceiptToExpense(var CardReceiptData: Record "EA Card Receipt Data"; Expense: Record Expense; var DocumentAttachment: Record "Document Attachment")
@@ -169,35 +322,51 @@ codeunit 7450 "EA Card Receipt Data Apply"
     end;
 
     local procedure FillExpenseFields(CardReceiptData: Record "EA Card Receipt Data"; var Expense: Record Expense)
+    var
+        Overwrite: Boolean;
     begin
-        if (Expense."Expense Category" = '') and (CardReceiptData."Expense Category" <> '') then
+        Overwrite := CardReceiptData."Replace Receipt";
+        if ShouldSetField(Expense."Expense Category", CardReceiptData."Expense Category", Overwrite) then
             Expense.Validate("Expense Category", CardReceiptData."Expense Category");
-        if (Expense.Description = '') and (CardReceiptData.Description <> '') then
+        if ShouldSetField(Expense.Description, CardReceiptData.Description, Overwrite) then
             Expense.Validate(Description, CardReceiptData.Description);
-        if (Expense.Justification = '') and (CardReceiptData.Justification <> '') then
+        if ShouldSetField(Expense.Justification, CardReceiptData.Justification, Overwrite) then
             Expense.Validate(Justification, CardReceiptData.Justification);
-        if (Expense."Expense Ext. Doc. No." = '') and (CardReceiptData."Expense Ext. Doc. No." <> '') then
+        if ShouldSetField(Expense."Expense Ext. Doc. No.", CardReceiptData."Expense Ext. Doc. No.", Overwrite) then
             Expense.Validate("Expense Ext. Doc. No.", CardReceiptData."Expense Ext. Doc. No.");
-        if (Expense."Merchant Registration No." = '') and (CardReceiptData."Merchant Registration No." <> '') then
+        if ShouldSetField(Expense."Merchant Registration No.", CardReceiptData."Merchant Registration No.", Overwrite) then
             Expense.Validate("Merchant Registration No.", CardReceiptData."Merchant Registration No.");
-        if (Expense."Merchant VAT Registration No." = '') and (CardReceiptData."Merchant VAT Registration No." <> '') then
+        if ShouldSetField(Expense."Merchant VAT Registration No.", CardReceiptData."Merchant VAT Registration No.", Overwrite) then
             Expense.Validate("Merchant VAT Registration No.", CardReceiptData."Merchant VAT Registration No.");
     end;
 
     local procedure FillReportLineFields(CardReceiptData: Record "EA Card Receipt Data"; var ExpenseReportLine: Record "Expense Report Line")
+    var
+        Overwrite: Boolean;
     begin
-        if (ExpenseReportLine."Expense Category" = '') and (CardReceiptData."Expense Category" <> '') then
+        Overwrite := CardReceiptData."Replace Receipt";
+        if ShouldSetField(ExpenseReportLine."Expense Category", CardReceiptData."Expense Category", Overwrite) then
             ExpenseReportLine.Validate("Expense Category", CardReceiptData."Expense Category");
-        if (ExpenseReportLine.Description = '') and (CardReceiptData.Description <> '') then
+        if ShouldSetField(ExpenseReportLine.Description, CardReceiptData.Description, Overwrite) then
             ExpenseReportLine.Validate(Description, CardReceiptData.Description);
-        if (ExpenseReportLine.Justification = '') and (CardReceiptData.Justification <> '') then
+        if ShouldSetField(ExpenseReportLine.Justification, CardReceiptData.Justification, Overwrite) then
             ExpenseReportLine.Validate(Justification, CardReceiptData.Justification);
-        if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (CardReceiptData."Expense Ext. Doc. No." <> '') then
+        if ShouldSetField(ExpenseReportLine."Expense Ext. Doc. No.", CardReceiptData."Expense Ext. Doc. No.", Overwrite) then
             ExpenseReportLine.Validate("Expense Ext. Doc. No.", CardReceiptData."Expense Ext. Doc. No.");
-        if (ExpenseReportLine."Merchant Registration No." = '') and (CardReceiptData."Merchant Registration No." <> '') then
+        if ShouldSetField(ExpenseReportLine."Merchant Registration No.", CardReceiptData."Merchant Registration No.", Overwrite) then
             ExpenseReportLine.Validate("Merchant Registration No.", CardReceiptData."Merchant Registration No.");
-        if (ExpenseReportLine."Merchant VAT Registration No." = '') and (CardReceiptData."Merchant VAT Registration No." <> '') then
+        if ShouldSetField(ExpenseReportLine."Merchant VAT Registration No.", CardReceiptData."Merchant VAT Registration No.", Overwrite) then
             ExpenseReportLine.Validate("Merchant VAT Registration No.", CardReceiptData."Merchant VAT Registration No.");
+    end;
+
+    // A blank receipt value never changes the target. Otherwise an empty target is filled, and a replaced receipt overwrites it.
+    local procedure ShouldSetField(CurrentValue: Text; ReceiptValue: Text; Overwrite: Boolean): Boolean
+    begin
+        if ReceiptValue = '' then
+            exit(false);
+        if CurrentValue = '' then
+            exit(true);
+        exit(Overwrite and (CurrentValue <> ReceiptValue));
     end;
 
     // Filling a missing category deletes the participants through the category validation. When the new category uses
