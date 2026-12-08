@@ -152,10 +152,12 @@ page 393 "Item Reclass. Journal"
                 field("New Bin Code"; Rec."New Bin Code")
                 {
                     ApplicationArea = Warehouse;
+                    Visible = false;
                 }
                 field("New Zone Code"; Rec."New Zone Code")
                 {
                     ApplicationArea = Warehouse;
+                    Visible = false;
                 }
                 field("Salespers./Purch. Code"; Rec."Salespers./Purch. Code")
                 {

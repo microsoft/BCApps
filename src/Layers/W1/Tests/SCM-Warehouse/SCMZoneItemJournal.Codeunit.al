@@ -2,7 +2,7 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
-codeunit 137934 "SCM Zone Item Journal"
+codeunit 137935 "SCM Zone Item Journal"
 {
     Subtype = Test;
     TestType = IntegrationTest;

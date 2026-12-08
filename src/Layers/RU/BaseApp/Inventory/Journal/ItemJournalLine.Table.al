@@ -315,6 +315,7 @@ table 83 "Item Journal Line"
 
                 if "Location Code" <> xRec."Location Code" then begin
                     "Bin Code" := '';
+                    "Zone Code" := '';
                     if CurrFieldNo <> 0 then begin
                         GetItem();
                         if Item.IsInventoriableType() then
@@ -809,6 +810,7 @@ table 83 "Item Journal Line"
                 TestField("Entry Type", "Entry Type"::Transfer);
                 if "New Location Code" <> xRec."New Location Code" then begin
                     "New Bin Code" := '';
+                    "New Zone Code" := '';
                     if ("New Location Code" <> '') and ("Item No." <> '') then begin
                         GetLocation("New Location Code");
                         GetItem();
@@ -1157,10 +1159,26 @@ table 83 "Item Journal Line"
                                                                                                                                                                                                                                                  "Item Filter" = field("Item No."),
                                                                                                                                                                                                                                                  "Variant Filter" = field("Variant Code"));
 
+            trigger OnLookup()
+            var
+                BinCode: Code[20];
+            begin
+                if (("Entry Type" in ["Entry Type"::Purchase, "Entry Type"::"Positive Adjmt.", "Entry Type"::Output]) and (Quantity < 0)) or
+                   (("Entry Type" in ["Entry Type"::Sale, "Entry Type"::"Negative Adjmt.", "Entry Type"::Transfer, "Entry Type"::Consumption]) and (Quantity > 0))
+                then
+                    BinCode := WMSManagement.BinContentLookUp("Location Code", "Item No.", "Variant Code", "Zone Code", "Bin Code")
+                else
+                    BinCode := WMSManagement.BinLookUp("Location Code", "Item No.", "Variant Code", "Zone Code");
+
+                if BinCode <> '' then
+                    Validate("Bin Code", BinCode);
+            end;
+
             trigger OnValidate()
             var
                 WhseIntegrationMgt: Codeunit "Whse. Integration Management";
                 IsHandled: Boolean;
+                Zone: Record Zone;
             begin
                 if "Bin Code" <> xRec."Bin Code" then begin
                     TestField("Location Code");
@@ -1178,6 +1196,13 @@ table 83 "Item Journal Line"
                         TestField("Location Code", Bin."Location Code");
                         WhseIntegrationMgt.CheckBinTypeAndCode(
                             Database::"Item Journal Line", FieldCaption("Bin Code"), "Location Code", "Bin Code", "Entry Type".AsInteger());
+                        if ("Zone Code" <> '') and (Bin."Zone Code" <> "Zone Code") then
+                            FieldError("Zone Code");
+                        "Zone Code" := Bin."Zone Code";
+                        if Location."Directed Put-away and Pick" then begin
+                            Zone.Get("Location Code", Bin."Zone Code");
+                            Zone.TestField("Allow Item Journal", true);
+                        end;
                     end;
                     SetNewBinCodeForSameLocationTransfer();
 
@@ -1188,6 +1213,27 @@ table 83 "Item Journal Line"
                 end;
 
                 ItemJnlLineReserve.VerifyChange(Rec, xRec);
+            end;
+        }
+        field(5416; "Zone Code"; Code[10])
+        {
+            Caption = 'Zone Code';
+            ToolTip = 'Specifies the warehouse zone that contains the bin on this line.';
+            TableRelation = Zone.Code where("Location Code" = field("Location Code"));
+
+            trigger OnValidate()
+            var
+                Bin: Record Bin;
+                Zone: Record Zone;
+            begin
+                if "Zone Code" <> '' then begin
+                    TestField("Location Code");
+                    Zone.Get("Location Code", "Zone Code");
+                    if ("Bin Code" <> '') and Bin.Get("Location Code", "Bin Code") then
+                        if Bin."Zone Code" <> "Zone Code" then
+                            "Bin Code" := '';
+                end else
+                    "Bin Code" := '';
             end;
         }
         field(5404; "Qty. per Unit of Measure"; Decimal)
@@ -1206,9 +1252,19 @@ table 83 "Item Journal Line"
                                             "Item Filter" = field("Item No."),
                                             "Variant Filter" = field("Variant Code"));
 
+            trigger OnLookup()
+            var
+                BinCode: Code[20];
+            begin
+                BinCode := WMSManagement.BinLookUp("New Location Code", "Item No.", "Variant Code", "New Zone Code");
+                if BinCode <> '' then
+                    Validate("New Bin Code", BinCode);
+            end;
+
             trigger OnValidate()
             var
                 WhseIntegrationMgt: Codeunit "Whse. Integration Management";
+                Zone: Record Zone;
             begin
                 TestField("Entry Type", "Entry Type"::Transfer);
                 if "New Bin Code" <> xRec."New Bin Code" then begin
@@ -1224,10 +1280,38 @@ table 83 "Item Journal Line"
                         TestField("New Location Code", Bin."Location Code");
                         WhseIntegrationMgt.CheckBinTypeAndCode(
                             Database::"Item Journal Line", FieldCaption("New Bin Code"), "New Location Code", "New Bin Code", "Entry Type".AsInteger());
+                        if ("New Zone Code" <> '') and (Bin."Zone Code" <> "New Zone Code") then
+                            FieldError("New Zone Code");
+                        "New Zone Code" := Bin."Zone Code";
+                        if Location."Directed Put-away and Pick" then begin
+                            Zone.Get("New Location Code", Bin."Zone Code");
+                            Zone.TestField("Allow Item Journal", true);
+                        end;
                     end;
                 end;
 
                 ItemJnlLineReserve.VerifyChange(Rec, xRec);
+            end;
+        }
+        field(5417; "New Zone Code"; Code[10])
+        {
+            Caption = 'New Zone Code';
+            ToolTip = 'Specifies the warehouse zone that contains the new bin after the item is reclassified.';
+            TableRelation = Zone.Code where("Location Code" = field("New Location Code"));
+
+            trigger OnValidate()
+            var
+                Bin: Record Bin;
+                Zone: Record Zone;
+            begin
+                if "New Zone Code" <> '' then begin
+                    TestField("New Location Code");
+                    Zone.Get("New Location Code", "New Zone Code");
+                    if ("New Bin Code" <> '') and Bin.Get("New Location Code", "New Bin Code") then
+                        if Bin."Zone Code" <> "New Zone Code" then
+                            "New Bin Code" := '';
+                end else
+                    "New Bin Code" := '';
             end;
         }
         field(5407; "Unit of Measure Code"; Code[10])
