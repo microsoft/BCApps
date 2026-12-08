@@ -715,7 +715,7 @@ codeunit 139400 "Permissions Test"
     end;
 
     [Test]
-    [HandlerFunctions('SelectCustomerInAllObjectsLookupHandler')]
+    [HandlerFunctions('SelectCustomerInAllObjectsWithCaptionLookupHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure EffectivePermissionsOverviewObjIdAssistEdit()
     var
@@ -769,8 +769,17 @@ codeunit 139400 "Permissions Test"
         until not EffectivePermOverview.Next();
     end;
 
+    [ModalPageHandler]
+    procedure SelectCustomerInAllObjectsWithCaptionLookupHandler(var AllObjectsWithCaption: TestPage "All Objects with Caption")
+    var
+        AllObjWithCaption: Record AllObjWithCaption;
+    begin
+        AllObjectsWithCaption.GoToKey(AllObjWithCaption."Object Type"::TableData, Database::Customer);
+        AllObjectsWithCaption.OK().Invoke();
+    end;
+
     [Test]
-    [HandlerFunctions('SelectCustomerInAllObjectsLookupHandler')]
+    [HandlerFunctions('SelectCustomerInObjectsLookupHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure PermOverviewObjIdAssistEdit()
     var
@@ -797,7 +806,7 @@ codeunit 139400 "Permissions Test"
     end;
 
     [ModalPageHandler]
-    procedure SelectCustomerInAllObjectsLookupHandler(var Objects: TestPage Objects)
+    procedure SelectCustomerInObjectsLookupHandler(var Objects: TestPage Objects)
     var
         AllObjWithCaption: Record AllObjWithCaption;
     begin
