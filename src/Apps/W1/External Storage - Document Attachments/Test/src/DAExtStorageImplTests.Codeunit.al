@@ -11,8 +11,10 @@ using Microsoft.Purchases.History;
 using System.Environment;
 using System.ExternalFileStorage;
 using System.TestLibraries.ExternalFileStorage;
+using System.TestLibraries.Upgrade;
 using System.TestLibraries.Utilities;
 using System.Text;
+using System.Upgrade;
 using System.Utilities;
 
 codeunit 136820 "DA Ext. Storage Impl. Tests"
@@ -74,6 +76,33 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         DocumentAttachment.FindFirst();
         Assert.IsTrue(DocumentAttachment."Stored Externally", 'Document should be marked as stored externally');
         Assert.AreNotEqual('', DocumentAttachment."External File Path", 'External file path should be set');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmYesHandler')]
+    procedure UploadMarksAttachmentAsStoredInternally()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        DAExternalStorageImpl: Codeunit "DA External Storage Impl.";
+        Result: Boolean;
+    begin
+        // [SCENARIO 14873] Copying an attachment to external storage corrects a missing stored-internal flag
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        EnableFeature();
+
+        // [GIVEN] An attachment with internal content that is not marked as stored internally
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        ClearStoredInternally(DocumentAttachment);
+
+        // [WHEN] The attachment is copied to external storage
+        Result := DAExternalStorageImpl.UploadToExternalStorage(DocumentAttachment);
+
+        // [THEN] The attachment is marked as stored internally and externally
+        Assert.IsTrue(Result, 'Upload should succeed');
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsTrue(DocumentAttachment."Stored Internally", 'The attachment should be marked as stored internally');
+        Assert.IsTrue(DocumentAttachment."Stored Externally", 'The attachment should be marked as stored externally');
     end;
 
     [Test]
@@ -2432,6 +2461,287 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
 
     #endregion
 
+    #region Existing Attachments Tests
+
+    [Test]
+    procedure ExistingAttachmentWithInternalContentIsMarkedStoredInternally()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+    begin
+        // [SCENARIO 14873] An attachment that existed before the app was installed is marked as stored internally
+        Initialize();
+
+        // [GIVEN] An existing attachment with internal content that is not marked as stored internally
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        ClearStoredInternally(DocumentAttachment);
+
+        // [WHEN] Existing attachments are updated
+        DAExtStorageUpgrade.SetStoredInternallyForExistingAttachments();
+
+        // [THEN] The attachment is marked as stored internally only
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsTrue(DocumentAttachment."Stored Internally", 'An attachment with internal content should be marked as stored internally');
+        Assert.IsFalse(DocumentAttachment."Stored Externally", 'The attachment should not be marked as stored externally');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmYesHandler')]
+    procedure ExistingAttachmentCopiedToExternalStorageKeepsExternalReference()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        OriginalDocumentAttachment: Record "Document Attachment";
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+    begin
+        // [SCENARIO 14873] An existing attachment that was copied to external storage is marked as stored in both places
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        EnableFeature();
+
+        // [GIVEN] An existing attachment that was copied to external storage and is not marked as stored internally
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        UploadDocumentAttachment(DocumentAttachment);
+        ClearStoredInternally(DocumentAttachment);
+        OriginalDocumentAttachment := DocumentAttachment;
+
+        // [WHEN] Existing attachments are updated
+        DAExtStorageUpgrade.SetStoredInternallyForExistingAttachments();
+
+        // [THEN] The attachment is marked as stored internally and externally
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsTrue(DocumentAttachment."Stored Internally", 'An attachment with internal content should be marked as stored internally');
+        Assert.IsTrue(DocumentAttachment."Stored Externally", 'The attachment should stay marked as stored externally');
+
+        // [THEN] The external reference is unchanged
+        Assert.AreEqual(OriginalDocumentAttachment."External File Path", DocumentAttachment."External File Path", 'The external file path should not change');
+        Assert.AreEqual(OriginalDocumentAttachment."External Upload Date", DocumentAttachment."External Upload Date", 'The external upload date should not change');
+        Assert.AreEqual(OriginalDocumentAttachment."Source Environment Hash", DocumentAttachment."Source Environment Hash", 'The source environment hash should not change');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmYesHandler')]
+    procedure ExistingExternalOnlyAttachmentIsNotMarkedStoredInternally()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+        ExpectedContent: Text;
+    begin
+        // [SCENARIO 14873] An attachment that was moved to external storage is still read from external storage
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        EnableFeature();
+        FileConnectorMock.SetStoreFileContent(true);
+
+        // [GIVEN] An attachment that only exists in external storage
+        CreateUploadedExternalOnlyAttachment(DocumentAttachment);
+        ExpectedContent := GetAttachmentContent(DocumentAttachment);
+
+        // [WHEN] Existing attachments are updated
+        DAExtStorageUpgrade.SetStoredInternallyForExistingAttachments();
+
+        // [THEN] The attachment is not marked as stored internally and its content is still available
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsFalse(DocumentAttachment."Stored Internally", 'An external-only attachment should not be marked as stored internally');
+        Assert.AreNotEqual('', ExpectedContent, 'The external file should have content');
+        Assert.AreEqual(ExpectedContent, GetAttachmentContent(DocumentAttachment), 'The content should still be read from external storage');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmYesHandler')]
+    procedure ExistingAttachmentWithMissingMediaIsNotMarkedStoredInternally()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        TenantMedia: Record "Tenant Media";
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+        ExpectedContent: Text;
+    begin
+        // [SCENARIO 14873] An attachment whose internal media no longer exists is still read from external storage
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        EnableFeature();
+        FileConnectorMock.SetStoreFileContent(true);
+
+        // [GIVEN] An existing attachment that was copied to external storage and is not marked as stored internally
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        ExpectedContent := GetAttachmentContent(DocumentAttachment);
+        UploadDocumentAttachment(DocumentAttachment);
+        ClearStoredInternally(DocumentAttachment);
+
+        // [GIVEN] The media that the attachment references no longer exists
+        TenantMedia.Get(DocumentAttachment."Document Reference ID".MediaId());
+        TenantMedia.Delete(false);
+
+        // [WHEN] Existing attachments are updated
+        DAExtStorageUpgrade.SetStoredInternallyForExistingAttachments();
+
+        // [THEN] The attachment is not marked as stored internally and its content is still available
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsFalse(DocumentAttachment."Stored Internally", 'An attachment without existing media should not be marked as stored internally');
+        Assert.AreEqual(ExpectedContent, GetAttachmentContent(DocumentAttachment), 'The content should be read from external storage');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmYesHandler')]
+    procedure ExistingAttachmentWithEmptyMediaIsNotMarkedStoredInternally()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        TenantMedia: Record "Tenant Media";
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+    begin
+        // [SCENARIO 14873] An attachment whose internal media is empty can still be restored from external storage
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        EnableFeature();
+
+        // [GIVEN] An existing attachment that was copied to external storage and is not marked as stored internally
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        UploadDocumentAttachment(DocumentAttachment);
+        ClearStoredInternally(DocumentAttachment);
+
+        // [GIVEN] The media that the attachment references exists but has no content
+        TenantMedia.Get(DocumentAttachment."Document Reference ID".MediaId());
+        TenantMedia.CalcFields(Content);
+        Clear(TenantMedia.Content);
+        TenantMedia.Modify(false);
+
+        // [WHEN] Existing attachments are updated
+        DAExtStorageUpgrade.SetStoredInternallyForExistingAttachments();
+
+        // [THEN] The attachment is only marked as stored externally
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsFalse(DocumentAttachment."Stored Internally", 'An attachment with empty media should not be marked as stored internally');
+        Assert.IsTrue(DocumentAttachment."Stored Externally", 'The attachment should stay marked as stored externally');
+    end;
+
+    [Test]
+    procedure ExistingAttachmentsSharingMediaAreAllMarkedStoredInternally()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        CopiedDocumentAttachment: Record "Document Attachment";
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+    begin
+        // [SCENARIO 14873] Existing attachments that share the same media are all marked as stored internally
+        Initialize();
+
+        // [GIVEN] An existing attachment and a copy that shares its media, neither marked as stored internally
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        ClearStoredInternally(DocumentAttachment);
+        CreateCopyOfDocumentAttachment(DocumentAttachment, CopiedDocumentAttachment);
+
+        // [WHEN] Existing attachments are updated
+        DAExtStorageUpgrade.SetStoredInternallyForExistingAttachments();
+
+        // [THEN] Both attachments are marked as stored internally
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsTrue(DocumentAttachment."Stored Internally", 'The original attachment should be marked as stored internally');
+        RefreshAttachment(CopiedDocumentAttachment);
+        Assert.IsTrue(CopiedDocumentAttachment."Stored Internally", 'The copied attachment should be marked as stored internally');
+    end;
+
+    [Test]
+    procedure UpdatingExistingAttachmentsAgainDoesNotModifyThem()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+        OriginalRowVersion: BigInteger;
+    begin
+        // [SCENARIO 14873] Attachments that are already marked correctly are not modified again, for example on reinstall
+        Initialize();
+
+        // [GIVEN] An existing attachment that has already been updated
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        ClearStoredInternally(DocumentAttachment);
+        DAExtStorageUpgrade.SetStoredInternallyForExistingAttachments();
+        RefreshAttachment(DocumentAttachment);
+        OriginalRowVersion := DocumentAttachment.SystemRowVersion;
+
+        // [WHEN] Existing attachments are updated again
+        DAExtStorageUpgrade.SetStoredInternallyForExistingAttachments();
+
+        // [THEN] The attachment is still marked as stored internally and was not modified
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsTrue(DocumentAttachment."Stored Internally", 'The attachment should stay marked as stored internally');
+        Assert.AreEqual(OriginalRowVersion, DocumentAttachment.SystemRowVersion, 'The attachment should not be modified again');
+    end;
+
+    [Test]
+    procedure StoredInternallyUpgradeRunsOnlyOnce()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        UpgradedDocumentAttachment: Record "Document Attachment";
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        // [SCENARIO 14873] The upgrade records its completion and does not run again
+        Initialize();
+        DeleteStoredInternallyUpgradeTag();
+
+        // [GIVEN] The upgrade has been completed and marked an existing attachment as stored internally
+        CreateDocumentAttachmentWithContent(UpgradedDocumentAttachment);
+        ClearStoredInternally(UpgradedDocumentAttachment);
+        DAExtStorageUpgrade.UpgradeStoredInternally();
+        RefreshAttachment(UpgradedDocumentAttachment);
+        Assert.IsTrue(UpgradedDocumentAttachment."Stored Internally", 'The first upgrade should mark the attachment as stored internally');
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(DAExtStorageUpgrade.GetStoredInternallyUpgradeTag()), 'The upgrade should set its upgrade tag');
+
+        // [GIVEN] Another attachment with internal content that is not marked as stored internally
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        ClearStoredInternally(DocumentAttachment);
+
+        // [WHEN] The upgrade is started again
+        DAExtStorageUpgrade.UpgradeStoredInternally();
+
+        // [THEN] The attachment is not changed
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsFalse(DocumentAttachment."Stored Internally", 'A completed upgrade should not run again');
+    end;
+
+    [Test]
+    procedure StoredInternallyUpgradeTagIsRegisteredForNewCompanies()
+    var
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        PerCompanyUpgradeTags: List of [Code[250]];
+    begin
+        // [SCENARIO 14873] The upgrade tag is registered, so that the upgrade does not run in new companies
+
+        // [WHEN] The per-company upgrade tags are retrieved
+        UpgradeTag.GetPerCompanyUpgradeTags(PerCompanyUpgradeTags);
+
+        // [THEN] The upgrade tag is included
+        Assert.IsTrue(PerCompanyUpgradeTags.Contains(DAExtStorageUpgrade.GetStoredInternallyUpgradeTag()), 'The upgrade tag should be registered');
+    end;
+
+    [Test]
+    procedure ReinstallMarksAttachmentsAddedWhileUninstalled()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        DAExtStorageInstall: Codeunit "DA Ext. Storage Install";
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        // [SCENARIO 14873] Reinstalling the app marks attachments that were added while the app was uninstalled
+        Initialize();
+        DeleteStoredInternallyUpgradeTag();
+
+        // [GIVEN] The app has been installed before
+        DAExtStorageInstall.InitializeStoredInternally();
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(DAExtStorageUpgrade.GetStoredInternallyUpgradeTag()), 'The installation should set the upgrade tag');
+
+        // [GIVEN] An attachment that was added while the app was uninstalled
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        ClearStoredInternally(DocumentAttachment);
+
+        // [WHEN] The app is installed again
+        DAExtStorageInstall.InitializeStoredInternally();
+
+        // [THEN] The attachment is marked as stored internally
+        RefreshAttachment(DocumentAttachment);
+        Assert.IsTrue(DocumentAttachment."Stored Internally", 'The attachment should be marked as stored internally on reinstall');
+    end;
+
+    #endregion
+
     #region Helper Functions
 
     local procedure GetInternalAttachmentBytes(DocumentAttachment: Record "Document Attachment"): Text
@@ -2613,6 +2923,24 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         DocumentAttachment.Insert(false);
         DocumentAttachment.ImportAttachment(InStream, DocumentAttachment."File Name" + '.txt');
         DocumentAttachment.Modify(false);
+    end;
+
+    local procedure ClearStoredInternally(var DocumentAttachment: Record "Document Attachment")
+    begin
+        // Mirrors attachments that existed before the app was installed. InitValue does not apply to them.
+        DocumentAttachment."Stored Internally" := false;
+        DocumentAttachment.Modify(false);
+        RefreshAttachment(DocumentAttachment);
+    end;
+
+    local procedure DeleteStoredInternallyUpgradeTag()
+    var
+        DAExtStorageUpgrade: Codeunit "DA Ext. Storage Upgrade";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
+    begin
+        if UpgradeTag.HasUpgradeTag(DAExtStorageUpgrade.GetStoredInternallyUpgradeTag()) then
+            UpgradeTagLibrary.DeleteUpgradeTag(DAExtStorageUpgrade.GetStoredInternallyUpgradeTag(), CopyStr(CompanyName(), 1, 30));
     end;
 
     local procedure CreateNamedDocumentAttachment(var DocumentAttachment: Record "Document Attachment"; FileName: Text; FileExtension: Text)
