@@ -45,12 +45,13 @@ codeunit 7320 "Whse. Undo Quantity"
         WarehouseEntry: Record "Warehouse Entry";
     begin
         SetUndoWhseEntryFilters(WarehouseEntry, ItemJnlLine, SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc);
-        if WarehouseEntry.Find('+') then
+        WarehouseEntry.Ascending(false);
+        if WarehouseEntry.FindSet() then
             repeat
                 InsertTempWhseJnlLineFromWhseEntry(
                     ItemJnlLine, WarehouseEntry, Abs(WarehouseEntry.Quantity), Abs(WarehouseEntry."Qty. (Base)"),
                     SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc, TempWhseJnlLine, NextLineNo);
-            until WarehouseEntry.Next(-1) = 0;
+            until WarehouseEntry.Next() = 0;
     end;
 
     /// <summary>
@@ -67,7 +68,8 @@ codeunit 7320 "Whse. Undo Quantity"
     begin
         SetUndoWhseEntryFilters(WarehouseEntry, ItemJnlLine, SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc);
         WarehouseEntry.SetCurrentKey("Entry No.");
-        if WarehouseEntry.Find('+') then
+        WarehouseEntry.Ascending(false);
+        if WarehouseEntry.FindSet() then
             repeat
                 QtyBaseToUndo := TakeUndoneQtyBase(TempUndoneItemLedgEntry, WarehouseEntry);
                 if QtyBaseToUndo <> 0 then begin
@@ -79,7 +81,7 @@ codeunit 7320 "Whse. Undo Quantity"
                         ItemJnlLine, WarehouseEntry, QtyToUndo, QtyBaseToUndo,
                         SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc, TempWhseJnlLine, NextLineNo);
                 end;
-            until WarehouseEntry.Next(-1) = 0;
+            until WarehouseEntry.Next() = 0;
     end;
 
     local procedure SetUndoWhseEntryFilters(var WarehouseEntry: Record "Warehouse Entry"; ItemJnlLine: Record "Item Journal Line"; SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; RefDoc: Integer)

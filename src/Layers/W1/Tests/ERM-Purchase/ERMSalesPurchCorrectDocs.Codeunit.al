@@ -3365,14 +3365,12 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     end;
 
     [ConfirmHandler]
-    [Scope('OnPrem')]
     procedure ConfirmHandlerYes(Question: Text[1024]; var Reply: Boolean)
     begin
         Reply := true;
     end;
 
     [ModalPageHandler]
-    [Scope('OnPrem')]
     procedure ItemTrackingLinesPageHandler(var ItemTrackingLines: TestPage "Item Tracking Lines")
     begin
         ItemTrackingLines.New();

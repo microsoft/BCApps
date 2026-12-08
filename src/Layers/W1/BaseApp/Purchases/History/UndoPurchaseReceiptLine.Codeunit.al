@@ -427,7 +427,9 @@ codeunit 5813 "Undo Purchase Receipt Line"
         if TempReceiptItemLedgEntry.FindSet() then
             repeat
                 TempNotInvoicedItemLedgEntry := TempReceiptItemLedgEntry;
-                TempNotInvoicedItemLedgEntry.Insert();
+                TempNotInvoicedItemLedgEntry.Quantity := TempReceiptItemLedgEntry.Quantity - TempReceiptItemLedgEntry."Invoiced Quantity";
+                if TempNotInvoicedItemLedgEntry.Quantity > 0 then
+                    TempNotInvoicedItemLedgEntry.Insert();
             until TempReceiptItemLedgEntry.Next() = 0;
     end;
 
