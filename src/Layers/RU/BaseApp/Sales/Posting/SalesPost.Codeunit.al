@@ -4012,6 +4012,34 @@ codeunit 80 "Sales-Post"
         NewTotalSalesLineLCY := TotalSalesLineLCY;
     end;
 
+    internal procedure SumDocumentTaxLines(
+        SalesHeader: Record "Sales Header"; var TempSalesLine: Record "Sales Line" temporary;
+        var NewTotalSalesLine: Record "Sales Line"; var NewTotalSalesLineLCY: Record "Sales Line";
+        var TotalAdjCostLCY: Decimal)
+    var
+        SalesLine: Record "Sales Line";
+        AdjCostLCY: Decimal;
+    begin
+        Clear(TotalSalesLine);
+        Clear(TotalSalesLineLCY);
+        TotalAdjCostLCY := 0;
+        GetGLSetup();
+        GetCurrency(SalesHeader."Currency Code");
+        if TempSalesLine.FindSet() then
+            repeat
+                SalesLine := TempSalesLine;
+                if SalesLine.Type <> SalesLine.Type::" " then begin
+                    // The document adapter has already allocated tax and added any rounding line.
+                    RoundAmount(SalesHeader, SalesLine, SalesLine.Quantity);
+                    AdjCostLCY := CostCalcMgt.CalcSalesLineCostLCY(SalesLine, 0);
+                    TotalAdjCostLCY += GetSalesLineAdjCostLCY(SalesLine, 0, AdjCostLCY);
+                    OnSumSalesLines2OnAfterCalcTotalAdjCostLCY(TotalAdjCostLCY, SalesLine);
+                end;
+            until TempSalesLine.Next() = 0;
+        NewTotalSalesLine := TotalSalesLine;
+        NewTotalSalesLineLCY := TotalSalesLineLCY;
+    end;
+
     local procedure SumSalesLines2(SalesHeader: Record "Sales Header"; var NewSalesLine: Record "Sales Line"; var OldSalesLine: Record "Sales Line"; QtyType: Option General,Invoicing,Shipping; InsertSalesLine: Boolean; CalcAdCostLCY: Boolean; var TotalAdjCostLCY: Decimal)
     begin
         SumSalesLines2(SalesHeader, NewSalesLine, OldSalesLine, QtyType, InsertSalesLine, CalcAdCostLCY, TotalAdjCostLCY, true, false);

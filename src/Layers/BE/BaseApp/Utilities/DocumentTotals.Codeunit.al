@@ -227,14 +227,23 @@ codeunit 57 "Document Totals"
 
     local procedure CalculateTotalSalesLineAndVATAmount(SalesHeader: Record "Sales Header"; var VATAmount: Decimal; var TempTotalSalesLine: Record "Sales Line" temporary)
     var
+        SalesLine: Record "Sales Line";
         TempSalesLine: Record "Sales Line" temporary;
         TempTotalSalesLineLCY: Record "Sales Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         SalesPost: Codeunit "Sales-Post";
         VATAmountText: Text[30];
         ProfitLCY: Decimal;
         ProfitPct: Decimal;
         TotalAdjCostLCY: Decimal;
     begin
+        if SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempSalesLine, TempSalesTaxAmountLine, TempTotalSalesLine, TempTotalSalesLineLCY, TotalAdjCostLCY)
+        then begin
+            VATAmount := TempTotalSalesLine."Amount Including VAT" - TempTotalSalesLine.Amount;
+            exit;
+        end;
         SalesPost.GetSalesLines(SalesHeader, TempSalesLine, 0);
         Clear(SalesPost);
         SalesPost.SumSalesLinesTemp(
@@ -244,15 +253,23 @@ codeunit 57 "Document Totals"
 
     local procedure CalculateTotalPurchaseLineAndVATAmount(PurchaseHeader: Record "Purchase Header"; var VATAmount: Decimal; var TempTotalPurchaseLine: Record "Purchase Line" temporary; var TempPurchaseLine: Record "Purchase Line" temporary)
     var
+        PurchaseLine: Record "Purchase Line";
         TempTotalPurchaseLineLCY: Record "Purchase Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         PurchPost: Codeunit "Purch.-Post";
         VATAmountText: Text[30];
     begin
-        PurchPost.GetPurchLines(PurchaseHeader, TempPurchaseLine, 0);
-        Clear(PurchPost);
-
-        PurchPost.SumPurchLinesTemp(
-          PurchaseHeader, TempPurchaseLine, 0, TempTotalPurchaseLine, TempTotalPurchaseLineLCY, VATAmount, VATAmountText);
+        if SalesTaxCalculate.PreviewPurchaseDocumentStatistics(
+            PurchaseHeader, PurchaseLine, TempPurchaseLine, TempSalesTaxAmountLine, TempTotalPurchaseLine, TempTotalPurchaseLineLCY)
+        then
+            VATAmount := TempTotalPurchaseLine."Amount Including VAT" - TempTotalPurchaseLine.Amount
+        else begin
+            PurchPost.GetPurchLines(PurchaseHeader, TempPurchaseLine, 0);
+            Clear(PurchPost);
+            PurchPost.SumPurchLinesTemp(
+              PurchaseHeader, TempPurchaseLine, 0, TempTotalPurchaseLine, TempTotalPurchaseLineLCY, VATAmount, VATAmountText);
+        end;
 
         OnAfterCalculateTotalPurchaseLineAndVATAmount(PurchaseHeader, VATAmount, TempTotalPurchaseLine);
     end;
@@ -521,6 +538,7 @@ codeunit 57 "Document Totals"
     var
         TempPurchaseLine: Record "Purchase Line" temporary;
         PurchaseHeader: Record "Purchase Header";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
     begin
         Clear(TempTotalPurchaseLine);
 
@@ -528,12 +546,14 @@ codeunit 57 "Document Totals"
             CalculateTotalPurchaseLineAndVATAmount(PurchaseHeader, VATAmount, TempTotalPurchaseLine, TempPurchaseLine);
             OnPurchaseCalculateTotalsWithInvoiceRoundingOnAfterCalculateTotalPurchaseLineAndVATAmount(TempPurchaseLine, TempTotalPurchaseLine, VATAmount);
 
-            TempPurchaseLine.SetFilter("VAT Calculation Type", '<>%1', TempPurchaseLine."VAT Calculation Type"::"Reverse Charge VAT");
-            if TempPurchaseLine.FindSet() then
-                repeat
-                    TempTotalPurchaseLine.Amount += TempPurchaseLine.GetNonDeductibleVATAmount();
-                    VATAmount -= TempPurchaseLine.GetNonDeductibleVATAmount();
-                until TempPurchaseLine.Next() = 0;
+            if not SalesTaxCalculate.IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code") then begin
+                TempPurchaseLine.SetFilter("VAT Calculation Type", '<>%1', TempPurchaseLine."VAT Calculation Type"::"Reverse Charge VAT");
+                if TempPurchaseLine.FindSet() then
+                    repeat
+                        TempTotalPurchaseLine.Amount += TempPurchaseLine.GetNonDeductibleVATAmount();
+                        VATAmount -= TempPurchaseLine.GetNonDeductibleVATAmount();
+                    until TempPurchaseLine.Next() = 0;
+            end;
 
             if PreviousTotalPurchaseHeader."No." <> TempCurrentPurchaseLine."Document No." then
                 PreviousTotalPurchaseHeader.Get(TempCurrentPurchaseLine."Document Type", TempCurrentPurchaseLine."Document No.");
@@ -541,7 +561,9 @@ codeunit 57 "Document Totals"
             PreviousTotalPurchVATDifference := CalcTotalPurchVATDifference(PreviousTotalPurchaseHeader);
 
             // calculate correct amount including vat if the VAT Calc type is Sales Tax
-            if TempCurrentPurchaseLine."VAT Calculation Type" = TempCurrentPurchaseLine."VAT Calculation Type"::"Sales Tax" then
+            if (TempCurrentPurchaseLine."VAT Calculation Type" = TempCurrentPurchaseLine."VAT Calculation Type"::"Sales Tax") and
+               not SalesTaxCalculate.IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code")
+            then
                 CalculateSalesTaxForTempTotalPurchaseLine(PurchaseHeader, TempCurrentPurchaseLine, TempTotalPurchaseLine);
         end;
     end;

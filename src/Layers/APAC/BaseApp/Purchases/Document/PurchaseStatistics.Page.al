@@ -5,6 +5,7 @@
 namespace Microsoft.Purchases.Document;
 
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Purchases.Posting;
 using Microsoft.Purchases.Setup;
@@ -143,6 +144,13 @@ page 161 "Purchase Statistics"
             part(SubForm; "VAT Specification Subform")
             {
                 ApplicationArea = Basic, Suite;
+                Visible = not DocumentTaxEnabled;
+            }
+            part(DocumentTaxLines; "Document Sales Tax Lines")
+            {
+                ApplicationArea = Basic, Suite;
+                UpdatePropagation = Both;
+                Visible = DocumentTaxEnabled;
             }
             group(Vendor)
             {
@@ -215,6 +223,7 @@ page 161 "Purchase Statistics"
 
     trigger OnOpenPage()
     begin
+        DocumentTaxEnabled := SalesTaxCalculate.IsDocumentTaxCalculationEnabled(Rec."Tax Area Code");
         Rec.PrepareOpeningDocumentStatistics();
 
         PurchSetup.Get();
@@ -245,6 +254,11 @@ page 161 "Purchase Statistics"
     end;
 
     var
+        PurchSetup: Record "Purchases & Payables Setup";
+        TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxEnabled: Boolean;
+        SalesTaxAmountLbl: Label 'Sales Tax';
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'Purchase %1 Statistics';
@@ -257,7 +271,6 @@ page 161 "Purchase Statistics"
         Text005: Label 'You cannot change the invoice discount because a vendor invoice discount with the code %1 exists.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        PurchSetup: Record "Purchases & Payables Setup";
 
     protected var
         Vend: Record Vendor;
@@ -318,6 +331,14 @@ page 161 "Purchase Statistics"
 
     protected procedure GetVATSpecification()
     begin
+        if DocumentTaxEnabled then begin
+            CurrPage.DocumentTaxLines.Page.GetLines(TempDocumentTaxLine);
+            if TempDocumentTaxLine.GetAnyLineModified() then begin
+                SalesTaxCalculate.UpdatePurchaseDocumentStatistics(Rec, TempDocumentTaxLine, false, 0);
+                CalculateTotals();
+            end;
+            exit;
+        end;
         CurrPage.SubForm.PAGE.GetTempVATAmountLine(TempVATAmountLine);
         if TempVATAmountLine.GetAnyLineModified() then
             UpdateHeaderInfo();
@@ -325,6 +346,11 @@ page 161 "Purchase Statistics"
 
     protected procedure SetVATSpecification()
     begin
+        if DocumentTaxEnabled then begin
+            CurrPage.DocumentTaxLines.Page.SetLines(
+                TempDocumentTaxLine, Rec."Currency Code", Rec."Currency Factor", AllowVATDifference);
+            exit;
+        end;
         CurrPage.SubForm.PAGE.SetTempVATAmountLine(TempVATAmountLine);
         CurrPage.SubForm.PAGE.InitGlobals(
           Rec."Currency Code", AllowVATDifference, AllowVATDifference,
@@ -351,6 +377,13 @@ page 161 "Purchase Statistics"
         InvDiscBaseAmount: Decimal;
     begin
         CheckAllowInvDisc();
+        if DocumentTaxEnabled then begin
+            CurrPage.DocumentTaxLines.Page.GetLines(TempDocumentTaxLine);
+            SalesTaxCalculate.UpdatePurchaseDocumentStatistics(
+                Rec, TempDocumentTaxLine, true, TotalPurchLine."Inv. Discount Amount");
+            CalculateTotals();
+            exit;
+        end;
         InvDiscBaseAmount := TempVATAmountLine.GetTotalInvDiscBaseAmount(false, Rec."Currency Code");
         if InvDiscBaseAmount = 0 then
             Error(Text003, TempVATAmountLine.FieldCaption("Inv. Disc. Base Amount"));
@@ -385,6 +418,8 @@ page 161 "Purchase Statistics"
         PurchLine: Record "Purchase Line";
     begin
         GetVATSpecification();
+        if DocumentTaxEnabled then
+            exit;
         if TempVATAmountLine.GetAnyLineModified() then begin
             PurchLine.UpdateVATOnLines(0, Rec, PurchLine, TempVATAmountLine);
             PurchLine.UpdateVATOnLines(1, Rec, PurchLine, TempVATAmountLine);
@@ -416,10 +451,17 @@ page 161 "Purchase Statistics"
         Clear(TotalPurchLineLCY);
         Clear(PurchPost);
 
-        PurchPost.GetPurchLines(Rec, TempPurchLine, 0);
-        Clear(PurchPost);
-        PurchPost.SumPurchLinesTemp(
-          Rec, TempPurchLine, 0, TotalPurchLine, TotalPurchLineLCY, VATAmount, VATAmountText);
+        if DocumentTaxEnabled then begin
+            SalesTaxCalculate.PreviewPurchaseDocumentStatistics(
+                Rec, PurchLine, TempPurchLine, TempDocumentTaxLine, TotalPurchLine, TotalPurchLineLCY);
+            VATAmount := TotalPurchLine."Amount Including VAT" - TotalPurchLine.Amount;
+            VATAmountText := SalesTaxAmountLbl;
+        end else begin
+            PurchPost.GetPurchLines(Rec, TempPurchLine, 0);
+            Clear(PurchPost);
+            PurchPost.SumPurchLinesTemp(
+              Rec, TempPurchLine, 0, TotalPurchLine, TotalPurchLineLCY, VATAmount, VATAmountText);
+        end;
 
         OnCalculateTotalsOnAfterPurchPostSumPurchLinesTemp(Rec, TempPurchLine, AllowVATDifference, TotalAmount1, TotalAmount2, VATAmount, TotalPurchLine, TotalPurchLineLCY);
 
@@ -437,7 +479,8 @@ page 161 "Purchase Statistics"
         else
             Clear(Vend);
 
-        PurchLine.CalcVATAmountLines(0, Rec, TempPurchLine, TempVATAmountLine);
+        if not DocumentTaxEnabled then
+            PurchLine.CalcVATAmountLines(0, Rec, TempPurchLine, TempVATAmountLine);
         TempVATAmountLine.ModifyAll(Modified, false);
         SetVATSpecification();
 

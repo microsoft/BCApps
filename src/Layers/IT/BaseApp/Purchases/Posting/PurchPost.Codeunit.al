@@ -3902,6 +3902,38 @@ codeunit 90 "Purch.-Post"
           VATAmount, VATAmountText);
     end;
 
+    internal procedure SumDocumentTaxLines(
+        PurchaseHeader: Record "Purchase Header"; var TempPurchaseLine: Record "Purchase Line" temporary;
+        var NewTotalPurchaseLine: Record "Purchase Line"; var NewTotalPurchaseLineLCY: Record "Purchase Line")
+    var
+        PurchaseLine: Record "Purchase Line";
+        TaxToBeExpensed: Decimal;
+        TaxToBeExpensedLCY: Decimal;
+    begin
+        Clear(TotalPurchLine);
+        Clear(TotalPurchLineLCY);
+        GetGLSetup();
+        GetCurrency(PurchaseHeader."Currency Code");
+        if TempPurchaseLine.FindSet() then
+            repeat
+                PurchaseLine := TempPurchaseLine;
+                if PurchaseLine.Type <> PurchaseLine.Type::" " then begin
+                    TaxToBeExpensed += PurchaseLine."Tax To Be Expensed";
+                    RoundAmount(PurchaseHeader, PurchaseLine, PurchaseLine.Quantity);
+                end;
+            until TempPurchaseLine.Next() = 0;
+        TaxToBeExpensedLCY := TaxToBeExpensed;
+        if PurchaseHeader."Currency Code" <> '' then
+            TaxToBeExpensedLCY := Round(
+                CurrExchRate.ExchangeAmtFCYToLCY(
+                    PurchaseHeader.GetUseDate(), PurchaseHeader."Currency Code",
+                    TaxToBeExpensed, PurchaseHeader."Currency Factor"));
+        TotalPurchLine."Tax To Be Expensed" := TaxToBeExpensed;
+        TotalPurchLineLCY."Tax To Be Expensed" := TaxToBeExpensedLCY;
+        NewTotalPurchaseLine := TotalPurchLine;
+        NewTotalPurchaseLineLCY := TotalPurchLineLCY;
+    end;
+
     /// <summary>
     /// Sums the purchase lines for the specified Purchase Header (within the filters that are already set on OldPurchLine) and stores the results in the NewTotalPurchLine and NewTotalPurchLineLCY record variables.
     /// The amounts will be divided by quantity the same way as they are divided during the posting process, depending on the selected QtyType.

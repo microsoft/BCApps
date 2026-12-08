@@ -5,6 +5,7 @@
 namespace Microsoft.Sales.Document;
 
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Posting;
@@ -231,6 +232,13 @@ page 160 "Sales Statistics"
             part(SubForm; "VAT Specification Subform")
             {
                 ApplicationArea = Basic, Suite;
+                Visible = not DocumentTaxEnabled;
+            }
+            part(DocumentTaxLines; "Document Sales Tax Lines")
+            {
+                ApplicationArea = Basic, Suite;
+                UpdatePropagation = Both;
+                Visible = DocumentTaxEnabled;
             }
             group(Customer)
             {
@@ -289,6 +297,7 @@ page 160 "Sales Statistics"
 
     trigger OnOpenPage()
     begin
+        DocumentTaxEnabled := SalesTaxCalculate.IsDocumentTaxCalculationEnabled(Rec."Tax Area Code");
         Rec.PrepareOpeningDocumentStatistics();
 
         SalesSetup.Get();
@@ -319,6 +328,10 @@ page 160 "Sales Statistics"
 
     var
         SalesSetup: Record "Sales & Receivables Setup";
+        TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxEnabled: Boolean;
+        SalesTaxAmountLbl: Label 'Sales Tax';
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -403,6 +416,14 @@ page 160 "Sales Statistics"
 
     local procedure GetVATSpecification()
     begin
+        if DocumentTaxEnabled then begin
+            CurrPage.DocumentTaxLines.Page.GetLines(TempDocumentTaxLine);
+            if TempDocumentTaxLine.GetAnyLineModified() then begin
+                SalesTaxCalculate.UpdateSalesDocumentStatistics(Rec, TempDocumentTaxLine, false, 0);
+                CalculateTotals();
+            end;
+            exit;
+        end;
         CurrPage.SubForm.PAGE.GetTempVATAmountLine(TempVATAmountLine);
         if TempVATAmountLine.GetAnyLineModified() then
             UpdateHeaderInfo();
@@ -410,6 +431,11 @@ page 160 "Sales Statistics"
 
     local procedure SetVATSpecification()
     begin
+        if DocumentTaxEnabled then begin
+            CurrPage.DocumentTaxLines.Page.SetLines(
+                TempDocumentTaxLine, Rec."Currency Code", Rec."Currency Factor", AllowVATDifference);
+            exit;
+        end;
         CurrPage.Subform.PAGE.SetSourceHeader(Rec);
         CurrPage.SubForm.PAGE.SetTempVATAmountLine(TempVATAmountLine);
         CurrPage.SubForm.PAGE.InitGlobals(
@@ -436,6 +462,13 @@ page 160 "Sales Statistics"
         InvDiscBaseAmount: Decimal;
     begin
         CheckAllowInvDisc();
+        if DocumentTaxEnabled then begin
+            CurrPage.DocumentTaxLines.Page.GetLines(TempDocumentTaxLine);
+            SalesTaxCalculate.UpdateSalesDocumentStatistics(
+                Rec, TempDocumentTaxLine, true, TotalSalesLine."Inv. Discount Amount");
+            CalculateTotals();
+            exit;
+        end;
         InvDiscBaseAmount := TempVATAmountLine.GetTotalInvDiscBaseAmount(false, Rec."Currency Code");
         if InvDiscBaseAmount = 0 then
             Error(Text003, TempVATAmountLine.FieldCaption("Inv. Disc. Base Amount"));
@@ -473,6 +506,8 @@ page 160 "Sales Statistics"
         SalesLine: Record "Sales Line";
     begin
         GetVATSpecification();
+        if DocumentTaxEnabled then
+            exit;
         if TempVATAmountLine.GetAnyLineModified() then begin
             SalesLine.UpdateVATOnLines(0, Rec, SalesLine, TempVATAmountLine);
             SalesLine.UpdateVATOnLines(1, Rec, SalesLine, TempVATAmountLine);
@@ -508,12 +543,27 @@ page 160 "Sales Statistics"
         Clear(TotalSalesLineLCY);
         Clear(SalesPost);
 
-        SalesPost.GetSalesLines(Rec, TempSalesLine, 0, true, true);
-        OnCalculateTotalsOnAfterGetSalesLines(Rec, TempSalesLine);
-        Clear(SalesPost);
-        SalesPost.SumSalesLinesTemp(
-          Rec, TempSalesLine, 0, TotalSalesLine, TotalSalesLineLCY,
-          VATAmount, VATAmountText, ProfitLCY, ProfitPct, TotalAdjCostLCY, true, true);
+        if DocumentTaxEnabled then begin
+            SalesTaxCalculate.PreviewSalesDocumentStatistics(
+                Rec, SalesLine, TempSalesLine, TempDocumentTaxLine, TotalSalesLine, TotalSalesLineLCY, TotalAdjCostLCY);
+            OnCalculateTotalsOnAfterGetSalesLines(Rec, TempSalesLine);
+            SalesTaxCalculate.PreviewSalesDocumentStatistics(
+                Rec, TempSalesLine, TempSalesLine, TempDocumentTaxLine, TotalSalesLine, TotalSalesLineLCY, TotalAdjCostLCY);
+            VATAmount := TotalSalesLine."Amount Including VAT" - TotalSalesLine.Amount;
+            VATAmountText := SalesTaxAmountLbl;
+            AdjProfitPct := 0;
+            ProfitLCY := TotalSalesLineLCY.Amount - TotalSalesLineLCY."Unit Cost (LCY)";
+            ProfitPct := 0;
+            if TotalSalesLineLCY.Amount <> 0 then
+                ProfitPct := Round(ProfitLCY / TotalSalesLineLCY.Amount * 100, 0.1);
+        end else begin
+            SalesPost.GetSalesLines(Rec, TempSalesLine, 0, true, true);
+            OnCalculateTotalsOnAfterGetSalesLines(Rec, TempSalesLine);
+            Clear(SalesPost);
+            SalesPost.SumSalesLinesTemp(
+              Rec, TempSalesLine, 0, TotalSalesLine, TotalSalesLineLCY,
+              VATAmount, VATAmountText, ProfitLCY, ProfitPct, TotalAdjCostLCY, true, true);
+        end;
 
         AdjProfitLCY := TotalSalesLineLCY.Amount - TotalAdjCostLCY;
         if TotalSalesLineLCY.Amount <> 0 then
@@ -544,7 +594,8 @@ page 160 "Sales Statistics"
                 else
                     CreditLimitLCYExpendedPct := Round(Cust."Balance (LCY)" / Cust."Credit Limit (LCY)" * 10000, 1);
 
-        SalesLine.CalcVATAmountLines(0, Rec, TempSalesLine, TempVATAmountLine);
+        if not DocumentTaxEnabled then
+            SalesLine.CalcVATAmountLines(0, Rec, TempSalesLine, TempVATAmountLine);
         TempVATAmountLine.ModifyAll(Modified, false);
         SetVATSpecification();
 
