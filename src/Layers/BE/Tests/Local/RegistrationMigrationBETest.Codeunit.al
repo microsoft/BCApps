@@ -220,6 +220,8 @@ codeunit 139936 "Registration Migration BE Test"
         FeatureDataUpdateStatus."Feature Key" := RegistrationNoFeature.GetFeatureKey();
         FeatureDataUpdateStatus."Task Id" := CreateGuid();
 
+        // Preserve the customer and reviewed migration when the expected error rolls back.
+        Commit();
         asserterror RegistrationNoFeature.UpdateData(FeatureDataUpdateStatus);
         Assert.ExpectedError('MOD97');
         Customer.Get(Customer."No.");

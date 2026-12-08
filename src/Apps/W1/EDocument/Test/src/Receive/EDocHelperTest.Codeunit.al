@@ -11,10 +11,12 @@ using Microsoft.eServices.EDocument.IO.Peppol;
 using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.eServices.EDocument.Processing.Import.Purchase;
 using Microsoft.eServices.EDocument.Service.Participant;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Registration;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using System.Environment.Configuration;
 using System.Utilities;
@@ -83,7 +85,7 @@ codeunit 139799 "E-Doc. Helper Test"
         // [FEATURE] [AI test]
         // [SCENARIO 646793] A vendor can be resolved by Registration No. when other identifiers are unavailable.
         RegistrationNo := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(RegistrationNo));
-        LibraryPurchase.CreateVendor(Vendor);
+        CreateVendor(Vendor);
         Vendor."Use Reg. No. in E-Document" := true;
         Vendor."Registration Number" := RegistrationNo;
         Vendor.Modify();
@@ -102,7 +104,7 @@ codeunit 139799 "E-Doc. Helper Test"
         // [FEATURE] [AI test]
         // [SCENARIO 646793] Registration No. matching requires explicit vendor setup.
         RegistrationNo := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(RegistrationNo));
-        LibraryPurchase.CreateVendor(Vendor);
+        CreateVendor(Vendor);
         Vendor."Registration Number" := RegistrationNo;
         Vendor.Modify();
 
@@ -120,11 +122,11 @@ codeunit 139799 "E-Doc. Helper Test"
         // [FEATURE] [AI test]
         // [SCENARIO 646793] Vendor matching fails when a registration number identifies multiple vendors.
         RegistrationNo := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(RegistrationNo));
-        LibraryPurchase.CreateVendor(Vendor[1]);
+        CreateVendor(Vendor[1]);
         Vendor[1]."Use Reg. No. in E-Document" := true;
         Vendor[1]."Registration Number" := RegistrationNo;
         Vendor[1].Modify();
-        LibraryPurchase.CreateVendor(Vendor[2]);
+        CreateVendor(Vendor[2]);
         Vendor[2]."Use Reg. No. in E-Document" := true;
         Vendor[2]."Registration Number" := RegistrationNo;
         Vendor[2].Modify();
@@ -740,11 +742,25 @@ codeunit 139799 "E-Doc. Helper Test"
         exit(VATNumber);
     end;
 
+    local procedure CreateVendor(var Vendor: Record Vendor)
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VATBusinessPostingGroup: Record "VAT Business Posting Group";
+        VATProductPostingGroup: Record "VAT Product Posting Group";
+        LibraryUtility: Codeunit "Library - Utility";
+    begin
+        LibraryUtility.UpdateSetupNoSeriesCode(
+            Database::"Purchases & Payables Setup", PurchasesPayablesSetup.FieldNo("Vendor Nos."));
+        LibraryERM.FindVATBusinessPostingGroup(VATBusinessPostingGroup);
+        LibraryERM.FindVATProductPostingGroup(VATProductPostingGroup);
+        LibraryPurchase.CreateVendor(Vendor);
+    end;
+
     local procedure CreateLegalVendor(var Vendor: Record Vendor; CountryCode: Code[10])
     var
         Utility: Codeunit "Library - Utility";
     begin
-        LibraryPurchase.CreateVendor(Vendor);
+        CreateVendor(Vendor);
         Vendor."Registration Number" := PadStr(Utility.GenerateGUID() + ' Ab /- ', 50, 'r');
         Vendor."Country/Region Code" := CountryCode;
         Vendor."Use Reg. No. in E-Document" := true;

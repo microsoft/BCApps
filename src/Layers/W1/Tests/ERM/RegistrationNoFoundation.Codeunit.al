@@ -392,19 +392,21 @@ codeunit 139935 "Registration No. Foundation"
     procedure DisabledFeatureRetainsBillToRegistrationCopy()
     var
         TempSalesHeader: Record "Sales Header" temporary;
-        TempBillToCustomer: Record Customer temporary;
+        BillToCustomer: Record Customer;
         AltCustVATRegFacade: Codeunit "Alt. Cust. VAT. Reg. Facade";
         LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         LibraryRegistrationNo.SetFeatureEnabled(false);
         TempSalesHeader."Registration Number" := 'SELL-TO LEGAL';
         TempSalesHeader."Registration Country/Region" := 'AA';
-        TempBillToCustomer."Registration Number" := 'BILL-TO LEGAL';
-        TempBillToCustomer."Country/Region Code" := 'BB';
+        LibrarySales.CreateCustomer(BillToCustomer);
+        BillToCustomer."Registration Number" := 'BILL-TO LEGAL';
+        BillToCustomer."Country/Region Code" := 'BB';
+        BillToCustomer.Modify();
 
-        AltCustVATRegFacade.CopyBillToCustomerToSalesHeader(TempSalesHeader, TempBillToCustomer);
+        AltCustVATRegFacade.CopyBillToCustomerToSalesHeader(TempSalesHeader, BillToCustomer);
 
-        Assert.AreEqual(TempBillToCustomer.GetRegistrationNumber(), TempSalesHeader."Registration Number", 'The disabled feature must preserve the legacy bill-to override.');
+        Assert.AreEqual(BillToCustomer.GetRegistrationNumber(), TempSalesHeader."Registration Number", 'The disabled feature must preserve the legacy bill-to override.');
         Assert.AreEqual('BB', TempSalesHeader."Registration Country/Region", 'The legacy registration country must follow bill-to.');
     end;
 
@@ -1018,7 +1020,8 @@ codeunit 139935 "Registration No. Foundation"
     begin
         LibrarySales.CreateCustomer(Customer);
         Customer.Validate("Country/Region Code", CountryCode);
-        Customer.Validate("Registration Number", RegistrationNo);
+        // Duplicate-discovery fixtures must not invoke localized duplicate-validation UI.
+        Customer."Registration Number" := RegistrationNo;
         Customer.Modify(false);
     end;
 }

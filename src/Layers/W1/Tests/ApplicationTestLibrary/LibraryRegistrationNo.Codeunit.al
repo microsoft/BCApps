@@ -11,6 +11,7 @@ using System.Environment.Configuration;
 codeunit 131012 "Library - Registration No."
 {
     EventSubscriberInstance = Manual;
+    Permissions = tabledata "Feature Data Update Status" = rim;
 
     var
         RegistrationFeatureMock: Codeunit "Library - Registration No.";

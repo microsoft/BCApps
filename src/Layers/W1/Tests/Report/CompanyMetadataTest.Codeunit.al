@@ -38,7 +38,7 @@ codeunit 139593 "Company Metadata Test"
         Assert.AreEqual(CompanyInformation."E-Mail", GetValue(CompanyMetadata, 'CompanyEmail'), 'CompanyEmail');
         Assert.AreEqual(CompanyInformation."Home Page", GetValue(CompanyMetadata, 'CompanyHomePage'), 'CompanyHomePage');
         Assert.AreEqual(CompanyInformation."VAT Registration No.", GetValue(CompanyMetadata, 'CompanyVATRegistrationNo'), 'CompanyVATRegistrationNo');
-        Assert.AreEqual(CompanyInformation."Registration No.", GetValue(CompanyMetadata, 'CompanyRegistrationNo'), 'CompanyRegistrationNo');
+        Assert.AreEqual(CompanyInformation.GetRegistrationNumber(), GetValue(CompanyMetadata, 'CompanyRegistrationNo'), 'CompanyRegistrationNo');
         Assert.AreEqual(CompanyInformation."Bank Name", GetValue(CompanyMetadata, 'CompanyBankName'), 'CompanyBankName');
         Assert.AreEqual(CompanyInformation."Bank Account No.", GetValue(CompanyMetadata, 'CompanyBankAccountNo'), 'CompanyBankAccountNo');
         Assert.AreEqual(CompanyInformation."Bank Branch No.", GetValue(CompanyMetadata, 'CompanyBankBranchNo'), 'CompanyBankBranchNo');

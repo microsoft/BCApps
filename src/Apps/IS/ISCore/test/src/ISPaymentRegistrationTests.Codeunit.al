@@ -10,7 +10,6 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Registration;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
-using System.Environment.Configuration;
 
 codeunit 148490 "IS Payment Registration Tests"
 {
@@ -33,9 +32,10 @@ codeunit 148490 "IS Payment Registration Tests"
         Vendor: Record Vendor;
         PmtExportMgtGenJnlLine: Codeunit "Pmt Export Mgt Gen. Jnl Line";
         ISPaymentRegistrationTests: Codeunit "IS Payment Registration Tests";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         RegistrationNo: Text[50];
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateVendorPayment(Vendor, GenJournalLine, 'STORED');
         RegistrationNo := PadStr('0012-/ ', 20, 'X');
         ISPaymentRegistrationTests.SetResolvedRegistrationNo(Vendor.RecordId(), RegistrationNo);
@@ -59,8 +59,9 @@ codeunit 148490 "IS Payment Registration Tests"
         Vendor: Record Vendor;
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         PmtExportMgtVendLedgEntry: Codeunit "Pmt Export Mgt Vend Ledg Entry";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateVendorPayment(Vendor, GenJournalLine, PadStr('0012', 50, 'X'));
         VendorLedgerEntry."Vendor No." := Vendor."No.";
 
@@ -78,8 +79,9 @@ codeunit 148490 "IS Payment Registration Tests"
         GeneralLedgerSetup: Record "General Ledger Setup";
         Vendor: Record Vendor;
         PmtExportMgtGenJnlLine: Codeunit "Pmt Export Mgt Gen. Jnl Line";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateVendorPayment(Vendor, GenJournalLine, 'Ab-0012');
         TempPaymentExportData.SetPreserveNonLatinCharacters(true);
 
@@ -97,8 +99,9 @@ codeunit 148490 "IS Payment Registration Tests"
         GeneralLedgerSetup: Record "General Ledger Setup";
         Vendor: Record Vendor;
         PmtExportMgtGenJnlLine: Codeunit "Pmt Export Mgt Gen. Jnl Line";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         CreateVendorPayment(Vendor, GenJournalLine, 'AB_0012');
 
         asserterror PmtExportMgtGenJnlLine.OnBeforeInsertPmtExportDataJnlFromGenJnlLine(
@@ -115,10 +118,11 @@ codeunit 148490 "IS Payment Registration Tests"
         GeneralLedgerSetup: Record "General Ledger Setup";
         Vendor: Record Vendor;
         PmtExportMgtGenJnlLine: Codeunit "Pmt Export Mgt Gen. Jnl Line";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         NonLatinCharacter: Char;
         RegistrationNo: Text[50];
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         NonLatinCharacter := 198;
         RegistrationNo := '0012-' + Format(NonLatinCharacter);
         CreateVendorPayment(Vendor, GenJournalLine, RegistrationNo);
@@ -138,8 +142,9 @@ codeunit 148490 "IS Payment Registration Tests"
         GeneralLedgerSetup: Record "General Ledger Setup";
         Vendor: Record Vendor;
         PmtExportMgtGenJnlLine: Codeunit "Pmt Export Mgt Gen. Jnl Line";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(false);
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         CreateVendorPayment(Vendor, GenJournalLine, PadStr('Ab-/ ', 50, 'x'));
 
         PmtExportMgtGenJnlLine.OnBeforeInsertPmtExportDataJnlFromGenJnlLine(TempPaymentExportData, GenJournalLine, GeneralLedgerSetup);
@@ -154,8 +159,9 @@ codeunit 148490 "IS Payment Registration Tests"
         GenJournalLine: Record "Gen. Journal Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
         PmtExportMgtGenJnlLine: Codeunit "Pmt Export Mgt Gen. Jnl Line";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
-        SetFeatureEnabled(true);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
         TempPaymentExportData."Recipient Reg. No." := '0123';
         GenJournalLine."Account Type" := GenJournalLine."Account Type"::Employee;
 
@@ -184,31 +190,5 @@ codeunit 148490 "IS Payment Registration Tests"
     begin
         if SourceRecordId = ResolvedSource then
             ResolvedRegistrationNumber := this.ResolvedRegistrationNo;
-    end;
-
-    local procedure SetFeatureEnabled(Enabled: Boolean)
-    var
-        FeatureKey: Record "Feature Key";
-        Status: Record "Feature Data Update Status";
-        Feature: Codeunit "Registration No. Feature";
-    begin
-        if not FeatureKey.Get(Feature.GetFeatureKey()) then begin
-            FeatureKey.ID := Feature.GetFeatureKey();
-            FeatureKey.Insert();
-        end;
-        if Enabled then
-            FeatureKey.Enabled := FeatureKey.Enabled::"All Users"
-        else
-            FeatureKey.Enabled := FeatureKey.Enabled::None;
-        FeatureKey."Data Update Required" := true;
-        FeatureKey.Modify();
-        if not Status.Get(FeatureKey.ID, CompanyName()) then begin
-            Status."Feature Key" := FeatureKey.ID;
-            Status."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(Status."Company Name"));
-            Status.Insert();
-        end;
-        Status."Feature Status" := Status."Feature Status"::Complete;
-        Status."Data Update Required" := true;
-        Status.Modify();
     end;
 }
