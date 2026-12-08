@@ -5,6 +5,7 @@
 namespace Microsoft.Purchases.Document;
 
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Purchases.Posting;
 using Microsoft.Purchases.Setup;
@@ -157,7 +158,7 @@ page 403 "Purchase Order Statistics"
                     Editable = false;
                     ToolTip = 'Specifies the total volume of the items in the purchase order.';
                 }
-                field(NoOfVATLines_General; TempVATAmountLine1.Count)
+                field(NoOfVATLines_General; GetTaxLineCount(1))
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'No. of Tax Lines';
@@ -166,6 +167,10 @@ page 403 "Purchase Order Statistics"
 
                     trigger OnDrillDown()
                     begin
+                        if DocumentTaxEnabled then begin
+                            ShowDocumentTaxDetails(1);
+                            exit;
+                        end;
                         VATLinesDrillDown(TempVATAmountLine1, false);
                         UpdateHeaderInfo(1, TempVATAmountLine1);
                     end;
@@ -306,7 +311,7 @@ page 403 "Purchase Order Statistics"
                     Editable = false;
                     ToolTip = 'Specifies the total volume of the items in the purchase order.';
                 }
-                field(NoOfVATLines_Invoicing; TempVATAmountLine2.Count)
+                field(NoOfVATLines_Invoicing; GetTaxLineCount(2))
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'No. of Tax Lines';
@@ -316,6 +321,10 @@ page 403 "Purchase Order Statistics"
                     trigger OnDrillDown()
                     begin
                         ActiveTab := ActiveTab::Invoicing;
+                        if DocumentTaxEnabled then begin
+                            ShowDocumentTaxDetails(2);
+                            exit;
+                        end;
                         VATLinesDrillDown(TempVATAmountLine2, true);
                         UpdateHeaderInfo(2, TempVATAmountLine2);
 
@@ -447,7 +456,7 @@ page 403 "Purchase Order Statistics"
                     Editable = false;
                     ToolTip = 'Specifies the total volume of the items in the purchase order.';
                 }
-                field("TempVATAmountLine3.COUNT"; TempVATAmountLine3.Count)
+                field("TempVATAmountLine3.COUNT"; GetTaxLineCount(3))
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'No. of Tax Lines';
@@ -456,6 +465,10 @@ page 403 "Purchase Order Statistics"
 
                     trigger OnDrillDown()
                     begin
+                        if DocumentTaxEnabled then begin
+                            ShowDocumentTaxDetails(3);
+                            exit;
+                        end;
                         VATLinesDrillDown(TempVATAmountLine3, false);
                     end;
                 }
@@ -590,6 +603,7 @@ page 403 "Purchase Order Statistics"
     trigger OnOpenPage()
     begin
         Rec.PrepareOpeningDocumentStatistics();
+        DocumentTaxEnabled := SalesTaxCalculate.IsDocumentTaxCalculationEnabled(Rec."Tax Area Code");
         PurchSetup.Get();
         AllowInvDisc :=
           not (PurchSetup."Calc. Inv. Discount" and VendInvDiscRecExists(Rec."Invoice Disc. Code"));
@@ -637,6 +651,9 @@ page 403 "Purchase Order Statistics"
         TempVATAmountLine3: Record "VAT Amount Line" temporary;
         TempVATAmountLine4: Record "VAT Amount Line" temporary;
         PurchSetup: Record "Purchases & Payables Setup";
+        TempDocumentTaxLine: array[3] of Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        SalesTaxIntegration: Codeunit "Sales Tax Document Integration";
         VATLinesForm: Page "VAT Amount Lines";
         VATAmountText: array[3] of Text[30];
         PrepmtVATAmountText: Text[30];
@@ -649,6 +666,8 @@ page 403 "Purchase Order Statistics"
         VATLinesFormIsEditable: Boolean;
         AllowInvDisc: Boolean;
         AllowVATDifference: Boolean;
+        DocumentTaxEnabled: Boolean;
+        SalesTaxAmountLbl: Label 'Sales Tax Amount';
 #pragma warning disable AA0074
         Text006: Label 'Prepmt. Amount';
         Text007: Label 'Prepmt. Amt. Invoiced';
@@ -694,22 +713,33 @@ page 403 "Purchase Order Statistics"
             TempPurchLine.DeleteAll();
             Clear(TempPurchLine);
             Clear(PurchPost);
-            PurchPost.GetPurchLines(Rec, TempPurchLine, i - 1);
+            if DocumentTaxEnabled then
+                SalesTaxCalculate.PreviewPurchaseDocumentQuantity(
+                    Rec, PurchLine, i - 1, false, TempPurchLine, TempDocumentTaxLine[i])
+            else
+                PurchPost.GetPurchLines(Rec, TempPurchLine, i - 1);
             OnRefreshOnAfterGetRecordOnAfterGetPurchLines(Rec, TempPurchLine);
             Clear(PurchPost);
             OnRefreshOnAfterGetRecordOnBeforePurchLineCalcVATAmountLines(Rec);
-            case i of
-                1:
-                    PurchLine.CalcVATAmountLines(0, Rec, TempPurchLine, TempVATAmountLine1);
-                2:
-                    PurchLine.CalcVATAmountLines(0, Rec, TempPurchLine, TempVATAmountLine2);
-                3:
-                    PurchLine.CalcVATAmountLines(0, Rec, TempPurchLine, TempVATAmountLine3);
-            end;
+            if DocumentTaxEnabled then begin
+                SalesTaxIntegration.CompletePurchaseQuantityStatistics(
+                    Rec, TempPurchLine, TempDocumentTaxLine[i], TotalPurchLine[i], TotalPurchLineLCY[i]);
+                VATAmount[i] := TotalPurchLine[i]."Amount Including VAT" - TotalPurchLine[i].Amount;
+                VATAmountText[i] := SalesTaxAmountLbl;
+            end else begin
+                case i of
+                    1:
+                        PurchLine.CalcVATAmountLines(0, Rec, TempPurchLine, TempVATAmountLine1);
+                    2:
+                        PurchLine.CalcVATAmountLines(0, Rec, TempPurchLine, TempVATAmountLine2);
+                    3:
+                        PurchLine.CalcVATAmountLines(0, Rec, TempPurchLine, TempVATAmountLine3);
+                end;
 
-            PurchPost.SumPurchLinesTemp(
-              Rec, TempPurchLine, i - 1, TotalPurchLine[i], TotalPurchLineLCY[i],
-              VATAmount[i], VATAmountText[i]);
+                PurchPost.SumPurchLinesTemp(
+                  Rec, TempPurchLine, i - 1, TotalPurchLine[i], TotalPurchLineLCY[i],
+                  VATAmount[i], VATAmountText[i]);
+            end;
 
             IsHandled := false;
             OnRefreshOnAfterGetRecordAfterSumPurchLinesTemp(TempPurchLine, IsHandled);
@@ -760,6 +790,8 @@ page 403 "Purchase Order Statistics"
         CurrExchRate: Record "Currency Exchange Rate";
         UseDate: Date;
     begin
+        if DocumentTaxEnabled then
+            exit;
         TotalPurchLine[IndexNo]."Inv. Discount Amount" := VATAmountLine.GetTotalInvDiscAmount();
         TotalAmount1[IndexNo] :=
           TotalPurchLine[IndexNo]."Line Amount" - TotalPurchLine[IndexNo]."Inv. Discount Amount" -
@@ -794,6 +826,8 @@ page 403 "Purchase Order Statistics"
 
     local procedure GetVATSpecification(QtyType: Option General,Invoicing,Shipping)
     begin
+        if DocumentTaxEnabled then
+            exit;
         case QtyType of
             QtyType::General:
                 begin
@@ -842,6 +876,19 @@ page 403 "Purchase Order Statistics"
         if Rec.InvoicedLineExists() then
             if not ConfirmManagement.GetResponseOrDefault(UpdateInvDiscountQst, true) then
                 Error('');
+
+        if DocumentTaxEnabled then begin
+            if ModifiedIndexNo = 1 then
+                SalesTaxCalculate.UpdatePurchaseDocumentStatistics(
+                    Rec, TempDocumentTaxLine[1], true, TotalPurchLine[1]."Inv. Discount Amount")
+            else
+                SalesTaxIntegration.UpdatePurchaseInvoicingStatistics(
+                    Rec, TempDocumentTaxLine[2], true, TotalPurchLine[2]."Inv. Discount Amount");
+            PrevNo := '';
+            RefreshOnAfterGetRecord();
+            CurrPage.Update(false);
+            exit;
+        end;
 
         if ModifiedIndexNo = 1 then
             InvDiscBaseAmount := TempVATAmountLine1.GetTotalInvDiscBaseAmount(false, Rec."Currency Code")
@@ -978,6 +1025,36 @@ page 403 "Purchase Order Statistics"
         if Denominator = 0 then
             exit(0);
         exit(Round(Numerator / Denominator * 10000, 1));
+    end;
+
+    local procedure GetTaxLineCount(IndexNo: Integer): Integer
+    begin
+        if DocumentTaxEnabled then
+            exit(TempDocumentTaxLine[IndexNo].Count());
+        case IndexNo of
+            1:
+                exit(TempVATAmountLine1.Count());
+            2:
+                exit(TempVATAmountLine2.Count());
+            3:
+                exit(TempVATAmountLine3.Count());
+        end;
+    end;
+
+    local procedure ShowDocumentTaxDetails(IndexNo: Integer)
+    var
+        TaxDetails: Page "Document Sales Tax Details";
+    begin
+        TaxDetails.SetLines(
+            TempDocumentTaxLine[IndexNo], Rec."Currency Code", Rec."Currency Factor", AllowVATDifference and (IndexNo = 2));
+        TaxDetails.RunModal();
+        TaxDetails.GetLines(TempDocumentTaxLine[IndexNo]);
+        if TempDocumentTaxLine[IndexNo].GetAnyLineModified() then begin
+            SalesTaxIntegration.UpdatePurchaseInvoicingStatistics(Rec, TempDocumentTaxLine[IndexNo], false, 0);
+            PrevNo := '';
+            RefreshOnAfterGetRecord();
+            CurrPage.Update(false);
+        end;
     end;
 
     procedure VATLinesDrillDown(var VATLinesToDrillDown: Record "VAT Amount Line"; ThisTabAllowsVATEditing: Boolean)

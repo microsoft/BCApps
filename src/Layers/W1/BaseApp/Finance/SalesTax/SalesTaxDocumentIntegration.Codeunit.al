@@ -6,6 +6,8 @@ namespace Microsoft.Finance.SalesTax;
 
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Posting;
@@ -88,6 +90,420 @@ codeunit 412 "Sales Tax Document Integration"
         SetStatisticsTaxBaseline(TempSalesTaxAmountLine);
         AddPurchaseInvoiceRounding(PurchaseHeader, TempPreviewPurchaseLine, TempSalesTaxAmountLine);
         PurchPost.SumDocumentTaxLines(PurchaseHeader, TempPreviewPurchaseLine, TotalPurchaseLine, TotalPurchaseLineLCY);
+    end;
+
+    procedure CalculateSalesQuantity(
+        SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        QtyType: Option General,Invoicing,Shipping; ForPosting: Boolean; IncludePrepayments: Boolean;
+        var TempPreviewSalesLine: Record "Sales Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    var
+        SavedSalesLine: Record "Sales Line";
+        TempSourceSalesLine: Record "Sales Line" temporary;
+        TempScopedSalesLine: Record "Sales Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        SalesPost: Codeunit "Sales-Post";
+    begin
+        SavedSalesLine.Copy(SalesLine);
+        SalesLine.Reset();
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        if SalesLine.FindSet() then
+            repeat
+                CopySalesStatisticsLine(SalesHeader, SalesLine, TempSourceSalesLine);
+            until SalesLine.Next() = 0;
+        SalesLine.Copy(SavedSalesLine);
+        TempSourceSalesLine.SetSalesHeader(SalesHeader);
+        if ForPosting then
+            LimitSalesInvoiceQuantities(SalesHeader, TempSourceSalesLine);
+        SalesPost.PrepareDocumentTaxLines(SalesHeader, TempSourceSalesLine, TempScopedSalesLine, QtyType, IncludePrepayments);
+        TempPreviewSalesLine.Reset();
+        TempPreviewSalesLine.DeleteAll();
+        TempSalesTaxAmountLine.Reset();
+        TempSalesTaxAmountLine.DeleteAll();
+        TempScopedSalesLine.Reset();
+        TempScopedSalesLine.SetFilter(Quantity, '<>%1', 0);
+        if TempScopedSalesLine.FindSet() then
+            repeat
+                CopySalesStatisticsLine(SalesHeader, TempScopedSalesLine, TempPreviewSalesLine);
+            until TempScopedSalesLine.Next() = 0;
+        SalesTaxCalculate.CalculateSalesDocumentTax(SalesHeader, TempPreviewSalesLine, TempSalesTaxAmountLine, true);
+        TempPreviewSalesLine.Reset();
+    end;
+
+    procedure RemoveSalesPostingRoundingLines(SalesHeader: Record "Sales Header"; var TempSalesLine: Record "Sales Line" temporary)
+    var
+        SavedSalesLine: Record "Sales Line";
+        CustomerPostingGroup: Record "Customer Posting Group";
+    begin
+        CustomerPostingGroup.Get(SalesHeader."Customer Posting Group");
+        SavedSalesLine.Copy(TempSalesLine);
+        TempSalesLine.SetRange("System-Created Entry", true);
+        TempSalesLine.SetRange(Type, TempSalesLine.Type::"G/L Account");
+        TempSalesLine.SetRange("No.", CustomerPostingGroup."Invoice Rounding Account");
+        TempSalesLine.DeleteAll();
+        TempSalesLine.Copy(SavedSalesLine);
+    end;
+
+    procedure RemovePurchasePostingRoundingLines(PurchaseHeader: Record "Purchase Header"; var TempPurchaseLine: Record "Purchase Line" temporary)
+    var
+        SavedPurchaseLine: Record "Purchase Line";
+        VendorPostingGroup: Record "Vendor Posting Group";
+    begin
+        VendorPostingGroup.Get(PurchaseHeader."Vendor Posting Group");
+        SavedPurchaseLine.Copy(TempPurchaseLine);
+        TempPurchaseLine.SetRange("System-Created Entry", true);
+        TempPurchaseLine.SetRange(Type, TempPurchaseLine.Type::"G/L Account");
+        TempPurchaseLine.SetRange("No.", VendorPostingGroup."Invoice Rounding Account");
+        TempPurchaseLine.DeleteAll();
+        TempPurchaseLine.Copy(SavedPurchaseLine);
+    end;
+
+    procedure CalculatePurchaseQuantity(
+        PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        QtyType: Option General,Invoicing,Shipping; ForPosting: Boolean;
+        var TempPreviewPurchaseLine: Record "Purchase Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    var
+        SavedPurchaseLine: Record "Purchase Line";
+        TempSourcePurchaseLine: Record "Purchase Line" temporary;
+        TempScopedPurchaseLine: Record "Purchase Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        PurchPost: Codeunit "Purch.-Post";
+    begin
+        SavedPurchaseLine.Copy(PurchaseLine);
+        PurchaseLine.Reset();
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        if PurchaseLine.FindSet() then
+            repeat
+                CopyPurchaseStatisticsLine(PurchaseHeader, PurchaseLine, TempSourcePurchaseLine);
+            until PurchaseLine.Next() = 0;
+        PurchaseLine.Copy(SavedPurchaseLine);
+        TempSourcePurchaseLine.SetPurchHeader(PurchaseHeader);
+        if ForPosting then
+            LimitPurchaseInvoiceQuantities(PurchaseHeader, TempSourcePurchaseLine);
+        PurchPost.PrepareDocumentTaxLines(PurchaseHeader, TempSourcePurchaseLine, TempScopedPurchaseLine, QtyType);
+        TempPreviewPurchaseLine.Reset();
+        TempPreviewPurchaseLine.DeleteAll();
+        TempSalesTaxAmountLine.Reset();
+        TempSalesTaxAmountLine.DeleteAll();
+        TempScopedPurchaseLine.Reset();
+        TempScopedPurchaseLine.SetFilter(Quantity, '<>%1', 0);
+        if TempScopedPurchaseLine.FindSet() then
+            repeat
+                CopyPurchaseStatisticsLine(PurchaseHeader, TempScopedPurchaseLine, TempPreviewPurchaseLine);
+            until TempScopedPurchaseLine.Next() = 0;
+        SalesTaxCalculate.CalculatePurchaseDocumentTax(PurchaseHeader, TempPreviewPurchaseLine, TempSalesTaxAmountLine, true);
+        TempPreviewPurchaseLine.Reset();
+    end;
+
+    local procedure LimitSalesInvoiceQuantities(SalesHeader: Record "Sales Header"; var TempSalesLine: Record "Sales Line" temporary)
+    begin
+        if TempSalesLine.FindSet() then
+            repeat
+                if not SalesHeader.Ship then begin
+                    TempSalesLine."Qty. to Ship" := 0;
+                    TempSalesLine."Qty. to Ship (Base)" := 0;
+                end;
+                if not SalesHeader.Receive then begin
+                    TempSalesLine."Return Qty. to Receive" := 0;
+                    TempSalesLine."Return Qty. to Receive (Base)" := 0;
+                end;
+                if (SalesHeader."Document Type" = SalesHeader."Document Type"::Invoice) and (TempSalesLine."Shipment No." <> '') then begin
+                    TempSalesLine."Quantity Shipped" := TempSalesLine.Quantity;
+                    TempSalesLine."Qty. Shipped (Base)" := TempSalesLine."Quantity (Base)";
+                end;
+                if (SalesHeader."Document Type" = SalesHeader."Document Type"::"Credit Memo") and (TempSalesLine."Return Receipt No." <> '') then begin
+                    TempSalesLine."Return Qty. Received" := TempSalesLine.Quantity;
+                    TempSalesLine."Return Qty. Received (Base)" := TempSalesLine."Quantity (Base)";
+                end;
+                if not SalesHeader.Invoice then begin
+                    TempSalesLine."Qty. to Invoice" := 0;
+                    TempSalesLine."Qty. to Invoice (Base)" := 0;
+                end else
+                    if Abs(TempSalesLine."Qty. to Invoice") > Abs(TempSalesLine.MaxQtyToInvoice()) then
+                        TempSalesLine.InitQtyToInvoice();
+                TempSalesLine.Modify();
+            until TempSalesLine.Next() = 0;
+        TempSalesLine.Reset();
+    end;
+
+    local procedure LimitPurchaseInvoiceQuantities(PurchaseHeader: Record "Purchase Header"; var TempPurchaseLine: Record "Purchase Line" temporary)
+    begin
+        if TempPurchaseLine.FindSet() then
+            repeat
+                if not PurchaseHeader.Receive then begin
+                    TempPurchaseLine."Qty. to Receive" := 0;
+                    TempPurchaseLine."Qty. to Receive (Base)" := 0;
+                end;
+                if not PurchaseHeader.Ship then begin
+                    TempPurchaseLine."Return Qty. to Ship" := 0;
+                    TempPurchaseLine."Return Qty. to Ship (Base)" := 0;
+                end;
+                if (PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::Invoice) and TempPurchaseLine.IsMatchedToReceiptOrOrder() then begin
+                    TempPurchaseLine."Quantity Received" := TempPurchaseLine.Quantity;
+                    TempPurchaseLine."Qty. Received (Base)" := TempPurchaseLine."Quantity (Base)";
+                end;
+                if (PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::"Credit Memo") and (TempPurchaseLine."Return Shipment No." <> '') then begin
+                    TempPurchaseLine."Return Qty. Shipped" := TempPurchaseLine.Quantity;
+                    TempPurchaseLine."Return Qty. Shipped (Base)" := TempPurchaseLine."Quantity (Base)";
+                end;
+                if not PurchaseHeader.Invoice then begin
+                    TempPurchaseLine."Qty. to Invoice" := 0;
+                    TempPurchaseLine."Qty. to Invoice (Base)" := 0;
+                end else
+                    if Abs(TempPurchaseLine."Qty. to Invoice") > Abs(TempPurchaseLine.MaxQtyToInvoice()) then
+                        TempPurchaseLine.InitQtyToInvoice();
+                TempPurchaseLine.Modify();
+            until TempPurchaseLine.Next() = 0;
+        TempPurchaseLine.Reset();
+    end;
+
+    procedure PreviewSalesQuantityStatistics(
+        SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        var TempPreviewSalesLine: Record "Sales Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        var TotalSalesLine: Record "Sales Line"; var TotalSalesLineLCY: Record "Sales Line"; var TotalAdjCostLCY: Decimal;
+        QtyType: Option General,Invoicing,Shipping)
+    begin
+        CalculateSalesQuantity(SalesHeader, SalesLine, QtyType, false, false, TempPreviewSalesLine, TempSalesTaxAmountLine);
+        CompleteSalesQuantityStatistics(
+            SalesHeader, TempPreviewSalesLine, TempSalesTaxAmountLine, TotalSalesLine, TotalSalesLineLCY, TotalAdjCostLCY, QtyType);
+    end;
+
+    procedure CompleteSalesQuantityStatistics(
+        SalesHeader: Record "Sales Header"; var TempPreviewSalesLine: Record "Sales Line" temporary;
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        var TotalSalesLine: Record "Sales Line"; var TotalSalesLineLCY: Record "Sales Line"; var TotalAdjCostLCY: Decimal;
+        QtyType: Option General,Invoicing,Shipping)
+    var
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        SalesPost: Codeunit "Sales-Post";
+    begin
+        SalesTaxCalculate.CalculateSalesDocumentTax(SalesHeader, TempPreviewSalesLine, TempSalesTaxAmountLine, true);
+        SetStatisticsTaxBaseline(TempSalesTaxAmountLine);
+        AddSalesInvoiceRounding(SalesHeader, TempPreviewSalesLine, TempSalesTaxAmountLine);
+        SalesPost.SumDocumentTaxLines(SalesHeader, TempPreviewSalesLine, TotalSalesLine, TotalSalesLineLCY, TotalAdjCostLCY, QtyType);
+    end;
+
+    procedure PreviewPurchaseQuantityStatistics(
+        PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        var TempPreviewPurchaseLine: Record "Purchase Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        var TotalPurchaseLine: Record "Purchase Line"; var TotalPurchaseLineLCY: Record "Purchase Line";
+        QtyType: Option General,Invoicing,Shipping)
+    begin
+        CalculatePurchaseQuantity(PurchaseHeader, PurchaseLine, QtyType, false, TempPreviewPurchaseLine, TempSalesTaxAmountLine);
+        CompletePurchaseQuantityStatistics(
+            PurchaseHeader, TempPreviewPurchaseLine, TempSalesTaxAmountLine, TotalPurchaseLine, TotalPurchaseLineLCY);
+    end;
+
+    procedure CompletePurchaseQuantityStatistics(
+        PurchaseHeader: Record "Purchase Header"; var TempPreviewPurchaseLine: Record "Purchase Line" temporary;
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        var TotalPurchaseLine: Record "Purchase Line"; var TotalPurchaseLineLCY: Record "Purchase Line")
+    var
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        PurchPost: Codeunit "Purch.-Post";
+    begin
+        SalesTaxCalculate.CalculatePurchaseDocumentTax(PurchaseHeader, TempPreviewPurchaseLine, TempSalesTaxAmountLine, true);
+        SetStatisticsTaxBaseline(TempSalesTaxAmountLine);
+        AddPurchaseInvoiceRounding(PurchaseHeader, TempPreviewPurchaseLine, TempSalesTaxAmountLine);
+        PurchPost.SumDocumentTaxLines(PurchaseHeader, TempPreviewPurchaseLine, TotalPurchaseLine, TotalPurchaseLineLCY);
+    end;
+
+    procedure PostDocumentTaxes(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; GenJnlLine: Record "Gen. Journal Line";
+        var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; CurrencyCode: Code[10]; CurrencyFactor: Decimal;
+        IsCreditDocument: Boolean; var TaxBalanceLCY: Decimal)
+    var
+        TaxArea: Record "Tax Area";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        Currency: Record Currency;
+        TaxGenJnlLine: Record "Gen. Journal Line";
+        TaxAmountLCY: Decimal;
+        TaxAmountFCY: Decimal;
+        TaxRemainderLCY: Decimal;
+        TaxRemainderFCY: Decimal;
+        TaxSign: Integer;
+    begin
+        Currency.Initialize(CurrencyCode);
+        TaxArea.Get(GenJnlLine."Tax Area Code");
+        if CurrencyFactor = 0 then
+            CurrencyFactor := 1;
+        TaxBalanceLCY := 0;
+        TempSalesTaxAmountLine.Reset();
+        if TempSalesTaxAmountLine.FindSet() then
+            repeat
+                if (GenJnlLine."Gen. Posting Type" = GenJnlLine."Gen. Posting Type"::Sale) or
+                   not TempSalesTaxAmountLine."Expense/Capitalize" or TempSalesTaxAmountLine."Use Tax"
+                then begin
+                    if TaxJurisdiction.Code <> TempSalesTaxAmountLine."Tax Jurisdiction Code" then begin
+                        TaxJurisdiction.Get(TempSalesTaxAmountLine."Tax Jurisdiction Code");
+                        if TaxArea.GetDocumentTaxCountry() = "Sales Tax Country"::CA then begin
+                            TaxRemainderLCY := 0;
+                            TaxRemainderFCY := 0;
+                        end;
+                    end;
+                    TaxGenJnlLine := GenJnlLine;
+                    TaxGenJnlLine."Currency Factor" := 0;
+                    TaxGenJnlLine."Tax Area Code" := TempSalesTaxAmountLine."Tax Area Code";
+                    TaxGenJnlLine."Tax Group Code" := TempSalesTaxAmountLine."Tax Group Code";
+                    TaxGenJnlLine."Tax Liable" := TempSalesTaxAmountLine."Tax Liable";
+                    TaxGenJnlLine."Use Tax" := TempSalesTaxAmountLine."Use Tax";
+                    TaxGenJnlLine."VAT Calculation Type" := TaxGenJnlLine."VAT Calculation Type"::"Sales Tax";
+                    TaxGenJnlLine."VAT Posting" := TaxGenJnlLine."VAT Posting"::"Manual VAT Entry";
+                    TaxSign := 1;
+                    if (GenJnlLine."Gen. Posting Type" = GenJnlLine."Gen. Posting Type"::Sale) or TempSalesTaxAmountLine."Use Tax" then
+                        TaxSign := -1;
+                    if IsCreditDocument then
+                        TaxSign := -TaxSign;
+                    if GenJnlLine."Gen. Posting Type" = GenJnlLine."Gen. Posting Type"::Sale then
+                        TaxGenJnlLine."Account No." := TaxJurisdiction.GetSalesAccount(TaxJurisdiction."Unrealized VAT Type" > 0)
+                    else
+                        if TempSalesTaxAmountLine."Use Tax" then
+                            TaxGenJnlLine."Account No." := TaxJurisdiction.GetRevChargeAccount(TaxJurisdiction."Unrealized VAT Type" > 0)
+                        else
+                            TaxGenJnlLine."Account No." := TaxJurisdiction.GetPurchAccount(TaxJurisdiction."Unrealized VAT Type" > 0);
+                    TaxRemainderLCY += TempSalesTaxAmountLine."Tax Amount";
+                    TaxAmountLCY := Round(TaxRemainderLCY);
+                    TaxRemainderLCY -= TaxAmountLCY;
+                    TaxRemainderFCY += TempSalesTaxAmountLine."Tax Amount" * CurrencyFactor;
+                    TaxAmountFCY := Round(TaxRemainderFCY, Currency."Amount Rounding Precision");
+                    TaxRemainderFCY -= TaxAmountFCY;
+                    TaxGenJnlLine."VAT Amount (LCY)" := TaxSign * TaxAmountLCY;
+                    TaxGenJnlLine."VAT Amount" := TaxGenJnlLine."VAT Amount (LCY)";
+                    TaxGenJnlLine."VAT Base Amount (LCY)" := TaxSign * Round(TempSalesTaxAmountLine."Tax Base Amount");
+                    TaxGenJnlLine."VAT Base Amount" := TaxGenJnlLine."VAT Base Amount (LCY)";
+                    TaxGenJnlLine."Source Curr. VAT Amount" := TaxSign * TaxAmountFCY;
+                    TaxGenJnlLine."Source Curr. VAT Base Amount" :=
+                        TaxSign * Round(TempSalesTaxAmountLine."Tax Base Amount" * CurrencyFactor, Currency."Amount Rounding Precision");
+                    TaxGenJnlLine."VAT Difference" := TaxSign * TempSalesTaxAmountLine."Tax Difference";
+                    TaxGenJnlLine.Quantity := TaxSign * TempSalesTaxAmountLine.Quantity;
+                    TaxBalanceLCY += TaxGenJnlLine."VAT Amount (LCY)";
+                    GenJnlPostLine.PostDocumentSalesTaxLine(TaxGenJnlLine, TempSalesTaxAmountLine);
+                end;
+            until TempSalesTaxAmountLine.Next() = 0;
+    end;
+
+    procedure CalculateSalesRoundingTax(
+        SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        var TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        TempSalesLine: Record "Sales Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TempTaxDifference: Record "Sales Tax Amount Difference" temporary;
+        TaxArea: Record "Tax Area";
+        Currency: Record Currency;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        ExchangeFactor: Decimal;
+        TaxRounding: Decimal;
+    begin
+        Currency.Initialize(SalesHeader."Currency Code");
+        VATPostingSetup.Get(SalesLine."VAT Bus. Posting Group", SalesLine."VAT Prod. Posting Group");
+        TempSalesLine := SalesLine;
+        TempSalesLine."Line Amount" := GetRoundingNetAmount(
+            SalesLine."Amount Including VAT", VATPostingSetup, SalesLine."Tax Area Code", SalesLine."Tax Group Code",
+            SalesLine."Tax Liable", SalesHeader."Posting Date", SalesHeader."Currency Factor", Currency."Amount Rounding Precision");
+        TempSalesLine.Amount := TempSalesLine."Line Amount";
+        TempSalesLine."Line Discount Amount" := 0;
+        TempSalesLine."Inv. Discount Amount" := 0;
+        TempSalesLine."VAT Difference" := 0;
+        TempSalesLine.Insert();
+        TaxArea.Get(SalesHeader."Tax Area Code");
+        ExchangeFactor := SalesHeader."Currency Factor";
+        if ExchangeFactor = 0 then
+            ExchangeFactor := 1;
+        SalesTaxCalculate.AccumulateSalesDocumentLine(TempTaxLine, TempSalesLine, SalesHeader, TaxArea.GetDocumentTaxCountry(), ExchangeFactor);
+        SalesTaxCalculate.CalculateDocumentTax(
+            TempTaxLine, TempTaxDifference, SalesHeader."Posting Date", Currency."Amount Rounding Precision", ExchangeFactor);
+        SalesTaxCalculate.AllocateSalesDocumentTax(
+            TempTaxLine, TempSalesLine, SalesHeader, TaxArea.GetDocumentTaxCountry(),
+            TaxArea.GetDocumentTaxCountry() = "Sales Tax Country"::CA, ExchangeFactor, Currency."Amount Rounding Precision", TaxRounding);
+        TempSalesLine.FindFirst();
+        SalesLine := TempSalesLine;
+        MergeRoundingTaxLines(TempTaxLine, TempDocumentTaxLine);
+    end;
+
+    procedure CalculatePurchaseRoundingTax(
+        PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        var TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TempTaxDifference: Record "Sales Tax Amount Difference" temporary;
+        TaxArea: Record "Tax Area";
+        Currency: Record Currency;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        ExchangeFactor: Decimal;
+        TaxRounding: Decimal;
+    begin
+        Currency.Initialize(PurchaseHeader."Currency Code");
+        VATPostingSetup.Get(PurchaseLine."VAT Bus. Posting Group", PurchaseLine."VAT Prod. Posting Group");
+        TempPurchaseLine := PurchaseLine;
+        TempPurchaseLine.SetPurchHeader(PurchaseHeader);
+        TempPurchaseLine."Line Amount" := GetRoundingNetAmount(
+            PurchaseLine."Amount Including VAT", VATPostingSetup, PurchaseLine."Tax Area Code", PurchaseLine."Tax Group Code",
+            PurchaseLine."Tax Liable", PurchaseHeader."Posting Date", PurchaseHeader."Currency Factor", Currency."Amount Rounding Precision");
+        TempPurchaseLine.Amount := TempPurchaseLine."Line Amount";
+        TempPurchaseLine."Line Discount Amount" := 0;
+        TempPurchaseLine."Inv. Discount Amount" := 0;
+        TempPurchaseLine."VAT Difference" := 0;
+        TempPurchaseLine.Insert();
+        TaxArea.Get(PurchaseHeader."Tax Area Code");
+        ExchangeFactor := PurchaseHeader."Currency Factor";
+        if ExchangeFactor = 0 then
+            ExchangeFactor := 1;
+        SalesTaxCalculate.AccumulatePurchaseDocumentLine(TempTaxLine, TempPurchaseLine, PurchaseHeader, TaxArea.GetDocumentTaxCountry(), ExchangeFactor);
+        SalesTaxCalculate.CalculateDocumentTax(
+            TempTaxLine, TempTaxDifference, PurchaseHeader."Posting Date", Currency."Amount Rounding Precision", ExchangeFactor);
+        SalesTaxCalculate.AllocatePurchaseDocumentTax(
+            TempTaxLine, TempPurchaseLine, PurchaseHeader, TaxArea.GetDocumentTaxCountry(),
+            TaxArea.GetDocumentTaxCountry() = "Sales Tax Country"::CA, ExchangeFactor, Currency."Amount Rounding Precision", TaxRounding);
+        TempPurchaseLine.FindFirst();
+        PurchaseLine := TempPurchaseLine;
+        MergeRoundingTaxLines(TempTaxLine, TempDocumentTaxLine);
+    end;
+
+    local procedure MergeRoundingTaxLines(
+        var TempRoundingTaxLine: Record "Sales Tax Amount Line" temporary;
+        var TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        TempRoundingTaxLine.Reset();
+        TempDocumentTaxLine.Reset();
+        if TempRoundingTaxLine.FindSet() then
+            repeat
+                if TempDocumentTaxLine.Get(
+                    TempRoundingTaxLine."Tax Area Code for Key", TempRoundingTaxLine."Tax Jurisdiction Code",
+                    TempRoundingTaxLine."Tax %", TempRoundingTaxLine."Tax Group Code", TempRoundingTaxLine."Expense/Capitalize",
+                    TempRoundingTaxLine."Tax Type", TempRoundingTaxLine."Use Tax", TempRoundingTaxLine.Positive)
+                then begin
+                    TempDocumentTaxLine."Tax Base Amount" += TempRoundingTaxLine."Tax Base Amount";
+                    TempDocumentTaxLine."Tax Base Amount FCY" += TempRoundingTaxLine."Tax Base Amount FCY";
+                    TempDocumentTaxLine."Tax Amount" += TempRoundingTaxLine."Tax Amount";
+                    TempDocumentTaxLine."Amount Including Tax" += TempRoundingTaxLine."Amount Including Tax";
+                    TempDocumentTaxLine.Quantity += TempRoundingTaxLine.Quantity;
+                    TempDocumentTaxLine.Modify();
+                end else begin
+                    TempDocumentTaxLine := TempRoundingTaxLine;
+                    TempDocumentTaxLine.Insert();
+                end;
+            until TempRoundingTaxLine.Next() = 0;
+    end;
+
+    procedure ConsumeDocumentTaxDifferences(
+        DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20];
+        PostedDocumentType: Integer; PostedDocumentNo: Code[20])
+    var
+        TaxDifference: Record "Sales Tax Amount Difference";
+        PostedArea: Enum "Sales Tax Document Area";
+    begin
+        if DocumentArea = DocumentArea::Sales then
+            PostedArea := PostedArea::"Posted Sale"
+        else
+            PostedArea := PostedArea::"Posted Purchase";
+        TaxDifference.CopyTaxDifferenceRecords(
+            DocumentArea, DocumentType, DocumentNo, PostedArea, PostedDocumentType, PostedDocumentNo);
+        TaxDifference.ClearDocDifference(DocumentArea.AsInteger(), DocumentType, DocumentNo);
     end;
 
     local procedure SetStatisticsTaxBaseline(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
@@ -333,6 +749,112 @@ codeunit 412 "Sales Tax Document Integration"
         TempSalesTaxAmountLine.Insert();
     end;
 
+    procedure UpdateSalesInvoicingStatistics(
+        var SalesHeader: Record "Sales Header"; var TempEditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        UpdateInvoiceDiscount: Boolean; InvoiceDiscountAmount: Decimal)
+    var
+        SalesLine: Record "Sales Line";
+        TempSalesLine: Record "Sales Line" temporary;
+        TempCurrentTaxLine: Record "Sales Tax Amount Line" temporary;
+        TempUneditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        Currency: Record Currency;
+        SalesSetup: Record "Sales & Receivables Setup";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        InvoiceDiscountBase: Decimal;
+        RemainingDiscount: Decimal;
+    begin
+        SalesHeader.LockTable();
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        if not SalesTaxCalculate.IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then
+            Error(TaxSpecificationChangedErr);
+        SalesHeader.TestStatusOpen();
+        SalesLine.LockTable();
+        CalculateSalesQuantity(SalesHeader, SalesLine, 1, false, false, TempSalesLine, TempCurrentTaxLine);
+        SalesSetup.Get();
+        SaveStatisticsDifferences(
+            TempEditedTaxLine, TempCurrentTaxLine, "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.",
+            SalesHeader."Currency Code", SalesHeader."Currency Factor", SalesSetup."Allow VAT Difference");
+        if UpdateInvoiceDiscount then begin
+            Currency.Initialize(SalesHeader."Currency Code");
+            TempSalesLine.SetRange("Allow Invoice Disc.", true);
+            TempSalesLine.SetFilter(Type, '<>%1', TempSalesLine.Type::" ");
+            TempSalesLine.CalcSums("Line Amount");
+            InvoiceDiscountBase := TempSalesLine."Line Amount";
+            CheckInvoiceDiscount(InvoiceDiscountAmount, InvoiceDiscountBase);
+            if TempSalesLine.FindSet() then
+                repeat
+                    RemainingDiscount += InvoiceDiscountAmount * TempSalesLine."Line Amount" / InvoiceDiscountBase;
+                    SalesLine.Get(TempSalesLine."Document Type", TempSalesLine."Document No.", TempSalesLine."Line No.");
+                    SalesLine."Inv. Disc. Amount to Invoice" := Round(RemainingDiscount, Currency."Amount Rounding Precision");
+                    RemainingDiscount -= SalesLine."Inv. Disc. Amount to Invoice";
+                    SalesLine."Recalculate Invoice Disc." := false;
+                    SalesLine.Modify();
+                until TempSalesLine.Next() = 0;
+            SalesLine.Reset();
+            SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+            SalesLine.SetRange("Document No.", SalesHeader."No.");
+            SalesLine.CalcSums("Inv. Discount Amount");
+            SalesHeader."Invoice Discount Calculation" := SalesHeader."Invoice Discount Calculation"::Amount;
+            SalesHeader."Invoice Discount Value" := SalesLine."Inv. Discount Amount";
+            SalesHeader.Modify();
+        end;
+        CalculateSalesQuantity(SalesHeader, SalesLine, 1, false, false, TempSalesLine, TempCurrentTaxLine);
+        UpdateSalesStatistics(SalesHeader, TempUneditedTaxLine, false, 0);
+    end;
+
+    procedure UpdatePurchaseInvoicingStatistics(
+        var PurchaseHeader: Record "Purchase Header"; var TempEditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        UpdateInvoiceDiscount: Boolean; InvoiceDiscountAmount: Decimal)
+    var
+        PurchaseLine: Record "Purchase Line";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        TempCurrentTaxLine: Record "Sales Tax Amount Line" temporary;
+        TempUneditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        Currency: Record Currency;
+        PurchaseSetup: Record "Purchases & Payables Setup";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        InvoiceDiscountBase: Decimal;
+        RemainingDiscount: Decimal;
+    begin
+        PurchaseHeader.LockTable();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        if not SalesTaxCalculate.IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code") then
+            Error(TaxSpecificationChangedErr);
+        PurchaseHeader.TestStatusOpen();
+        PurchaseLine.LockTable();
+        CalculatePurchaseQuantity(PurchaseHeader, PurchaseLine, 1, false, TempPurchaseLine, TempCurrentTaxLine);
+        PurchaseSetup.Get();
+        SaveStatisticsDifferences(
+            TempEditedTaxLine, TempCurrentTaxLine, "Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.",
+            PurchaseHeader."Currency Code", PurchaseHeader."Currency Factor", PurchaseSetup."Allow VAT Difference");
+        if UpdateInvoiceDiscount then begin
+            Currency.Initialize(PurchaseHeader."Currency Code");
+            TempPurchaseLine.SetRange("Allow Invoice Disc.", true);
+            TempPurchaseLine.SetFilter(Type, '<>%1', TempPurchaseLine.Type::" ");
+            TempPurchaseLine.CalcSums("Line Amount");
+            InvoiceDiscountBase := TempPurchaseLine."Line Amount";
+            CheckInvoiceDiscount(InvoiceDiscountAmount, InvoiceDiscountBase);
+            if TempPurchaseLine.FindSet() then
+                repeat
+                    RemainingDiscount += InvoiceDiscountAmount * TempPurchaseLine."Line Amount" / InvoiceDiscountBase;
+                    PurchaseLine.Get(TempPurchaseLine."Document Type", TempPurchaseLine."Document No.", TempPurchaseLine."Line No.");
+                    PurchaseLine."Inv. Disc. Amount to Invoice" := Round(RemainingDiscount, Currency."Amount Rounding Precision");
+                    RemainingDiscount -= PurchaseLine."Inv. Disc. Amount to Invoice";
+                    PurchaseLine."Recalculate Invoice Disc." := false;
+                    PurchaseLine.Modify();
+                until TempPurchaseLine.Next() = 0;
+            PurchaseLine.Reset();
+            PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+            PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+            PurchaseLine.CalcSums("Inv. Discount Amount");
+            PurchaseHeader."Invoice Discount Calculation" := PurchaseHeader."Invoice Discount Calculation"::Amount;
+            PurchaseHeader."Invoice Discount Value" := PurchaseLine."Inv. Discount Amount";
+            PurchaseHeader.Modify();
+        end;
+        CalculatePurchaseQuantity(PurchaseHeader, PurchaseLine, 1, false, TempPurchaseLine, TempCurrentTaxLine);
+        UpdatePurchaseStatistics(PurchaseHeader, TempUneditedTaxLine, false, 0);
+    end;
+
     procedure UpdateSalesStatistics(
         var SalesHeader: Record "Sales Header"; var TempEditedTaxLine: Record "Sales Tax Amount Line" temporary;
         UpdateInvoiceDiscount: Boolean; InvoiceDiscountAmount: Decimal)
@@ -504,11 +1026,14 @@ codeunit 412 "Sales Tax Document Integration"
         MaxDifference := Currency."Max. VAT Difference Allowed";
         if CurrencyCode <> '' then
             MaxDifference /= CurrencyFactor;
-        TempCurrentTaxLine.Reset();
-        if TempCurrentTaxLine.FindSet() then
+        TaxDifference.SetRange("Document Product Area", DocumentArea);
+        TaxDifference.SetRange("Document Type", DocumentType);
+        TaxDifference.SetRange("Document No.", DocumentNo);
+        if TaxDifference.FindSet() then
             repeat
-                TotalDifference += Abs(TempCurrentTaxLine."Tax Difference");
-            until TempCurrentTaxLine.Next() = 0;
+                TotalDifference += Abs(TaxDifference."Tax Difference");
+            until TaxDifference.Next() = 0;
+        TempCurrentTaxLine.Reset();
         EditedTaxLine.Reset();
         if EditedTaxLine.FindSet() then
             repeat

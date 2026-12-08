@@ -43,6 +43,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         JobPostLine: Codeunit "Job Post-Line";
         PurchPostInvoiceEvents: Codeunit "Purch. Post Invoice Events";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
         RemSalesTaxAmt: Decimal;
         RemSalesTaxAmtACY: Decimal;
         DeferralLineNo: Integer;
@@ -167,6 +168,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                 CalcInvoiceDiscountPosting(PurchHeader, PurchLine, PurchLineACY, InvoicePostingBuffer);
                 if InvoicePostingParameters."Tax Type" = InvoicePostingParameters."Tax Type"::"Sales Tax" then
                     InvoicePostingBuffer.ClearVATFields();
+                ClearDocumentTaxFields(PurchHeader, InvoicePostingBuffer);
                 if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
                     GenPostingSetup.TestField("Purch. Inv. Disc. Account");
                     if InvoicePostingBuffer.Type = InvoicePostingBuffer.Type::"Fixed Asset" then begin
@@ -210,6 +212,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                     CalcLineDiscountPosting(PurchHeader, PurchLine, PurchLineACY, InvoicePostingBuffer);
                 if InvoicePostingParameters."Tax Type" = InvoicePostingParameters."Tax Type"::"Sales Tax" then
                     InvoicePostingBuffer.ClearVATFields();
+                ClearDocumentTaxFields(PurchHeader, InvoicePostingBuffer);
                 if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
                     GenPostingSetup.TestField("Purch. Line Disc. Account");
                     if InvoicePostingBuffer.Type = InvoicePostingBuffer.Type::"Fixed Asset" then begin
@@ -275,7 +278,11 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                 InvoicePostingBuffer.Amount += Round(RemSalesTaxAmt);
                 RemSalesTaxAmt := RemSalesTaxAmt - Round(RemSalesTaxAmt);
             end;
-        end;
+        end else
+            if ClearDocumentTaxFields(PurchHeader, InvoicePostingBuffer) then begin
+                InvoicePostingBuffer.Amount += PurchLine."Tax To Be Expensed";
+                InvoicePostingBuffer."Amount (ACY)" += PurchLineACY."Tax To Be Expensed";
+            end;
 
         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterSetAmounts(InvoicePostingBuffer, PurchLine);
 
@@ -396,6 +403,19 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
             PurchaseLine."Line No.",
             PurchaseLine.Description,
             PurchaseLine.GetPurchHeader()."Posting Description");
+    end;
+
+    local procedure ClearDocumentTaxFields(PurchaseHeader: Record "Purchase Header"; var InvoicePostingBuffer: Record "Invoice Posting Buffer"): Boolean
+    begin
+        if (InvoicePostingBuffer."VAT Calculation Type" <> InvoicePostingBuffer."VAT Calculation Type"::"Sales Tax") or
+           not DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code")
+        then
+            exit(false);
+        InvoicePostingBuffer.ClearVATFields();
+        InvoicePostingBuffer."Tax Group Code" := '';
+        InvoicePostingBuffer."Tax Liable" := false;
+        InvoicePostingBuffer.Quantity := 0;
+        exit(true);
     end;
 
     procedure SetSalesTax(var PurchaseLine: Record "Purchase Line"; var InvoicePostingBuffer: Record "Invoice Posting Buffer")

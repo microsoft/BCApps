@@ -30,6 +30,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         LastExternalDocumentNo: Code[20];
         LastExternalCalculationType: Option Normal,Reverse,Expense;
         ExternalTransactionID: Text[20];
+        PostingTaxInputMutation: Option None,Quantity,Price,TaxType;
 
     [Test]
     [Scope('OnPrem')]
@@ -1033,6 +1034,557 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         Assert.ExpectedError('The total tax difference must not exceed');
         SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", SalesLine."Line No.");
         SalesLine.TestField("Amount Including VAT", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesOrderQuantityStatisticsRecalculateThresholdsWithoutSourceWrites()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SavedSalesLine: Record "Sales Line";
+        TempPreview: Record "Sales Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TotalSalesLine: Record "Sales Line";
+        TotalSalesLineLCY: Record "Sales Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        AdjustedCost: Decimal;
+        OriginalView: Text;
+    begin
+        // [SCENARIO] Whole-order, invoice and shipment scopes calculate their own thresholds and preserve the source.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        SalesLine.Validate("Qty. to Ship", 3);
+        SalesLine.Validate("Qty. to Invoice", 5);
+        SalesLine.Modify(true);
+        SavedSalesLine := SalesLine;
+        SalesLine.SetRange("Line No.", SalesLine."Line No.");
+        OriginalView := SalesLine.GetView();
+
+        SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 0);
+        TotalSalesLine.TestField(Amount, 200);
+        TotalSalesLine.TestField("Amount Including VAT", 230);
+        SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 1);
+        TotalSalesLine.TestField(Amount, 100);
+        TotalSalesLine.TestField("Amount Including VAT", 110);
+        TempPreview.FindFirst();
+        TempPreview.TestField(Quantity, 5);
+        TempPreview.TestField("Quantity (Base)", 5);
+        SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 2);
+        TotalSalesLine.TestField(Amount, 60);
+        TotalSalesLine.TestField("Amount Including VAT", 66);
+        Assert.AreEqual(OriginalView, SalesLine.GetView(), 'Quantity previews must preserve source filters.');
+        SalesLine.Get(SavedSalesLine."Document Type", SavedSalesLine."Document No.", SavedSalesLine."Line No.");
+        SalesLine.TestField(Quantity, SavedSalesLine.Quantity);
+        SalesLine.TestField("Line Amount", SavedSalesLine."Line Amount");
+        SalesLine.TestField("Amount Including VAT", SavedSalesLine."Amount Including VAT");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseOrderQuantityStatisticsKeepUseTaxExpenseInFCY()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        Currency: Record Currency;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempPreview: Record "Purchase Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TotalPurchaseLine: Record "Purchase Line";
+        TotalPurchaseLineLCY: Record "Purchase Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] Each purchase scope calculates use tax separately without adding it to the vendor balance.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateStatisticsCurrency(Currency);
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        PurchaseHeader.Validate("Currency Code", Currency.Code);
+        PurchaseHeader."Currency Factor" := 2;
+        PurchaseHeader.Modify(true);
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.Validate("Direct Unit Cost", 40);
+        PurchaseLine.Validate("Use Tax", true);
+        PurchaseLine.Validate("Qty. to Receive", 3);
+        PurchaseLine.Validate("Qty. to Invoice", 5);
+        PurchaseLine.Modify(true);
+
+        SalesTaxCalculate.PreviewPurchaseDocumentStatistics(
+            PurchaseHeader, PurchaseLine, TempPreview, TempTaxLine, TotalPurchaseLine, TotalPurchaseLineLCY, 0);
+        TotalPurchaseLine.TestField("Amount Including VAT", 400);
+        TotalPurchaseLine.TestField("Tax To Be Expensed", 60);
+        SalesTaxCalculate.PreviewPurchaseDocumentStatistics(
+            PurchaseHeader, PurchaseLine, TempPreview, TempTaxLine, TotalPurchaseLine, TotalPurchaseLineLCY, 1);
+        TotalPurchaseLine.TestField("Amount Including VAT", 200);
+        TotalPurchaseLine.TestField("Tax To Be Expensed", 20);
+        TotalPurchaseLineLCY.TestField("Tax To Be Expensed", 10);
+        SalesTaxCalculate.PreviewPurchaseDocumentStatistics(
+            PurchaseHeader, PurchaseLine, TempPreview, TempTaxLine, TotalPurchaseLine, TotalPurchaseLineLCY, 2);
+        TotalPurchaseLine.TestField("Amount Including VAT", 120);
+        TotalPurchaseLine.TestField("Tax To Be Expensed", 12);
+        PurchaseLine.TestField(Quantity, 10);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesPartialInvoicesConsumeJurisdictionDifferenceOnce()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        TaxDifference: Record "Sales Tax Amount Difference";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        VATEntry: Record "VAT Entry";
+        TempPreview: Record "Sales Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TotalSalesLine: Record "Sales Line";
+        TotalSalesLineLCY: Record "Sales Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        AdjustedCost: Decimal;
+        OrderNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [SCENARIO] Partial posting agrees with statistics and consumes a manual adjustment before the second invoice.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        OrderNo := SalesHeader."No.";
+        InsertOrderTaxDifference(TaxDifference, TaxDifference."Document Product Area"::Sales, OrderNo, TaxDetail, 0.02);
+        SalesLine.Validate("Qty. to Ship", 5);
+        SalesLine.Validate("Qty. to Invoice", 5);
+        SalesLine.Modify(true);
+        SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 1);
+        TotalSalesLine.TestField("Amount Including VAT", 110.02);
+
+        DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        SalesInvoiceHeader.Get(DocumentNo);
+        SalesInvoiceHeader.CalcFields("Amount Including VAT");
+        SalesInvoiceHeader.TestField("Amount Including VAT", 110.02);
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        VerifyGLEntry(DocumentNo, TaxJurisdiction."Tax Account (Sales)", -10.02);
+        VATEntry.SetRange("Document No.", DocumentNo);
+        VATEntry.SetRange("Tax Jurisdiction Code", TaxJurisdiction.Code);
+        VATEntry.FindFirst();
+        VATEntry.TestField(Amount, -10.02);
+        TaxDifference.SetRange("Document Product Area", TaxDifference."Document Product Area"::Sales);
+        TaxDifference.SetRange("Document No.", OrderNo);
+        Assert.IsTrue(TaxDifference.IsEmpty(), 'The first invoice must consume the order adjustment.');
+        SalesHeader.Get(SalesHeader."Document Type"::Order, OrderNo);
+        DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        VerifyGLEntry(DocumentNo, TaxJurisdiction."Tax Account (Sales)", -10);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchasePartialInvoicesConsumeJurisdictionDifferenceOnce()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        TaxDifference: Record "Sales Tax Amount Difference";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseInvoiceHeader: Record "Purch. Inv. Header";
+        VATEntry: Record "VAT Entry";
+        OrderNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [SCENARIO] Purchase tax is posted per selected invoice, not prorated from the entire order.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        OrderNo := PurchaseHeader."No.";
+        InsertOrderTaxDifference(TaxDifference, TaxDifference."Document Product Area"::Purchase, OrderNo, TaxDetail, 0.02);
+        PurchaseLine.Validate("Qty. to Receive", 5);
+        PurchaseLine.Validate("Qty. to Invoice", 5);
+        PurchaseLine.Modify(true);
+
+        DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        PurchaseInvoiceHeader.Get(DocumentNo);
+        PurchaseInvoiceHeader.CalcFields("Amount Including VAT");
+        PurchaseInvoiceHeader.TestField("Amount Including VAT", 110.02);
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        VerifyGLEntry(DocumentNo, TaxJurisdiction."Tax Account (Purchases)", 10.02);
+        VATEntry.SetRange("Document No.", DocumentNo);
+        VATEntry.SetRange("Tax Jurisdiction Code", TaxJurisdiction.Code);
+        VATEntry.FindFirst();
+        VATEntry.TestField(Amount, 10.02);
+        TaxDifference.SetRange("Document Product Area", TaxDifference."Document Product Area"::Purchase);
+        TaxDifference.SetRange("Document No.", OrderNo);
+        Assert.IsTrue(TaxDifference.IsEmpty(), 'The first purchase invoice must consume the order adjustment.');
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Order, OrderNo);
+        PurchaseHeader."Vendor Invoice No." :=
+            LibraryUtility.GenerateRandomCode(PurchaseHeader.FieldNo("Vendor Invoice No."), Database::"Purchase Header");
+        PurchaseHeader.Modify(true);
+        DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VerifyGLEntry(DocumentNo, TaxJurisdiction."Tax Account (Purchases)", 10);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ShipmentRetainsDifferenceForInvoiceOnlyPosting()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        TaxDifference: Record "Sales Tax Amount Difference";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        TempPreview: Record "Sales Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        OrderNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [SCENARIO] Shipping does not consume adjustments; invoice-only posting uses shipped, uninvoiced quantities.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        OrderNo := SalesHeader."No.";
+        InsertOrderTaxDifference(TaxDifference, TaxDifference."Document Product Area"::Sales, OrderNo, TaxDetail, 0.02);
+        SalesLine.Validate("Qty. to Ship", 5);
+        SalesLine.Modify(true);
+
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        TaxDifference.Get(
+            TaxDifference."Document Product Area"::Sales, TaxDifference."Document Type"::Order, OrderNo, '',
+            TaxDetail."Tax Jurisdiction Code", 0, TaxDetail."Tax Group Code", false, TaxDifference."Tax Type"::"Sales and Use Tax", false);
+        TaxDifference.TestField("Tax Difference", 0.02);
+        SalesHeader.Get(SalesHeader."Document Type"::Order, OrderNo);
+        SalesHeader.Ship := false;
+        SalesHeader.Invoice := true;
+        SalesTaxCalculate.PreviewSalesDocumentQuantity(
+            SalesHeader, SalesLine, 1, true, true, TempPreview, TempTaxLine);
+        TempPreview.FindFirst();
+        TempPreview.TestField(Quantity, 5);
+        TempPreview.TestField("Amount Including VAT", 110.02);
+        DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, false, true);
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        VerifyGLEntry(DocumentNo, TaxJurisdiction."Tax Account (Sales)", -10.02);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentUseTaxPostsLiabilityAndInventoryCost()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseInvoiceHeader: Record "Purch. Inv. Header";
+        VATEntry: Record "VAT Entry";
+        ValueEntry: Record "Value Entry";
+        DocumentNo: Code[20];
+    begin
+        // [SCENARIO] Use tax increases inventory cost and the tax liability, but not the amount payable to the vendor.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        TaxJurisdiction."Reverse Charge (Purchases)" := LibraryERM.CreateGLAccountNo();
+        TaxJurisdiction.Modify();
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        PurchaseLine.Validate("Use Tax", true);
+        PurchaseLine.Validate("Qty. to Receive", 5);
+        PurchaseLine.Validate("Qty. to Invoice", 5);
+        PurchaseLine.Modify(true);
+
+        DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        PurchaseInvoiceHeader.Get(DocumentNo);
+        PurchaseInvoiceHeader.CalcFields("Amount Including VAT");
+        PurchaseInvoiceHeader.TestField("Amount Including VAT", 100);
+        VerifyGLEntry(DocumentNo, TaxJurisdiction."Reverse Charge (Purchases)", -10);
+        VATEntry.SetRange("Document No.", DocumentNo);
+        VATEntry.SetRange("Tax Jurisdiction Code", TaxJurisdiction.Code);
+        VATEntry.FindFirst();
+        VATEntry.TestField("Use Tax", true);
+        VATEntry.TestField(Amount, 10);
+        VATEntry.TestField(Base, 100);
+        ValueEntry.SetRange("Document No.", DocumentNo);
+        ValueEntry.SetRange("Item No.", PurchaseLine."No.");
+        ValueEntry.CalcSums("Cost Amount (Actual)");
+        ValueEntry.TestField("Cost Amount (Actual)", 110);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure InvoicingDiscountDoesNotReplaceWholeOrderDiscount()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        TempPreview: Record "Sales Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TotalSalesLine: Record "Sales Line";
+        TotalSalesLineLCY: Record "Sales Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        SalesTaxIntegration: Codeunit "Sales Tax Document Integration";
+        AdjustedCost: Decimal;
+    begin
+        // [SCENARIO] An invoice-scope discount changes only the amount to invoice and rejects an orphaned adjustment.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        SalesLine.Validate("Qty. to Ship", 5);
+        SalesLine.Validate("Qty. to Invoice", 5);
+        SalesLine.Modify(true);
+        SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 1);
+        TempTaxLine.FindFirst();
+        TempTaxLine.Validate("Tax Amount", TempTaxLine."Tax Amount" + 0.02);
+        TempTaxLine.Modified := true;
+        TempTaxLine.Modify();
+
+        SalesTaxIntegration.UpdateSalesInvoicingStatistics(SalesHeader, TempTaxLine, true, 10);
+
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField("Inv. Discount Amount", 0);
+        SalesLine.TestField("Inv. Disc. Amount to Invoice", 10);
+        SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 1);
+        TotalSalesLine.TestField(Amount, 90);
+        TotalSalesLine.TestField("Amount Including VAT", 99.02);
+        asserterror SalesTaxIntegration.UpdateSalesInvoicingStatistics(SalesHeader, TempTaxLine, true, 100);
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField("Inv. Disc. Amount to Invoice", 10);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentPostingKeepsNormalVATInvoiceRounding()
+    begin
+        VerifyDocumentSalesInvoiceRounding(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentPostingIncludesIsolatedJurisdictionInvoiceRounding()
+    begin
+        VerifyDocumentSalesInvoiceRounding(true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentPostingRejectsQuantityRemovedAfterTaxCalculation()
+    begin
+        VerifyChangedPostingTaxInput(PostingTaxInputMutation::Quantity);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentPostingRejectsPriceChangedAfterTaxCalculation()
+    begin
+        VerifyChangedPostingTaxInput(PostingTaxInputMutation::Price);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentPostingRejectsTaxTypeChangedAfterTaxCalculation()
+    begin
+        VerifyChangedPostingTaxInput(PostingTaxInputMutation::TaxType);
+    end;
+
+    local procedure VerifyChangedPostingTaxInput(Mutation: Option None,Quantity,Price,TaxType)
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        SalesLine.Validate("Qty. to Ship", 5);
+        SalesLine.Validate("Qty. to Invoice", 5);
+        SalesLine.Modify(true);
+        PostingTaxInputMutation := Mutation;
+        BindSubscription(this);
+
+        asserterror LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        Assert.ExpectedError('have changed since sales tax was calculated');
+        UnbindSubscription(this);
+        PostingTaxInputMutation := PostingTaxInputMutation::None;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", 'OnBeforePostSalesLines', '', false, false)]
+    local procedure ChangePostingTaxInput(var TempSalesLineGlobal: Record "Sales Line" temporary)
+    begin
+        if PostingTaxInputMutation = PostingTaxInputMutation::None then
+            exit;
+        TempSalesLineGlobal.FindFirst();
+        case PostingTaxInputMutation of
+            PostingTaxInputMutation::Quantity:
+                begin
+                    TempSalesLineGlobal."Qty. to Invoice" := 0;
+                    TempSalesLineGlobal."Qty. to Invoice (Base)" := 0;
+                end;
+            PostingTaxInputMutation::Price:
+                TempSalesLineGlobal."Unit Price" += 1;
+            PostingTaxInputMutation::TaxType:
+                TempSalesLineGlobal."VAT Calculation Type" := TempSalesLineGlobal."VAT Calculation Type"::"Normal VAT";
+        end;
+        TempSalesLineGlobal.Modify();
+    end;
+
+    local procedure VerifyDocumentSalesInvoiceRounding(SalesTaxRounding: Boolean)
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        GLSetup: Record "General Ledger Setup";
+        SalesSetup: Record "Sales & Receivables Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GLAccount: Record "G/L Account";
+        CustomerPostingGroup: Record "Customer Posting Group";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        GLEntry: Record "G/L Entry";
+        TempPreview: Record "Sales Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TotalSalesLine: Record "Sales Line";
+        TotalSalesLineLCY: Record "Sales Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        AdjustedCost: Decimal;
+        DocumentNo: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        SalesLine.Validate("Unit Price", 20.06);
+        SalesLine.Validate("Qty. to Ship", 5);
+        SalesLine.Validate("Qty. to Invoice", 5);
+        SalesLine.Modify(true);
+        GLSetup.Get();
+        GLSetup."Inv. Rounding Precision (LCY)" := 1;
+        GLSetup."Inv. Rounding Type (LCY)" := GLSetup."Inv. Rounding Type (LCY)"::Nearest;
+        GLSetup.Modify();
+        SalesSetup.Get();
+        SalesSetup."Invoice Rounding" := true;
+        SalesSetup.Modify();
+        CreateVATPostingSetup(VATPostingSetup, SalesHeader."VAT Bus. Posting Group");
+        if not SalesTaxRounding then begin
+            VATPostingSetup."VAT Calculation Type" := VATPostingSetup."VAT Calculation Type"::"Normal VAT";
+            VATPostingSetup."VAT %" := 25;
+            VATPostingSetup."Sales VAT Account" := LibraryERM.CreateGLAccountNo();
+            VATPostingSetup.Modify();
+        end;
+        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount."VAT Prod. Posting Group" := VATPostingSetup."VAT Prod. Posting Group";
+        GLAccount."Tax Group Code" := TaxDetail."Tax Group Code";
+        GLAccount.Modify();
+        CustomerPostingGroup.Get(SalesHeader."Customer Posting Group");
+        CustomerPostingGroup."Invoice Rounding Account" := GLAccount."No.";
+        CustomerPostingGroup.Modify();
+        SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 1);
+        TotalSalesLine.TestField("Amount Including VAT", 110);
+
+        DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        SalesInvoiceHeader.Get(DocumentNo);
+        SalesInvoiceHeader.CalcFields("Amount Including VAT");
+        SalesInvoiceHeader.TestField("Amount Including VAT", 110);
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetRange("G/L Account No.", TaxJurisdiction."Tax Account (Sales)");
+        GLEntry.CalcSums(Amount);
+        if SalesTaxRounding then
+            GLEntry.TestField(Amount, -10.03)
+        else
+            GLEntry.TestField(Amount, -10.06);
+    end;
+
+    local procedure CreateDocumentTaxSalesOrder(
+        var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; TaxAreaCode: Code[20]; TaxGroupCode: Code[20])
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, CreateCustomer(true, false));
+        SalesHeader.Validate("Tax Area Code", TaxAreaCode);
+        SalesHeader.Modify(true);
+        CreateVATPostingSetup(VATPostingSetup, SalesHeader."VAT Bus. Posting Group");
+        LibrarySales.CreateSalesLine(
+            SalesLine, SalesHeader, SalesLine.Type::Item, CreateItem(VATPostingSetup."VAT Prod. Posting Group"), 10);
+        SalesLine.Validate("Tax Group Code", TaxGroupCode);
+        SalesLine.Validate("Unit Price", 20);
+        SalesLine.Modify(true);
+    end;
+
+    local procedure CreateDocumentTaxPurchaseOrder(
+        var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; TaxAreaCode: Code[20]; TaxGroupCode: Code[20])
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, CreateVendor(true, false));
+        PurchaseHeader.Validate("Tax Area Code", TaxAreaCode);
+        PurchaseHeader."Vendor Invoice No." :=
+            LibraryUtility.GenerateRandomCode(PurchaseHeader.FieldNo("Vendor Invoice No."), Database::"Purchase Header");
+        PurchaseHeader.Modify(true);
+        CreateVATPostingSetup(VATPostingSetup, PurchaseHeader."VAT Bus. Posting Group");
+        LibraryPurchase.CreatePurchaseLine(
+            PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, CreateItem(VATPostingSetup."VAT Prod. Posting Group"), 10);
+        PurchaseLine.Validate("Tax Group Code", TaxGroupCode);
+        PurchaseLine.Validate("Direct Unit Cost", 20);
+        PurchaseLine.Modify(true);
+    end;
+
+    local procedure InsertOrderTaxDifference(
+        var TaxDifference: Record "Sales Tax Amount Difference"; DocumentArea: Enum "Sales Tax Document Area";
+        DocumentNo: Code[20]; TaxDetail: Record "Tax Detail"; Difference: Decimal)
+    begin
+        TaxDifference.Init();
+        TaxDifference."Document Product Area" := DocumentArea;
+        TaxDifference."Document Type" := TaxDifference."Document Type"::Order;
+        TaxDifference."Document No." := DocumentNo;
+        TaxDifference."Tax Jurisdiction Code" := TaxDetail."Tax Jurisdiction Code";
+        TaxDifference."Tax Group Code" := TaxDetail."Tax Group Code";
+        TaxDifference.Positive := true;
+        TaxDifference."Tax Difference" := Difference;
+        TaxDifference.Insert();
     end;
 
     local procedure SetStatisticsEditingSetup()

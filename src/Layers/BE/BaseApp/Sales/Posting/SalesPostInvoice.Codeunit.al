@@ -11,6 +11,7 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Projects.Project.Posting;
 using Microsoft.Sales.Document;
@@ -41,6 +42,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         SalesPostInvoiceEvents: Codeunit "Sales Post Invoice Events";
         SalesPostInvoiceEventsBE: Codeunit "Sales Post Invoice Events BE";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
         DeferralLineNo: Integer;
         InvDefLineNo: Integer;
         FALineNo: Integer;
@@ -186,6 +188,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
                 TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, IsHandled);
             if not IsHandled then begin
                 CalcInvoiceDiscountPosting(SalesHeader, SalesLine, SalesLineACY, InvoicePostingBuffer);
+                ClearDocumentTaxFields(SalesHeader, InvoicePostingBuffer);
                 if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
                     IsHandled := false;
                     InvDiscAccount := '';
@@ -210,6 +213,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
             if not IsHandled then begin
                 if SalesLine."Allocation Account No." = '' then
                     CalcLineDiscountPosting(SalesHeader, SalesLine, SalesLineACY, InvoicePostingBuffer);
+                ClearDocumentTaxFields(SalesHeader, InvoicePostingBuffer);
                 if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
                     IsHandled := false;
                     LineDiscAccount := '';
@@ -254,6 +258,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
         InvoicePostingBuffer.SetAccount(SalesAccount, TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
         InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
         InvoicePostingBuffer."Deferral Code" := SalesLine."Deferral Code";
+        ClearDocumentTaxFields(SalesHeader, InvoicePostingBuffer);
         SalesPostInvoiceEvents.RunOnPrepareLineOnAfterFillInvoicePostingBuffer(InvoicePostingBuffer, SalesLine);
         IsHandled := false;
         SalesPostInvoiceEvents.RunOnBeforeUpdateInvoicePostingBuffer(TempInvoicePostingBuffer, InvoicePostingBuffer, false, InvDefLineNo, DeferralLineNo, FALineNo, SalesLine, IsHandled);
@@ -291,6 +296,18 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
                     TempInvoicePostingBuffer.PreparePrepmtAdjBuffer(
                         InvoicePostingBuffer, SalesPostPrepayments.GetInvRoundingAccNo(SalesHeader."Customer Posting Group"),
                         SalesLine."Prepmt. VAT Amount Inv. (LCY)", SalesHeader."Currency Code" = '');
+    end;
+
+    local procedure ClearDocumentTaxFields(SalesHeader: Record "Sales Header"; var InvoicePostingBuffer: Record "Invoice Posting Buffer")
+    begin
+        if (InvoicePostingBuffer."VAT Calculation Type" <> InvoicePostingBuffer."VAT Calculation Type"::"Sales Tax") or
+           not DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code")
+        then
+            exit;
+        InvoicePostingBuffer.ClearVATFields();
+        InvoicePostingBuffer."Tax Group Code" := '';
+        InvoicePostingBuffer."Tax Liable" := false;
+        InvoicePostingBuffer.Quantity := 0;
     end;
 
     internal procedure SetSalesTax(var SalesLine: Record "Sales Line"; var InvoicePostingBuffer: Record "Invoice Posting Buffer")
