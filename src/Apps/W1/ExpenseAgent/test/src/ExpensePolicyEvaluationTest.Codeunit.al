@@ -1777,7 +1777,8 @@ codeunit 148340 "Expense Policy Evaluation Test"
 
         FailedCount := 99;
         PassedCount := 99;
-        Assert.AreEqual(ExpectedComplete, ExpenseReportLine.IsPolicyEvaluationComplete(PolicyStatus, FailedCount, PassedCount), 'Metadata completion must match readiness.');
+        // Compare persisted results with the persisted confirmation, as the report header does.
+        Assert.AreEqual(ExpectedComplete, StoredLine.IsPolicyEvaluationComplete(PolicyStatus, FailedCount, PassedCount), 'Metadata completion must match readiness.');
         Assert.AreEqual(ExpectedStatus, PolicyStatus, 'Completion status must reflect confirmed evidence.');
         Assert.AreEqual(ExpectedFailedCount, FailedCount, 'Failed counts must be exact, or zero when incomplete.');
         Assert.AreEqual(ExpectedPassedCount, PassedCount, 'Passed counts must be exact, or zero when incomplete.');
@@ -1903,6 +1904,9 @@ codeunit 148340 "Expense Policy Evaluation Test"
         CreateTestPolicy(ExpensePolicy, ExpenseReportLine."Expense Category", 'Evaluated per-diem page scenario');
         AddCompliantEvaluation(ExpensePolicyEvaluation, ExpenseReportLine, ExpensePolicy, 'The original per-diem details comply.');
         ExpenseReportLine.MarkPoliciesEvaluated(ExpenseReportLine."Policy Eval Version");
+        // Capture the stored timestamp before opening the page, not the higher-precision value used to write it.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Policies Evaluated At");
         Assert.AreEqual("Expense Policy Status"::Cleared, ExpenseReportLine.GetPolicyStatus(), 'The page scenario must start with a current, compliant evaluation.');
     end;
 
@@ -1931,7 +1935,7 @@ codeunit 148340 "Expense Policy Evaluation Test"
         ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
         Assert.AreEqual(ExpectedAmount, ExpenseReportLine.Amount, 'The saved parent must retain the page-calculated amount.');
         Assert.AreEqual(EvaluatedExpenseReportLine."Evaluated Policy Version", ExpenseReportLine."Evaluated Policy Version", 'Page edits must preserve the previous evaluated version.');
-        Assert.AreEqual(EvaluatedExpenseReportLine."Policies Evaluated At", ExpenseReportLine."Policies Evaluated At", 'Page edits must preserve the previous evaluation timestamp.');
+        Assert.IsTrue(EvaluatedExpenseReportLine."Policies Evaluated At" = ExpenseReportLine."Policies Evaluated At", 'Page edits must preserve the previous evaluation timestamp.');
         Assert.IsTrue(ExpenseReportLine."Policy Eval Version" > ExpenseReportLine."Evaluated Policy Version", 'Page edits must advance the subject beyond its previous evaluation.');
         Assert.AreEqual("Expense Policy Status"::Stale, ExpenseReportLine.GetPolicyStatus(), 'The saved line must require policy reevaluation.');
     end;
