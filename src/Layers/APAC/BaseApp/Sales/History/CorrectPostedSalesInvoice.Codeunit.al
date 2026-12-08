@@ -1432,21 +1432,28 @@ codeunit 1303 "Correct Posted Sales Invoice"
 
     local procedure GetInvoicedSalesPrepaymentAmounts(SalesHeader: Record "Sales Header"; SalesLine: Record "Sales Line"; var PrepaymentAmount: Decimal; var PrepaymentVATAmount: Decimal)
     var
+        SalesOrderLine: Record "Sales Line";
         TempSalesLine: Record "Sales Line" temporary;
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         SalesPostPrepayments: Codeunit "Sales-Post Prepayments";
         PrepmtDocumentType: Option Invoice,"Credit Memo",Statistic;
     begin
-        // The working prepayment amounts may contain only the latest installment.
-        TempSalesLine := SalesLine;
-        TempSalesLine."Prepmt. Line Amount" := SalesLine."Prepmt. Amt. Inv.";
-        TempSalesLine."Prepmt. Amt. Inv." := 0;
-        TempSalesLine.Insert();
+        // Allocate cumulative prepayment VAT across the order to preserve grouped rounding.
+        SalesOrderLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesOrderLine.SetRange("Document No.", SalesHeader."No.");
+        SalesOrderLine.SetFilter("Prepmt. Amt. Inv.", '<>%1', 0);
+        if SalesOrderLine.FindSet() then
+            repeat
+                TempSalesLine := SalesOrderLine;
+                TempSalesLine."Prepmt. Line Amount" := SalesOrderLine."Prepmt. Amt. Inv.";
+                TempSalesLine."Prepmt. Amt. Inv." := 0;
+                TempSalesLine.Insert();
+            until SalesOrderLine.Next() = 0;
         SalesPostPrepayments.CalcVATAmountLines(SalesHeader, TempSalesLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
-        TempVATAmountLine.Reset();
-        TempVATAmountLine.CalcSums("Amount Including VAT", "VAT Amount");
-        PrepaymentAmount := TempVATAmountLine."Amount Including VAT" - TempVATAmountLine."VAT Amount";
-        PrepaymentVATAmount := TempVATAmountLine."VAT Amount";
+        SalesPostPrepayments.UpdateVATOnLines(SalesHeader, TempSalesLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
+        TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        PrepaymentAmount := TempSalesLine."Prepayment Amount";
+        PrepaymentVATAmount := TempSalesLine."Prepmt. Amt. Incl. VAT" - PrepaymentAmount;
     end;
 
     /// <summary>

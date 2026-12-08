@@ -526,6 +526,20 @@ codeunit 134333 "ERM Purchase Prepayments"
         PostCreditMemoAndVerifyPrepaymentDeductionReversal(false, true, false, true);
     end;
 
+    [Test]
+    procedure PurchaseCreditMemoPreservesGroupedPrepaymentVATRoundingWhenRestoreQtyEnabled()
+    begin
+        // [SCENARIO 649626] Crediting two prepaid lines preserves their grouped VAT allocation when quantity restoration is enabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(true, true, true, false, true);
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoPreservesGroupedPrepaymentVATRoundingWhenRestoreQtyDisabled()
+    begin
+        // [SCENARIO 649626] Crediting two prepaid lines preserves their grouped VAT allocation when quantity restoration is disabled.
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(false, true, true, false, true);
+    end;
+
     local procedure CancelInvoiceWithPrepaymentAndVerify(PartiallyInvoice: Boolean; PrepaymentExceedsRemainder: Boolean)
     var
         GeneralPostingSetup: Record "General Posting Setup";
@@ -700,6 +714,11 @@ codeunit 134333 "ERM Purchase Prepayments"
     end;
 
     local procedure PostCreditMemoAndVerifyPrepaymentDeductionReversal(RestoreOrderQuantity: Boolean; CreateCreditMemoFromPostedInvoice: Boolean; AddSecondPrepaidLine: Boolean; MultiplePrepaymentInvoices: Boolean)
+    begin
+        PostCreditMemoAndVerifyPrepaymentDeductionReversal(RestoreOrderQuantity, CreateCreditMemoFromPostedInvoice, AddSecondPrepaidLine, MultiplePrepaymentInvoices, false);
+    end;
+
+    local procedure PostCreditMemoAndVerifyPrepaymentDeductionReversal(RestoreOrderQuantity: Boolean; CreateCreditMemoFromPostedInvoice: Boolean; AddSecondPrepaidLine: Boolean; MultiplePrepaymentInvoices: Boolean; FractionalVAT: Boolean)
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         GeneralPostingSetup: Record "General Posting Setup";
@@ -717,6 +736,8 @@ codeunit 134333 "ERM Purchase Prepayments"
         CreditMemoPurchaseHeader: Record "Purchase Header";
         CreditMemoPurchaseLine: Record "Purchase Line";
         PurchaseCrMemoLine: Record "Purch. Cr. Memo Line";
+        PurchasePrepaymentInvoiceHeader: Record "Purch. Inv. Header";
+        PurchaseCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
         CopyDocumentMgt: Codeunit "Copy Document Mgt.";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         PrepaymentInvoiceNo: Code[20];
@@ -726,6 +747,9 @@ codeunit 134333 "ERM Purchase Prepayments"
         ExpectedReversalAmount: Decimal;
         ExpectedSecondReversalAmount: Decimal;
         ExpectedVATReversalAmount: Decimal;
+        ExpectedLineVATReversalAmount: array[2] of Decimal;
+        OrderQuantity: Decimal;
+        UnitCost: Decimal;
         ReturnedQuantity: Decimal;
         RestoredQuantity: Decimal;
         LinesNotCopied: Integer;
@@ -760,7 +784,13 @@ codeunit 134333 "ERM Purchase Prepayments"
         Vendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
         Vendor.Modify(true);
 
-        // [GIVEN] Three units with a Direct Unit Cost of 100 use prepayment and return quantities that allow the full deduction reversal to be posted.
+        // [GIVEN] Order amounts allow the full deduction reversal, with fractional VAT in the rounding scenario.
+        OrderQuantity := 3;
+        UnitCost := 100;
+        if FractionalVAT then begin
+            OrderQuantity := 1;
+            UnitCost := 100.06;
+        end;
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
         PurchaseHeader.Validate("Prepayment %", 100);
         if CreateCreditMemoFromPostedInvoice then begin
@@ -769,20 +799,22 @@ codeunit 134333 "ERM Purchase Prepayments"
         end else
             ReturnedQuantity := 1;
         if AddSecondPrepaidLine then
-            ReturnedQuantity := 3;
+            ReturnedQuantity := OrderQuantity;
         if AddSecondPrepaidLine or MultiplePrepaymentInvoices then
             PurchaseHeader.Validate("Prepayment %", 25);
+        if FractionalVAT then
+            PurchaseHeader.Validate("Prepayment %", 50);
         if AddSecondPrepaidLine then
             PurchaseHeader.Validate("Compress Prepayment", false);
         PurchaseHeader.Modify(true);
-        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 3);
-        PurchaseLine.Validate("Direct Unit Cost", 100);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", OrderQuantity);
+        PurchaseLine.Validate("Direct Unit Cost", UnitCost);
         PurchaseLine.Modify(true);
 
         // [GIVEN] In the multiple-line scenario, a second prepaid order line produces a separate prepayment deduction line.
         if AddSecondPrepaidLine then begin
-            LibraryPurchase.CreatePurchaseLine(SecondPurchaseLine, PurchaseHeader, PurchaseLine.Type, Item."No.", 3);
-            SecondPurchaseLine.Validate("Direct Unit Cost", 100);
+            LibraryPurchase.CreatePurchaseLine(SecondPurchaseLine, PurchaseHeader, PurchaseLine.Type, Item."No.", OrderQuantity);
+            SecondPurchaseLine.Validate("Direct Unit Cost", UnitCost);
             SecondPurchaseLine.Modify(true);
         end;
 
@@ -796,6 +828,15 @@ codeunit 134333 "ERM Purchase Prepayments"
         // [GIVEN] A prepayment invoice is posted and paid before the order is invoiced.
         PrepaymentInvoiceNo := PostAndPayPurchasePrepaymentInvoice(PurchaseHeader);
 
+        if FractionalVAT then begin
+            PurchasePrepaymentInvoiceHeader.Get(PrepaymentInvoiceNo);
+            PurchasePrepaymentInvoiceHeader.CalcFields(Amount, "Amount Including VAT");
+            PurchasePrepaymentInvoiceHeader.TestField(Amount, 100.06);
+            Assert.AreEqual(
+                20.01, PurchasePrepaymentInvoiceHeader."Amount Including VAT" - PurchasePrepaymentInvoiceHeader.Amount,
+                'The posted prepayment invoice must round VAT across both lines.');
+        end;
+
         if MultiplePrepaymentInvoices then begin
             // [GIVEN] A second paid prepayment invoice raises the cumulative prepayment from 25% to 50%.
             LibraryPurchase.ReopenPurchaseDocument(PurchaseHeader);
@@ -806,6 +847,16 @@ codeunit 134333 "ERM Purchase Prepayments"
             PurchaseHeader.Modify(true);
             SecondPrepaymentInvoiceNo := PostAndPayPurchasePrepaymentInvoice(PurchaseHeader);
             Assert.AreNotEqual(PrepaymentInvoiceNo, SecondPrepaymentInvoiceNo, 'Two separate prepayment invoices must be posted.');
+        end;
+
+        // [GIVEN] Expected per-line VAT is saved from posted prepayments before the invoice deducts it.
+        if CreateCreditMemoFromPostedInvoice then begin
+            PurchaseLine.Find();
+            ExpectedLineVATReversalAmount[1] := PurchaseLine."Prepmt. VAT Amount Inv. (LCY)";
+            if AddSecondPrepaidLine then begin
+                SecondPurchaseLine.Find();
+                ExpectedLineVATReversalAmount[2] := SecondPurchaseLine."Prepmt. VAT Amount Inv. (LCY)";
+            end;
         end;
 
         // [GIVEN] The posted Purchase Invoice deducts the invoiced prepayments, and the original order-line balances are saved.
@@ -886,9 +937,18 @@ codeunit 134333 "ERM Purchase Prepayments"
 
         if RestoreOrderQuantity then
             RestoredQuantity := ReturnedQuantity;
-        VerifyPurchasePrepaymentDeductionReversal(PurchaseLineBeforeCreditMemo, ExpectedReversalAmount, RestoredQuantity);
+        VerifyPurchasePrepaymentDeductionReversal(PurchaseLineBeforeCreditMemo, ExpectedReversalAmount, ExpectedLineVATReversalAmount[1], RestoredQuantity);
         if AddSecondPrepaidLine then
-            VerifyPurchasePrepaymentDeductionReversal(SecondPurchaseLineBeforeCreditMemo, ExpectedSecondReversalAmount, RestoredQuantity);
+            VerifyPurchasePrepaymentDeductionReversal(SecondPurchaseLineBeforeCreditMemo, ExpectedSecondReversalAmount, ExpectedLineVATReversalAmount[2], RestoredQuantity);
+
+        if FractionalVAT then begin
+            // [THEN] Crediting the restored prepayment preserves the original invoice's net amount and grouped VAT.
+            PurchaseHeader.Find();
+            PurchaseCrMemoHeader.Get(LibraryPurchase.PostPurchasePrepaymentCreditMemo(PurchaseHeader));
+            PurchaseCrMemoHeader.CalcFields(Amount, "Amount Including VAT");
+            PurchaseCrMemoHeader.TestField(Amount, PurchasePrepaymentInvoiceHeader.Amount);
+            PurchaseCrMemoHeader.TestField("Amount Including VAT", PurchasePrepaymentInvoiceHeader."Amount Including VAT");
+        end;
 
         LibrarySetupStorage.Restore();
     end;
@@ -1053,14 +1113,11 @@ codeunit 134333 "ERM Purchase Prepayments"
             PrepaymentInvoiceNo, PurchasePrepaymentInvoiceHeader."Amount Including VAT");
     end;
 
-    local procedure VerifyPurchasePrepaymentDeductionReversal(PurchaseLineBeforeCreditMemo: Record "Purchase Line"; ExpectedReversalAmount: Decimal; RestoredQuantity: Decimal)
+    local procedure VerifyPurchasePrepaymentDeductionReversal(PurchaseLineBeforeCreditMemo: Record "Purchase Line"; ExpectedReversalAmount: Decimal; ExpectedVATReversalAmount: Decimal; RestoredQuantity: Decimal)
     var
         PurchaseLine: Record "Purchase Line";
-        ExpectedVATReversalAmount: Decimal;
         PrepmtDocumentType: Option Invoice,"Credit Memo",Statistic;
     begin
-        if ExpectedReversalAmount <> 0 then
-            ExpectedVATReversalAmount := Round(ExpectedReversalAmount * PurchaseLineBeforeCreditMemo."Prepayment VAT %" / 100);
         PurchaseLine.Get(PurchaseLineBeforeCreditMemo."Document Type", PurchaseLineBeforeCreditMemo."Document No.", PurchaseLineBeforeCreditMemo."Line No.");
         PurchaseLine.TestField("Prepmt Amt Deducted", PurchaseLineBeforeCreditMemo."Prepmt Amt Deducted" - ExpectedReversalAmount);
         PurchaseLine.TestField("Prepmt. Amount Inv. (LCY)", PurchaseLineBeforeCreditMemo."Prepmt. Amount Inv. (LCY)" + ExpectedReversalAmount);

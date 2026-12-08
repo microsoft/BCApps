@@ -1253,21 +1253,28 @@ codeunit 1313 "Correct Posted Purch. Invoice"
 
     local procedure GetInvoicedPurchasePrepaymentAmounts(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; var PrepaymentAmount: Decimal; var PrepaymentVATAmount: Decimal)
     var
+        PurchaseOrderLine: Record "Purchase Line";
         TempPurchaseLine: Record "Purchase Line" temporary;
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         PurchasePostPrepayments: Codeunit "Purchase-Post Prepayments";
         PrepmtDocumentType: Option Invoice,"Credit Memo",Statistic;
     begin
-        // The working prepayment amounts may contain only the latest installment.
-        TempPurchaseLine := PurchaseLine;
-        TempPurchaseLine."Prepmt. Line Amount" := PurchaseLine."Prepmt. Amt. Inv.";
-        TempPurchaseLine."Prepmt. Amt. Inv." := 0;
-        TempPurchaseLine.Insert();
+        // Allocate cumulative prepayment VAT across the order to preserve grouped rounding.
+        PurchaseOrderLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseOrderLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseOrderLine.SetFilter("Prepmt. Amt. Inv.", '<>%1', 0);
+        if PurchaseOrderLine.FindSet() then
+            repeat
+                TempPurchaseLine := PurchaseOrderLine;
+                TempPurchaseLine."Prepmt. Line Amount" := PurchaseOrderLine."Prepmt. Amt. Inv.";
+                TempPurchaseLine."Prepmt. Amt. Inv." := 0;
+                TempPurchaseLine.Insert();
+            until PurchaseOrderLine.Next() = 0;
         PurchasePostPrepayments.CalcVATAmountLines(PurchaseHeader, TempPurchaseLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
-        TempVATAmountLine.Reset();
-        TempVATAmountLine.CalcSums("Amount Including VAT", "VAT Amount");
-        PrepaymentAmount := TempVATAmountLine."Amount Including VAT" - TempVATAmountLine."VAT Amount";
-        PrepaymentVATAmount := TempVATAmountLine."VAT Amount";
+        PurchasePostPrepayments.UpdateVATOnLines(PurchaseHeader, TempPurchaseLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
+        TempPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PrepaymentAmount := TempPurchaseLine."Prepayment Amount";
+        PrepaymentVATAmount := TempPurchaseLine."Prepmt. Amt. Incl. VAT" - PrepaymentAmount;
     end;
 
     [IntegrationEvent(false, false)]

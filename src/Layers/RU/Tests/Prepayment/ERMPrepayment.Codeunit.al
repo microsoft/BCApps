@@ -4527,6 +4527,20 @@
         PostReturnOrCreditMemoAndVerifyPrepaymentDeductionReversal(false, true, false, true);
     end;
 
+    [Test]
+    procedure SalesCreditMemoPreservesGroupedPrepaymentVATRoundingWhenRestoreQtyEnabled()
+    begin
+        // [SCENARIO 649626] Crediting two prepaid lines preserves their grouped VAT allocation when quantity restoration is enabled.
+        PostReturnOrCreditMemoAndVerifyPrepaymentDeductionReversal(true, true, true, false, true);
+    end;
+
+    [Test]
+    procedure SalesCreditMemoPreservesGroupedPrepaymentVATRoundingWhenRestoreQtyDisabled()
+    begin
+        // [SCENARIO 649626] Crediting two prepaid lines preserves their grouped VAT allocation when quantity restoration is disabled.
+        PostReturnOrCreditMemoAndVerifyPrepaymentDeductionReversal(false, true, true, false, true);
+    end;
+
     local procedure CancelInvoiceWithPrepaymentAndVerify(PartiallyInvoice: Boolean; PrepaymentExceedsRemainder: Boolean)
     var
         Customer: Record Customer;
@@ -4704,9 +4718,17 @@
     end;
 
     local procedure PostReturnOrCreditMemoAndVerifyPrepaymentDeductionReversal(RestoreOrderQuantity: Boolean; CreateCreditMemoFromPostedInvoice: Boolean; AddSecondPrepaidLine: Boolean; MultiplePrepaymentInvoices: Boolean)
+    begin
+        PostReturnOrCreditMemoAndVerifyPrepaymentDeductionReversal(RestoreOrderQuantity, CreateCreditMemoFromPostedInvoice, AddSecondPrepaidLine, MultiplePrepaymentInvoices, false);
+    end;
+
+    local procedure PostReturnOrCreditMemoAndVerifyPrepaymentDeductionReversal(RestoreOrderQuantity: Boolean; CreateCreditMemoFromPostedInvoice: Boolean; AddSecondPrepaidLine: Boolean; MultiplePrepaymentInvoices: Boolean; FractionalVAT: Boolean)
     var
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
         GeneralPostingSetup: Record "General Posting Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        SalesPrepaymentInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         SalesLineBeforeCreditMemo: Record "Sales Line";
@@ -4726,6 +4748,9 @@
         ExpectedReversalAmount: Decimal;
         ExpectedSecondReversalAmount: Decimal;
         ExpectedVATReversalAmount: Decimal;
+        ExpectedLineVATReversalAmount: array[2] of Decimal;
+        OrderQuantity: Decimal;
+        UnitPrice: Decimal;
         ReturnedQuantity: Decimal;
         RestoredQuantity: Decimal;
         LinesNotCopied: Integer;
@@ -4740,18 +4765,30 @@
         SalesReceivablesSetup.Validate("Exact Cost Reversing Mandatory", true);
         SalesReceivablesSetup.Modify(true);
 
-        // [GIVEN] Three units with a Unit Price of 100 use prepayment and return quantities that allow the full deduction reversal to be posted.
+        // [GIVEN] Order amounts allow the full deduction reversal, with fractional VAT in the rounding scenario.
+        OrderQuantity := 3;
+        UnitPrice := 100;
+        if FractionalVAT then begin
+            OrderQuantity := 1;
+            UnitPrice := 100.06;
+            VATPostingSetup.Get(SalesLine."VAT Bus. Posting Group", SalesLine."VAT Prod. Posting Group");
+            VATPostingSetup.Validate("VAT %", 20);
+            VATPostingSetup.Modify(true);
+            SalesLine.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        end;
         if CreateCreditMemoFromPostedInvoice then begin
             SalesLine.Validate("Prepayment %", 50);
             ReturnedQuantity := 2;
         end else
             ReturnedQuantity := 1;
         if AddSecondPrepaidLine then
-            ReturnedQuantity := 3;
+            ReturnedQuantity := OrderQuantity;
         if AddSecondPrepaidLine or MultiplePrepaymentInvoices then
             SalesLine.Validate("Prepayment %", 25);
-        SalesLine.Validate(Quantity, 3);
-        SalesLine.Validate("Unit Price", 100);
+        if FractionalVAT then
+            SalesLine.Validate("Prepayment %", 50);
+        SalesLine.Validate(Quantity, OrderQuantity);
+        SalesLine.Validate("Unit Price", UnitPrice);
         SalesLine.Modify(true);
 
         // [GIVEN] Inventory posting accounts and the Sales Credit Memo Account are configured for posting.
@@ -4764,9 +4801,9 @@
         if AddSecondPrepaidLine then begin
             SalesHeader.Validate("Compress Prepayment", false);
             SalesHeader.Modify(true);
-            LibrarySales.CreateSalesLine(SecondSalesLine, SalesHeader, SalesLine.Type, SalesLine."No.", 3);
-            SecondSalesLine.Validate("Prepayment %", 25);
-            SecondSalesLine.Validate("Unit Price", 100);
+            LibrarySales.CreateSalesLine(SecondSalesLine, SalesHeader, SalesLine.Type, SalesLine."No.", OrderQuantity);
+            SecondSalesLine.Validate("Prepayment %", SalesLine."Prepayment %");
+            SecondSalesLine.Validate("Unit Price", UnitPrice);
             SecondSalesLine.Modify(true);
         end;
 
@@ -4780,6 +4817,15 @@
         // [GIVEN] A prepayment invoice is posted and paid before the order is invoiced.
         PrepaymentInvoiceNo := PostAndPaySalesPrepaymentInvoice(SalesHeader);
 
+        if FractionalVAT then begin
+            SalesPrepaymentInvoiceHeader.Get(PrepaymentInvoiceNo);
+            SalesPrepaymentInvoiceHeader.CalcFields(Amount, "Amount Including VAT");
+            SalesPrepaymentInvoiceHeader.TestField(Amount, 100.06);
+            Assert.AreEqual(
+                20.01, SalesPrepaymentInvoiceHeader."Amount Including VAT" - SalesPrepaymentInvoiceHeader.Amount,
+                'The posted prepayment invoice must round VAT across both lines.');
+        end;
+
         if MultiplePrepaymentInvoices then begin
             // [GIVEN] A second paid prepayment invoice raises the cumulative prepayment from 25% to 50%.
             LibrarySales.ReopenSalesDocument(SalesHeader);
@@ -4788,6 +4834,16 @@
             SalesLine.Modify(true);
             SecondPrepaymentInvoiceNo := PostAndPaySalesPrepaymentInvoice(SalesHeader);
             Assert.AreNotEqual(PrepaymentInvoiceNo, SecondPrepaymentInvoiceNo, 'Two separate prepayment invoices must be posted.');
+        end;
+
+        // [GIVEN] Expected per-line VAT is saved from posted prepayments before the invoice deducts it.
+        if CreateCreditMemoFromPostedInvoice then begin
+            SalesLine.Find();
+            ExpectedLineVATReversalAmount[1] := SalesLine."Prepmt. VAT Amount Inv. (LCY)";
+            if AddSecondPrepaidLine then begin
+                SecondSalesLine.Find();
+                ExpectedLineVATReversalAmount[2] := SecondSalesLine."Prepmt. VAT Amount Inv. (LCY)";
+            end;
         end;
 
         // [GIVEN] The posted Sales Invoice deducts the invoiced prepayments, and the original order-line balances are saved.
@@ -4867,9 +4923,18 @@
 
         if RestoreOrderQuantity then
             RestoredQuantity := ReturnedQuantity;
-        VerifySalesPrepaymentDeductionReversal(SalesLineBeforeCreditMemo, ExpectedReversalAmount, RestoredQuantity);
+        VerifySalesPrepaymentDeductionReversal(SalesLineBeforeCreditMemo, ExpectedReversalAmount, ExpectedLineVATReversalAmount[1], RestoredQuantity);
         if AddSecondPrepaidLine then
-            VerifySalesPrepaymentDeductionReversal(SecondSalesLineBeforeCreditMemo, ExpectedSecondReversalAmount, RestoredQuantity);
+            VerifySalesPrepaymentDeductionReversal(SecondSalesLineBeforeCreditMemo, ExpectedSecondReversalAmount, ExpectedLineVATReversalAmount[2], RestoredQuantity);
+
+        if FractionalVAT then begin
+            // [THEN] Crediting the restored prepayment preserves the original invoice's net amount and grouped VAT.
+            SalesHeader.Find();
+            SalesCrMemoHeader.Get(LibrarySales.PostSalesPrepaymentCreditMemo(SalesHeader));
+            SalesCrMemoHeader.CalcFields(Amount, "Amount Including VAT");
+            SalesCrMemoHeader.TestField(Amount, SalesPrepaymentInvoiceHeader.Amount);
+            SalesCrMemoHeader.TestField("Amount Including VAT", SalesPrepaymentInvoiceHeader."Amount Including VAT");
+        end;
 
         LibrarySetupStorage.Restore();
     end;
@@ -5011,15 +5076,12 @@
             GenJournalLine, SalesHeader."Sell-to Customer No.", PrepaymentInvoiceNo, -SalesPrepaymentInvoiceHeader."Amount Including VAT");
     end;
 
-    local procedure VerifySalesPrepaymentDeductionReversal(SalesLineBeforeCreditMemo: Record "Sales Line"; ExpectedReversalAmount: Decimal; RestoredQuantity: Decimal)
+    local procedure VerifySalesPrepaymentDeductionReversal(SalesLineBeforeCreditMemo: Record "Sales Line"; ExpectedReversalAmount: Decimal; ExpectedVATReversalAmount: Decimal; RestoredQuantity: Decimal)
     var
         SalesLine: Record "Sales Line";
         SalesPostPrepayments: Codeunit "Sales-Post Prepayments";
-        ExpectedVATReversalAmount: Decimal;
         PrepmtDocumentType: Option Invoice,"Credit Memo",Statistic;
     begin
-        if ExpectedReversalAmount <> 0 then
-            ExpectedVATReversalAmount := Round(ExpectedReversalAmount * SalesLineBeforeCreditMemo."Prepayment VAT %" / 100);
         SalesLine.Get(SalesLineBeforeCreditMemo."Document Type", SalesLineBeforeCreditMemo."Document No.", SalesLineBeforeCreditMemo."Line No.");
         SalesLine.TestField("Prepmt Amt Deducted", SalesLineBeforeCreditMemo."Prepmt Amt Deducted" - ExpectedReversalAmount);
         SalesLine.TestField("Prepmt. Amount Inv. (LCY)", SalesLineBeforeCreditMemo."Prepmt. Amount Inv. (LCY)" + ExpectedReversalAmount);
