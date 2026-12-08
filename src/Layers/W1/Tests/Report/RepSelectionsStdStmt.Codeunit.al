@@ -28,6 +28,8 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
         CheckEmailBodyLayout: Boolean;
         StatementPdfRendered: Boolean;
         StatementHtmlRendered: Boolean;
+        ExpectedLegacyAttachmentLayoutCode: Code[20];
+        StatementEmailPrepared: Boolean;
 #pragma warning disable AA0240
         CustomerEmailTxt: Label 'Customer@contoso.com';
 #pragma warning restore AA0240
@@ -2581,7 +2583,23 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
         VerifyStatementEmailBodyLayout(BodyLayoutType::None, BodyLayoutType::None, true, true, BodyLayoutSource::None);
     end;
 
+    [Test]
+    [HandlerFunctions('StandardStatementOKRequestPageHandler')]
+    procedure EmailBodyNamedLayoutRestoresLegacyAttachmentSelection()
+    begin
+        // [SCENARIO 659821] Rendering a named body preserves the legacy attachment selection before mailing.
+        // [GIVEN] A customer legacy attachment layout, a blank customer body, and an enabled company named body layout.
+        // [WHEN] The shared helper emails the statement from the customer card with real sending disabled.
+        // [THEN] It verifies the named HTML body, PDF attachment and recipient, and restoration of the legacy selection before mailing.
+        VerifyStatementEmailBodyLayout(BodyLayoutType::Named, BodyLayoutType::None, true, true, BodyLayoutSource::Company, true);
+    end;
+
     local procedure VerifyStatementEmailBodyLayout(CompanyLayoutType: Option None,Named,Legacy; CustomerLayoutType: Option None,Named,Legacy; CompanyUseBody: Boolean; CustomerUseBody: Boolean; ExpectedSource: Option None,Company,Customer)
+    begin
+        VerifyStatementEmailBodyLayout(CompanyLayoutType, CustomerLayoutType, CompanyUseBody, CustomerUseBody, ExpectedSource, false);
+    end;
+
+    local procedure VerifyStatementEmailBodyLayout(CompanyLayoutType: Option None,Named,Legacy; CustomerLayoutType: Option None,Named,Legacy; CompanyUseBody: Boolean; CustomerUseBody: Boolean; ExpectedSource: Option None,Company,Customer; UseLegacyAttachment: Boolean)
     var
         Customer: Record Customer;
         CustomReportSelection: Record "Custom Report Selection";
@@ -2607,8 +2625,12 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
         ReportLayoutList.SetRange("Report ID", GetStandardStatementReportID());
         ReportLayoutList.SetRange(Name, 'StandardStatement.docx');
         ReportLayoutList.FindFirst();
-        CustomReportSelection."Email Attachment Layout Name" := ReportLayoutList.Name;
-        CustomReportSelection."Email Attachment Layout AppID" := ReportLayoutList."Application ID";
+        if UseLegacyAttachment then
+            CustomReportSelection.Validate("Custom Report Layout Code", LegacyLayoutCode)
+        else begin
+            CustomReportSelection."Email Attachment Layout Name" := ReportLayoutList.Name;
+            CustomReportSelection."Email Attachment Layout AppID" := ReportLayoutList."Application ID";
+        end;
         case CustomerLayoutType of
             CustomerLayoutType::Named:
                 begin
@@ -2646,7 +2668,7 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
             ExpectedSource::Customer:
                 ExpectedLayout := CustomReportSelection;
         end;
-        RepSelectionsStdStmt.SetExpectedEmailBodyLayout(ExpectedLayout);
+        RepSelectionsStdStmt.SetExpectedEmailBodyLayout(ExpectedLayout, CustomReportSelection."Custom Report Layout Code");
         BindSubscription(RepSelectionsStdStmt);
         BindSubscription(LibraryTempNVBufferHandler);
         LibrarySMTPMailHandler.SetDisableSending(true);
@@ -2668,18 +2690,53 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
         LibraryVariableStorage.AssertEmpty();
     end;
 
-    procedure SetExpectedEmailBodyLayout(ExpectedLayout: Record "Custom Report Selection")
+    internal procedure SetExpectedEmailBodyLayout(ExpectedLayout: Record "Custom Report Selection"; LegacyAttachmentLayoutCode: Code[20])
     begin
         ExpectedEmailBodyLayout := ExpectedLayout;
         CheckEmailBodyLayout := true;
         StatementPdfRendered := false;
         StatementHtmlRendered := false;
+        ExpectedLegacyAttachmentLayoutCode := LegacyAttachmentLayoutCode;
+        StatementEmailPrepared := false;
     end;
 
-    procedure AssertStatementEmailRendering(ExpectBody: Boolean)
+    internal procedure AssertStatementEmailRendering(ExpectBody: Boolean)
     begin
         Assert.IsTrue(StatementPdfRendered, 'The statement PDF must still be rendered.');
         Assert.AreEqual(ExpectBody, StatementHtmlRendered, 'Unexpected statement HTML body generation.');
+        Assert.IsTrue(StatementEmailPrepared, 'The statement email must reach the pre-send assertions.');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Document-Mailing", 'OnBeforeSendEmail', '', false, false)]
+    local procedure VerifyStatementEmailBeforeSending(var TempEmailItem: Record "Email Item" temporary; var ReportUsage: Integer)
+    var
+        DesignTimeReportSelection: Codeunit "Design-time Report Selection";
+        Attachments: Codeunit "Temp Blob List";
+        Attachment: Codeunit "Temp Blob";
+        AttachmentNames: List of [Text];
+        AttachmentStream: InStream;
+        PdfHeader: Text[4];
+    begin
+        if not CheckEmailBodyLayout or (ReportUsage <> Enum::"Report Selection Usage"::"C.Statement".AsInteger()) then
+            exit;
+
+        if ExpectedLegacyAttachmentLayoutCode <> '' then begin
+            Assert.AreEqual(ExpectedLegacyAttachmentLayoutCode, DesignTimeReportSelection.GetSelectedCustomLayout(), 'The legacy attachment selection must be restored before mailing.');
+            Assert.AreEqual(ExpectedLegacyAttachmentLayoutCode, DesignTimeReportSelection.GetSelectedLayout(), 'The body layout must not remain selected before mailing.');
+            Assert.IsTrue(IsNullGuid(DesignTimeReportSelection.GetSelectedAppID()), 'The body layout application must not remain selected before mailing.');
+        end;
+        TempEmailItem.TestField("Send to", CustomerEmailTxt);
+        Assert.AreEqual(
+            (ExpectedEmailBodyLayout."Email Body Layout Code" <> '') or (ExpectedEmailBodyLayout."Email Body Layout Name" <> ''),
+            TempEmailItem.GetBodyText() <> '', 'Unexpected email body at the sending boundary.');
+        TempEmailItem.GetAttachments(Attachments, AttachmentNames);
+        Assert.AreEqual(1, Attachments.Count(), 'The statement email must retain its PDF attachment.');
+        Assert.IsTrue(AttachmentNames.Get(1).EndsWith('.pdf'), 'The statement attachment must have a PDF file name.');
+        Attachments.Get(1, Attachment);
+        Attachment.CreateInStream(AttachmentStream);
+        AttachmentStream.ReadText(PdfHeader, MaxStrLen(PdfHeader));
+        Assert.AreEqual('%PDF', PdfHeader, 'The statement attachment must contain a rendered PDF.');
+        StatementEmailPrepared := true;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Layout Reporting", 'OnBeforeCallReportSaveAs', '', false, false)]
@@ -2687,7 +2744,15 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
     var
         DesignTimeReportSelection: Codeunit "Design-time Report Selection";
     begin
-        if not CheckEmailBodyLayout or (ReportID <> GetStandardStatementReportID()) or (ReportFormatValue <> ReportFormat::Html) then
+        if not CheckEmailBodyLayout or (ReportID <> GetStandardStatementReportID()) then
+            exit;
+
+        if ReportFormatValue = ReportFormat::Pdf then begin
+            if ExpectedLegacyAttachmentLayoutCode <> '' then
+                Assert.AreEqual(ExpectedLegacyAttachmentLayoutCode, DesignTimeReportSelection.GetSelectedCustomLayout(), 'The PDF must use the customer legacy attachment layout.');
+            exit;
+        end;
+        if ReportFormatValue <> ReportFormat::Html then
             exit;
 
         Assert.AreEqual(ExpectedEmailBodyLayout."Email Body Layout Code", DesignTimeReportSelection.GetSelectedCustomLayout(), 'Unexpected legacy body layout.');

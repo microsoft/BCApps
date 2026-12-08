@@ -652,7 +652,9 @@ codeunit 8800 "Custom Layout Reporting"
         ResolveEmailBodyLayout(CustomReportSelection, ReportSelections, EmailBodyLayoutCode, EmailBodyLayoutName, EmailBodyLayoutAppID);
         if (EmailBodyLayoutCode <> '') or (EmailBodyLayoutName <> '') then begin
             TempReportLayoutCode := ReportLayoutSelection.GetTempLayoutSelected();
-            TempReportLayoutName := ReportLayoutSelection.GetTempSelectedLayoutName();
+            // The name getter falls back to the legacy code; preserve which selection was used.
+            if TempReportLayoutCode = '' then
+                TempReportLayoutName := ReportLayoutSelection.GetTempSelectedLayoutName();
             TempReportLayoutAppID := DesignTimeReportSelection.GetSelectedAppID();
             ReportLayoutSelection.ClearTempLayoutSelected();
             if EmailBodyLayoutName <> '' then
