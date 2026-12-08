@@ -136,7 +136,7 @@ codeunit 101899 "Create Demo Data from Config"
         DetailedVendledgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
         InitEntryTableValues(GLEntry."Entry No.", GLEntry."Posting Date");
-        GLEntry.Transaction No." := GLEntry." Entry No." div 2;
+        GLEntry."Transaction No." := GLEntry."Entry No." div 2;
         if GLEntry.Insert() then;
         InitEntryTableValues(VATEntry."Entry No.", VATEntry."Posting Date");
         VATEntry."VAT Bus. Posting Group" := CopyStr(Format(CreateGuid(), 2), 1, MaxStrLen(VATEntry."VAT Bus. Posting Group")); // to avoid the 'isempty' check in VATPosting Setup
