@@ -190,7 +190,7 @@ codeunit 1371 "Sales Batch Post Mgt."
         SalesReceivablesSetup.Get();
         repeat
             PostingOrder.Add(SalesHeaderToSort.RecordId());
-            if UsesDateOrderedPostingNo(SalesHeaderToSort, SalesReceivablesSetup."Posted Invoice Nos.") then begin
+            if RequiresDateOrderedPosting(SalesHeaderToSort, SalesReceivablesSetup) then begin
                 EffectivePostingDate := SalesHeaderToSort."Posting Date";
                 if UseBatchParameters then begin
                     Clear(ReplacePostingDate);
@@ -240,12 +240,32 @@ codeunit 1371 "Sales Batch Post Mgt."
             Clear(PostingOrder);
     end;
 
+    local procedure RequiresDateOrderedPosting(SalesHeader: Record "Sales Header"; SalesReceivablesSetup: Record "Sales & Receivables Setup"): Boolean
+    var
+        ShipmentNoSeries: Code[20];
+    begin
+        if SalesHeader."Document Type" <> SalesHeader."Document Type"::Invoice then
+            exit(false);
+
+        if UsesDateOrderedPostingNo(SalesHeader, SalesReceivablesSetup."Posted Invoice Nos.") then
+            exit(true);
+
+        // Sales-Post sets Ship to true for invoices, independently of the batch Ship parameter.
+        if not SalesReceivablesSetup."Shipment on Invoice" or (SalesHeader."Shipping No." <> '') then
+            exit(false);
+
+        ShipmentNoSeries := SalesHeader."Shipping No. Series";
+        if ShipmentNoSeries = '' then
+            ShipmentNoSeries := SalesReceivablesSetup."Posted Shipment Nos.";
+
+        exit(IsDateOrderedSeries(ShipmentNoSeries));
+    end;
+
     local procedure UsesDateOrderedPostingNo(SalesHeader: Record "Sales Header"; DefaultPostingNoSeries: Code[20]): Boolean
     var
-        NoSeries: Record "No. Series";
         PostingNoSeries: Code[20];
     begin
-        if (SalesHeader."Document Type" <> SalesHeader."Document Type"::Invoice) or (SalesHeader."Posting No." <> '') then
+        if SalesHeader."Posting No." <> '' then
             exit(false);
 
         PostingNoSeries := SalesHeader."Posting No. Series";
@@ -255,8 +275,17 @@ codeunit 1371 "Sales Batch Post Mgt."
         if (PostingNoSeries = '') or (PostingNoSeries = SalesHeader."No. Series") then
             exit(false);
 
+        exit(IsDateOrderedSeries(PostingNoSeries));
+    end;
+
+    local procedure IsDateOrderedSeries(NoSeriesCode: Code[20]): Boolean
+    var
+        NoSeries: Record "No. Series";
+    begin
         // Missing or invalid series must still be handled by the normal posting validation.
-        if not NoSeries.Get(PostingNoSeries) then
+        if NoSeriesCode = '' then
+            exit(false);
+        if not NoSeries.Get(NoSeriesCode) then
             exit(false);
 
         exit(NoSeries."Date Order");
