@@ -123,18 +123,31 @@ codeunit 4167 "Business Skill Port"
         exit(SkillsCreated);
     end;
 
-    internal procedure ImportSkillElement(var SourceSkill: Record "Business Skill"; SkillContent: SecretText)
+    internal procedure ImportSkillElement(var SourceSkill: Record "Business Skill"; SkillContent: SecretText; Metadata: JsonObject)
     var
         Builder: Codeunit "Business Skill Builder";
         SkillId: BigInteger;
     begin
         ValidateSkillReference(SourceSkill.ID);
-        Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetDescription(SourceSkill.Description).SetActive(false);
+        Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetImported().SetDescription(SourceSkill.Description).SetActive(false);
         if SourceSkill.Version <> '' then
             Builder.SetContentVersion(SourceSkill.Version);
         SkillId := Builder.Create();
+        RaiseOnAfterImportSkill(SkillId, Metadata);
         SkillReferences.Add(SourceSkill.ID, SkillId);
         SkillsCreated += 1;
+    end;
+
+    /// <summary>
+    /// Lets subscribers process an imported skill and its metadata before the import commits.
+    /// </summary>
+    internal procedure RaiseOnAfterImportSkill(SkillId: BigInteger; Metadata: JsonObject)
+    var
+        ImportedSkill: Record "Business Skill";
+        BusinessSkill: Codeunit "Business Skill";
+    begin
+        ImportedSkill.Get(SkillId);
+        BusinessSkill.OnAfterImportSkill(ImportedSkill.ID, ImportedSkill.SystemId, Metadata);
     end;
 
     internal procedure ValidateSkillReference(Reference: BigInteger)

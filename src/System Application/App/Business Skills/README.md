@@ -15,8 +15,8 @@ native pages, and XML import/export in
 helpers. History capture, restoration, and version-deletion guards live in
 `Business Skill Content History`. History is recorded and displayed only for manual
 skills. Page deletion and the public `Delete` facade remove manual history in the same
-transaction as the skill. No deletion-event subscriber is registered; raw
-`Record.Delete/DeleteAll` calls bypass this cleanup. Both implementations are internal;
+transaction as the skill, then raise `OnAfterDeleteSkill`; raw
+`Record.Delete/DeleteAll` calls bypass this cleanup and the events. Both implementations are internal;
 consumers must not duplicate validation or history writes. Related objects are grouped
 under `src/History` and `src/ImportExport`.
 The platform `Business Skill` virtual table and `Business Skill Status` enum
@@ -84,6 +84,41 @@ Manual are a separate change. The history table uses `Content` and `Content Vers
 retaining its field IDs and types; its numeric `Skill ID` remains the relationship key.
 Native storage fields and the NST contract are unchanged.
 
+## Extension events
+
+`Business Skill` publishes synchronous integration events. Without subscribers,
+behavior is unchanged; subscriber errors propagate to the caller and roll back the
+caller's transaction.
+
+| Event | Timing |
+|---|---|
+| `OnBeforeChangeSkill(Skill: Record "Business Skill"; ChangeType: Enum "Business Skill Change Type"; CallerAppId: Guid)` | After module validation, before the write |
+| `OnAfterImportSkill(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject)` | After each imported skill and its history are inserted, before the import commits |
+| `OnExportSkillMetadata(SkillId: BigInteger; SkillSystemId: Guid; var Metadata: JsonObject)` | Per exported skill, while writing XML |
+| `OnAfterDeleteSkill(SkillId: BigInteger; SkillSystemId: Guid)` | After the skill and its manual history are deleted, in the same transaction |
+
+`OnBeforeChangeSkill` change types:
+
+- `Create` and `Import`: raised by the builder before insert. The record carries the
+  pending values and has no skill ID yet. Import is reported for XML and Markdown files.
+- `Copy`: raised with the stored source skill before its content is read. The copy then
+  raises `Create` for the new target.
+- `Update` and `Update Content`: raised for every modification through the module,
+  including native pages, metadata and content updates, history restore and builder
+  updates. `Update Content` is used when the instructions change. No-op updates raise nothing.
+- `Activate`, `Deactivate` and `Delete`: raised with the stored skill before the write.
+
+`CallerAppId` is the App ID that called the public facade or builder entry point. Native
+pages, copy targets, imports and other internal paths report the Business Skills module's
+own App ID.
+
+`OnAfterImportSkill` receives the complete parsed YAML front matter of a Markdown file,
+or the JSON object in the optional XML `Metadata` element. Metadata contributed through
+`OnExportSkillMetadata` is written to that element; omit it when no metadata is added.
+The keys `name`, `description`, `version` and `content` are reserved for the core fields.
+
+Direct table writes, history-version deletion and reads do not raise these events.
+
 ## Behavior and boundaries
 
 - Active skills are available in every company. Literal discovery, exact
@@ -141,8 +176,8 @@ invocation result; end-to-end SecretText support is therefore not complete.
 ## Build and tests
 
 The standalone module does not subscribe to a platform deletion event. Page/facade
-manual-history cleanup needs no additional System-symbol friendship. Event-based
-cleanup for raw table deletion is deferred.
+manual-history cleanup needs no additional System-symbol friendship. Cleanup for
+raw table deletion is not provided.
 
 Compile aggregate System Application, then the independent `Business Skills Test
 Library` under `src/Tools/Test Framework/Test Libraries/LibraryBusinessSkill`,
@@ -161,7 +196,7 @@ table permissions and reuses the builders and lifecycle implementation. The
 platform skill table remains OnPrem-scoped; no public destructive API is added.
 
 Core and builder tests are 130050-130051; native UI scenarios are isolated in
-130052. All three are integration test codeunits; the shared fixture is 130055.
+130052; extension events are covered in 130053. All four are integration test codeunits; the shared fixture is 130055.
 Discovery/search tests are BusinessIQ codeunit 140282. Cross-app ownership uses
 the separately packaged test library. Runtime tests require current packages
 on an explicitly approved test environment: fixture cleanup deletes skills and

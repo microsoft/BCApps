@@ -18,18 +18,21 @@ codeunit 4168 "Business Skill Markdown Import"
     var
         Builder: Codeunit "Business Skill Builder";
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        BusinessSkillPort: Codeunit "Business Skill Port";
         TempBlob: Codeunit "Temp Blob";
         ImportDialog: Page "Business Skill Import Dialog";
+        FrontMatter: JsonObject;
         MarkdownInput: InStream;
         Output: OutStream;
         Name: Text[250];
         Description: Text[2048];
         Content: SecretText;
+        SkillId: BigInteger;
     begin
         TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
         CopyStream(Output, Input);
         TempBlob.CreateInStream(MarkdownInput, BusinessSkillImpl.GetEncoding());
-        if not ReadFrontmatter(MarkdownInput, Name, Description) then
+        if not ReadFrontmatter(MarkdownInput, Name, Description, FrontMatter) then
             TempBlob.CreateInStream(MarkdownInput, BusinessSkillImpl.GetEncoding());
         Content := BusinessSkillImpl.ReadText(MarkdownInput);
         if (Name = '') or (Description = '') then
@@ -44,14 +47,14 @@ codeunit 4168 "Business Skill Markdown Import"
                     Name := CopyStr(FileName, 1, FileName.LastIndexOf('.') - 1);
 #pragma warning restore AA0139
 
-        Builder.Initialize('', Name, Content).SetManual(true).SetDescription(Description).SetActive(false).Create();
+        SkillId := Builder.Initialize('', Name, Content).SetManual(true).SetImported().SetDescription(Description).SetActive(false).Create();
+        BusinessSkillPort.RaiseOnAfterImportSkill(SkillId, FrontMatter);
         exit(true);
     end;
 
     [NonDebuggable]
-    local procedure ReadFrontmatter(var Input: InStream; var Name: Text[250]; var Description: Text[2048]): Boolean
+    local procedure ReadFrontmatter(var Input: InStream; var Name: Text[250]; var Description: Text[2048]; var Metadata: JsonObject): Boolean
     var
-        Metadata: JsonObject;
         Header: TextBuilder;
         Line: Text;
         HeaderClosed: Boolean;

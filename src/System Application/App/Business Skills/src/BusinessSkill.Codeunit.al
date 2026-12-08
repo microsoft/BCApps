@@ -40,7 +40,10 @@ codeunit 4160 "Business Skill"
     procedure Activate(SkillId: BigInteger)
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        CallerModule: ModuleInfo;
     begin
+        NavApp.GetCallerModuleInfo(CallerModule);
+        BusinessSkillImpl.SetCallerAppId(CallerModule.Id);
         BusinessSkillImpl.ActivateSkill(SkillId);
     end;
 
@@ -50,7 +53,10 @@ codeunit 4160 "Business Skill"
     procedure Deactivate(SkillId: BigInteger)
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        CallerModule: ModuleInfo;
     begin
+        NavApp.GetCallerModuleInfo(CallerModule);
+        BusinessSkillImpl.SetCallerAppId(CallerModule.Id);
         BusinessSkillImpl.DeactivateSkill(SkillId);
     end;
 
@@ -84,7 +90,10 @@ codeunit 4160 "Business Skill"
     internal procedure SetNewContentAndUpdateVersion(SkillId: BigInteger; Content: SecretText; ExpectedSystemId: Guid; ExpectedRevision: BigInteger)
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        CallerModule: ModuleInfo;
     begin
+        NavApp.GetCallerModuleInfo(CallerModule);
+        BusinessSkillImpl.SetCallerAppId(CallerModule.Id);
         BusinessSkillImpl.SetContent(SkillId, Content, ExpectedSystemId, ExpectedRevision);
     end;
 
@@ -115,5 +124,56 @@ codeunit 4160 "Business Skill"
     begin
         NavApp.GetCallerModuleInfo(CallerModule);
         BusinessSkillImpl.UpdateMetadata(CallerModule.Id, SkillCode, Name, Description);
+    end;
+
+    /// <summary>
+    /// Raised synchronously before a skill is created, imported, copied, updated, activated, deactivated or deleted through
+    /// the Business Skills module, after its own validation and before the change is written. Raise an error to reject the change;
+    /// the error propagates to the caller. Not raised for no-op updates or for direct table writes that bypass the module.
+    /// </summary>
+    /// <param name="Skill">The pending state of the skill. For Create and Import it is not yet inserted and has no skill ID.
+    /// For Copy it is the source skill. For Delete it is the stored skill. Otherwise it carries the new values of the stored skill.</param>
+    /// <param name="ChangeType">The kind of change.</param>
+    /// <param name="CallerAppId">The app that called the public entry point, or the Business Skills module itself for its own pages.</param>
+    [IntegrationEvent(false, false)]
+    procedure OnBeforeChangeSkill(Skill: Record "Business Skill"; ChangeType: Enum "Business Skill Change Type"; CallerAppId: Guid)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised after a skill is created from an imported file and its content history is recorded, in the same transaction and before
+    /// the import commits. Raise an error to roll back the whole import.
+    /// </summary>
+    /// <param name="SkillId">The ID of the new skill.</param>
+    /// <param name="SkillSystemId">The SystemId of the new skill.</param>
+    /// <param name="Metadata">The complete parsed YAML front matter of a Markdown file, or the Metadata element of an XML skill.
+    /// Empty when the file has none.</param>
+    [IntegrationEvent(false, false)]
+    procedure OnAfterImportSkill(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised for each skill that is exported to XML, so subscribers can contribute metadata that is written to the skill's
+    /// Metadata element and returned to OnAfterImportSkill on import. The keys name, description, version and content are reserved
+    /// for the core skill fields and cannot be added.
+    /// </summary>
+    /// <param name="SkillId">The ID of the exported skill.</param>
+    /// <param name="SkillSystemId">The SystemId of the exported skill.</param>
+    /// <param name="Metadata">The metadata to add to the exported skill.</param>
+    [IntegrationEvent(false, false)]
+    procedure OnExportSkillMetadata(SkillId: BigInteger; SkillSystemId: Guid; var Metadata: JsonObject)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised after a skill and its content history are deleted through the Business Skills module, in the same transaction.
+    /// Not raised for direct table deletes that bypass the module.
+    /// </summary>
+    /// <param name="SkillId">The ID of the deleted skill.</param>
+    /// <param name="SkillSystemId">The SystemId of the deleted skill.</param>
+    [IntegrationEvent(false, false)]
+    procedure OnAfterDeleteSkill(SkillId: BigInteger; SkillSystemId: Guid)
+    begin
     end;
 }

@@ -49,6 +49,29 @@ xmlport 4160 "Business Skill Export"
                         end;
 
                     }
+                    textelement(Metadata)
+                    {
+                        TextType = BigText;
+                        MinOccurs = Zero;
+
+                        trigger OnBeforePassVariable()
+                        var
+                            PersistedSkill: Record "Business Skill";
+                            BusinessSkillImpl: Codeunit "Business Skill Impl.";
+                            MetadataObject: JsonObject;
+                            MetadataText: Text;
+                        begin
+                            Clear(Metadata);
+                            PersistedSkill.Get(Skill.ID);
+                            MetadataObject := BusinessSkillImpl.GetExportMetadata(PersistedSkill);
+                            if MetadataObject.Keys().Count() = 0 then begin
+                                currXMLport.Skip();
+                                exit;
+                            end;
+                            MetadataObject.WriteTo(MetadataText);
+                            Metadata.AddText(MetadataText);
+                        end;
+                    }
                 }
             }
         }
