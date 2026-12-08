@@ -763,7 +763,7 @@ table 5741 "Transfer Line"
                 DateConflictCheck();
             end;
         }
-        field(43; "Appl.-to Item Entry"; Integer)
+        field(43; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';

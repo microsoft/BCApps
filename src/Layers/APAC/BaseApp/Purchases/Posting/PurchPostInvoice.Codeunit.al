@@ -764,13 +764,13 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                 JobPostLine.CheckItemQuantityPurchCredit(PurchHeader, PurchLine);
     end;
 
-    local procedure InsertGST(PurchHeader: Record "Purchase Header"; InvoicePostingBuffer: Record "Invoice Posting Buffer"; VATEntryNo: Integer)
+    local procedure InsertGST(PurchHeader: Record "Purchase Header"; InvoicePostingBuffer: Record "Invoice Posting Buffer"; VATEntryNo: BigInteger)
     var
         GSTPurchEntry: Record "GST Purchase Entry";
         PurchLine3: Record "Purchase Line";
         PurchInvLine3: Record "Purch. Inv. Line";
         PurchCrMemoLine3: Record "Purch. Cr. Memo Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if not GLSetup."GST Report" then
             exit;

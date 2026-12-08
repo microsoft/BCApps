@@ -280,7 +280,7 @@ table 5851 "Invt. Document Line"
             Editable = false;
             TableRelation = "Source Code";
         }
-        field(29; "Applies-to Entry"; Integer)
+        field(29; "Applies-to Entry"; BigInteger)
         {
             Caption = 'Applies-to Entry';
             ToolTip = 'Specifies if the quantity on the journal line should be applied to an already-posted document.';
@@ -693,7 +693,7 @@ table 5851 "Invt. Document Line"
             Caption = 'Item Charge No.';
             TableRelation = "Item Charge";
         }
-        field(5807; "Applies-from Entry"; Integer)
+        field(5807; "Applies-from Entry"; BigInteger)
         {
             Caption = 'Applies-from Entry';
             ToolTip = 'Specifies the entry number of the Sales Ledger or Purchase Ledger from which the document line was applied.';
@@ -745,7 +745,7 @@ table 5851 "Invt. Document Line"
             AutoFormatType = 1;
             Caption = 'Amount (ACY)';
         }
-        field(5819; "Applies-to Value Entry"; Integer)
+        field(5819; "Applies-to Value Entry"; BigInteger)
         {
             Caption = 'Applies-to Value Entry';
         }

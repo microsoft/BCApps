@@ -71,7 +71,8 @@ table 5995 "Service Cr.Memo Line"
         {
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
-            TableRelation = if (Type = const(" ")) "Standard Text"
+            TableRelation =
+            if (Type = const(" ")) "Standard Text"
             else
             if (Type = const(Item)) Item
             else
@@ -90,7 +91,8 @@ table 5995 "Service Cr.Memo Line"
         field(8; "Posting Group"; Code[20])
         {
             Caption = 'Posting Group';
-            TableRelation = if (Type = const(Item)) "Inventory Posting Group";
+            TableRelation =
+            if (Type = const(Item)) "Inventory Posting Group";
         }
         field(11; Description; Text[100])
         {
@@ -400,7 +402,8 @@ table 5995 "Service Cr.Memo Line"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
         }
         field(5403; "Bin Code"; Code[20])
         {
@@ -420,7 +423,8 @@ table 5995 "Service Cr.Memo Line"
         {
             Caption = 'Unit of Measure Code';
             ToolTip = 'Specifies how each unit of the item or resource is measured, such as in pieces or hours. By default, the value in the Base Unit of Measure field on the item or resource card is inserted.';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             "Unit of Measure";
         }
@@ -456,7 +460,8 @@ table 5995 "Service Cr.Memo Line"
         field(5726; "Item Reference Unit of Measure"; Code[10])
         {
             Caption = 'Unit of Measure (Item Ref.)';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
         }
         field(5727; "Item Reference Type"; Enum "Item Reference Type")
         {
@@ -466,7 +471,7 @@ table 5995 "Service Cr.Memo Line"
         {
             Caption = 'Item Reference Type No.';
         }
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-from Item Entry';
@@ -478,7 +483,7 @@ table 5995 "Service Cr.Memo Line"
             ToolTip = 'Specifies the number of the service item linked to this credit memo line.';
             TableRelation = "Service Item"."No.";
         }
-        field(5903; "Appl.-to Service Entry"; Integer)
+        field(5903; "Appl.-to Service Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Service Entry';

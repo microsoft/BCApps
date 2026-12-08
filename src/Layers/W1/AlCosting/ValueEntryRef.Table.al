@@ -29,7 +29,8 @@ table 103407 "Value Entry Ref."
         }
         field(5; "Source No."; Code[20])
         {
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor
             else
@@ -51,7 +52,8 @@ table 103407 "Value Entry Ref."
         }
         field(10; "Source Posting Group"; Code[20])
         {
-            TableRelation = if ("Source Type" = const(Customer)) "Customer Posting Group"
+            TableRelation =
+            if ("Source Type" = const(Customer)) "Customer Posting Group"
             else
             if ("Source Type" = const(Vendor)) "Vendor Posting Group"
             else
@@ -100,7 +102,7 @@ table 103407 "Value Entry Ref."
         {
             TableRelation = "Source Code";
         }
-        field(28; "Applies-to Entry"; Integer)
+        field(28; "Applies-to Entry"; BigInteger)
         {
         }
         field(33; "Global Dimension 1 Code"; Code[20])
@@ -279,7 +281,8 @@ table 103407 "Value Entry Ref."
         }
         field(5834; "No."; Code[20])
         {
-            TableRelation = if (Type = const("Machine Center")) "Machine Center"
+            TableRelation =
+            if (Type = const("Machine Center")) "Machine Center"
             else
             if (Type = const("Work Center")) "Work Center";
         }

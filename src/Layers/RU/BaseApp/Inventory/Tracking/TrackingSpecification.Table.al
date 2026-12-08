@@ -157,7 +157,7 @@ table 336 "Tracking Specification"
             MaxValue = 1;
             Editable = false;
         }
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             Caption = 'Appl.-to Item Entry';
             ToolTip = 'Specifies the number of the item ledger entry that the document or journal line is applied to.';
@@ -403,7 +403,7 @@ table 336 "Tracking Specification"
             Caption = 'Bin Code';
             TableRelation = Bin.Code where("Location Code" = field("Location Code"));
         }
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             Caption = 'Appl.-from Item Entry';
             ToolTip = 'Specifies the number of the item ledger entry that the document or journal line is applied from.';

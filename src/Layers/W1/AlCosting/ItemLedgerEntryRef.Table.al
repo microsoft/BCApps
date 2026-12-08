@@ -29,7 +29,8 @@ table 103406 "Item Ledger Entry Ref."
         }
         field(5; "Source No."; Code[20])
         {
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor
             else
@@ -60,7 +61,7 @@ table 103406 "Item Ledger Entry Ref."
             DecimalPlaces = 0 : 5;
             AutoFormatType = 0;
         }
-        field(28; "Applies-to Entry"; Integer)
+        field(28; "Applies-to Entry"; BigInteger)
         {
         }
         field(29; Open; Boolean)

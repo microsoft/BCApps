@@ -196,7 +196,7 @@ table 337 "Reservation Entry"
         {
             Caption = 'Planning Flexibility';
         }
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             Caption = 'Appl.-to Item Entry';
         }
@@ -255,7 +255,7 @@ table 337 "Reservation Entry"
             ToolTip = 'Specifies the variant of the item on the line.';
             TableRelation = "Item Variant".Code where("Item No." = field("Item No."));
         }
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             Caption = 'Appl.-from Item Entry';
             MinValue = 0;
