@@ -175,7 +175,7 @@ table 7428 "EA Corp Card Trans"
             Caption = 'Card Last 4';
             DataClassification = AccountData;
             Editable = false;
-            ToolTip = 'Specifies the last four card-number digits supplied by the provider. The internal card identifier is resolved in Business Central.';
+            ToolTip = 'Specifies the last four digits of the corporate card number.';
         }
         field(27; "Expense Match No."; Code[20])
         {
@@ -203,6 +203,21 @@ table 7428 "EA Corp Card Trans"
             Caption = 'Liability Reversal Transaction No.';
             DataClassification = SystemMetadata;
             Editable = false;
+        }
+        field(31; "Card Identification Digits"; Code[6])
+        {
+            Caption = 'Card Identification Digits';
+            DataClassification = AccountData;
+            Editable = false;
+            ToolTip = 'Specifies the last card-number digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
+
+            trigger OnValidate()
+            begin
+                if StrLen("Card Identification Digits") > MaxStrLen("Card Last 4") then
+                    "Card Last 4" := CopyStr("Card Identification Digits", StrLen("Card Identification Digits") - MaxStrLen("Card Last 4") + 1, MaxStrLen("Card Last 4"))
+                else
+                    "Card Last 4" := CopyStr("Card Identification Digits", 1, MaxStrLen("Card Last 4"));
+            end;
         }
     }
 
@@ -314,6 +329,14 @@ table 7428 "EA Corp Card Trans"
         exit(Round(
             CurrencyExchangeRate.ExchangeAmtFCYToLCY(RateDate, "Currency Code", Amount, CurrencyExchangeRate.ExchangeRate(RateDate, "Currency Code")),
             LCYCurrency."Amount Rounding Precision"));
+    end;
+
+    internal procedure GetIdentificationDigits(): Code[6]
+    begin
+        if "Card Identification Digits" <> '' then
+            exit("Card Identification Digits");
+
+        exit("Card Last 4");
     end;
 
     internal procedure GetAmountInCurrency(TargetCurrencyCode: Code[10]): Decimal

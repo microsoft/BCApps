@@ -1666,6 +1666,66 @@ codeunit 134344 "Document Totals Pages"
     end;
 
     [Test]
+    [HandlerFunctions('PurchaseInvoiceStatisticsUpdateVATAmountPageHandler')]
+    procedure PurchaseStatisticsVATDifferenceUpdatesUnitCostPerQuantity()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseInvoicePage: TestPage "Purchase Invoice";
+        Quantity: Decimal;
+        VATAdjustment: Decimal;
+        UnitCostBeforeVATAdjustment: Decimal;
+        ExpectedUnitCost: Decimal;
+    begin
+        // [FEATURE] [UI] [VAT] [Purchase] [VAT Difference] [Prices Including VAT]
+        // [SCENARIO 660871] VAT difference entered on purchase invoice statistics is distributed across the line quantity in Unit Cost (LCY).
+        Initialize();
+
+        // [GIVEN] VAT differences are allowed and unit amounts use seven decimal places.
+        VATAdjustment := 0.01;
+        LibraryERM.SetMaxVATDifferenceAllowed(0.05);
+        LibraryPurchase.SetAllowVATDifference(true);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := 0.0000001;
+        GeneralLedgerSetup.Modify();
+
+        // [GIVEN] A purchase invoice with prices including VAT and an item line with Quantity = "Q" (> 1).
+        LibraryERM.CreateVATPostingSetupWithAccounts(
+          VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", LibraryRandom.RandIntInRange(10, 20));
+        LibraryPurchase.CreatePurchHeader(
+          PurchaseHeader, PurchaseHeader."Document Type"::Invoice, LibraryPurchase.CreateVendorNo());
+        PurchaseHeader.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        PurchaseHeader.Validate("Prices Including VAT", true);
+        PurchaseHeader.Modify(true);
+
+        Quantity := LibraryRandom.RandIntInRange(100, 2000);
+        LibraryPurchase.CreatePurchaseLine(
+          PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item,
+          LibraryInventory.CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group"), Quantity);
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(1, 10, 2));
+        PurchaseLine.Modify(true);
+        UnitCostBeforeVATAdjustment := PurchaseLine."Unit Cost (LCY)";
+
+        // [WHEN] The VAT amount is increased by 0.01 on the Purchase Statistics page.
+        LibraryVariableStorage.Enqueue(VATAdjustment);
+        PurchaseInvoicePage.OpenEdit();
+        PurchaseInvoicePage.Filter.SetFilter("No.", PurchaseHeader."No.");
+        PurchaseInvoicePage.PurchaseStatistics.Invoke();
+
+        // [THEN] The line stores "VAT Difference" = 0.01 and "Unit Cost (LCY)" is reduced by 0.01 / "Q".
+        PurchaseLine.Find();
+        PurchaseLine.TestField("VAT Difference", VATAdjustment);
+        ExpectedUnitCost :=
+          UnitCostBeforeVATAdjustment - Round(VATAdjustment / Quantity, GeneralLedgerSetup."Unit-Amount Rounding Precision");
+        PurchaseLine.TestField("Unit Cost (LCY)", ExpectedUnitCost);
+
+        PurchaseInvoicePage.Close();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure SalesQuoteInvoiceDiscountEditable()
     var
