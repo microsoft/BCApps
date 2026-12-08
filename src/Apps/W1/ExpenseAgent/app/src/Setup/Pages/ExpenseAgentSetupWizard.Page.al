@@ -18,7 +18,6 @@ page 6991 "Expense Agent Setup Wizard"
     PageType = ConfigurationDialog;
     Extensible = false;
     ApplicationArea = Basic, Suite;
-    IsPreview = true;
     Caption = 'Configure Expense Agent';
     InstructionalText = 'Choose how the agent handles employee travel expenses and receipt processing.';
     SourceTable = "Expense Agent Setup";
@@ -436,6 +435,8 @@ page 6991 "Expense Agent Setup Wizard"
 
                     field("Default VAT Bus. Posting Group"; Rec."Default VAT Bus. Posting Group")
                     {
+                        ApplicationArea = VAT;
+
                         trigger OnValidate()
                         begin
                             ConfigUpdated();
@@ -443,6 +444,8 @@ page 6991 "Expense Agent Setup Wizard"
                     }
                     field("Allow VAT Reclaim"; Rec."Allow VAT Reclaim")
                     {
+                        ApplicationArea = VAT;
+
                         trigger OnValidate()
                         begin
                             ConfigUpdated();
@@ -450,6 +453,7 @@ page 6991 "Expense Agent Setup Wizard"
                     }
                     field(VATPostingSetupLink; VATPostingSetupLinkTxt)
                     {
+                        ApplicationArea = VAT;
                         ShowCaption = false;
                         Editable = false;
                         ToolTip = 'Opens the VAT posting setup to review the VAT rates and accounts used for expense processing.';
