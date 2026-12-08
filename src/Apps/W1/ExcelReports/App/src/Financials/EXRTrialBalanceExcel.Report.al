@@ -161,12 +161,15 @@ report 4405 "EXR Trial Balance Excel"
         ExcelReportsTelemetry.LogReportUsage(Report::"EXR Trial Balance Excel");
         TrialBalance.ConfigureTrialBalance(false, false);
         TrialBalance.InsertTrialBalanceReportData(GLAccounts, Dimension1, Dimension2, TrialBalanceData);
+        if HideAccountsWithNoActivity then
+            TrialBalance.GetEndTotalsOfBeginTotals(EndTotalOfBeginTotal);
     end;
 
     var
         ExcelReportsTelemetry: Codeunit "Excel Reports Telemetry";
         DateFilter: Text;
         HideAccountsWithNoActivity: Boolean;
+        EndTotalOfBeginTotal: Dictionary of [Code[20], Code[20]];
 
     protected var
         CompanyInformation: Record "Company Information";
@@ -174,17 +177,14 @@ report 4405 "EXR Trial Balance Excel"
 
     local procedure HasActivity(var GLAccount: Record "G/L Account"): Boolean
     var
-        EndTotalGLAccount: Record "G/L Account";
-        TrialBalance: Codeunit "Trial Balance";
+        EndTotalNo: Code[20];
     begin
         if HasTrialBalanceData(GLAccount."No.") then
             exit(true);
         // A Begin-Total has no data of its own, so it is shown together with the End-Total that closes its block.
-        if GLAccount."Account Type" <> "G/L Account Type"::"Begin-Total" then
+        if not EndTotalOfBeginTotal.Get(GLAccount."No.", EndTotalNo) then
             exit(false);
-        if not TrialBalance.FindEndTotalOfBeginTotal(GLAccount, EndTotalGLAccount) then
-            exit(false);
-        exit(HasTrialBalanceData(EndTotalGLAccount."No."));
+        exit(HasTrialBalanceData(EndTotalNo));
     end;
 
     local procedure HasTrialBalanceData(GLAccountNo: Code[20]) Result: Boolean
