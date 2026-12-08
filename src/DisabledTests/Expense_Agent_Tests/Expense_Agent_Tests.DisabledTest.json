@@ -365,6 +365,11 @@
     "method": "CorporateCardsAPIWithoutExpenseUserReturnsError"
   },
   {
+    "codeunitId": 148372,
+    "codeunitName": "EA Corporate Cards API Tests",
+    "method": "CorporateCardsAPIReturnsConfiguredAndLegacyDigits"
+  },
+  {
     "codeunitId": 148374,
     "codeunitName": "EA Card Report Line API Tests",
     "method": "AddCardExpenseToReportAPIAddsOpenCardExpenseWithoutCategory"
