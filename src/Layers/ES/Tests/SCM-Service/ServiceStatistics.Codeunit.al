@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.Test;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
@@ -65,6 +66,202 @@ codeunit 136130 "Service Statistics"
         AdjProfitLCYErr: Label 'Adjusted Profit (LCY) is incorrect for service order %1.', Comment = '%1 is a document number.';
         AdjProfitPctErr: Label 'Adjusted Profit Percent  is incorrect for service order %1.', Comment = '%1 is a document number.';
         InvDiscountAmountErr: Label 'Posted Service Invoice Line should have the Invoice Discount Amount';
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceDocumentReleaseUsesCAThresholdsAndStoredDifferences()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxAmountDifference: Record "Sales Tax Amount Difference";
+        ServiceHeader: Record "Service Header";
+        TempServiceLine: Record "Service Line" temporary;
+        ReleaseServiceDocument: Codeunit "Release Service Document";
+        OriginalView: Text;
+    begin
+        // [SCENARIO] Service release combines CA bases and stored differences without taxing exempt lines.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreateServiceDocumentTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateServiceTaxArea(SecondTaxArea);
+        SecondTaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode");
+        SecondTaxArea.Modify();
+        CreateServiceTaxAreaLine(SecondTaxArea.Code, TaxDetail."Tax Jurisdiction Code", 1);
+        PreparePolicyServiceHeader(ServiceHeader, TaxArea.Code);
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 10000);
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 20000);
+        TempServiceLine."Tax Area Code" := SecondTaxArea.Code;
+        TempServiceLine.Modify();
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 30000);
+        TempServiceLine."Tax Liable" := false;
+        TempServiceLine.Modify();
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 40000);
+        TempServiceLine."Tax Liable" := false;
+        TempServiceLine.Quantity := 0;
+        TempServiceLine."Line Amount" := 10;
+        TempServiceLine."Outstanding Amount" := 99;
+        TempServiceLine."Shipped Not Invoiced" := 99;
+        TempServiceLine.Modify();
+        TaxAmountDifference."Document Product Area" := Enum::"Sales Tax Document Area"::Service;
+        TaxAmountDifference."Document Type" := TaxAmountDifference."Document Type"::Invoice;
+        TaxAmountDifference."Document No." := ServiceHeader."No.";
+        TaxAmountDifference."Tax Jurisdiction Code" := TaxDetail."Tax Jurisdiction Code";
+        TaxAmountDifference."Tax Group Code" := TaxDetail."Tax Group Code";
+        TaxAmountDifference."Tax Difference" := 0.02;
+        TaxAmountDifference.Insert();
+        TempServiceLine.SetRange(Type, TempServiceLine.Type::Item);
+        OriginalView := TempServiceLine.GetView();
+
+        ReleaseServiceDocument.CalcAndUpdateVATOnLines(ServiceHeader, TempServiceLine);
+
+        Assert.AreEqual(OriginalView, TempServiceLine.GetView(), 'Calculation must preserve the caller view.');
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempServiceLine.TestField("Amount Including VAT", 115.01);
+        TempServiceLine.TestField("Outstanding Amount", 57.51);
+        TempServiceLine.TestField("Shipped Not Invoiced", 57.51);
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 20000);
+        TempServiceLine.TestField("Amount Including VAT", 115.01);
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 30000);
+        TempServiceLine.TestField("Amount Including VAT", 100);
+        TempServiceLine.TestField("VAT %", 0);
+        TempServiceLine.TestField("Outstanding Amount", 50);
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 40000);
+        TempServiceLine.TestField("Outstanding Amount", 0);
+        TempServiceLine.TestField("Shipped Not Invoiced", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceDocumentUSCalculationSeparatesAreasInFCY()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        Currency: Record Currency;
+        ServiceHeader: Record "Service Header";
+        TempServiceLine: Record "Service Line" temporary;
+    begin
+        // [SCENARIO] The Service Line API uses US area thresholds and allocated FCY tax for remaining balances.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreateServiceDocumentTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"US Document");
+        CreateServiceTaxArea(SecondTaxArea);
+        SecondTaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode");
+        SecondTaxArea.Modify();
+        CreateServiceTaxAreaLine(SecondTaxArea.Code, TaxDetail."Tax Jurisdiction Code", 1);
+        LibraryERM.CreateCurrency(Currency);
+        Currency."Amount Rounding Precision" := 0.01;
+        Currency.Modify();
+        LibraryERM.CreateExchangeRate(Currency.Code, WorkDate(), 2, 2);
+        PreparePolicyServiceHeader(ServiceHeader, TaxArea.Code);
+        ServiceHeader."Currency Code" := Currency.Code;
+        ServiceHeader."Currency Factor" := 2;
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 10000);
+        TempServiceLine."Line Amount" := 210;
+        TempServiceLine.Modify();
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 20000);
+        TempServiceLine."Tax Area Code" := SecondTaxArea.Code;
+        TempServiceLine."Line Amount" := 210;
+        TempServiceLine.Modify();
+
+        TempServiceLine.CalcServSalesTaxLines(ServiceHeader, TempServiceLine);
+
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempServiceLine.TestField(Amount, 200);
+        TempServiceLine.TestField("Amount Including VAT", 220);
+        TempServiceLine.TestField("Outstanding Amount", 110);
+        TempServiceLine.TestField("Outstanding Amount (LCY)", 55);
+        TempServiceLine.TestField("Shipped Not Invoiced", 110);
+        TempServiceLine.TestField("Shipped Not Invoiced (LCY)", 55);
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 20000);
+        TempServiceLine.TestField("Amount Including VAT", 220);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceDocumentPreservesLegacyAndRejectsMixedModes()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        ServiceHeader: Record "Service Header";
+        TempServiceLine: Record "Service Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
+    begin
+        // [SCENARIO] Legacy is a no-op, and mixed modes are rejected before changing any source lines.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreateServiceDocumentTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::Legacy);
+        PreparePolicyServiceHeader(ServiceHeader, TaxArea.Code);
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 10000);
+        TempServiceLine."Amount Including VAT" := 123;
+        TempServiceLine.Modify();
+        TempSalesTaxAmountLine."Tax Amount" := 23;
+        TempSalesTaxAmountLine.Insert();
+
+        Assert.IsFalse(
+            ServTaxDocumentIntegration.CalculateServiceDocumentTax(ServiceHeader, TempServiceLine, TempSalesTaxAmountLine),
+            'Legacy must retain the existing service calculation.');
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", 23);
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempServiceLine.TestField("Amount Including VAT", 123);
+
+        TaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode"::"US Document");
+        TaxArea.Modify();
+        CreateServiceTaxArea(SecondTaxArea);
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 20000);
+        TempServiceLine."Tax Area Code" := SecondTaxArea.Code;
+        TempServiceLine.Modify();
+
+        asserterror ServTaxDocumentIntegration.CalculateServiceDocumentTax(ServiceHeader, TempServiceLine, TempSalesTaxAmountLine);
+        Assert.ExpectedError('must use the same document sales tax calculation mode');
+        TempServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", 10000);
+        TempServiceLine.TestField("Amount Including VAT", 123);
+    end;
+
+    local procedure CreateServiceDocumentTaxSetup(var TaxArea: Record "Tax Area"; var TaxDetail: Record "Tax Detail"; CalculationMode: Enum "Sales Tax Calculation Mode")
+    var
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        TaxGroup: Record "Tax Group";
+    begin
+        CreateServiceTaxSetup(TaxArea, TaxJurisdiction, TaxGroup);
+        TaxArea.Validate("Sales Tax Calculation Mode", CalculationMode);
+        TaxArea.Modify();
+        TaxDetail.Init();
+        TaxDetail."Tax Jurisdiction Code" := TaxJurisdiction.Code;
+        TaxDetail."Tax Group Code" := TaxGroup.Code;
+        TaxDetail."Effective Date" := WorkDate();
+        TaxDetail."Maximum Amount/Qty." := 100;
+        TaxDetail."Tax Below Maximum" := 10;
+        TaxDetail."Tax Above Maximum" := 20;
+        TaxDetail.Insert();
+    end;
+
+    local procedure PreparePolicyServiceHeader(var ServiceHeader: Record "Service Header"; TaxAreaCode: Code[20])
+    begin
+        ServiceHeader."Document Type" := ServiceHeader."Document Type"::Invoice;
+        ServiceHeader."No." := LibraryUtility.GenerateRandomCode(ServiceHeader.FieldNo("No."), Database::"Service Header");
+        ServiceHeader."Tax Area Code" := TaxAreaCode;
+        ServiceHeader."Tax Liable" := true;
+        ServiceHeader."Posting Date" := WorkDate();
+    end;
+
+    local procedure CreatePolicyServiceLine(var TempServiceLine: Record "Service Line" temporary; ServiceHeader: Record "Service Header"; TaxGroupCode: Code[20]; LineNo: Integer)
+    begin
+        CreateTemporaryServiceTaxLine(TempServiceLine, ServiceHeader, ServiceHeader."Tax Area Code", TaxGroupCode, LineNo, 110, 10, 2);
+        TempServiceLine.Type := TempServiceLine.Type::Item;
+        TempServiceLine."VAT Calculation Type" := TempServiceLine."VAT Calculation Type"::"Sales Tax";
+        TempServiceLine."Currency Code" := ServiceHeader."Currency Code";
+        TempServiceLine."Outstanding Quantity" := 1;
+        TempServiceLine."Qty. Shipped Not Invoiced" := 1;
+        TempServiceLine.Modify();
+    end;
 
     [Test]
     [Scope('OnPrem')]

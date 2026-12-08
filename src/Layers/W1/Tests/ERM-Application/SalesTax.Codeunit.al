@@ -33,6 +33,410 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
 
     [Test]
     [Scope('OnPrem')]
+    procedure SalesDocumentReleaseUsesCAThresholdsAndStoredDifferences()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxAmountDifference: Record "Sales Tax Amount Difference";
+        SalesHeader: Record "Sales Header";
+        OtherSalesHeader: Record "Sales Header";
+        TempSalesLine: Record "Sales Line" temporary;
+        ReleaseSalesDocument: Codeunit "Release Sales Document";
+        OriginalView: Text;
+    begin
+        // [SCENARIO] Release combines CA jurisdictions, applies stored differences, and excludes exempt lines from thresholds.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        SecondTaxArea.Get(CreateTaxArea());
+        SecondTaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode");
+        SecondTaxArea.Modify();
+        CreateTaxAreaLine(SecondTaxArea.Code, TaxDetail."Tax Jurisdiction Code");
+        PreparePolicySalesHeader(SalesHeader, TaxArea.Code);
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 10000);
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 20000);
+        TempSalesLine."Tax Area Code" := SecondTaxArea.Code;
+        TempSalesLine.Modify();
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 30000);
+        TempSalesLine."Tax Liable" := false;
+        TempSalesLine.Modify();
+        TaxAmountDifference."Document Product Area" := Enum::"Sales Tax Document Area"::Sales;
+        TaxAmountDifference."Document Type" := TaxAmountDifference."Document Type"::Invoice;
+        TaxAmountDifference."Document No." := SalesHeader."No.";
+        TaxAmountDifference."Tax Jurisdiction Code" := TaxDetail."Tax Jurisdiction Code";
+        TaxAmountDifference."Tax Group Code" := TaxDetail."Tax Group Code";
+        TaxAmountDifference.Positive := true;
+        TaxAmountDifference."Tax Difference" := 0.02;
+        TaxAmountDifference.Insert();
+        PreparePolicySalesHeader(OtherSalesHeader, TaxArea.Code);
+        CreatePolicySalesLine(TempSalesLine, OtherSalesHeader, TaxDetail."Tax Group Code", 10000);
+        TempSalesLine."Amount Including VAT" := 123;
+        TempSalesLine.Modify();
+        TempSalesLine.SetRange(Type, TempSalesLine.Type::Item);
+        TempSalesLine.SetRange("Document No.", SalesHeader."No.");
+        OriginalView := TempSalesLine.GetView();
+
+        Assert.IsTrue(ReleaseSalesDocument.CalcAndUpdateVATOnLines(SalesHeader, TempSalesLine), 'Opted-in documents must use document tax calculation.');
+
+        Assert.AreEqual(OriginalView, TempSalesLine.GetView(), 'Calculation must preserve the caller view.');
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        TempSalesLine.TestField("Amount Including VAT", 115.01);
+        TempSalesLine.TestField("Outstanding Amount", 57.51);
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 20000);
+        TempSalesLine.TestField("Amount Including VAT", 115.01);
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 30000);
+        TempSalesLine.TestField("Amount Including VAT", 100);
+        TempSalesLine.TestField("VAT %", 0);
+        TempSalesLine.TestField("Outstanding Amount", 50);
+        TempSalesLine.Get(OtherSalesHeader."Document Type", OtherSalesHeader."No.", 10000);
+        TempSalesLine.TestField("Amount Including VAT", 123);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentUSCalculationSeparatesAreasInFCY()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        Currency: Record Currency;
+        SalesHeader: Record "Sales Header";
+        TempSalesLine: Record "Sales Line" temporary;
+    begin
+        // [SCENARIO] The Sales Line entry point applies US thresholds separately by area and allocates FCY outstanding amounts.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"US Document");
+        SecondTaxArea.Get(CreateTaxArea());
+        SecondTaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode");
+        SecondTaxArea.Modify();
+        CreateTaxAreaLine(SecondTaxArea.Code, TaxDetail."Tax Jurisdiction Code");
+        LibraryERM.CreateCurrency(Currency);
+        Currency."Amount Rounding Precision" := 0.01;
+        Currency.Modify();
+        LibraryERM.CreateExchangeRate(Currency.Code, WorkDate(), 2, 2);
+        PreparePolicySalesHeader(SalesHeader, TaxArea.Code);
+        SalesHeader."Currency Code" := Currency.Code;
+        SalesHeader."Currency Factor" := 2;
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 10000);
+        TempSalesLine."Line Amount" := 210;
+        TempSalesLine.Modify();
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 20000);
+        TempSalesLine."Tax Area Code" := SecondTaxArea.Code;
+        TempSalesLine."Line Amount" := 210;
+        TempSalesLine.Modify();
+
+        TempSalesLine.CalcSalesTaxLines(SalesHeader, TempSalesLine);
+
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        TempSalesLine.TestField(Amount, 200);
+        TempSalesLine.TestField("Amount Including VAT", 220);
+        TempSalesLine.TestField("Outstanding Amount", 110);
+        TempSalesLine.TestField("Outstanding Amount (LCY)", 55);
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 20000);
+        TempSalesLine.TestField("Amount Including VAT", 220);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentLegacyPolicyLeavesLinesAndBuffersUntouched()
+    var
+        TaxArea: Record "Tax Area";
+        SalesHeader: Record "Sales Header";
+        TempSalesLine: Record "Sales Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] An unconfigured tax area falls through without clearing buffers or changing amounts.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        TaxArea.Get(CreateTaxArea());
+        PreparePolicySalesHeader(SalesHeader, TaxArea.Code);
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, '', 10000);
+        TempSalesLine."Amount Including VAT" := 123;
+        TempSalesLine.Modify();
+        TempSalesTaxAmountLine."Tax Amount" := 23;
+        TempSalesTaxAmountLine.Insert();
+
+        Assert.IsFalse(
+            SalesTaxCalculate.CalculateSalesDocumentTax(SalesHeader, TempSalesLine, TempSalesTaxAmountLine),
+            'Legacy must retain the existing VAT/scalar path.');
+
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        TempSalesLine.TestField("Amount Including VAT", 123);
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", 23);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentRejectsMixedModesBeforeUpdatingLines()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        TempSalesLine: Record "Sales Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] A document cannot silently combine US and CA calculation policies.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"US Document");
+        SecondTaxArea.Get(CreateTaxArea());
+        SecondTaxArea.Validate("Sales Tax Calculation Mode", SecondTaxArea."Sales Tax Calculation Mode"::"CA Document");
+        SecondTaxArea.Modify();
+        PreparePolicySalesHeader(SalesHeader, TaxArea.Code);
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 10000);
+        CreatePolicySalesLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 20000);
+        TempSalesLine."Tax Area Code" := SecondTaxArea.Code;
+        TempSalesLine.Modify();
+
+        asserterror SalesTaxCalculate.CalculateSalesDocumentTax(SalesHeader, TempSalesLine, TempSalesTaxAmountLine);
+        Assert.ExpectedError('must use the same document sales tax calculation mode');
+
+        TempSalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
+        TempSalesLine.TestField(Amount, 100);
+        TempSalesLine.TestField("Amount Including VAT", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentReleaseUsesCAThresholdsAndExpenseTax()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxAmountDifference: Record "Sales Tax Amount Difference";
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        ReleasePurchaseDocument: Codeunit "Release Purchase Document";
+        OriginalView: Text;
+    begin
+        // [SCENARIO] Purchase release combines CA bases, separates use/exempt tax, and resets zero-amount balances.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxDetail."Expense/Capitalize" := true;
+        TaxDetail.Modify();
+        SecondTaxArea.Get(CreateTaxArea());
+        SecondTaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode");
+        SecondTaxArea.Modify();
+        CreateTaxAreaLine(SecondTaxArea.Code, TaxDetail."Tax Jurisdiction Code");
+        PreparePolicyPurchaseHeader(PurchaseHeader, TaxArea.Code);
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 10000);
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 20000);
+        TempPurchaseLine."Tax Area Code" := SecondTaxArea.Code;
+        TempPurchaseLine.Modify();
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 30000);
+        TempPurchaseLine."Use Tax" := true;
+        TempPurchaseLine.Modify();
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 40000);
+        TempPurchaseLine."Tax Liable" := false;
+        TempPurchaseLine."Use Tax" := true;
+        TempPurchaseLine."Tax To Be Expensed" := 99;
+        TempPurchaseLine.Modify();
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 50000);
+        TempPurchaseLine."Tax Liable" := false;
+        TempPurchaseLine."Line Amount" := 10;
+        TempPurchaseLine."Outstanding Amount" := 99;
+        TempPurchaseLine.Modify();
+        TaxAmountDifference."Document Product Area" := Enum::"Sales Tax Document Area"::Purchase;
+        TaxAmountDifference."Document Type" := TaxAmountDifference."Document Type"::Invoice;
+        TaxAmountDifference."Document No." := PurchaseHeader."No.";
+        TaxAmountDifference."Tax Jurisdiction Code" := TaxDetail."Tax Jurisdiction Code";
+        TaxAmountDifference."Tax Group Code" := TaxDetail."Tax Group Code";
+        TaxAmountDifference."Expense/Capitalize" := true;
+        TaxAmountDifference."Tax Difference" := 0.02;
+        TaxAmountDifference.Insert();
+        TempPurchaseLine.SetRange(Type, TempPurchaseLine.Type::Item);
+        OriginalView := TempPurchaseLine.GetView();
+
+        Assert.IsTrue(
+            ReleasePurchaseDocument.CalcAndUpdateVATOnLines(PurchaseHeader, TempPurchaseLine),
+            'Opted-in purchases must use document tax calculation.');
+
+        Assert.AreEqual(OriginalView, TempPurchaseLine.GetView(), 'Calculation must preserve the caller view.');
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        TempPurchaseLine.TestField("Amount Including VAT", 115.01);
+        TempPurchaseLine.TestField("Tax To Be Expensed", 15.01);
+        TempPurchaseLine.TestField("Outstanding Amount", 57.51);
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 20000);
+        TempPurchaseLine.TestField("Amount Including VAT", 115.01);
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 30000);
+        TempPurchaseLine.TestField("Amount Including VAT", 100);
+        TempPurchaseLine.TestField("Tax To Be Expensed", 10);
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 40000);
+        TempPurchaseLine.TestField("Amount Including VAT", 100);
+        TempPurchaseLine.TestField("Tax To Be Expensed", 0);
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 50000);
+        TempPurchaseLine.TestField("Outstanding Amount", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentUSCalculationSeparatesAreasInFCY()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        Currency: Record Currency;
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+    begin
+        // [SCENARIO] The Purchase Line API applies US thresholds per area and converts outstanding amounts to LCY.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"US Document");
+        SecondTaxArea.Get(CreateTaxArea());
+        SecondTaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode");
+        SecondTaxArea.Modify();
+        CreateTaxAreaLine(SecondTaxArea.Code, TaxDetail."Tax Jurisdiction Code");
+        LibraryERM.CreateCurrency(Currency);
+        Currency."Amount Rounding Precision" := 0.01;
+        Currency.Modify();
+        LibraryERM.CreateExchangeRate(Currency.Code, WorkDate(), 2, 2);
+        PreparePolicyPurchaseHeader(PurchaseHeader, TaxArea.Code);
+        PurchaseHeader."Currency Code" := Currency.Code;
+        PurchaseHeader."Currency Factor" := 2;
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 10000);
+        TempPurchaseLine."Line Amount" := 210;
+        TempPurchaseLine.Modify();
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 20000);
+        TempPurchaseLine."Tax Area Code" := SecondTaxArea.Code;
+        TempPurchaseLine."Line Amount" := 210;
+        TempPurchaseLine.Modify();
+
+        TempPurchaseLine.CalcSalesTaxLines(PurchaseHeader, TempPurchaseLine);
+
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        TempPurchaseLine.TestField(Amount, 200);
+        TempPurchaseLine.TestField("Amount Including VAT", 220);
+        TempPurchaseLine.TestField("Outstanding Amount", 110);
+        TempPurchaseLine.TestField("Outstanding Amount (LCY)", 55);
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 20000);
+        TempPurchaseLine.TestField("Amount Including VAT", 220);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentPreservesLegacyAndRejectsMixedModes()
+    var
+        TaxArea: Record "Tax Area";
+        SecondTaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] Legacy is a no-op, and mixed modes are rejected before changing any source lines.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::Legacy);
+        PreparePolicyPurchaseHeader(PurchaseHeader, TaxArea.Code);
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 10000);
+        TempPurchaseLine."Amount Including VAT" := 123;
+        TempPurchaseLine.Modify();
+        TempSalesTaxAmountLine."Tax Amount" := 23;
+        TempSalesTaxAmountLine.Insert();
+
+        Assert.IsFalse(
+            SalesTaxCalculate.CalculatePurchaseDocumentTax(PurchaseHeader, TempPurchaseLine, TempSalesTaxAmountLine),
+            'Legacy must retain the existing purchase calculation.');
+        TempSalesTaxAmountLine.FindFirst();
+        TempSalesTaxAmountLine.TestField("Tax Amount", 23);
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        TempPurchaseLine.TestField("Amount Including VAT", 123);
+
+        TaxArea.Validate("Sales Tax Calculation Mode", TaxArea."Sales Tax Calculation Mode"::"US Document");
+        TaxArea.Modify();
+        SecondTaxArea.Get(CreateTaxArea());
+        CreatePolicyPurchaseLine(TempPurchaseLine, PurchaseHeader, TaxDetail."Tax Group Code", 20000);
+        TempPurchaseLine."Tax Area Code" := SecondTaxArea.Code;
+        TempPurchaseLine.Modify();
+
+        asserterror SalesTaxCalculate.CalculatePurchaseDocumentTax(PurchaseHeader, TempPurchaseLine, TempSalesTaxAmountLine);
+        Assert.ExpectedError('must use the same document sales tax calculation mode');
+        TempPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        TempPurchaseLine.TestField("Amount Including VAT", 123);
+    end;
+
+    local procedure PreparePolicyPurchaseHeader(var PurchaseHeader: Record "Purchase Header"; TaxAreaCode: Code[20])
+    begin
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+        PurchaseHeader."No." := LibraryUtility.GenerateRandomCode(PurchaseHeader.FieldNo("No."), Database::"Purchase Header");
+        PurchaseHeader."Tax Area Code" := TaxAreaCode;
+        PurchaseHeader."Tax Liable" := true;
+        PurchaseHeader."Posting Date" := WorkDate();
+    end;
+
+    local procedure CreatePolicyPurchaseLine(var TempPurchaseLine: Record "Purchase Line" temporary; PurchaseHeader: Record "Purchase Header"; TaxGroupCode: Code[20]; LineNo: Integer)
+    begin
+        TempPurchaseLine.Init();
+        TempPurchaseLine."Document Type" := PurchaseHeader."Document Type";
+        TempPurchaseLine."Document No." := PurchaseHeader."No.";
+        TempPurchaseLine."Line No." := LineNo;
+        TempPurchaseLine.Type := TempPurchaseLine.Type::Item;
+        TempPurchaseLine."VAT Calculation Type" := TempPurchaseLine."VAT Calculation Type"::"Sales Tax";
+        TempPurchaseLine."Currency Code" := PurchaseHeader."Currency Code";
+        TempPurchaseLine."Tax Area Code" := PurchaseHeader."Tax Area Code";
+        TempPurchaseLine."Tax Group Code" := TaxGroupCode;
+        TempPurchaseLine."Tax Liable" := true;
+        TempPurchaseLine."Line Amount" := 110;
+        TempPurchaseLine."Inv. Discount Amount" := 10;
+        TempPurchaseLine.Amount := 100;
+        TempPurchaseLine.Quantity := 2;
+        TempPurchaseLine."Quantity (Base)" := 2;
+        TempPurchaseLine."Outstanding Quantity" := 1;
+        TempPurchaseLine.Insert();
+    end;
+
+    local procedure CreatePolicySalesTaxSetup(var TaxArea: Record "Tax Area"; var TaxDetail: Record "Tax Detail"; CalculationMode: Enum "Sales Tax Calculation Mode")
+    var
+        TaxJurisdiction: Record "Tax Jurisdiction";
+    begin
+        TaxArea.Get(CreateTaxArea());
+        TaxArea.Validate("Sales Tax Calculation Mode", CalculationMode);
+        TaxArea.Modify();
+        CreateTaxJurisdiction(TaxJurisdiction);
+        CreateTaxAreaLine(TaxArea.Code, TaxJurisdiction.Code);
+        CreateTaxDetail(TaxDetail, TaxJurisdiction.Code, CreateTaxGroup(), 0, WorkDate(), false);
+        TaxDetail."Maximum Amount/Qty." := 100;
+        TaxDetail."Tax Below Maximum" := 10;
+        TaxDetail."Tax Above Maximum" := 20;
+        TaxDetail.Modify();
+    end;
+
+    local procedure PreparePolicySalesHeader(var SalesHeader: Record "Sales Header"; TaxAreaCode: Code[20])
+    begin
+        SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
+        SalesHeader."No." := LibraryUtility.GenerateRandomCode(SalesHeader.FieldNo("No."), Database::"Sales Header");
+        SalesHeader."Tax Area Code" := TaxAreaCode;
+        SalesHeader."Tax Liable" := true;
+        SalesHeader."Posting Date" := WorkDate();
+    end;
+
+    local procedure CreatePolicySalesLine(var TempSalesLine: Record "Sales Line" temporary; SalesHeader: Record "Sales Header"; TaxGroupCode: Code[20]; LineNo: Integer)
+    begin
+        CreateTemporarySalesTaxLine(TempSalesLine, SalesHeader, TaxGroupCode, LineNo);
+        TempSalesLine.Type := TempSalesLine.Type::Item;
+        TempSalesLine."VAT Calculation Type" := TempSalesLine."VAT Calculation Type"::"Sales Tax";
+        TempSalesLine."Currency Code" := SalesHeader."Currency Code";
+        TempSalesLine.Modify();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure TaxAreaDocumentModeDefaultsToLegacy()
     var
         TaxArea: Record "Tax Area";

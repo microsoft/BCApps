@@ -6,6 +6,7 @@ namespace Microsoft.Purchases.Document;
 
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Setup;
@@ -306,8 +307,12 @@ codeunit 415 "Release Purchase Document"
     var
         TempVATAmountLine0: Record "VAT Amount Line" temporary;
         TempVATAmountLine1: Record "VAT Amount Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
     begin
         PurchLine.SetPurchHeader(PurchaseHeader);
+        if SalesTaxCalculate.CalculatePurchaseDocumentTax(PurchaseHeader, PurchLine, TempSalesTaxAmountLine) then
+            exit(true);
         PurchLine.CalcVATAmountLines(0, PurchaseHeader, PurchLine, TempVATAmountLine0);
         PurchLine.CalcVATAmountLines(1, PurchaseHeader, PurchLine, TempVATAmountLine1);
         LinesWereModified :=

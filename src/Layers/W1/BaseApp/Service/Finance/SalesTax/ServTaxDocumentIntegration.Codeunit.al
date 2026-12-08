@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.SalesTax;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Service.Document;
 
 codeunit 5969 "Serv. Tax Document Integration" implements "Serv. Tax Document Events"
@@ -12,6 +13,132 @@ codeunit 5969 "Serv. Tax Document Integration" implements "Serv. Tax Document Ev
 
     var
         SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
+
+    procedure CalculateServiceDocumentTax(
+        var ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line";
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    var
+        HeaderTaxArea: Record "Tax Area";
+        DocumentCurrency: Record Currency;
+        SavedServiceLine: Record "Service Line";
+        TempServiceLine: Record "Service Line" temporary;
+        TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        TempUntaxedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxCountry: Enum "Sales Tax Country";
+        DocumentExchangeFactor: Decimal;
+        DocumentTaxRounding: Decimal;
+    begin
+        if ServiceHeader."Tax Area Code" = '' then
+            exit(false);
+        HeaderTaxArea.Get(ServiceHeader."Tax Area Code");
+        if not HeaderTaxArea.IsDocumentTaxModeConfigurable() then
+            exit(false);
+        if HeaderTaxArea.GetSalesTaxCalculationMode() = "Sales Tax Calculation Mode"::Legacy then
+            exit(false);
+
+        ServiceHeader.TestField("Prices Including VAT", false);
+        ServiceHeader.TestField("VAT Base Discount %", 0);
+        DocumentTaxCountry := HeaderTaxArea.GetDocumentTaxCountry();
+        if ServiceHeader."Currency Code" = '' then
+            DocumentCurrency.InitRoundingPrecision()
+        else begin
+            DocumentCurrency.Get(ServiceHeader."Currency Code");
+            DocumentCurrency.TestField("Amount Rounding Precision");
+            ServiceHeader.TestField("Currency Factor");
+        end;
+        if ServiceHeader."Currency Factor" = 0 then
+            DocumentExchangeFactor := 1
+        else
+            DocumentExchangeFactor := ServiceHeader."Currency Factor";
+
+        SavedServiceLine.Copy(ServiceLine);
+        ServiceLine.SetRange("Document Type", ServiceHeader."Document Type");
+        ServiceLine.SetRange("Document No.", ServiceHeader."No.");
+        if ServiceLine.FindSet() then
+            repeat
+                if ServiceLine.Type <> ServiceLine.Type::" " then begin
+                    ServiceLine.TestField("VAT Calculation Type", ServiceLine."VAT Calculation Type"::"Sales Tax");
+                    SalesTaxCalculate.CheckDocumentTaxArea(ServiceLine."Tax Area Code", ServiceLine."Tax Group Code", HeaderTaxArea);
+                    TempServiceLine := ServiceLine;
+                    TempServiceLine.Amount := TempServiceLine."Line Amount" - TempServiceLine."Inv. Discount Amount";
+                    TempServiceLine."VAT Base Amount" := TempServiceLine.Amount;
+                    TempServiceLine."Amount Including VAT" := TempServiceLine.Amount;
+                    TempServiceLine."VAT %" := 0;
+                    TempServiceLine.Insert();
+                end;
+            until ServiceLine.Next() = 0;
+        ServiceLine.Copy(SavedServiceLine);
+        if TempServiceLine.IsEmpty() then
+            exit(false);
+
+        TempServiceLine.CalcSums("Line Amount", "Inv. Discount Amount");
+        ServiceHeader.Amount := TempServiceLine."Line Amount" - TempServiceLine."Inv. Discount Amount";
+        TempSalesTaxAmountLine.Reset();
+        TempSalesTaxAmountLine.DeleteAll();
+        TempServiceLine.SetFilter("Tax Area Code", '<>%1', '');
+        TempServiceLine.SetFilter("Tax Group Code", '<>%1', '');
+        TempServiceLine.SetRange("Tax Liable", true);
+        if TempServiceLine.FindSet() then
+            repeat
+                AccumulateServiceLine(TempSalesTaxAmountLine, TempServiceLine, DocumentTaxCountry, DocumentExchangeFactor);
+            until TempServiceLine.Next() = 0;
+
+        SalesTaxCalculate.LoadDocumentTaxDifferences(
+            TempTaxAmountDifference, "Sales Tax Document Area"::Service, ServiceHeader."Document Type".AsInteger(), ServiceHeader."No.");
+        SalesTaxCalculate.CalculateDocumentTax(
+            TempSalesTaxAmountLine, TempTaxAmountDifference, ServiceHeader."Posting Date",
+            DocumentCurrency."Amount Rounding Precision", DocumentExchangeFactor);
+        TempServiceLine.Reset();
+        TempServiceLine.SetRange("Tax Liable", true);
+        DocumentTaxRounding := 0;
+        AllocateServiceLines(
+            TempSalesTaxAmountLine, TempServiceLine, ServiceHeader, DocumentTaxCountry, DocumentTaxCountry = DocumentTaxCountry::CA,
+            DocumentExchangeFactor, DocumentCurrency."Amount Rounding Precision", DocumentTaxRounding);
+
+        TempServiceLine.SetRange("Tax Liable", false);
+        if not TempServiceLine.IsEmpty() then begin
+            DocumentTaxRounding := 0;
+            AllocateServiceLines(
+                TempUntaxedSalesTaxAmountLine, TempServiceLine, ServiceHeader, DocumentTaxCountry, DocumentTaxCountry = DocumentTaxCountry::CA,
+                DocumentExchangeFactor, DocumentCurrency."Amount Rounding Precision", DocumentTaxRounding);
+        end;
+        TempServiceLine.Reset();
+        TempServiceLine.SetServHeader(ServiceHeader);
+        if TempServiceLine.FindSet() then
+            repeat
+                UpdateServiceLineOutstandingAmounts(TempServiceLine, DocumentCurrency."Amount Rounding Precision");
+                TempServiceLine.Modify();
+            until TempServiceLine.Next() = 0;
+        if TempServiceLine.FindSet() then
+            repeat
+                ServiceLine.Get(TempServiceLine."Document Type", TempServiceLine."Document No.", TempServiceLine."Line No.");
+                ServiceLine.TransferFields(TempServiceLine, false);
+                ServiceLine.Modify();
+            until TempServiceLine.Next() = 0;
+        ServiceLine.Copy(SavedServiceLine);
+        if TempServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.") then
+            ServiceLine.Get(TempServiceLine."Document Type", TempServiceLine."Document No.", TempServiceLine."Line No.");
+        exit(true);
+    end;
+
+    local procedure UpdateServiceLineOutstandingAmounts(var ServiceLine: Record "Service Line"; AmountRoundingPrecision: Decimal)
+    begin
+        if (ServiceLine.Quantity = 0) or (ServiceLine.CalcChargeableQty() = 0) then begin
+            ServiceLine."Outstanding Amount" := 0;
+            ServiceLine."Outstanding Amount (LCY)" := 0;
+            ServiceLine."Shipped Not Invoiced" := 0;
+            ServiceLine."Shipped Not Invoiced (LCY)" := 0;
+        end else begin
+            ServiceLine.Validate(
+                "Outstanding Amount",
+                Round(ServiceLine."Amount Including VAT" * ServiceLine."Outstanding Quantity" / ServiceLine.Quantity, AmountRoundingPrecision));
+            if ServiceLine."Document Type" <> ServiceLine."Document Type"::"Credit Memo" then
+                ServiceLine.Validate(
+                    "Shipped Not Invoiced",
+                    Round(ServiceLine."Amount Including VAT" * ServiceLine."Qty. Shipped Not Invoiced" / ServiceLine.CalcChargeableQty(), AmountRoundingPrecision));
+        end;
+    end;
 
     procedure AccumulateServiceLine(
         var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; ServiceLine: Record "Service Line";

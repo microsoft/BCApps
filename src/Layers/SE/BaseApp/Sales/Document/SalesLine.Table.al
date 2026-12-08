@@ -9459,6 +9459,13 @@ table 37 "Sales Line"
             exit(SalesSetup."Document Default Line Type");
     end;
 
+    procedure CalcSalesTaxLines(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line")
+    var
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+    begin
+        SalesTaxCalculate.CalculateSalesDocumentTax(SalesHeader, SalesLine, TempSalesTaxAmountLine);
+    end;
+
     local procedure CheckWMS()
     begin
         if (CurrFieldNo <> 0) or (SalesHeader."VAT Bus. Posting Group" <> Rec."VAT Bus. Posting Group") then

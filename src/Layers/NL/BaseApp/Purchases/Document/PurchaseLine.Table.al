@@ -8816,6 +8816,13 @@ table 39 "Purchase Line"
             exit(PurchSetup."Document Default Line Type");
     end;
 
+    procedure CalcSalesTaxLines(var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line")
+    var
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+    begin
+        SalesTaxCalculate.CalculatePurchaseDocumentTax(PurchHeader, PurchLine, TempSalesTaxAmountLine);
+    end;
+
     local procedure CheckWMS()
     var
         SkipCheckLocationOnWMS: Boolean;
