@@ -96,6 +96,8 @@ page 3304 "Payables Agent Setup"
 
                             trigger OnDrillDown()
                             begin
+                                if ShowOpenedForOtherAgent() then
+                                    exit;
                                 PADemoGuide.OpenGuidePage();
                             end;
                         }
@@ -139,6 +141,8 @@ page 3304 "Payables Agent Setup"
 
                             trigger OnDrillDown()
                             begin
+                                if ShowOpenedForOtherAgent() then
+                                    exit;
                                 PADemoGuide.OpenGuidePage();
                             end;
                         }
@@ -223,6 +227,8 @@ page 3304 "Payables Agent Setup"
                             OutlookIntegration: Codeunit "Outlook Integration Impl.";
                             PrevAccountId: Guid;
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             PrevAccountId := TempOutlookSetup."Email Account ID";
                             TempEmailAccount."Account Id" := TempOutlookSetup."Email Account ID";
                             TempEmailAccount.Connector := TempOutlookSetup."Email Connector";
@@ -306,6 +312,8 @@ page 3304 "Payables Agent Setup"
 
                         trigger OnDrillDown()
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             PADemoGuide.OpenGuidePage();
                         end;
                     }
@@ -341,6 +349,8 @@ page 3304 "Payables Agent Setup"
 
                         trigger OnDrillDown()
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             Page.RunModal(Page::"PA Known Senders");
                         end;
                     }
@@ -368,6 +378,8 @@ page 3304 "Payables Agent Setup"
                             PayablesAgentSetup: Codeunit "Payables Agent Setup";
                             EDocAdditionalFieldsSetup: Page "EDoc Additional Fields Setup";
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             EDocAdditionalFieldsSetup.SetEDocumentService(PayablesAgentSetup.GetOrCreateAgentEDocumentService());
                             Commit();
                             EDocAdditionalFieldsSetup.LookupMode := true;
@@ -522,6 +534,14 @@ page 3304 "Payables Agent Setup"
         exit(OpenedForAgentId <> TempAgentSetupBuffer."User Security ID");
     end;
 
+    local procedure ShowOpenedForOtherAgent(): Boolean
+    begin
+        if not OpenedForOtherAgent then
+            exit(false);
+        Message(OtherCompanyAgentMsg, OpenedForOtherAgentName, CompanyName());
+        exit(true);
+    end;
+
     local procedure ApplySetup()
     begin
         CurrPage.AgentSetupPart.Page.GetAgentSetupBuffer(TempAgentSetupBuffer);
@@ -578,6 +598,8 @@ page 3304 "Payables Agent Setup"
         FileName: Text;
         InStream: InStream;
     begin
+        if ShowOpenedForOtherAgent() then
+            exit;
         if not UploadIntoStream(SelectFileLbl, '', PdfFileFilterLbl, FileName, InStream) then
             exit;
         SelectedFileName := CopyStr(FileName, 1, MaxStrLen(SelectedFileName));
