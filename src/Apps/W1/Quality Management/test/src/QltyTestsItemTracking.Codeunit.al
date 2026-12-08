@@ -2340,7 +2340,7 @@ codeunit 139971 "Qlty. Tests - Item Tracking"
         // [GIVEN] Lot and package number series is configured in inventory setup
         InventorySetup.Get();
         LibraryUtility.CreateNoSeries(LotAndPackageNoSeries, true, true, false);
-        LibraryUtility.CreateNoSeriesLine(LotAndPackageNoSeriesLine, LotAndPackageNoSeries.Code, PadStr(Format(CurrentDateTime(), 0, 'ZA<Year><Month,2><Day,2><Hours24><Minutes><Seconds><Thousands>'), 18, '0'), PadStr(Format(CurrentDateTime(), 0, 'ZA<Year><Month,2><Day,2><Hours24><Minutes><Seconds><Thousands>'), 18, '9'));
+        LibraryUtility.CreateNoSeriesLine(LotAndPackageNoSeriesLine, LotAndPackageNoSeries.Code, LotAndPackageNoSeries.Code + '-001', LotAndPackageNoSeries.Code + '-999');
         InventorySetup.Validate("Package Nos.", LotAndPackageNoSeries.Code);
         InventorySetup.Modify(true);
 
