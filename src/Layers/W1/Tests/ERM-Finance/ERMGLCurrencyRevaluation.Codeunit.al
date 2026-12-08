@@ -729,6 +729,50 @@ codeunit 134887 "ERM G/L Currency Revaluation"
         Assert.ExpectedError(StrSubstNo(SourceCurrRevalConflictErr, GLAccount."No."));
     end;
 
+    [Test]
+    procedure SourceCurrenciesFactBoxBalanceAtDateWithUnionDateFilter()
+    var
+        GLAccount: Record "G/L Account";
+        ChartOfAccounts: TestPage "Chart of Accounts";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 663235] Source Currencies FactBox on Chart of Accounts shows the balance through the last date of a Date Filter with several ranges
+        Initialize();
+
+        // [GIVEN] G/L Account "A" with source currency "C" and entries in "C" of 100 on D1, 30 on D2, 7 on D3 and 1000 on D4
+        CreateAccountWithSourceCurrencyEntries(GLAccount);
+
+        // [WHEN] Open Chart of Accounts on "A" with Date Filter "D1|D3"
+        ChartOfAccounts.OpenView();
+        ChartOfAccounts.Filter.SetFilter("Date Filter", StrSubstNo('%1|%2', WorkDate(), WorkDate() + 20));
+        ChartOfAccounts.GoToRecord(GLAccount);
+
+        // [THEN] Source Currencies FactBox shows "Source Curr. Balance at Date" = 137 and "Balance at Date" = LCY balance through D3, including the entry on D2 between the filtered dates
+        VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount."No.", WorkDate() + 20, 137);
+    end;
+
+    [Test]
+    procedure SourceCurrenciesFactBoxBalanceAtDateWithDateRangeFilter()
+    var
+        GLAccount: Record "G/L Account";
+        ChartOfAccounts: TestPage "Chart of Accounts";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 663235] Source Currencies FactBox on Chart of Accounts shows the balance through the end of a single-range Date Filter
+        Initialize();
+
+        // [GIVEN] G/L Account "A" with source currency "C" and entries in "C" of 100 on D1, 30 on D2, 7 on D3 and 1000 on D4
+        CreateAccountWithSourceCurrencyEntries(GLAccount);
+
+        // [WHEN] Open Chart of Accounts on "A" with Date Filter "D2..D3"
+        ChartOfAccounts.OpenView();
+        ChartOfAccounts.Filter.SetFilter("Date Filter", StrSubstNo('%1..%2', WorkDate() + 10, WorkDate() + 20));
+        ChartOfAccounts.GoToRecord(GLAccount);
+
+        // [THEN] Source Currencies FactBox shows "Source Curr. Balance at Date" = 137 and "Balance at Date" = LCY balance through D3
+        VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount."No.", WorkDate() + 20, 137);
+    end;
+
     local procedure AddDifferentExchangeRate(var CurrencyExchangeRate: Record "Currency Exchange Rate"; GLAccount: Record "G/L Account"; GainsLossesFactor: Integer)
     begin
         CurrencyExchangeRate.SetRange("Currency Code", GLAccount."Source Currency Code");
@@ -848,6 +892,31 @@ codeunit 134887 "ERM G/L Currency Revaluation"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
+    local procedure CreateAccountWithSourceCurrencyEntries(var GLAccount: Record "G/L Account")
+    var
+        BalGLAccount: Record "G/L Account";
+    begin
+        CreateAccountWithSameSourceCurrencySetup(GLAccount);
+        LibraryERM.CreateGLAccount(BalGLAccount);
+        BalGLAccount."Direct Posting" := true;
+        BalGLAccount.Modify();
+        PostFCYJournalWithAmount(GLAccount, WorkDate(), BalGLAccount."No.", 100);
+        PostFCYJournalWithAmount(GLAccount, WorkDate() + 10, BalGLAccount."No.", 30);
+        PostFCYJournalWithAmount(GLAccount, WorkDate() + 20, BalGLAccount."No.", 7);
+        PostFCYJournalWithAmount(GLAccount, WorkDate() + 30, BalGLAccount."No.", 1000);
+    end;
+
+    local procedure PostFCYJournalWithAmount(GLAccount: Record "G/L Account"; PostingDate: Date; BalGLAccountNo: Code[20]; FCYAmount: Decimal)
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        CreateFCYJournal(
+            GenJournalLine, GLAccount."No.", PostingDate, GenJournalLine."Bal. Account Type"::"G/L Account", BalGLAccountNo, GLAccount."Source Currency Code");
+        GenJournalLine.Validate(Amount, FCYAmount);
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
     local procedure CreateFCYJournal(var GenJournalLine: Record "Gen. Journal Line"; GLAccountNo: Code[20]; PostingDate: Date; BalAccType: Enum "Gen. Journal Account Type"; BalAccNo: Code[20]; CurrCode: Code[10])
     var
         GenJournalTemplate: Record "Gen. Journal Template";
@@ -959,6 +1028,21 @@ codeunit 134887 "ERM G/L Currency Revaluation"
           GeneralLedgerSetup."Amount Rounding Precision", 'Wrong correction amount.');
         GenJournalLine.TestField("Bal. Account Type", GenJournalLine."Bal. Account Type"::"G/L Account");
         GenJournalLine.TestField("Bal. Account No.", BalAccountNo);
+    end;
+
+    local procedure VerifySourceCurrenciesFactBoxBalances(var ChartOfAccounts: TestPage "Chart of Accounts"; GLAccountNo: Code[20]; BalanceDate: Date; ExpectedSourceCurrBalance: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetRange("G/L Account No.", GLAccountNo);
+        GLEntry.SetRange("Posting Date", 0D, BalanceDate);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(
+            ExpectedSourceCurrBalance, ChartOfAccounts.Control1905532108."Source Curr. Balance at Date".AsDecimal(),
+            'Wrong Source Curr. Balance at Date in the Source Currencies FactBox.');
+        Assert.AreEqual(
+            GLEntry.Amount, ChartOfAccounts.Control1905532108."Balance at Date".AsDecimal(),
+            'Wrong Balance at Date in the Source Currencies FactBox.');
     end;
 
     local procedure CreateGeneralJournalTemplateWithBatch(var GenJournalTemplate: Record "Gen. Journal Template"; var GenJournalBatch: Record "Gen. Journal Batch"; TemplateName: Code[10])
