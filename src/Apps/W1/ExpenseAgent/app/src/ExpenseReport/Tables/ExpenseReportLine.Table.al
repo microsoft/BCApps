@@ -1324,7 +1324,6 @@ table 6907 "Expense Report Line"
         OnlyRelinkToAnotherReportErr: Label 'You can only relink an expense report line to another expense report.';
         ExpenseUserNotTravelerErr: Label 'Expense User %1 is not a traveler on Travel Request %2.', Comment = '%1 = Expense User No., %2 = Travel Request No.';
         BillableCustomerAndProjectErr: Label 'You cannot use both %1 and %2 at the same time.', Comment = '%1 = Billable to Customer field caption, %2 = Project No. field caption';
-        ReceiptDatedBeforeExchRateErr: Label 'You cannot upload a receipt dated before %1 for currency %2. Please update the Currency Exchange Rates setup or contact your administrator before proceeding.', Comment = '%1 = Currency Date, %2 = Currency Code';
         CardLineSourceFieldCannotChangeErr: Label '%1 cannot be changed on an expense report line linked to a corporate card transaction.', Comment = '%1 = field caption';
 
     local procedure CheckCorporateCardSourceFields()
@@ -2076,23 +2075,20 @@ table 6907 "Expense Report Line"
     // declaration when it falls under the no-receipt limit; on other lines the declaration is never changed.
     internal procedure UpdateNoReceiptType()
     var
-        ExpenseCategory: Record "Expense Category";
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        ReceiptRequirement: Codeunit "EA Receipt Requirement";
         IsLostReceipt: Boolean;
     begin
         IsLostReceipt := Rec."No Receipt Type" = Rec."No Receipt Type"::"Lost Receipt";
         if IsLostReceipt and not IsLinkedToCardTransaction() then
             exit;
 
-        ExpenseAgentSetup.GetRecordOnce();
-        if ExpenseAgentSetup."Allow No Receipt" then
-            if ExpenseCategory.Get(Rec."Expense Category") then
-                if Rec."Amount (LCY)" < ExpenseCategory."Amount Limit for No Receipt" then begin
-                    if IsLostReceipt then
-                        NoReceiptDeclarationMgt.ClearDeclaration(Rec);
-                    Rec."No Receipt Type" := Rec."No Receipt Type"::"Receipt not needed";
-                    exit;
-                end;
+        if ReceiptRequirement.IsReceiptNotNeeded(Rec."Expense Category", Rec."Amount (LCY)") then begin
+            if IsLostReceipt then
+                NoReceiptDeclarationMgt.ClearDeclaration(Rec);
+            Rec."No Receipt Type" := Rec."No Receipt Type"::"Receipt not needed";
+            exit;
+        end;
 
         if IsLostReceipt then
             exit;
@@ -2195,25 +2191,18 @@ table 6907 "Expense Report Line"
     end;
 
     local procedure UpdateAmountLCY()
+    var
+        ReceiptRequirement: Codeunit "EA Receipt Requirement";
     begin
         UpdateCurrencyFactor();
 
+        // The reimbursable and refundable amounts are rounded later with the expense currency.
         ExpenseCurrency.Initialize(Rec."Expense Currency Code");
-        if Rec."Expense Currency Code" = '' then begin
-            Rec."Amount (LCY)" := Rec.Amount;
-            Rec."Non-Refundable Amount (LCY)" := Rec."Non-Refundable Amount";
-        end else begin
-            Rec."Amount (LCY)" :=
-                Round(
-                    CurrencyExchangeRate.ExchangeAmtFCYToLCY(
-                        GetExpenseCurrencyDate(), Rec."Expense Currency Code", Rec.Amount, Rec."Expense Currency Factor"),
-                    ExpenseCurrency."Amount Rounding Precision");
-            Rec."Non-Refundable Amount (LCY)" :=
-                Round(
-                    CurrencyExchangeRate.ExchangeAmtFCYToLCY(
-                        GetExpenseCurrencyDate(), Rec."Expense Currency Code", Rec."Non-Refundable Amount", Rec."Expense Currency Factor"),
-                    ExpenseCurrency."Amount Rounding Precision");
-        end;
+        Rec."Amount (LCY)" :=
+            ReceiptRequirement.CalcAmountLCY(Rec.Amount, Rec."Expense Currency Code", Rec."Expense Date", Rec."Expense Currency Factor");
+        Rec."Non-Refundable Amount (LCY)" :=
+            ReceiptRequirement.CalcAmountLCY(
+                Rec."Non-Refundable Amount", Rec."Expense Currency Code", Rec."Expense Date", Rec."Expense Currency Factor");
     end;
 
     local procedure UpdateAmountByReimbursementType()
@@ -2325,21 +2314,9 @@ table 6907 "Expense Report Line"
 
     local procedure UpdateCurrencyFactor()
     var
-        UpdateCurrencyExchangeRates: Codeunit "Update Currency Exchange Rates";
-        CurrencyDate: Date;
+        ReceiptRequirement: Codeunit "EA Receipt Requirement";
     begin
-        if Rec."Expense Currency Code" <> '' then begin
-            if Rec."Expense Date" <> 0D then
-                CurrencyDate := "Expense Date"
-            else
-                CurrencyDate := WorkDate();
-
-            if UpdateCurrencyExchangeRates.ExchangeRatesForCurrencyExist(CurrencyDate, Rec."Expense Currency Code") then
-                Rec."Expense Currency Factor" := CurrencyExchangeRate.ExchangeRate(CurrencyDate, Rec."Expense Currency Code")
-            else
-                Error(ReceiptDatedBeforeExchRateErr, CurrencyDate, Rec."Expense Currency Code");
-        end else
-            Rec."Expense Currency Factor" := 0;
+        Rec."Expense Currency Factor" := ReceiptRequirement.GetCurrencyFactor(Rec."Expense Currency Code", Rec."Expense Date");
     end;
 
     /// <summary>

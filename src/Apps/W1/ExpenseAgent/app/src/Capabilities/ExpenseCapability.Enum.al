@@ -154,4 +154,12 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Card Line No Receipt Declaration', Locked = true;
     }
+
+    /// <summary>
+    /// expenseUsers({id})/receiptRequirementChecks returns whether an expense needs a receipt without saving anything.
+    /// </summary>
+    value(17; ReceiptRequirementCheck)
+    {
+        Caption = 'Receipt Requirement Check', Locked = true;
+    }
 }

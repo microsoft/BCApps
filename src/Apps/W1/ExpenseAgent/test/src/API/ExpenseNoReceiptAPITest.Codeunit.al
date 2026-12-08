@@ -198,6 +198,156 @@ codeunit 148367 "Expense No Receipt API Test"
         Assert.IsTrue(IsNullGuid(Expense."No Receipt Declaration ID"), 'The bound action must not silently attest.');
     end;
 
+    [Test]
+    procedure ReceiptRequirementCheckUnderLimitSavesNothing()
+    var
+        Expense: Record Expense;
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
+        Response: JsonObject;
+        ExpenseCount: Integer;
+    begin
+        // [SCENARIO] A check under the category's limit returns Receipt not needed without creating an expense
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        CreateCategoryWithNoReceiptLimit(ExpenseCategory, ExpenseCategory."Attachment Enforcement"::"Not needed under limit", 50);
+        ExpenseCount := Expense.Count();
+
+        // [WHEN] Checking an amount of 20 LCY
+        Response := PostReceiptRequirementCheck(ExpenseUser, ExpenseCategory.Code, 20, '');
+
+        // [THEN] No receipt is needed and nothing is saved
+        Assert.IsFalse(GetResponseBoolean(Response, 'receiptRequired'), 'Under the limit no receipt is needed.');
+        Assert.AreEqual(ExpenseCount, Expense.Count(), 'A receipt requirement check must not create an expense.');
+    end;
+
+    [Test]
+    procedure ReceiptRequirementCheckConvertsForeignCurrencyAsSavedExpense()
+    var
+        Expense: Record Expense;
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
+        Response: JsonObject;
+        CurrencyCode: Code[10];
+    begin
+        // [SCENARIO] A foreign currency check compares the limit with the LCY amount of the same expense when saved
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        CreateCategoryWithNoReceiptLimit(ExpenseCategory, ExpenseCategory."Attachment Enforcement"::Error, 0);
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 2, 1);
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, CurrencyCode, 100);
+        Assert.AreNotEqual(100, Expense."Amount (LCY)", 'The test currency must have a different exchange rate.');
+
+        // [GIVEN] The limit equals the saved expense's LCY amount, which requires a receipt
+        ExpenseCategory."Amount Limit for No Receipt" := Expense."Amount (LCY)";
+        ExpenseCategory.Modify();
+        // [WHEN] Checking the same amount, currency and date
+        Response := PostReceiptRequirementCheck(ExpenseUser, ExpenseCategory.Code, 100, CurrencyCode);
+        // [THEN] A receipt is required
+        Assert.IsTrue(GetResponseBoolean(Response, 'receiptRequired'), 'At the limit a receipt is required.');
+
+        // [GIVEN] The limit is just above the saved expense's LCY amount
+        ExpenseCategory."Amount Limit for No Receipt" := Expense."Amount (LCY)" + 0.01;
+        ExpenseCategory.Modify();
+        // [WHEN] Checking again
+        Response := PostReceiptRequirementCheck(ExpenseUser, ExpenseCategory.Code, 100, CurrencyCode);
+        // [THEN] No receipt is needed
+        Assert.IsFalse(GetResponseBoolean(Response, 'receiptRequired'), 'Under the limit no receipt is needed.');
+    end;
+
+    [Test]
+    procedure ReceiptRequirementCheckWithWarningEnforcementIsNotRequired()
+    var
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
+        Response: JsonObject;
+    begin
+        // [SCENARIO] A category that only warns about a missing receipt doesn't require one
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        CreateCategoryWithNoReceiptLimit(ExpenseCategory, ExpenseCategory."Attachment Enforcement"::Warning, 0);
+
+        // [WHEN] Checking an amount over the limit
+        Response := PostReceiptRequirementCheck(ExpenseUser, ExpenseCategory.Code, 10, '');
+
+        // [THEN] No receipt is required
+        Assert.IsFalse(GetResponseBoolean(Response, 'receiptRequired'), 'A warning never blocks release.');
+    end;
+
+    [Test]
+    procedure ReceiptRequirementCheckWithoutExchangeRateFails()
+    var
+        Currency: Record Currency;
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
+    begin
+        // [SCENARIO] A currency without an exchange rate fails as when saving an expense
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        CreateCategoryWithNoReceiptLimit(ExpenseCategory, ExpenseCategory."Attachment Enforcement"::Error, 50);
+        LibraryERM.CreateCurrency(Currency);
+        Commit();
+
+        // [WHEN] Checking an amount in that currency
+        asserterror PostReceiptRequirementCheck(ExpenseUser, ExpenseCategory.Code, 10, Currency.Code);
+
+        // [THEN] The expense exchange rate error is returned
+        Assert.ExpectedError('You cannot upload a receipt dated before');
+    end;
+
+    [Test]
+    procedure ReceiptRequirementCheckWithoutCategoryFails()
+    var
+        ExpenseUser: Record "Expense User";
+    begin
+        // [SCENARIO] A check needs a category
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        Commit();
+
+        // [WHEN] Checking without a category
+        asserterror PostReceiptRequirementCheck(ExpenseUser, '', 10, '');
+
+        // [THEN] The category is required
+        Assert.ExpectedError('Expense Category must have a value');
+    end;
+
+    local procedure CreateCategoryWithNoReceiptLimit(var ExpenseCategory: Record "Expense Category"; AttachmentEnforcement: Enum "Expense Attachment Enforcement"; NoReceiptLimit: Decimal)
+    begin
+        LibraryExpense.CreateExpenseCategory(
+            ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        ExpenseCategory."Attachment Enforcement" := AttachmentEnforcement;
+        ExpenseCategory."Amount Limit for No Receipt" := NoReceiptLimit;
+        ExpenseCategory.Modify();
+    end;
+
+    local procedure PostReceiptRequirementCheck(ExpenseUser: Record "Expense User"; ExpenseCategoryCode: Code[20]; Amount: Decimal; CurrencyCode: Code[10]) Response: JsonObject
+    var
+        RequestBody: JsonObject;
+        RequestText: Text;
+        ResponseText: Text;
+        TargetURL: Text;
+    begin
+        Commit();
+        RequestBody.Add('expenseCategory', ExpenseCategoryCode);
+        RequestBody.Add('amount', Amount);
+        RequestBody.Add('currencyCode', CurrencyCode);
+        RequestBody.Add('expenseDate', Format(WorkDate(), 0, 9));
+        RequestBody.WriteTo(RequestText);
+        TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
+            Format(ExpenseUser.SystemId), Page::"Expense Users API", 'expenseUsers', 'receiptRequirementChecks');
+        LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, RequestText, ResponseText, 201);
+        Response.ReadFrom(ResponseText);
+    end;
+
+    local procedure GetResponseBoolean(Response: JsonObject; PropertyName: Text): Boolean
+    var
+        Token: JsonToken;
+    begin
+        Response.Get(PropertyName, Token);
+        exit(Token.AsValue().AsBoolean());
+    end;
+
     local procedure CreateExpense(var Expense: Record Expense)
     var
         ExpenseUser: Record "Expense User";
