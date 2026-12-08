@@ -49,7 +49,7 @@ codeunit 7320 "Whse. Undo Quantity"
         if WarehouseEntry.FindSet() then
             repeat
                 InsertTempWhseJnlLineFromWhseEntry(
-                    ItemJnlLine, WarehouseEntry, Abs(WarehouseEntry.Quantity), Abs(WarehouseEntry."Qty. (Base)"),
+                    ItemJnlLine, WarehouseEntry, true, 0, 0,
                     SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc, TempWhseJnlLine, NextLineNo);
             until WarehouseEntry.Next() = 0;
     end;
@@ -78,7 +78,7 @@ codeunit 7320 "Whse. Undo Quantity"
                     else
                         QtyToUndo := UOMMgt.CalcQtyFromBase(QtyBaseToUndo, WarehouseEntry."Qty. per Unit of Measure");
                     InsertTempWhseJnlLineFromWhseEntry(
-                        ItemJnlLine, WarehouseEntry, QtyToUndo, QtyBaseToUndo,
+                        ItemJnlLine, WarehouseEntry, false, QtyToUndo, QtyBaseToUndo,
                         SourceType, SourceSubType, SourceNo, SourceLineNo, RefDoc, TempWhseJnlLine, NextLineNo);
                 end;
             until WarehouseEntry.Next() = 0;
@@ -118,7 +118,7 @@ codeunit 7320 "Whse. Undo Quantity"
         TempUndoneItemLedgEntry.Reset();
     end;
 
-    local procedure InsertTempWhseJnlLineFromWhseEntry(var ItemJnlLine: Record "Item Journal Line"; WarehouseEntry: Record "Warehouse Entry"; QtyToUndo: Decimal; QtyBaseToUndo: Decimal; SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; RefDoc: Integer; var TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var NextLineNo: Integer)
+    local procedure InsertTempWhseJnlLineFromWhseEntry(var ItemJnlLine: Record "Item Journal Line"; var WarehouseEntry: Record "Warehouse Entry"; UndoFullWhseEntryQty: Boolean; QtyToUndo: Decimal; QtyBaseToUndo: Decimal; SourceType: Integer; SourceSubType: Integer; SourceNo: Code[20]; SourceLineNo: Integer; RefDoc: Integer; var TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var NextLineNo: Integer)
     var
         WhseManagement: Codeunit "Whse. Management";
         WMSManagement: Codeunit "WMS Management";
@@ -129,8 +129,13 @@ codeunit 7320 "Whse. Undo Quantity"
             ItemJnlLine."Entry Type" := ItemJnlLine."Entry Type"::"Negative Adjmt."
         else
             ItemJnlLine."Entry Type" := ItemJnlLine."Entry Type"::"Positive Adjmt.";
-        ItemJnlLine.Quantity := QtyToUndo;
-        ItemJnlLine."Quantity (Base)" := QtyBaseToUndo;
+        if UndoFullWhseEntryQty then begin
+            ItemJnlLine.Quantity := Abs(WarehouseEntry.Quantity);
+            ItemJnlLine."Quantity (Base)" := Abs(WarehouseEntry."Qty. (Base)");
+        end else begin
+            ItemJnlLine.Quantity := QtyToUndo;
+            ItemJnlLine."Quantity (Base)" := QtyBaseToUndo;
+        end;
         ItemJnlLine."Qty. per Unit of Measure" := WarehouseEntry."Qty. per Unit of Measure";
         OnInsertTempWhseJnlLineOnBeforeCreateWhseJnlLine(ItemJnlLine);
         WMSManagement.CreateWhseJnlLine(ItemJnlLine, 0, TempWhseJnlLine, false);
