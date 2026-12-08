@@ -47,23 +47,25 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
 #if not CLEAN29
     [Test]
     [Scope('OnPrem')]
-    procedure LegacyPOModelDeploymentUsesTrimmedOverride()
+    procedure LegacyPOModelDeploymentIgnoresLegacyOverride()
+    var
+        AOAIDeployments: Codeunit "AOAI Deployments";
     begin
-        VerifyLegacyPOModelDeployment(true, '  gpt-41-latest  ', 'gpt-41-latest');
-        VerifyLegacyPOModelDeployment(true, ' GPT-41-LATEST ', 'gpt-41-latest');
-        VerifyLegacyPOModelDeployment(true, 'gpt-56-ceres-latest', 'gpt-56-ceres-latest');
+        VerifyLegacyPOModelDeployment(true, '  gpt-41-latest  ', AOAIDeployments.GetGPT6ChatLatest());
+        VerifyLegacyPOModelDeployment(true, ' GPT-41-LATEST ', AOAIDeployments.GetGPT6ChatLatest());
+        VerifyLegacyPOModelDeployment(true, 'gpt-56-ceres-latest', AOAIDeployments.GetGPT6ChatLatest());
     end;
 
     [Test]
     [Scope('OnPrem')]
-    procedure LegacyPOModelDeploymentDefaultsToCeres()
+    procedure LegacyPOModelDeploymentUsesGPT6()
     var
         AOAIDeployments: Codeunit "AOAI Deployments";
     begin
-        VerifyLegacyPOModelDeployment(false, '', AOAIDeployments.GetGPT56CeresLatest());
-        VerifyLegacyPOModelDeployment(true, '', AOAIDeployments.GetGPT56CeresLatest());
-        VerifyLegacyPOModelDeployment(true, '   ', AOAIDeployments.GetGPT56CeresLatest());
-        VerifyLegacyPOModelDeployment(true, 'custom-model-deployment', AOAIDeployments.GetGPT56CeresLatest());
+        VerifyLegacyPOModelDeployment(false, '', AOAIDeployments.GetGPT6ChatLatest());
+        VerifyLegacyPOModelDeployment(true, '', AOAIDeployments.GetGPT6ChatLatest());
+        VerifyLegacyPOModelDeployment(true, '   ', AOAIDeployments.GetGPT6ChatLatest());
+        VerifyLegacyPOModelDeployment(true, 'custom-model-deployment', AOAIDeployments.GetGPT6ChatLatest());
     end;
 
     local procedure VerifyLegacyPOModelDeployment(SecretExists: Boolean; OverrideValue: Text; ExpectedDeployment: Text)
