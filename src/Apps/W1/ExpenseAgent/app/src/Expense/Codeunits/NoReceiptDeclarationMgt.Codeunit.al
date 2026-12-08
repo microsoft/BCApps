@@ -187,10 +187,10 @@ codeunit 6925 "No Receipt Declaration Mgt."
     end;
 
     var
-        NoReceiptNotAllowedErr: Label 'No receipt declarations are not allowed by the current expense policy.';
+        NoReceiptNotAllowedErr: Label 'Lost receipt declarations are not allowed by the current expense policy.';
         ReasonRequiredErr: Label 'Enter the reason the original receipt is unavailable.';
-        AttestationRequiredErr: Label 'Confirm the declaration before creating the no receipt document.';
+        AttestationRequiredErr: Label 'Confirm the declaration before creating the lost receipt document.';
         OriginalReceiptExistsErr: Label 'Expense %1 already has an original receipt.', Comment = '%1 = Expense No.';
         DeclarationGenerationFailedErr: Label 'The no receipt declaration could not be generated.';
-        DeclarationFileNameLbl: Label 'NO-RECEIPT-DECLARATION-%1', Comment = '%1 = Expense No.';
+        DeclarationFileNameLbl: Label 'LOST-RECEIPT-DECLARATION-%1', Comment = '%1 = Expense No.';
 }
