@@ -465,11 +465,13 @@ codeunit 148338 "Expense Permissions Test"
         // [GIVEN] A provider has an automatic card number series, and the caller has only the selected Expense Management role.
         CorpCardTestLib.InitializeCorpCardData();
         SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        // Initialize page plumbing before restricting the card insertion and number-series update.
+        CorpCardPage.OpenNew();
+        Assert.IsFalse(CorpCard.Get('CSV0001'), 'The automatically numbered card must not be inserted during page initialization.');
         LibraryLowerPermissions.StartLoggingNAVPermissions();
         LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
 
         // [WHEN] A card is created through its page without entering an identifier.
-        CorpCardPage.OpenNew();
         CorpCardPage."Provider Code".SetValue('CORPCARDCSV');
         CorpCardPage."Masked Card No.".SetValue('0001');
         CorpCardPage.Close();
