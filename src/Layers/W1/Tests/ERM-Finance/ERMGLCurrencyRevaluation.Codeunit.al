@@ -733,6 +733,7 @@ codeunit 134887 "ERM G/L Currency Revaluation"
     procedure SourceCurrenciesFactBoxBalanceAtDateWithUnionDateFilter()
     var
         GLAccount: Record "G/L Account";
+        OtherGLAccount: Record "G/L Account";
         ChartOfAccounts: TestPage "Chart of Accounts";
     begin
         // [FEATURE] [AI test 1.0]
@@ -742,13 +743,17 @@ codeunit 134887 "ERM G/L Currency Revaluation"
         // [GIVEN] G/L Account "A" with source currency "C" and entries in "C" of 100 on D1, 30 on D2, 7 on D3 and 1000 on D4
         CreateAccountWithSourceCurrencyEntries(GLAccount);
 
-        // [WHEN] Open Chart of Accounts on "A" with Date Filter "D1|D3"
+        // [GIVEN] G/L Account "B" with another source currency and the same entries
+        CreateAccountWithSourceCurrencyEntries(OtherGLAccount);
+
+        // [WHEN] Open Chart of Accounts with Date Filter "D1|D3", select "B" and then "A"
         ChartOfAccounts.OpenView();
         ChartOfAccounts.Filter.SetFilter("Date Filter", StrSubstNo('%1|%2', WorkDate(), WorkDate() + 20));
+        ChartOfAccounts.GoToRecord(OtherGLAccount);
         ChartOfAccounts.GoToRecord(GLAccount);
 
-        // [THEN] Source Currencies FactBox shows "Source Curr. Balance at Date" = 137 and "Balance at Date" = LCY balance through D3, including the entry on D2 between the filtered dates
-        VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount."No.", WorkDate() + 20, 137);
+        // [THEN] Source Currencies FactBox shows only currency "C" of "A", with "Source Curr. Balance at Date" = 137 and "Balance at Date" = LCY balance through D3, including the entry on D2 between the filtered dates
+        VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount, WorkDate() + 20, 137);
     end;
 
     [Test]
@@ -770,7 +775,7 @@ codeunit 134887 "ERM G/L Currency Revaluation"
         ChartOfAccounts.GoToRecord(GLAccount);
 
         // [THEN] Source Currencies FactBox shows "Source Curr. Balance at Date" = 137 and "Balance at Date" = LCY balance through D3
-        VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount."No.", WorkDate() + 20, 137);
+        VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount, WorkDate() + 20, 137);
     end;
 
     local procedure AddDifferentExchangeRate(var CurrencyExchangeRate: Record "Currency Exchange Rate"; GLAccount: Record "G/L Account"; GainsLossesFactor: Integer)
@@ -1030,19 +1035,24 @@ codeunit 134887 "ERM G/L Currency Revaluation"
         GenJournalLine.TestField("Bal. Account No.", BalAccountNo);
     end;
 
-    local procedure VerifySourceCurrenciesFactBoxBalances(var ChartOfAccounts: TestPage "Chart of Accounts"; GLAccountNo: Code[20]; BalanceDate: Date; ExpectedSourceCurrBalance: Decimal)
+    local procedure VerifySourceCurrenciesFactBoxBalances(var ChartOfAccounts: TestPage "Chart of Accounts"; GLAccount: Record "G/L Account"; BalanceDate: Date; ExpectedSourceCurrBalance: Decimal)
     var
         GLEntry: Record "G/L Entry";
     begin
-        GLEntry.SetRange("G/L Account No.", GLAccountNo);
+        GLEntry.SetRange("G/L Account No.", GLAccount."No.");
         GLEntry.SetRange("Posting Date", 0D, BalanceDate);
         GLEntry.CalcSums(Amount);
+        ChartOfAccounts.Control1905532108.First();
+        Assert.AreEqual(
+            GLAccount."Source Currency Code", ChartOfAccounts.Control1905532108."Currency Code".Value(),
+            'Wrong currency in the Source Currencies FactBox.');
         Assert.AreEqual(
             ExpectedSourceCurrBalance, ChartOfAccounts.Control1905532108."Source Curr. Balance at Date".AsDecimal(),
             'Wrong Source Curr. Balance at Date in the Source Currencies FactBox.');
         Assert.AreEqual(
             GLEntry.Amount, ChartOfAccounts.Control1905532108."Balance at Date".AsDecimal(),
             'Wrong Balance at Date in the Source Currencies FactBox.');
+        Assert.IsFalse(ChartOfAccounts.Control1905532108.Next(), 'Source Currencies FactBox shows currencies of other G/L accounts.');
     end;
 
     local procedure CreateGeneralJournalTemplateWithBatch(var GenJournalTemplate: Record "Gen. Journal Template"; var GenJournalBatch: Record "Gen. Journal Batch"; TemplateName: Code[10])
