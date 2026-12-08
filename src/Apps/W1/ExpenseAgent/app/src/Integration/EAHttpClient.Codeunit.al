@@ -11,6 +11,7 @@ using System.Apps;
 using System.Azure.Identity;
 using System.Azure.KeyVault;
 using System.Environment;
+using System.Environment.Configuration;
 using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Authentication;
@@ -36,6 +37,11 @@ codeunit 6941 "EA Http Client"
         ErpConfigCanConfigureRequiredErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to turn on Can Configure Agent for you in Agent Access Control in Expense Management Setup.';
         ErpConfigUserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
         ErpConfigTenantMismatchErr: Label 'You can''t enable or disable Expense Agent because the Microsoft Entra organization you''re signed in with doesn''t match the organization of this Business Central environment. Sign in with an account from this organization. Guest users and external administrators can''t set up Expense Agent.';
+        ErpConfigAppPermissionDeniedErr: Label 'The Expense Agent application doesn''t have the permissions it needs in Business Central. Ask your administrator to check the permission sets of the Expense Agent application in Microsoft Entra Applications. If another extension needs more permissions, for example in code that runs when a company is opened, contact the developer of that extension.';
+        ErpConfigAppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on table %2 %3 in Business Central. Ask your administrator to check the permission sets of the Expense Agent application in Microsoft Entra Applications. If another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension.', Comment = '%1 = permission, such as Read or Insert; %2 = table number; %3 = table name';
+        ErpConfigAppEntitlementRequiredErr: Label 'The entitlements of the Expense Agent application don''t allow the access it needs in Business Central. Assigning permission sets doesn''t fix this. Contact your administrator or the developer of the extension that needs this access.';
+        ErpConfigAppEntitlementRequiredDetailErr: Label 'The entitlements of the Expense Agent application don''t include %1 permission on table %2 %3 in Business Central. Assigning permission sets doesn''t fix this. Contact your administrator or the developer of the extension that needs this access.', Comment = '%1 = permission, such as Read or Insert; %2 = table number; %3 = table name';
+        OpenExpenseAgentApplicationLbl: Label 'Open Expense Agent application';
         ErpConfigAccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
         ErpConfigTemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
         ErpConfigRetryAfterMinutesErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in %1 minutes.', Comment = '%1 = number of minutes to wait before trying again';
@@ -48,7 +54,18 @@ codeunit 6941 "EA Http Client"
         ErpConfigurePermissionRequiredCodeTok: Label 'ERP_CONFIGURE_PERMISSION_REQUIRED', Locked = true;
         ErpConfigureUserNotFoundCodeTok: Label 'ERP_CONFIGURE_USER_NOT_FOUND', Locked = true;
         ErpConfigureTenantMismatchCodeTok: Label 'ERP_CONFIGURE_TENANT_MISMATCH', Locked = true;
+        ErpConfigureAppPermissionDeniedCodeTok: Label 'ERP_CONFIGURE_APP_PERMISSION_DENIED', Locked = true;
+        ErpConfigureAppEntitlementRequiredCodeTok: Label 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', Locked = true;
         AuthFailedCodeTok: Label 'AUTH_FAILED', Locked = true;
+        ServiceParamsPropertyTok: Label 'params', Locked = true;
+        ObjectTypeParamTok: Label 'objectType', Locked = true;
+        ObjectIdParamTok: Label 'objectId', Locked = true;
+        ObjectNameParamTok: Label 'objectName', Locked = true;
+        PermissionParamTok: Label 'permission', Locked = true;
+        TableDataObjectTypeTok: Label 'TableData', Locked = true;
+        DigitsTok: Label '0123456789', Locked = true;
+        KnownPermissionsTok: Label 'Read,Insert,Modify,Delete,Execute,IndirectRead,IndirectInsert,IndirectModify,IndirectDelete', Locked = true;
+        ObjectNameForbiddenCharactersTok: Label '<>"%{}[]\/:;|`', Locked = true;
         ServiceErrorCodePropertyTok: Label 'errorCode', Locked = true;
         ServiceErrorCodeCharactersTok: Label 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_', Locked = true;
         HttpMethodDimensionTok: Label 'HttpMethod', Locked = true;
@@ -653,6 +670,10 @@ codeunit 6941 "EA Http Client"
                         SetErpConfigAccessControlError(FailureErrorInfo, ErpConfigUserNotFoundErr);
                     ErpConfigureTenantMismatchCodeTok:
                         FailureErrorInfo.Message := ErpConfigTenantMismatchErr;
+                    ErpConfigureAppPermissionDeniedCodeTok:
+                        SetErpConfigAppPermissionError(FailureErrorInfo, ResponseBody);
+                    ErpConfigureAppEntitlementRequiredCodeTok:
+                        FailureErrorInfo.Message := GetErpConfigAppEntitlementMessage(ResponseBody);
                     AuthFailedCodeTok:
                         FailureErrorInfo.Message := CouldNotGetAccessTokenErr;
                     else
@@ -769,6 +790,111 @@ codeunit 6941 "EA Http Client"
         if AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then begin
             FailureErrorInfo.PageNo := Page::"Expense Agent Setup";
             FailureErrorInfo.AddNavigationAction(OpenExpenseManagementSetupLbl);
+        end;
+    end;
+
+    local procedure SetErpConfigAppPermissionError(var FailureErrorInfo: ErrorInfo; ResponseBody: Text)
+    var
+        AadApplication: Record "AAD Application";
+        ExpenseAgentEntraApp: Codeunit "Expense Agent Entra App Mgt.";
+        ObjectId: Text;
+        ObjectName: Text;
+        Permission: Text;
+    begin
+        if GetDeniedPermission(ResponseBody, ObjectId, ObjectName, Permission) then
+            FailureErrorInfo.Message := StrSubstNo(ErpConfigAppPermissionDeniedDetailErr, Permission, ObjectId, ObjectName)
+        else
+            FailureErrorInfo.Message := ErpConfigAppPermissionDeniedErr;
+
+        // Only users who can change the Expense Agent application get the action that opens it.
+        if not (AadApplication.ReadPermission() and AadApplication.WritePermission()) then
+            exit;
+        if not AadApplication.Get(ExpenseAgentEntraApp.GetAadAppId()) then
+            exit;
+        FailureErrorInfo.PageNo := Page::"AAD Application Card";
+        FailureErrorInfo.RecordId := AadApplication.RecordId();
+        FailureErrorInfo.AddNavigationAction(OpenExpenseAgentApplicationLbl);
+    end;
+
+    local procedure GetErpConfigAppEntitlementMessage(ResponseBody: Text): Text
+    var
+        ObjectId: Text;
+        ObjectName: Text;
+        Permission: Text;
+    begin
+        if GetDeniedPermission(ResponseBody, ObjectId, ObjectName, Permission) then
+            exit(StrSubstNo(ErpConfigAppEntitlementRequiredDetailErr, Permission, ObjectId, ObjectName));
+        exit(ErpConfigAppEntitlementRequiredErr);
+    end;
+
+    /// <summary>
+    /// Reads the denied table permission from the params of a problem response.
+    /// Every part must be well-formed; otherwise nothing is returned so that free text never reaches the UI.
+    /// </summary>
+    local procedure GetDeniedPermission(ResponseBody: Text; var ObjectId: Text; var ObjectName: Text; var Permission: Text): Boolean
+    var
+        ObjectType: Text;
+        ControlCharacters: Text;
+    begin
+        if not TryReadDeniedPermission(ResponseBody, ObjectType, ObjectId, ObjectName, Permission) then
+            exit(false);
+        if ObjectType <> TableDataObjectTypeTok then
+            exit(false);
+        if (ObjectId = '') or (StrLen(ObjectId) > 10) or (DelChr(ObjectId, '=', DigitsTok) <> '') then
+            exit(false);
+        if not IsKnownPermission(Permission) then
+            exit(false);
+        ObjectName := DelChr(ObjectName, '<>', ' ');
+        if (ObjectName = '') or (StrLen(ObjectName) > 120) then
+            exit(false);
+        ControlCharacters := GetControlCharacters();
+        if DelChr(ObjectName, '=', ObjectNameForbiddenCharactersTok + ControlCharacters) <> ObjectName then
+            exit(false);
+        exit(true);
+    end;
+
+    [TryFunction]
+    local procedure TryReadDeniedPermission(ResponseBody: Text; var ObjectType: Text; var ObjectId: Text; var ObjectName: Text; var Permission: Text)
+    var
+        ResponseJson: JsonObject;
+        ParamsToken: JsonToken;
+        ParamsJson: JsonObject;
+    begin
+        ResponseJson.ReadFrom(ResponseBody);
+        ResponseJson.Get(ServiceParamsPropertyTok, ParamsToken);
+        ParamsJson := ParamsToken.AsObject();
+        ObjectType := GetParamText(ParamsJson, ObjectTypeParamTok);
+        ObjectId := GetParamText(ParamsJson, ObjectIdParamTok);
+        ObjectName := GetParamText(ParamsJson, ObjectNameParamTok);
+        Permission := GetParamText(ParamsJson, PermissionParamTok);
+    end;
+
+    local procedure GetParamText(ParamsJson: JsonObject; ParamName: Text): Text
+    var
+        ParamToken: JsonToken;
+    begin
+        if not ParamsJson.Get(ParamName, ParamToken) then
+            exit('');
+        if not ParamToken.IsValue() then
+            exit('');
+        if ParamToken.AsValue().IsNull() then
+            exit('');
+        exit(ParamToken.AsValue().AsText());
+    end;
+
+    local procedure IsKnownPermission(Permission: Text): Boolean
+    begin
+        exit(KnownPermissionsTok.Split(',').Contains(Permission));
+    end;
+
+    local procedure GetControlCharacters() ControlCharacters: Text
+    var
+        CharacterCode: Integer;
+        Character: Char;
+    begin
+        for CharacterCode := 0 to 31 do begin
+            Character := CharacterCode;
+            ControlCharacters += Format(Character);
         end;
     end;
 

@@ -37,6 +37,11 @@ codeunit 148361 "Expense Agent Config. Test"
         UserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
         TenantMismatchErr: Label 'You can''t enable or disable Expense Agent because the Microsoft Entra organization you''re signed in with doesn''t match the organization of this Business Central environment. Sign in with an account from this organization. Guest users and external administrators can''t set up Expense Agent.';
         TemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in a few minutes.';
+        AppPermissionDeniedErr: Label 'The Expense Agent application doesn''t have the permissions it needs in Business Central. Ask your administrator to check the permission sets of the Expense Agent application in Microsoft Entra Applications. If another extension needs more permissions, for example in code that runs when a company is opened, contact the developer of that extension.';
+        AppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on table %2 %3 in Business Central. Ask your administrator to check the permission sets of the Expense Agent application in Microsoft Entra Applications. If another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension.', Comment = '%1 = permission; %2 = table number; %3 = table name';
+        AppEntitlementRequiredErr: Label 'The entitlements of the Expense Agent application don''t allow the access it needs in Business Central. Assigning permission sets doesn''t fix this. Contact your administrator or the developer of the extension that needs this access.';
+        AppEntitlementRequiredDetailErr: Label 'The entitlements of the Expense Agent application don''t include %1 permission on table %2 %3 in Business Central. Assigning permission sets doesn''t fix this. Contact your administrator or the developer of the extension that needs this access.', Comment = '%1 = permission; %2 = table number; %3 = table name';
+        AppDenialBodyTok: Label '{"status":403,"detail":"Sample service text","retryable":false,"errorCode":"%1","params":{"objectType":"%2","objectId":"%3","objectName":"%4","permission":"%5"}}', Locked = true;
         RetryAfterMinutesErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again in %1 minutes.', Comment = '%1 = number of minutes';
         RetryAfterDateTimePrefixTxt: Label 'The Expense Agent service couldn''t complete the request right now. Try again after ';
         MockServiceBaseUrlTok: Label 'https://expense-agent.test', Locked = true;
@@ -596,6 +601,58 @@ codeunit 148361 "Expense Agent Config. Test"
         // [WHEN] The registration failure error is built
         // [THEN] The generic access message is shown
         Assert.ExpectedMessage(AccessDeniedErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"SOME_OTHER_CODE","detail":"Sample service text"}'));
+    end;
+
+    [Test]
+    procedure ErpConfigAppPermissionDeniedShowsMissingPermission()
+    var
+        AadApplication: Record "AAD Application";
+        EAHttpClient: Codeunit "EA Http Client";
+        ExpenseAgentEntraApp: Codeunit "Expense Agent Entra App Mgt.";
+        FailureErrorInfo: ErrorInfo;
+    begin
+        // [SCENARIO 659672] When Business Central denies the Expense Agent application a permission, the admin sees which one
+        // [GIVEN] The service rejects registration with HTTP 403, errorCode ERP_CONFIGURE_APP_PERMISSION_DENIED and the denied table permission
+        // [WHEN] The registration failure error is built
+        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'TableData', '6995', 'Expense Agent Access Control', 'Read'), CreateGuid());
+        // [THEN] The message names the permission and the table, and users who can change the application get an action that opens it
+        Assert.ExpectedMessage(StrSubstNo(AppPermissionDeniedDetailErr, 'Read', '6995', 'Expense Agent Access Control'), FailureErrorInfo.Message);
+        if AadApplication.ReadPermission() and AadApplication.WritePermission() and AadApplication.Get(ExpenseAgentEntraApp.GetAadAppId()) then begin
+            Assert.AreEqual(Page::"AAD Application Card", FailureErrorInfo.PageNo, 'A user who can change the Expense Agent application must get the action that opens it.');
+            Assert.AreEqual(AadApplication.RecordId(), FailureErrorInfo.RecordId, 'The action must open the Expense Agent application.');
+        end else
+            Assert.AreEqual(0, FailureErrorInfo.PageNo, 'Without access to the Expense Agent application, no action is expected.');
+    end;
+
+    [Test]
+    procedure ErpConfigAppEntitlementRequiredShowsMissingPermission()
+    var
+        EAHttpClient: Codeunit "EA Http Client";
+        FailureErrorInfo: ErrorInfo;
+    begin
+        // [SCENARIO 659672] When the entitlements of the Expense Agent application don't cover a permission, the message says so
+        // [GIVEN] The service rejects unregistration with HTTP 403, errorCode ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED and the denied table permission
+        // [WHEN] The unregistration failure error is built
+        FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('DELETE', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', 'TableData', '6995', 'Expense Agent Access Control', 'IndirectRead'), CreateGuid());
+        // [THEN] The message names the permission and the table, and no permission-set action is offered
+        Assert.ExpectedMessage(StrSubstNo(AppEntitlementRequiredDetailErr, 'IndirectRead', '6995', 'Expense Agent Access Control'), FailureErrorInfo.Message);
+        Assert.AreEqual(0, FailureErrorInfo.PageNo, 'Permission sets can''t fix missing entitlements, so no action is expected.');
+    end;
+
+    [Test]
+    procedure ErpConfigAppDenialWithoutValidParamsShowsGenericMessage()
+    begin
+        // [SCENARIO 659672] Missing or malformed details of a denied permission are never shown
+        // [GIVEN] The service rejects registration with an application denial code but without valid details
+        // [WHEN] The registration failure errors are built
+        // [THEN] The generic message for the code is shown
+        Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"ERP_CONFIGURE_APP_PERMISSION_DENIED","detail":"Sample service text"}'));
+        Assert.ExpectedMessage(AppEntitlementRequiredErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED","params":"Sample service text"}'));
+        Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'Page', '6995', 'Expense Agent Access Control', 'Read')));
+        Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'TableData', '69x5', 'Expense Agent Access Control', 'Read')));
+        Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'TableData', '6995', 'Expense Agent Access Control', 'All')));
+        Assert.ExpectedMessage(AppEntitlementRequiredErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', 'TableData', '6995', 'Contact <script>', 'Read')));
+        Assert.ExpectedMessage(AppEntitlementRequiredErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', 'TableData', '6995', 'Expense\nAgent', 'Read')));
     end;
 
     [Test]
