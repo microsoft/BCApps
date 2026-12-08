@@ -2,6 +2,29 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
+namespace Microsoft.Warehouse.Tests;
+
+using Microsoft.Finance.Dimension;
+using Microsoft.Foundation.NoSeries;
+using Microsoft.Inventory.Counting.Document;
+using Microsoft.Inventory.Counting.History;
+using Microsoft.Inventory.Counting.Journal;
+using Microsoft.Inventory.Counting.Recording;
+using Microsoft.Inventory.Document;
+using Microsoft.Inventory.History;
+using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Journal;
+using Microsoft.Inventory.Ledger;
+using Microsoft.Inventory.Location;
+using Microsoft.Inventory.Setup;
+using Microsoft.Inventory.Tracking;
+using Microsoft.Warehouse.Activity;
+using Microsoft.Warehouse.InternalDocument;
+using Microsoft.Warehouse.Journal;
+using Microsoft.Warehouse.Ledger;
+using Microsoft.Warehouse.Setup;
+using Microsoft.Warehouse.Structure;
+
 codeunit 137935 "SCM Zone Item Journal"
 {
     Subtype = Test;
@@ -1389,8 +1412,8 @@ codeunit 137935 "SCM Zone Item Journal"
 
         // [THEN] Verify 12 units in both inventories and the exact bin and zone on the posted document.
         VerifyInventory(12, 12, 0);
-        ReceiptLine.SetRange("Item No.", Item."No.");
-        ReceiptLine.FindLast();
+        ReceiptLine.Get(InvtDocumentHeader."Posting No.", InvtDocumentLine."Line No.");
+        ReceiptLine.TestField("Item No.", Item."No.");
         ReceiptLine.TestField("Location Code", Location.Code);
         ReceiptLine.TestField("Bin Code", EnabledBin.Code);
         ReceiptLine.TestField("Zone Code", EnabledBin."Zone Code");
@@ -1418,8 +1441,8 @@ codeunit 137935 "SCM Zone Item Journal"
 
         // [THEN] Verify 6 units in both inventories and the exact bin and zone on the posted document.
         VerifyInventory(6, 6, 0);
-        ShipmentLine.SetRange("Item No.", Item."No.");
-        ShipmentLine.FindLast();
+        ShipmentLine.Get(InvtDocumentHeader."Posting No.", InvtDocumentLine."Line No.");
+        ShipmentLine.TestField("Item No.", Item."No.");
         ShipmentLine.TestField("Location Code", Location.Code);
         ShipmentLine.TestField("Bin Code", EnabledBin.Code);
         ShipmentLine.TestField("Zone Code", EnabledBin."Zone Code");
@@ -1447,8 +1470,8 @@ codeunit 137935 "SCM Zone Item Journal"
 
         // [THEN] Verify 8 units in both inventories and the exact bin and zone on the posted document.
         VerifyInventory(8, 8, 0);
-        ReceiptLine.SetRange("Item No.", Item."No.");
-        ReceiptLine.FindLast();
+        ReceiptLine.Get(InvtDocumentHeader."Posting No.", InvtDocumentLine."Line No.");
+        ReceiptLine.TestField("Item No.", Item."No.");
         ReceiptLine.TestField("Location Code", Location.Code);
         ReceiptLine.TestField("Bin Code", EnabledBin.Code);
         ReceiptLine.TestField("Zone Code", EnabledBin."Zone Code");
@@ -1476,8 +1499,8 @@ codeunit 137935 "SCM Zone Item Journal"
 
         // [THEN] Verify 14 units in both inventories and the exact bin and zone on the posted document.
         VerifyInventory(14, 14, 0);
-        ShipmentLine.SetRange("Item No.", Item."No.");
-        ShipmentLine.FindLast();
+        ShipmentLine.Get(InvtDocumentHeader."Posting No.", InvtDocumentLine."Line No.");
+        ShipmentLine.TestField("Item No.", Item."No.");
         ShipmentLine.TestField("Location Code", Location.Code);
         ShipmentLine.TestField("Bin Code", EnabledBin.Code);
         ShipmentLine.TestField("Zone Code", EnabledBin."Zone Code");
@@ -1553,8 +1576,8 @@ codeunit 137935 "SCM Zone Item Journal"
         VerifyInventory(10, 10, 0);
         InvtDocumentHeader.Get(InvtDocumentHeader."Document Type", InvtDocumentHeader."No.");
         Assert.IsTrue(InvtDocumentLine.Get(InvtDocumentLine."Document Type", InvtDocumentLine."Document No.", InvtDocumentLine."Line No."), 'Failed document must remain correctable.');
-        ReceiptLine.SetRange("Item No.", Item."No.");
-        ShipmentLine.SetRange("Item No.", Item."No.");
+        ReceiptLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
+        ShipmentLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
         Assert.RecordIsEmpty(ReceiptLine);
         Assert.RecordIsEmpty(ShipmentLine);
     end;
@@ -1584,8 +1607,8 @@ codeunit 137935 "SCM Zone Item Journal"
         VerifyInventory(10, 10, 0);
         InvtDocumentHeader.Get(InvtDocumentHeader."Document Type", InvtDocumentHeader."No.");
         Assert.IsTrue(InvtDocumentLine.Get(InvtDocumentLine."Document Type", InvtDocumentLine."Document No.", InvtDocumentLine."Line No."), 'Failed document must remain correctable.');
-        ReceiptLine.SetRange("Item No.", Item."No.");
-        ShipmentLine.SetRange("Item No.", Item."No.");
+        ReceiptLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
+        ShipmentLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
         Assert.RecordIsEmpty(ReceiptLine);
         Assert.RecordIsEmpty(ShipmentLine);
     end;
@@ -1617,8 +1640,8 @@ codeunit 137935 "SCM Zone Item Journal"
         VerifyInventory(10, 10, 0);
         InvtDocumentHeader.Get(InvtDocumentHeader."Document Type", InvtDocumentHeader."No.");
         Assert.IsTrue(InvtDocumentLine.Get(InvtDocumentLine."Document Type", InvtDocumentLine."Document No.", InvtDocumentLine."Line No."), 'Failed document must remain correctable.');
-        ReceiptLine.SetRange("Item No.", Item."No.");
-        ShipmentLine.SetRange("Item No.", Item."No.");
+        ReceiptLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
+        ShipmentLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
         Assert.RecordIsEmpty(ReceiptLine);
         Assert.RecordIsEmpty(ShipmentLine);
     end;
@@ -1650,8 +1673,8 @@ codeunit 137935 "SCM Zone Item Journal"
         VerifyInventory(10, 10, 0);
         InvtDocumentHeader.Get(InvtDocumentHeader."Document Type", InvtDocumentHeader."No.");
         Assert.IsTrue(InvtDocumentLine.Get(InvtDocumentLine."Document Type", InvtDocumentLine."Document No.", InvtDocumentLine."Line No."), 'Failed document must remain correctable.');
-        ReceiptLine.SetRange("Item No.", Item."No.");
-        ShipmentLine.SetRange("Item No.", Item."No.");
+        ReceiptLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
+        ShipmentLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
         Assert.RecordIsEmpty(ReceiptLine);
         Assert.RecordIsEmpty(ShipmentLine);
     end;
@@ -1683,8 +1706,8 @@ codeunit 137935 "SCM Zone Item Journal"
         VerifyInventory(10, 10, 0);
         InvtDocumentHeader.Get(InvtDocumentHeader."Document Type", InvtDocumentHeader."No.");
         Assert.IsTrue(InvtDocumentLine.Get(InvtDocumentLine."Document Type", InvtDocumentLine."Document No.", InvtDocumentLine."Line No."), 'Failed document must remain correctable.');
-        ReceiptLine.SetRange("Item No.", Item."No.");
-        ShipmentLine.SetRange("Item No.", Item."No.");
+        ReceiptLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
+        ShipmentLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
         Assert.RecordIsEmpty(ReceiptLine);
         Assert.RecordIsEmpty(ShipmentLine);
     end;
@@ -1716,8 +1739,8 @@ codeunit 137935 "SCM Zone Item Journal"
         VerifyInventory(10, 10, 0);
         InvtDocumentHeader.Get(InvtDocumentHeader."Document Type", InvtDocumentHeader."No.");
         Assert.IsTrue(InvtDocumentLine.Get(InvtDocumentLine."Document Type", InvtDocumentLine."Document No.", InvtDocumentLine."Line No."), 'Failed document must remain correctable.');
-        ReceiptLine.SetRange("Item No.", Item."No.");
-        ShipmentLine.SetRange("Item No.", Item."No.");
+        ReceiptLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
+        ShipmentLine.SetRange("Document No.", InvtDocumentHeader."Posting No.");
         Assert.RecordIsEmpty(ReceiptLine);
         Assert.RecordIsEmpty(ShipmentLine);
     end;
@@ -1879,14 +1902,17 @@ codeunit 137935 "SCM Zone Item Journal"
 
         // [THEN] Verify both inventories, count history, and the posted order and recording bin and zone.
         VerifyInventory(8, 8, 0);
-        PostedLine.SetRange("Item No.", Item."No.");
-        PostedLine.FindLast();
+        PostedLine.Get(PhysInvtOrderHeader."Posting No.", PhysInvtOrderLine."Line No.");
+        PostedLine.TestField("Item No.", Item."No.");
         PostedLine.TestField("Bin Code", EnabledBin.Code);
         PostedLine.TestField("Zone Code", EnabledBin."Zone Code");
         PostedLine.TestField("Qty. Expected (Base)", 10);
         PostedLine.TestField("Qty. Recorded (Base)", 8);
-        PostedRecording.SetRange("Item No.", Item."No.");
-        PostedRecording.FindLast();
+        PostedRecording.SetCurrentKey("Order No.", "Order Line No.");
+        PostedRecording.SetRange("Order No.", PhysInvtOrderHeader."Posting No.");
+        PostedRecording.SetRange("Order Line No.", PhysInvtOrderLine."Line No.");
+        PostedRecording.FindFirst();
+        PostedRecording.TestField("Item No.", Item."No.");
         PostedRecording.TestField("Bin Code", EnabledBin.Code);
         PostedRecording.TestField("Zone Code", EnabledBin."Zone Code");
         PhysicalEntry.SetRange("Item No.", Item."No.");
@@ -1923,14 +1949,17 @@ codeunit 137935 "SCM Zone Item Journal"
 
         // [THEN] Verify both inventories, count history, and the posted order and recording bin and zone.
         VerifyInventory(12, 12, 0);
-        PostedLine.SetRange("Item No.", Item."No.");
-        PostedLine.FindLast();
+        PostedLine.Get(PhysInvtOrderHeader."Posting No.", PhysInvtOrderLine."Line No.");
+        PostedLine.TestField("Item No.", Item."No.");
         PostedLine.TestField("Bin Code", EnabledBin.Code);
         PostedLine.TestField("Zone Code", EnabledBin."Zone Code");
         PostedLine.TestField("Qty. Expected (Base)", 10);
         PostedLine.TestField("Qty. Recorded (Base)", 12);
-        PostedRecording.SetRange("Item No.", Item."No.");
-        PostedRecording.FindLast();
+        PostedRecording.SetCurrentKey("Order No.", "Order Line No.");
+        PostedRecording.SetRange("Order No.", PhysInvtOrderHeader."Posting No.");
+        PostedRecording.SetRange("Order Line No.", PhysInvtOrderLine."Line No.");
+        PostedRecording.FindFirst();
+        PostedRecording.TestField("Item No.", Item."No.");
         PostedRecording.TestField("Bin Code", EnabledBin.Code);
         PostedRecording.TestField("Zone Code", EnabledBin."Zone Code");
         PhysicalEntry.SetRange("Item No.", Item."No.");
@@ -1967,14 +1996,17 @@ codeunit 137935 "SCM Zone Item Journal"
 
         // [THEN] Verify both inventories, count history, and the posted order and recording bin and zone.
         VerifyInventory(10, 10, 0);
-        PostedLine.SetRange("Item No.", Item."No.");
-        PostedLine.FindLast();
+        PostedLine.Get(PhysInvtOrderHeader."Posting No.", PhysInvtOrderLine."Line No.");
+        PostedLine.TestField("Item No.", Item."No.");
         PostedLine.TestField("Bin Code", EnabledBin.Code);
         PostedLine.TestField("Zone Code", EnabledBin."Zone Code");
         PostedLine.TestField("Qty. Expected (Base)", 10);
         PostedLine.TestField("Qty. Recorded (Base)", 10);
-        PostedRecording.SetRange("Item No.", Item."No.");
-        PostedRecording.FindLast();
+        PostedRecording.SetCurrentKey("Order No.", "Order Line No.");
+        PostedRecording.SetRange("Order No.", PhysInvtOrderHeader."Posting No.");
+        PostedRecording.SetRange("Order Line No.", PhysInvtOrderLine."Line No.");
+        PostedRecording.FindFirst();
+        PostedRecording.TestField("Item No.", Item."No.");
         PostedRecording.TestField("Bin Code", EnabledBin.Code);
         PostedRecording.TestField("Zone Code", EnabledBin."Zone Code");
         PhysicalEntry.SetRange("Item No.", Item."No.");
@@ -2745,8 +2777,8 @@ codeunit 137935 "SCM Zone Item Journal"
         // [THEN] Verify the tracked decrease and exact Tracking identity, bin, and zone in the posted recording.
         VerifyInventory(0, 0, 0);
         VerifyLastTracking(TempItemTrackingSetup, -1);
-        PostedRecording.SetRange("Item No.", Item."No.");
-        PostedRecording.FindLast();
+        PostedRecording.Get(PhysInvtOrderHeader."Posting No.", Recording."Recording No.", RecordingLine."Line No.");
+        PostedRecording.TestField("Item No.", Item."No.");
         PostedRecording.TestField("Zone Code", EnabledBin."Zone Code");
         PostedRecording.TestField("Bin Code", EnabledBin.Code);
         PostedRecording.TestField("Serial No.", TempItemTrackingSetup."Serial No.");
@@ -2791,8 +2823,8 @@ codeunit 137935 "SCM Zone Item Journal"
         // [THEN] Verify the tracked decrease and exact Tracking identity, bin, and zone in the posted recording.
         VerifyInventory(0, 0, 0);
         VerifyLastTracking(TempItemTrackingSetup, -1);
-        PostedRecording.SetRange("Item No.", Item."No.");
-        PostedRecording.FindLast();
+        PostedRecording.Get(PhysInvtOrderHeader."Posting No.", Recording."Recording No.", RecordingLine."Line No.");
+        PostedRecording.TestField("Item No.", Item."No.");
         PostedRecording.TestField("Zone Code", EnabledBin."Zone Code");
         PostedRecording.TestField("Bin Code", EnabledBin.Code);
         PostedRecording.TestField("Serial No.", TempItemTrackingSetup."Serial No.");
@@ -2837,8 +2869,8 @@ codeunit 137935 "SCM Zone Item Journal"
         // [THEN] Verify the tracked decrease and exact Tracking identity, bin, and zone in the posted recording.
         VerifyInventory(0, 0, 0);
         VerifyLastTracking(TempItemTrackingSetup, -1);
-        PostedRecording.SetRange("Item No.", Item."No.");
-        PostedRecording.FindLast();
+        PostedRecording.Get(PhysInvtOrderHeader."Posting No.", Recording."Recording No.", RecordingLine."Line No.");
+        PostedRecording.TestField("Item No.", Item."No.");
         PostedRecording.TestField("Zone Code", EnabledBin."Zone Code");
         PostedRecording.TestField("Bin Code", EnabledBin.Code);
         PostedRecording.TestField("Serial No.", TempItemTrackingSetup."Serial No.");
@@ -3140,8 +3172,8 @@ codeunit 137935 "SCM Zone Item Journal"
         // [THEN] Ten base units are received and the posted document retains the alternative unit and zone.
         VerifyInventory(10, 10, 0);
         VerifyLastWarehouseEntry(EnabledBin, 2, 10, ItemUnitOfMeasure.Code, 5);
-        InvtReceiptLine.SetRange("Item No.", Item."No.");
-        InvtReceiptLine.FindFirst();
+        InvtReceiptLine.Get(InvtDocumentHeader."Posting No.", InvtDocumentLine."Line No.");
+        InvtReceiptLine.TestField("Item No.", Item."No.");
         InvtReceiptLine.TestField("Unit of Measure Code", ItemUnitOfMeasure.Code);
         InvtReceiptLine.TestField("Zone Code", EnabledBin."Zone Code");
     end;
@@ -3171,8 +3203,8 @@ codeunit 137935 "SCM Zone Item Journal"
         // [THEN] Ten base units remain and the warehouse entry records minus two alternative units.
         VerifyInventory(10, 10, 0);
         VerifyLastWarehouseEntry(EnabledBin, -2, -10, ItemUnitOfMeasure.Code, 5);
-        InvtShipmentLine.SetRange("Item No.", Item."No.");
-        InvtShipmentLine.FindFirst();
+        InvtShipmentLine.Get(InvtDocumentHeader."Posting No.", InvtDocumentLine."Line No.");
+        InvtShipmentLine.TestField("Item No.", Item."No.");
         InvtShipmentLine.TestField("Unit of Measure Code", ItemUnitOfMeasure.Code);
         InvtShipmentLine.TestField("Zone Code", EnabledBin."Zone Code");
     end;
@@ -3552,10 +3584,16 @@ codeunit 137935 "SCM Zone Item Journal"
     end;
 
     local procedure CreateInventoryDocument(var Header: Record "Invt. Document Header"; var Line: Record "Invt. Document Line"; DocumentType: Enum "Invt. Doc. Document Type"; Quantity: Decimal)
+    var
+        NoSeries: Codeunit "No. Series";
     begin
         LibraryInventory.CreateInvtDocument(Header, DocumentType, Location.Code);
         Header.TestField("Location Code", Location.Code);
         Header.Validate("Posting Date", WorkDate());
+        if Header."No. Series" = Header."Posting No. Series" then
+            Header."Posting No." := Header."No."
+        else
+            Header."Posting No." := NoSeries.GetNextNo(Header."Posting No. Series", Header."Posting Date");
         Header.Modify(true);
         LibraryInventory.CreateInvtDocumentLine(Header, Line, Item."No.", 10, Quantity);
         Line.Validate("Bin Code", EnabledBin.Code);
@@ -3567,10 +3605,15 @@ codeunit 137935 "SCM Zone Item Journal"
     var
         Bin: Record Bin;
         CalculateBins: Report "Calc. Phys. Invt. Order (Bins)";
+        NoSeries: Codeunit "No. Series";
     begin
         LibraryInventory.CreatePhysInvtOrderHeader(Header);
         Header.Validate("Posting Date", WorkDate());
         Header.Validate("Location Code", Location.Code);
+        if Header."No. Series" = Header."Posting No. Series" then
+            Header."Posting No." := Header."No."
+        else
+            Header."Posting No." := NoSeries.GetNextNo(Header."Posting No. Series", Header."Posting Date");
         Header.Modify(true);
         Commit();
         CalculateBins.SetPhysInvtOrderHeader(Header);

@@ -837,10 +837,10 @@ table 5876 "Phys. Invt. Order Line"
 
     procedure CheckLine()
     var
-        IsHandled: Boolean;
         Location: Record Location;
         Bin: Record Bin;
         Zone: Record Zone;
+        IsHandled: Boolean;
     begin
         IsHandled := false;
         OnBeforeCheckLine(Rec, IsHandled);

@@ -606,8 +606,8 @@ codeunit 5884 "Phys. Invt. Order-Post"
 
     local procedure ChecLocationDirectedPutAwayAndPick()
     var
-        IsHandled: Boolean;
         WMSMgt: Codeunit "WMS Management";
+        IsHandled: Boolean;
     begin
         IsHandled := false;
         OnBeforeChecLocationDirectedPutAwayAndPick(PhysInvtOrderLine, IsHandled);

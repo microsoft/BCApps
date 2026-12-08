@@ -1176,9 +1176,9 @@ table 83 "Item Journal Line"
 
             trigger OnValidate()
             var
+                Zone: Record Zone;
                 WhseIntegrationMgt: Codeunit "Whse. Integration Management";
                 IsHandled: Boolean;
-                Zone: Record Zone;
             begin
                 if "Bin Code" <> xRec."Bin Code" then begin
                     TestField("Location Code");
@@ -1263,8 +1263,8 @@ table 83 "Item Journal Line"
 
             trigger OnValidate()
             var
-                WhseIntegrationMgt: Codeunit "Whse. Integration Management";
                 Zone: Record Zone;
+                WhseIntegrationMgt: Codeunit "Whse. Integration Management";
             begin
                 TestField("Entry Type", "Entry Type"::Transfer);
                 if "New Bin Code" <> xRec."New Bin Code" then begin

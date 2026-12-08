@@ -180,9 +180,9 @@ table 5878 "Phys. Invt. Record Line"
 
             trigger OnValidate()
             var
-                IsHandled: Boolean;
                 Bin: Record Bin;
                 Zone: Record Zone;
+                IsHandled: Boolean;
             begin
                 IsHandled := false;
                 OnBeforeValidateBinCode(Rec, IsHandled);

@@ -158,9 +158,9 @@ codeunit 5876 "Phys. Invt. Rec.-Finish"
 
     local procedure CheckLocationDirectedPutAwayAndPick()
     var
-        IsHandled: Boolean;
         Bin: Record Bin;
         Zone: Record Zone;
+        IsHandled: Boolean;
     begin
         IsHandled := false;
         OnBeforeCheckLocationDirectedPutAwayAndPick(PhysInvtRecordLine, IsHandled);
