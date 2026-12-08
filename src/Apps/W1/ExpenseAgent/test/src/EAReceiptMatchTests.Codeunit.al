@@ -2210,43 +2210,36 @@ codeunit 148370 EAReceiptMatchTests
     end;
 
     [Test]
-    procedure CancelledLineDeclarationOfDeclaredExpenseMatchesReceipt()
+    procedure CancelledLineDeclarationOfDeclaredExpenseFindsMatch()
     var
         Expense: Record Expense;
-        ExpenseCategory: Record "Expense Category";
-        ExpensePaymentMethod: Record "Expense Payment Method";
         ExpenseReportLine: Record "Expense Report Line";
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-        CardReceiptData: Record "EA Card Receipt Data";
-        DocumentAttachment: Record "Document Attachment";
-        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
     begin
         // [SCENARIO] After the declaration copied to a card line is cancelled, the line waits for a receipt again, although the
-        // expense keeps its declaration. An ordinary match finds the expense, and applying the receipt ends both declarations.
+        // expense keeps its declaration. An ordinary match finds the expense.
         Initialize();
-        ExpenseAgentSetup.Get();
-        ExpenseAgentSetup."Allow No Receipt" := true;
-        ExpenseAgentSetup."Use Rules" := false;
-        ExpenseAgentSetup.Modify();
-
         // [GIVEN] A card expense declared lost on the expense and added to an open report, whose line declaration is cancelled.
-        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
-        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Credit Card");
-        LibraryExpense.CreateExpenseCategory(
-            ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Credit Card", ExpenseCategory."Expense Detail Required"::" ", ExpensePaymentMethod.Code);
-        Expense.Validate("Expense Category", ExpenseCategory.Code);
-        Expense.Validate(Description, 'Coffee with a client');
-        Expense.Modify(true);
-        NoReceiptDeclarationMgt.CreateDeclaration(Expense, 'Receipt was lost', true);
-        AddCardExpenseToReport(Expense, ExpenseReportLine);
-        NoReceiptDeclarationMgt.CancelDeclaration(ExpenseReportLine);
-        Expense.Get(Expense."No.");
-        Expense.TestField("No Receipt Type", Expense."No Receipt Type"::"Lost Receipt");
+        CreateDeclaredCardExpenseWithCancelledLineDeclaration(Expense, ExpenseReportLine);
 
         // [WHEN] A receipt for the expense is matched.
         // [THEN] Both the search and the check for the picked expense find it.
         Assert.AreEqual(Expense.SystemId, FindMatch(Expense, WorkDate(), Expense.Amount, ''), 'The expense must be found for the receipt.');
         Assert.AreEqual(Expense.SystemId, CheckMatch(Expense, Expense.SystemId, WorkDate(), Expense.Amount), 'The picked expense must accept the receipt.');
+    end;
+
+    [Test]
+    procedure CancelledLineDeclarationOfDeclaredExpenseApplyReceiptClearsDeclarations()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CardReceiptData: Record "EA Card Receipt Data";
+        DocumentAttachment: Record "Document Attachment";
+    begin
+        // [SCENARIO] After the declaration copied to a card line is cancelled, applying a receipt to the expense ends both
+        // the expense declaration and the line's wait for a receipt.
+        Initialize();
+        // [GIVEN] A card expense declared lost on the expense and added to an open report, whose line declaration is cancelled.
+        CreateDeclaredCardExpenseWithCancelledLineDeclaration(Expense, ExpenseReportLine);
 
         // [WHEN] The receipt is applied.
         CreateCardReceiptData(CardReceiptData, Expense);
@@ -2626,6 +2619,32 @@ codeunit 148370 EAReceiptMatchTests
         Expense.TestField(Status, Expense.Status::Released);
         Expense.TestField("Expense Report No.", '');
         Expense.TestField("Receipt Attached", false);
+    end;
+
+    local procedure CreateDeclaredCardExpenseWithCancelledLineDeclaration(var Expense: Record Expense; var ExpenseReportLine: Record "Expense Report Line")
+    var
+        ExpenseCategory: Record "Expense Category";
+        ExpensePaymentMethod: Record "Expense Payment Method";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Allow No Receipt" := true;
+        ExpenseAgentSetup."Use Rules" := false;
+        ExpenseAgentSetup.Modify();
+
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Credit Card");
+        LibraryExpense.CreateExpenseCategory(
+            ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Credit Card", ExpenseCategory."Expense Detail Required"::" ", ExpensePaymentMethod.Code);
+        Expense.Validate("Expense Category", ExpenseCategory.Code);
+        Expense.Validate(Description, 'Coffee with a client');
+        Expense.Modify(true);
+        NoReceiptDeclarationMgt.CreateDeclaration(Expense, 'Receipt was lost', true);
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        NoReceiptDeclarationMgt.CancelDeclaration(ExpenseReportLine);
+        Expense.Get(Expense."No.");
+        Expense.TestField("No Receipt Type", Expense."No Receipt Type"::"Lost Receipt");
     end;
 
     local procedure AddCardExpenseToReport(var Expense: Record Expense; var ExpenseReportLine: Record "Expense Report Line")
