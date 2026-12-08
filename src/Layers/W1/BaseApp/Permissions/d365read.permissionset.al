@@ -1310,6 +1310,8 @@ permissionset 1044 "D365 READ"
                   tabledata "Sales Shipment Buffer" = R,
                   tabledata "Sales Shipment Header" = R,
                   tabledata "Sales Shipment Line" = R,
+                  tabledata "Sales Tax Amount Difference" = R,
+                  tabledata "Sales Tax Amount Line" = R,
                   tabledata "Salesperson/Purchaser" = R,
                   tabledata Salutation = R,
                   tabledata "Salutation Formula" = R,

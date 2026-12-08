@@ -521,6 +521,8 @@ codeunit 1751 "Data Classification Eval. Data"
         SetTableFieldsToNormal(DATABASE::"Tax Jurisdiction");
         SetTableFieldsToNormal(DATABASE::"Tax Group");
         SetTableFieldsToNormal(DATABASE::"Tax Detail");
+        SetTableFieldsToNormal(DATABASE::"Sales Tax Amount Line");
+        SetTableFieldsToNormal(DATABASE::"Sales Tax Amount Difference");
         SetTableFieldsToNormal(DATABASE::"VAT Business Posting Group");
         SetTableFieldsToNormal(DATABASE::"VAT Product Posting Group");
         SetTableFieldsToNormal(DATABASE::"VAT Posting Setup");

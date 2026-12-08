@@ -48,7 +48,7 @@ table 10011 "Sales Tax Amount Line"
                 TestField("Tax %");
                 TestField("Tax Base Amount");
                 if "Tax Amount" / "Tax Base Amount" < 0 then
-                    Error(Text002, FieldCaption("Tax Amount"));
+                    Error(NegativeTaxAmountErr, FieldCaption("Tax Amount"));
                 "Tax Difference" := "Tax Difference" + "Tax Amount" - xRec."Tax Amount";
             end;
         }
@@ -191,10 +191,10 @@ table 10011 "Sales Tax Amount Line"
         Currency: Record Currency;
         AllowTaxDifference: Boolean;
         PricesIncludingTax: Boolean;
-        Text000: Label '%1% Tax';
-        Text001: Label 'Tax Amount';
-        Text002: Label '%1 must not be negative.';
-        Text004: Label '%1 for %2 must not exceed %3 = %4.';
+        TaxAmountTxt: Label '%1% Tax', Comment = '%1 = Tax percentage';
+        TaxAmountLbl: Label 'Tax Amount';
+        NegativeTaxAmountErr: Label '%1 must not be negative.', Comment = '%1 = Tax Amount field caption';
+        TaxDifferenceExceededErr: Label '%1 for %2 must not exceed %3 = %4.', Comment = '%1 = Tax Difference field caption, %2 = Currency code, %3 = Max. VAT Difference Allowed field caption, %4 = Maximum VAT difference allowed';
 
     procedure CheckTaxDifference(NewCurrencyCode: Code[10]; NewAllowTaxDifference: Boolean; NewPricesIncludingTax: Boolean)
     begin
@@ -203,7 +203,7 @@ table 10011 "Sales Tax Amount Line"
             TestField("Tax Difference", 0);
         if Abs("Tax Difference") > Currency."Max. VAT Difference Allowed" then
             Error(
-              Text004, FieldCaption("Tax Difference"), Currency.Code,
+              TaxDifferenceExceededErr, FieldCaption("Tax Difference"), Currency.Code,
               Currency.FieldCaption("Max. VAT Difference Allowed"), Currency."Max. VAT Difference Allowed");
     end;
 
@@ -240,8 +240,8 @@ table 10011 "Sales Tax Amount Line"
             until Next() = 0;
         end;
         if TaxPercent <> 0 then
-            exit(StrSubstNo(Text000, TaxPercent / TaxAreaCount));
-        exit(Text001);
+            exit(StrSubstNo(TaxAmountTxt, TaxPercent / TaxAreaCount));
+        exit(TaxAmountLbl);
     end;
 
     procedure GetTotalLineAmount(SubtractTax: Boolean; CurrencyCode: Code[10]): Decimal

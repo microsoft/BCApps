@@ -142,6 +142,8 @@ permissionset 9783 "D365 SALES DOC, EDIT"
                   tabledata "Sales Price Worksheet" = RIMD,
                   tabledata "Sales Shipment Header" = RimD,
                   tabledata "Sales Shipment Line" = Rimd,
+                  tabledata "Sales Tax Amount Difference" = RIMD,
+                  tabledata "Sales Tax Amount Line" = RIMD,
                   tabledata "Sales & Receivables Setup" = R,
                   tabledata "Serial No. Information" = RIMD,
                   tabledata "Ship-to Address" = RIMD,

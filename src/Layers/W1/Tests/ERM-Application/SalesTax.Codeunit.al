@@ -109,6 +109,89 @@ codeunit 134064 "Sales Tax"
 
     [Test]
     [Scope('OnPrem')]
+    procedure DocumentTaxDifferencesCopyAndClearByDocument()
+    var
+        SourceTaxDifference: Record "Sales Tax Amount Difference";
+        PurchaseTaxDifference: Record "Sales Tax Amount Difference";
+        PostedTaxDifference: Record "Sales Tax Amount Difference";
+        PostedDocumentNo: Code[20];
+    begin
+        // [SCENARIO] Posting preserves adjustment dimensions, and clearing a sales document leaves other documents intact.
+        SourceTaxDifference."Document Product Area" := Enum::"Sales Tax Document Area"::Sales;
+        SourceTaxDifference."Document Type" := SourceTaxDifference."Document Type"::Order;
+        SourceTaxDifference."Document No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(SourceTaxDifference."Document No."));
+        SourceTaxDifference."Tax Area Code" := 'AREA';
+        SourceTaxDifference."Tax Jurisdiction Code" := 'JURIS';
+        SourceTaxDifference."Tax Group Code" := 'GROUP';
+        SourceTaxDifference."Tax %" := 7.125;
+        SourceTaxDifference."Tax Type" := SourceTaxDifference."Tax Type"::"Use Tax Only";
+        SourceTaxDifference."Expense/Capitalize" := true;
+        SourceTaxDifference."Use Tax" := true;
+        SourceTaxDifference."Tax Difference" := -0.01;
+        SourceTaxDifference.Positive := false;
+        SourceTaxDifference.Insert();
+
+        PurchaseTaxDifference := SourceTaxDifference;
+        PurchaseTaxDifference."Document Product Area" := Enum::"Sales Tax Document Area"::Purchase;
+        PurchaseTaxDifference.Insert();
+
+        PostedDocumentNo := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PostedDocumentNo));
+        SourceTaxDifference.CopyTaxDifferenceRecords(
+            SourceTaxDifference."Document Product Area", SourceTaxDifference."Document Type", SourceTaxDifference."Document No.",
+            Enum::"Sales Tax Document Area"::"Posted Sale", PostedTaxDifference."Document Type"::Invoice, PostedDocumentNo);
+
+        PostedTaxDifference.SetRange("Document Product Area", Enum::"Sales Tax Document Area"::"Posted Sale");
+        PostedTaxDifference.SetRange("Document Type", PostedTaxDifference."Document Type"::Invoice);
+        PostedTaxDifference.SetRange("Document No.", PostedDocumentNo);
+        Assert.RecordCount(PostedTaxDifference, 1);
+        PostedTaxDifference.FindFirst();
+        PostedTaxDifference.TestField("Tax Area Code", SourceTaxDifference."Tax Area Code");
+        PostedTaxDifference.TestField("Tax Jurisdiction Code", SourceTaxDifference."Tax Jurisdiction Code");
+        PostedTaxDifference.TestField("Tax Group Code", SourceTaxDifference."Tax Group Code");
+        PostedTaxDifference.TestField("Tax %", SourceTaxDifference."Tax %");
+        PostedTaxDifference.TestField("Tax Type", SourceTaxDifference."Tax Type");
+        PostedTaxDifference.TestField("Expense/Capitalize", true);
+        PostedTaxDifference.TestField("Use Tax", true);
+        PostedTaxDifference.TestField("Tax Difference", SourceTaxDifference."Tax Difference");
+        PostedTaxDifference.TestField(Positive, false);
+
+        SourceTaxDifference.ClearDocDifference(
+            SourceTaxDifference."Document Product Area".AsInteger(), SourceTaxDifference."Document Type", SourceTaxDifference."Document No.");
+        Assert.IsFalse(
+            SourceTaxDifference.AnyTaxDifferenceRecords(
+                SourceTaxDifference."Document Product Area".AsInteger(), SourceTaxDifference."Document Type", SourceTaxDifference."Document No."),
+            'Clearing sales tax differences must remove the source sales adjustment.');
+        Assert.IsTrue(
+            PurchaseTaxDifference.AnyTaxDifferenceRecords(
+                PurchaseTaxDifference."Document Product Area".AsInteger(), PurchaseTaxDifference."Document Type", PurchaseTaxDifference."Document No."),
+            'Clearing sales tax differences must preserve purchase adjustments with the same document number.');
+        Assert.RecordCount(PostedTaxDifference, 1);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DocumentTaxAmountLineAccumulatesManualDifferences()
+    var
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+    begin
+        // [SCENARIO] Repeated manual tax edits retain the cumulative difference from the calculated amount.
+        TempSalesTaxAmountLine."Tax %" := 5;
+        TempSalesTaxAmountLine."Tax Base Amount" := 100;
+        TempSalesTaxAmountLine."Tax Amount" := 5;
+        TempSalesTaxAmountLine.Insert();
+
+        TempSalesTaxAmountLine.Validate("Tax Amount", 5.01);
+        TempSalesTaxAmountLine.Modify();
+        TempSalesTaxAmountLine.Validate("Tax Amount", 5.02);
+        TempSalesTaxAmountLine.Modify();
+
+        Assert.AreEqual(0.02, TempSalesTaxAmountLine."Tax Difference", 'Manual tax edits must accumulate without losing earlier adjustments.');
+        asserterror TempSalesTaxAmountLine.Validate("Tax Amount", -5);
+        Assert.ExpectedError(TempSalesTaxAmountLine.FieldCaption("Tax Amount"));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure SalesInvoiceSalesTaxBelow()
     var
         SalesHeader: Record "Sales Header";

@@ -11,7 +11,6 @@ using Microsoft.Bank.ElectronicFundsTransfer;
 using Microsoft.Bank.Reconciliation;
 using Microsoft.EServices.EDocument;
 using Microsoft.Finance.GeneralLedger.Account;
-using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Reporting;
 using Microsoft.HumanResources.Absence;
 using Microsoft.HumanResources.Employee;
@@ -48,8 +47,6 @@ codeunit 1752 "Data Class. Eval. Data Country"
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"MX Electronic Invoicing Setup");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Document Header");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Document Line");
-        DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Sales Tax Amount Line");
-        DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Sales Tax Amount Difference");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Vendor Location");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"GIFI Code");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Data Dictionary Info");
