@@ -556,6 +556,18 @@ codeunit 139611 "Shpfy Order Refund Test"
     end;
 
     [Test]
+    procedure UnitTestMissingShopDoesNotBlockCrMemo()
+    begin
+        VerifyMissingShopDoesNotBlockRefund("Sales Document Type"::"Credit Memo");
+    end;
+
+    [Test]
+    procedure UnitTestMissingShopDoesNotBlockReturnOrder()
+    begin
+        VerifyMissingShopDoesNotBlockRefund("Sales Document Type"::"Return Order");
+    end;
+
+    [Test]
     procedure UnitTestCreateReturnOrder()
     var
         SalesHeader: Record "Sales Header";
@@ -2003,6 +2015,61 @@ codeunit 139611 "Shpfy Order Refund Test"
         RefundId := OrderRefundsHelper.CreateRefundHeader(OrderId, ReturnId, 0, Shop.Code);
         OrderRefundsHelper.CreateRefundLineForReturnedItem(RefundId, OriginalOrderLineId, 1, 10);
         OrderRefundsHelper.CreateExchangeRefundLine(RefundId, ExchangeOrderLineId, 1, 29);
+    end;
+
+    local procedure VerifyMissingShopDoesNotBlockRefund(DocumentType: Enum "Sales Document Type")
+    var
+        Shop: Record "Shpfy Shop";
+        MissingShop: Record "Shpfy Shop";
+        MissingRefundHeader: Record "Shpfy Refund Header";
+        ValidRefundHeader: Record "Shpfy Refund Header";
+        FailedSalesHeader: Record "Sales Header";
+        SalesHeader: Record "Sales Header";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        IReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+        OriginalDocumentType: Enum "Sales Document Type";
+        MissingShopCode: Code[20];
+        ProcessingError: Boolean;
+        WasProcessed: Boolean;
+        ErrorDescription: Text;
+        ErrorCallStack: Text;
+    begin
+        // [SCENARIO] A refund with a missing shop reports an error without blocking the next refund.
+        Initialize();
+        Shop := InitializeTest.CreateShop();
+        OriginalDocumentType := Shop."Process Returns As";
+        Shop."Process Returns As" := DocumentType;
+        Shop.Modify(false);
+        MissingShopCode := CopyStr(Any.AlphabeticText(MaxStrLen(Shop.Code)), 1, MaxStrLen(Shop.Code));
+        LibraryAssert.IsFalse(MissingShop.Get(MissingShopCode), 'The missing shop must not exist.');
+        ValidRefundHeader.Get(ShopifyIds.Get('Refund').Get(2));
+        MissingRefundHeader.Get(OrderRefundsHelper.CreateRefundHeader(
+            ValidRefundHeader."Order Id", 0, ValidRefundHeader."Total Refunded Amount", MissingShopCode));
+
+        IReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+        FailedSalesHeader := IReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, MissingRefundHeader."Refund Id");
+        MissingRefundHeader.Get(MissingRefundHeader."Refund Id");
+        ProcessingError := MissingRefundHeader."Has Processing Error";
+        ErrorDescription := MissingRefundHeader.GetLastErrorDescription();
+        ErrorCallStack := MissingRefundHeader.GetLastErrorCallStack();
+        MissingRefundHeader.CalcFields("Is Processed");
+        WasProcessed := MissingRefundHeader."Is Processed";
+        SalesHeader := IReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, ValidRefundHeader."Refund Id");
+
+        MissingRefundHeader.Delete(true);
+        Shop.Get(Shop.Code);
+        Shop."Process Returns As" := OriginalDocumentType;
+        Shop.Modify(false);
+        ResetProcessOnRefund(ValidRefundHeader."Refund Id");
+        Commit();
+
+        LibraryAssert.AreEqual('', FailedSalesHeader."No.", 'The failed refund must not return a sales document.');
+        LibraryAssert.IsTrue(ProcessingError, 'The refund must expose the missing-shop error.');
+        LibraryAssert.IsTrue(ErrorDescription.Contains(MissingShopCode), 'The error must identify the missing shop.');
+        LibraryAssert.AreNotEqual('', ErrorCallStack, 'The refund must preserve the error call stack.');
+        LibraryAssert.IsFalse(WasProcessed, 'The failed refund must remain unprocessed.');
+        LibraryAssert.AreNotEqual('', SalesHeader."No.", 'The next valid refund must create a sales document.');
+        LibraryAssert.AreEqual(DocumentType, SalesHeader."Document Type", 'The sales document type must match the shop setting.');
     end;
 
     local procedure Initialize()

@@ -62,9 +62,7 @@ codeunit 30243 "Shpfy RetRefProc Cr.Memo" implements "Shpfy IReturnRefund Proces
 
     procedure CreateSalesDocument(SourceDocumentType: Enum "Shpfy Source Document Type"; SourceDocumentId: BigInteger) SalesHeader: Record "Sales Header"
     var
-        RefundHeader: Record "Shpfy Refund Header";
         RefundLine: Record "Shpfy Refund Line";
-        Shop: Record "Shpfy Shop";
         CreateSalesDocRefund: Codeunit "Shpfy Create Sales Doc. Refund";
         RefundsAPI: Codeunit "Shpfy Refunds API";
         IDocumentSource: Interface "Shpfy IDocument Source";
@@ -88,11 +86,7 @@ codeunit 30243 "Shpfy RetRefProc Cr.Memo" implements "Shpfy IReturnRefund Proces
         if (SourceDocumentType = "Shpfy Source Document Type"::Refund) and RefundsAPI.HasPendingRefundTransactions(SourceDocumentId) then
             exit;
 
-        RefundHeader.Get(SourceDocumentId);
-        Shop.Get(RefundHeader."Shop Code");
-        
         CreateSalesDocRefund.SetSource(SourceDocumentId);
-        CreateSalesDocRefund.SetTargetDocumentType(Shop."Process Returns As");
         Commit();
         if CreateSalesDocRefund.Run() then begin
             SalesHeader := CreateSalesDocRefund.GetSalesHeader();
