@@ -97,11 +97,28 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Travel Request', Locked = true;
     }
+
     /// <summary>
     /// Credit card feed APIs are supported by this backend, independently of provider setup or mandatory card selection.
     /// </summary>
     value(9; CreditCardFeed)
     {
         Caption = 'Credit Card Feed', Locked = true;
+    }
+
+    /// <summary>
+    /// No receipt declarations and category thresholds are enabled by company policy.
+    /// </summary>
+    value(10; NoReceipt)
+    {
+        Caption = 'No Receipt', Locked = true;
+    }
+
+    /// <summary>
+    /// Card receipt data can replace the current receipt of a corporate card expense and its expense report line.
+    /// </summary>
+    value(14; CardReceiptReplace)
+    {
+        Caption = 'Card Receipt Replace', Locked = true;
     }
 }

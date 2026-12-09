@@ -228,6 +228,8 @@ codeunit 13916 "Export XRechnung Document"
         XMLDoc: XmlDocument;
         XMLDocText: Text;
         CurrencyCode: Code[10];
+        ReferencedInvoiceNo: Text;
+        ReferencedInvoiceIssueDate: Text;
         LineAmounts: Dictionary of [Text, Decimal];
         LineVATAmount: Dictionary of [Decimal, Decimal];
         LineAmount: Dictionary of [Decimal, Decimal];
@@ -250,6 +252,9 @@ codeunit 13916 "Export XRechnung Document"
 
         InsertHeaderData(RootXMLNode, SalesCrMemoHeader, CurrencyCode);
         InsertOrderReference(RootXMLNode, SalesCrMemoHeader);
+        PEPPOLMgt.GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, ReferencedInvoiceNo, ReferencedInvoiceIssueDate);
+        if ReferencedInvoiceNo <> '' then
+            InsertBillingReference(RootXMLNode, ReferencedInvoiceNo);
         InsertEmbeddedDocument(RootXMLNode, SalesCrMemoHeader);
         InsertAttachment(RootXMLNode, Database::"Sales Cr.Memo Header", SalesCrMemoHeader."No.");
         CalculateLineAmounts(SalesCrMemoHeader, SalesCrMemoLine, Currency, LineAmounts);
@@ -340,10 +345,13 @@ codeunit 13916 "Export XRechnung Document"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempSalesCrMemoLine: Record "Sales Cr.Memo Line" temporary;
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
+        ProcessedDocType: Option Sale,Service;
         RootXMLNode: XmlElement;
         XMLDoc: XmlDocument;
         XMLDocText: Text;
         CurrencyCode: Code[10];
+        ReferencedInvoiceNo: Text;
+        ReferencedInvoiceIssueDate: Text;
         LineAmounts: Dictionary of [Text, Decimal];
         LineVATAmount: Dictionary of [Decimal, Decimal];
         LineAmount: Dictionary of [Decimal, Decimal];
@@ -375,6 +383,9 @@ codeunit 13916 "Export XRechnung Document"
 
         InsertHeaderData(RootXMLNode, SalesCrMemoHeader, CurrencyCode);
         InsertOrderReference(RootXMLNode, SalesCrMemoHeader);
+        PEPPOLMgt.GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, ReferencedInvoiceNo, ReferencedInvoiceIssueDate, ProcessedDocType::Service);
+        if ReferencedInvoiceNo <> '' then
+            InsertBillingReference(RootXMLNode, ReferencedInvoiceNo);
         InsertEmbeddedDocument(RootXMLNode, SalesCrMemoHeader);
         InsertAttachment(RootXMLNode, Database::"Service Cr.Memo Header", SalesCrMemoHeader."No.");
         CalculateLineAmounts(SalesCrMemoHeader, TempSalesCrMemoLine, Currency, LineAmounts);
@@ -1223,7 +1234,7 @@ codeunit 13916 "Export XRechnung Document"
         ItemElement := XmlElement.Create('Item', XmlNamespaceCAC);
         if SalesInvLine."Description 2" <> '' then
             ItemElement.Add(XmlElement.Create('Description', XmlNamespaceCBC, SalesInvLine."Description 2"));
-        ItemElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, CopyStr(SalesInvLine.Description, 1, 40)));
+        ItemElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, SalesInvLine.Description));
         InsertSellersItemIdentification(ItemElement, SalesInvLine."No.");
         if SalesInvLine.Type = SalesInvLine.Type::Item then
             InsertStandardItemIdentification(ItemElement, SalesInvLine."No.");
@@ -1238,7 +1249,7 @@ codeunit 13916 "Export XRechnung Document"
         ItemElement := XmlElement.Create('Item', XmlNamespaceCAC);
         if SalesCrMemoLine."Description 2" <> '' then
             ItemElement.Add(XmlElement.Create('Description', XmlNamespaceCBC, SalesCrMemoLine."Description 2"));
-        ItemElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, CopyStr(SalesCrMemoLine.Description, 1, 40)));
+        ItemElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, SalesCrMemoLine.Description));
         InsertSellersItemIdentification(ItemElement, SalesCrMemoLine."No.");
         if SalesCrMemoLine.Type = SalesCrMemoLine.Type::Item then
             InsertStandardItemIdentification(ItemElement, SalesCrMemoLine."No.");
@@ -1330,11 +1341,16 @@ codeunit 13916 "Export XRechnung Document"
     end;
 
     local procedure InsertPartyTaxScheme(var PartyElement: XmlElement; VATRegistrationNo: Text[20]; CountryCode: Code[10]);
+    begin
+        InsertPartyTaxScheme(PartyElement, GetVATRegistrationNo(VATRegistrationNo, CountryCode));
+    end;
+
+    local procedure InsertPartyTaxScheme(var PartyElement: XmlElement; VATRegistrationNo: Text)
     var
         PartyTaxSchemeElement: XmlElement;
     begin
         PartyTaxSchemeElement := XmlElement.Create('PartyTaxScheme', XmlNamespaceCAC);
-        PartyTaxSchemeElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, GetVATRegistrationNo(VATRegistrationNo, CountryCode)));
+        PartyTaxSchemeElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, VATRegistrationNo));
         InsertTaxScheme(PartyTaxSchemeElement);
         PartyElement.Add(PartyTaxSchemeElement);
     end;
@@ -1500,7 +1516,7 @@ codeunit 13916 "Export XRechnung Document"
             CustomerRegistrationNo := Customer."Registration Number";
         ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Invoice", SalesInvoiceHeader."Bill-to Customer No.", TempBodyReportSelections);
         InsertCustomerParty(
-              AccountingCustomerParty, Customer."VAT Registration No.", CustomerGLN, CustomerRegistrationNo,
+              AccountingCustomerParty, SalesInvoiceHeader."VAT Registration No.", SalesInvoiceHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo,
               SalesInvoiceHeader."Bill-to Name", BillToAddress, SalesInvoiceHeader."Sell-to Customer Name",
               SalesInvoiceHeader."Sell-to Contact",
               ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Invoice".AsInteger(), SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Customer No.", TempBodyReportSelections));
@@ -1531,17 +1547,23 @@ codeunit 13916 "Export XRechnung Document"
             CustomerRegistrationNo := Customer."Registration Number";
         ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Cr.Memo", SalesCrMemoHeader."Bill-to Customer No.", TempBodyReportSelections);
         InsertCustomerParty(
-              AccountingCustomerParty, Customer."VAT Registration No.", CustomerGLN, CustomerRegistrationNo,
+              AccountingCustomerParty, SalesCrMemoHeader."VAT Registration No.", SalesCrMemoHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo,
               SalesCrMemoHeader."Bill-to Name", BillToAddress, SalesCrMemoHeader."Sell-to Customer Name",
               SalesCrMemoHeader."Sell-to Contact",
               ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Cr.Memo".AsInteger(), SalesCrMemoHeader, SalesCrMemoHeader."Bill-to Customer No.", TempBodyReportSelections));
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
-    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]);
+    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; VATCountryCode: Code[10]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]);
     var
+        Customer: Record Customer;
         PartyElement: XmlElement;
+        FormattedVATRegistrationNo: Text;
     begin
+        if VATCountryCode = '' then
+            VATCountryCode := PostalAddress."Country/Region Code";
+        if VATRegNo <> '' then
+            FormattedVATRegistrationNo := Customer.FormatVATRegistrationNo(VATRegNo, GetCountryRegionCode(VATCountryCode));
         if ContactName = '' then
             ContactName := CustomerName;
         PartyElement := XmlElement.Create('Party', XmlNamespaceCAC);
@@ -1550,12 +1572,12 @@ codeunit 13916 "Export XRechnung Document"
             InsertPartyIdentification(PartyElement, CustomerGLN, GLNSchemeIDTok)
         else
             if VATRegNo <> '' then
-                InsertPartyIdentification(PartyElement, GetVATRegistrationNo(VATRegNo, PostalAddress."Country/Region Code"));
+                InsertPartyIdentification(PartyElement, FormattedVATRegistrationNo);
 
         InsertPartyName(PartyElement, PartyName);
         InsertAddress(PartyElement, 'PostalAddress', PostalAddress);
         if (VATRegNo <> '') and not AllLinesNotSubjectToVAT then
-            InsertPartyTaxScheme(PartyElement, VATRegNo, PostalAddress."Country/Region Code");
+            InsertPartyTaxScheme(PartyElement, FormattedVATRegistrationNo);
         InsertCustomerPartyLegalEntity(PartyElement, CustomerName, CustomerGLN, CustomerRegistrationNo);
         InsertContact(PartyElement, ContactName, ContactEMail);
         AccountingCustomerParty.Add(PartyElement);
@@ -1779,6 +1801,17 @@ codeunit 13916 "Export XRechnung Document"
             LegalMonetaryTotalElement.Add(XmlElement.Create('ChargeTotalAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(ItemChargeTotalAmount, AlwaysIncludeTwoDecimalPlacesForAmountFields)));
         LegalMonetaryTotalElement.Add(XmlElement.Create('PayableAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName("Amount Including VAT")), AlwaysIncludeTwoDecimalPlacesForAmountFields)));
         RootXMLNode.Add(LegalMonetaryTotalElement);
+    end;
+
+    local procedure InsertBillingReference(var RootElement: XmlElement; InvoiceNo: Text)
+    var
+        BillingReferenceElement, InvoiceDocumentReferenceElement : XmlElement;
+    begin
+        InvoiceDocumentReferenceElement := XmlElement.Create('InvoiceDocumentReference', XmlNamespaceCAC);
+        InvoiceDocumentReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, InvoiceNo));
+        BillingReferenceElement := XmlElement.Create('BillingReference', XmlNamespaceCAC);
+        BillingReferenceElement.Add(InvoiceDocumentReferenceElement);
+        RootElement.Add(BillingReferenceElement);
     end;
 
     local procedure InsertOrderLineReference(var InvoiceLineElement: XmlElement; LineNo: Integer);

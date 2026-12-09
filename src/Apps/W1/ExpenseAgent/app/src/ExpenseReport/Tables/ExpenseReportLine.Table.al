@@ -59,6 +59,7 @@ table 6907 "Expense Report Line"
             Caption = 'Expense No.';
             TableRelation = Expense."No.";
             Editable = false;
+            ToolTip = 'Specifies the expense report number this line belongs to.';
         }
         field(3; "Document No."; Code[20])
         {
@@ -73,7 +74,7 @@ table 6907 "Expense Report Line"
         {
             Caption = 'Expense Category';
             TableRelation = "Expense Category".Code where(Inactive = const(false));
-
+            ToolTip = 'Specifies the expense category for the line. Determines whether the line requires per diem, mileage, participants, or itemization details.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -91,7 +92,7 @@ table 6907 "Expense Report Line"
         field(6; Description; Text[100])
         {
             Caption = 'Description';
-
+            ToolTip = 'Specifies a brief description of the expense line.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -100,7 +101,7 @@ table 6907 "Expense Report Line"
         field(7; Justification; Text[100])
         {
             Caption = 'Justification';
-
+            ToolTip = 'Specifies the reason for the expense. Helps approvers understand why the expense was incurred.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -111,7 +112,7 @@ table 6907 "Expense Report Line"
         field(8; "Additional Information"; Text[100])
         {
             Caption = 'Additional Information';
-
+            ToolTip = 'Specifies additional information for the expense line.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -120,11 +121,12 @@ table 6907 "Expense Report Line"
         field(9; "Expense Date"; Date)
         {
             Caption = 'Expense Date';
-
+            ToolTip = 'Specifies the date when the expense was incurred. Used for reporting and validation purposes.';
             trigger OnValidate()
             begin
                 if "Expense Date" <> xRec."Expense Date" then begin
                     TestStatusOpen();
+                    CheckCorporateCardSourceFields();
                     ClearRuleId();
                     UpdateAmounts();
                     ApplyRule();
@@ -135,10 +137,11 @@ table 6907 "Expense Report Line"
         {
             Caption = 'Expense Currency Code';
             TableRelation = Currency.Code;
-
+            ToolTip = 'Specifies the currency used for this expense. Not editable for per diem expenses.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                CheckCorporateCardSourceFields();
                 GetExpenseReportHeader();
                 UpdateAmounts();
                 ApplyRule();
@@ -150,10 +153,11 @@ table 6907 "Expense Report Line"
             AutoFormatType = 1;
             BlankZero = true;
             Caption = 'Amount';
-
+            ToolTip = 'Specifies the total amount of the expense for this line, including any applicable taxes. Changing the amount will update related totals automatically.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                CheckCorporateCardSourceFields();
 
                 UpdateAmounts();
                 ApplyRule();
@@ -162,7 +166,7 @@ table 6907 "Expense Report Line"
         field(12; "VAT Liable"; Boolean)
         {
             Caption = 'VAT Liable';
-
+            ToolTip = 'Specifies the value of the VAT Liable field.';
             trigger OnValidate()
             var
                 ExpenseBillingInformation: Page "Expense Billing Information";
@@ -196,7 +200,7 @@ table 6907 "Expense Report Line"
             BlankZero = true;
             Caption = 'Amount without VAT';
             Editable = false;
-
+            ToolTip = 'Specifies the value of the Amount without VAT field.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -208,7 +212,7 @@ table 6907 "Expense Report Line"
             AutoFormatType = 1;
             BlankZero = true;
             Caption = 'VAT Amount';
-
+            ToolTip = 'Specifies the value of the VAT Amount field.';
             trigger OnValidate()
             var
                 CurrencyToConsider: Record Currency;
@@ -272,7 +276,7 @@ table 6907 "Expense Report Line"
             BlankZero = true;
             Caption = 'Amount (LCY)';
             Editable = false;
-
+            ToolTip = 'Specifies the total amount of the expense for this line in local currency, including any applicable taxes. Automatically calculated from the amount and exchange rate.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -288,6 +292,7 @@ table 6907 "Expense Report Line"
             begin
                 if xRec."Merchant Name" <> Rec."Merchant Name" then begin
                     TestStatusOpen();
+                    CheckCorporateCardSourceFields();
                     ApplyRule(false, true);
                 end;
             end;
@@ -296,7 +301,7 @@ table 6907 "Expense Report Line"
         {
             Caption = 'Reimbursement Type';
             Editable = false;
-
+            ToolTip = 'Specifies how the expense is reimbursed, for example cash or payroll.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -414,12 +419,13 @@ table 6907 "Expense Report Line"
         {
             Caption = 'Payment Method Code';
             TableRelation = "Expense Payment Method";
-
+            ToolTip = 'Specifies the payment method used for this expense, for example corporate card or cash.';
             trigger OnValidate()
             var
                 ExpensePaymentMethod: Record "Expense Payment Method";
             begin
                 TestStatusOpen();
+                CheckCorporateCardSourceFields();
 
                 if xRec."Payment Method Code" <> Rec."Payment Method Code" then begin
                     Rec.Validate("Reimbursement Type", Rec."Reimbursement Type"::" ");
@@ -435,7 +441,7 @@ table 6907 "Expense Report Line"
         field(25; Refundable; Boolean)
         {
             Caption = 'Refundable';
-
+            ToolTip = 'Specifies the value of the Refundable field.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -508,7 +514,7 @@ table 6907 "Expense Report Line"
         field(30; Billable; Boolean)
         {
             Caption = 'Billable';
-
+            ToolTip = 'Specifies whether the expense is billable to a customer.';
             trigger OnValidate()
             begin
                 if xRec.Billable <> Rec.Billable then
@@ -521,7 +527,7 @@ table 6907 "Expense Report Line"
         {
             Caption = 'Billable to Customer';
             TableRelation = Customer."No.";
-
+            ToolTip = 'Specifies the customer to bill for this expense when it is billable.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -536,7 +542,7 @@ table 6907 "Expense Report Line"
         {
             Caption = 'Expense Location';
             TableRelation = "Expense Location"."No.";
-
+            ToolTip = 'Specifies where the expense occurred. Available when the expense requires per diem details.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -565,7 +571,7 @@ table 6907 "Expense Report Line"
         field(33; "Starting Date and Time"; DateTime)
         {
             Caption = 'Starting Date and Time';
-
+            ToolTip = 'Specifies the start date and time used for per diem calculations. Available when the expense requires per diem details.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -582,7 +588,7 @@ table 6907 "Expense Report Line"
         field(34; "Ending Date and Time"; DateTime)
         {
             Caption = 'Ending Date and Time';
-
+            ToolTip = 'Specifies the end date and time used for per diem calculations. Available when the expense requires per diem details.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -599,7 +605,7 @@ table 6907 "Expense Report Line"
             AutoFormatType = 1;
             BlankZero = true;
             Caption = 'Non-Refundable Amount';
-
+            ToolTip = 'Specifies the reduction to the reimbursable amount. Available when Refundable is on and itemization is not required or is enforced by policy.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -621,7 +627,7 @@ table 6907 "Expense Report Line"
         field(36; "Starting Point"; Text[2048])
         {
             Caption = 'Starting Point';
-
+            ToolTip = 'Specifies the starting point for mileage calculations. Available when the expense requires mileage details.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -630,7 +636,7 @@ table 6907 "Expense Report Line"
         field(37; "Ending Point"; Text[2048])
         {
             Caption = 'Ending Point';
-
+            ToolTip = 'Specifies the ending point for mileage calculations. Available when the expense requires mileage details.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -643,7 +649,7 @@ table 6907 "Expense Report Line"
             AutoFormatType = 1;
             BlankZero = true;
             Caption = 'Non-Refundable Amount (LCY)';
-
+            ToolTip = 'Specifies the value of the Non-Refundable Amount (LCY) field.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -664,7 +670,7 @@ table 6907 "Expense Report Line"
             AutoFormatType = 1;
             BlankZero = true;
             Caption = 'Reimbursable Amount';
-
+            ToolTip = 'Specifies the portion of the expense that will be reimbursed to the employee. Calculated from amount, VAT, and reductions.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -685,7 +691,7 @@ table 6907 "Expense Report Line"
             AutoFormatType = 1;
             BlankZero = true;
             Caption = 'Reimbursable Amount (LCY)';
-
+            ToolTip = 'Specifies the portion of the expense that will be reimbursed to the employee in local currency. Calculated from amount, VAT, and reductions.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -700,7 +706,7 @@ table 6907 "Expense Report Line"
             BlankZero = true;
             Caption = 'VAT Amount (LCY)';
             Editable = false;
-
+            ToolTip = 'Specifies the value of the VAT Amount (LCY) field.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -741,7 +747,7 @@ table 6907 "Expense Report Line"
         {
             Caption = 'VAT Prod. Posting Group';
             TableRelation = "VAT Product Posting Group";
-
+            ToolTip = 'Specifies the VAT product posting group used when posting VAT for this expense.';
             trigger OnValidate()
             var
                 VATPostingSetup: Record "VAT Posting Setup";
@@ -786,7 +792,7 @@ table 6907 "Expense Report Line"
         {
             Caption = 'Unit of Measure Code';
             TableRelation = "Unit of Measure";
-
+            ToolTip = 'Specifies the unit of measure for mileage calculations. Available when the expense requires mileage details.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -820,7 +826,7 @@ table 6907 "Expense Report Line"
             AutoFormatType = 0;
             BlankZero = true;
             Caption = 'Mileage';
-
+            ToolTip = 'Specifies the distance traveled for mileage reimbursement. Available when the expense requires mileage details.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -876,6 +882,7 @@ table 6907 "Expense Report Line"
                 CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
             begin
                 TestStatusOpen();
+                CheckCorporateCardSourceFields();
                 CorpCardSelectionMgt.ValidateReportLine(Rec, false);
             end;
 
@@ -901,7 +908,7 @@ table 6907 "Expense Report Line"
             AutoFormatType = 1;
             Caption = 'Amount without VAT (LCY)';
             Editable = false;
-
+            ToolTip = 'Specifies the value of the Amount without VAT (LCY) field.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -917,6 +924,7 @@ table 6907 "Expense Report Line"
             FieldClass = FlowField;
             CalcFormula = exist("Expense Report Rule Violation" where("Expense Report No." = field("Document No."), "Report Line No." = field("Line No.")));
             Editable = false;
+            ToolTip = 'Specifies if there are any rule violations for the expense line.';
         }
         field(56; "Job No."; Code[20])
         {
@@ -987,7 +995,7 @@ table 6907 "Expense Report Line"
             AutoFormatType = 1;
             BlankZero = true;
             Caption = 'Refundable Amount';
-
+            ToolTip = 'Specifies the portion of the expense that will be refundable. Calculated from amount, VAT, and reductions.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -1007,7 +1015,7 @@ table 6907 "Expense Report Line"
             AutoFormatType = 1;
             BlankZero = true;
             Caption = 'Refundable Amount (LCY)';
-
+            ToolTip = 'Specifies the portion of the expense that will be refundable in local currency. Calculated from amount, VAT, and reductions.';
             trigger OnValidate()
             begin
                 TestStatusOpen();
@@ -1144,6 +1152,44 @@ table 6907 "Expense Report Line"
             CalcFormula = exist("Expense Policy Evaluation" where("Subject System Id" = field(SystemId), "Subject Type" = const("Expense Report Line"), "Subject Version" = field("Evaluated Policy Version"), "Compliant" = const(false)));
             Editable = false;
         }
+        field(200; "No Receipt Type"; Enum "Expense No Receipt Type")
+        {
+            Caption = 'No Receipt Type';
+            ToolTip = 'Specifies whether the original receipt was replaced by a "no receipt" declaration.';
+            Editable = false;
+        }
+        field(201; "No Receipt Reason"; Text[250])
+        {
+            Caption = 'Reason Receipt Is Unavailable';
+            ToolTip = 'Specifies why the original receipt was not available.';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
+        field(202; "No Receipt Declaration ID"; Guid)
+        {
+            Caption = 'No Receipt Declaration ID';
+            ToolTip = 'Specifies the system ID of the Document Attachment record that holds the declaration.';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(204; "Compliance Status"; Enum "Expense Compliance Status")
+        {
+            Caption = 'Compliance Status';
+            Editable = false;
+            ToolTip = 'Specifies the compliance status assigned to the expense.';
+        }
+        field(206; "No Receipt Generated At"; DateTime)
+        {
+            Caption = 'No Receipt Generated At';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(207; "No Receipt Generated By"; Code[50])
+        {
+            Caption = 'No Receipt Generated By';
+            DataClassification = EndUserIdentifiableInformation;
+            Editable = false;
+        }
     }
     keys
     {
@@ -1188,6 +1234,7 @@ table 6907 "Expense Report Line"
         // Read the persisted before-image once; xRec can already contain the new values.
         if not Rec.IsTemporary() then
             StoredExpenseReportLine.Get("Document No.", "Line No.");
+        CheckCorporateCardSourceFields(StoredExpenseReportLine);
         if ("Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id") or
            ("Expense User No." <> StoredExpenseReportLine."Expense User No.") or
            ("Expense Date" <> StoredExpenseReportLine."Expense Date") or
@@ -1267,6 +1314,49 @@ table 6907 "Expense Report Line"
         ExpenseUserNotTravelerErr: Label 'Expense User %1 is not a traveler on Travel Request %2.', Comment = '%1 = Expense User No., %2 = Travel Request No.';
         BillableCustomerAndProjectErr: Label 'You cannot use both %1 and %2 at the same time.', Comment = '%1 = Billable to Customer field caption, %2 = Project No. field caption';
         ReceiptDatedBeforeExchRateErr: Label 'You cannot upload a receipt dated before %1 for currency %2. Please update the Currency Exchange Rates setup or contact your administrator before proceeding.', Comment = '%1 = Currency Date, %2 = Currency Code';
+        CardLineSourceFieldCannotChangeErr: Label '%1 cannot be changed on an expense report line linked to a corporate card transaction.', Comment = '%1 = field caption';
+
+    local procedure CheckCorporateCardSourceFields()
+    var
+        StoredExpenseReportLine: Record "Expense Report Line";
+    begin
+        if Rec.IsTemporary() then
+            exit;
+        if not StoredExpenseReportLine.Get(Rec."Document No.", Rec."Line No.") then
+            exit;
+        CheckCorporateCardSourceFields(StoredExpenseReportLine);
+    end;
+
+    local procedure CheckCorporateCardSourceFields(StoredExpenseReportLine: Record "Expense Report Line")
+    begin
+        if Rec.IsTemporary() then
+            exit;
+        if not StoredExpenseReportLine.IsLinkedToCardTransaction() then
+            exit;
+
+        if Rec.Amount <> StoredExpenseReportLine.Amount then
+            Error(CardLineSourceFieldCannotChangeErr, Rec.FieldCaption(Amount));
+        if Rec."Expense Currency Code" <> StoredExpenseReportLine."Expense Currency Code" then
+            Error(CardLineSourceFieldCannotChangeErr, Rec.FieldCaption("Expense Currency Code"));
+        if Rec."Expense Date" <> StoredExpenseReportLine."Expense Date" then
+            Error(CardLineSourceFieldCannotChangeErr, Rec.FieldCaption("Expense Date"));
+        // A merchant the card feed left blank can be filled in by the user; a merchant from the feed is kept.
+        if (StoredExpenseReportLine."Merchant Name" <> '') and (Rec."Merchant Name" <> StoredExpenseReportLine."Merchant Name") then
+            Error(CardLineSourceFieldCannotChangeErr, Rec.FieldCaption("Merchant Name"));
+        if Rec."Payment Method Code" <> StoredExpenseReportLine."Payment Method Code" then
+            Error(CardLineSourceFieldCannotChangeErr, Rec.FieldCaption("Payment Method Code"));
+        if Rec."Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id" then
+            Error(CardLineSourceFieldCannotChangeErr, Rec.FieldCaption("Corporate Card Id"));
+    end;
+
+    /// <summary>
+    /// A line linked to a corporate card transaction keeps the transaction's amount, currency, date, merchant, payment method
+    /// and card.
+    /// </summary>
+    internal procedure IsLinkedToCardTransaction(): Boolean
+    begin
+        exit(Rec."Credit Card Feed No." <> 0);
+    end;
 
     internal procedure CopyFromVATPostingSetup(var VATPostingSetupFrom: Record "VAT Posting Setup")
     begin
@@ -1960,6 +2050,27 @@ table 6907 "Expense Report Line"
 
         if ("Spend Request No." <> '') and Rec.Refundable then
             CheckSpendRequestAmount();
+
+        UpdateNoReceiptType();
+    end;
+
+    // Mirrors Expense.UpdateNoReceiptType, except that a lost-receipt declaration is never changed on the line.
+    local procedure UpdateNoReceiptType()
+    var
+        ExpenseCategory: Record "Expense Category";
+    begin
+        if Rec."No Receipt Type" = Rec."No Receipt Type"::"Lost Receipt" then
+            exit;
+
+        ExpenseAgentSetup.GetRecordOnce();
+        if ExpenseAgentSetup."Allow No Receipt" then
+            if ExpenseCategory.Get(Rec."Expense Category") then
+                if Rec."Amount (LCY)" < ExpenseCategory."Amount Limit for No Receipt" then begin
+                    Rec."No Receipt Type" := Rec."No Receipt Type"::"Receipt not needed";
+                    exit;
+                end;
+
+        Clear(Rec."No Receipt Type");
     end;
 
     local procedure CheckSpendRequestAmount()
@@ -2383,7 +2494,14 @@ table 6907 "Expense Report Line"
     local procedure UpdateFromExpenseCategory()
     var
         ExpenseCategory: Record "Expense Category";
+        CardDescription: Text[100];
+        IsCardLine: Boolean;
     begin
+        // Amount, currency, payment and merchant description of a card line come from the card transaction
+        // and must survive a category change.
+        IsCardLine := Rec."Credit Card Feed No." <> 0;
+        if IsCardLine then
+            CardDescription := Rec.Description;
         Rec.Description := '';
         Rec."Expense Detail Required" := Rec."Expense Detail Required"::" ";
         Rec."Spend Request No." := '';
@@ -2392,7 +2510,10 @@ table 6907 "Expense Report Line"
         if Rec."Expense Category" = '' then begin
             Rec.Validate("Expense Location", '');
             Rec."Unit of Measure Code" := '';
-            Rec.Amount := 0;
+            if IsCardLine then
+                Rec.Description := CardDescription
+            else
+                Rec.Amount := 0;
             Rec.UpdateAmounts();
             exit;
         end;
@@ -2408,10 +2529,15 @@ table 6907 "Expense Report Line"
             Rec.Validate("Expense Location", '');
 
         Rec.Validate(Refundable, ExpenseCategory.Refundable);
-        Rec.Validate(Description, ExpenseCategory."Posting Description");
-        Rec.Validate("Reimbursement Type", ExpenseCategory."Reimbursement Type");
-        if ExpenseCategory."Default Payment Method" <> '' then
-            Rec.Validate("Payment Method Code", ExpenseCategory."Default Payment Method");
+        if IsCardLine and (CardDescription <> '') then
+            Rec.Validate(Description, CardDescription)
+        else
+            Rec.Validate(Description, ExpenseCategory."Posting Description");
+        if not IsCardLine then begin
+            Rec.Validate("Reimbursement Type", ExpenseCategory."Reimbursement Type");
+            if ExpenseCategory."Default Payment Method" <> '' then
+                Rec.Validate("Payment Method Code", ExpenseCategory."Default Payment Method");
+        end;
 
         ExpenseAgentSetup.GetRecordOnce();
         if Rec."Expense Detail Required" = Rec."Expense Detail Required"::Mileage then begin
@@ -2419,10 +2545,11 @@ table 6907 "Expense Report Line"
             Rec.Validate("Unit of Measure Code", ExpenseAgentSetup."Default Mileage UOM");
         end;
 
-        if Rec."Expense No." = '' then
-            Rec.Validate("Expense Currency Code", '');
-
-        Rec.Amount := 0;
+        if not IsCardLine then begin
+            if Rec."Expense No." = '' then
+                Rec.Validate("Expense Currency Code", '');
+            Rec.Amount := 0;
+        end;
         Rec.UpdateAmounts();
     end;
 

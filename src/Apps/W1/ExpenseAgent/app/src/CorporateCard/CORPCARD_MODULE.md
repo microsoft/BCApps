@@ -151,6 +151,7 @@ The primary workflow codeunits in the `CorporateCard/Codeunits` folder include:
 | 7447 | EA Corp Card Selection Mgt | Validates employee-card ownership, eligibility, and selection; formats compact card labels | ValidateExpenseCard, ValidateReportLine, LookupCard, LookupReportLineCard, GetCardDisplay |
 | 7448 | EA Corp Card Expense Match | Matches selected-card expenses across lifecycle states and links feed provenance without reposting | MatchExistingExpense, LinkExpense |
 | 7449 | EA Corp Card Liability Mgt | Transfers and reverses an already-posted manual expense liability | TransferLiability, ReverseLiability |
+| 7438 | EA Receipt Expense Match | Read-only matching of extracted receipt data to a card-created expense waiting for a receipt | FindMatchingExpense, CheckMatchingExpense |
 
 ### Corporate Card Pages and Page Extensions
 
@@ -174,8 +175,13 @@ The primary workflow codeunits in the `CorporateCard/Codeunits` folder include:
 | 7430 | EA Corp Card Settlements | List | Provider settlement list and status overview |
 | 7447 | EA Corp Card Settlement | Document | Settlement header, statement selection, and readiness validation |
 | 7448 | EA Corp Card Settlement Lines | ListPart | Validated provider statements included in a settlement |
-| 7450 | EA Corp Card Lookup | List | Read-only employee-card selection with provider short name and last four digits |
+| 7450 | EA Corp Card Lookup | List | Read-only employee-card selection with provider short name and configured card identification digits |
 | 7451 | Expense Corporate Cards API | API | Read-only, single-expense-user card catalog |
+| 7425 | EA Card Expense Matches API | API | `expenseUsers({id})/cardExpenseMatches`: read-only receipt-to-card-expense matching |
+| 7421 | EA Card Receipt Data API | API | `expenses({id})/cardReceiptData`: stages a receipt and its extracted data and applies them to a card expense waiting for a receipt |
+| 7422 | EA Card Receipt Particip. API | API | `cardReceiptParticipants` subpage of the card receipt data API |
+| 7423 | EA Card Receipt Items API | API | `cardReceiptItems` subpage of the card receipt data API |
+| 7424 | EA Card Receipt VAT Spec. API | API | `cardReceiptVATSpecifications` subpage of the card receipt data API |
 | 7452 | EA Card Liability Transfer | StandardDialog | Posting-date selection for a manual liability transfer |
 | 7440 | EA Payment Rec. Journal | Page extension | Shows corporate card transaction and posted expense report references |
 | 7441 | EA Bank Account Stmt. Lines | Page extension | Shows durable corporate card and posted expense report references |
@@ -201,6 +207,9 @@ The module retains its existing Expense Agent records and models provider statem
 - **Bank Account Statement Line** (table extension 7441) - Durable posted-statement links
 - **Bank Account Ledger Entry** (table extension 7442) - Durable transaction link on the bank entry
 - **Gen. Journal Line** (table extension 7443) - Carries the transaction reference through standard posting
+- **EA Card Expense Match Buffer** (table 7420) - Temporary request/response buffer for the card expense matches API
+- **EA Card Receipt Data** (table 7427) - Staged receipt file and extracted values for the card receipt data API; deleted once applied
+- **EA Card Receipt Participant** (table 7432), **EA Card Receipt Item** (table 7433) and **EA Card Receipt VAT Spec.** (table 7434) - Staged participants, itemization and VAT specification lines of the receipt data
 
 ---
 
@@ -363,10 +372,15 @@ Use **Reverse Card Liability Transfer** on the transaction to reverse only the t
 2. **Configure Providers**
    - Navigate: Corp Card Providers
    - For each provider: Set Code, Name, Enable flag
-    - Set **Short Name** (up to four characters), used with the card's last four digits in lookups and document displays
+    - Set **Short Name** (up to four characters), used with the card's configured identification digits in lookups and document displays
+    - Set **No. of Identification Digits**: a non-extensible choice of **4** (default), **5**, or **6** for this provider
+    - Set **Corp Card ID No. Series** to automatically assign internal card IDs when saving new cards with a blank **Card Id**. Separate provider series should use distinct prefixes because IDs are unique across all providers. Existing IDs are preserved; manual ID entry follows the configured series' **Manual Nos.** setting. Without a series, enter the ID manually.
     - Select the feed type and configure its Data Exchange definition and mapping
     - XML column paths must include the full line path, for example `/CorporateCardTransactions/Transaction/MCC`; the standard importer derives each column's relative path from the line's Data Line Tag
     - Use **Import statement** to select and immediately import a CSV or flat XML file
+    - Use **Create sample scenario** on **Corporate Card Providers** to create and post samples for the selected provider only. The action is promoted under **Process**. **Create corp card samples** on **Expense Agent Setup** opens this provider list.
+    - Each provider sample registers its own employee cards using that provider's identification length, imports 60 CSV or XML transactions into two statements, posts expense reports, and posts two settlements using the provider's bank accounts. CSV and XML samples can be run independently in either order; repeating a sample for the same provider is rejected. Creating samples requires agent-management permission and confirmation because it enables **Require Corporate Card** company-wide.
+    - Default setup seeds a card number series for each built-in provider when none is configured. Sample creation also seeds a series for the selected provider if needed, but never replaces an existing selection. New sample cards receive IDs automatically from that series; legacy sample cards keep their IDs. Reserved `EA-SAMPLE-` external references identify numbered sample cards on repeated setup, and statement splitting uses the actual card IDs rather than assuming a numbering format.
 
 3. **Configure Import Parameters**
     - Navigate: Expense Agent Setup → Corporate Card
@@ -451,15 +465,19 @@ CSV/XML import does not insert `EA Corp Card Trans Detail` rows, so Level 3 VAT 
 
 ### Statement Card Identification
 
-`Card Id` is an internal Business Central code, not a credit card number. Do not include it in statement files or Data Exchange mappings. Both static samples and generated demo payloads use `CardLast4` instead: a CSV column or XML element containing only the last **four** digits (`0001` through `0006` in the static samples). Full numbers and other values are rejected without copying the supplied value into diagnostics.
+`Card Id` is an internal Business Central code, not a credit card number. Do not include it in statement files or Data Exchange mappings. Statement files retain the legacy `CardLast4` CSV column or XML element name, but its value must contain exactly the **4**, **5**, or **6** trailing numeric digits configured in the provider's **No. of Identification Digits** field on **Corporate Card Providers**. The default remains four digits, and different providers can use different lengths. Full numbers and other values are rejected without copying the supplied value into diagnostics. Leading zeroes are preserved.
+
+Generated demo cards and payloads use their provider's configured length. Static samples contain four-digit suffixes (`0001` through `0006`) and require the default setting on the importing provider. When changing a provider's setting, update its real cards' masked numbers and payloads to include the required digits; existing card numbers and historical transactions are not rewritten or padded.
+
+Enter **digits only** in **Masked Card No.**, up to the selected provider's **No. of Identification Digits**. The field is mandatory: it cannot be cleared, and a card cannot be saved without it. Masking symbols, letters, spaces, and punctuation are rejected rather than removed. Leading zeroes are preserved. The digit limit is also checked when saving a card, changing its provider, or reducing a provider's limit; shorten the identification digits before reducing the limit. Existing legacy masked values remain readable.
 
 Card resolution is provider-scoped:
 
-- A supplied `CardLast4` must identify exactly one card whose `Masked Card No.` ends in those digits. Configure only a masked value ending in the last four digits on the Corporate Cards page. A blocked or ambiguous card produces a row exception; an unrecognized suffix never falls back to another employee's expense.
+- A supplied `CardLast4` must identify exactly one card whose `Masked Card No.` ends in those digits. Configure only a masked value ending in the configured number of digits on the Corporate Cards page. A blocked or ambiguous card produces a row exception; an unrecognized suffix never falls back to another employee's expense.
 - If `CardLast4` is empty, the importer requires exactly one open, unlinked credit-card expense with the same transaction date, amount, and currency, and exactly one card for that expense user and provider. The resolved internal card and expense candidate are saved in staging.
 - Post-import processing rechecks the fallback match under an expense-table lock before linking. If it changed or is no longer unique, the transaction becomes an exception rather than creating a new draft or guessing another expense. A valid fallback links the existing expense even in AutoDraft mode.
 
-Unknown or blocked cards, missing references without a unique expense match, and invalid suffixes are reported as row-level validation exceptions. Other valid rows can still import. Existing custom mappings to `Card Id` must be changed; the built-in mapping setup replaces its legacy card-ID mapping with `Card Last 4`.
+Unknown or blocked cards, missing references without a unique expense match, and invalid suffixes are reported as row-level validation exceptions. Other valid rows can still import. Existing custom mappings to `Card Id` must be changed; the built-in mapping setup replaces its legacy card-ID mapping with **Card Identification Digits**, a separate six-character transaction field. The existing `Card Last 4` field retains its four-character type and stores the trailing four digits for compatibility. Existing mappings to that legacy field also accept the provider-configured suffix without truncating it before validation. Transaction displays fall back to `Card Last 4` for historical records that do not have the new field populated.
 
 ---
 
@@ -524,13 +542,15 @@ Corporate-card events use `Feature Telemetry` under the existing Expense Agent f
 
 ### Agent API Card Selection
 
-The read-only `corporateCards` entity set is published by `microsoft/expense/beta`. It requires agent access and an equality filter for exactly one nonblank `expenseUserNumber`, for example:
+The read-only `corporateCards` entity set is published by `microsoft/expense/beta`. It requires agent access and is read only through the expense user:
 
 ```http
-GET .../api/microsoft/expense/beta/companies({companyId})/corporateCards?$filter=expenseUserNumber eq 'EU0001'
+GET .../api/microsoft/expense/beta/companies({companyId})/expenseUsers({expenseUserId})/corporateCards
 ```
 
-The catalog returns unblocked cards for that expense user, including `corporateCardId`, `lastFourDigits`, `providerCode`, `providerShortName`, currency, and validity dates. It does not filter by an expense date; callers must consider the dates, and expense validation enforces eligibility.
+Any other request, including the top-level `corporateCards` route with a `$filter` on `expenseUserNumber`, is rejected with 400 Bad Request.
+
+The catalog returns unblocked cards for that expense user, including `corporateCardId`, `identificationDigits`, `noOfIdentificationDigits`, `lastFourDigits`, `providerCode`, `providerShortName`, currency, and validity dates. `identificationDigits` uses that card's provider-configured length, exposed numerically as `noOfIdentificationDigits`; the legacy `lastFourDigits` property always returns four digits. It does not filter by an expense date; callers must consider the dates, and expense validation enforces eligibility.
 
 Use the returned internal `corporateCardId` when creating or updating an eligible manual expense or standalone report line. Expense, report-line, and posted-report-line APIs expose card identity. `creditCardFeedNo` remains read-only and is assigned by import/matching, not by the caller.
 
@@ -538,13 +558,92 @@ Use the returned internal `corporateCardId` when creating or updating an eligibl
 
 The `expenses` API exposes a read-only `source` field. `Manual` is the default, including for existing expenses. Drafts created from imported corporate card transactions have source `CorporateCard`. Matching a transaction to an existing expense does not change its source.
 
-Once a `CorporateCard`-source expense is stored, its amount, expense date, and currency cannot be changed, including through receipt extraction/API updates. The Expense Card shows these fields as read-only. Updates that retain the financial values and updates to other receipt details remain allowed. `Manual`-source expenses are not subject to this restriction, even after matching to a transaction.
+Once an expense is created from a corporate card transaction or matched to one, its amount, expense date, currency, merchant name, payment method and corporate card cannot be changed. A merchant name the transaction left blank can be filled in once; after that it is locked too. A matched manual expense keeps its `Manual` source. Category, description, participants, itemization and justification remain editable under the ordinary document-status rules.
 
-To find corporate-card-created drafts awaiting receipts:
+The same fields are locked on every report line with a nonzero `Credit Card Feed No.`, including standalone lines and lines copied from a matched manual expense. Release and posting still independently check a linked line against the transaction. Per diem or mileage calculations that would change a locked amount or currency are rejected. While a card expense or line waits for its receipt (no receipt and no no-receipt reason), the receipt-dependent checks are skipped: the receipt number, the category's detail requirement, the itemization total and the justification requirement. Attachment, merchant and other applicable policy checks still run, also at report release. Once the receipt is attached, also directly, or a no-receipt reason such as a lost or not-needed receipt is set, all rules apply, including **Receipt No. Mandatory**. Because the card amount cannot be changed, a fixed, minimum or maximum amount condition is accepted when the card expense or line has a justification; without one, the amount violation stays. The justification always comes from the user, including one staged with the receipt data; receipt extraction never fills justifications or notes.
+
+The `expenses` API exposes a read-only, filterable `cardExpenseAwaitingReport` FlowField. It is `true` when the expense has `CorporateCard` source, a nonzero feed number, no report and status `Open` or `Released`. It indicates whether the expense awaits a **report**, not a receipt: an attachment or no-receipt declaration does not change the result. A matched manual expense is `false`.
 
 ```http
-GET .../api/microsoft/expense/beta/companies({companyId})/expenses?$filter=source eq 'CorporateCard' and status eq 'Open' and receiptAttached eq false and expenseReportNo eq ''
+GET .../api/microsoft/expense/beta/companies({companyId})/expenseUsers({expenseUserId})/expenses?$filter=cardExpenseAwaitingReport eq true
 ```
+
+Clients can detect support by checking for the `cardExpenseAwaitingReport` property on the `expense` entity in `$metadata`.
+
+### Adding a Card Expense Before Its Category Is Known
+
+The Expense Agent can add an expense created from a card transaction to an open report for the same expense user:
+
+```http
+POST .../expenseReports({reportId})/Microsoft.NAV.addCardExpenseToReport
+{ "expenseId": "{expenseId}" }
+```
+
+The action accepts only `CorporateCard`-source expenses that are linked to a card transaction (nonzero feed number) and not already on a report. It releases an open expense without requiring its category, then adds it as a submitted report line; a released expense can be added directly. Standard add requires a released expense. Standard expense release and report release still require a category.
+
+### Receipt Matching (Card Expense Matches API)
+
+When a receipt has been extracted, the client asks Business Central which pending card expense it belongs to. The expense user comes only from the URL; nothing is written.
+
+```http
+POST .../api/microsoft/expense/beta/companies({companyId})/expenseUsers({expenseUserId})/cardExpenseMatches
+{ "expenseDate": "2026-06-01", "amount": 42.50, "currencyCode": "EUR", "merchantName": "Contoso Coffee", "cardLast4": "1234" }
+```
+
+Candidates are the user's card expenses that are still waiting for a receipt: open or released card expenses that are not on an expense report (for example after they were removed from a report), and card expenses on an open expense report whose line has no receipt and no lost-receipt declaration. They must have the same currency (LCY may be blank or the LCY code), the exact amount, and an expense date within **Corp Card Date Match Window** days of the receipt date. The optional `cardLast4` property retains its legacy name but accepts a provider-configured suffix. When its numeric length matches at least one of the user's card providers, candidates must be paid with one of that user's cards whose provider requires that length and whose **Masked Card No.** ends in those digits. Values invalid for all of the user's card providers are ignored. Without valid card digits nothing proves the receipt was paid by card, so a candidate must also have a similar merchant name: a similarity of at least 0.6 (Levenshtein), where the shorter name is also compared with the start of the longer one, so "Fourth Coffee" fits "FOURTH COFFEE CANARY WHARF". A receipt without a merchant name and card digits therefore matches nothing. Candidates are scored on date distance (5 points per day) and merchant name similarity; the highest score wins and ties keep the lowest expense number. The response `expenseId` is the matching expense, or an empty GUID when there is no match.
+
+For a matched open expense that is not on a report:
+
+- The receipt is uploaded through `expenses({id})/attachments` while the expense is **Open**; attachments cannot be changed once the expense is no longer open.
+- Release requires an `expenseCategory`. Drafts get a category only for mapped MCCs.
+- A report line for the expense uses the expense's `expenseDate` (the transaction date), not the receipt date.
+
+For a matched released expense or an expense already on an open report, use the **Card Receipt Data API** below. Do not reopen it or use the ordinary attachments API to bypass its status or report restrictions.
+
+To check whether a receipt fits one specific off-report card expense (`cardExpenseAwaitingReport eq true`) that still needs a receipt, post the same data with its `expenseId`:
+
+```http
+POST .../expenseUsers({expenseUserId})/cardExpenseMatches
+{ "expenseId": "{expenseId}", "expenseDate": "2026-06-01", "amount": 42.50, "currencyCode": "EUR" }
+```
+
+Only that expense is checked, with the same rules as above, including `cardLast4` when it is sent. The merchant name is not checked, because the expense was chosen explicitly. The response `expenseId` is the same expense when the receipt fits, or an empty GUID when it does not. On a fit, the requirements above apply to that expense.
+
+To check a receipt that replaces the current receipt of a specific card expense, also send `"replaceReceipt": true`. The expense may then already have a receipt or a lost-receipt declaration, as long as it is open or released and not on a report, or on an open report. `replaceReceipt` is ignored when `expenseId` is blank, so automatic matching never proposes an expense that already has a receipt.
+
+### Applying a Receipt to a Card Expense (Card Receipt Data API)
+
+A card expense that is waiting for a receipt, including one whose line is on an open expense report, gets its receipt through `cardReceiptData` instead of the attachments API:
+
+1. `POST .../expenses({expenseId})/cardReceiptData` with `fileName` and the extracted values (`expenseCategory`, `description`, `justification`, `expenseExtDocNo`, `merchantRegistrationNo`, `merchantVATRegistrationNo`); `cardReceiptParticipants` (type, employee number, name, organization, email), `cardReceiptItems` (subcategory, description, start date, quantity, daily rate) and `cardReceiptVATSpecifications` (VAT %, VAT base, VAT amount, amount) can be sent in the same request. LCY amounts are calculated from the expense currency. The expense comes from the URL; an `expenseId` in the body that names a different expense is rejected with 400.
+2. Upload raw file bytes with `PATCH .../cardReceiptData({id})/attachmentContent`, `Content-Type: application/octet-stream` and `If-Match: *`. This property is an `Edm.Stream`, not an inline base64 JSON value.
+3. `POST .../cardReceiptData({id})/Microsoft.NAV.apply`. The response is the expense.
+
+Apply attaches the missing receipt to the expense and, when the expense is on an open report, to its line with the same **Document Reference ID**. It fills only empty fields; amount, currency, date, merchant, card and payment method always come from the card transaction. Manual expenses and lines, expenses on a report that is not open, and expenses that already have a receipt are rejected.
+
+The expense and its report line are checked independently for empty fields. A category or participant list already entered on the line is not overwritten by receipt data applied to the expense. Empty extracted values clear nothing. Participant, itemization and VAT specification collections are added only when that target has none; participants also require a category that uses participants, and expense itemization an itemized category. When the receipt fills a missing category, participants the user entered are kept only if the new category uses participants; otherwise they are removed, as on a manual category change, and the receipt's participants are not added.
+
+This action is an exception only for applying a missing receipt. It temporarily opens the underlying expense inside the transaction and restores its original status afterwards: an expense on a report stays **Submitted**, and a released expense not on a report stays **Released**. A released expense goes through the release checks again before it is released, so receipt data that would leave it in a state release rejects, such as a project without a project task, fails the apply. Subsequent edits, replacement and deletion use the existing attachment restrictions: the expense must be **Open** and not on a report, and the shared receipt cannot be changed independently on the report line. No permanent receipt-specific lock is added; if the expense is later open and off the report, its attachments follow the normal rules. Retrying while a receipt is attached is rejected with 400 and does not create another attachment, unless `replaceReceipt` is set. Staged data whose apply failed is kept until new data is staged for the same expense; only the latest staged data per expense is kept.
+
+#### Replacing a Card Receipt
+
+To replace the receipt of a card expense, send `"replaceReceipt": true` when staging the data in step 1; the other steps are the same. The flag must be set when staging, because staging already checks the expense. It is accepted for a card expense that has a receipt or a lost-receipt declaration and is open or released and not on a report, or that is on an open report; expenses on a submitted, approved or posted report are rejected with 400. An expense that is still waiting for a receipt is also accepted. In one transaction, apply then:
+
+1. For a lost-receipt declaration, deletes the declaration attachments of the expense and its report line and clears the no receipt fields and compliance status on both, so the user can supply a receipt they found later.
+2. Deletes all itemization and VAT specification lines of the expense and its report line. When the line had VAT specification lines, it is no longer **VAT Liable**; the new receipt's VAT specification lines make it VAT liable again.
+3. Replaces the file of the current receipt in place: the attachment identified by **Receipt Entry** on the expense gets the new file, and the line's **Receipt Entry** attachment is pointed at the same **Document Reference ID**, without the attachment restriction. Both keep their IDs, so they stay the receipt, and other attachments, such as supporting documents added later, are kept. Without a current receipt, the new receipt is attached and copied to the line as for a missing receipt. The line's policy evaluation is invalidated, so earlier policy verdicts become stale even when no line field changes.
+4. Overwrites category, description, justification, receipt number, merchant registration number and merchant VAT registration number on the expense and the line with every non-blank extracted value. Blank values keep the current value. Amount, currency, date, merchant, card and payment method still come from the card transaction.
+5. Adds the new itemization and VAT specification lines with the same rules as for a missing receipt. Participants follow the rules above: the receipt's participants are only added when the target has none.
+
+The report line keeps its line number and its other fields. The expense status is restored as for a missing receipt. The `CardReceiptReplace` capability reports that this backend supports replacing card receipts.
+
+When a new table is filled from receipt data, `DeleteReceiptDetails` in **EA Card Receipt Data Apply** must delete it as well, or a replaced receipt leaves the old receipt's data behind.
+
+### Deleting and Moving Card Expenses
+
+Direct deletion of any expense with a nonzero `Credit Card Feed No.` is rejected by the expense table's delete trigger, regardless of its source. Deleting its report line, directly or by deleting the open report, leaves the unposted expense **Released**, off-report and still linked to the original transaction.
+
+Moving a line between open reports for the same expense user copies its card fields and child records to the target, including the attachment's **Document Reference ID**, before deleting the source with `Delete(true)`. The operation then points the underlying expense at the target report and restores **Submitted** within the same transaction. The moved line retains its feed link and receipt; moving does not leave the expense off a report.
 
 ### Upgrade Behavior
 
@@ -616,7 +715,7 @@ This action is on the Expense User Card, not the standard Employee Card. **Corpo
 
 1. Create an expense and select its **Expense User**.
 2. Set **Payment Method** to **CARD**, or another payment method configured for Credit Card reimbursement. Payment Method is visible without expanding Show more.
-3. Use the **Corporate Card** lookup to choose one of that expense user's unblocked cards valid on the expense date. Entries show the provider Short Name followed by the last four digits, for example `VISA 0001` or `AMEX 0002`.
+3. Use the **Corporate Card** lookup to choose one of that expense user's unblocked cards valid on the expense date. Entries show the provider Short Name followed by the configured card identification digits, for example `VISA 0001` with four digits or `AMEX 001234` with six.
 4. Complete and save the draft. A selected card is required when releasing a credit-card expense or report line, not merely when saving an unfinished draft.
 
 The Corporate Card field remains visible. It is editable only for an Open credit-card expense with an Expense User and no feed link. Use the lookup rather than typing a display label. **Credit Card Feed No.** is read-only provenance populated by import/matching; leave it empty for manual entry. Once a feed is linked, its card identity must agree with the selected card.
@@ -818,7 +917,7 @@ All-provider batches fetch one enabled automated-feed provider at a time, withou
 2. **Max String Length:** Levenshtein algorithm capped at 100 characters (longer strings truncated)
 3. **Pattern Syntax:** Merchant normalization uses substring matching, not regular expressions; `*` characters are stripped
 4. **Report Helpers:** Corporate-card ReportMgt and ApprovalMgt have no callers; approval runs through the standard Expense Agent workflow
-5. **No Receipt Matching:** Does not support image-based receipt OCR (future enhancement)
+5. **Receipt Matching Inputs:** Receipt matching relies on client-extracted data (date, amount, currency, merchant); Business Central does not run OCR, and receipt merchant names are not normalized before comparison
 6. **Reversal Prerequisites:** Standard Business Central reversal restrictions apply; closed, reconciled, or already-reversed bank entries must be corrected through the relevant standard process
 7. **Runtime Test Infrastructure:** Posting and reversal integration tests require a Business Central AL test runtime; compiler validation alone does not execute them
 8. **Level 3 Import:** No current CSV/XML import creates detail rows or VAT specifications from Level 3 data
@@ -830,7 +929,6 @@ All-provider batches fetch one enabled automated-feed provider at a time, withou
 
 ## Future Enhancements
 
-- [ ] **Receipt Image Matching:** Attachment-based expense verification via OCR
 - [ ] **Multi-Transaction Grouping:** Detect related transactions for per-diem/group expenses
 - [ ] **Vendor Master Integration:** Link transactions to vendor records (AP reconciliation)
 - [ ] **Rule-Based Auto-Approval:** Trusted vendor/amount workflows (no manager review)
@@ -903,7 +1001,7 @@ All-provider batches fetch one enabled automated-feed provider at a time, withou
 **Symptom:** Import exceptions report that no card could be identified, or that the supplied suffix is ambiguous or blocked.
 **Check:**
 1. The file supplies `CardLast4`, not the internal `Card Id` or a full number.
-2. Exactly one card for the provider has a masked number ending in those four digits and is not blocked.
+2. The suffix has the configured number of numeric digits, and exactly one unblocked card for the provider has a masked number ending in those digits.
 3. Without a suffix, exactly one open, unlinked credit-card expense matches the transaction date, amount, and currency, with exactly one provider card for its expense user.
 4. Verify provider `Data Exch Def Code`/`Data Exch Map Code` still point to the expected line definition and do not map internal card identifiers.
 
@@ -913,7 +1011,7 @@ All-provider batches fetch one enabled automated-feed provider at a time, withou
 
 **Corporate-card allocation in app.json:** 7420–7459 (40 IDs per object type). The app also declares 6900–6999 and 7073–7147; `EA Corp Card Stats Calculator` uses codeunit 6913.
 
-Corporate-card objects also live outside the CorporateCard folder, including the agent card API (page 7451), setup/upgrade code, and expense/report integration.
+Corporate-card objects also live outside the CorporateCard folder, including the agent card API (page 7451), the receipt matching API (page 7425, table 7420 under `APIs/CardExpenseMatches`), the card receipt data API (pages 7421–7424, tables 7427 and 7432–7434 under `APIs/CardReceiptData`), setup/upgrade code, and expense/report integration.
 
 ---
 

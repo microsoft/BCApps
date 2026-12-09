@@ -148,6 +148,8 @@ codeunit 137072 "SCM Production Orders II"
         PostingReverseEntriesQst: Label 'To reverse these entries, correcting entries will be posted.\Do you want to reverse the entries?';
         QtyMustBeEqualErr: Label 'Quantity must be equal after reverse production entry';
         ReservedQtyErr: Label 'Reserved Qty. (Base) on component line %1 is incorrect.', Comment = '%1 = Prod. Order Component Line No.';
+        InvtReservedQtyErr: Label 'Quantity reserved from inventory on component line %1 is incorrect.', Comment = '%1 = Prod. Order Component Line No.';
+        UntrackedPlanningComponentQtyErr: Label 'Untracked planning component quantity is incorrect.';
 
     [Test]
     [Scope('OnPrem')]
@@ -8125,6 +8127,7 @@ codeunit 137072 "SCM Production Orders II"
         CompItem: Record Item;
         ProdItem: Record Item;
         ProductionOrder: Record "Production Order";
+        RequisitionLine: Record "Requisition Line";
         StdComponentLineNo: Integer;
         FixedComponentLineNo: Integer;
         ProdOrderQty: Decimal;
@@ -8159,19 +8162,340 @@ codeunit 137072 "SCM Production Orders II"
         CalcRegenPlanForSingleItem(CompItem."No.");
         AcceptAndCarryOutActionMessage(CompItem."No.");
 
-        // [GIVEN] The demand grows: standard component "Quantity per" and fixed component quantity are increased.
+        // [GIVEN] The standard component "Quantity per" grows.
         UpdateProdOrderComponentQty(ProductionOrder, StdComponentLineNo, UpdatedStdQtyPer);
-        UpdateProdOrderComponentQty(ProductionOrder, FixedComponentLineNo, UpdatedFixedQty);
 
-        // [WHEN] Regenerative planning runs again to top up the replenishment supply for "C".
+        // [WHEN] Only the standard component grows and regenerative planning runs again.
         CalcRegenPlanForSingleItem(CompItem."No.");
 
-        // [THEN] The reservation split across the two components stays correct: the standard line is reserved for
-        // [THEN]  UpdatedStdQtyPer * ProdOrderQty and the fixed line for UpdatedFixedQty.
+        // [THEN] The net supply increase matches the additional demand, including cancellation of replaced supply.
+        FilterRequisitionLine(RequisitionLine, CompItem."No.");
+        RequisitionLine.CalcSums("Net Quantity (Base)");
+        RequisitionLine.TestField("Net Quantity (Base)", (UpdatedStdQtyPer - StdQtyPer) * ProdOrderQty);
+        VerifyProdOrderComponentReservedQty(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::" ", UpdatedStdQtyPer * ProdOrderQty);
+        VerifyProdOrderComponentReservedQty(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::"Fixed Quantity", FixedQty);
+
+        // [WHEN] The fixed component grows too and regenerative planning runs again.
+        UpdateProdOrderComponentQty(ProductionOrder, FixedComponentLineNo, UpdatedFixedQty);
+        CalcRegenPlanForSingleItem(CompItem."No.");
+
+        // [THEN] The net supply increase covers both changes and both components are reserved for their updated quantities.
+        RequisitionLine.CalcSums("Net Quantity (Base)");
+        RequisitionLine.TestField(
+          "Net Quantity (Base)", (UpdatedStdQtyPer - StdQtyPer) * ProdOrderQty + UpdatedFixedQty - FixedQty);
         VerifyProdOrderComponentReservedQty(
           ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::" ", UpdatedStdQtyPer * ProdOrderQty);
         VerifyProdOrderComponentReservedQty(
           ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::"Fixed Quantity", UpdatedFixedQty);
+    end;
+
+    [Test]
+    procedure InvtReservationSplitStaysCorrectAfterRepeatedReplanWithSameComponentOnOneProdOrderLine()
+    begin
+        RunInvtReservationSplitStaysCorrectAfterRepeatedReplanWithSameComponentOnOneProdOrderLine(false);
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingPageHandler')]
+    procedure LotTrackedInvtReservationSplitStaysCorrectAfterRepeatedReplanWithSameComponentOnOneProdOrderLine()
+    begin
+        RunInvtReservationSplitStaysCorrectAfterRepeatedReplanWithSameComponentOnOneProdOrderLine(true);
+    end;
+
+    [Test]
+    procedure RetainedInventoryReservationIsExcludedFromPlannedParentOrderDemand()
+    var
+        CompItem: Record Item;
+        ProdItem: Record Item;
+        ProductionOrder: Record "Production Order";
+        ProdOrderComponent: Record "Prod. Order Component";
+        PlanningComponent: Record "Planning Component";
+        InventoryProfile: Record "Inventory Profile";
+        TempTrackingReservationEntry: Record "Reservation Entry" temporary;
+        PlngComponentInvtProfile: Codeunit "Plng. Component Invt. Profile";
+        StdComponentLineNo: Integer;
+        FixedComponentLineNo: Integer;
+        ProdOrderQty: Decimal;
+        StdQtyPer: Decimal;
+        FixedQty: Decimal;
+        AdditionalQty: Decimal;
+    begin
+        // [FEATURE] [Planning] [Reservation]
+        // [SCENARIO 643972] Retained inventory is excluded from a planning component demand referencing its parent order.
+        Initialize();
+        ProdOrderQty := LibraryRandom.RandIntInRange(5, 20);
+        StdQtyPer := LibraryRandom.RandIntInRange(5, 10);
+        FixedQty := LibraryRandom.RandIntInRange(2, 5);
+        AdditionalQty := LibraryRandom.RandIntInRange(2, 5);
+
+        LibraryInventory.CreateItem(ProdItem);
+        CreateOrderPolicyProductionItem(CompItem);
+        LibraryManufacturing.CreateProductionOrder(
+          ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, ProdItem."No.", ProdOrderQty);
+        CreateProdOrderLineWithTwoSameItemComponents(
+          ProductionOrder, ProdItem."No.", CompItem."No.", StdQtyPer, FixedQty, StdComponentLineNo, FixedComponentLineNo);
+        CreateAndPostItemJournalLine(CompItem."No.", StdQtyPer * ProdOrderQty, '', '', false);
+        ReserveProdOrderComponentFromInventory(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::" ");
+
+        ProdOrderComponent.SetRange("Calculation Formula", "Quantity Calculation Formula"::" ");
+        FindProdOrderComponentByOrderNoAndItem(ProdOrderComponent, ProductionOrder."No.", CompItem."No.");
+        PlanningComponent.Init();
+        PlanningComponent."Worksheet Template Name" :=
+          LibraryUtility.GenerateRandomCode(PlanningComponent.FieldNo("Worksheet Template Name"), Database::"Planning Component");
+        PlanningComponent."Worksheet Batch Name" :=
+          LibraryUtility.GenerateRandomCode(PlanningComponent.FieldNo("Worksheet Batch Name"), Database::"Planning Component");
+        PlanningComponent."Worksheet Line No." := 1;
+        PlanningComponent."Line No." := ProdOrderComponent."Line No.";
+        PlanningComponent."Item No." := CompItem."No.";
+        PlanningComponent."Ref. Order Type" := PlanningComponent."Ref. Order Type"::"Prod. Order";
+        PlanningComponent."Ref. Order Status" := ProdOrderComponent.Status;
+        PlanningComponent."Ref. Order No." := ProdOrderComponent."Prod. Order No.";
+        PlanningComponent."Ref. Order Line No." := ProdOrderComponent."Prod. Order Line No.";
+        PlanningComponent."Expected Quantity" := ProdOrderComponent."Expected Quantity" + AdditionalQty;
+        PlanningComponent."Expected Quantity (Base)" := ProdOrderComponent."Expected Qty. (Base)" + AdditionalQty;
+        PlanningComponent."Due Date" := ProdOrderComponent."Due Date";
+        PlanningComponent."Unit of Measure Code" := ProdOrderComponent."Unit of Measure Code";
+        PlanningComponent."Qty. per Unit of Measure" := ProdOrderComponent."Qty. per Unit of Measure";
+
+        InventoryProfile.Init();
+        PlngComponentInvtProfile.TransferInventoryProfileFromPlanComponent(
+          InventoryProfile, PlanningComponent, TempTrackingReservationEntry);
+
+        Assert.AreEqual(
+          AdditionalQty, InventoryProfile."Untracked Quantity", UntrackedPlanningComponentQtyErr);
+    end;
+
+    local procedure RunInvtReservationSplitStaysCorrectAfterRepeatedReplanWithSameComponentOnOneProdOrderLine(Tracked: Boolean)
+    var
+        CompItem: Record Item;
+        ProdItem: Record Item;
+        ProductionOrder: Record "Production Order";
+        StdComponentLineNo: Integer;
+        FixedComponentLineNo: Integer;
+        ProdOrderQty: Decimal;
+        StdQtyPer: Decimal;
+        FixedQty: Decimal;
+        UpdatedStdQtyPer: Decimal;
+        UpdatedFixedQty: Decimal;
+        SecondStdQtyPer: Decimal;
+        SecondFixedQty: Decimal;
+    begin
+        // [FEATURE] [Planning] [Reservation] [Calculation Formula]
+        // [SCENARIO 643972] Quantities reserved from posted inventory stay matched to their original prod. order
+        // [SCENARIO 643972] component lines over repeated planning cycles when the same component is on one prod.
+        // [SCENARIO 643972] order line twice with different calculation formulas and the demand keeps growing.
+        Initialize();
+        ProdOrderQty := LibraryRandom.RandIntInRange(5, 20);
+        StdQtyPer := LibraryRandom.RandIntInRange(5, 10);
+        FixedQty := LibraryRandom.RandIntInRange(2, 5);
+        UpdatedStdQtyPer := StdQtyPer + LibraryRandom.RandIntInRange(5, 10);
+        UpdatedFixedQty := FixedQty + LibraryRandom.RandIntInRange(2, 5);
+        SecondStdQtyPer := UpdatedStdQtyPer + LibraryRandom.RandIntInRange(5, 10);
+        SecondFixedQty := UpdatedFixedQty + LibraryRandom.RandIntInRange(2, 5);
+
+        // [GIVEN] Production item "P" and component item "C" replenished by a prod. order, reordering policy = Order.
+        LibraryInventory.CreateItem(ProdItem);
+        if Tracked then begin
+            CreateItemWithItemTrackingCode(CompItem, CreateItemTrackingCode());
+            CompItem.Validate("Replenishment System", CompItem."Replenishment System"::"Prod. Order");
+            CompItem.Validate("Reordering Policy", CompItem."Reordering Policy"::Order);
+            CompItem.Modify(true);
+        end else
+            CreateOrderPolicyProductionItem(CompItem);
+
+        // [GIVEN] Released production order for "P" with a single prod. order line that carries component "C" twice:
+        // [GIVEN]  line 1 standard "Quantity per" = StdQtyPer; line 2 Fixed Quantity = FixedQty.
+        LibraryManufacturing.CreateProductionOrder(
+          ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, ProdItem."No.", ProdOrderQty);
+        CreateProdOrderLineWithTwoSameItemComponents(
+          ProductionOrder, ProdItem."No.", CompItem."No.", StdQtyPer, FixedQty, StdComponentLineNo, FixedComponentLineNo);
+
+        // [GIVEN] On-hand inventory of "C" is posted that exactly covers the initial demand of both component lines.
+        CreateAndPostItemJournalLine(CompItem."No.", StdQtyPer * ProdOrderQty + FixedQty, '', '', Tracked);
+
+        // [GIVEN] Bind the posted inventory to the two component lines with Order-to-Order reservations.
+        ReserveProdOrderComponentFromInventory(ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::" ");
+        ReserveProdOrderComponentFromInventory(ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::"Fixed Quantity");
+
+        // [GIVEN] Regenerative planning keeps the initial inventory reservations without creating replenishment.
+        CalcRegenPlanForSingleItem(CompItem."No.");
+        VerifyProdOrderComponentReservedQtyFromInventory(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::" ", StdQtyPer * ProdOrderQty);
+        VerifyProdOrderComponentReservedQtyFromInventory(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::"Fixed Quantity", FixedQty);
+
+        // [WHEN] Only the standard component line grows and regenerative planning runs again.
+        UpdateProdOrderComponentQty(ProductionOrder, StdComponentLineNo, UpdatedStdQtyPer);
+        CalcRegenPlanForSingleItem(CompItem."No.");
+
+        // [THEN] The fully reserved fixed line keeps its inventory reservation while the standard line is topped up.
+        VerifyRequisitionLine(
+          CompItem."No.", "Action Message Type"::New, (UpdatedStdQtyPer - StdQtyPer) * ProdOrderQty, '');
+        VerifyProdOrderComponentReservedQty(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::" ", UpdatedStdQtyPer * ProdOrderQty);
+        VerifyProdOrderComponentReservedQty(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::"Fixed Quantity", FixedQty);
+        VerifyProdOrderComponentReservedQtyFromInventory(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::" ", StdQtyPer * ProdOrderQty);
+        VerifyProdOrderComponentReservedQtyFromInventory(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::"Fixed Quantity", FixedQty);
+
+        // [WHEN] The fixed component line grows too and regenerative planning runs again.
+        UpdateProdOrderComponentQty(ProductionOrder, FixedComponentLineNo, UpdatedFixedQty);
+        CalcRegenPlanForSingleItem(CompItem."No.");
+
+        // [THEN] The inventory reserved by the first planning cycle is untouched: the posted inventory is not pooled
+        // [THEN]  by the parent prod. order line and re-split across the two component lines.
+        VerifyProdOrderComponentReservedQtyFromInventory(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::" ", StdQtyPer * ProdOrderQty);
+        VerifyProdOrderComponentReservedQtyFromInventory(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::"Fixed Quantity", FixedQty);
+
+        // [WHEN] The demand on both component lines grows a second time and regenerative planning runs once more.
+        UpdateProdOrderComponentQty(ProductionOrder, StdComponentLineNo, SecondStdQtyPer);
+        UpdateProdOrderComponentQty(ProductionOrder, FixedComponentLineNo, SecondFixedQty);
+        CalcRegenPlanForSingleItem(CompItem."No.");
+
+        // [THEN] The inventory split still holds after the repeated planning cycle.
+        VerifyProdOrderComponentReservedQtyFromInventory(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::" ", StdQtyPer * ProdOrderQty);
+        VerifyProdOrderComponentReservedQtyFromInventory(
+          ProductionOrder."No.", CompItem."No.", "Quantity Calculation Formula"::"Fixed Quantity", FixedQty);
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingPageHandler,ItemTrackingSummaryPageHandler')]
+    [Scope('OnPrem')]
+    procedure FinishProdOrderWithPreciselyCalculatedTrackedBackwardFlushingComp()
+    var
+        CompItem: Record Item;
+        ProdItem: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        ProductionOrder: Record "Production Order";
+        ProdOrderComponent: Record "Prod. Order Component";
+        UOMMgt: Codeunit "Unit of Measure Management";
+        ExpectedConsumptionQty: Decimal;
+        ProdOrderQty: Decimal;
+        QuantityPer: Decimal;
+    begin
+        // [SCENARIO 650101] A production order can be finished when precise quantity per rounds differently from the component quantity.
+        Initialize();
+        ExpectedConsumptionQty := LibraryRandom.RandIntInRange(68, 68);
+        ProdOrderQty := LibraryRandom.RandIntInRange(74, 74);
+        QuantityPer := 0.918918918918919;
+
+        // [GIVEN] Lot-tracked component "C" with backward flushing, rounding precision 0.001, and 68 units in inventory.
+        CreateItemWithItemTrackingCode(CompItem, CreateItemTrackingCode());
+        CompItem.Validate("Flushing Method", CompItem."Flushing Method"::Backward);
+        CompItem.Validate("Rounding Precision", 0.001);
+        CompItem.Modify(true);
+        CreateAndPostItemJournalLine(CompItem."No.", ExpectedConsumptionQty, '', '', true);
+
+        // [GIVEN] Production item "P" with quantity per 0.918918918918919 for component "C".
+        CreateItemWithItemTrackingCode(ProdItem, CreateItemTrackingCode());
+        CreateCertifiedProductionBOMWithQtyPer(
+            ProductionBOMHeader, ProdItem."Base Unit of Measure", ProductionBOMLine.Type::Item, CompItem."No.", QuantityPer);
+        ProdItem.Validate("Replenishment System", ProdItem."Replenishment System"::"Prod. Order");
+        ProdItem.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        ProdItem.Modify(true);
+
+        // [GIVEN] Released production order for 74 units, where expected component quantity is 68 but component quantity per is rounded to 0.91892.
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, ProdItem."No.", ProdOrderQty, '', '');
+        FindProdOrderComponentByOrderNoAndItem(ProdOrderComponent, ProductionOrder."No.", CompItem."No.");
+        ProdOrderComponent.TestField("Expected Quantity", ExpectedConsumptionQty);
+        ProdOrderComponent.TestField(Quantity, UOMMgt.RoundQty(QuantityPer));
+
+        // [GIVEN] Lot tracking is assigned to the component and full output is posted.
+        SelectItemTrackingForProdOrderComponents(CompItem."No.");
+        CreateAndPostOutputJournalWithItemTracking(ProductionOrder."No.", true, ProdOrderQty);
+
+        // [WHEN] The production order is finished.
+        LibraryManufacturing.ChangeStatusReleasedToFinished(ProductionOrder."No.");
+
+        // [THEN] The tracked component is consumed by the expected quantity.
+        VerifyItemLedgerEntry(ItemJournalLine."Entry Type"::Consumption, CompItem."No.", -ExpectedConsumptionQty, true);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CalculateActualOutputConsumptionWithPreciselyCalculatedManualFlushingComp()
+    var
+        CompItem: Record Item;
+        ProdItem: Record Item;
+        ProductionOrder: Record "Production Order";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ItemJournalLine: Record "Item Journal Line";
+        ExpectedConsumptionQty: Decimal;
+        ProdOrderQty: Decimal;
+        QuantityPer: Decimal;
+    begin
+        // [SCENARIO 650101] Actual-output consumption uses precise quantity per for a manual flushing component.
+        Initialize();
+        ExpectedConsumptionQty := 68;
+        ProdOrderQty := 74;
+        QuantityPer := 0.918918918918919;
+
+        // [GIVEN] Manual flushing component "C" and a production order where precise quantity per rounds differently from component quantity.
+        CreatePreciselyCalculatedConsumptionScenario(
+            CompItem, ProdItem, ProductionOrder, ProdOrderComponent, CompItem."Flushing Method"::Manual, false,
+            ExpectedConsumptionQty, ProdOrderQty, QuantityPer);
+
+        // [GIVEN] Full output is posted.
+        CreateAndPostOutputJournalWithItemTracking(ProductionOrder."No.", false, ProdOrderQty);
+
+        // [WHEN] Consumption is calculated based on actual output.
+        LibraryInventory.ClearItemJournal(ConsumptionItemJournalTemplate, ConsumptionItemJournalBatch);
+        LibraryManufacturing.CalculateConsumptionForJournal(ProductionOrder, ProdOrderComponent, WorkDate(), true);
+
+        // [THEN] The calculated consumption is exactly the expected component quantity and can be posted.
+        FilterConsumptionJournalLine(ItemJournalLine, ProductionOrder."No.", CompItem."No.");
+        ItemJournalLine.FindFirst();
+        ItemJournalLine.TestField(Quantity, ExpectedConsumptionQty);
+        LibraryInventory.PostItemJournalLine(ConsumptionItemJournalTemplate.Name, ConsumptionItemJournalBatch.Name);
+        VerifyConsumption(ProductionOrder."No.", CompItem."No.", ExpectedConsumptionQty, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CalculateActualOutputConsumptionWithPreciselyCalculatedForwardFlushingComp()
+    var
+        CompItem: Record Item;
+        ProdItem: Record Item;
+        ProductionOrder: Record "Production Order";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ItemJournalLine: Record "Item Journal Line";
+        ExpectedConsumptionQty: Decimal;
+        ProdOrderQty: Decimal;
+        QuantityPer: Decimal;
+    begin
+        // [SCENARIO 650101] Actual-output consumption uses precise quantity per for a forward flushing component.
+        Initialize();
+        ExpectedConsumptionQty := 68;
+        ProdOrderQty := 74;
+        QuantityPer := 0.918918918918919;
+
+        // [GIVEN] Forward flushing component "C" and a production order where 68 units were flushed when the order was released.
+        CreatePreciselyCalculatedConsumptionScenario(
+            CompItem, ProdItem, ProductionOrder, ProdOrderComponent, CompItem."Flushing Method"::Forward, false,
+            ExpectedConsumptionQty, ProdOrderQty, QuantityPer);
+        VerifyConsumption(ProductionOrder."No.", CompItem."No.", ExpectedConsumptionQty, false);
+
+        // [GIVEN] Full output is posted.
+        CreateAndPostOutputJournalWithItemTracking(ProductionOrder."No.", false, ProdOrderQty);
+
+        // [WHEN] Consumption is calculated based on actual output.
+        LibraryInventory.ClearItemJournal(ConsumptionItemJournalTemplate, ConsumptionItemJournalBatch);
+        LibraryManufacturing.CalculateConsumptionForJournal(ProductionOrder, ProdOrderComponent, WorkDate(), true);
+
+        // [THEN] No rounding correction is created because actual consumption already equals the precise required quantity.
+        FilterConsumptionJournalLine(ItemJournalLine, ProductionOrder."No.", CompItem."No.");
+        Assert.RecordIsEmpty(ItemJournalLine);
     end;
 
     [Test]
@@ -8691,6 +9015,56 @@ codeunit 137072 "SCM Production Orders II"
         Assert.AreEqual(
           ExpectedReservedQty, ProdOrderComponent."Reserved Qty. (Base)",
           StrSubstNo(ReservedQtyErr, ProdOrderComponent."Line No."));
+    end;
+
+    local procedure ReserveProdOrderComponentFromInventory(ProductionOrderNo: Code[20]; ItemNo: Code[20]; CalcFormula: Enum "Quantity Calculation Formula")
+    var
+        ProdOrderComponent: Record "Prod. Order Component";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        TrackingSpecification: Record "Tracking Specification";
+        ProdOrderCompReserve: Codeunit "Prod. Order Comp.-Reserve";
+    begin
+        ProdOrderComponent.SetRange("Calculation Formula", CalcFormula);
+        FindProdOrderComponentByOrderNoAndItem(ProdOrderComponent, ProductionOrderNo, ItemNo);
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Location Code", ProdOrderComponent."Location Code");
+        ItemLedgerEntry.SetRange("Variant Code", ProdOrderComponent."Variant Code");
+        ItemLedgerEntry.SetRange(Positive, true);
+        ItemLedgerEntry.FindFirst();
+
+        TrackingSpecification.InitTrackingSpecification(
+          Database::"Item Ledger Entry", 0, '', '', 0, ItemLedgerEntry."Entry No.",
+          ItemLedgerEntry."Variant Code", ItemLedgerEntry."Location Code", 1);
+        TrackingSpecification."Lot No." := ItemLedgerEntry."Lot No.";
+        ProdOrderCompReserve.BindToTracking(
+          ProdOrderComponent, TrackingSpecification, ItemLedgerEntry.Description, ItemLedgerEntry."Posting Date",
+          ProdOrderComponent."Remaining Quantity", ProdOrderComponent."Remaining Qty. (Base)");
+    end;
+
+    local procedure VerifyProdOrderComponentReservedQtyFromInventory(ProductionOrderNo: Code[20]; ItemNo: Code[20]; CalcFormula: Enum "Quantity Calculation Formula"; ExpectedReservedQty: Decimal)
+    var
+        ProdOrderComponent: Record "Prod. Order Component";
+        DemandReservationEntry: Record "Reservation Entry";
+        SupplyReservationEntry: Record "Reservation Entry";
+        ReservedFromInventoryQty: Decimal;
+    begin
+        ProdOrderComponent.SetRange("Calculation Formula", CalcFormula);
+        FindProdOrderComponentByOrderNoAndItem(ProdOrderComponent, ProductionOrderNo, ItemNo);
+
+        // Only entries whose supply side is an item ledger entry count - supply coming from a planned or firm planned
+        // replenishment order holds no inventory and is free to be re-planned on every cycle.
+        ProdOrderComponent.SetReservationFilters(DemandReservationEntry);
+        DemandReservationEntry.SetRange("Reservation Status", DemandReservationEntry."Reservation Status"::Reservation);
+        if DemandReservationEntry.FindSet() then
+            repeat
+                if SupplyReservationEntry.Get(DemandReservationEntry."Entry No.", true) then
+                    if SupplyReservationEntry."Source Type" = Database::"Item Ledger Entry" then
+                        ReservedFromInventoryQty -= DemandReservationEntry."Quantity (Base)"; // demand quantities are negative
+            until DemandReservationEntry.Next() = 0;
+
+        Assert.AreEqual(
+          ExpectedReservedQty, ReservedFromInventoryQty,
+          StrSubstNo(InvtReservedQtyErr, ProdOrderComponent."Line No."));
     end;
 
     local procedure CreateProductionItemWithRoutingNo(var Item: Record Item; RoutingNo: Code[20])
@@ -10715,6 +11089,65 @@ codeunit 137072 "SCM Production Orders II"
         ItemJournalLine.SetRange("Journal Template Name", ItemJournalBatch."Journal Template Name");
         ItemJournalLine.SetRange("Journal Batch Name", ItemJournalBatch.Name);
         ItemJournalLine.ModifyAll("Posting Date", PostingDate);
+    end;
+
+    local procedure CreatePreciselyCalculatedConsumptionScenario(var CompItem: Record Item; var ProdItem: Record Item; var ProductionOrder: Record "Production Order"; var ProdOrderComponent: Record "Prod. Order Component"; FlushingMethod: Enum "Flushing Method"; Tracking: Boolean; ExpectedConsumptionQty: Decimal; ProdOrderQty: Decimal; QuantityPer: Decimal)
+    var
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        UOMMgt: Codeunit "Unit of Measure Management";
+        ProductionOrderNo: Code[20];
+    begin
+        if Tracking then
+            CreateItemWithItemTrackingCode(CompItem, CreateItemTrackingCode())
+        else
+            LibraryInventory.CreateItem(CompItem);
+        CompItem.Validate("Flushing Method", FlushingMethod);
+        CompItem.Validate("Rounding Precision", 0.001);
+        CompItem.Modify(true);
+        CreateAndPostItemJournalLine(CompItem."No.", ExpectedConsumptionQty, '', '', Tracking);
+
+        if Tracking then
+            CreateItemWithItemTrackingCode(ProdItem, CreateItemTrackingCode())
+        else
+            LibraryInventory.CreateItem(ProdItem);
+        CreateCertifiedProductionBOMWithQtyPer(
+            ProductionBOMHeader, ProdItem."Base Unit of Measure", ProductionBOMLine.Type::Item, CompItem."No.", QuantityPer);
+        ProdItem.Validate("Replenishment System", ProdItem."Replenishment System"::"Prod. Order");
+        ProdItem.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        ProdItem.Modify(true);
+
+        if FlushingMethod = Enum::"Flushing Method"::Forward then begin
+            CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::"Firm Planned", ProdItem."No.", ProdOrderQty, '', '');
+            ProductionOrderNo := LibraryManufacturing.ChangeStatusFirmPlanToReleased(ProductionOrder."No.");
+            ProductionOrder.Get(ProductionOrder.Status::Released, ProductionOrderNo);
+        end else
+            CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, ProdItem."No.", ProdOrderQty, '', '');
+        FindProdOrderComponentByOrderNoAndItem(ProdOrderComponent, ProductionOrder."No.", CompItem."No.");
+        ProdOrderComponent.TestField("Expected Quantity", ExpectedConsumptionQty);
+        ProdOrderComponent.TestField(Quantity, UOMMgt.RoundQty(QuantityPer));
+    end;
+
+    local procedure FilterConsumptionJournalLine(var ItemJournalLine: Record "Item Journal Line"; ProdOrderNo: Code[20]; ItemNo: Code[20])
+    begin
+        ItemJournalLine.SetRange("Journal Template Name", ConsumptionItemJournalTemplate.Name);
+        ItemJournalLine.SetRange("Journal Batch Name", ConsumptionItemJournalBatch.Name);
+        ItemJournalLine.SetRange("Order No.", ProdOrderNo);
+        ItemJournalLine.SetRange("Item No.", ItemNo);
+    end;
+
+    local procedure VerifyConsumption(ProdOrderNo: Code[20]; ItemNo: Code[20]; ExpectedQuantity: Decimal; Tracking: Boolean)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Consumption);
+        ItemLedgerEntry.SetRange("Order No.", ProdOrderNo);
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        if Tracking then
+            ItemLedgerEntry.SetFilter("Lot No.", '<>%1', '');
+        Assert.RecordCount(ItemLedgerEntry, 1);
+        ItemLedgerEntry.CalcSums(Quantity);
+        ItemLedgerEntry.TestField(Quantity, -ExpectedQuantity);
     end;
 
     [ModalPageHandler]
