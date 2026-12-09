@@ -927,6 +927,7 @@ codeunit 5289 "Generate File SAF-T"
         if ItemsExist then
             repeat
                 IsService := (Item.Type = "Item Type"::Service) or (Item.Type = "Item Type"::"Non-Inventory");
+                ValuationMethod := '';
                 if not IsService then
                     ValuationMethod := Format(Item."Costing Method");
                 Clear(Params);
@@ -936,8 +937,9 @@ codeunit 5289 "Generate File SAF-T"
                 ItemReference.SetRange("Item No.", Item."No.");
                 ItemReference.SetRange("Reference Type", ItemReference."Reference Type"::"Bar Code");
                 ItemReference.SetFilter("Reference No.", '<>%1', '');
-                if ItemReference.FindFirst() then;
-                ProductNumberCode := ItemReference."Reference No.";
+                ProductNumberCode := '';
+                if ItemReference.FindFirst() then
+                    ProductNumberCode := ItemReference."Reference No.";
 
                 XmlHelper.SetCurrentRec(Item);
                 XmlHelper.AddNewXmlNode('Product', '');
