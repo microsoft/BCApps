@@ -319,13 +319,18 @@ codeunit 148165 "Elster Tables UT"
         Umlaut: Char;
         SharpS: Char;
         ExpectedValue: Text;
-        XmlTxt: Label '<Elster><Value>%1 &amp; Co</Value><Amount>123.45</Amount></Elster>', Locked = true;
+        XmlTxt: Label '<Elster><Value>%1 &amp; Co</Value><Amount>123.45</Amount></Elster>', Locked = true, Comment = '%1 = Value element text';
     begin
+        // [FEATURE] [ELSTER] [XML Export]
+        // [SCENARIO] Downloading an XML submission preserves special characters and escaped text.
+        // [GIVEN] A stored submission containing German characters and an escaped ampersand.
         Umlaut := 252;
         SharpS := 223;
         ExpectedValue := 'Gr' + Format(Umlaut) + Format(SharpS) + 'e';
         CreateSalesVATAdvanceNotifForExport(SalesVATAdvanceNotif, StrSubstNo(XmlTxt, ExpectedValue));
 
+        // [WHEN] The submission is exported through the download handler.
+        // [THEN] The downloaded XML retains the values without changing the stored submission.
         VerifyDownloadedXml(SalesVATAdvanceNotif, ExpectedValue + ' & Co');
     end;
 
@@ -335,13 +340,18 @@ codeunit 148165 "Elster Tables UT"
         SalesVATAdvanceNotif: Record "Sales VAT Advance Notif.";
         CarriageReturn: Char;
         LineFeed: Char;
-        XmlTxt: Label '<Elster><Value>first%1second</Value><Amount>123.45</Amount></Elster>', Locked = true;
+        XmlTxt: Label '<Elster><Value>first%1second</Value><Amount>123.45</Amount></Elster>', Locked = true, Comment = '%1 = Carriage-return and line-feed sequence';
     begin
+        // [FEATURE] [ELSTER] [XML Export]
+        // [SCENARIO] Repeated downloads retain legacy line joining without changing the stored submission.
+        // [GIVEN] A submission containing a carriage return and line feed inside a value.
         CarriageReturn := 13;
         LineFeed := 10;
         CreateSalesVATAdvanceNotifForExport(
             SalesVATAdvanceNotif, StrSubstNo(XmlTxt, Format(CarriageReturn) + Format(LineFeed)));
 
+        // [WHEN] The submission is exported twice.
+        // [THEN] Both downloads join the value identically and leave the stored document unchanged.
         VerifyDownloadedXml(SalesVATAdvanceNotif, 'firstsecond');
         VerifyDownloadedXml(SalesVATAdvanceNotif, 'firstsecond');
     end;
