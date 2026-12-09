@@ -18,7 +18,6 @@ page 6991 "Expense Agent Setup Wizard"
     PageType = ConfigurationDialog;
     Extensible = false;
     ApplicationArea = Basic, Suite;
-    IsPreview = true;
     Caption = 'Configure Expense Agent';
     InstructionalText = 'Choose how the agent handles employee travel expenses and receipt processing.';
     SourceTable = "Expense Agent Setup";
@@ -39,20 +38,20 @@ page 6991 "Expense Agent Setup Wizard"
 
             group(GetStarted)
             {
-                Caption = 'Start for free';
-                InstructionalText = 'The first receipts you upload to the Expense Agent will be processed for free. After you run out of free expenses, standard billing applies.';
+                Caption = 'Try the Expense Agent';
+                InstructionalText = 'The first receipts uploaded to the Expense Agent will be processed without charge. This is experimental and subject to change.';
 
                 group(TrialRemaining)
                 {
-                    Caption = 'You still have free expenses remaining';
-                    InstructionalText = 'The number of free expenses is shared across all expense users and companies in this environment.';
+                    Caption = 'Your evaluation is still active';
+                    InstructionalText = 'The number of evaluation expenses is shared across all expense users and companies in this environment. Nothing is posted automatically, so it''s safe to try.';
                     Visible = TrialExpensesRemaining > 0;
 
                     field(RemainingExpenses; TrialExpensesText)
                     {
                         ShowCaption = false;
                         Editable = false;
-                        ToolTip = 'Specifies the number of free expenses left.';
+                        ToolTip = 'Specifies the number of evaluation expenses left.';
 
                         trigger OnDrillDown()
                         begin
@@ -60,11 +59,11 @@ page 6991 "Expense Agent Setup Wizard"
                                 Hyperlink(ExpenseDashboardUrl);
                         end;
                     }
-
                 }
+
                 group(TrialEnded)
                 {
-                    Caption = 'You don''t have any free expenses remaining';
+                    Caption = 'Your evaluation for Expense Agent has ended';
                     InstructionalText = 'You can continue using the Expense Agent, and normal billing applies.';
                     Visible = TrialExpensesRemaining <= 0;
 
@@ -221,6 +220,15 @@ page 6991 "Expense Agent Setup Wizard"
                                             ConfigUpdated();
                                             CurrPage.Update(true);
                                         end;
+                            end;
+                        }
+                        field("Allow Interim Approvers"; Rec."Allow Interim Approvers")
+                        {
+                            ToolTip = 'Specifies whether expense submitters can assign interim approvers to expense reports.';
+
+                            trigger OnValidate()
+                            begin
+                                ConfigUpdated();
                             end;
                         }
                     }
@@ -427,6 +435,8 @@ page 6991 "Expense Agent Setup Wizard"
 
                     field("Default VAT Bus. Posting Group"; Rec."Default VAT Bus. Posting Group")
                     {
+                        ApplicationArea = VAT;
+
                         trigger OnValidate()
                         begin
                             ConfigUpdated();
@@ -434,6 +444,8 @@ page 6991 "Expense Agent Setup Wizard"
                     }
                     field("Allow VAT Reclaim"; Rec."Allow VAT Reclaim")
                     {
+                        ApplicationArea = VAT;
+
                         trigger OnValidate()
                         begin
                             ConfigUpdated();
@@ -441,6 +453,7 @@ page 6991 "Expense Agent Setup Wizard"
                     }
                     field(VATPostingSetupLink; VATPostingSetupLinkTxt)
                     {
+                        ApplicationArea = VAT;
                         ShowCaption = false;
                         Editable = false;
                         ToolTip = 'Opens the VAT posting setup to review the VAT rates and accounts used for expense processing.';
@@ -1140,7 +1153,7 @@ page 6991 "Expense Agent Setup Wizard"
         RulesAppliedLinkTxt: Label 'View management rules including new defaults';
         ManagementRulesLinkTxt: Label 'View rules';
         ExpensePoliciesLinkTxt: Label 'View expense policies';
-        TrialExpensesRemainingTxt: Label '%1 free expenses remaining', Comment = '%1=Number of free expenses remaining';
+        TrialExpensesRemainingTxt: Label '%1 evaluation expenses remaining', Comment = '%1=Number of free expenses remaining';
         NoSeriesLinkTxt: Label 'Preview the default number series that will be added';
         NoSeriesAppliedLinkTxt: Label 'View number series including new defaults';
         MileageRateSetupLinkTxt: Label 'Configure mileage rates by vehicle type';

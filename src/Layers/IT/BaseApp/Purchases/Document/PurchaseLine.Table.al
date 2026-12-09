@@ -190,7 +190,8 @@ table 39 "Purchase Line"
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
             ValidateTableRelation = false;
-            TableRelation = if (Type = const(" ")) "Standard Text"
+            TableRelation =
+            if (Type = const(" ")) "Standard Text"
             else
             if (Type = const("G/L Account"), "System-Created Entry" = const(false)) "G/L Account" where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
             else
@@ -438,7 +439,7 @@ table 39 "Purchase Line"
 
                 GetDefaultBin();
                 CheckWMS();
-                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLocation("Location Code") then
+                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
                     Rec.Validate("Receipt on Invoice", false);
 
                 if "Document Type" = "Document Type"::"Return Order" then
@@ -453,7 +454,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Posting Group';
             Editable = false;
-            TableRelation = if (Type = const(Item)) "Inventory Posting Group"
+            TableRelation =
+            if (Type = const(Item)) "Inventory Posting Group"
             else
             if (Type = const("Fixed Asset")) "FA Posting Group";
         }
@@ -486,7 +488,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Description';
             ToolTip = 'Specifies a description of the entry of the product to be purchased. To add a non-transactional text line, fill in the Description field only.';
-            TableRelation = if (Type = const("G/L Account"), "System-Created Entry" = const(false)) "G/L Account".Name where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
+            TableRelation =
+            if (Type = const("G/L Account"), "System-Created Entry" = const(false)) "G/L Account".Name where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
             else
             if (Type = const("G/L Account"), "System-Created Entry" = const(true)) "G/L Account".Name
             else
@@ -1124,9 +1127,23 @@ table 39 "Purchase Line"
             end;
 
             trigger OnValidate()
+            var
+                ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+                PurchLineReserve: Codeunit "Purch. Line-Reserve";
+                SynchronizeApplication: Boolean;
             begin
                 if "Appl.-to Item Entry" <> 0 then
                     "Location Code" := CheckApplToItemLedgEntry();
+                if "Appl.-to Item Entry" <> xRec."Appl.-to Item Entry" then
+                    if IsCreditDocType() then begin
+                        SynchronizeApplication :=
+                            ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", "Appl.-to Item Entry");
+                        if not SynchronizeApplication then
+                            SynchronizeApplication :=
+                                ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", xRec."Appl.-to Item Entry");
+                    end;
+                if SynchronizeApplication then
+                    PurchLineReserve.SynchronizeApplToItemEntry(Rec, xRec."Appl.-to Item Entry");
             end;
         }
         field(40; "Shortcut Dimension 1 Code"; Code[20])
@@ -1397,7 +1414,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Sales Order No.';
             Editable = false;
-            TableRelation = if ("Drop Shipment" = const(true)) "Sales Header"."No." where("Document Type" = const(Order));
+            TableRelation =
+            if ("Drop Shipment" = const(true)) "Sales Header"."No." where("Document Type" = const(Order));
 
             trigger OnValidate()
             begin
@@ -1411,7 +1429,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Sales Order Line No.';
             Editable = false;
-            TableRelation = if ("Drop Shipment" = const(true)) "Sales Line"."Line No." where("Document Type" = const(Order),
+            TableRelation =
+            if ("Drop Shipment" = const(true)) "Sales Line"."Line No." where("Document Type" = const(Order),
                                                                                             "Document No." = field("Sales Order No."));
 
             trigger OnValidate()
@@ -2774,7 +2793,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item), "Document Type" = filter(<> "Credit Memo" & <> "Return Order")) "Item Variant".Code where("Item No." = field("No."), Blocked = const(false), "Purchasing Blocked" = const(false))
+            TableRelation =
+            if (Type = const(Item), "Document Type" = filter(<> "Credit Memo" & <> "Return Order")) "Item Variant".Code where("Item No." = field("No."), Blocked = const(false), "Purchasing Blocked" = const(false))
             else
             if (Type = const(Item), "Document Type" = filter("Credit Memo" | "Return Order")) "Item Variant".Code where("Item No." = field("No."), Blocked = const(false));
 
@@ -2846,7 +2866,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Bin Code';
             ToolTip = 'Specifies the bin where the items are picked or put away.';
-            TableRelation = if ("Document Type" = filter(Order | Invoice),
+            TableRelation =
+            if ("Document Type" = filter(Order | Invoice),
                                 Quantity = filter(< 0)) "Bin Content"."Bin Code" where("Location Code" = field("Location Code"),
                                                                                      "Item No." = field("No."),
                                                                                      "Variant Code" = field("Variant Code"))
@@ -2942,7 +2963,8 @@ table 39 "Purchase Line"
         field(5407; "Unit of Measure Code"; Code[10])
         {
             Caption = 'Unit of Measure Code';
-            TableRelation = if (Type = const(Item),
+            TableRelation =
+            if (Type = const(Item),
                                 "No." = filter(<> '')) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             if (Type = const(Resource), "No." = filter(<> '')) "Resource Unit of Measure".Code where("Resource No." = field("No."))
@@ -3297,7 +3319,8 @@ table 39 "Purchase Line"
         {
             AccessByPermission = TableData "Drop Shpt. Post. Buffer" = R;
             Caption = 'Special Order Sales No.';
-            TableRelation = if ("Special Order" = const(true)) "Sales Header"."No." where("Document Type" = const(Order));
+            TableRelation =
+            if ("Special Order" = const(true)) "Sales Header"."No." where("Document Type" = const(Order));
 
             trigger OnValidate()
             begin
@@ -3309,7 +3332,8 @@ table 39 "Purchase Line"
         {
             AccessByPermission = TableData "Drop Shpt. Post. Buffer" = R;
             Caption = 'Special Order Sales Line No.';
-            TableRelation = if ("Special Order" = const(true)) "Sales Line"."Line No." where("Document Type" = const(Order),
+            TableRelation =
+            if ("Special Order" = const(true)) "Sales Line"."Line No." where("Document Type" = const(Order),
                                                                                             "Document No." = field("Special Order Sales No."));
 
             trigger OnValidate()
@@ -3344,7 +3368,8 @@ table 39 "Purchase Line"
         {
             AccessByPermission = TableData "Item Reference" = R;
             Caption = 'Item Reference Unit of Measure';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
         }
         field(5727; "Item Reference Type"; Enum "Item Reference Type")
         {
@@ -4443,7 +4468,7 @@ table 39 "Purchase Line"
     procedure SetSkipEnsurePositiveLineNo(NewSkipEnsurePositiveLineNo: Boolean)
     begin
     end;
-#endif    
+#endif
 
     var
         PurchHeader: Record "Purchase Header";
@@ -4790,6 +4815,8 @@ table 39 "Purchase Line"
         "Inbound Whse. Handling Time" := PurchHeader."Inbound Whse. Handling Time";
         "Order Date" := PurchHeader."Order Date";
         Rec."Receipt on Invoice" := PurchHeader."Receipt on Invoice";
+        if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
+            Rec."Receipt on Invoice" := false;
 
         OnAfterInitHeaderDefaults(Rec, PurchHeader, TempPurchLine);
     end;
@@ -5581,7 +5608,8 @@ table 39 "Purchase Line"
         if IsHandled then
             exit(Result);
 
-        if "Blanket Order Line No." = 0 then exit;
+        if "Blanket Order Line No." = 0 then
+            exit;
         BlanketOrderPurchaseLine.SetLoadFields("Direct Unit Cost", "Line Discount %");
         OnBlanketOrderIsRelatedOnAfterSetLoadFields(BlanketOrderPurchaseLine);
         if BlanketOrderPurchaseLine.Get("Document Type"::"Blanket Order", "Blanket Order No.", "Blanket Order Line No.") then
@@ -5730,6 +5758,7 @@ table 39 "Purchase Line"
     var
         Item: Record Item;
         DiscountAmountPerQty: Decimal;
+        VATDifferencePerQty: Decimal;
         ShouldCalcStandardUnitCostLCY: Boolean;
         IsHandled: Boolean;
     begin
@@ -5740,12 +5769,15 @@ table 39 "Purchase Line"
 
         GetPurchHeader();
         GetGLSetup();
-        if Quantity = 0 then
-            DiscountAmountPerQty := 0
-        else
+        if Quantity = 0 then begin
+            DiscountAmountPerQty := 0;
+            VATDifferencePerQty := 0;
+        end else begin
             DiscountAmountPerQty :=
               Round(("Line Discount Amount" + "Inv. Discount Amount") / Quantity,
                 GLSetup."Unit-Amount Rounding Precision");
+            VATDifferencePerQty := Round("VAT Difference" / Quantity, GLSetup."Unit-Amount Rounding Precision");
+        end;
         OnUpdateUnitCostOnAfterCalcDiscountAmountPerQty(Rec, DiscountAmountPerQty);
 
         if "VAT Calculation Type" = "VAT Calculation Type"::"Full VAT" then
@@ -5754,7 +5786,7 @@ table 39 "Purchase Line"
             if PurchHeader."Prices Including VAT" then
                 "Unit Cost" :=
                   ("Direct Unit Cost" - DiscountAmountPerQty) * (1 + "Indirect Cost %" / 100) / (1 + GetVATPct() / 100) +
-                  GetOverheadRateFCY() - "VAT Difference"
+                  GetOverheadRateFCY() - VATDifferencePerQty
             else
                 "Unit Cost" :=
                   ("Direct Unit Cost" - DiscountAmountPerQty) * (1 + "Indirect Cost %" / 100) +
@@ -8243,7 +8275,9 @@ table 39 "Purchase Line"
                 FieldError(Quantity, Text030);
         ItemLedgEntry.Get("Appl.-to Item Entry");
         ItemLedgEntry.TestField(Positive, true);
-        ItemLedgEntry.CheckTrackingDoesNotExist(RecordId, FieldCaption("Appl.-to Item Entry"));
+        ItemLedgEntry.CheckTrackingDoesNotExist(
+            RecordId, FieldCaption("Appl.-to Item Entry"), "No.",
+            "Appl.-to Item Entry", IsCreditDocType());
 
         ItemLedgEntry.TestField("Item No.", "No.");
         ItemLedgEntry.TestField("Variant Code", "Variant Code");
