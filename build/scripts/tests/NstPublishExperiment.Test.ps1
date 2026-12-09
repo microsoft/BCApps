@@ -1,5 +1,4 @@
 BeforeAll {
-    Import-Module (Join-Path $PSScriptRoot '..\EnlistmentHelperFunctions.psm1') -Force
     Import-Module (Join-Path $PSScriptRoot '..\NstPublishExperiment.psm1') -Force
     $script:module = Get-Module NstPublishExperiment
     $script:hook = Join-Path $PSScriptRoot '..\PublishBcContainerApp.ps1'
@@ -7,6 +6,68 @@ BeforeAll {
     function global:Copy-FileToBcContainer { param($containerName, $localPath, $containerPath) }
     function global:Invoke-ScriptInBcContainer { param($containerName, $usePwsh, $scriptblock, $argumentList) }
     function global:docker { param($command, $name, $format, $template) }
+}
+
+Describe 'AL-Go hook module scope in a fresh process' {
+    It 'resolves its own settings dependency and BCH exports through both file-backed hooks' {
+        $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+        $code = @'
+$ErrorActionPreference = 'Stop'
+$PSModuleAutoLoadingPreference = 'None'
+$root = '__ROOT__'
+Import-Module Microsoft.PowerShell.Management, Microsoft.PowerShell.Utility
+if (Get-Command Get-ALGoSetting -ErrorAction SilentlyContinue) { throw 'Settings helper leaked into fresh process.' }
+
+# AL-Go calls BCH's exported pipeline, which invokes file-backed hook scriptblocks.
+# Only external BCH/Docker operations are stubs; repository hooks/modules are real.
+$caller = New-Module -Name BcContainerHelper -ScriptBlock {
+    function Invoke-Hook {
+        param($hook, $parameters)
+        Invoke-Command -ScriptBlock $hook -ArgumentList $parameters
+    }
+    function Copy-FileToBcContainer { param($containerName, $localPath, $containerPath) throw 'Copy boundary reached' }
+    function Remove-BcContainerSession { param($containerName) throw 'Session boundary reached' }
+    function Invoke-ScriptInBcContainer { param($containerName, [bool]$usePwsh, $scriptblock, $argumentList) throw 'Remote boundary reached' }
+    function Publish-BcContainerApp {
+        param($appFile, $scope, $sync, $install, $upgrade)
+        if (@($appFile).Count -or $scope -ne 'Global' -or -not $sync -or $install -or $upgrade) { throw 'Stock routing changed.' }
+        'stock'
+    }
+    Export-ModuleMember -Function *
+}
+Import-Module $caller
+$env:GITHUB_RUN_ID = ''
+$hooks = @{}
+foreach ($name in @('NewBcContainer', 'PublishBcContainerApp')) {
+    $hooks[$name] = (Get-Command (Join-Path $root "build\projects\Test Apps W1\.AL-Go\$name.ps1")).ScriptBlock
+}
+foreach ($name in @('NewBcContainer', 'PublishBcContainerApp', 'NewBcContainer', 'PublishBcContainerApp')) {
+    $env:settings = '{"nstPublishExperiment":true,"useCompilerFolder":false,"doNotRunTests":false,"testType":"Legacy"}'
+    try {
+        Invoke-Hook $hooks[$name] @{ ContainerName = 'offline'; appFile = @() }
+        throw 'Missing runtime configuration was accepted.'
+    } catch {
+        if ($_.Exception.Message -notlike '*runner-staged absolute ZIP path*') { throw }
+    }
+    if (Get-Command Get-ALGoSetting -ErrorAction SilentlyContinue) { throw 'Module dependency leaked into global scope.' }
+}
+$experiment = Get-Module NstPublishExperiment -All | Select-Object -First 1
+& $experiment {
+    if ((Get-Command Get-ALGoSetting).ModuleName -ne 'EnlistmentHelperFunctions') { throw 'Wrong settings helper binding.' }
+    foreach ($name in @('Copy-FileToBcContainer', 'Remove-BcContainerSession', 'Invoke-ScriptInBcContainer')) {
+        if ((Get-Command $name).ModuleName -ne 'BcContainerHelper') { throw "Wrong BCH binding: $name" }
+    }
+}
+$env:settings = '{"nstPublishExperiment":false}'
+if ((Invoke-Hook $hooks.PublishBcContainerApp @{ appFile = @() }) -ne 'stock') { throw 'Disabled routing changed.' }
+'Hook scope regression passed'
+'@
+        $code = $code.Replace('__ROOT__', $root.Replace("'", "''"))
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
+        $output = & (Get-Process -Id $PID).Path -NoLogo -NoProfile -NonInteractive -EncodedCommand $encoded 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        $output | Should -Contain 'Hook scope regression passed'
+    }
 }
 
 Describe 'NST experiment routing and staging' {

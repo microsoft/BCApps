@@ -1,3 +1,5 @@
+Import-Module (Join-Path $PSScriptRoot 'EnlistmentHelperFunctions.psm1') -ErrorAction Stop
+
 $script:RuntimeSha256 = 'C534FDD9E0905B4B6A26D0B35DADFFB53243C3477C91C884B7A67431CD590E82'
 $script:PreparedContainers = @{}
 $script:RuntimeDownloads = @{}
