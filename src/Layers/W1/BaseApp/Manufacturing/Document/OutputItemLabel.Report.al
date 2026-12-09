@@ -14,11 +14,7 @@ report 99000769 "Output Item Label"
     UsageCategory = Tasks;
     ApplicationArea = Manufacturing;
     WordMergeDataItem = ItemLedgerEntry;
-#if CLEAN30
-    DefaultRenderingLayout = WordBody;
-#else
     DefaultRenderingLayout = Word;
-#endif
     Caption = 'Production Output Item Label';
 
     dataset
@@ -107,24 +103,11 @@ report 99000769 "Output Item Label"
 
     rendering
     {
-#if not CLEAN30
         layout(Word)
         {
             Type = Word;
             LayoutFile = './Manufacturing/Document/OutputItemLabel.docx';
             Summary = 'Report layout made for print. Use a Word editor to modify the layout.';
-            ObsoleteState = Pending;
-            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
-            ObsoleteTag = '30.0';
-        }
-#endif
-        layout(WordBody)
-        {
-            Type = Word;
-            Subtype = Body;
-            LayoutFile = './Manufacturing/Document/OutputItemLabelBody.docx';
-            Caption = 'Body-only: Production Output Item Label Word';
-            Summary = 'Landscape oriented. Shows the item description, number, and base unit of measure with a linear barcode and a QR code. Use it to print labels for manufacturing output.';
         }
     }
 
