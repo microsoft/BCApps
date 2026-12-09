@@ -1837,9 +1837,9 @@ codeunit 137410 "Extended Text Documents"
         SalesInvoiceLine.TestField(Quantity, 2);
         ExtendedTextSalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
         ExtendedTextSalesInvoiceLine.SetRange(Type, ExtendedTextSalesInvoiceLine.Type::" ");
-        ExtendedTextSalesInvoiceLine.SetRange(Description, ExtendedTxt);
         Assert.RecordCount(ExtendedTextSalesInvoiceLine, 1);
         ExtendedTextSalesInvoiceLine.FindFirst();
+        ExtendedTextSalesInvoiceLine.TestField(Description, ExtendedTxt);
         ExtendedTextSalesInvoiceLine.TestField("Attached to Line No.", SalesInvoiceLine."Line No.");
 
         ItemSalesLine.SetRange("Document Type", SalesHeader."Document Type");
@@ -1852,9 +1852,9 @@ codeunit 137410 "Extended Text Documents"
         ExtendedTextSalesLine.SetRange("Document Type", SalesHeader."Document Type");
         ExtendedTextSalesLine.SetRange("Document No.", SalesHeader."No.");
         ExtendedTextSalesLine.SetRange(Type, ExtendedTextSalesLine.Type::" ");
-        ExtendedTextSalesLine.SetRange(Description, ExtendedTxt);
         Assert.RecordCount(ExtendedTextSalesLine, 1);
         ExtendedTextSalesLine.FindFirst();
+        ExtendedTextSalesLine.TestField(Description, ExtendedTxt);
         ExtendedTextSalesLine.TestField("Attached to Line No.", ItemSalesLine."Line No.");
 
         ItemSalesLine.FindSet();
