@@ -48,19 +48,27 @@ codeunit 18196 "GST Sales Tests"
         PriceListLineVerifyErr: Label '%1 is incorrect in %2.', Comment = '%1 and %2 = Field Caption and Table Caption';
 
     [Test]
-    procedure QRCodeImagesMatchLegacyRendering()
+    procedure QRCodeLegacyRenderingAndReplacementFlow()
     var
         TempBlob: Codeunit "Temp Blob";
         SourceText: Text;
     begin
-        // [SCENARIO] QR images retain the legacy rendering settings and replace any previous image.
+        // [FEATURE] [QR Code]
+        // [SCENARIO] Successive payloads replace the same image blob while retaining legacy rendering.
+        // [GIVEN] One reusable image blob and the legacy image hashes for each payload.
         // Expected image hashes were captured from the original QRCodeProvider overload.
+        // [WHEN] A plain-text QR image is generated.
+        // [THEN] Its image length and hash match the legacy rendering.
         VerifyQRCodeImage(
             TempBlob, 'Hello, World!', 30330,
             '7CAB9AB9D3F33E53CA06895AF1CA958F102992F3174150FE322C8FC6856C4C27');
+        // [WHEN] A payment URI replaces the previous image.
+        // [THEN] The blob contains only the legacy payment-URI image.
         VerifyQRCodeImage(
             TempBlob, 'upi://pay?pa=merchant@example&pn=Test%20Merchant&tr=INV-2026-0001&am=1234.56&cu=INR', 72954,
             '0664BA96CADAE05507C525D8EAB85F42C6D6402D82FA9A2C2D38527B0AA83A7C');
+        // [WHEN] A signed-payload fixture replaces the previous image.
+        // [THEN] The blob contains only the legacy signed-payload image.
         VerifyQRCodeImage(
             TempBlob, 'eyJhbGciOiJSUzI1NiJ9.eyJJc3MiOiJUZXN0IiwiRG9jTm8iOiJJTlYtMDAwMSJ9.c3ludGhldGljLXNpZ25hdHVyZQ', 72954,
             '9B371105CF328E9ECE66BCE1E886B5BB2D2F9633386D6EA1F612F14835E3939F');
@@ -68,6 +76,8 @@ codeunit 18196 "GST Sales Tests"
         SourceText := 'caf?-?';
         SourceText[4] := 233;
         SourceText[6] := 163;
+        // [WHEN] Latin characters replace the previous image.
+        // [THEN] The blob contains only the legacy Latin-character image.
         VerifyQRCodeImage(
             TempBlob, SourceText, 30330,
             '65E546DA1A8C38EB550236B39DB65DA7CE166714216CAEB94A4C0611E9C861DD');
@@ -77,6 +87,8 @@ codeunit 18196 "GST Sales Tests"
         SourceText[3] := 2325;
         SourceText[4] := 2367;
         SourceText[6] := 28450;
+        // [WHEN] A multilingual payload replaces the previous image.
+        // [THEN] The blob contains only the legacy multilingual image.
         VerifyQRCodeImage(
             TempBlob, SourceText, 30330,
             'D31D4AD73BAE3B7BF72DFFBFFC36DDA1570D774A3BD2E2BF8E89EEEC03A7EEDD');
@@ -87,7 +99,11 @@ codeunit 18196 "GST Sales Tests"
     var
         TempBlob: Codeunit "Temp Blob";
     begin
+        // [FEATURE] [QR Code]
         // [SCENARIO] Low error correction retains the legacy 2953-byte capacity.
+        // [GIVEN] A payload at the legacy byte-capacity limit.
+        // [WHEN] Its QR image is generated.
+        // [THEN] The image length and hash match the legacy rendering.
         VerifyQRCodeImage(
             TempBlob, PadStr('', 2953, 'a'), 1232154,
             '45AFCFEC5EA2380E9E105CC1E09CC8271797BC2AD4B158C031A32C3DE2599657');
@@ -96,12 +112,22 @@ codeunit 18196 "GST Sales Tests"
     [Test]
     procedure EmptyQRCodeInputClearsPreviousImage()
     begin
+        // [FEATURE] [QR Code]
+        // [SCENARIO] Empty input clears an image created by an earlier successful generation.
+        // [GIVEN] A blob containing a successfully generated QR image.
+        // [WHEN] QR generation is attempted with empty input.
+        // [THEN] Generation fails with the expected error and clears the previous image.
         VerifyQRCodeFailureClearsImage('', 'Cannot create barcode.');
     end;
 
     [Test]
     procedure OversizedQRCodeInputClearsPreviousImage()
     begin
+        // [FEATURE] [QR Code]
+        // [SCENARIO] Oversized input clears an image created by an earlier successful generation.
+        // [GIVEN] A blob containing a successfully generated QR image.
+        // [WHEN] QR generation is attempted beyond the legacy byte-capacity limit.
+        // [THEN] Generation fails with the expected error and clears the previous image.
         VerifyQRCodeFailureClearsImage(PadStr('', 2954, 'a'), 'Cannot accommodate input length.');
     end;
 
