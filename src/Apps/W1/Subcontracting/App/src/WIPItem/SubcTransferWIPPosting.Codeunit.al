@@ -44,13 +44,6 @@ codeunit 20541 "Subc. Transfer WIP Posting"
                 TransferLine.Validate("Transfer WIP Item", TempTransferLine."Transfer WIP Item");
             TransferLine.UpdateDescriptions();
         end;
-        ReceiptSource.SetRange("Supply Lot ID", SubcontractorWIPLedgerEntry."Supply Lot ID");
-        ReceiptSource.SetFilter("Receipt Application ID", '<>%1', EmptyGuid);
-        if ReceiptSource.FindFirst() then begin
-            SubcontractorWIPLedgerEntry."Receipt Application ID" := ReceiptSource."Receipt Application ID";
-            SubcontractorWIPLedgerEntry."Purchase Receipt No." := ReceiptSource."Purchase Receipt No.";
-            SubcontractorWIPLedgerEntry."Purchase Receipt Line No." := ReceiptSource."Purchase Receipt Line No.";
-        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transfer Header", OnBeforeValidateEvent, "Direct Transfer", false, false)]
