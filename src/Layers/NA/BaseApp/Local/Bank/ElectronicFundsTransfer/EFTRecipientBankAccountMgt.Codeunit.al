@@ -4,7 +4,6 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.ElectronicFundsTransfer;
 
-using Microsoft.Bank.BankAccount;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.HumanResources.Employee;
 using Microsoft.Purchases.Vendor;
