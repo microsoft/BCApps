@@ -123,6 +123,11 @@ codeunit 148040 "MS - ECSL Export Test"
     [Test]
     procedure ECSLDownloadMatchesGeneratedContent()
     begin
+        // [FEATURE] [EC Sales List] [Export]
+        // [SCENARIO] The downloaded EC sales list matches the generated report.
+        // [GIVEN] An EC sales list with a standard company VAT registration number.
+        // [WHEN] The report is downloaded through the stream handler.
+        // [THEN] The filename, complete content, and final line feed are preserved.
         VerifyDownloadedReport('7777777', 55);
     end;
 
@@ -131,8 +136,13 @@ codeunit 148040 "MS - ECSL Export Test"
     var
         VATRegNo: Text[20];
     begin
+        // [FEATURE] [EC Sales List] [Export]
+        // [SCENARIO] The downloaded EC sales list retains legacy MS-DOS character bytes.
+        // [GIVEN] A company VAT registration number ending in an accented character.
         VATRegNo := '777777?';
         VATRegNo[7] := 233;
+        // [WHEN] The report is downloaded through the stream handler.
+        // [THEN] The accented character retains byte 130 and the report retains its final line feed.
         VerifyDownloadedReport(VATRegNo, 130);
     end;
 
