@@ -531,7 +531,7 @@ codeunit 139687 "Recurring Billing Docs Test"
     procedure CheckBillingPeriodDescriptionFromContractType()
     var
         ContractType: Record "Subscription Contract Type";
-        BillingPeriodTemplateTok: Label 'Rental period: %1 to %2', Locked = true;
+        BillingPeriodTemplateTok: Label 'Rental period: %1 to %2', Locked = true, Comment = '%1 = Billing period start date, %2 = Billing period end date';
     begin
         // [SCENARIO] The billing period description defined on the Subscription Contract Type is used on generated sales documents
         Initialize();
@@ -570,7 +570,7 @@ codeunit 139687 "Recurring Billing Docs Test"
         Customer: Record Customer;
         FieldTranslation: Record "Field Translation";
         LanguageMgt: Codeunit Language;
-        BillingPeriodTemplateTok: Label 'Rental period: %1 to %2', Locked = true;
+        BillingPeriodTemplateTok: Label 'Rental period: %1 to %2', Locked = true, Comment = '%1 = Billing period start date, %2 = Billing period end date';
     begin
         // [SCENARIO] The translated billing period description is used according to the document language code
         Initialize();
@@ -608,7 +608,7 @@ codeunit 139687 "Recurring Billing Docs Test"
     procedure CheckBillingPeriodDescriptionFromContractTypeForPurchase()
     var
         ContractType: Record "Subscription Contract Type";
-        BillingPeriodTemplateTok: Label 'Rental period: %1 to %2', Locked = true;
+        BillingPeriodTemplateTok: Label 'Rental period: %1 to %2', Locked = true, Comment = '%1 = Billing period start date, %2 = Billing period end date';
     begin
         // [SCENARIO] The billing period description defined on the Subscription Contract Type is used on generated purchase documents
         Initialize();

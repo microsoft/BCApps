@@ -627,21 +627,10 @@ codeunit 8060 "Create Billing Documents"
 
     internal procedure GetContractTypeDescription(ContractNo: Code[20]; Partner: Enum "Service Partner"; LanguageCode: Code[10]): Text[50]
     var
-        CustomerContract: Record "Customer Subscription Contract";
-        VendorContract: Record "Vendor Subscription Contract";
         ContractType: Record "Subscription Contract Type";
         FieldTranslation: Record "Field Translation";
-        ContractTypeCode: Code[10];
     begin
-        case Partner of
-            Enum::"Service Partner"::Customer:
-                if CustomerContract.Get(ContractNo) then
-                    ContractTypeCode := CustomerContract."Contract Type";
-            Enum::"Service Partner"::Vendor:
-                if VendorContract.Get(ContractNo) then
-                    ContractTypeCode := VendorContract."Contract Type";
-        end;
-        if ContractType.Get(ContractTypeCode) then
+        if ContractType.Get(GetContractTypeCode(ContractNo, Partner)) then
             exit(
                 CopyStr(
                     FieldTranslation.FindTranslation(
@@ -1259,25 +1248,35 @@ codeunit 8060 "Create Billing Documents"
         LocalTranslationHelper.RestoreGlobalLanguage();
     end;
 
-    procedure GetBillingPeriodDescriptionTxt(ContractNo: Code[20]; Partner: Enum "Service Partner"; LanguageCode: Code[10]): Text
+    local procedure GetBillingPeriodDescriptionTxt(ContractNo: Code[20]; Partner: Enum "Service Partner"; LanguageCode: Code[10]): Text
+    var
+        ContractType: Record "Subscription Contract Type";
+        FieldTranslation: Record "Field Translation";
+    begin
+        if ContractType.Get(GetContractTypeCode(ContractNo, Partner)) and (ContractType."Billing Period Description" <> '') then
+            exit(FieldTranslation.FindTranslation(ContractType, ContractType.FieldNo("Billing Period Description"), LanguageCode));
+        exit(GetBillingPeriodDescriptionTxt(LanguageCode));
+    end;
+
+    local procedure GetContractTypeCode(ContractNo: Code[20]; Partner: Enum "Service Partner"): Code[10]
     var
         CustomerContract: Record "Customer Subscription Contract";
         VendorContract: Record "Vendor Subscription Contract";
-        ContractType: Record "Subscription Contract Type";
-        FieldTranslation: Record "Field Translation";
-        ContractTypeCode: Code[10];
     begin
         case Partner of
             Enum::"Service Partner"::Customer:
-                if CustomerContract.Get(ContractNo) then
-                    ContractTypeCode := CustomerContract."Contract Type";
+                begin
+                    CustomerContract.SetLoadFields("Contract Type");
+                    if CustomerContract.Get(ContractNo) then
+                        exit(CustomerContract."Contract Type");
+                end;
             Enum::"Service Partner"::Vendor:
-                if VendorContract.Get(ContractNo) then
-                    ContractTypeCode := VendorContract."Contract Type";
+                begin
+                    VendorContract.SetLoadFields("Contract Type");
+                    if VendorContract.Get(ContractNo) then
+                        exit(VendorContract."Contract Type");
+                end;
         end;
-        if ContractType.Get(ContractTypeCode) and (ContractType."Billing Period Description" <> '') then
-            exit(FieldTranslation.FindTranslation(ContractType, ContractType.FieldNo("Billing Period Description"), LanguageCode));
-        exit(GetBillingPeriodDescriptionTxt(LanguageCode));
     end;
 
     local procedure CreateAdditionalInvoiceLine(ServiceContractSetupFieldNo: Integer; SalesHeader2: Record "Sales Header"; ParentSalesLine: Record "Sales Line"; ServiceObject: Record "Subscription Header"; ServiceCommitment: Record "Subscription Line")

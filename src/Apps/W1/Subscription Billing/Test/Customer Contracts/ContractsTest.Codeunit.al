@@ -1098,8 +1098,10 @@ codeunit 148155 "Contracts Test"
         FieldTranslation: Record "Field Translation";
         LanguageMgt: Codeunit Language;
     begin
+        // [SCENARIO] Billing period translations are deleted together with the Subscription Contract Type
         Initialize();
 
+        // [GIVEN] A Subscription Contract Type with a translation of the Billing Period Description
         FieldTranslation.Reset();
         if not FieldTranslation.IsEmpty() then
             FieldTranslation.DeleteAll(false);
@@ -1110,9 +1112,10 @@ codeunit 148155 "Contracts Test"
         // Setup-Failure: expected exactly one translation
         Assert.RecordCount(FieldTranslation, 1);
 
+        // [WHEN] Deleting the Subscription Contract Type
         ContractType.Delete(true);
 
-        // Translation has been deleted with its master-record
+        // [THEN] The translation has been deleted with its master record
         Assert.RecordIsEmpty(FieldTranslation);
     end;
 
@@ -1123,8 +1126,10 @@ codeunit 148155 "Contracts Test"
         FieldTranslation: Record "Field Translation";
         LanguageMgt: Codeunit Language;
     begin
+        // [SCENARIO] Billing period translations are deleted when the Billing Period Description is cleared
         Initialize();
 
+        // [GIVEN] A Subscription Contract Type with a Billing Period Description and a translation of it
         FieldTranslation.Reset();
         if not FieldTranslation.IsEmpty() then
             FieldTranslation.DeleteAll(false);
