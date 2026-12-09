@@ -9,7 +9,9 @@
       ],
       "projects": [
         "build/projects/Apps *",
-        "build/projects/System Application Modules"
+        "build\\projects\\Apps *",
+        "build/projects/System Application Modules",
+        "build\\projects\\System Application Modules"
       ],
       "settings": {
         "gitHubRunner": "GitHub-BCAppsSwecFast"
