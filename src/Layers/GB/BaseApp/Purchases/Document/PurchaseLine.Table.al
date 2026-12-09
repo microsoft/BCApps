@@ -5691,6 +5691,8 @@ table 39 "Purchase Line"
     procedure UpdateVATAmounts()
     var
         PurchLine2: Record "Purchase Line";
+        TempPreviewPurchaseLine: Record "Purchase Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
         TotalLineAmount: Decimal;
         TotalInvDiscAmount: Decimal;
         TotalAmount: Decimal;
@@ -5712,6 +5714,13 @@ table 39 "Purchase Line"
         PurchLine2.SetRange("Tax Group Code", "Tax Group Code");
         PurchLine2.SetRange("Tax Area Code", "Tax Area Code");
         OnUpdateVATAmountsOnAfterSetFilters(Rec, PurchLine2);
+
+        if "VAT Calculation Type" = "VAT Calculation Type"::"Sales Tax" then
+            if SalesTaxCalculate.PreviewPurchaseDocumentTax(PurchHeader, Rec, true, TempPreviewPurchaseLine, TempSalesTaxAmountLine) then begin
+                OnAfterSalesTaxCalculate(Rec, PurchHeader, Currency);
+                OnAfterUpdateVATAmounts(Rec, TotalLineAmount, TotalInvDiscAmount, TotalAmount, TotalAmountInclVAT, TotalVATDifference, TotalQuantityBase);
+                exit;
+            end;
 
         if "Line Amount" = "Inv. Discount Amount" then begin
             Amount := 0;
