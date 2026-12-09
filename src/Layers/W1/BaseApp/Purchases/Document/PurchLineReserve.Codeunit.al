@@ -715,9 +715,11 @@ codeunit 99000834 "Purch. Line-Reserve"
         PurchaseLine.TestField("Drop Shipment", false);
         PurchaseLine.TestField(Type, PurchaseLine.Type::Item);
         PurchaseLine.TestField("Expected Receipt Date");
-        Item.SetLoadFields(Reserve);
-        Item.Get(PurchaseLine."No.");
-        Item.TestField(Reserve);
+        if not PurchaseLine."Special Order" then begin
+            Item.SetLoadFields(Reserve);
+            Item.Get(PurchaseLine."No.");
+            Item.TestField(Reserve);
+        end;
 
         PurchaseLine.SetReservationEntry(ReservationEntry);
 
