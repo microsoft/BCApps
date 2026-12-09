@@ -79,12 +79,12 @@ codeunit 139236 "PEPPOL BIS BillingTests"
     end;
 
     [Test]
-    procedure NativeXmlReaderReinitializesDocumentNamespaces()
+    procedure NativeXmlReaderNamespaceReinitializationFlow()
     var
         TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [XML Reader]
-        // [SCENARIO] Reinitializing the native reader replaces namespaces from the previous document.
+        // [SCENARIO] One reader transitions from invoice to credit note to order and back to invoice without retaining namespaces.
         // [GIVEN] The reader has processed an invoice.
         CreateNativeXmlReaderFixture(TempBlob, 'Invoice', InvoiceNamespaceTxt);
         InitXPathXMLReaderForInvoice(TempBlob);
