@@ -166,7 +166,13 @@ table 1853 "MS - Sales Forecast Setup"
         exit(TryReadAPICredentialAsSecret("API Key ID"));
     end;
 
-    internal procedure SetUserDefinedAPIKey(UserDefinedAPIKey: SecretText)
+    [Scope('OnPrem')]
+    procedure SetUserDefinedAPIKey(UserDefinedAPIKey: SecretText)
+    begin
+        SetUserDefinedAPIKeyInternal(UserDefinedAPIKey);
+    end;
+
+    internal procedure SetUserDefinedAPIKeyInternal(UserDefinedAPIKey: SecretText)
     begin
         // Store the user-defined API Key in the Isolated Storage and save its GUID in the "API Key ID"
         if UserDefinedAPIKey.IsEmpty() then begin
