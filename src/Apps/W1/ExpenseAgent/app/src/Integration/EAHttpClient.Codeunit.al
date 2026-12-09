@@ -30,18 +30,19 @@ codeunit 6941 "EA Http Client"
         SubmitExpenseEndpointLbl: Label '/api/v1.0/expenses/process', Locked = true;
         RegisterErpConfigEndpointLbl: Label '/api/v1.0/erp/config', Locked = true;
         ContentTypeLbl: Label 'multipart/form-data; boundary=%1', Locked = true;
-        ErpRegistrationFailedErr: Label 'Failed to register environment with Expense Agent service. Please try again or contact support.';
-        ErpUnregistrationFailedErr: Label 'Failed to unregister environment from Expense Agent service. Please try again or contact support.';
+        ErpRegistrationFailedErr: Label 'We couldn''t register this environment with the Expense Agent service. Try again, and if the problem continues, contact your administrator or Microsoft support.';
+        ErpUnregistrationFailedErr: Label 'We couldn''t unregister this environment from the Expense Agent service. Try again, and if the problem continues, contact your administrator or Microsoft support.';
         CouldNotGetAccessTokenErr: Label 'We couldn''t sign in to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
         ErpConfigServiceUnreachableErr: Label 'We couldn''t connect to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
         ErpConfigCanConfigureRequiredErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to turn on Can Configure Agent for you in Agent Access Control in Expense Management Setup.';
         ErpConfigUserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
         ErpConfigTenantMismatchErr: Label 'You can''t enable or disable Expense Agent because the Microsoft Entra organization you''re signed in with doesn''t match the organization of this Business Central environment. Sign in with an account from this organization. Guest users and external administrators can''t set up Expense Agent.';
-        ErpConfigAppPermissionDeniedErr: Label 'The Expense Agent application doesn''t have the permissions it needs in Business Central. Ask your administrator to assign the missing permissions to the Expense Agent application in Microsoft Entra Applications. If another extension needs them, for example in code that runs when a company is opened, contact the developer of that extension to add the missing permissions to the extension or change its code.';
-        ErpConfigAppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on table %2 %3 in Business Central. Ask your administrator to assign a permission set that includes it to the Expense Agent application in Microsoft Entra Applications. If another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension to add the missing permission to the extension or change its code.', Comment = '%1 = permission, such as Read or Insert; %2 = table number; %3 = table name';
-        ErpConfigAppEntitlementRequiredErr: Label 'The entitlements of the Expense Agent application don''t include the access it needs in Business Central, so assigning permission sets won''t fix this. If another extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact Microsoft support.';
-        ErpConfigAppEntitlementRequiredDetailErr: Label 'The entitlements of the Expense Agent application don''t include %1 permission on table %2 %3 in Business Central, so assigning permission sets won''t fix this. If the table belongs to another extension or another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact Microsoft support.', Comment = '%1 = permission, such as Read or Insert; %2 = table number; %3 = table name';
+        ErpConfigAppPermissionDeniedErr: Label 'The Expense Agent application doesn''t have the permissions it needs. Ask your administrator to add the missing permissions to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs them.';
+        ErpConfigAppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on table %2 %3. Ask your administrator to add this permission to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs it.', Comment = '%1 = permission, such as Read or Insert; %2 = table number; %3 = table name';
+        ErpConfigAppEntitlementRequiredErr: Label 'The entitlements of the Expense Agent application don''t include the access it needs in Business Central, so assigning permission sets won''t fix this. If another extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support.';
+        ErpConfigAppEntitlementRequiredDetailErr: Label 'The entitlements of the Expense Agent application don''t include %1 permission on table %2 %3 in Business Central, so assigning permission sets won''t fix this. If the table belongs to another extension or another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support.', Comment = '%1 = permission, such as Read or Insert; %2 = table number; %3 = table name';
         OpenExpenseAgentApplicationLbl: Label 'Open Expense Agent application';
+        ErpConfigAppPermissionOtherExtensionTxt: Label 'The missing permission can also be needed by another extension, for example by code that runs when a company is opened. In that case, the developer of that extension can add the permission to the extension or change its code.';
         ErpConfigAccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
         ErpConfigTemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again later.';
         ErpConfigFailureDetailsTxt: Label 'Operation: %1, HTTP status: %2, correlation ID: %3, time (UTC): %4', Comment = '%1 = HTTP method, such as POST or DELETE; %2 = HTTP status code or the text "No response"; %3 = correlation ID; %4 = UTC date and time';
@@ -689,11 +690,14 @@ codeunit 6941 "EA Http Client"
         ObjectId: Text;
         ObjectName: Text;
         Permission: Text;
+        LineBreak: Char;
     begin
         if GetDeniedPermission(ResponseBody, ObjectId, ObjectName, Permission) then
             FailureErrorInfo.Message := StrSubstNo(ErpConfigAppPermissionDeniedDetailErr, Permission, ObjectId, ObjectName)
         else
             FailureErrorInfo.Message := ErpConfigAppPermissionDeniedErr;
+        LineBreak := 10;
+        FailureErrorInfo.DetailedMessage := ErpConfigAppPermissionOtherExtensionTxt + Format(LineBreak) + FailureErrorInfo.DetailedMessage;
 
         // Only users who can change the Expense Agent application get the action that opens it.
         if not (AadApplication.ReadPermission() and AadApplication.WritePermission()) then
