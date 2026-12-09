@@ -38,9 +38,9 @@ codeunit 6941 "EA Http Client"
         ErpConfigUserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
         ErpConfigTenantMismatchErr: Label 'You can''t enable or disable Expense Agent because the Microsoft Entra organization you''re signed in with doesn''t match the organization of this Business Central environment. Sign in with an account from this organization. Guest users and external administrators can''t set up Expense Agent.';
         ErpConfigAppPermissionDeniedErr: Label 'The Expense Agent application doesn''t have the permissions it needs. Ask your administrator to add the missing permissions to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs them.';
-        ErpConfigAppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on table %2 %3. Ask your administrator to add this permission to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs it.', Comment = '%1 = permission, such as Read or Insert; %2 = table number; %3 = table name';
-        ErpConfigAppEntitlementRequiredErr: Label 'The entitlements of the Expense Agent application don''t include the access it needs in Business Central, so assigning permission sets won''t fix this. If another extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support.';
-        ErpConfigAppEntitlementRequiredDetailErr: Label 'The entitlements of the Expense Agent application don''t include %1 permission on table %2 %3 in Business Central, so assigning permission sets won''t fix this. If the table belongs to another extension or another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support.', Comment = '%1 = permission, such as Read or Insert; %2 = table number; %3 = table name';
+        ErpConfigAppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on %2 %3 "%4". Ask your administrator to add this permission to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs it.', Comment = '%1 = permission, such as Read or Execute; %2 = object type, such as TableData or Codeunit; %3 = object number; %4 = object name';
+        ErpConfigAppEntitlementRequiredErr: Label 'One of your installed apps doesn''t grant the necessary entitlements to the Expense Agent application. If a marketplace or custom extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support. This can''t be fixed by manually assigning permission sets.';
+        ErpConfigAppEntitlementRequiredDetailErr: Label 'One of your installed apps doesn''t grant the necessary entitlements to the Expense Agent application (%1 permission on %2 %3 "%4"). If a marketplace or custom extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support. This can''t be fixed by manually assigning permission sets.', Comment = '%1 = permission, such as Read or Execute; %2 = object type, such as TableData or Codeunit; %3 = object number; %4 = object name';
         OpenExpenseAgentApplicationLbl: Label 'Open Expense Agent application';
         ErpConfigAppPermissionOtherExtensionTxt: Label 'The missing permission can also be needed by another extension, for example by code that runs when a company is opened. In that case, the developer of that extension can add the permission to the extension or change its code.';
         ErpConfigAccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
@@ -59,7 +59,7 @@ codeunit 6941 "EA Http Client"
         ObjectIdParamTok: Label 'objectId', Locked = true;
         ObjectNameParamTok: Label 'objectName', Locked = true;
         PermissionParamTok: Label 'permission', Locked = true;
-        TableDataObjectTypeTok: Label 'TableData', Locked = true;
+        KnownObjectTypesTok: Label 'TableData,Table,Page,Report,Codeunit,XMLport,Query,System', Locked = true;
         DigitsTok: Label '0123456789', Locked = true;
         KnownPermissionsTok: Label 'Read,Insert,Modify,Delete,Execute,IndirectRead,IndirectInsert,IndirectModify,IndirectDelete', Locked = true;
         ObjectNameForbiddenCharactersTok: Label '<>"%{}[]\/:;|`', Locked = true;
@@ -687,13 +687,14 @@ codeunit 6941 "EA Http Client"
     var
         AadApplication: Record "AAD Application";
         ExpenseAgentEntraApp: Codeunit "Expense Agent Entra App Mgt.";
+        ObjectType: Text;
         ObjectId: Text;
         ObjectName: Text;
         Permission: Text;
         LineBreak: Char;
     begin
-        if GetDeniedPermission(ResponseBody, ObjectId, ObjectName, Permission) then
-            FailureErrorInfo.Message := StrSubstNo(ErpConfigAppPermissionDeniedDetailErr, Permission, ObjectId, ObjectName)
+        if GetDeniedPermission(ResponseBody, ObjectType, ObjectId, ObjectName, Permission) then
+            FailureErrorInfo.Message := StrSubstNo(ErpConfigAppPermissionDeniedDetailErr, Permission, ObjectType, ObjectId, ObjectName)
         else
             FailureErrorInfo.Message := ErpConfigAppPermissionDeniedErr;
         LineBreak := 10;
@@ -711,27 +712,27 @@ codeunit 6941 "EA Http Client"
 
     local procedure GetErpConfigAppEntitlementMessage(ResponseBody: Text): Text
     var
+        ObjectType: Text;
         ObjectId: Text;
         ObjectName: Text;
         Permission: Text;
     begin
-        if GetDeniedPermission(ResponseBody, ObjectId, ObjectName, Permission) then
-            exit(StrSubstNo(ErpConfigAppEntitlementRequiredDetailErr, Permission, ObjectId, ObjectName));
+        if GetDeniedPermission(ResponseBody, ObjectType, ObjectId, ObjectName, Permission) then
+            exit(StrSubstNo(ErpConfigAppEntitlementRequiredDetailErr, Permission, ObjectType, ObjectId, ObjectName));
         exit(ErpConfigAppEntitlementRequiredErr);
     end;
 
     /// <summary>
-    /// Reads the denied table permission from the params of a problem response.
+    /// Reads the denied object permission from the params of a problem response.
     /// Every part must be well-formed; otherwise nothing is returned so that free text never reaches the UI.
     /// </summary>
-    local procedure GetDeniedPermission(ResponseBody: Text; var ObjectId: Text; var ObjectName: Text; var Permission: Text): Boolean
+    local procedure GetDeniedPermission(ResponseBody: Text; var ObjectType: Text; var ObjectId: Text; var ObjectName: Text; var Permission: Text): Boolean
     var
-        ObjectType: Text;
         ControlCharacters: Text;
     begin
         if not TryReadDeniedPermission(ResponseBody, ObjectType, ObjectId, ObjectName, Permission) then
             exit(false);
-        if ObjectType <> TableDataObjectTypeTok then
+        if not KnownObjectTypesTok.Split(',').Contains(ObjectType) then
             exit(false);
         if (ObjectId = '') or (StrLen(ObjectId) > 10) or (DelChr(ObjectId, '=', DigitsTok) <> '') then
             exit(false);

@@ -38,10 +38,10 @@ codeunit 148361 "Expense Agent Config. Test"
         TenantMismatchErr: Label 'You can''t enable or disable Expense Agent because the Microsoft Entra organization you''re signed in with doesn''t match the organization of this Business Central environment. Sign in with an account from this organization. Guest users and external administrators can''t set up Expense Agent.';
         TemporarilyUnavailableErr: Label 'The Expense Agent service couldn''t complete the request right now. Try again later.';
         AppPermissionDeniedErr: Label 'The Expense Agent application doesn''t have the permissions it needs. Ask your administrator to add the missing permissions to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs them.';
-        AppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on table %2 %3. Ask your administrator to add this permission to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs it.', Comment = '%1 = permission; %2 = table number; %3 = table name';
+        AppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on %2 %3 "%4". Ask your administrator to add this permission to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs it.', Comment = '%1 = permission; %2 = object type; %3 = object number; %4 = object name';
         AppPermissionOtherExtensionTxt: Label 'The missing permission can also be needed by another extension, for example by code that runs when a company is opened. In that case, the developer of that extension can add the permission to the extension or change its code.';
-        AppEntitlementRequiredErr: Label 'The entitlements of the Expense Agent application don''t include the access it needs in Business Central, so assigning permission sets won''t fix this. If another extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support.';
-        AppEntitlementRequiredDetailErr: Label 'The entitlements of the Expense Agent application don''t include %1 permission on table %2 %3 in Business Central, so assigning permission sets won''t fix this. If the table belongs to another extension or another extension needs this permission, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support.', Comment = '%1 = permission; %2 = table number; %3 = table name';
+        AppEntitlementRequiredErr: Label 'One of your installed apps doesn''t grant the necessary entitlements to the Expense Agent application. If a marketplace or custom extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support. This can''t be fixed by manually assigning permission sets.';
+        AppEntitlementRequiredDetailErr: Label 'One of your installed apps doesn''t grant the necessary entitlements to the Expense Agent application (%1 permission on %2 %3 "%4"). If a marketplace or custom extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support. This can''t be fixed by manually assigning permission sets.', Comment = '%1 = permission; %2 = object type; %3 = object number; %4 = object name';
         AppDenialBodyTok: Label '{"status":403,"detail":"Sample service text","retryable":false,"errorCode":"%1","params":{"objectType":"%2","objectId":"%3","objectName":"%4","permission":"%5"}}', Locked = true, Comment = '%1 = service error code; %2 = object type; %3 = object ID; %4 = object name; %5 = permission';
         MockServiceBaseUrlTok: Label 'https://expense-agent.test', Locked = true;
         ErpConfigPathTok: Label '/api/v1.0/erp/config', Locked = true;
@@ -614,7 +614,7 @@ codeunit 148361 "Expense Agent Config. Test"
         // [WHEN] The registration failure error is built
         FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'TableData', '6995', 'Expense Agent Access Control', 'Read'), CreateGuid());
         // [THEN] The message names the permission and the table, the details explain that another extension can need it, and users who can change the application get an action that opens it
-        Assert.ExpectedMessage(StrSubstNo(AppPermissionDeniedDetailErr, 'Read', '6995', 'Expense Agent Access Control'), FailureErrorInfo.Message);
+        Assert.ExpectedMessage(StrSubstNo(AppPermissionDeniedDetailErr, 'Read', 'TableData', '6995', 'Expense Agent Access Control'), FailureErrorInfo.Message);
         Assert.IsTrue(FailureErrorInfo.DetailedMessage.StartsWith(AppPermissionOtherExtensionTxt), 'The details must explain that another extension can need the permission.');
         Assert.IsSubstring(FailureErrorInfo.DetailedMessage, '403');
         if CanOpenExpenseAgentApplication(AadApplication) then begin
@@ -644,8 +644,19 @@ codeunit 148361 "Expense Agent Config. Test"
         // [WHEN] The unregistration failure error is built
         FailureErrorInfo := EAHttpClient.GetErpConfigFailureErrorInfo('DELETE', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', 'TableData', '6995', 'Expense Agent Access Control', 'IndirectRead'), CreateGuid());
         // [THEN] The message names the permission and the table, and no permission-set action is offered
-        Assert.ExpectedMessage(StrSubstNo(AppEntitlementRequiredDetailErr, 'IndirectRead', '6995', 'Expense Agent Access Control'), FailureErrorInfo.Message);
+        Assert.ExpectedMessage(StrSubstNo(AppEntitlementRequiredDetailErr, 'IndirectRead', 'TableData', '6995', 'Expense Agent Access Control'), FailureErrorInfo.Message);
         Assert.AreEqual(0, FailureErrorInfo.PageNo, 'Permission sets can''t fix missing entitlements, so no action is expected.');
+    end;
+
+    [Test]
+    procedure ErpConfigAppDenialOnOtherObjectTypeShowsObjectType()
+    begin
+        // [SCENARIO 659672] A denied permission on an object other than a table is reported with its object type
+        // [GIVEN] The service rejects registration because the Expense Agent application lacks Execute permission on a codeunit
+        // [WHEN] The registration failure errors are built
+        // [THEN] The messages name the permission, the object type, number and name
+        Assert.ExpectedMessage(StrSubstNo(AppPermissionDeniedDetailErr, 'Execute', 'Codeunit', '50100', 'Partner Company Open Handler'), GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'Codeunit', '50100', 'Partner Company Open Handler', 'Execute')));
+        Assert.ExpectedMessage(StrSubstNo(AppEntitlementRequiredDetailErr, 'Execute', 'Report', '50101', 'Partner Report'), GetErpConfigFailureMessage('DELETE', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', 'Report', '50101', 'Partner Report', 'Execute')));
     end;
 
     [Test]
@@ -657,7 +668,7 @@ codeunit 148361 "Expense Agent Config. Test"
         // [THEN] The generic message for the code is shown
         Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"ERP_CONFIGURE_APP_PERMISSION_DENIED","detail":"Sample service text"}'));
         Assert.ExpectedMessage(AppEntitlementRequiredErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED","params":"Sample service text"}'));
-        Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'Page', '6995', 'Expense Agent Access Control', 'Read')));
+        Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'Workflow', '6995', 'Expense Agent Access Control', 'Read')));
         Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'TableData', '69x5', 'Expense Agent Access Control', 'Read')));
         Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', 'TableData', '6995', 'Expense Agent Access Control', 'All')));
         Assert.ExpectedMessage(AppEntitlementRequiredErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', 'TableData', '6995', 'Contact <script>', 'Read')));
