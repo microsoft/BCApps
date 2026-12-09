@@ -50,6 +50,7 @@ codeunit 99000834 "Purch. Line-Reserve"
         ShipmentDate: Date;
         SignFactor: Integer;
         IsHandled: Boolean;
+        Item: Record Item;
     begin
         if FromTrackingSpecification."Source Type" = 0 then
             Error(Text004Err);
@@ -58,6 +59,11 @@ codeunit 99000834 "Purch. Line-Reserve"
         PurchaseLine.TestField(Type, PurchaseLine.Type::Item);
         PurchaseLine.TestField("No.");
         PurchaseLine.TestField("Expected Receipt Date");
+        if PurchaseLine."Special Order" and not IsLinkedSpecialOrderSalesLine(PurchaseLine, FromTrackingSpecification) then begin
+            Item.SetLoadFields(Reserve);
+            Item.Get(PurchaseLine."No.");
+            Item.TestField(Reserve);
+        end;
         PurchaseLine.CalcFields("Reserved Qty. (Base)");
         if Abs(PurchaseLine."Outstanding Qty. (Base)") < Abs(PurchaseLine."Reserved Qty. (Base)") + QuantityBase then
             Error(
@@ -724,6 +730,16 @@ codeunit 99000834 "Purch. Line-Reserve"
         PurchaseLine.SetReservationEntry(ReservationEntry);
 
         CaptionText := PurchaseLine.GetSourceCaption();
+    end;
+
+    local procedure IsLinkedSpecialOrderSalesLine(PurchaseLine: Record "Purchase Line"; TrackingSpecification: Record "Tracking Specification"): Boolean
+    begin
+        exit(
+            PurchaseLine."Special Order" and
+            (TrackingSpecification."Source Type" = Database::"Sales Line") and
+            (TrackingSpecification."Source Subtype" = Enum::"Sales Document Type"::Order.AsInteger()) and
+            (TrackingSpecification."Source ID" = PurchaseLine."Special Order Sales No.") and
+            (TrackingSpecification."Source Ref. No." = PurchaseLine."Special Order Sales Line No."));
     end;
 
     local procedure EntryStartNo(): Integer
