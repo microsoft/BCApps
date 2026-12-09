@@ -137,8 +137,10 @@ codeunit 18196 "GST Sales Tests"
         CryptographyManagement: Codeunit "Cryptography Management";
         ImageInStream: InStream;
         HashAlgorithmType: Option MD5,SHA1,SHA256,SHA384,SHA512;
+        QRCodeGenerated: Boolean;
     begin
-        Assert.IsTrue(QRGenerator.GenerateQRCodeImage(SourceText, TempBlob), GetLastErrorText());
+        QRCodeGenerated := QRGenerator.GenerateQRCodeImage(SourceText, TempBlob);
+        Assert.IsTrue(QRCodeGenerated, GetLastErrorText());
         Assert.AreEqual(ExpectedLength, TempBlob.Length(), 'QR image length differs from the legacy image.');
         TempBlob.CreateInStream(ImageInStream);
         Assert.AreEqual(
@@ -150,13 +152,15 @@ codeunit 18196 "GST Sales Tests"
     var
         TempBlob: Codeunit "Temp Blob";
         QRGenerator: Codeunit "QR Generator";
+        QRCodeGenerated: Boolean;
     begin
         VerifyQRCodeImage(
             TempBlob, 'Hello, World!', 30330,
             '7CAB9AB9D3F33E53CA06895AF1CA958F102992F3174150FE322C8FC6856C4C27');
 
         ClearLastError();
-        Assert.IsFalse(QRGenerator.GenerateQRCodeImage(SourceText, TempBlob), 'Invalid QR input must fail.');
+        QRCodeGenerated := QRGenerator.GenerateQRCodeImage(SourceText, TempBlob);
+        Assert.IsFalse(QRCodeGenerated, 'Invalid QR input must fail.');
         Assert.ExpectedError(ExpectedErrorText);
         Assert.IsFalse(TempBlob.HasValue(), 'A failed generation must not retain the previous QR image.');
     end;

@@ -18,6 +18,8 @@ codeunit 18650 "QR Generator"
         OutStream: OutStream;
         InStream: InStream;
     begin
+        // Encoding can fail before CopyStream replaces the previous image.
+        Clear(TempBlob);
         TempBlob.CreateOutStream(OutStream);
 
         // Preserve the rendering defaults of the original QRCodeProvider overload.
