@@ -246,6 +246,8 @@ page 3304 "Payables Agent Setup"
                             TempEmailFolder: Record "Email Folders" temporary;
                             EmailFolders: Page "Email Account Folders";
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             if IsNullGuid(Rec."Email Account Id") then
                                 Error(SelectMailboxFirstErr);
 
