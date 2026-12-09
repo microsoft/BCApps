@@ -15,6 +15,9 @@ Describe 'NST experiment routing and staging' {
         $script:savedRun = $env:GITHUB_RUN_ID
         $script:savedEvent = $env:GITHUB_EVENT_NAME
         $script:savedRef = $env:GITHUB_REF
+        $script:savedTemp = $env:RUNNER_TEMP
+        $env:RUNNER_TEMP = $TestDrive
+        & $script:module { $script:RuntimeDownloads = @{} }
         $env:GITHUB_RUN_ID = ''
         $env:settings = '{"nstPublishExperiment":false}'
         Mock Publish-BcContainerApp {}
@@ -24,6 +27,7 @@ Describe 'NST experiment routing and staging' {
         $env:GITHUB_RUN_ID = $script:savedRun
         $env:GITHUB_EVENT_NAME = $script:savedEvent
         $env:GITHUB_REF = $script:savedRef
+        $env:RUNNER_TEMP = $script:savedTemp
     }
     It 'preserves stock routing and all three exclusion sources' {
         $paths = @('Microsoft_Library - No Transactions_1.app', 'Microsoft_Prevent Metadata Updates Library_1.app',
@@ -57,6 +61,30 @@ Describe 'NST experiment routing and staging' {
     It 'rejects unpinned payload bytes before container creation' {
         $path = (New-Item -Path (Join-Path $TestDrive 'runtime.zip') -ItemType File).FullName
         $env:settings = @{ nstPublishExperiment = $true; useCompilerFolder = $false; doNotRunTests = $false; testType = 'Legacy'; nstPublishRuntimeZip = $path } | ConvertTo-Json
+        { Get-NstPublishExperiment } | Should -Throw '*SHA256*'
+    }
+    It 'downloads once into job staging and verifies the hash again on reuse' {
+        $env:settings = '{"nstPublishExperiment":true,"useCompilerFolder":false,"doNotRunTests":false,"testType":"Legacy","nstPublishRuntimeUrl":"https://example.test/runtime.zip"}'
+        Mock Invoke-WebRequest -ModuleName NstPublishExperiment { Set-Content -LiteralPath $OutFile -Value 'test bytes' }
+        Mock Get-FileHash -ModuleName NstPublishExperiment { @{ Hash = 'C534FDD9E0905B4B6A26D0B35DADFFB53243C3477C91C884B7A67431CD590E82' } }
+        $first = Get-NstPublishExperiment
+        $second = Get-NstPublishExperiment
+        $first.RuntimeZip | Should -Be $second.RuntimeZip
+        $first.RuntimeZip | Should -BeLike "$TestDrive*"
+        Should -Invoke Invoke-WebRequest -ModuleName NstPublishExperiment -Times 1 -Exactly -ParameterFilter {
+            $Uri -eq 'https://example.test/runtime.zip' -and $UseBasicParsing -and $ErrorAction -eq 'Stop'
+        }
+        Should -Invoke Get-FileHash -ModuleName NstPublishExperiment -Times 2 -Exactly
+    }
+    It 'propagates download failures without stock fallback' {
+        $env:settings = '{"nstPublishExperiment":true,"useCompilerFolder":false,"doNotRunTests":false,"testType":"Legacy","nstPublishRuntimeUrl":"https://example.test/runtime.zip"}'
+        Mock Invoke-WebRequest -ModuleName NstPublishExperiment { throw 'download failed' }
+        { Get-NstPublishExperiment } | Should -Throw '*download failed*'
+        Should -Invoke Publish-BcContainerApp -Times 0
+    }
+    It 'rejects downloaded bytes with the wrong SHA' {
+        $env:settings = '{"nstPublishExperiment":true,"useCompilerFolder":false,"doNotRunTests":false,"testType":"Legacy","nstPublishRuntimeUrl":"https://example.test/runtime.zip"}'
+        Mock Invoke-WebRequest -ModuleName NstPublishExperiment { Set-Content -LiteralPath $OutFile -Value 'wrong bytes' }
         { Get-NstPublishExperiment } | Should -Throw '*SHA256*'
     }
     It 'rejects PR execution even if settings explicitly enable it' {

@@ -1,9 +1,10 @@
 $script:RuntimeSha256 = 'C534FDD9E0905B4B6A26D0B35DADFFB53243C3477C91C884B7A67431CD590E82'
 $script:PreparedContainers = @{}
+$script:RuntimeDownloads = @{}
 
 function Get-NstPublishExperiment {
     <# .SYNOPSIS
-    Validates opt-in test settings and the pinned runner-local payload before container creation.
+    Validates opt-in test settings and stages the pinned payload before container creation.
     #>
     $enabled = Get-ALGoSetting -Key 'nstPublishExperiment'
     if ($null -eq $enabled -or $enabled -ceq $false) { return }
@@ -18,12 +19,27 @@ function Get-NstPublishExperiment {
         throw 'NST publication is restricted to manual CI on the experiment branch.'
     }
     $path = Get-ALGoSetting -Key 'nstPublishRuntimeZip'
+    $url = Get-ALGoSetting -Key 'nstPublishRuntimeUrl'
+    if (-not $path -and $url) {
+        if ($url -notmatch '^https://') { throw 'nstPublishRuntimeUrl must use HTTPS.' }
+        if ($script:RuntimeDownloads.ContainsKey($url)) {
+            $path = $script:RuntimeDownloads[$url]
+        } else {
+            $temp = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
+            $folder = Join-Path $temp "bcapps-nst-publish-$([guid]::NewGuid().ToString('N'))"
+            $null = New-Item -Path $folder -ItemType Directory -ErrorAction Stop
+            $path = Join-Path $folder 'runtime.zip'
+            Write-Host "Downloading NST experiment runtime: $url"
+            Invoke-WebRequest -Uri $url -OutFile $path -UseBasicParsing -ErrorAction Stop
+        }
+    }
     if (-not $path -or -not [IO.Path]::IsPathRooted($path) -or -not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        throw 'Set AL-Go nstPublishRuntimeZip to an approved, runner-staged absolute ZIP path. No download or stock fallback is performed.'
+        throw 'Set AL-Go nstPublishRuntimeZip to a runner-staged absolute ZIP path, or configure nstPublishRuntimeUrl. No stock fallback is performed.'
     }
     if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $script:RuntimeSha256) {
         throw 'NST runtime ZIP SHA256 differs from the pinned runtime-only 59099 payload.'
     }
+    if ($url) { $script:RuntimeDownloads[$url] = $path }
     [pscustomobject]@{ RuntimeZip = $path }
 }
 

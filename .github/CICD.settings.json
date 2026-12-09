@@ -22,7 +22,8 @@
         "build/projects/Test Apps *"
       ],
       "settings": {
-        "nstPublishExperiment": true
+        "nstPublishExperiment": true,
+        "nstPublishRuntimeUrl": "https://github.com/aholstrup1/BCApps/releases/download/nst-parallel-publish-59099-experiment-1/nst-publish-runtime-only-59099.zip"
       }
     },
     {
