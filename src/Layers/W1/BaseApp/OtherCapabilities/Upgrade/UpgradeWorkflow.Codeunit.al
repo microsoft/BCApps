@@ -15,6 +15,29 @@ codeunit 104056 "Upgrade Workflow"
     trigger OnUpgradePerCompany()
     begin
         UpdateWorkflowWithDelegatedAdminTemplate();
+        UpdateVendorBankAccountApprovalEventPredecessors();
+    end;
+
+    local procedure UpdateVendorBankAccountApprovalEventPredecessors()
+    var
+        WorkflowEventHandling: Codeunit "Workflow Event Handling";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetVendorBankAccountApprovalEventPredecessorsUpgradeTag()) then
+            exit;
+
+        WorkflowEventHandling.AddEventPredecessor(
+            WorkflowEventHandling.RunWorkflowOnApproveApprovalRequestCode(),
+            WorkflowEventHandling.RunWorkflowOnSendVendorBankAccountForApprovalCode());
+        WorkflowEventHandling.AddEventPredecessor(
+            WorkflowEventHandling.RunWorkflowOnRejectApprovalRequestCode(),
+            WorkflowEventHandling.RunWorkflowOnSendVendorBankAccountForApprovalCode());
+        WorkflowEventHandling.AddEventPredecessor(
+            WorkflowEventHandling.RunWorkflowOnDelegateApprovalRequestCode(),
+            WorkflowEventHandling.RunWorkflowOnSendVendorBankAccountForApprovalCode());
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetVendorBankAccountApprovalEventPredecessorsUpgradeTag());
     end;
 
     local procedure UpdateWorkflowWithDelegatedAdminTemplate()
