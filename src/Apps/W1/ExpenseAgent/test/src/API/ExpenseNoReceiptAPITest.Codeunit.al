@@ -196,7 +196,7 @@ codeunit 148367 "Expense No Receipt API Test"
         TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(Expense.SystemId), Page::"Expenses API", ExpensesServiceNameTok, 'Microsoft.NAV.createNoReceiptDeclaration');
         asserterror LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, RequestText, ResponseText, 400);
-        Assert.ExpectedError('Confirm the declaration before creating the no receipt document.');
+        Assert.ExpectedError('Confirm the declaration before creating the lost receipt document.');
         Expense.Get(Expense."No.");
         Assert.IsTrue(IsNullGuid(Expense."No Receipt Declaration ID"), 'The bound action must not silently attest.');
     end;

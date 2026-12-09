@@ -8,7 +8,7 @@ using Microsoft.Foundation.Company;
 
 report 6953 "No Receipt Declaration"
 {
-    Caption = 'No Receipt Declaration';
+    Caption = 'Lost Receipt Declaration';
     DefaultRenderingLayout = WordLayout;
     ApplicationArea = Basic, Suite;
     WordMergeDataItem = Expense;
@@ -107,7 +107,7 @@ report 6953 "No Receipt Declaration"
         layout(WordLayout)
         {
             Type = Word;
-            Caption = 'No Receipt Declaration';
+            Caption = 'Lost Receipt Declaration';
             Summary = 'Declaration containing expense details and the reason that a receipt is unavailable.';
             LayoutFile = './src/Expense/Reports/NoReceiptDeclaration.docx';
         }
@@ -115,7 +115,7 @@ report 6953 "No Receipt Declaration"
 
     labels
     {
-        ReportTitleLbl = 'No Receipt Declaration';
+        ReportTitleLbl = 'Lost Receipt Declaration';
         EmployeeSectionLbl = 'Employee';
         NameLbl = 'Employee';
         ExpenseSectionLbl = 'Expense';
