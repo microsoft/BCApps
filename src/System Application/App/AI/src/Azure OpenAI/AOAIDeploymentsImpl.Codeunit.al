@@ -32,8 +32,8 @@ codeunit 7769 "AOAI Deployments Impl"
 #endif
         // GPT56CeresLatestLbl: Label 'gpt-56-ceres-latest', Locked = true;
         // GPT56CeresPreviewLbl: Label 'gpt-56-ceres-preview', Locked = true;
-        GPT56CeresLatestLbl: Label 'dev-gpt-6-chat', Locked = true;
-        GPT56CeresPreviewLbl: Label 'dev-gpt-6-chat', Locked = true;
+        GPT56CeresLatestLbl: Label 'gpt-6-chat-latest', Locked = true;
+        GPT56CeresPreviewLbl: Label 'gpt-6-chat-preview', Locked = true;
 
         DeprecatedDeployments: Dictionary of [Text, Date];
         DeprecationDatesInitialized: Boolean;
