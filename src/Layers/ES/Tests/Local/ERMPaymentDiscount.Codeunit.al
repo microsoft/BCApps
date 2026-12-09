@@ -73,6 +73,67 @@ codeunit 144076 "ERM Payment Discount"
         IsInitialize: Boolean;
 
     [Test]
+    procedure SalesContextRetainsLegacyESCalculationInputs()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.";
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice * Payment");
+
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Full Amount";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::" ";
+        GLSetup."Pmt. Disc. Excl. VAT" := false;
+        PaymentDiscountContextMgt.ApplySalesHeaderToSetup(SalesHeader, GLSetup);
+
+        GLSetup.TestField("Payment Discount Type", GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines");
+        GLSetup.TestField("Discount Calculation", GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.");
+        Assert.IsTrue(GLSetup."Pmt. Disc. Excl. VAT", 'The ES option must not normalize the separately captured legacy Boolean.');
+        VerifyESDiscountFormula(GLSetup, 12, 4.4);
+    end;
+
+    [Test]
+    procedure PurchaseContextRetainsLegacyESBlankCombination()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        Remainder: Decimal;
+    begin
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Adjust for Payment Disc.";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::" ";
+        PaymentDiscountContextMgt.InitializePurchaseHeader(
+            PurchaseHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+        PaymentDiscountContextMgt.ApplyPurchaseHeaderToSetup(PurchaseHeader, GLSetup);
+
+        GLSetup.CheckVATPaymentDiscountAdjustment();
+        GLSetup.TestField("Discount Calculation", GLSetup."Discount Calculation"::" ");
+        Assert.AreEqual(10, GLSetup.CalculateInvoiceDiscount(100, 20, 10, 0.01, Remainder), 'A captured legacy blank must retain the sequential invoice-discount base.');
+        Assert.AreEqual(0, GLSetup.CalculateLinePaymentDiscount(100, 20, 10, 5, Remainder), 'Conditional mode must not become an immediate deduction after setup changes.');
+    end;
+
+    [Test]
+    procedure ESContextWithoutCapturedLegacyOptionsFailsExplicitly()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        PaymentDiscountContext.ID := CreateGuid();
+        PaymentDiscountContext.Insert(false);
+
+        asserterror PaymentDiscountContextMgt.ApplyToSetup(PaymentDiscountContext.ID, GLSetup);
+        Assert.ExpectedError('does not contain the original Spanish discount setup');
+    end;
+
+    [Test]
     procedure PaymentDiscountPolicyUsesESValidation()
     var
         GLSetup: Record "General Ledger Setup";

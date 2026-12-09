@@ -30,10 +30,142 @@ setup, and migration behavior are unchanged.
 | New ES VAT-buffer combination test | Four formulas plus the legacy blank invoice-discount base, for both signs |
 | New ES VAT-buffer rounding test | Currency precision of 0.05 and remainder carry/reset across VAT identifiers, for both signs |
 
-These are source-level additions, not passing runtime evidence. Compilation and
-container-backed execution remain pending with the author. The broader Stage 1
-acceptance matrix, especially service, mixed VAT, prepayments, and application
-reversals, is not declared complete by this first slice.
+On 2026-12-08, the author confirmed that the initial ES and BE tests were
+verified. This is author-reported validation, not an agent-run result or evidence
+that every test in both codeunits passed. The broader Stage 1 acceptance matrix,
+especially W1, service, mixed VAT, prepayments, and application reversals, is not
+declared complete by this first slice.
+
+### Stage 2 foundation increment
+
+The next source increment introduces internal context primitives only:
+
+| Object | Purpose |
+| --- | --- |
+| Enum 350 `Payment Discount Method` | Distinguish conditional ledger, conditional document/VAT-group, and immediate invoice-line methods |
+| Enum 351 `Discount Combination` | Represent the four formulas and preserve an explicit legacy blank |
+| Table 358 `Payment Discount Context` | Persist the selected method, combination, and captured global VAT-related discount inputs |
+| Codeunit 354 `Payment Discount Context Mgt.` | Create immutable snapshots and apply their global discount inputs to an in-memory setup buffer |
+
+The caller supplies the effective method and combination; the factory does not
+infer them from country or silently migrate legacy ES settings. It rejects a
+blank combination for invoice-line deduction. Missing context is an explicit
+initialization/migration error, and persisted contexts cannot be modified or
+renamed, including through `Modify(false)`.
+
+Foundation UI grants read and indirect insert access to the context table; the
+management codeunit supplies the insert permission. No modify or delete access
+is added.
+
+Six focused tests in codeunit 134936 `ERM Payment Discount Context`
+(`ERMPaymentDiscountContext.Codeunit.al`) cover snapshot
+persistence, independence, modification and rename rejection, missing context,
+and the required invoice-line combination. A separate W1 codeunit lets BE and ES
+inherit these country-neutral tests without enabling the W1 financial application
+suite excluded from ES. They are source additions, not reported runtime results.
+
+Validation of this foundation increment:
+
+- W1 Base Application and Tests-ERM-Application compile successfully with the
+  configured analyzers and the 29.2.58843.0 compatibility baseline. Both have zero
+  errors; the four new production objects and the new test codeunit have zero
+  diagnostics. Existing app-wide warnings are not claimed resolved.
+- Matching W1 Application, Application Test Library, and Tests-TestLibraries
+  dependencies also compile successfully.
+- Scoped Miapp propagation, object ID uniqueness, preservation of the existing
+  W1/IT application suites, and staged/unstaged whitespace checks pass.
+- The six new tests have **not** been executed at runtime. No applications were
+  published and no running services were changed for this increment.
+
+The foundation increment does **not** add company setup fields or controls, attach contexts
+to documents, migrate existing records, select policies, or change financial
+calculations. Only the existing global discount inputs are captured so far;
+localized compatibility inputs and lifecycle transfer are still pending. The
+new methods are therefore not exposed. Stage 2 remains incomplete until
+document integration, upgrade, and the setup-change invariants are implemented.
+
+### Stage 2 explicit document-attachment increment
+
+The next bounded source increment adds an opt-in attachment/preparation contract,
+not automatic document creation or calculation routing:
+
+- Field 211 `Payment Discount Context ID` on sales, purchase, and service headers
+  is the explicit initialization marker. A null GUID is never an initialized
+  default method.
+- `InitializeSalesHeader`, `InitializePurchaseHeader`, and
+  `InitializeServiceHeader` attach a snapshot once. Callers must supply the
+  **effective** legacy setup buffer, method, and combination before calculation
+  and persist the header in the same transaction. These APIs do not infer a
+  method from country or read live company setup themselves.
+- `ApplySalesHeaderToSetup`, `ApplyPurchaseHeaderToSetup`, and
+  `ApplyServiceHeaderToSetup` prepare a caller-owned setup buffer for subsequent
+  legacy calculations. Missing initialization is an error, not lazy capture.
+  Initialization and application leave document `Payment Discount %` and
+  `VAT Base Discount %` untouched.
+- Reinitialization preserves an existing or explicitly transferred snapshot,
+  even before the target's first insert. There are deliberately no initialization
+  calls in `InitRecord`, insert triggers, or existing calculation consumers.
+- Central table-event guards reject replacement or clearing of a persisted
+  reference, including `Modify(false)` and stale record buffers. Field validation
+  also rejects changes; non-null references must identify an existing context.
+  Snapshot deletion is now rejected, as well as modification and renaming.
+- ES extends the immutable snapshot with its original `Payment Discount Type`
+  and `Discount Calculation` options and an explicit capture marker. Additive
+  capture/application events preserve those options independently of the global
+  Booleans, including the legacy blank. Application does not call setup field
+  validation or normalize contradictory settings. BE's existing global VAT
+  inputs are already captured; no BE allocation algorithm is changed or selected.
+
+Eight additional tests in `ERM Payment Discount Context` cover all three
+document families, initialization independence from later supplied settings,
+preservation of document percentages and transferred context, persisted-reference
+locking, stale buffers, explicit missing-context errors, and snapshot deletion.
+Three additional ES tests replay captured options through the unchanged ES
+policy, including the blank combination, and reject a snapshot without original
+ES options. These are source additions, not runtime results.
+
+This increment intentionally has **no production callers of the new initialization
+or document-aware application APIs**. Existing legacy financial consumers still
+use their existing paths; neither calculation results nor company setup choices
+are intentionally changed. Consumers must not be switched merely because the
+attachment API exists.
+
+Remaining gates before automatic integration/exposure:
+
+1. Establish effective legacy method/combination mapping for each document family
+   and supported BE/ES configuration, including contradictory settings.
+2. Decide ordinary Copy Document semantics for a differing locked target.
+   This increment does not choose between preserving, rejecting, or recalculating
+   copied amounts, and does not change Copy Document.
+3. Implement posting, partial invoicing, archive/restore, conversion, prepayment,
+   correction/cancellation, and historical-source context transfer. A same-table
+   `TransferFields` test is not evidence that these lifecycle paths are complete.
+4. Implement company-scoped, upgrade-tagged, idempotent open-document migration
+   before setup changes are enabled. Do not initialize historical records from
+   current setup and present the result as their original context.
+5. Route all affected financial consumers through the captured context, retain
+   extension compatibility, and verify financial equivalence before exposure.
+
+Validation of this increment is source-only. Compilation, publishing, container
+tests, and service changes are explicitly outside this increment's requested
+validation:
+
+- Scoped `Invoke-Miapp -SkipSync -SkipResolve -FileNameFilter
+  '(SalesHeader\.Table\.al|PurchaseHeader\.Table\.al|ServiceHeader\.Table\.al|PaymentDiscountContextMgt\.Codeunit\.al|ERMPaymentDiscountContext\.Codeunit\.al)$'`
+  propagated the W1 changes without merging or changing branches. Three
+  end-of-file integration conflicts were resolved by preserving existing ES
+  sales/purchase and IT sales events.
+- Source comparisons confirm identical attachment fields in all 30 existing
+  header copies, with all earlier header source preserved apart from the ES
+  purchase header's final newline. The service header has no country copy.
+- W1/ES overlay object-ID uniqueness, focused-test counts, changed-source brace
+  balance, absence of conflict markers, `git diff --check`, and
+  `git diff --cached --check` pass. Miapp scratch files were repository-local
+  and have been removed.
+- No AL tests were executed. Existing compilation evidence above belongs only
+  to the preceding foundation increment, not to this document-attachment change.
+
+Stage 2 remains incomplete.
 
 ## Goals and boundaries
 
@@ -206,9 +338,74 @@ setup. Prefer upgrade backfill where feasible; if scale requires deferred
 initialization, define a mechanism that cannot use a later, changed setup.
 Do not recalculate posted amounts.
 
-Whether users may explicitly change an existing document's method is an open UX
-decision. Any supported change must be deliberate, validated, and recalculate all
-affected amounts consistently; implicit changes are not allowed.
+**Confirmed decision (2026-12-08):** lock the captured method and combination.
+Users cannot change them on an existing document, even while the document is
+open or after reopening it. Changing company setup applies only to newly
+initialized documents; it must not refresh existing snapshots.
+
+The lock does not make the entire document read-only. Existing operations on
+payment terms, discount percentages, quantities, and dates remain available
+under their existing validation rules. They must use the document's captured
+calculation context rather than silently selecting a different method.
+
+#### Stage 2 implementation contract
+
+Implement Stage 2 in reviewable increments. The following lifecycle rules apply
+to the persistence implementation; they are not claims of implemented behavior.
+
+- Use an explicit initialization marker. A default enum value must not be
+  mistaken for an initialized snapshot or trigger a fallback to current setup.
+- Capture the effective method, combination, and required setup inputs before
+  the first discount calculation. Preserve the existing document-level
+  `Payment Discount %` and `VAT Base Discount %`; do not replace them with
+  company defaults.
+- Initialize a genuinely new document once. Do not refresh its context from
+  generic `InitRecord` calls: sales, purchase, and service headers can invoke
+  those procedures again while initializing customer, vendor, or contact data.
+- Preserve the captured context through posting, partial invoicing, archive and
+  restore, and document conversions that continue an existing transaction.
+  Initialization during those flows must not overwrite transferred context.
+- Reject method or combination changes centrally, not only through page
+  `Editable` properties. Cover validated field changes and record modifications;
+  internal initialization, upgrade, and supported transfer paths need explicit
+  handling rather than a general bypass.
+- Keep the existing policy interface and extension-selection event compatible.
+  Add document-aware entry points instead of requiring new interface members,
+  and do not remove the ES subscriber before its replacement is complete.
+- Migrate existing open documents before allowing company setup changes.
+  Migration must be company-scoped, upgrade-tagged, and idempotent. Persist the
+  effective legacy settings without recalculating amounts. An absent context
+  after migration is an explicit error, not permission to read newer setup.
+- Do not stamp current setup onto historical posted documents or archives and
+  represent it as their original context. Copying or correcting legacy history
+  without a reliable context needs an explicit compatibility rule before the
+  affected method is exposed.
+- Preserve legacy ES blank-combination semantics separately from an
+  uninitialized context. Do not normalize blank into one of the four formulas
+  when line-discount calculation would have rejected it.
+- Keep new setup choices unavailable until their calculation, posting, transfer,
+  and migration paths are complete. Persisting metadata alone is not a rollout
+  gate passing.
+
+The exact rules for ordinary Copy Document operations, especially copying into
+an already initialized target with a different context, remain an implementation
+gate. The existing target's locked context must never be overwritten implicitly.
+Likewise, source-context transfer cannot silently reinterpret copied amounts.
+
+Initial source inspection identifies these integration points:
+
+| Area | Source and integration concern |
+| --- | --- |
+| Sales creation | `Sales\Document\SalesHeader.Table.al`: `OnInsert`, `InitInsert`, and repeated `InitRecord` paths |
+| Purchase creation | `Purchases\Document\PurchaseHeader.Table.al`: the same paths, including `SkipInitialization` |
+| Service creation | `Service\Document\ServiceHeader.Table.al`: initialization and cached General Ledger Setup |
+| Sales/purchase archive | `Utilities\ArchiveManagement.Codeunit.al`: header `TransferFields`, insert, and restore validation ordering |
+| Copy and corrections | `Utilities\CopyDocumentMgt.Codeunit.al`: include-header/recalculate options and existing-target preservation |
+| Service upgrade pattern | `Service\Upgrade\ServUpgradeBaseApp.Codeunit.al`: per-company upgrade, preconditions, and upgrade tags |
+
+These paths are relative to `src\Layers\W1\BaseApp`. Service archive/copy,
+prepayments, posted-header and journal transfer, legacy ES mapping, and BE
+allocation must also be traced before their implementation is declared complete.
 
 ### Posting and downstream consumers
 
@@ -358,9 +555,9 @@ Release requires:
 - Successful affected-app compilation without new warnings and relevant runtime
   tests, performed through the agreed build/test process.
 
-No AL compilation, publishing, or container-backed tests were performed for this
-initial implementation slice. Runtime validation remains to be executed by the
-author; source review and propagation checks are not substitutes for that evidence.
+The author has reported the initial ES and BE tests verified. Broader validation
+remains subject to the matrix above; source review and propagation checks are not
+substitutes for compilation and runtime evidence for subsequent changes.
 
 ## Decisions to close before implementation
 
@@ -371,7 +568,7 @@ author; source review and propagation checks are not substitutes for that eviden
 | Blank combination | Preserve legacy behavior without inventing an implicit invoice-line formula |
 | Rounding precision | Preserve current results; treat any harmonization as a separate behavior change |
 | Document context | Define fields, API, transfer rules, and open-document upgrade strategy |
-| Existing-document edits | Define whether and how an explicit method change is permitted |
+| Existing-document edits | Resolved: the captured method and combination are locked; existing payment-term and amount edits retain their normal validation |
 | Contradictory setup | Define diagnostics and supported remediation without silent normalization |
 | Rollout | Define availability gating and the compatibility-adapter lifecycle |
 

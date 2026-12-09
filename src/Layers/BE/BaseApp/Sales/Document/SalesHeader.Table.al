@@ -2904,6 +2904,21 @@ table 36 "Sales Header"
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = CustomerContent;
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the immutable payment discount context captured explicitly for this document.';
+
+            trigger OnValidate()
+            var
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+            begin
+                PaymentDiscountContextMgt.CheckContextChange("Payment Discount Context ID", xRec."Payment Discount Context ID");
+            end;
+        }
         /// <summary>
         /// Contains the total amount shipped but not invoiced in local currency including VAT.
         /// </summary>

@@ -1810,6 +1810,21 @@ table 5900 "Service Header"
             Caption = 'Work Description';
             DataClassification = CustomerContent;
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = CustomerContent;
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the immutable payment discount context captured explicitly for this document.';
+
+            trigger OnValidate()
+            var
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+            begin
+                PaymentDiscountContextMgt.CheckContextChange("Payment Discount Context ID", xRec."Payment Discount Context ID");
+            end;
+        }
         field(480; "Dimension Set ID"; Integer)
         {
             Caption = 'Dimension Set ID';
