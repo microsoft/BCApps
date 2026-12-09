@@ -408,7 +408,7 @@ codeunit 5986 "Serv-Amounts Mgt."
         end;
 
         OnRoundAmountOnBeforeIncrAmount(ServiceLine, TotalServiceLine, TotalServiceLineLCY, UseDate, NoVAT);
-        if DocumentTaxPrepared then
+        if DocumentTaxPrepared and (ServiceLine."VAT Calculation Type" = ServiceLine."VAT Calculation Type"::"Sales Tax") then
             DocumentTaxAmountLCY += ServiceLine."Amount Including VAT" - ServiceLine.Amount;
         IncrAmount(ServiceLine, TotalServiceLineLCY, ServiceHeader."Prices Including VAT");
         if ServiceLine."VAT %" <> 0 then

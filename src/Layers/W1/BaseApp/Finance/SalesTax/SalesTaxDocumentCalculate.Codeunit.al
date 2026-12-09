@@ -197,7 +197,9 @@ codeunit 403 "Sales Tax Document Calculate"
                         if (Abs(TaxBaseAmt) <= TaxDetail2."Maximum Amount/Qty.") or
                            (TaxDetail2."Maximum Amount/Qty." = 0)
                         then begin
-                            if TempSalesTaxAmountLine."Tax Base Amount FCY" <> TempSalesTaxAmountLine."Tax Base Amount" then begin
+                            if (TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax") and
+                               (TempSalesTaxAmountLine."Tax Base Amount FCY" <> TempSalesTaxAmountLine."Tax Base Amount")
+                            then begin
                                 AddedTaxAmount := Round((TempSalesTaxAmountLine."Tax Base Amount FCY" * TaxDetail2."Tax Below Maximum") / 100, AmountRoundingPrecision);
                                 AddedTaxAmount := 100 * AddedTaxAmount / ExchangeFactor;
                             end else
