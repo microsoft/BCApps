@@ -266,7 +266,7 @@ codeunit 31235 "FA Disposal Handler CZF"
         DisposalType: Option FirstDisposal,SecondDisposal,ErrorDisposal,LastErrorDisposal;
         OldDisposalMethod: Option " ",Net,Gross;
         EntryAmounts: array[15] of Decimal;
-        EntryNumbers: array[15] of Integer;
+        EntryNumbers: array[15] of BigInteger;
         i, j : Integer;
         DisposalMethodErr: Label '%2 must not be %3 in %4 %5 = %6 for %1.', Comment = '%1 = FA Name, %2 = Disposal Calculation Method FieldCaption, %3 = Disposal Calculation Method, %4 = Depreciation Book TableCaption, %5 = Depreciation Book Code FieldCaption, %6 = %5 = Depreciation Book Code';
         FirstDisposalErr: Label '%2 = %3 must be canceled first for %1.', Comment = '%1 = FA Name, %2 = Disposal Entry No. FieldCaption, %3 = Disposal Entry No.';
