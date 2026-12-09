@@ -8,7 +8,13 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.RoleCenters;
+#if not CLEAN30
+using Microsoft.Finance.VAT.Reporting;
+#endif
 using Microsoft.Foundation.Company;
+#if not CLEAN30
+using Microsoft.Localization.FI;
+#endif
 using Microsoft.RoleCenters;
 using System.Utilities;
 
@@ -314,6 +320,36 @@ codeunit 148174 "FI G/L Register Reports"
     end;
 
 #if not CLEAN30
+    [Test]
+    procedure FeatureOverridesRemainIndependent()
+    var
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
+        VIESFeature: Codeunit "FICore VIES Decl. Feature";
+        VIESFeatureHandler: Codeunit "FI VIES Feature Handler";
+        VIESPlatformEnabled: Boolean;
+        OriginalVIESEnabled: Boolean;
+    begin
+        // [SCENARIO] Shared feature management isolates G/L overrides and preserves the existing VIES event.
+        VIESPlatformEnabled := FICoreFeatureManagement.IsVIESDeclarationEnabled();
+        OriginalVIESEnabled := VIESFeature.IsEnabled();
+        BindFeature(FeatureHandler, not VIESPlatformEnabled);
+
+        Assert.AreEqual(not VIESPlatformEnabled, FICoreFeatureManagement.IsGLRegisterEnabled(), 'The G/L override must apply to the G/L feature.');
+        Assert.AreEqual(VIESPlatformEnabled, FICoreFeatureManagement.IsVIESDeclarationEnabled(), 'The G/L override must not change the VIES feature.');
+
+        VIESFeatureHandler.SetEnabled(true);
+        Assert.IsTrue(VIESFeature.IsEnabled(), 'The existing VIES event must still enable its feature.');
+        Assert.AreEqual(not VIESPlatformEnabled, FICoreFeatureManagement.IsGLRegisterEnabled(), 'Enabling VIES must not change the G/L override.');
+
+        VIESFeatureHandler.SetEnabled(false);
+        Assert.IsFalse(VIESFeature.IsEnabled(), 'The existing VIES event must still disable its feature.');
+        Assert.AreEqual(not VIESPlatformEnabled, FICoreFeatureManagement.IsGLRegisterEnabled(), 'Disabling VIES must not change the G/L override.');
+
+        UnbindSubscription(FeatureHandler);
+        VIESFeatureHandler.SetEnabled(OriginalVIESEnabled);
+    end;
+
     [Test]
     procedure DisabledAccountCardKeepsLegacyReport()
     var

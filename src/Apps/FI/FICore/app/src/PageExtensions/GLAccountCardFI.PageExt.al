@@ -5,6 +5,9 @@
 namespace Microsoft.Finance.GeneralLedger.Account;
 
 using Microsoft.Finance.GeneralLedger.Reports;
+#if not CLEAN30
+using Microsoft.Localization.FI;
+#endif
 
 pageextension 13513 "G/L Account Card FI" extends "G/L Account Card"
 {
@@ -37,9 +40,9 @@ pageextension 13513 "G/L Account Card FI" extends "G/L Account Card"
 #if not CLEAN30
     trigger OnOpenPage()
     var
-        FIGLRegisterFeature: Codeunit "FI G/L Register Feature";
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
     begin
-        FeatureEnabled := FIGLRegisterFeature.IsEnabled();
+        FeatureEnabled := FICoreFeatureManagement.IsGLRegisterEnabled();
     end;
 
     var

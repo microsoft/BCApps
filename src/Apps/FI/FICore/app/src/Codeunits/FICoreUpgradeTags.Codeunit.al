@@ -2,30 +2,30 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
-namespace Microsoft.Finance.GeneralLedger.Reports;
+namespace Microsoft.Localization.FI;
 
 using System.Upgrade;
 
-codeunit 13523 "FI G/L Register Upgrade Tag"
+codeunit 13523 "FI Core Upgrade Tags"
 {
     Access = Internal;
 
-    procedure GetUpgradeTag(): Code[250]
+    procedure GetGLRegisterUpgradeTag(): Code[250]
     begin
         exit('MS-FIGLRegisterUpgradeTag-20261208');
     end;
 
-    procedure SetUpgradeTag()
+    procedure SetUpgradeTag(UpgradeTagCode: Code[250])
     var
         UpgradeTag: Codeunit "Upgrade Tag";
     begin
-        if not UpgradeTag.HasUpgradeTag(GetUpgradeTag()) then
-            UpgradeTag.SetUpgradeTag(GetUpgradeTag());
+        if not UpgradeTag.HasUpgradeTag(UpgradeTagCode) then
+            UpgradeTag.SetUpgradeTag(UpgradeTagCode);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", OnGetPerCompanyUpgradeTags, '', false, false)]
     local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
     begin
-        PerCompanyUpgradeTags.Add(GetUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetGLRegisterUpgradeTag());
     end;
 }

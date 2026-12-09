@@ -5,6 +5,7 @@
 namespace Microsoft.Finance.GeneralLedger.Reports;
 
 #if not CLEAN30
+using Microsoft.Localization.FI;
 using System.Environment.Configuration;
 using System.Upgrade;
 
@@ -18,14 +19,14 @@ codeunit 13521 "Feature - FI G/L Register" implements "Feature Data Update"
     ObsoleteTag = '30.0';
 
     var
-        FIGLRegisterUpgradeTag: Codeunit "FI G/L Register Upgrade Tag";
+        FICoreUpgradeTags: Codeunit "FI Core Upgrade Tags";
         TaskDescriptionTxt: Label 'Enable the Finnish G/L register report. No general ledger entries or company information will be changed.';
 
     procedure IsDataUpdateRequired(): Boolean
     var
         UpgradeTag: Codeunit "Upgrade Tag";
     begin
-        exit(not UpgradeTag.HasUpgradeTag(FIGLRegisterUpgradeTag.GetUpgradeTag()));
+        exit(not UpgradeTag.HasUpgradeTag(FICoreUpgradeTags.GetGLRegisterUpgradeTag()));
     end;
 
     procedure ReviewData()
@@ -39,7 +40,7 @@ codeunit 13521 "Feature - FI G/L Register" implements "Feature Data Update"
 
     procedure AfterUpdate(FeatureDataUpdateStatus: Record "Feature Data Update Status")
     begin
-        FIGLRegisterUpgradeTag.SetUpgradeTag();
+        FICoreUpgradeTags.SetUpgradeTag(FICoreUpgradeTags.GetGLRegisterUpgradeTag());
     end;
 
     procedure GetTaskDescription(): Text

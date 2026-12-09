@@ -4,16 +4,20 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.GeneralLedger.Reports;
 
+#if not CLEAN30
+using Microsoft.Localization.FI;
+#endif
+
 codeunit 13519 "FI G/L Register Launcher"
 {
     trigger OnRun()
 #if not CLEAN30
     var
-        FIGLRegisterFeature: Codeunit "FI G/L Register Feature";
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
 #endif
     begin
 #if not CLEAN30
-        if not FIGLRegisterFeature.IsEnabled() then begin
+        if not FICoreFeatureManagement.IsGLRegisterEnabled() then begin
 #pragma warning disable AL0432
             Report.Run(Report::"G/L Register FI", true);
 #pragma warning restore AL0432

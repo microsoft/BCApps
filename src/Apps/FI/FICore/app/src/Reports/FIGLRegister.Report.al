@@ -8,6 +8,9 @@ namespace Microsoft.Finance.GeneralLedger.Reports;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Foundation.Company;
+#if not CLEAN30
+using Microsoft.Localization.FI;
+#endif
 
 report 13511 "FI G/L Register"
 {
@@ -147,11 +150,11 @@ report 13511 "FI G/L Register"
     trigger OnInitReport()
 #if not CLEAN30
     var
-        FIGLRegisterFeature: Codeunit "FI G/L Register Feature";
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
 #endif
     begin
 #if not CLEAN30
-        if not FIGLRegisterFeature.IsEnabled() then
+        if not FICoreFeatureManagement.IsGLRegisterEnabled() then
             Error(FeatureDisabledErr);
 #endif
         CompanyInfo.Get();

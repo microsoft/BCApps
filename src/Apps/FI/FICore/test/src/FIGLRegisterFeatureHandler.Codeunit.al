@@ -5,6 +5,8 @@
 namespace Microsoft.Finance.GeneralLedger.Reports;
 
 #if not CLEAN30
+using Microsoft.Localization.FI;
+
 codeunit 148173 "FI GLRegister Feature Handler"
 {
     Access = Internal;
@@ -18,10 +20,13 @@ codeunit 148173 "FI GLRegister Feature Handler"
         IsFeatureEnabled := NewIsFeatureEnabled;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"FI G/L Register Feature", OnAfterIsEnabled, '', false, false)]
-    local procedure SetFeatureEnabled(var FeatureEnabled: Boolean)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"FI Core Feature Management", OnAfterIsEnabled, '', false, false)]
+    local procedure SetFeatureEnabled(FeatureId: Text[50]; var FeatureEnabled: Boolean)
+    var
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
     begin
-        FeatureEnabled := IsFeatureEnabled;
+        if FeatureId = FICoreFeatureManagement.GetGLRegisterFeatureKey() then
+            FeatureEnabled := IsFeatureEnabled;
     end;
 }
 #endif
