@@ -2511,7 +2511,7 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
     var
         MaxInteger: BigInteger;
     begin
-        MaxInteger := Power(2, 63) - 1;
+        MaxInteger := 99999999999999999L;
         TempAvgCostExceptionBuf.SetFilter(TempAvgCostExceptionBuf.Number, '>%1', ValueEntryNo);
         if not TempAvgCostExceptionBuf.FindFirst() then begin
             TempAvgCostExceptionBuf.SetRange(TempAvgCostExceptionBuf.Number);
