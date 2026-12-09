@@ -872,7 +872,13 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         PurchInvLine: Record "Purch. Inv. Line";
         UndoPostingManagement: Codeunit "Undo Posting Management";
         RestoreOrderQuantity: Boolean;
+        IsHandled: Boolean;
     begin
+        IsHandled := false;
+        OnBeforeUpdatePurchaseOrderLinesFromCancelledInvoice(PurchInvHeaderNo, IsHandled);
+        if IsHandled then
+            exit;
+
         RestoreOrderQuantity := IsOrderQtyRestorationEnabled();
 
         PurchInvLine.SetRange("Document No.", PurchInvHeaderNo);
@@ -1291,6 +1297,11 @@ codeunit 1313 "Correct Posted Purch. Invoice"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeTestVATPostingSetup(PurchInvLine: Record "Purch. Inv. Line"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeUpdatePurchaseOrderLinesFromCancelledInvoice(PurchInvHeaderNo: Code[20]; var IsHandled: Boolean)
     begin
     end;
 
