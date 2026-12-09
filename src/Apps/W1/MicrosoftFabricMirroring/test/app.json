@@ -43,7 +43,8 @@
     "target": "Cloud",
     "features": [
         "TranslationFile",
-        "NoImplicitWith"
+        "NoImplicitWith",
+        "TranslationsWithNamespaces"
     ],
     "resourceExposurePolicy": {
         "allowDebugging": true,

@@ -20,6 +20,7 @@
   ],
   "target": "Cloud",
   "features": [
-    "NoImplicitWith"
+    "NoImplicitWith",
+    "TranslationsWithNamespaces"
   ]
 }

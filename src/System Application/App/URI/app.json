@@ -33,5 +33,6 @@
   ],
   "platform": "30.0.0.0",
   "target": "OnPrem",
-  "contextSensitiveHelpUrl": "https://learn.microsoft.com/dynamics365/business-central/"
+  "contextSensitiveHelpUrl": "https://learn.microsoft.com/dynamics365/business-central/",
+  "features": ["TranslationsWithNamespaces"]
 }

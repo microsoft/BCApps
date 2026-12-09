@@ -45,5 +45,6 @@
     "allowDownloadingSource": false,
     "includeSourceInSymbolFile": false
   },
-  "target": "Cloud"
+  "target": "Cloud",
+  "features": ["TranslationsWithNamespaces"]
 }

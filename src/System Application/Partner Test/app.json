@@ -53,7 +53,8 @@
   "platform": "30.0.0.0",
   "features": [
     "GenerateCaptions",
-    "TranslationFile"
+    "TranslationFile",
+    "TranslationsWithNamespaces"
   ],
   "resourceExposurePolicy": {
     "allowDebugging": true,

@@ -35,5 +35,6 @@
   },
   "resourceFolders": [
     ".resources"
-  ]
+  ],
+  "features": ["TranslationsWithNamespaces"]
 }

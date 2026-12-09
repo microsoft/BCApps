@@ -33,5 +33,6 @@
   "screenshots": [],
   "platform": "30.0.0.0",
   "target": "OnPrem",
-  "contextSensitiveHelpUrl": "https://learn.microsoft.com/dynamics365/business-central/dev-itpro/terms/legal/"
+  "contextSensitiveHelpUrl": "https://learn.microsoft.com/dynamics365/business-central/dev-itpro/terms/legal/",
+  "features": ["TranslationsWithNamespaces"]
 }

@@ -56,5 +56,6 @@
       "to": 139146
     }
   ],
-  "target": "OnPrem"
+  "target": "OnPrem",
+  "features": ["TranslationsWithNamespaces"]
 }

@@ -34,5 +34,6 @@
       "to": 139410
     }
   ],
-  "target": "Cloud"
+  "target": "Cloud",
+  "features": ["TranslationsWithNamespaces"]
 }

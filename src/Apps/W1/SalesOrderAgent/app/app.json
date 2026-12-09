@@ -52,7 +52,8 @@
   "propagateDependencies": true,
   "features": [
     "TranslationFile",
-    "NoImplicitWith"
+    "NoImplicitWith",
+    "TranslationsWithNamespaces"
   ],
   "resourceFolders": [
     ".resources"

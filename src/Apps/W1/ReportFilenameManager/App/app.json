@@ -28,7 +28,8 @@
   },
   "target": "OnPrem",
   "features": [
-    "TranslationFile"
+    "TranslationFile",
+    "TranslationsWithNamespaces"
   ],
   "internalsVisibleTo": [
     {

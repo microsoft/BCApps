@@ -65,7 +65,8 @@
   ],
   "features": [
     "TranslationFile",
-    "NoImplicitWith"
+    "NoImplicitWith",
+    "TranslationsWithNamespaces"
   ],
   "contextSensitiveHelpUrl": "https://learn.microsoft.com/dynamics365/business-central/"
 }

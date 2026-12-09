@@ -50,5 +50,6 @@
     "includeSourceInSymbolFile": true
   },
   "target": "Cloud",
-  "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2115702"
+  "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2115702",
+  "features": ["TranslationsWithNamespaces"]
 }

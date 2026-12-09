@@ -48,7 +48,8 @@
   },
   "target": "OnPrem",
   "features": [
-    "TranslationFile"
+    "TranslationFile",
+    "TranslationsWithNamespaces"
   ],
   "resourceFolders": [
     ".resources"

@@ -67,5 +67,6 @@
   "target": "OnPrem",
   "resourceFolders": [
     "HttpResponseFiles"
-  ]
+  ],
+  "features": ["TranslationsWithNamespaces"]
 }
