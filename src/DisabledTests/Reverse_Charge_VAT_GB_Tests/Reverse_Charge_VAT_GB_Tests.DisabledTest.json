@@ -2,51 +2,61 @@
   {
     "codeunitId": 144012,
     "codeunitName": "ERM Sales Purch Documents",
-    "method": "ReverseChargeOnPostedSalesInvoiceWithPrepayment"
+    "method": "ReverseChargeOnPostedSalesInvoiceWithPrepayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144013,
     "codeunitName": "VAT On Sales/Purchase Document",
-    "method": "AddReverseChargeItemToSalesLine"
+    "method": "AddReverseChargeItemToSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144013,
     "codeunitName": "VAT On Sales/Purchase Document",
-    "method": "CheckInvoiceWithReverseChargeItems"
+    "method": "CheckInvoiceWithReverseChargeItems",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144012,
     "codeunitName": "IT - VAT Reporting - Export",
-    "method": "ContactCompanyWithVATRegNoIsTaxRepresentativeOfVendor"
+    "method": "ContactCompanyWithVATRegNoIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144012,
     "codeunitName": "IT - VAT Reporting - Export",
-    "method": "ErrorIfContactCompanyWithBlankVATRegNoIsTaxRepresentativeOfVendor"
+    "method": "ErrorIfContactCompanyWithBlankVATRegNoIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144012,
     "codeunitName": "IT - VAT Reporting - Export",
-    "method": "ErrorIfContactPersonWithBlankFirstnameIsTaxRepresentativeOfVendor"
+    "method": "ErrorIfContactPersonWithBlankFirstnameIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144012,
     "codeunitName": "IT - VAT Reporting - Export",
-    "method": "ErrorIfContactPersonWithBlankSurnameIsTaxRepresentativeOfVendor"
+    "method": "ErrorIfContactPersonWithBlankSurnameIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144012,
     "codeunitName": "IT - VAT Reporting - Export",
-    "method": "ExportContactPersonWithSurnameAndFirstnameIsTaxRepresentativeOfVendor"
+    "method": "ExportContactPersonWithSurnameAndFirstnameIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144012,
     "codeunitName": "IT - VAT Reporting - Export",
-    "method": "ExportForCustomerWithoutFiscalCode_Datifattura"
+    "method": "ExportForCustomerWithoutFiscalCode_Datifattura",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144012,
     "codeunitName": "IT - VAT Reporting - Export",
-    "method": "ExportForVendorWithoutFiscalCode_Datifattura"
+    "method": "ExportForVendorWithoutFiscalCode_Datifattura",
+    "scope": "BCApps"
   }
 ]

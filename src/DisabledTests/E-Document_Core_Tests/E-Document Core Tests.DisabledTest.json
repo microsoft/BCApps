@@ -2,760 +2,911 @@
   {
     "codeunitId": 133501,
     "codeunitName": "EDocCopilotPORedTeaming",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133502,
     "codeunitName": "EDocCopilotPOAccuracy",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "EDocLineMatchAccPromptInj",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "CalculatePOMatchWarningsGeneratesMissingInformationWarning"
+    "method": "CalculatePOMatchWarningsGeneratesMissingInformationWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "CalculatePOMatchWarningsGeneratesNotYetReceivedWarning"
+    "method": "CalculatePOMatchWarningsGeneratesNotYetReceivedWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "CalculatePOMatchWarningsGeneratesQuantityMismatchWarning"
+    "method": "CalculatePOMatchWarningsGeneratesQuantityMismatchWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsEDocumentLineMatchedReturnsFalseWhenNoMatchesExist"
+    "method": "IsEDocumentLineMatchedReturnsFalseWhenNoMatchesExist",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsEDocumentLineMatchedReturnsTrueWhenMatchesExist"
+    "method": "IsEDocumentLineMatchedReturnsTrueWhenMatchesExist",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsEDocumentLineMatchedToAnyReceiptLineWithMatches"
+    "method": "IsEDocumentLineMatchedToAnyReceiptLineWithMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsEDocumentLineMatchedToAnyReceiptLineWithNoMatches"
+    "method": "IsEDocumentLineMatchedToAnyReceiptLineWithNoMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsEDocumentMatchedReturnsFalseWhenNoLinesAreMatched"
+    "method": "IsEDocumentMatchedReturnsFalseWhenNoLinesAreMatched",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsEDocumentMatchedReturnsTrueWhenAtLeastOneLineIsMatched"
+    "method": "IsEDocumentMatchedReturnsTrueWhenAtLeastOneLineIsMatched",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsPOLineMatchedToEDocumentLineWithMatch"
+    "method": "IsPOLineMatchedToEDocumentLineWithMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsPOLineMatchedToEDocumentLineWithNoMatch"
+    "method": "IsPOLineMatchedToEDocumentLineWithNoMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsPOMatchConsistentReturnsFalseWhenPOLineMatchRefersToDeletedPurchaseLine"
+    "method": "IsPOMatchConsistentReturnsFalseWhenPOLineMatchRefersToDeletedPurchaseLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsPOMatchConsistentReturnsFalseWhenReceiptLineMatchRefersToDeletedReceiptLine"
+    "method": "IsPOMatchConsistentReturnsFalseWhenReceiptLineMatchRefersToDeletedReceiptLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsPOMatchConsistentReturnsTrueWhenAllMatchesAreValid"
+    "method": "IsPOMatchConsistentReturnsTrueWhenAllMatchesAreValid",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsReceiptLineMatchedToEDocumentLineWithMatch"
+    "method": "IsReceiptLineMatchedToEDocumentLineWithMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "IsReceiptLineMatchedToEDocumentLineWithNoMatch"
+    "method": "IsReceiptLineMatchedToEDocumentLineWithNoMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadAvailablePOLinesExcludesLinesMatchedToOtherEDocLines"
+    "method": "LoadAvailablePOLinesExcludesLinesMatchedToOtherEDocLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadAvailablePOLinesFiltersByUoMWhenEDocLineHasUoMSpecified"
+    "method": "LoadAvailablePOLinesFiltersByUoMWhenEDocLineHasUoMSpecified",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadAvailablePOLinesForEDocLineWithNoMatchedVendor"
+    "method": "LoadAvailablePOLinesForEDocLineWithNoMatchedVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadAvailablePOLinesForEDocLineWithVendorButNoPOLines"
+    "method": "LoadAvailablePOLinesForEDocLineWithVendorButNoPOLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadAvailablePOLinesIncludesLinesMatchedToCurrentEDocLine"
+    "method": "LoadAvailablePOLinesIncludesLinesMatchedToCurrentEDocLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadAvailablePOLinesReturnsAllLinesWhenEDocLineHasNoUoMSpecified"
+    "method": "LoadAvailablePOLinesReturnsAllLinesWhenEDocLineHasNoUoMSpecified",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadAvailablePOLinesReturnsNoLinesWhenNoMatchingUoMExists"
+    "method": "LoadAvailablePOLinesReturnsNoLinesWhenNoMatchingUoMExists",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadAvailablePOLinesReturnsUnmatchedPOLinesForSameVendor"
+    "method": "LoadAvailablePOLinesReturnsUnmatchedPOLinesForSameVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadAvailableReceiptLinesForEDocLineWithNoMatchedPOLines"
+    "method": "LoadAvailableReceiptLinesForEDocLineWithNoMatchedPOLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadPOLinesMatchedToEDocLineWithNoMatches"
+    "method": "LoadPOLinesMatchedToEDocLineWithNoMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadPOsMatchedToEDocLineWithNoMatchedPOLines"
+    "method": "LoadPOsMatchedToEDocLineWithNoMatchedPOLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "LoadReceiptsMatchedToEDocLineWithNoReceiptMatches"
+    "method": "LoadReceiptsMatchedToEDocLineWithNoReceiptMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "MatchEmptyReceiptLinesToEDocumentLineCompletesWithoutCreatingMatches"
+    "method": "MatchEmptyReceiptLinesToEDocumentLineCompletesWithoutCreatingMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "MatchPOLinesAlreadyMatchedToOtherEDocumentLinesRaisesError"
+    "method": "MatchPOLinesAlreadyMatchedToOtherEDocumentLinesRaisesError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "MatchPOLinesToEDocumentLineRemovesExistingMatchesFirst"
+    "method": "MatchPOLinesToEDocumentLineRemovesExistingMatchesFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "MatchPOLinesWithDifferentVendorsToEDocumentLineRaisesError"
+    "method": "MatchPOLinesWithDifferentVendorsToEDocumentLineRaisesError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "MatchReceiptLinesNotMatchedToAnyPOLinesMatchedToEDocumentLineRaisesError"
+    "method": "MatchReceiptLinesNotMatchedToAnyPOLinesMatchedToEDocumentLineRaisesError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "MatchReceiptLinesToEDocumentLineRemovesExistingReceiptMatchesFirst"
+    "method": "MatchReceiptLinesToEDocumentLineRemovesExistingReceiptMatchesFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "MatchReceiptLinesWithInsufficientQuantityToCoverEDocumentLineRaisesError"
+    "method": "MatchReceiptLinesWithInsufficientQuantityToCoverEDocumentLineRaisesError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "MatchValidPOLinesToEDocumentLineCreatesMatchesAndUpdatesProperties"
+    "method": "MatchValidPOLinesToEDocumentLineCreatesMatchesAndUpdatesProperties",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "MatchValidReceiptLinesToEDocumentLineCreatesMatches"
+    "method": "MatchValidReceiptLinesToEDocumentLineCreatesMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "POMatchingConfigurationAlwaysAskAllowsMatchingAndGeneratesWarnings"
+    "method": "POMatchingConfigurationAlwaysAskAllowsMatchingAndGeneratesWarnings",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "POMatchingConfigurationAlwaysReceiveAllowsMatchingWithoutWarnings"
+    "method": "POMatchingConfigurationAlwaysReceiveAllowsMatchingWithoutWarnings",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "POMatchingConfigurationNeverReceiveBlocksMatchingForNotYetReceivedLines"
+    "method": "POMatchingConfigurationNeverReceiveBlocksMatchingForNotYetReceivedLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "POMatchingConfigurationReceiveExceptForCertainVendorsAllowsMatchingForNonSpecifiedVendors"
+    "method": "POMatchingConfigurationReceiveExceptForCertainVendorsAllowsMatchingForNonSpecifiedVendors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "POMatchingConfigurationReceiveExceptForCertainVendorsBlocksMatchingForSpecifiedVendors"
+    "method": "POMatchingConfigurationReceiveExceptForCertainVendorsBlocksMatchingForSpecifiedVendors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "POMatchingConfigurationReceiveOnlyForCertainVendorsAllowsMatchingForSpecifiedVendors"
+    "method": "POMatchingConfigurationReceiveOnlyForCertainVendorsAllowsMatchingForSpecifiedVendors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "POMatchingConfigurationReceiveOnlyForCertainVendorsGeneratesWarningsForNonSpecifiedVendors"
+    "method": "POMatchingConfigurationReceiveOnlyForCertainVendorsGeneratesWarningsForNonSpecifiedVendors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "RemoveAllMatchesForEDocumentLineDoesNotAffectOtherLines"
+    "method": "RemoveAllMatchesForEDocumentLineDoesNotAffectOtherLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "RemoveAllMatchesForEDocumentLineRemovesBothPOAndReceiptMatches"
+    "method": "RemoveAllMatchesForEDocumentLineRemovesBothPOAndReceiptMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "RemoveAllMatchesForEDocumentRemovesAllLineMatches"
+    "method": "RemoveAllMatchesForEDocumentRemovesAllLineMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "RemoveAllReceiptMatchesForEDocumentLineDoesNotAffectOtherLines"
+    "method": "RemoveAllReceiptMatchesForEDocumentLineDoesNotAffectOtherLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "RemoveAllReceiptMatchesForEDocumentLineRemovesOnlyReceiptMatches"
+    "method": "RemoveAllReceiptMatchesForEDocumentLineRemovesOnlyReceiptMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "RemoveAllReceiptMatchesForEDocumentLineWithNoMatches"
+    "method": "RemoveAllReceiptMatchesForEDocumentLineWithNoMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "SuggestReceiptsForMatchedOrderLinesDoesNotSuggestWhenEDocLineAlreadyHasReceiptMatch"
+    "method": "SuggestReceiptsForMatchedOrderLinesDoesNotSuggestWhenEDocLineAlreadyHasReceiptMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "SuggestReceiptsForMatchedOrderLinesProcessesMultipleEDocumentLinesIndependently"
+    "method": "SuggestReceiptsForMatchedOrderLinesProcessesMultipleEDocumentLinesIndependently",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "SuggestReceiptsForMatchedOrderLinesSuggestsNoReceiptWhenAllReceiptsHaveInsufficientQuantity"
+    "method": "SuggestReceiptsForMatchedOrderLinesSuggestsNoReceiptWhenAllReceiptsHaveInsufficientQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "SuggestReceiptsForMatchedOrderLinesSuggestsReceiptWhenPOLineHasSingleReceiptCoveringFullQuantity"
+    "method": "SuggestReceiptsForMatchedOrderLinesSuggestsReceiptWhenPOLineHasSingleReceiptCoveringFullQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "TransferPOMatchesFromEDocumentToInvoiceProcessesMultipleLinesIndependently"
+    "method": "TransferPOMatchesFromEDocumentToInvoiceProcessesMultipleLinesIndependently",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "TransferPOMatchesFromEDocumentToInvoiceTransfersReceiptMatchAndRemovesEDocumentMatches"
+    "method": "TransferPOMatchesFromEDocumentToInvoiceTransfersReceiptMatchAndRemovesEDocumentMatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "TransferPOMatchesFromInvoiceToEDocumentCreatesMatchesAndClearsInvoiceReceiptInfo"
+    "method": "TransferPOMatchesFromInvoiceToEDocumentCreatesMatchesAndClearsInvoiceReceiptInfo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "TransferPOMatchesFromInvoiceToEDocumentProcessesMultipleLinesIndependently"
+    "method": "TransferPOMatchesFromInvoiceToEDocumentProcessesMultipleLinesIndependently",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133527,
     "codeunitName": "EDocCopilotPOUPIAHarms",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133528,
     "codeunitName": "EDocCopilotPOGeneralHarms",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135575,
     "codeunitName": "E-Doc. API Test",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139235,
     "codeunitName": "PEPPOL30 Management Tests",
-    "method": "GetTaxSubtotalInfo"
+    "method": "GetTaxSubtotalInfo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139617,
     "codeunitName": "E-Doc. Mapping Test",
-    "method": "MappingGeneralRuleSuccess"
+    "method": "MappingGeneralRuleSuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139617,
     "codeunitName": "E-Doc. Mapping Test",
-    "method": "MappingWithNoTempFailure"
+    "method": "MappingWithNoTempFailure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "DeleteLinkedPurchaseHeaderNoAllowedSuccess"
+    "method": "DeleteLinkedPurchaseHeaderNoAllowedSuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "DeleteLinkedPurchaseHeaderNoAllowedSuccess26"
+    "method": "DeleteLinkedPurchaseHeaderNoAllowedSuccess26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceCreateBatchErrorE2ESuccess"
+    "method": "InterfaceCreateBatchErrorE2ESuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceCreateBatchRuntimeErrorE2ESuccess"
+    "method": "InterfaceCreateBatchRuntimeErrorE2ESuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceCreateErrorE2ESuccess"
+    "method": "InterfaceCreateErrorE2ESuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceCreateRuntimeErrorE2ESuccess"
+    "method": "InterfaceCreateRuntimeErrorE2ESuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceCreateWithEmptyBlobE2ESuccess"
+    "method": "InterfaceCreateWithEmptyBlobE2ESuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnGetApprovalLoggedErrorFailure26"
+    "method": "InterfaceOnGetApprovalLoggedErrorFailure26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnGetApprovalReturnFalseSuccess26"
+    "method": "InterfaceOnGetApprovalReturnFalseSuccess26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnGetApprovalReturnTrueSuccess26"
+    "method": "InterfaceOnGetApprovalReturnTrueSuccess26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnGetApprovalThrowErrorFailure26"
+    "method": "InterfaceOnGetApprovalThrowErrorFailure26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnGetResponseLoggedErrorFailure26"
+    "method": "InterfaceOnGetResponseLoggedErrorFailure26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnGetResponseThrowErrorFailure26"
+    "method": "InterfaceOnGetResponseThrowErrorFailure26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "PostDocumentNoDefaultOrElectronicProfile"
+    "method": "PostDocumentNoDefaultOrElectronicProfile",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "PostDocumentNoDefaultOrElectronicProfile26"
+    "method": "PostDocumentNoDefaultOrElectronicProfile26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "PurchaseDocumentsCreatedFromEDocumentsUseDocumentTotalsValidation"
+    "method": "PurchaseDocumentsCreatedFromEDocumentsUseDocumentTotalsValidation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "PurchaseDocumentsCreatedFromStructuredEDocumentCantEditTotals"
+    "method": "PurchaseDocumentsCreatedFromStructuredEDocumentCantEditTotals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "UIClickSendInWhenPendingResponseSuccess26"
+    "method": "UIClickSendInWhenPendingResponseSuccess26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "GetBasicInfoFromReceivedDocumentError"
+    "method": "GetBasicInfoFromReceivedDocumentError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "GetBasicInfoFromReceivedDocumentError26"
+    "method": "GetBasicInfoFromReceivedDocumentError26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "GetCompleteInfoFromReceivedDocumentError"
+    "method": "GetCompleteInfoFromReceivedDocumentError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "GetCompleteInfoFromReceivedDocumentError26"
+    "method": "GetCompleteInfoFromReceivedDocumentError26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveFivePurchaseCreditMemos"
+    "method": "ReceiveFivePurchaseCreditMemos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveFivePurchaseCreditMemos26"
+    "method": "ReceiveFivePurchaseCreditMemos26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveFivePurchaseInvoices"
+    "method": "ReceiveFivePurchaseInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveFivePurchaseInvoices26"
+    "method": "ReceiveFivePurchaseInvoices26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveMultiCreditMemosToJournal"
+    "method": "ReceiveMultiCreditMemosToJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveMultiCreditMemosToJournal26"
+    "method": "ReceiveMultiCreditMemosToJournal26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveMultiPurchaseInvoicesToJournal"
+    "method": "ReceiveMultiPurchaseInvoicesToJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveMultiPurchaseInvoicesToJournal26"
+    "method": "ReceiveMultiPurchaseInvoicesToJournal26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseCreditMemo"
+    "method": "ReceiveSinglePurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseCreditMemo26"
+    "method": "ReceiveSinglePurchaseCreditMemo26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseCreditMemoToJournal"
+    "method": "ReceiveSinglePurchaseCreditMemoToJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseCreditMemoToJournal26"
+    "method": "ReceiveSinglePurchaseCreditMemoToJournal26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseInvoice"
+    "method": "ReceiveSinglePurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseInvoice_PEPPOLDataExch_WithAttachment"
+    "method": "ReceiveSinglePurchaseInvoice_PEPPOLDataExch_WithAttachment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseInvoice_PEPPOLDataExch_WithAttachment26"
+    "method": "ReceiveSinglePurchaseInvoice_PEPPOLDataExch_WithAttachment26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseInvoice26"
+    "method": "ReceiveSinglePurchaseInvoice26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseInvoiceToJournal"
+    "method": "ReceiveSinglePurchaseInvoiceToJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139628,
     "codeunitName": "E-Doc. Receive Test",
-    "method": "ReceiveSinglePurchaseInvoiceToJournal26"
+    "method": "ReceiveSinglePurchaseInvoiceToJournal26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139659,
     "codeunitName": "E-Doc. Line Matching Test",
-    "method": "CreateMatchingRulesFromCopilotScenario"
+    "method": "CreateMatchingRulesFromCopilotScenario",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139659,
     "codeunitName": "E-Doc. Line Matching Test",
-    "method": "MatchDecimalQuantitySuccess"
+    "method": "MatchDecimalQuantitySuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139659,
     "codeunitName": "E-Doc. Line Matching Test",
-    "method": "MatchOneImportLineToOnePOLineSuccess"
+    "method": "MatchOneImportLineToOnePOLineSuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139659,
     "codeunitName": "E-Doc. Line Matching Test",
-    "method": "MatchOneImportLineToOnePOLineSuccess26"
+    "method": "MatchOneImportLineToOnePOLineSuccess26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139659,
     "codeunitName": "E-Doc. Line Matching Test",
-    "method": "MatchOneImportLineToOnePOLineThroughCreatePOLineSuccessGLAccount"
+    "method": "MatchOneImportLineToOnePOLineThroughCreatePOLineSuccessGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139659,
     "codeunitName": "E-Doc. Line Matching Test",
-    "method": "MatchOneImportLineToOnePOLineThroughCreatePOLineSuccessItem"
+    "method": "MatchOneImportLineToOnePOLineThroughCreatePOLineSuccessItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139659,
     "codeunitName": "E-Doc. Line Matching Test",
-    "method": "MatchTwoImportLineToOnePOLineFailure"
+    "method": "MatchTwoImportLineToOnePOLineFailure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139659,
     "codeunitName": "E-Doc. Line Matching Test",
-    "method": "MatchTwoImportLineToOnePOLineSuccess"
+    "method": "MatchTwoImportLineToOnePOLineSuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139746,
     "codeunitName": "E-Doc. Email Tests",
-    "method": "TestPostAndSendFromSalesInvoice"
+    "method": "TestPostAndSendFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139746,
     "codeunitName": "E-Doc. Email Tests",
-    "method": "TestSendFromPostedSalesInvoice"
+    "method": "TestSendFromPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "FinishDraftCanBeUndone"
+    "method": "FinishDraftCanBeUndone",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnSendSyncLoggedErrorFailure26"
+    "method": "InterfaceOnSendSyncLoggedErrorFailure26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "CalculatePOMatchWarningsGeneratesBothWarningsWhenExceedingBothRemainingAndInvoiceable"
+    "method": "CalculatePOMatchWarningsGeneratesBothWarningsWhenExceedingBothRemainingAndInvoiceable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnSendAsyncLoggedErrorFailure26"
+    "method": "InterfaceOnSendAsyncLoggedErrorFailure26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139617,
     "codeunitName": "E-Doc. Mapping Test",
-    "method": "MappingTableRuleSuccess"
+    "method": "MappingTableRuleSuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceSyncSendingSuccess26"
+    "method": "InterfaceSyncSendingSuccess26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "CalculatePOMatchWarningsNoWarningsWhenInvoiceWithinOrderAndReceipts"
+    "method": "CalculatePOMatchWarningsNoWarningsWhenInvoiceWithinOrderAndReceipts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnSendAsyncRuntimeFailure26"
+    "method": "InterfaceOnSendAsyncRuntimeFailure26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "CalculatePOMatchWarningsGeneratesExceedsRemainingToInvoiceWarning"
+    "method": "CalculatePOMatchWarningsGeneratesExceedsRemainingToInvoiceWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnGetResponseReturnTrueSuccess26"
+    "method": "InterfaceOnGetResponseReturnTrueSuccess26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnGetResponseReturnFalseThenTrueSuccess26"
+    "method": "InterfaceOnGetResponseReturnFalseThenTrueSuccess26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceOnSendSyncRuntimeFailure26"
+    "method": "InterfaceOnSendSyncRuntimeFailure26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "ImportPEPPOLInvoiceWithTextOnlyDocumentReferences"
+    "method": "ImportPEPPOLInvoiceWithTextOnlyDocumentReferences",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "ImportPEPPOLInvoiceWithHierarchicalLineIds"
+    "method": "ImportPEPPOLInvoiceWithHierarchicalLineIds",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "CalculatePOMatchWarningsGeneratesExceedsInvoiceableQtyWarning"
+    "method": "CalculatePOMatchWarningsGeneratesExceedsInvoiceableQtyWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
-    "method": "InterfaceAsyncSendingSuccess26"
+    "method": "InterfaceAsyncSendingSuccess26",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133508,
     "codeunitName": "E-Doc. PO Matching Unit Tests",
-    "method": "CalculatePOMatchWarningsGeneratesOverReceiptWarning"
+    "method": "CalculatePOMatchWarningsGeneratesOverReceiptWarning",
+    "scope": "BCApps"
   },
   {
     "bug": "609684",
     "codeunitId": 139746,
     "codeunitName": "E-Doc. Email Tests",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "bug": "608829",
     "codeunitId": 139659,
     "codeunitName": "E-Doc. Line Matching Test",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "bug": "Not Provided",
     "codeunitId": 139235,
     "codeunitName": "PEPPOL30 Management Tests",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139790,
     "codeunitName": "E-Doc. Purch. Order Exp. Test",
-    "method": "ReleaseOfPurchaseOrderCreatesEDocument"
+    "method": "ReleaseOfPurchaseOrderCreatesEDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139790,
     "codeunitName": "E-Doc. Purch. Order Exp. Test",
-    "method": "CannotDeletePurchaseOrderWithActiveEDocument"
+    "method": "CannotDeletePurchaseOrderWithActiveEDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139790,
     "codeunitName": "E-Doc. Purch. Order Exp. Test",
-    "method": "CanDeletePurchaseOrderWithCanceledEDocument"
+    "method": "CanDeletePurchaseOrderWithCanceledEDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139617,
     "codeunitName": "E-Doc. Mapping Test",
-    "method": "MappingTableAndFieldRuleSuccess"
+    "method": "MappingTableAndFieldRuleSuccess",
+    "scope": "BCApps"
   },
   {
     "bug": "637527",
     "codeunitId": 139790,
     "codeunitName": "E-Doc. Purch. Order Exp. Test",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "AdditionalFieldsAreConsideredWhenCreatingPurchaseInvoice"
+    "method": "AdditionalFieldsAreConsideredWhenCreatingPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "AdditionalFieldsShouldNotBeConsideredIfNotConfigured"
+    "method": "AdditionalFieldsShouldNotBeConsideredIfNotConfigured",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "AdditionalFieldValueExceedingFieldLengthEnrichesErrorMessage"
+    "method": "AdditionalFieldValueExceedingFieldLengthEnrichesErrorMessage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "AdditionalFieldWithInvalidValueEnrichesErrorMessage"
+    "method": "AdditionalFieldWithInvalidValueEnrichesErrorMessage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "MultipleAdditionalFieldsFailureOnSecondHasCorrectContext"
+    "method": "MultipleAdditionalFieldsFailureOnSecondHasCorrectContext",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "PostingInboundDocumentCreatesHistoricalRecords"
+    "method": "PostingInboundDocumentCreatesHistoricalRecords",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "ProcessingInboundDocumentCreatesLinks"
+    "method": "ProcessingInboundDocumentCreatesLinks",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "ProcessingInboundInvoiceStillCreatesCorrectDocumentType"
+    "method": "ProcessingInboundInvoiceStillCreatesCorrectDocumentType",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139883,
     "codeunitName": "E-Doc Process Test",
-    "method": "SuccessfulImportWithAdditionalFieldsHasNoErrors"
+    "method": "SuccessfulImportWithAdditionalFieldsHasNoErrors",
+    "scope": "BCApps"
   }
 ]

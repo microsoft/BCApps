@@ -2,58 +2,69 @@
   {
     "codeunitId": 139235,
     "codeunitName": "PEPPOL30 Management Tests",
-    "method": "GetTaxSubtotalInfo"
+    "method": "GetTaxSubtotalInfo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemo"
+    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemoFCY"
+    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemoFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoice"
+    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoiceFCY"
+    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoiceFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_ServiceInvoiceLCY_InvRounding_Positive"
+    "method": "ExportXml_ServiceInvoiceLCY_InvRounding_Positive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceCrMemo"
+    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceInvoice"
+    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceInvoice",
+    "scope": "BCApps"
   },
   {
     "bug": "635880",
     "codeunitId": 139235,
     "codeunitName": "PEPPOL30 Management Tests",
-    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceInvoice"
+    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceInvoice",
+    "scope": "BCApps"
   },
   {
     "bug": "635880",
     "codeunitId": 139235,
     "codeunitName": "PEPPOL30 Management Tests",
-    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceCrMemo"
+    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "*"
+    "method": "*",
+    "scope": "BCApps"
   }
 ]

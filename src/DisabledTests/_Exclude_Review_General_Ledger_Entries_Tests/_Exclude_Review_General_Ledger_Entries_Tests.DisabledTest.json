@@ -2,46 +2,55 @@
   {
     "codeunitId": 139759,
     "codeunitName": "Review G/L Entries Tests",
-    "method": "ReviewEntriesWithAllowReview"
+    "method": "ReviewEntriesWithAllowReview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139759,
     "codeunitName": "Review G/L Entries Tests",
-    "method": "ReviewEntriesWithAllowReviewAndMatchBalance"
+    "method": "ReviewEntriesWithAllowReviewAndMatchBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139759,
     "codeunitName": "Review G/L Entries Tests",
-    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceAndAmount"
+    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceAndAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139759,
     "codeunitName": "Review G/L Entries Tests",
-    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceAndAmountErrorOnInput"
+    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceAndAmountErrorOnInput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139759,
     "codeunitName": "Review G/L Entries Tests",
-    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceAndAmountNonEmptyAmountToReview"
+    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceAndAmountNonEmptyAmountToReview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139759,
     "codeunitName": "Review G/L Entries Tests",
-    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceAndAmountNotMatch"
+    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceAndAmountNotMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139759,
     "codeunitName": "Review G/L Entries Tests",
-    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceWhereBalanceNotMatch"
+    "method": "ReviewEntriesWithAllowReviewAndMatchBalanceWhereBalanceNotMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139759,
     "codeunitName": "Review G/L Entries Tests",
-    "method": "ReviewEntriesWithAllowReviewAndNonEmptyAmountToReview"
+    "method": "ReviewEntriesWithAllowReviewAndNonEmptyAmountToReview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139759,
     "codeunitName": "Review G/L Entries Tests",
-    "method": "ReviewEntriesWithNoReviewPolicy"
+    "method": "ReviewEntriesWithNoReviewPolicy",
+    "scope": "BCApps"
   }
 ]
