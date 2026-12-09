@@ -5,8 +5,8 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Finance.Currency;
-using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.SalesTax;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Pricing;
 using Microsoft.Sales.Setup;
