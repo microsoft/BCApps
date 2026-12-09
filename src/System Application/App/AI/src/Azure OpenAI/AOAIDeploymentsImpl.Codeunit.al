@@ -127,7 +127,7 @@ codeunit 7769 "AOAI Deployments Impl"
         if DeploymentName = GPT55ChatPreviewLbl then
             exit(true);
 #endif
-        exit(DeploymentName in [GPT41MiniPreviewLbl, GPT56CeresPreviewLbl]);
+        exit(DeploymentName in [GPT41MiniPreviewLbl, GPT56CeresPreviewLbl, GPT6ChatPreviewLbl]);
     end;
 
     // Initializes dictionary of deprecated models
