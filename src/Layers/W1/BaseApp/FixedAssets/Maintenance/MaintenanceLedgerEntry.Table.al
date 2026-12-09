@@ -173,7 +173,7 @@ table 5625 "Maintenance Ledger Entry"
             ToolTip = 'Specifies the reason code, a supplementary source code that enables you to trace the entry.';
             TableRelation = "Reason Code";
         }
-        field(28; "Transaction No."; Integer)
+        field(28; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
         }
@@ -186,7 +186,8 @@ table 5625 "Maintenance Ledger Entry"
         {
             Caption = 'Bal. Account No.';
             ToolTip = 'Specifies the number of the general ledger, customer, vendor, or bank account that the balancing entry is posted to, such as a cash account for cash purchases.';
-            TableRelation = if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Bal. Account Type" = const(Customer)) Customer
             else
