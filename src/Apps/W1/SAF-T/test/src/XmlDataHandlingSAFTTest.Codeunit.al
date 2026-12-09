@@ -1,6 +1,11 @@
-codeunit 139514 "Xml Data Handling SAF-T Test" implements XmlDataHandlingSAFT
+codeunit 139514 "Xml Data Handling SAF-T Test" implements XmlDataHandlingSAFT, ExportOptionsSAFT
 {
+    SingleInstance = true;
+
     var
+        AuditFileVersion: Text;
+        AssortedJournalType: Text;
+        AllExportOptionsEnabled: Boolean;
         NamespacePrefixTxt: label 'n1', Locked = true;
         NamespaceUriTxt: label 'urn:StandardAuditFile-Taxation-Financial:TEST', Locked = true;
 
@@ -8,6 +13,42 @@ codeunit 139514 "Xml Data Handling SAF-T Test" implements XmlDataHandlingSAFT
     begin
         NamespacePrefix := NamespacePrefixTxt;
         NamespaceUri := NamespaceUriTxt;
+    end;
+
+    procedure GetExportOptions(AuditFileExportHeader: Record "Audit File Export Header"; var ExportOptions: Codeunit "Xml Helper SAF-T Public")
+    begin
+        if AuditFileVersion <> '' then
+            ExportOptions.SetAuditFileVersion(AuditFileVersion);
+        if AssortedJournalType <> '' then
+            ExportOptions.SetJournalType('A', AssortedJournalType);
+        if not AllExportOptionsEnabled then
+            exit;
+
+        ExportOptions.SetExportSelectionDates(true);
+        ExportOptions.SetExportMandatorySectionsInEachFile(true);
+        ExportOptions.SetExportCurrencyInfoForLCYAmounts(true);
+        ExportOptions.SetExportAnalysisAmount(true);
+        ExportOptions.SetExportSystemID(true);
+        ExportOptions.SetExportInvoiceLineAccountID(true);
+        ExportOptions.SetExportTaxInfoTotalsWithoutVATEntries(true);
+        ExportOptions.SetSkipShippingPointWithoutAddress(true);
+        ExportOptions.SetExportDeductibles(true);
+        ExportOptions.SetExportMajorMinorSoftwareVersion(true);
+        ExportOptions.SetEnforceSchemaCompliance(true);
+    end;
+
+    procedure EnableAllExportOptions(NewAuditFileVersion: Text; NewAssortedJournalType: Text)
+    begin
+        AuditFileVersion := NewAuditFileVersion;
+        AssortedJournalType := NewAssortedJournalType;
+        AllExportOptionsEnabled := true;
+    end;
+
+    procedure ResetExportOptions()
+    begin
+        Clear(AuditFileVersion);
+        Clear(AssortedJournalType);
+        AllExportOptionsEnabled := false;
     end;
 
     procedure GetHeaderModificationAllowed(var AddPrevSiblingsAllowed: Boolean; var AddNextSiblingsAllowed: Boolean; var AddChildNodesAllowed: Boolean; var SetNameValueAllowed: Boolean; var RemoveNodeAllowed: Boolean)
