@@ -209,11 +209,12 @@ codeunit 133746 "SV-AS Skill Configuration"
 
     local procedure GetTestResourceText(ResourcePath: Text): Text
     var
+        CustomAgentInstructions: Codeunit "Custom Agent Instructions";
         ResourceInStream: InStream;
         Content: TextBuilder;
         ContentLine: Text;
     begin
-        NavApp.GetResource(ResourcePath, ResourceInStream, TextEncoding::UTF8);
+        NavApp.GetResource(ResourcePath, ResourceInStream, CustomAgentInstructions.GetDefaultEncoding());
         while not ResourceInStream.EOS() do begin
             ResourceInStream.ReadText(ContentLine);
             Content.AppendLine(ContentLine);

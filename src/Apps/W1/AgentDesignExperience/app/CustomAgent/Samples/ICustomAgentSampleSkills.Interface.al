@@ -12,7 +12,6 @@ namespace System.Agents.Designer.CustomAgent;
 /// </summary>
 interface ICustomAgentSampleSkills
 {
-    // TODO(agent) change accessibility when opening up.
     Access = Internal;
 
     /// <summary>

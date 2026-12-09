@@ -25,9 +25,10 @@ codeunit 4451 "Sales Validation Agent Skills" implements ICustomAgentSampleSkill
 
     procedure GetBusinessSkillsInstructions(var InstructionsOutStream: OutStream)
     var
+        CustomAgentInstructions: Codeunit "Custom Agent Instructions";
         InstructionsInStream: InStream;
     begin
-        NavApp.GetResource(BusinessSkillsInstructionsResourceTok, InstructionsInStream, TextEncoding::UTF8);
+        NavApp.GetResource(BusinessSkillsInstructionsResourceTok, InstructionsInStream, CustomAgentInstructions.GetDefaultEncoding());
         CopyStream(InstructionsOutStream, InstructionsInStream);
     end;
 
@@ -98,13 +99,14 @@ codeunit 4451 "Sales Validation Agent Skills" implements ICustomAgentSampleSkill
     [NonDebuggable]
     local procedure GetSkillContent(ResourcePath: Text): SecretText
     var
+        CustomAgentInstructions: Codeunit "Custom Agent Instructions";
         ResourceInStream: InStream;
         Content: TextBuilder;
         ContentLine: Text;
         FirstLine: Boolean;
     begin
         // Match the line handling of the Business Skills content reader, so that unchanged content compares equal.
-        NavApp.GetResource(ResourcePath, ResourceInStream, TextEncoding::UTF8);
+        NavApp.GetResource(ResourcePath, ResourceInStream, CustomAgentInstructions.GetDefaultEncoding());
         FirstLine := true;
         while not ResourceInStream.EOS() do begin
             ResourceInStream.ReadText(ContentLine);

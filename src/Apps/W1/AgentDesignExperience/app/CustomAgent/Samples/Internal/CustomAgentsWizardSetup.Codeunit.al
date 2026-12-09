@@ -180,13 +180,13 @@ codeunit 4351 "Custom Agents Wizard Setup"
     var
         CustomAgentInstructions: Codeunit "Custom Agent Instructions";
         TempBlob: Codeunit "Temp Blob";
-        InStream: InStream;
-        OutStream: OutStream;
+        InstructionsInStream: InStream;
+        InstructionsOutStream: OutStream;
     begin
-        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
-        ICustomAgentSampleSkills.GetBusinessSkillsInstructions(OutStream);
-        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
-        exit(CustomAgentInstructions.ReadInstructionsFromStream(InStream));
+        TempBlob.CreateOutStream(InstructionsOutStream, CustomAgentInstructions.GetDefaultEncoding());
+        ICustomAgentSampleSkills.GetBusinessSkillsInstructions(InstructionsOutStream);
+        TempBlob.CreateInStream(InstructionsInStream, CustomAgentInstructions.GetDefaultEncoding());
+        exit(CustomAgentInstructions.ReadInstructionsFromStream(InstructionsInStream));
     end;
 
     local procedure GetSampleInstructions(ICustomAgentSample: Interface ICustomAgentSample): Text
@@ -194,13 +194,13 @@ codeunit 4351 "Custom Agents Wizard Setup"
         TempAgentImportBuffer: Record "Agent Import Buffer" temporary;
         CustomAgentImport: Codeunit "Custom Agent Import";
         TempBlob: Codeunit "Temp Blob";
-        InStream: InStream;
-        OutStream: OutStream;
+        AgentDefinitionInStream: InStream;
+        AgentDefinitionOutStream: OutStream;
     begin
-        TempBlob.CreateOutStream(OutStream);
-        ICustomAgentSample.GetAgentDefinition(OutStream);
-        TempBlob.CreateInStream(InStream);
-        CustomAgentImport.CollectAgentsFromXml(InStream, TempAgentImportBuffer);
+        TempBlob.CreateOutStream(AgentDefinitionOutStream);
+        ICustomAgentSample.GetAgentDefinition(AgentDefinitionOutStream);
+        TempBlob.CreateInStream(AgentDefinitionInStream);
+        CustomAgentImport.CollectAgentsFromXml(AgentDefinitionInStream, TempAgentImportBuffer);
         exit(TempAgentImportBuffer.GetInstructions());
     end;
 

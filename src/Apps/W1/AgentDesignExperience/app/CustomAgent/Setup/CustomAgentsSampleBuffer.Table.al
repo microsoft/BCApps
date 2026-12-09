@@ -53,8 +53,8 @@ table 4351 "Custom Agents Sample Buffer"
         }
         field(7; "Use Business Skills"; Boolean)
         {
-            Caption = 'Use business skills';
-            ToolTip = 'Specifies whether the agent is created with short instructions and business skills that describe its work. When turned off, the agent is created with complete instructions and does not use business skills.';
+            Caption = 'Create business skills';
+            ToolTip = 'Specifies whether to create the sample''s business skills when creating the agent. Existing skills are reused. The agent is configured with short instructions and business skills instead of complete instructions.';
         }
     }
 
