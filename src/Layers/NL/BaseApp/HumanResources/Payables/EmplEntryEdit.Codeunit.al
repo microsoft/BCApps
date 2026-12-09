@@ -19,7 +19,7 @@ codeunit 114 "Empl. Entry-Edit"
             EmplLedgEntry."Applies-to ID" := Rec."Applies-to ID";
             EmplLedgEntry."Transaction Mode Code" := Rec."Transaction Mode Code";
             EmplLedgEntry.Validate("Payment Method Code", Rec."Payment Method Code");
-            EmplLedgEntry.Validate("Employee Bank Account Code", Rec."Employee Bank Account Code");
+            EmplLedgEntry.Validate("Recipient Bank Account", Rec."Recipient Bank Account");
             EmplLedgEntry.Validate("Amount to Apply", Rec."Amount to Apply");
             EmplLedgEntry.Validate("Applying Entry", Rec."Applying Entry");
             EmplLedgEntry.Validate("Message to Recipient", Rec."Message to Recipient");

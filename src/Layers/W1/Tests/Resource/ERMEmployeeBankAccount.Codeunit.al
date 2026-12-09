@@ -76,28 +76,26 @@ codeunit 134248 "ERM Employee Bank Account"
     end;
 
     [Test]
-    procedure EmployeeBankAccountRejectsPaymentMethodNotAllowedForEmployees()
+    procedure EmployeeBankAccountAcceptsPaymentMethod()
     var
         Employee: Record Employee;
         EmployeeBankAccount: Record "Employee Bank Account";
         PaymentMethod: Record "Payment Method";
     begin
         // [FEATURE] [Payment Method]
-        // [SCENARIO 638371] A payment method that does not allow employee payments cannot be used on an employee bank account
+        // [SCENARIO 638371] A payment method can be used on an employee bank account
         Initialize();
         LibraryHumanResource.CreateEmployee(Employee);
         CreateEmployeeBankAccount(EmployeeBankAccount, Employee."No.");
 
-        // [GIVEN] Payment method "PM" where "Allow Employee Payments" = false
+        // [GIVEN] Payment method "PM"
         LibraryERM.CreatePaymentMethod(PaymentMethod);
-        PaymentMethod.Validate("Allow Employee Payments", false);
-        PaymentMethod.Modify(true);
 
         // [WHEN] "PM" is used on the employee bank account
-        asserterror EmployeeBankAccount.Validate("Payment Method Code", PaymentMethod.Code);
+        EmployeeBankAccount.Validate("Payment Method Code", PaymentMethod.Code);
 
-        // [THEN] An error is shown
-        Assert.ExpectedError(PaymentMethod.FieldCaption("Allow Employee Payments"));
+        // [THEN] The payment method is assigned
+        EmployeeBankAccount.TestField("Payment Method Code", PaymentMethod.Code);
     end;
 
     [Test]
@@ -261,7 +259,7 @@ codeunit 134248 "ERM Employee Bank Account"
         GenJournalLine: Record "Gen. Journal Line";
     begin
         // [FEATURE] [Post]
-        // [SCENARIO 638371] "Employee Bank Account Code" of a posted employee payment is copied to the employee ledger entry and the posted journal line
+        // [SCENARIO 638371] "Employee Bank Account Code" of a posted employee payment is copied to "Recipient Bank Account" of the employee ledger entry and to the posted journal line
         Initialize();
 
         // [GIVEN] Employee "E" with preferred bank account "B"
@@ -276,11 +274,11 @@ codeunit 134248 "ERM Employee Bank Account"
         // [WHEN] Post the payment
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
 
-        // [THEN] The employee ledger entry of the payment has "Employee Bank Account Code" = "B"
+        // [THEN] The employee ledger entry of the payment has "Recipient Bank Account" = "B"
         EmployeeLedgerEntry.SetRange("Employee No.", Employee."No.");
         EmployeeLedgerEntry.SetRange("Document No.", GenJournalLine."Document No.");
         EmployeeLedgerEntry.FindFirst();
-        EmployeeLedgerEntry.TestField("Employee Bank Account Code", EmployeeBankAccount.Code);
+        EmployeeLedgerEntry.TestField("Recipient Bank Account", EmployeeBankAccount.Code);
 
         // [THEN] The posted journal line has "Employee Bank Account Code" = "B"
         PostedGenJournalLine.SetRange("Journal Template Name", GenJournalBatch."Journal Template Name");
@@ -298,7 +296,7 @@ codeunit 134248 "ERM Employee Bank Account"
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
         ExpenseDocumentNo: Code[20];
     begin
-        // [SCENARIO 638371] The employee bank account code can be changed on an open employee ledger entry
+        // [SCENARIO 638371] The recipient bank account can be changed on an open employee ledger entry
         Initialize();
 
         // [GIVEN] Employee "E" with bank accounts "B1" and "B2", and an open expense entry
@@ -310,13 +308,13 @@ codeunit 134248 "ERM Employee Bank Account"
         EmployeeLedgerEntry.SetRange("Document No.", ExpenseDocumentNo);
         EmployeeLedgerEntry.FindFirst();
 
-        // [WHEN] The employee bank account code is changed
-        EmployeeLedgerEntry.Validate("Employee Bank Account Code", EmployeeBankAccount[2].Code);
+        // [WHEN] The recipient bank account is changed
+        EmployeeLedgerEntry.Validate("Recipient Bank Account", EmployeeBankAccount[2].Code);
         CODEUNIT.Run(CODEUNIT::"Empl. Entry-Edit", EmployeeLedgerEntry);
 
-        // [THEN] The updated bank account code is persisted
+        // [THEN] The updated recipient bank account is persisted
         EmployeeLedgerEntry.Get(EmployeeLedgerEntry."Entry No.");
-        EmployeeLedgerEntry.TestField("Employee Bank Account Code", EmployeeBankAccount[2].Code);
+        EmployeeLedgerEntry.TestField("Recipient Bank Account", EmployeeBankAccount[2].Code);
     end;
 
     [Test]
@@ -330,7 +328,7 @@ codeunit 134248 "ERM Employee Bank Account"
         ExpenseDocumentNo: Code[20];
         Amount: Decimal;
     begin
-        // [SCENARIO 638371] The employee bank account code cannot be changed on a closed employee ledger entry
+        // [SCENARIO 638371] The recipient bank account cannot be changed on a closed employee ledger entry
         Initialize();
 
         // [GIVEN] Employee "E" with bank accounts "B1" and "B2", and a closed expense entry paid using "B1"
@@ -349,13 +347,13 @@ codeunit 134248 "ERM Employee Bank Account"
         EmployeeLedgerEntry.FindFirst();
         EmployeeLedgerEntry.TestField(Open, false);
 
-        // [WHEN] The employee bank account code is changed
-        EmployeeLedgerEntry.Validate("Employee Bank Account Code", EmployeeBankAccount[2].Code);
+        // [WHEN] The recipient bank account is changed
+        EmployeeLedgerEntry.Validate("Recipient Bank Account", EmployeeBankAccount[2].Code);
         CODEUNIT.Run(CODEUNIT::"Empl. Entry-Edit", EmployeeLedgerEntry);
 
-        // [THEN] The original bank account code remains unchanged
+        // [THEN] The original recipient bank account remains unchanged
         EmployeeLedgerEntry.Get(EmployeeLedgerEntry."Entry No.");
-        EmployeeLedgerEntry.TestField("Employee Bank Account Code", EmployeeBankAccount[1].Code);
+        EmployeeLedgerEntry.TestField("Recipient Bank Account", EmployeeBankAccount[1].Code);
     end;
 
     [Test]

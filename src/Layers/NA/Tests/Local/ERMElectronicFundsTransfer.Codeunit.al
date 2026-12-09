@@ -3581,173 +3581,72 @@
     end;
 
     [Test]
-    procedure GenJnlLineRejectsPaymentMethodNotAllowedForEmployees()
+    procedure GenJnlLineAcceptsEmployeePaymentMethod()
     var
         Employee: Record Employee;
         PaymentMethod: Record "Payment Method";
         GenJournalLine: Record "Gen. Journal Line";
     begin
         // [FEATURE] [Employee] [Journal] [Payment Method]
-        // [SCENARIO 638371] A payment method that does not allow employee payments cannot be used on an employee payment journal line
+        // [SCENARIO 638371] A payment method can be used on an employee payment journal line
         Initialize();
         LibraryHumanResource.CreateEmployee(Employee);
         CreateGeneralJnlLineForEmployee(GenJournalLine, Employee."No.");
 
-        // [GIVEN] Payment method "PM" where "Allow Employee Payments" = false
+        // [GIVEN] Payment method "PM"
         LibraryERM.CreatePaymentMethod(PaymentMethod);
-        PaymentMethod.Validate("Allow Employee Payments", false);
-        PaymentMethod.Modify(true);
 
         // [WHEN] "PM" is used on the employee payment journal line
-        asserterror GenJournalLine.Validate("Payment Method Code", PaymentMethod.Code);
+        GenJournalLine.Validate("Payment Method Code", PaymentMethod.Code);
 
-        // [THEN] An error is shown
-        Assert.ExpectedError(PaymentMethod.FieldCaption("Allow Employee Payments"));
+        // [THEN] The payment method is assigned
+        GenJournalLine.TestField("Payment Method Code", PaymentMethod.Code);
     end;
 
     [Test]
-    procedure GenJnlLineRejectsPaymentMethodNotAllowedForVendors()
+    procedure GenJnlLineAcceptsVendorPaymentMethod()
     var
         Vendor: Record Vendor;
         PaymentMethod: Record "Payment Method";
         GenJournalLine: Record "Gen. Journal Line";
     begin
         // [FEATURE] [Vendor] [Journal] [Payment Method]
-        // [SCENARIO 638371] A payment method that does not allow vendor payments cannot be used on a vendor payment journal line
+        // [SCENARIO 638371] A payment method can be used on a vendor payment journal line
         Initialize();
         LibraryPurchase.CreateVendor(Vendor);
         CreateGeneralJnlLineForAccount(GenJournalLine, GenJournalLine."Account Type"::Vendor, Vendor."No.");
 
-        // [GIVEN] Payment method "PM" where "Allow Vendor Payments" = false
+        // [GIVEN] Payment method "PM"
         LibraryERM.CreatePaymentMethod(PaymentMethod);
-        PaymentMethod.Validate("Allow Vendor Payments", false);
-        PaymentMethod.Modify(true);
 
         // [WHEN] "PM" is used on the vendor payment journal line
-        asserterror GenJournalLine.Validate("Payment Method Code", PaymentMethod.Code);
+        GenJournalLine.Validate("Payment Method Code", PaymentMethod.Code);
 
-        // [THEN] An error is shown
-        Assert.ExpectedError(PaymentMethod.FieldCaption("Allow Vendor Payments"));
+        // [THEN] The payment method is assigned
+        GenJournalLine.TestField("Payment Method Code", PaymentMethod.Code);
     end;
 
     [Test]
-    procedure GenJnlLineRejectsPaymentMethodNotAllowedForCustomers()
+    procedure GenJnlLineAcceptsCustomerPaymentMethod()
     var
         Customer: Record Customer;
         PaymentMethod: Record "Payment Method";
         GenJournalLine: Record "Gen. Journal Line";
     begin
         // [FEATURE] [Customer] [Journal] [Payment Method]
-        // [SCENARIO 638371] A payment method that does not allow customer payments cannot be used on a customer payment journal line
+        // [SCENARIO 638371] A payment method can be used on a customer payment journal line
         Initialize();
         LibrarySales.CreateCustomer(Customer);
         CreateGeneralJnlLineForAccount(GenJournalLine, GenJournalLine."Account Type"::Customer, Customer."No.");
 
-        // [GIVEN] Payment method "PM" where "Allow Customer Payments" = false
+        // [GIVEN] Payment method "PM"
         LibraryERM.CreatePaymentMethod(PaymentMethod);
-        PaymentMethod.Validate("Allow Customer Payments", false);
-        PaymentMethod.Modify(true);
 
         // [WHEN] "PM" is used on the customer payment journal line
-        asserterror GenJournalLine.Validate("Payment Method Code", PaymentMethod.Code);
+        GenJournalLine.Validate("Payment Method Code", PaymentMethod.Code);
 
-        // [THEN] An error is shown
-        Assert.ExpectedError(PaymentMethod.FieldCaption("Allow Customer Payments"));
-    end;
-
-    [Test]
-    procedure ExportFailsWhenPaymentMethodNotAllowedForVendors()
-    var
-        Vendor: Record Vendor;
-        VendorBankAccount: Record "Vendor Bank Account";
-        PaymentMethod: Record "Payment Method";
-        GenJournalLine: Record "Gen. Journal Line";
-        EFTRecipientBankAccountMgt: Codeunit "EFT Recipient Bank Account Mgt";
-    begin
-        // [FEATURE] [Vendor] [EFT] [Payment Method]
-        // [SCENARIO 638371] A vendor payment cannot be exported when its payment method does not allow vendor payments
-        Initialize();
-        LibraryPurchase.CreateVendor(Vendor);
-        CreateGeneralJnlLineForAccount(GenJournalLine, GenJournalLine."Account Type"::Vendor, Vendor."No.");
-
-        // [GIVEN] Payment method "PM" that does not allow vendor payments is assigned directly to the journal line, as done by Suggest Vendor Payments
-        LibraryERM.CreatePaymentMethod(PaymentMethod);
-        PaymentMethod.Validate("Allow Vendor Payments", false);
-        PaymentMethod.Modify(true);
-        GenJournalLine."Payment Method Code" := PaymentMethod.Code;
-
-        // [WHEN] The recipient bank account is retrieved for export
-        asserterror EFTRecipientBankAccountMgt.GetRecipientVendorBankAccount(VendorBankAccount, GenJournalLine, Vendor."No.");
-
-        // [THEN] An error about the payment method is shown
-        Assert.ExpectedError(PaymentMethod.FieldCaption("Allow Vendor Payments"));
-    end;
-
-    [Test]
-    procedure ExportFailsWhenPaymentMethodNotAllowedForCustomers()
-    var
-        Customer: Record Customer;
-        CustomerBankAccount: Record "Customer Bank Account";
-        PaymentMethod: Record "Payment Method";
-        GenJournalLine: Record "Gen. Journal Line";
-        EFTRecipientBankAccountMgt: Codeunit "EFT Recipient Bank Account Mgt";
-    begin
-        // [FEATURE] [Customer] [EFT] [Payment Method]
-        // [SCENARIO 638371] A customer refund cannot be exported when its payment method does not allow customer payments
-        Initialize();
-        LibrarySales.CreateCustomer(Customer);
-        CreateGeneralJnlLineForAccount(GenJournalLine, GenJournalLine."Account Type"::Customer, Customer."No.");
-
-        // [GIVEN] Payment method "PM" that does not allow customer payments is assigned directly to the journal line
-        LibraryERM.CreatePaymentMethod(PaymentMethod);
-        PaymentMethod.Validate("Allow Customer Payments", false);
-        PaymentMethod.Modify(true);
-        GenJournalLine."Payment Method Code" := PaymentMethod.Code;
-
-        // [WHEN] The recipient bank account is retrieved for export
-        asserterror EFTRecipientBankAccountMgt.GetRecipientCustomerBankAccount(CustomerBankAccount, GenJournalLine, Customer."No.");
-
-        // [THEN] An error about the payment method is shown
-        Assert.ExpectedError(PaymentMethod.FieldCaption("Allow Customer Payments"));
-    end;
-
-    [Test]
-    [HandlerFunctions('ExportElectronicPaymentsRequestPageHandler')]
-    procedure GenerateEFTFailsWhenPaymentMethodNotAllowedForEmployees()
-    var
-        Employee: Record Employee;
-        BankAccount: Record "Bank Account";
-        GenJournalLine: Record "Gen. Journal Line";
-        PaymentMethod: Record "Payment Method";
-        TempEFTExportWorkset: Record "EFT Export Workset" temporary;
-        GenerateEFT: Codeunit "Generate EFT";
-        EFTValues: Codeunit "EFT Values";
-        TestClientTypeSubscriber: Codeunit "Test Client Type Subscriber";
-    begin
-        // [FEATURE] [EFT] [US] [Employee] [Payment Method]
-        // [SCENARIO 638371] An employee payment cannot be exported when its payment method does not allow employee payments
-        Initialize();
-        TestClientTypeSubscriber.SetClientType(ClientType::Web);
-        BindSubscription(TestClientTypeSubscriber);
-        CreateExportReportSelection(Layout::RDLC);
-        CreateBankAccountForCountry(
-            BankAccount, BankAccount."Export Format"::US, CreateBankExportImportSetup('US EFT DEFAULT'), '', '');
-        CreateEmployeeForACH(Employee, Enum::"Employee Bank Account Type"::Checking);
-        CreateAndExportEmployeePayment(TempEFTExportWorkset, GenJournalLine, Employee."No.", BankAccount."No.");
-
-        // [GIVEN] Payment method "PM" that does not allow employee payments is assigned directly to the exported journal line, as done by Suggest Employee Payments
-        LibraryERM.CreatePaymentMethod(PaymentMethod);
-        PaymentMethod.Validate("Allow Employee Payments", false);
-        PaymentMethod.Modify(true);
-        GenJournalLine.Find();
-        GenJournalLine."Payment Method Code" := PaymentMethod.Code;
-        GenJournalLine.Modify();
-
-        // [WHEN] Generate EFT file
-        asserterror GenerateEFT.ProcessAndGenerateEFTFile(BankAccount."No.", WorkDate(), TempEFTExportWorkset, EFTValues);
-
-        // [THEN] An error about the payment method is shown
-        Assert.ExpectedError(PaymentMethod.FieldCaption("Allow Employee Payments"));
+        // [THEN] The payment method is assigned
+        GenJournalLine.TestField("Payment Method Code", PaymentMethod.Code);
     end;
 
     [Test]
@@ -3997,67 +3896,45 @@
     end;
 
     [Test]
-    procedure NewPaymentMethodAllowsAllPayeeTypes()
-    var
-        PaymentMethod: Record "Payment Method";
-    begin
-        // [FEATURE] [Payment Method]
-        // [SCENARIO 638371] A new payment method can be used for customer, vendor and employee payments by default
-        Initialize();
-
-        // [WHEN] Payment method "PM" is created
-        LibraryERM.CreatePaymentMethod(PaymentMethod);
-
-        // [THEN] "Allow Customer Payments", "Allow Vendor Payments" and "Allow Employee Payments" are enabled
-        PaymentMethod.TestField("Allow Customer Payments", true);
-        PaymentMethod.TestField("Allow Vendor Payments", true);
-        PaymentMethod.TestField("Allow Employee Payments", true);
-    end;
-
-    [Test]
-    procedure VendorRejectsPaymentMethodNotAllowedForVendors()
+    procedure VendorAcceptsPaymentMethod()
     var
         Vendor: Record Vendor;
         PaymentMethod: Record "Payment Method";
     begin
         // [FEATURE] [Payment Method]
-        // [SCENARIO 638371] A payment method that does not allow vendor payments cannot be used on a vendor
+        // [SCENARIO 638371] A payment method can be used on a vendor
         Initialize();
         LibraryPurchase.CreateVendor(Vendor);
 
-        // [GIVEN] Payment method "PM" where "Allow Vendor Payments" = false
+        // [GIVEN] Payment method "PM"
         LibraryERM.CreatePaymentMethod(PaymentMethod);
-        PaymentMethod.Validate("Allow Vendor Payments", false);
-        PaymentMethod.Modify(true);
 
         // [WHEN] "PM" is used on the vendor
-        asserterror Vendor.Validate("Payment Method Code", PaymentMethod.Code);
+        Vendor.Validate("Payment Method Code", PaymentMethod.Code);
 
-        // [THEN] An error is shown
-        Assert.ExpectedError(PaymentMethod.FieldCaption("Allow Vendor Payments"));
+        // [THEN] The payment method is assigned
+        Vendor.TestField("Payment Method Code", PaymentMethod.Code);
     end;
 
     [Test]
-    procedure CustomerRejectsPaymentMethodNotAllowedForCustomers()
+    procedure CustomerAcceptsPaymentMethod()
     var
         Customer: Record Customer;
         PaymentMethod: Record "Payment Method";
     begin
         // [FEATURE] [Payment Method]
-        // [SCENARIO 638371] A payment method that does not allow customer payments cannot be used on a customer
+        // [SCENARIO 638371] A payment method can be used on a customer
         Initialize();
         LibrarySales.CreateCustomer(Customer);
 
-        // [GIVEN] Payment method "PM" where "Allow Customer Payments" = false
+        // [GIVEN] Payment method "PM"
         LibraryERM.CreatePaymentMethod(PaymentMethod);
-        PaymentMethod.Validate("Allow Customer Payments", false);
-        PaymentMethod.Modify(true);
 
         // [WHEN] "PM" is used on the customer
-        asserterror Customer.Validate("Payment Method Code", PaymentMethod.Code);
+        Customer.Validate("Payment Method Code", PaymentMethod.Code);
 
-        // [THEN] An error is shown
-        Assert.ExpectedError(PaymentMethod.FieldCaption("Allow Customer Payments"));
+        // [THEN] The payment method is assigned
+        Customer.TestField("Payment Method Code", PaymentMethod.Code);
     end;
 
     [Test]

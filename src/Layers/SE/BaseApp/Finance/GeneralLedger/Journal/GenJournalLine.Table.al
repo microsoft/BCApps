@@ -2668,7 +2668,6 @@ table 81 "Gen. Journal Line"
             trigger OnValidate()
             begin
                 UpdatePaymentMethodId();
-                CheckPaymentMethodAllowsPayee();
             end;
         }
         /// <summary>
@@ -8007,36 +8006,16 @@ table 81 "Gen. Journal Line"
             Validate("Payment Method Code", EmployeeBankAccount."Payment Method Code");
     end;
 
-    local procedure CheckPaymentMethodAllowsPayee()
-    var
-        PaymentMethod: Record "Payment Method";
-    begin
-        if "Payment Method Code" = '' then
-            exit;
-        PaymentMethod.Get("Payment Method Code");
-        if ("Account Type" = "Account Type"::Customer) or ("Bal. Account Type" = "Bal. Account Type"::Customer) then
-            PaymentMethod.CheckAllowCustomerPayments();
-        if ("Account Type" = "Account Type"::Vendor) or ("Bal. Account Type" = "Bal. Account Type"::Vendor) then
-            PaymentMethod.CheckAllowVendorPayments();
-        if ("Account Type" = "Account Type"::Employee) or ("Bal. Account Type" = "Bal. Account Type"::Employee) then
-            PaymentMethod.CheckAllowEmployeePayments();
-    end;
-
     local procedure GetEmployeeAccount()
     var
         Employee: Record Employee;
         EmployeeBankAccount: Record "Employee Bank Account";
-        PaymentMethod: Record "Payment Method";
     begin
         Employee.Get("Account No.");
         Employee.CheckBlockedEmployeeOnJnls(false);
         UpdateDescriptionWithEmployeeName(Employee);
         "Employee Bank Account Code" := EmployeeBankAccount.GetPreferredBankAccountCode(Employee."No.");
         "Payment Method Code" := EmployeeBankAccount.GetPreferredPaymentMethodCode(Employee."No.");
-        if "Payment Method Code" <> '' then begin
-            PaymentMethod.Get("Payment Method Code");
-            PaymentMethod.CheckAllowEmployeePayments();
-        end;
         Validate("Recipient Bank Account", Employee."No.");
         "Posting Group" := Employee."Employee Posting Group";
         SetSalespersonPurchaserCode(Employee."Salespers./Purch. Code", "Salespers./Purch. Code");
@@ -8090,16 +8069,11 @@ table 81 "Gen. Journal Line"
     var
         Employee: Record Employee;
         EmployeeBankAccount: Record "Employee Bank Account";
-        PaymentMethod: Record "Payment Method";
     begin
         Employee.Get("Bal. Account No.");
         Employee.CheckBlockedEmployeeOnJnls(false);
         "Employee Bank Account Code" := EmployeeBankAccount.GetPreferredBankAccountCode(Employee."No.");
         "Payment Method Code" := EmployeeBankAccount.GetPreferredPaymentMethodCode(Employee."No.");
-        if "Payment Method Code" <> '' then begin
-            PaymentMethod.Get("Payment Method Code");
-            PaymentMethod.CheckAllowEmployeePayments();
-        end;
         Validate("Recipient Bank Account", Employee."No.");
         if "Account No." = '' then
             UpdateDescriptionWithEmployeeName(Employee);

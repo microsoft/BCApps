@@ -429,14 +429,8 @@ table 23 Vendor
             TableRelation = "Payment Method";
 
             trigger OnValidate()
-            var
-                PaymentMethod: Record "Payment Method";
             begin
                 UpdatePaymentMethodId();
-
-                if "Payment Method Code" <> '' then
-                    if PaymentMethod.Get("Payment Method Code") then
-                        PaymentMethod.CheckAllowVendorPayments();
             end;
         }
         field(48; "Format Region"; Text[80])
