@@ -4435,6 +4435,7 @@ codeunit 148125 "Intrastat CZ Test"
         DetailLine: Text;
         SpecialChar: Char;
     begin
+        // [FEATURE] [Intrastat] [Export]
         // [SCENARIO] Export line reads preserve empty lines, MS-DOS characters, and random-access positions.
         // [GIVEN] An MS-DOS export with an empty line and a final line without a newline.
         SpecialChar := 233;
@@ -5893,9 +5894,9 @@ codeunit 148125 "Intrastat CZ Test"
         DataExch: Record "Data Exch.";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         TempBlob: Codeunit "Temp Blob";
+        ExportInStream: InStream;
         Line: Text;
         DecVar: Decimal;
-        I: Integer;
     begin
         DataExch.FindLast();
         IntrastatReportPage.IntrastatLines.First();
@@ -5903,9 +5904,9 @@ codeunit 148125 "Intrastat CZ Test"
             DataExch.CalcFields("File Content");
             TempBlob.FromRecord(DataExch, DataExch.FieldNo("File Content"));
 
-            I := 1;
-            while ReadExportLine(TempBlob, I) <> '' do begin
-                Line := ReadExportLine(TempBlob, I);
+            TempBlob.CreateInStream(ExportInStream, TextEncoding::MSDos);
+            ExportInStream.ReadText(Line);
+            while Line <> '' do begin
 
                 IntrastatReportPage.IntrastatLines."Tariff No.".AssertEquals(LibraryTextFileValidation.ReadField(Line, 1, TabChar).Trim());
                 IntrastatReportPage.IntrastatLines."Country/Region Code".AssertEquals(LibraryTextFileValidation.ReadField(Line, 2, TabChar).Trim());
@@ -5919,7 +5920,9 @@ codeunit 148125 "Intrastat CZ Test"
                 IntrastatReportPage.IntrastatLines."Partner VAT ID".AssertEquals(LibraryTextFileValidation.ReadField(Line, 8, TabChar).Trim());
                 IntrastatReportPage.IntrastatLines."Country/Region of Origin Code".AssertEquals(LibraryTextFileValidation.ReadField(Line, 9, TabChar).Trim());
                 if IntrastatReportPage.IntrastatLines.Next() then;
-                I += 1;
+                Clear(Line);
+                if not ExportInStream.EOS() then
+                    ExportInStream.ReadText(Line);
             end;
         end;
     end;
@@ -5929,9 +5932,9 @@ codeunit 148125 "Intrastat CZ Test"
         DataExch: Record "Data Exch.";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         TempBlob: Codeunit "Temp Blob";
+        ExportInStream: InStream;
         Line: Text;
         DecVar: Decimal;
-        I: Integer;
     begin
         DataExch.FindSet();
         DataExch.Next(DataExch.Count() - 3);
@@ -5941,9 +5944,9 @@ codeunit 148125 "Intrastat CZ Test"
                 DataExch.CalcFields("File Content");
                 TempBlob.FromRecord(DataExch, DataExch.FieldNo("File Content"));
 
-                I := 1;
-                while ReadExportLine(TempBlob, I) <> '' do begin
-                    Line := ReadExportLine(TempBlob, I);
+                TempBlob.CreateInStream(ExportInStream, TextEncoding::MSDos);
+                ExportInStream.ReadText(Line);
+                while Line <> '' do begin
 
                     IntrastatReportPage.IntrastatLines."Tariff No.".AssertEquals(LibraryTextFileValidation.ReadField(Line, 1, TabChar).Trim());
                     IntrastatReportPage.IntrastatLines."Country/Region Code".AssertEquals(LibraryTextFileValidation.ReadField(Line, 2, TabChar).Trim());
@@ -5957,7 +5960,9 @@ codeunit 148125 "Intrastat CZ Test"
                     IntrastatReportPage.IntrastatLines."Partner VAT ID".AssertEquals(LibraryTextFileValidation.ReadField(Line, 8, TabChar).Trim());
                     IntrastatReportPage.IntrastatLines."Country/Region of Origin Code".AssertEquals(LibraryTextFileValidation.ReadField(Line, 9, TabChar).Trim());
                     if IntrastatReportPage.IntrastatLines.Next() then;
-                    i += 1;
+                    Clear(Line);
+                    if not ExportInStream.EOS() then
+                        ExportInStream.ReadText(Line);
                 end;
             end;
         until DataExch.Next() = 0;

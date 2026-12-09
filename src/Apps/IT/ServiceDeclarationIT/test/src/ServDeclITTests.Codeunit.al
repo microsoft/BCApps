@@ -558,6 +558,9 @@ codeunit 144112 "Serv. Decl. IT Tests"
         DetailLine: Text;
         SpecialChar: Char;
     begin
+        // [FEATURE] [Service Declaration] [Export]
+        // [SCENARIO] Export line reads preserve empty lines, MS-DOS characters, and random-access positions.
+        // [GIVEN] An MS-DOS export with an empty line and a final line without a newline.
         SpecialChar := 233;
         DetailLine := 'DETAIL' + Format(SpecialChar);
         Content.AppendLine('HEADER');
@@ -566,6 +569,8 @@ codeunit 144112 "Serv. Decl. IT Tests"
         TempBlob.CreateOutStream(OutStrm, TextEncoding::MSDos);
         OutStrm.WriteText(Content.ToText());
 
+        // [WHEN] Lines are read out of order and the final line is read repeatedly.
+        // [THEN] Each read returns the same line and preserves its original characters.
         Assert.AreEqual(DetailLine, ReadExportLine(TempBlob, 3), 'The last line must retain MS-DOS characters without a final newline.');
         Assert.AreEqual('HEADER', ReadExportLine(TempBlob, 1), 'Reading an earlier line must restart from the beginning.');
         Assert.AreEqual('', ReadExportLine(TempBlob, 2), 'An empty line must not be skipped.');
