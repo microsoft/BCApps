@@ -5848,6 +5848,7 @@ table 39 "Purchase Line"
     var
         VATBaseAmount: Decimal;
         NonDeductAmount: Decimal;
+        TaxToBeExpensed: Decimal;
         LineAmountChanged: Boolean;
         IsHandled: Boolean;
     begin
@@ -5863,6 +5864,7 @@ table 39 "Purchase Line"
 
         VATBaseAmount := "VAT Base Amount";
         NonDeductAmount := NonDeductibleVAT.GetNonDeductibleVATAmount(Rec);
+        TaxToBeExpensed := "Tax To Be Expensed";
         "Recalculate Invoice Disc." := "Recalculate Invoice Disc." or "Allow Invoice Disc.";
 
         UpdateLineAmount(LineAmountChanged);
@@ -5876,6 +5878,8 @@ table 39 "Purchase Line"
         if VATBaseAmount <> "VAT Base Amount" then
             LineAmountChanged := true;
         LineAmountChanged := LineAmountChanged or (NonDeductAmount <> NonDeductibleVAT.GetNonDeductibleVATAmount(Rec));
+        if TaxToBeExpensed <> "Tax To Be Expensed" then
+            LineAmountChanged := LineAmountChanged or SalesTaxCalculate.IsDocumentTaxCalculationEnabled(PurchHeader."Tax Area Code");
 
         if LineAmountChanged then begin
             UpdateDeferralAmounts();
@@ -9515,6 +9519,15 @@ table 39 "Purchase Line"
         OnBeforeGetDeferralAmount(Rec, DeferralAmount, IsHandled);
         if IsHandled then
             exit;
+
+        if "VAT Calculation Type" = "VAT Calculation Type"::"Sales Tax" then begin
+            GetPurchHeader();
+            if SalesTaxCalculate.IsDocumentTaxCalculationEnabled(PurchHeader."Tax Area Code") then begin
+                DeferralAmount := Amount + "Tax To Be Expensed";
+                OnAfterGetDeferralAmount(Rec, DeferralAmount);
+                exit;
+            end;
+        end;
 
         if "VAT Base Amount" <> 0 then
             DeferralAmount := "VAT Base Amount"

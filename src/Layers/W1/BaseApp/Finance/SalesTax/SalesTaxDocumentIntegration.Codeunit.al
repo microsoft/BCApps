@@ -868,6 +868,7 @@ codeunit 412 "Sales Tax Document Integration"
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         InvoiceDiscountBase: Decimal;
         RemainingDiscount: Decimal;
+        UpdateDeferralSchedule: Boolean;
     begin
         SalesHeader.LockTable();
         SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
@@ -918,7 +919,12 @@ codeunit 412 "Sales Tax Document Integration"
                         TempSalesLine."Recalculate Invoice Disc." := false;
                     end;
                     SalesLine.Get(TempSalesLine."Document Type", TempSalesLine."Document No.", TempSalesLine."Line No.");
+                    UpdateDeferralSchedule := false;
+                    if SalesLine."Deferral Code" <> '' then
+                        UpdateDeferralSchedule := SalesLine.GetDeferralAmount() <> TempSalesLine.GetDeferralAmount();
                     SalesLine.TransferFields(TempSalesLine, false);
+                    if UpdateDeferralSchedule then
+                        SalesLine.UpdateDeferralAmounts();
                     SalesLine.Modify();
                 end;
             until TempSalesLine.Next() = 0;
@@ -942,6 +948,7 @@ codeunit 412 "Sales Tax Document Integration"
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         InvoiceDiscountBase: Decimal;
         RemainingDiscount: Decimal;
+        UpdateDeferralSchedule: Boolean;
     begin
         PurchaseHeader.LockTable();
         PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
@@ -992,7 +999,12 @@ codeunit 412 "Sales Tax Document Integration"
                         TempPurchaseLine."Recalculate Invoice Disc." := false;
                     end;
                     PurchaseLine.Get(TempPurchaseLine."Document Type", TempPurchaseLine."Document No.", TempPurchaseLine."Line No.");
+                    UpdateDeferralSchedule := false;
+                    if PurchaseLine."Deferral Code" <> '' then
+                        UpdateDeferralSchedule := PurchaseLine.GetDeferralAmount() <> TempPurchaseLine.GetDeferralAmount();
                     PurchaseLine.TransferFields(TempPurchaseLine, false);
+                    if UpdateDeferralSchedule then
+                        PurchaseLine.UpdateDeferralAmounts();
                     PurchaseLine.Modify();
                 end;
             until TempPurchaseLine.Next() = 0;

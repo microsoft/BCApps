@@ -420,6 +420,251 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
 
     [Test]
     [Scope('OnPrem')]
+    procedure PurchaseDocumentDeferralsRefreshWhenOnlyExpenseTaxChanges()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        DeferralTemplate: Record "Deferral Template";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [SCENARIO] Expense/use tax is deferred with the net amount, even when only the tax treatment changes.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxDetail."Expense/Capitalize" := true;
+        TaxDetail.Modify();
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        CreateTaxDeferralTemplate(DeferralTemplate, 50);
+        PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+        PurchaseLine.Modify(true);
+        Assert.AreEqual(230, PurchaseLine.GetDeferralAmount(), 'The deferral base must include allocated expense tax.');
+        VerifyTaxDeferral("Deferral Document Type"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.", PurchaseLine."Line No.", 115);
+
+        TaxDetail."Expense/Capitalize" := false;
+        TaxDetail.Modify();
+        PurchaseLine.Validate("Tax Group Code", TaxDetail."Tax Group Code");
+        PurchaseLine.TestField(Amount, 200);
+        PurchaseLine.TestField("Amount Including VAT", 230);
+        VerifyTaxDeferral("Deferral Document Type"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.", PurchaseLine."Line No.", 100);
+        PurchaseLine.Validate("Use Tax", true);
+        PurchaseLine.TestField("Amount Including VAT", 200);
+        VerifyTaxDeferral("Deferral Document Type"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.", PurchaseLine."Line No.", 115);
+        PurchaseLine.Validate("Tax Liable", false);
+        PurchaseLine.TestField(Amount, 200);
+        VerifyTaxDeferral("Deferral Document Type"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.", PurchaseLine."Line No.", 100);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentDeferralsFollowStatisticsAndReleaseButNotPreview()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        DeferralTemplate: Record "Deferral Template";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SecondPurchaseLine: Record "Purchase Line";
+        TempPreviewPurchaseLine: Record "Purchase Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        TempEditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        ReleasePurchaseDocument: Codeunit "Release Purchase Document";
+        LineNo: Integer;
+    begin
+        // [SCENARIO] Persisted document allocation refreshes deferrals; temporary previews leave stored schedules untouched.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxDetail."Expense/Capitalize" := true;
+        TaxDetail.Modify();
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        LineNo := PurchaseLine."Line No.";
+        CreateTaxDeferralTemplate(DeferralTemplate, 100);
+        PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+        PurchaseLine.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(SecondPurchaseLine, PurchaseHeader, PurchaseLine.Type, PurchaseLine."No.", 10);
+        SecondPurchaseLine.Validate("Tax Group Code", TaxDetail."Tax Group Code");
+        SecondPurchaseLine.Validate("Direct Unit Cost", 20);
+        SecondPurchaseLine.Modify(true);
+
+        Assert.IsTrue(
+            SalesTaxCalculate.PreviewPurchaseDocumentTax(PurchaseHeader, PurchaseLine, false, TempPreviewPurchaseLine, TempSalesTaxAmountLine),
+            'The document preview must use shared tax allocation.');
+        TempPreviewPurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", LineNo);
+        TempPreviewPurchaseLine.TestField("Tax To Be Expensed", 35);
+        VerifyTaxDeferral("Deferral Document Type"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.", LineNo, 230);
+
+        Assert.IsTrue(
+            SalesTaxCalculate.UpdatePurchaseDocumentStatistics(PurchaseHeader, TempEditedTaxLine, true, 40),
+            'Statistics must update the opted-in document.');
+        VerifyTaxDeferral("Deferral Document Type"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.", LineNo, 211);
+        TaxDetail."Tax Above Maximum" := 30;
+        TaxDetail.Modify();
+        Assert.IsTrue(
+            ReleasePurchaseDocument.CalcAndUpdateVATOnLines(PurchaseHeader, PurchaseLine),
+            'Release must persist shared tax allocation.');
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", LineNo);
+        PurchaseLine.TestField(Amount, 180);
+        PurchaseLine.TestField("Tax To Be Expensed", 44);
+        VerifyTaxDeferral("Deferral Document Type"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.", LineNo, 224);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesDocumentDeferralsExcludeTaxAfterStatisticsDiscount()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        DeferralTemplate: Record "Deferral Template";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        TempEditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        // [SCENARIO] A statistics discount updates the sales deferral schedule without deferring sales tax.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        CreateTaxDeferralTemplate(DeferralTemplate, 100);
+        SalesLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+        SalesLine.Modify(true);
+
+        Assert.IsTrue(
+            SalesTaxCalculate.UpdateSalesDocumentStatistics(SalesHeader, TempEditedTaxLine, true, 20),
+            'Statistics must update the opted-in document.');
+
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField(Amount, 180);
+        SalesLine.TestField("Amount Including VAT", 206);
+        VerifyTaxDeferral("Deferral Document Type"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.", SalesLine."Line No.", 180);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentFullDeferralPostsUseTaxAsDeferredExpense()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        DeferralTemplate: Record "Deferral Template";
+        PurchaseSetup: Record "Purchases & Payables Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseInvoiceHeader: Record "Purch. Inv. Header";
+        DocumentNo: Code[20];
+        PostingDate: Date;
+    begin
+        // [SCENARIO] A full deferral posts the allocated use-tax expense exactly once and does not increase vendor payables.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        PurchaseSetup.Get();
+        PurchaseSetup."Discount Posting" := PurchaseSetup."Discount Posting"::"No Discounts";
+        PurchaseSetup.Modify();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        TaxJurisdiction."Reverse Charge (Purchases)" := LibraryERM.CreateGLAccountNo();
+        TaxJurisdiction.Modify();
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        PurchaseLine.Validate("Use Tax", true);
+        CreateTaxDeferralTemplate(DeferralTemplate, 100);
+        PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+        PurchaseLine.Modify(true);
+        PostingDate := PurchaseHeader."Posting Date";
+
+        DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        VerifyPostedPurchaseTaxDeferral(DocumentNo, DeferralTemplate."Deferral Account", PostingDate, 230, 230);
+        VerifyGLEntry(DocumentNo, TaxJurisdiction."Reverse Charge (Purchases)", -30);
+        PurchaseInvoiceHeader.Get(DocumentNo);
+        PurchaseInvoiceHeader.CalcFields("Amount Including VAT");
+        PurchaseInvoiceHeader.TestField("Amount Including VAT", 200);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseDocumentPartialDeferralsIncludeDiscountedUseTaxInFCY()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        DeferralTemplate: Record "Deferral Template";
+        Currency: Record Currency;
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        PurchaseSetup: Record "Purchases & Payables Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseInvoiceHeader: Record "Purch. Inv. Header";
+        DocumentNo: Code[20];
+        OrderNo: Code[20];
+        PostingDate: Date;
+        InvoiceNo: Integer;
+    begin
+        // [SCENARIO] Two partial FCY invoices defer discounted net plus invoice-specific use tax, not a prorated whole-order tax.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        PurchaseSetup.Get();
+        PurchaseSetup."Discount Posting" := PurchaseSetup."Discount Posting"::"All Discounts";
+        PurchaseSetup.Modify();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        TaxJurisdiction."Reverse Charge (Purchases)" := LibraryERM.CreateGLAccountNo();
+        TaxJurisdiction.Modify();
+        CreateStatisticsCurrency(Currency);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, CreateVendor(true, false));
+        PurchaseHeader.Validate("Tax Area Code", TaxArea.Code);
+        PurchaseHeader.Validate("Currency Code", Currency.Code);
+        PurchaseHeader."Currency Factor" := 2;
+        PurchaseHeader.Modify(true);
+        CreateVATPostingSetup(VATPostingSetup, PurchaseHeader."VAT Bus. Posting Group");
+        LibraryPurchase.CreatePurchaseLine(
+            PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, CreateItem(VATPostingSetup."VAT Prod. Posting Group"), 10);
+        PurchaseLine.Validate("Tax Group Code", TaxDetail."Tax Group Code");
+        PurchaseLine.Validate("Direct Unit Cost", 40);
+        PurchaseLine.Validate("Line Discount %", 10);
+        PurchaseLine.Validate("Inv. Discount Amount", 40);
+        PurchaseLine.Validate("Use Tax", true);
+        PurchaseLine.Validate("Qty. to Receive", 5);
+        PurchaseLine.Validate("Qty. to Invoice", 5);
+        CreateTaxDeferralTemplate(DeferralTemplate, 50);
+        PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+        PurchaseLine.Modify(true);
+        GeneralPostingSetup.Get(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        GeneralPostingSetup."Purch. Inv. Disc. Account" := LibraryERM.CreateGLAccountNo();
+        GeneralPostingSetup."Purch. Line Disc. Account" := LibraryERM.CreateGLAccountNo();
+        GeneralPostingSetup.Modify();
+        PostingDate := PurchaseHeader."Posting Date";
+        OrderNo := PurchaseHeader."No.";
+
+        for InvoiceNo := 1 to 2 do begin
+            PurchaseHeader.Get(PurchaseHeader."Document Type"::Order, OrderNo);
+            PurchaseHeader."Vendor Invoice No." :=
+                LibraryUtility.GenerateRandomCode(PurchaseHeader.FieldNo("Vendor Invoice No."), Database::"Purchase Header");
+            PurchaseHeader.Modify(true);
+
+            DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+            VerifyPostedPurchaseTaxDeferral(DocumentNo, DeferralTemplate."Deferral Account", PostingDate, 88, 44);
+            VerifyGLEntry(DocumentNo, TaxJurisdiction."Reverse Charge (Purchases)", -8);
+            PurchaseInvoiceHeader.Get(DocumentNo);
+            PurchaseInvoiceHeader.CalcFields("Amount Including VAT");
+            PurchaseInvoiceHeader.TestField("Amount Including VAT", 160);
+        end;
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure SalesLineEntryRecalculatesPendingPriceQuantityAndDiscount()
     var
         TaxArea: Record "Tax Area";
@@ -1740,6 +1985,48 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
             GLEntry.TestField(Amount, -10.03)
         else
             GLEntry.TestField(Amount, -10.06);
+    end;
+
+    local procedure CreateTaxDeferralTemplate(var DeferralTemplate: Record "Deferral Template"; DeferralPercentage: Decimal)
+    begin
+        LibraryERM.CreateDeferralTemplate(
+            DeferralTemplate, DeferralTemplate."Calc. Method"::"Equal per Period",
+            DeferralTemplate."Start Date"::"Beginning of Next Period", 2);
+        DeferralTemplate."Deferral %" := DeferralPercentage;
+        DeferralTemplate.Modify();
+    end;
+
+    local procedure VerifyTaxDeferral(DocumentArea: Enum "Deferral Document Type"; DocumentType: Integer; DocumentNo: Code[20]; LineNo: Integer; ExpectedAmount: Decimal)
+    var
+        DeferralHeader: Record "Deferral Header";
+    begin
+        DeferralHeader.Get(DocumentArea, '', '', DocumentType, DocumentNo, LineNo);
+        DeferralHeader.TestField("Amount to Defer", ExpectedAmount);
+        DeferralHeader.CalcFields("Schedule Line Total");
+        DeferralHeader.TestField("Schedule Line Total", ExpectedAmount);
+    end;
+
+    local procedure VerifyPostedPurchaseTaxDeferral(DocumentNo: Code[20]; DeferralAccount: Code[20]; PostingDate: Date; ExpectedAmount: Decimal; ExpectedAmountLCY: Decimal)
+    var
+        PostedDeferralHeader: Record "Posted Deferral Header";
+        PostedDeferralLine: Record "Posted Deferral Line";
+        GLEntry: Record "G/L Entry";
+    begin
+        PostedDeferralHeader.SetRange("Deferral Doc. Type", PostedDeferralHeader."Deferral Doc. Type"::Purchase);
+        PostedDeferralHeader.SetRange("Document No.", DocumentNo);
+        PostedDeferralHeader.FindFirst();
+        PostedDeferralHeader.TestField("Amount to Defer", ExpectedAmount);
+        PostedDeferralHeader.TestField("Amount to Defer (LCY)", ExpectedAmountLCY);
+        PostedDeferralLine.SetRange("Deferral Doc. Type", PostedDeferralLine."Deferral Doc. Type"::Purchase);
+        PostedDeferralLine.SetRange("Document No.", DocumentNo);
+        PostedDeferralLine.CalcSums(Amount, "Amount (LCY)");
+        PostedDeferralLine.TestField(Amount, ExpectedAmount);
+        PostedDeferralLine.TestField("Amount (LCY)", ExpectedAmountLCY);
+        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetRange("G/L Account No.", DeferralAccount);
+        GLEntry.SetRange("Posting Date", PostingDate);
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, ExpectedAmountLCY);
     end;
 
     local procedure CreateDocumentTaxSalesOrder(

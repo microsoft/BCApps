@@ -276,6 +276,12 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
             end;
         end;
 
+        if (PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Sales Tax") and
+           DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(PurchHeader."Tax Area Code")
+        then begin
+            TotalAmount += PurchLine."Tax To Be Expensed";
+            TotalAmountACY += PurchLineACY."Tax To Be Expensed";
+        end;
         PurchPostInvoiceEvents.RunOnPrepareLineOnBeforeAdjustTotalAmounts(PurchLine, TotalAmount, TotalAmountACY, PurchHeader.GetUseDate());
         if PurchSetup."Discount Posting" = PurchSetup."Discount Posting"::"No Discounts" then
             DeferralUtilities.AdjustTotalAmountForDeferralsNoBase(
@@ -305,10 +311,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
 
         if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Sales Tax" then
             SetSalesTax(PurchLine, InvoicePostingBuffer);
-        if ClearDocumentTaxFields(PurchHeader, InvoicePostingBuffer) then begin
-            InvoicePostingBuffer.Amount += PurchLine."Tax To Be Expensed";
-            InvoicePostingBuffer."Amount (ACY)" += PurchLineACY."Tax To Be Expensed";
-        end;
+        ClearDocumentTaxFields(PurchHeader, InvoicePostingBuffer);
 
         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterSetAmounts(InvoicePostingBuffer, PurchLine);
 

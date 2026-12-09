@@ -318,6 +318,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         DocumentTaxCountry: Enum "Sales Tax Country";
         DocumentExchangeFactor: Decimal;
         DocumentTaxRounding: Decimal;
+        UpdateDeferralSchedule: Boolean;
     begin
         if SalesHeader."Tax Area Code" = '' then
             exit(false);
@@ -407,7 +408,12 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         if TempSalesLine.FindSet() then
             repeat
                 SalesLine.Get(TempSalesLine."Document Type", TempSalesLine."Document No.", TempSalesLine."Line No.");
+                UpdateDeferralSchedule := false;
+                if not SalesLine.IsTemporary() and (SalesLine."Deferral Code" <> '') then
+                    UpdateDeferralSchedule := SalesLine.GetDeferralAmount() <> TempSalesLine.GetDeferralAmount();
                 SalesLine.TransferFields(TempSalesLine, false);
+                if UpdateDeferralSchedule then
+                    SalesLine.UpdateDeferralAmounts();
                 SalesLine.Modify();
             until TempSalesLine.Next() = 0;
         SalesLine.Copy(SavedSalesLine);
@@ -436,6 +442,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         DocumentTaxCountry: Enum "Sales Tax Country";
         DocumentExchangeFactor: Decimal;
         DocumentTaxRounding: Decimal;
+        UpdateDeferralSchedule: Boolean;
     begin
         if PurchaseHeader."Tax Area Code" = '' then
             exit(false);
@@ -540,7 +547,12 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         if TempPurchaseLine.FindSet() then
             repeat
                 PurchaseLine.Get(TempPurchaseLine."Document Type", TempPurchaseLine."Document No.", TempPurchaseLine."Line No.");
+                UpdateDeferralSchedule := false;
+                if not PurchaseLine.IsTemporary() and (PurchaseLine."Deferral Code" <> '') then
+                    UpdateDeferralSchedule := PurchaseLine.GetDeferralAmount() <> TempPurchaseLine.GetDeferralAmount();
                 PurchaseLine.TransferFields(TempPurchaseLine, false);
+                if UpdateDeferralSchedule then
+                    PurchaseLine.UpdateDeferralAmounts();
                 PurchaseLine.Modify();
             until TempPurchaseLine.Next() = 0;
         PurchaseLine.Copy(SavedPurchaseLine);
