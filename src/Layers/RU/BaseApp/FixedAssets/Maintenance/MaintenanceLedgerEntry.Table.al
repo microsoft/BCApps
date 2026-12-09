@@ -174,7 +174,7 @@ table 5625 "Maintenance Ledger Entry"
             ToolTip = 'Specifies the reason code, a supplementary source code that enables you to trace the entry.';
             TableRelation = "Reason Code";
         }
-        field(28; "Transaction No."; Integer)
+        field(28; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
         }

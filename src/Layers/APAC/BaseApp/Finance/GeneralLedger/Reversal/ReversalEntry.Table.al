@@ -115,7 +115,7 @@ table 179 "Reversal Entry"
         /// <summary>
         /// Transaction number linking related entries within the same posting transaction.
         /// </summary>
-        field(7; "Transaction No."; Integer)
+        field(7; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
             ToolTip = 'Specifies the number of the transaction that was reversed.';

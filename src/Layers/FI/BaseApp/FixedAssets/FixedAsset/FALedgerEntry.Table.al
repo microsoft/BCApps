@@ -260,7 +260,7 @@ table 5601 "FA Ledger Entry"
             ToolTip = 'Specifies the reason code, a supplementary source code that enables you to trace the entry.';
             TableRelation = "Reason Code";
         }
-        field(43; "Transaction No."; Integer)
+        field(43; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
         }
