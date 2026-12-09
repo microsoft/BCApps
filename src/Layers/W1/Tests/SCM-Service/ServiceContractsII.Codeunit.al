@@ -1819,6 +1819,75 @@ codeunit 136145 "Service Contracts II"
     [HandlerFunctions('SelectServiceContractTemplateListHandler,ServiceContractConfirmHandler,MessageHandler')]
     [Scope('OnPrem')]
     procedure CreateServInvoiceLineFromContractWithYearForPrepaidServContractWithExpDate()
+    begin
+        // [SCENARIO 498661] When creating a Service Invoice from a Prepaid Service Contract, the values are wrong only when the Contract has ‘Contract Lines on Invoice’ = FALSE
+        Initialize();
+
+        CreateServInvoiceFromPrepaidYearContractWithExpDateAndVerifyLines(
+            LibraryRandom.RandDateFromInRange(CalcDate('<CM>', WorkDate()), 10, 20));
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectServiceContractTemplateListHandler,ServiceContractConfirmHandler,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure CreateServInvoiceLineFromPrepaidServContractWithExpDateInLeapFebruary()
+    begin
+        // [SCENARIO 661437] The last invoice line of a prepaid contract expiring in a leap-year February is prorated the same way as a separately calculated February
+        Initialize();
+
+        // [GIVEN] Contract from 12.02.2027 to 12.02.2028 (leap-year February)
+        WorkDate(20270115D);
+
+        // [WHEN] Create Service Invoice
+        // [THEN] Last line amount for 01.02.2028..12.02.2028 is based on a 28-day February, consistent with the separately calculated last month
+        CreateServInvoiceFromPrepaidYearContractWithExpDateAndVerifyLines(20270212D);
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectServiceContractTemplateListHandler,ServiceContractConfirmHandler,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure CreateServInvoiceLineFromPrepaidServContractWithExpDateInNonLeapFebruary()
+    begin
+        // [SCENARIO 661437] The last invoice line of a prepaid contract expiring in a non-leap-year February is prorated the same way as a separately calculated February
+        Initialize();
+
+        // [GIVEN] Contract from 12.02.2026 to 12.02.2027 (non-leap-year February)
+        WorkDate(20260115D);
+
+        // [WHEN] Create Service Invoice
+        // [THEN] Line amounts match the separately calculated first, second and last months
+        CreateServInvoiceFromPrepaidYearContractWithExpDateAndVerifyLines(20260212D);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure NoOfMonthsAndMPartsInPeriodProratesEachMonthByItsOwnLength()
+    var
+        ServContractManagement: Codeunit ServContractManagement;
+    begin
+        // [FEATURE] [UT]
+        // [SCENARIO 661437] Partial months are prorated by the length of the month they belong to, regardless of the period start date
+
+        // [THEN] A leap-year February at the end of a longer period counts as 28 days, the same as when calculated separately
+        Assert.AreNearlyEqual(
+            11 + 12 / 28, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20270301D, 20280212D), 0.000001, 'Period ending in leap-year February');
+        Assert.AreNearlyEqual(
+            12 / 28, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20280201D, 20280212D), 0.000001, 'Leap-year February only');
+
+        // [THEN] A period starting in a leap-year February prorates later partial months by their own length
+        Assert.AreNearlyEqual(
+            23 / 28 + 15 / 31, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20240206D, 20240315D), 0.000001, 'Period from leap-year February to March');
+        Assert.AreNearlyEqual(
+            12, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20240206D, 20250205D), 0.000001, 'One year from leap-year February');
+
+        // [THEN] Non-leap-year February and full months are unchanged
+        Assert.AreNearlyEqual(
+            11 + 12 / 28, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20260301D, 20270212D), 0.000001, 'Period ending in non-leap-year February');
+        Assert.AreNearlyEqual(
+            12, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20270301D, 20280229D), 0.000001, 'Full months through leap-year February');
+    end;
+
+    local procedure CreateServInvoiceFromPrepaidYearContractWithExpDateAndVerifyLines(ContractStartingDate: Date)
     var
         Customer: Record Customer;
         ServiceItem: Record "Service Item";
@@ -1831,19 +1900,12 @@ codeunit 136145 "Service Contracts II"
         ServiceLine: Record "Service Line";
         SignServContractDoc: Codeunit SignServContractDoc;
         ServiceContract: TestPage "Service Contract";
-        ContractStartingDate: Date;
         ContractExpirationDate: Date;
         DefaultContractValue: Decimal;
         FirstMonthExpectedAmount: Decimal;
         SecondMonthExpectedAmount: Decimal;
         LastMonthExpectedAmount: Decimal;
     begin
-        // [SCENARIO 498661] When creating a Service Invoice from a Prepaid Service Contract, the values are wrong only when the Contract has ‘Contract Lines on Invoice’ = FALSE
-        Initialize();
-
-        // [GIVEN] Generate and Save Contract Starting date in a Variable.
-        ContractStartingDate := LibraryRandom.RandDateFromInRange(CalcDate('<CM>', WorkDate()), 10, 20);
-
         // [GIVEN] Generate and Save Contract Expiration date in a Variable.
         ContractExpirationDate := CalcDate('<1Y>', ContractStartingDate);
 
