@@ -288,6 +288,7 @@ codeunit 6620 "Copy Document Mgt."
         FromReturnRcptHeader: Record "Return Receipt Header";
         FromSalesCrMemoHeader: Record "Sales Cr.Memo Header";
         FromSalesHeaderArchive: Record "Sales Header Archive";
+        FromSystemCreatedSalesLineArchive: Record "Sales Line Archive";
         ReleaseSalesDocument: Codeunit "Release Sales Document";
         ConfirmManagement: Codeunit "Confirm Management";
         ErrorContextElement: Codeunit "Error Context Element";
@@ -326,13 +327,29 @@ codeunit 6620 "Copy Document Mgt."
             FromDocType::Invoice, FromDocType::"Return Order", FromDocType::"Credit Memo"]
         then
             FromPaymentDiscountContextID := FromSalesHeader."Payment Discount Context ID";
+        if FromDocType in
+           [FromDocType::"Arch. Quote", FromDocType::"Arch. Order",
+            FromDocType::"Arch. Blanket Order", FromDocType::"Arch. Return Order"]
+        then
+            FromPaymentDiscountContextID := FromSalesHeaderArchive."Payment Discount Context ID";
         if PaymentDiscountContextMgt.CheckCopyContext(FromPaymentDiscountContextID, ToSalesHeader."Payment Discount Context ID", RecalculateLines) then begin
-            FromSystemCreatedSalesLine.SetRange("Document Type", FromSalesHeader."Document Type");
-            FromSystemCreatedSalesLine.SetRange("Document No.", FromSalesHeader."No.");
-            FromSystemCreatedSalesLine.SetRange("System-Created Entry", true);
-            FromSystemCreatedSalesLine.SetFilter(Type, '<>%1', FromSystemCreatedSalesLine.Type::" ");
-            if not FromSystemCreatedSalesLine.IsEmpty() then
-                Error(ContextRecalculationLineErr);
+            if FromSalesHeaderArchive."No." <> '' then begin
+                FromSystemCreatedSalesLineArchive.SetRange("Document Type", FromSalesHeaderArchive."Document Type");
+                FromSystemCreatedSalesLineArchive.SetRange("Document No.", FromSalesHeaderArchive."No.");
+                FromSystemCreatedSalesLineArchive.SetRange("Doc. No. Occurrence", FromSalesHeaderArchive."Doc. No. Occurrence");
+                FromSystemCreatedSalesLineArchive.SetRange("Version No.", FromSalesHeaderArchive."Version No.");
+                FromSystemCreatedSalesLineArchive.SetRange("System-Created Entry", true);
+                FromSystemCreatedSalesLineArchive.SetFilter(Type, '<>%1', FromSystemCreatedSalesLineArchive.Type::" ");
+                if not FromSystemCreatedSalesLineArchive.IsEmpty() then
+                    Error(ContextRecalculationLineErr);
+            end else begin
+                FromSystemCreatedSalesLine.SetRange("Document Type", FromSalesHeader."Document Type");
+                FromSystemCreatedSalesLine.SetRange("Document No.", FromSalesHeader."No.");
+                FromSystemCreatedSalesLine.SetRange("System-Created Entry", true);
+                FromSystemCreatedSalesLine.SetFilter(Type, '<>%1', FromSystemCreatedSalesLine.Type::" ");
+                if not FromSystemCreatedSalesLine.IsEmpty() then
+                    Error(ContextRecalculationLineErr);
+            end;
         end;
 
         ToSalesLine.LockTable();
@@ -842,6 +859,7 @@ codeunit 6620 "Copy Document Mgt."
         if ToSalesHeader."Sell-to Customer No." <> FromSalesHeaderArchive."Sell-to Customer No." then
             exit;
         ToSalesHeader.TransferFields(FromSalesHeaderArchive, false);
+        ToSalesHeader."Payment Discount Context ID" := OldSalesHeader."Payment Discount Context ID";
         OnCopySalesDocOnAfterTransferArchSalesHeaderFields(ToSalesHeader, FromSalesHeaderArchive);
         UpdateSalesHeaderWhenCopyFromSalesHeaderArchive(ToSalesHeader);
         CopyFromArchSalesDocDimToHdr(ToSalesHeader, FromSalesHeaderArchive);
@@ -952,6 +970,7 @@ codeunit 6620 "Copy Document Mgt."
         FromReturnShptHeader: Record "Return Shipment Header";
         FromPurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
         FromPurchHeaderArchive: Record "Purchase Header Archive";
+        FromSystemCreatedPurchLineArchive: Record "Purchase Line Archive";
         ReleasePurchaseDocument: Codeunit "Release Purchase Document";
         ConfirmManagement: Codeunit "Confirm Management";
         ErrorContextElement: Codeunit "Error Context Element";
@@ -991,13 +1010,29 @@ codeunit 6620 "Copy Document Mgt."
             FromDocType::Invoice, FromDocType::"Return Order", FromDocType::"Credit Memo"]
         then
             FromPaymentDiscountContextID := FromPurchHeader."Payment Discount Context ID";
+        if FromDocType in
+           [FromDocType::"Arch. Quote", FromDocType::"Arch. Order",
+            FromDocType::"Arch. Blanket Order", FromDocType::"Arch. Return Order"]
+        then
+            FromPaymentDiscountContextID := FromPurchHeaderArchive."Payment Discount Context ID";
         if PaymentDiscountContextMgt.CheckCopyContext(FromPaymentDiscountContextID, ToPurchHeader."Payment Discount Context ID", RecalculateLines) then begin
-            FromSystemCreatedPurchLine.SetRange("Document Type", FromPurchHeader."Document Type");
-            FromSystemCreatedPurchLine.SetRange("Document No.", FromPurchHeader."No.");
-            FromSystemCreatedPurchLine.SetRange("System-Created Entry", true);
-            FromSystemCreatedPurchLine.SetFilter(Type, '<>%1', FromSystemCreatedPurchLine.Type::" ");
-            if not FromSystemCreatedPurchLine.IsEmpty() then
-                Error(ContextRecalculationLineErr);
+            if FromPurchHeaderArchive."No." <> '' then begin
+                FromSystemCreatedPurchLineArchive.SetRange("Document Type", FromPurchHeaderArchive."Document Type");
+                FromSystemCreatedPurchLineArchive.SetRange("Document No.", FromPurchHeaderArchive."No.");
+                FromSystemCreatedPurchLineArchive.SetRange("Doc. No. Occurrence", FromPurchHeaderArchive."Doc. No. Occurrence");
+                FromSystemCreatedPurchLineArchive.SetRange("Version No.", FromPurchHeaderArchive."Version No.");
+                FromSystemCreatedPurchLineArchive.SetRange("System-Created Entry", true);
+                FromSystemCreatedPurchLineArchive.SetFilter(Type, '<>%1', FromSystemCreatedPurchLineArchive.Type::" ");
+                if not FromSystemCreatedPurchLineArchive.IsEmpty() then
+                    Error(ContextRecalculationLineErr);
+            end else begin
+                FromSystemCreatedPurchLine.SetRange("Document Type", FromPurchHeader."Document Type");
+                FromSystemCreatedPurchLine.SetRange("Document No.", FromPurchHeader."No.");
+                FromSystemCreatedPurchLine.SetRange("System-Created Entry", true);
+                FromSystemCreatedPurchLine.SetFilter(Type, '<>%1', FromSystemCreatedPurchLine.Type::" ");
+                if not FromSystemCreatedPurchLine.IsEmpty() then
+                    Error(ContextRecalculationLineErr);
+            end;
         end;
 
         ToPurchLine.LockTable();
@@ -1408,6 +1443,7 @@ codeunit 6620 "Copy Document Mgt."
     begin
         ToPurchHeader.Validate("Buy-from Vendor No.", FromPurchHeaderArchive."Buy-from Vendor No.");
         ToPurchHeader.TransferFields(FromPurchHeaderArchive, false);
+        ToPurchHeader."Payment Discount Context ID" := OldPurchHeader."Payment Discount Context ID";
         UpdatePurchHeaderWhenCopyFromPurchHeaderArchive(ToPurchHeader);
         CopyFromArchPurchDocDimToHdr(ToPurchHeader, FromPurchHeaderArchive);
         OnAfterCopyPurchHeaderArchive(ToPurchHeader, OldPurchHeader, FromPurchHeaderArchive)

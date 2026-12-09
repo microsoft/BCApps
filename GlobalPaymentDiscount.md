@@ -259,12 +259,12 @@ decision before their target-line deletion/commit and header-copy paths:
   original options independently of the global fields. Existing policy selection
   and calculation interfaces remain unchanged.
 
-Posted and archived headers do not yet persist their original contexts. They are
-therefore unknown sources and cannot be copied into an initialized target by
-this increment, even with recalculation selected. Their context transfer and
-historical compatibility paths remain pending. The lower-level line-copy APIs,
-service document conversions, posting, archives, and open-document migration are
-not declared integrated by these ordinary-copy entry-point guards.
+At this increment, posted and archived headers were unknown sources and could
+not be copied into an initialized target, even with recalculation selected.
+The archive increment below adds known archive sources; posted-source context
+transfer remains pending. Lower-level line-copy APIs, service document
+conversions, posting, and open-document migration are not declared integrated
+by these ordinary-copy entry-point guards.
 
 Nine additional source tests cover actual sales/purchase copies with equivalent
 but distinct snapshots, mismatch rejection and explicit recalculation, retention
@@ -280,6 +280,57 @@ normalized. Source comparison confirms the same 37 added lines in each copy.
 `Invoke-MiSnapApp -Files` over the current 13 changed files reports no missing
 dependent paths, staged/unstaged `git diff --check` passes, and there are no
 unresolved git entries or conflict markers. Miapp scratch files were removed.
+
+### Stage 2 archive and restore increment
+
+The next bounded source increment preserves existing references through the
+native archive lifecycle without initializing historical documents:
+
+- Field 211 `Payment Discount Context ID` on sales, purchase, and service archive
+  headers carries the source header's exact reference through `TransferFields`.
+  Storage checks the source against its persisted header and verifies that the
+  archive reference still matches after the existing before-insert events.
+- Archive references cannot be replaced or cleared, including through
+  `Modify(false)` or rename. Unlike open-header initialization, a persisted blank
+  archive reference cannot be filled later from current setup. Other archive
+  metadata and ordinary archive deletion remain available.
+- Native sales and service restore validate compatibility before confirmation
+  or deletion, and retain the current document's exact locked reference both
+  before recreating the header and immediately after archive `TransferFields`.
+  Equivalent but distinct snapshots are compatible; incompatible snapshots
+  cannot be substituted through restore.
+- Both-null restore keeps legacy behavior. Otherwise both snapshots must exist.
+  Until restore validations consume captured setup, the current document's
+  captured inputs must also match effective current legacy setup. Setup drift
+  is rejected, not used to refresh the snapshot or reinterpret archived amounts.
+- Ordinary sales/purchase Copy Document now recognizes quote, order, blanket
+  order, and return-order archive snapshots and preserves the target reference.
+  Its existing explicit-recalculation and current-setup gates still apply.
+  Incompatible copies inspect the selected archive version's lines, rejecting
+  financial system-created lines that bypass complete recalculation.
+- There is no native purchase restore procedure in `ArchiveManagement`;
+  purchase archive reuse is covered through Copy Document.
+
+Eight additional source tests cover sales/purchase archive storage and copying,
+explicit recalculation and system-created-line rejection, actual sales/service
+restore, immutable historical references, rejection before destructive restore,
+unknown historical context, and current-setup drift. Existing copy helpers are
+reused for archived sources and still assert target context and copied amounts.
+Compilation and runtime execution remain for author validation; no compilation,
+publishing, container tests, or service changes were performed for this increment.
+
+Scoped `Invoke-Miapp -SkipSync -SkipResolve` propagated identical source changes
+to all eight sales archive headers, eight purchase archive headers, three
+`ArchiveManagement` copies, and six `Copy Document Mgt.` copies. Five copy-file
+conflicts were resolved by retaining the updated shared guards and preserving
+NA's sales-tax declarations. `Invoke-MiSnapApp -Files` over the 30 changed paths
+reports no missing dependencies. Staged/unstaged whitespace checks pass, and
+there are no unresolved git entries or conflict markers. Scratch files were removed.
+
+Stage 2 remains incomplete. Posted headers, journals/ledgers, partial invoicing,
+conversions, prepayments, corrections/cancellation, upgrade-tagged open-document
+migration, automatic initialization, and financial-consumer snapshot routing
+remain separate integration gates. New setup choices stay unavailable.
 
 ## Goals and boundaries
 
@@ -504,9 +555,9 @@ to the persistence implementation; they are not claims of implemented behavior.
 **Confirmed Copy Document rule (2026-12-09):** retain the target's locked context.
 An incompatible source requires explicit recalculation through a supported
 target-context-aware path; otherwise reject the operation. Equivalent snapshots
-need not share a GUID. The ordinary-copy increment above implements guarded
-legacy-compatible paths; historical sources and setup-drift recalculation still
-require lifecycle/consumer integration before exposure.
+need not share a GUID. The ordinary-copy and archive increments above implement
+guarded legacy-compatible paths; posted historical sources and setup-drift
+recalculation still require lifecycle/consumer integration before exposure.
 
 Initial source inspection identifies these integration points:
 
@@ -516,12 +567,14 @@ Initial source inspection identifies these integration points:
 | Purchase creation | `Purchases\Document\PurchaseHeader.Table.al`: the same paths, including `SkipInitialization` |
 | Service creation | `Service\Document\ServiceHeader.Table.al`: initialization and cached General Ledger Setup |
 | Sales/purchase archive | `Utilities\ArchiveManagement.Codeunit.al`: header `TransferFields`, insert, and restore validation ordering |
+| Service archive | `Service\Archive\ServiceDocumentArchiveMgmt.Codeunit.al`: storage and restore reference preservation |
 | Copy and corrections | `Utilities\CopyDocumentMgt.Codeunit.al`: include-header/recalculate options and existing-target preservation |
 | Service upgrade pattern | `Service\Upgrade\ServUpgradeBaseApp.Codeunit.al`: per-company upgrade, preconditions, and upgrade tags |
 
-These paths are relative to `src\Layers\W1\BaseApp`. Service archive/copy,
-prepayments, posted-header and journal transfer, legacy ES mapping, and BE
-allocation must also be traced before their implementation is declared complete.
+These paths are relative to `src\Layers\W1\BaseApp`. Service copy/conversion,
+prepayments, posted-header and journal transfer, and financial-consumer routing
+must also be traced before their implementation is declared complete. The
+legacy ES mapping and guarded archive paths are described in the increments above.
 
 ### Posting and downstream consumers
 
