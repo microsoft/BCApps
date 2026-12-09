@@ -100,8 +100,10 @@ codeunit 412 "Sales Tax Document Integration"
         SavedSalesLine: Record "Sales Line";
         TempSourceSalesLine: Record "Sales Line" temporary;
         TempScopedSalesLine: Record "Sales Line" temporary;
+        TempPrepaymentSalesLine: Record "Sales Line" temporary;
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         SalesPost: Codeunit "Sales-Post";
+        PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
     begin
         SavedSalesLine.Copy(SalesLine);
         SalesLine.Reset();
@@ -124,9 +126,24 @@ codeunit 412 "Sales Tax Document Integration"
         TempScopedSalesLine.SetFilter(Quantity, '<>%1', 0);
         if TempScopedSalesLine.FindSet() then
             repeat
-                CopySalesStatisticsLine(SalesHeader, TempScopedSalesLine, TempPreviewSalesLine);
+                if (QtyType = QtyType::Invoicing) and IncludePrepayments and TempScopedSalesLine."Prepayment Line" then begin
+                    TempPrepaymentSalesLine := TempScopedSalesLine;
+                    TempPrepaymentSalesLine.Amount := TempPrepaymentSalesLine."Line Amount" - TempPrepaymentSalesLine."Inv. Discount Amount";
+                    TempPrepaymentSalesLine."Amount Including VAT" := TempPrepaymentSalesLine.Amount;
+                    TempPrepaymentSalesLine."VAT Base Amount" := TempPrepaymentSalesLine.Amount;
+                    TempPrepaymentSalesLine."VAT %" := 0;
+                    TempPrepaymentSalesLine.Insert();
+                end else
+                    CopySalesStatisticsLine(SalesHeader, TempScopedSalesLine, TempPreviewSalesLine);
             until TempScopedSalesLine.Next() = 0;
         SalesTaxCalculate.CalculateSalesDocumentTax(SalesHeader, TempPreviewSalesLine, TempSalesTaxAmountLine, true);
+        if TempPrepaymentSalesLine.FindSet() then
+            repeat
+                TempPreviewSalesLine := TempPrepaymentSalesLine;
+                TempPreviewSalesLine.Insert();
+            until TempPrepaymentSalesLine.Next() = 0;
+        if (QtyType = QtyType::Invoicing) and IncludePrepayments then
+            PrepaymentTax.ApplySalesDeductions(SalesHeader, TempSourceSalesLine, TempPreviewSalesLine, TempSalesTaxAmountLine, false);
         TempPreviewSalesLine.Reset();
     end;
 
@@ -166,8 +183,10 @@ codeunit 412 "Sales Tax Document Integration"
         SavedPurchaseLine: Record "Purchase Line";
         TempSourcePurchaseLine: Record "Purchase Line" temporary;
         TempScopedPurchaseLine: Record "Purchase Line" temporary;
+        TempPrepaymentPurchaseLine: Record "Purchase Line" temporary;
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         PurchPost: Codeunit "Purch.-Post";
+        PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
     begin
         SavedPurchaseLine.Copy(PurchaseLine);
         PurchaseLine.Reset();
@@ -190,9 +209,25 @@ codeunit 412 "Sales Tax Document Integration"
         TempScopedPurchaseLine.SetFilter(Quantity, '<>%1', 0);
         if TempScopedPurchaseLine.FindSet() then
             repeat
-                CopyPurchaseStatisticsLine(PurchaseHeader, TempScopedPurchaseLine, TempPreviewPurchaseLine);
+                if (QtyType = QtyType::Invoicing) and TempScopedPurchaseLine."Prepayment Line" then begin
+                    TempPrepaymentPurchaseLine := TempScopedPurchaseLine;
+                    TempPrepaymentPurchaseLine.Amount := TempPrepaymentPurchaseLine."Line Amount" - TempPrepaymentPurchaseLine."Inv. Discount Amount";
+                    TempPrepaymentPurchaseLine."Amount Including VAT" := TempPrepaymentPurchaseLine.Amount;
+                    TempPrepaymentPurchaseLine."VAT Base Amount" := TempPrepaymentPurchaseLine.Amount;
+                    TempPrepaymentPurchaseLine."VAT %" := 0;
+                    TempPrepaymentPurchaseLine."Tax To Be Expensed" := 0;
+                    TempPrepaymentPurchaseLine.Insert();
+                end else
+                    CopyPurchaseStatisticsLine(PurchaseHeader, TempScopedPurchaseLine, TempPreviewPurchaseLine);
             until TempScopedPurchaseLine.Next() = 0;
         SalesTaxCalculate.CalculatePurchaseDocumentTax(PurchaseHeader, TempPreviewPurchaseLine, TempSalesTaxAmountLine, true);
+        if TempPrepaymentPurchaseLine.FindSet() then
+            repeat
+                TempPreviewPurchaseLine := TempPrepaymentPurchaseLine;
+                TempPreviewPurchaseLine.Insert();
+            until TempPrepaymentPurchaseLine.Next() = 0;
+        if QtyType = QtyType::Invoicing then
+            PrepaymentTax.ApplyPurchaseDeductions(PurchaseHeader, TempSourcePurchaseLine, TempPreviewPurchaseLine, TempSalesTaxAmountLine, false);
         TempPreviewPurchaseLine.Reset();
     end;
 
@@ -362,19 +397,27 @@ codeunit 412 "Sales Tax Document Integration"
                             TaxGenJnlLine."Account No." := TaxJurisdiction.GetRevChargeAccount(TaxJurisdiction."Unrealized VAT Type" > 0)
                         else
                             TaxGenJnlLine."Account No." := TaxJurisdiction.GetPurchAccount(TaxJurisdiction."Unrealized VAT Type" > 0);
-                    TaxRemainderLCY += TempSalesTaxAmountLine."Tax Amount";
-                    TaxAmountLCY := Round(TaxRemainderLCY);
-                    TaxRemainderLCY -= TaxAmountLCY;
-                    TaxRemainderFCY += TempSalesTaxAmountLine."Tax Amount" * CurrencyFactor;
-                    TaxAmountFCY := Round(TaxRemainderFCY, Currency."Amount Rounding Precision");
-                    TaxRemainderFCY -= TaxAmountFCY;
+                    if TempSalesTaxAmountLine."Tax Amounts Specified" then begin
+                        TaxAmountLCY := TempSalesTaxAmountLine."Tax Amount";
+                        TaxAmountFCY := TempSalesTaxAmountLine."Tax Amount FCY";
+                    end else begin
+                        TaxRemainderLCY += TempSalesTaxAmountLine."Tax Amount";
+                        TaxAmountLCY := Round(TaxRemainderLCY);
+                        TaxRemainderLCY -= TaxAmountLCY;
+                        TaxRemainderFCY += TempSalesTaxAmountLine."Tax Amount" * CurrencyFactor;
+                        TaxAmountFCY := Round(TaxRemainderFCY, Currency."Amount Rounding Precision");
+                        TaxRemainderFCY -= TaxAmountFCY;
+                    end;
                     TaxGenJnlLine."VAT Amount (LCY)" := TaxSign * TaxAmountLCY;
                     TaxGenJnlLine."VAT Amount" := TaxGenJnlLine."VAT Amount (LCY)";
                     TaxGenJnlLine."VAT Base Amount (LCY)" := TaxSign * Round(TempSalesTaxAmountLine."Tax Base Amount");
                     TaxGenJnlLine."VAT Base Amount" := TaxGenJnlLine."VAT Base Amount (LCY)";
                     TaxGenJnlLine."Source Curr. VAT Amount" := TaxSign * TaxAmountFCY;
-                    TaxGenJnlLine."Source Curr. VAT Base Amount" :=
-                        TaxSign * Round(TempSalesTaxAmountLine."Tax Base Amount" * CurrencyFactor, Currency."Amount Rounding Precision");
+                    if TempSalesTaxAmountLine."Tax Amounts Specified" then
+                        TaxGenJnlLine."Source Curr. VAT Base Amount" := TaxSign * TempSalesTaxAmountLine."Tax Base Amount FCY"
+                    else
+                        TaxGenJnlLine."Source Curr. VAT Base Amount" :=
+                            TaxSign * Round(TempSalesTaxAmountLine."Tax Base Amount" * CurrencyFactor, Currency."Amount Rounding Precision");
                     TaxGenJnlLine."VAT Difference" := TaxSign * TempSalesTaxAmountLine."Tax Difference";
                     TaxGenJnlLine.Quantity := TaxSign * TempSalesTaxAmountLine.Quantity;
                     TaxBalanceLCY += TaxGenJnlLine."VAT Amount (LCY)";
@@ -402,7 +445,8 @@ codeunit 412 "Sales Tax Document Integration"
         TempSalesLine := SalesLine;
         TempSalesLine."Line Amount" := GetRoundingNetAmount(
             SalesLine."Amount Including VAT", VATPostingSetup, SalesLine."Tax Area Code", SalesLine."Tax Group Code",
-            SalesLine."Tax Liable", SalesHeader."Posting Date", SalesHeader."Currency Factor", Currency."Amount Rounding Precision");
+            SalesLine."Tax Liable", SalesHeader."Posting Date", SalesHeader."Currency Factor",
+            Currency."Amount Rounding Precision", SalesLine."Quantity (Base)");
         TempSalesLine.Amount := TempSalesLine."Line Amount";
         TempSalesLine."Line Discount Amount" := 0;
         TempSalesLine."Inv. Discount Amount" := 0;
@@ -420,7 +464,7 @@ codeunit 412 "Sales Tax Document Integration"
             TaxArea.GetDocumentTaxCountry() = "Sales Tax Country"::CA, ExchangeFactor, Currency."Amount Rounding Precision", TaxRounding);
         TempSalesLine.FindFirst();
         SalesLine := TempSalesLine;
-        MergeRoundingTaxLines(TempTaxLine, TempDocumentTaxLine);
+        MergeRoundingTaxLines(TempTaxLine, TempDocumentTaxLine, ExchangeFactor, Currency."Amount Rounding Precision");
     end;
 
     procedure CalculatePurchaseRoundingTax(
@@ -443,7 +487,8 @@ codeunit 412 "Sales Tax Document Integration"
         TempPurchaseLine.SetPurchHeader(PurchaseHeader);
         TempPurchaseLine."Line Amount" := GetRoundingNetAmount(
             PurchaseLine."Amount Including VAT", VATPostingSetup, PurchaseLine."Tax Area Code", PurchaseLine."Tax Group Code",
-            PurchaseLine."Tax Liable", PurchaseHeader."Posting Date", PurchaseHeader."Currency Factor", Currency."Amount Rounding Precision");
+            PurchaseLine."Tax Liable", PurchaseHeader."Posting Date", PurchaseHeader."Currency Factor",
+            Currency."Amount Rounding Precision", PurchaseLine."Quantity (Base)");
         TempPurchaseLine.Amount := TempPurchaseLine."Line Amount";
         TempPurchaseLine."Line Discount Amount" := 0;
         TempPurchaseLine."Inv. Discount Amount" := 0;
@@ -461,13 +506,15 @@ codeunit 412 "Sales Tax Document Integration"
             TaxArea.GetDocumentTaxCountry() = "Sales Tax Country"::CA, ExchangeFactor, Currency."Amount Rounding Precision", TaxRounding);
         TempPurchaseLine.FindFirst();
         PurchaseLine := TempPurchaseLine;
-        MergeRoundingTaxLines(TempTaxLine, TempDocumentTaxLine);
+        MergeRoundingTaxLines(TempTaxLine, TempDocumentTaxLine, ExchangeFactor, Currency."Amount Rounding Precision");
     end;
 
-    local procedure MergeRoundingTaxLines(
+    internal procedure MergeRoundingTaxLines(
         var TempRoundingTaxLine: Record "Sales Tax Amount Line" temporary;
-        var TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary)
+        var TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary; ExchangeFactor: Decimal; AmountRoundingPrecision: Decimal)
     begin
+        if ExchangeFactor = 0 then
+            ExchangeFactor := 1;
         TempRoundingTaxLine.Reset();
         TempDocumentTaxLine.Reset();
         if TempRoundingTaxLine.FindSet() then
@@ -479,7 +526,12 @@ codeunit 412 "Sales Tax Document Integration"
                 then begin
                     TempDocumentTaxLine."Tax Base Amount" += TempRoundingTaxLine."Tax Base Amount";
                     TempDocumentTaxLine."Tax Base Amount FCY" += TempRoundingTaxLine."Tax Base Amount FCY";
-                    TempDocumentTaxLine."Tax Amount" += TempRoundingTaxLine."Tax Amount";
+                    if TempDocumentTaxLine."Tax Amounts Specified" then begin
+                        TempDocumentTaxLine."Tax Amount" += Round(TempRoundingTaxLine."Tax Amount");
+                        TempDocumentTaxLine."Tax Amount FCY" +=
+                            Round(TempRoundingTaxLine."Tax Amount" * ExchangeFactor, AmountRoundingPrecision);
+                    end else
+                        TempDocumentTaxLine."Tax Amount" += TempRoundingTaxLine."Tax Amount";
                     TempDocumentTaxLine."Amount Including Tax" += TempRoundingTaxLine."Amount Including Tax";
                     TempDocumentTaxLine.Quantity += TempRoundingTaxLine.Quantity;
                     TempDocumentTaxLine.Modify();
@@ -570,7 +622,7 @@ codeunit 412 "Sales Tax Document Integration"
         VATPostingSetup.Get(SalesHeader."VAT Bus. Posting Group", GLAccount."VAT Prod. Posting Group");
         NetAmount := GetRoundingNetAmount(
             InvoiceRoundingAmount, VATPostingSetup, SalesHeader."Tax Area Code", GLAccount."Tax Group Code",
-            SalesHeader."Tax Liable", SalesHeader."Posting Date", SalesHeader."Currency Factor", Currency."Amount Rounding Precision");
+            SalesHeader."Tax Liable", SalesHeader."Posting Date", SalesHeader."Currency Factor", Currency."Amount Rounding Precision", 1);
         TempSalesLine.FindLast();
         LineNo := TempSalesLine."Line No." + 10000;
         TempSalesLine.Init();
@@ -627,7 +679,7 @@ codeunit 412 "Sales Tax Document Integration"
         VATPostingSetup.Get(PurchaseHeader."VAT Bus. Posting Group", GLAccount."VAT Prod. Posting Group");
         NetAmount := GetRoundingNetAmount(
             InvoiceRoundingAmount, VATPostingSetup, PurchaseHeader."Tax Area Code", GLAccount."Tax Group Code",
-            PurchaseHeader."Tax Liable", PurchaseHeader."Posting Date", PurchaseHeader."Currency Factor", Currency."Amount Rounding Precision");
+            PurchaseHeader."Tax Liable", PurchaseHeader."Posting Date", PurchaseHeader."Currency Factor", Currency."Amount Rounding Precision", 1);
         TempPurchaseLine.FindLast();
         LineNo := TempPurchaseLine."Line No." + 10000;
         TempPurchaseLine.Init();
@@ -671,7 +723,7 @@ codeunit 412 "Sales Tax Document Integration"
 
     local procedure GetRoundingNetAmount(
         AmountIncludingTax: Decimal; VATPostingSetup: Record "VAT Posting Setup"; TaxAreaCode: Code[20]; TaxGroupCode: Code[20];
-        TaxLiable: Boolean; PostingDate: Date; CurrencyFactor: Decimal; AmountRoundingPrecision: Decimal): Decimal
+        TaxLiable: Boolean; PostingDate: Date; CurrencyFactor: Decimal; AmountRoundingPrecision: Decimal; TaxQuantity: Decimal): Decimal
     var
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
     begin
@@ -683,7 +735,7 @@ codeunit 412 "Sales Tax Document Integration"
             VATPostingSetup."VAT Calculation Type"::"Sales Tax":
                 exit(Round(
                     SalesTaxCalculate.ReverseCalculateTax(
-                        TaxAreaCode, TaxGroupCode, TaxLiable, PostingDate, AmountIncludingTax, 1, CurrencyFactor),
+                        TaxAreaCode, TaxGroupCode, TaxLiable, PostingDate, AmountIncludingTax, TaxQuantity, CurrencyFactor),
                     AmountRoundingPrecision));
             VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT",
             VATPostingSetup."VAT Calculation Type"::"No Taxable VAT":

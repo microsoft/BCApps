@@ -326,6 +326,13 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
     internal procedure CalculateSalesDocumentTax(
         var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
         var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; QuantityContext: Boolean): Boolean
+    begin
+        exit(CalculateSalesDocumentTax(SalesHeader, SalesLine, TempSalesTaxAmountLine, QuantityContext, false));
+    end;
+
+    internal procedure CalculateSalesDocumentTax(
+        var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; QuantityContext: Boolean; DeferExcise: Boolean): Boolean
     var
         HeaderTaxArea: Record "Tax Area";
         DocumentCurrency: Record Currency;
@@ -400,6 +407,11 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
             until TempSalesLine.Next() = 0;
 
         LoadDocumentTaxDifferences(TempTaxAmountDifference, "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.");
+        if DeferExcise then begin
+            TempTaxAmountDifference.SetRange("Tax Type", TempTaxAmountDifference."Tax Type"::"Excise Tax");
+            TempTaxAmountDifference.DeleteAll();
+            TempTaxAmountDifference.Reset();
+        end;
         if QuantityContext then
             RemoveUnappliedDocumentTaxDifferences(TempTaxAmountDifference, TempSalesTaxAmountLine);
         CalculateDocumentTax(
@@ -450,6 +462,13 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
     internal procedure CalculatePurchaseDocumentTax(
         var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
         var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; QuantityContext: Boolean): Boolean
+    begin
+        exit(CalculatePurchaseDocumentTax(PurchaseHeader, PurchaseLine, TempSalesTaxAmountLine, QuantityContext, false));
+    end;
+
+    internal procedure CalculatePurchaseDocumentTax(
+        var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; QuantityContext: Boolean; DeferExcise: Boolean): Boolean
     var
         HeaderTaxArea: Record "Tax Area";
         DocumentCurrency: Record Currency;
@@ -525,6 +544,11 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
             until TempPurchaseLine.Next() = 0;
 
         LoadDocumentTaxDifferences(TempTaxAmountDifference, "Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.");
+        if DeferExcise then begin
+            TempTaxAmountDifference.SetRange("Tax Type", TempTaxAmountDifference."Tax Type"::"Excise Tax");
+            TempTaxAmountDifference.DeleteAll();
+            TempTaxAmountDifference.Reset();
+        end;
         if QuantityContext then
             RemoveUnappliedDocumentTaxDifferences(TempTaxAmountDifference, TempSalesTaxAmountLine);
         CalculateDocumentTax(

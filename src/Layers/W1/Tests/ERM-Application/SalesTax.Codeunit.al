@@ -672,6 +672,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         SecondSalesLine: Record "Sales Line";
+        NegativeSalesLine: Record "Sales Line";
         StoredSalesLine: Record "Sales Line";
     begin
         // [SCENARIO] Line validation allocates document tax to the pending edit without saving it or changing sibling lines.
@@ -684,6 +685,10 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         SecondSalesLine.Validate("Tax Group Code", TaxDetail."Tax Group Code");
         SecondSalesLine.Validate("Unit Price", 20);
         SecondSalesLine.Modify(true);
+        LibrarySales.CreateSalesLine(NegativeSalesLine, SalesHeader, SalesLine.Type, SalesLine."No.", -1);
+        NegativeSalesLine.Validate("Tax Group Code", TaxDetail."Tax Group Code");
+        NegativeSalesLine.Validate("Unit Price", 20);
+        NegativeSalesLine.Modify(true);
         SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
         StoredSalesLine := SalesLine;
 
@@ -2027,6 +2032,363 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         GLEntry.SetRange("Posting Date", PostingDate);
         GLEntry.CalcSums(Amount);
         GLEntry.TestField(Amount, ExpectedAmountLCY);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PrepaymentStatisticsUseWholeOrderWithoutSavingAllocations()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SecondSalesLine: Record "Sales Line";
+        StoredSalesLine: Record "Sales Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Allocation: Record "Sales Tax Prepayment Buffer";
+        PrepaymentPost: Codeunit "Sales-Post Prepayments";
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        LibrarySales.CreateSalesLine(SecondSalesLine, SalesHeader, SalesLine.Type, SalesLine."No.", 10);
+        SecondSalesLine.Validate("Tax Group Code", TaxDetail."Tax Group Code");
+        SecondSalesLine.Validate("Unit Price", 20);
+        SecondSalesLine.Modify(true);
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        PrepareSalesTaxPrepayment(SalesHeader, SalesLine);
+        StoredSalesLine := SalesLine;
+
+        PrepaymentPost.CalcVATAmountLines(SalesHeader, SalesLine, TempVATAmountLine, 2);
+
+        TempVATAmountLine.CalcSums("VAT Base", "VAT Amount");
+        TempVATAmountLine.TestField("VAT Base", 100);
+        TempVATAmountLine.TestField("VAT Amount", 17.5);
+        SalesLine.Get(StoredSalesLine."Document Type", StoredSalesLine."Document No.", StoredSalesLine."Line No.");
+        SalesLine.TestField("Prepmt. Amt. Incl. VAT", StoredSalesLine."Prepmt. Amt. Incl. VAT");
+        SalesLine.TestField("Amount Including VAT", StoredSalesLine."Amount Including VAT");
+        Allocation.SetRange("Document Area", "Sales Tax Document Area"::Sales);
+        Allocation.SetRange("Order No.", SalesHeader."No.");
+        Assert.IsTrue(Allocation.IsEmpty(), 'Statistics must not save a posted prepayment allocation.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesPrepaymentAllocatesOrderTaxAndDefersExcise()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        ExciseTaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        InvoiceHeader: Record "Sales Invoice Header";
+        CreditHeader: Record "Sales Cr.Memo Header";
+        TaxDifference: Record "Sales Tax Amount Difference";
+        DocumentNo: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateTaxDetail(ExciseTaxDetail, TaxDetail."Tax Jurisdiction Code", TaxDetail."Tax Group Code", 1, WorkDate(), false);
+        ExciseTaxDetail."Tax Below Maximum" := 1;
+        ExciseTaxDetail.Modify();
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        PrepareSalesTaxPrepayment(SalesHeader, SalesLine);
+        InsertOrderTaxDifference(TaxDifference, "Sales Tax Document Area"::Sales, SalesHeader."No.", TaxDetail, 0.02);
+
+        DocumentNo := LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+        InvoiceHeader.Get(DocumentNo);
+        InvoiceHeader.CalcFields("Amount Including VAT");
+        InvoiceHeader.TestField("Amount Including VAT", 115.01);
+        VerifyPrepaymentTaxGL(DocumentNo, TaxJurisdiction."Tax Account (Sales)", -15.01);
+        Assert.IsTrue(TaxDifference.Find(), 'A prepayment must not consume the order tax difference.');
+        DocumentNo := LibrarySales.PostSalesPrepaymentCreditMemo(SalesHeader);
+        CreditHeader.Get(DocumentNo);
+        CreditHeader.CalcFields("Amount Including VAT");
+        CreditHeader.TestField("Amount Including VAT", 115.01);
+        VerifyPrepaymentTaxGL(DocumentNo, TaxJurisdiction."Tax Account (Sales)", 15.01);
+
+        LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+        DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        InvoiceHeader.Get(DocumentNo);
+        InvoiceHeader.CalcFields("Amount Including VAT");
+        InvoiceHeader.TestField("Amount Including VAT", 125.01);
+        VerifyPrepaymentTaxGL(DocumentNo, TaxJurisdiction."Tax Account (Sales)", -25.01);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesPrepaymentRoundingUsesIsolatedTaxAndDefersExcise()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        ExciseTaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        GLSetup: Record "General Ledger Setup";
+        SalesSetup: Record "Sales & Receivables Setup";
+        GLAccount: Record "G/L Account";
+        CustomerPostingGroup: Record "Customer Posting Group";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        InvoiceHeader: Record "Sales Invoice Header";
+        CreditHeader: Record "Sales Cr.Memo Header";
+        DocumentNo: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateTaxDetail(ExciseTaxDetail, TaxDetail."Tax Jurisdiction Code", TaxDetail."Tax Group Code", 1, WorkDate(), false);
+        ExciseTaxDetail."Tax Below Maximum" := 1;
+        ExciseTaxDetail.Modify();
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        SalesLine.Validate("Unit Price", 20.1);
+        SalesLine.Modify(true);
+        PrepareSalesTaxPrepayment(SalesHeader, SalesLine);
+        GLSetup.Get();
+        GLSetup."Inv. Rounding Precision (LCY)" := 1;
+        GLSetup."Inv. Rounding Type (LCY)" := GLSetup."Inv. Rounding Type (LCY)"::Nearest;
+        GLSetup.Modify();
+        SalesSetup.Get();
+        SalesSetup."Invoice Rounding" := true;
+        SalesSetup.Modify();
+        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount."VAT Prod. Posting Group" := SalesLine."VAT Prod. Posting Group";
+        GLAccount."Tax Group Code" := TaxDetail."Tax Group Code";
+        GLAccount.Modify();
+        CustomerPostingGroup.Get(SalesHeader."Customer Posting Group");
+        CustomerPostingGroup."Invoice Rounding Account" := GLAccount."No.";
+        CustomerPostingGroup.Modify();
+
+        DocumentNo := LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+        InvoiceHeader.Get(DocumentNo);
+        InvoiceHeader.CalcFields("Amount Including VAT");
+        InvoiceHeader.TestField("Amount Including VAT", 116);
+        VerifyPrepaymentTaxGL(DocumentNo, TaxJurisdiction."Tax Account (Sales)", -15.14);
+        VerifyPrepaymentTaxGL(DocumentNo, GLAccount."No.", -0.36);
+
+        DocumentNo := LibrarySales.PostSalesPrepaymentCreditMemo(SalesHeader);
+        CreditHeader.Get(DocumentNo);
+        CreditHeader.CalcFields("Amount Including VAT");
+        CreditHeader.TestField("Amount Including VAT", 116);
+        VerifyPrepaymentTaxGL(DocumentNo, TaxJurisdiction."Tax Account (Sales)", 15.14);
+        VerifyPrepaymentTaxGL(DocumentNo, GLAccount."No.", 0.36);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesPrepaymentFCYPartialInvoicesDeductRecordedTax()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        Currency: Record Currency;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        InvoiceHeader: Record "Sales Invoice Header";
+        CustomerEntry: Record "Cust. Ledger Entry";
+        VATPostingSetup: Record "VAT Posting Setup";
+        DocumentNo: Code[20];
+        Index: Integer;
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateStatisticsCurrency(Currency);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, CreateCustomer(true, false));
+        SalesHeader.Validate("Tax Area Code", TaxArea.Code);
+        SalesHeader.Validate("Currency Code", Currency.Code);
+        SalesHeader.Validate("Currency Factor", 2);
+        SalesHeader.Modify(true);
+        CreateVATPostingSetup(VATPostingSetup, SalesHeader."VAT Bus. Posting Group");
+        LibrarySales.CreateSalesLine(
+            SalesLine, SalesHeader, SalesLine.Type::Item, CreateItem(VATPostingSetup."VAT Prod. Posting Group"), 10);
+        SalesLine.Validate("Tax Group Code", TaxDetail."Tax Group Code");
+        SalesLine.Validate("Unit Price", 20);
+        SalesLine.Modify(true);
+        PrepareSalesTaxPrepayment(SalesHeader, SalesLine);
+        DocumentNo := LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+        InvoiceHeader.Get(DocumentNo);
+        InvoiceHeader.CalcFields("Amount Including VAT");
+        InvoiceHeader.TestField("Amount Including VAT", 110);
+
+        for Index := 1 to 2 do begin
+            SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+            SalesLine.Validate("Qty. to Ship", 5);
+            SalesLine.Validate("Qty. to Invoice", 5);
+            SalesLine.Modify(true);
+            DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+            InvoiceHeader.Get(DocumentNo);
+            InvoiceHeader.CalcFields("Amount Including VAT");
+            InvoiceHeader.TestField("Amount Including VAT", 55);
+            CustomerEntry.SetRange("Document Type", CustomerEntry."Document Type"::Invoice);
+            CustomerEntry.SetRange("Document No.", DocumentNo);
+            CustomerEntry.FindFirst();
+            CustomerEntry.CalcFields("Amount (LCY)");
+            CustomerEntry.TestField("Amount (LCY)", 27.5);
+        end;
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PrepaymentExpenseDoesNotCrossCompressedProjectBuffers()
+    var
+        TempAllocation: Record "Sales Tax Prepayment Buffer" temporary;
+        PrepmtBuffer: Record "Prepayment Inv. Line Buffer";
+        PrepaymentMgt: Codeunit "Sales Tax Prepayment Mgt.";
+    begin
+        Initialize();
+        TempAllocation."Document Area" := "Sales Tax Document Area"::Purchase;
+        TempAllocation."Order Line No." := 10000;
+        TempAllocation."Job No." := 'PROJECT1';
+        TempAllocation."Expense/Capitalize" := true;
+        TempAllocation."Tax Amount" := 15;
+        TempAllocation."Tax Amount FCY" := 30;
+        TempAllocation.Insert();
+        TempAllocation."Order Line No." := 20000;
+        TempAllocation."Job No." := 'PROJECT2';
+        TempAllocation."Tax Amount" := 20;
+        TempAllocation."Tax Amount FCY" := 40;
+        TempAllocation.Insert();
+
+        PrepmtBuffer."Job No." := 'PROJECT1';
+        Assert.AreEqual(15, PrepaymentMgt.GetBufferExpense(TempAllocation, PrepmtBuffer, false), 'Expense tax must belong only to the project of the compressed posting buffer.');
+        PrepmtBuffer."Job No." := 'PROJECT2';
+        Assert.AreEqual(40, PrepaymentMgt.GetBufferExpense(TempAllocation, PrepmtBuffer, true), 'Foreign-currency expense tax must not be added again for another project.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchasePrepaymentUseTaxReversesExpenseAndNotVendorTax()
+    begin
+        VerifyPurchaseTaxPrepayment(true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchasePrepaymentExpenseTaxIsDeductedOnce()
+    begin
+        VerifyPurchaseTaxPrepayment(false);
+    end;
+
+    local procedure VerifyPurchaseTaxPrepayment(UseTax: Boolean)
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        InvoiceHeader: Record "Purch. Inv. Header";
+        CreditHeader: Record "Purch. Cr. Memo Hdr.";
+        DocumentNo: Code[20];
+        PrepmtAccount: Code[20];
+        ExpectedPayable: Decimal;
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxDetail."Expense/Capitalize" := true;
+        TaxDetail.Modify();
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        TaxJurisdiction."Reverse Charge (Purchases)" := LibraryERM.CreateGLAccountNo();
+        TaxJurisdiction.Modify();
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        PrepmtAccount := CreateTaxPrepaymentAccount(
+            PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group",
+            PurchaseLine."VAT Bus. Posting Group", PurchaseLine."VAT Prod. Posting Group", PurchaseLine."Tax Group Code", true);
+        PurchaseHeader."Prepayment No. Series" := LibraryUtility.GetGlobalNoSeriesCode();
+        PurchaseHeader."Prepmt. Cr. Memo No. Series" := LibraryUtility.GetGlobalNoSeriesCode();
+        PurchaseHeader."Vendor Cr. Memo No." := LibraryUtility.GenerateGUID();
+        PurchaseHeader.Modify();
+        PurchaseLine.Validate("Use Tax", UseTax);
+        PurchaseLine.Validate("Prepayment %", 50);
+        PurchaseLine.Modify(true);
+        ExpectedPayable := 115;
+        if UseTax then
+            ExpectedPayable := 100;
+
+        DocumentNo := LibraryPurchase.PostPurchasePrepaymentInvoice(PurchaseHeader);
+        InvoiceHeader.Get(DocumentNo);
+        InvoiceHeader.CalcFields("Amount Including VAT");
+        InvoiceHeader.TestField("Amount Including VAT", ExpectedPayable);
+        VerifyPrepaymentTaxGL(DocumentNo, PrepmtAccount, 115);
+        DocumentNo := LibraryPurchase.PostPurchasePrepaymentCreditMemo(PurchaseHeader);
+        CreditHeader.Get(DocumentNo);
+        CreditHeader.CalcFields("Amount Including VAT");
+        CreditHeader.TestField("Amount Including VAT", ExpectedPayable);
+        VerifyPrepaymentTaxGL(DocumentNo, PrepmtAccount, -115);
+
+        PurchaseHeader."Vendor Invoice No." := LibraryUtility.GenerateGUID();
+        PurchaseHeader.Modify();
+        LibraryPurchase.PostPurchasePrepaymentInvoice(PurchaseHeader);
+        PurchaseHeader."Vendor Invoice No." := LibraryUtility.GenerateGUID();
+        PurchaseHeader.Modify();
+        DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        InvoiceHeader.Get(DocumentNo);
+        InvoiceHeader.CalcFields("Amount Including VAT");
+        InvoiceHeader.TestField("Amount Including VAT", ExpectedPayable);
+        VerifyPrepaymentTaxGL(DocumentNo, PrepmtAccount, -115);
+        if UseTax then
+            VerifyPrepaymentTaxGL(DocumentNo, TaxJurisdiction."Reverse Charge (Purchases)", -15);
+    end;
+
+    local procedure PrepareSalesTaxPrepayment(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line")
+    begin
+        CreateTaxPrepaymentAccount(
+            SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group",
+            SalesLine."VAT Bus. Posting Group", SalesLine."VAT Prod. Posting Group", SalesLine."Tax Group Code", false);
+        SalesHeader."Prepayment No. Series" := LibraryUtility.GetGlobalNoSeriesCode();
+        SalesHeader."Prepmt. Cr. Memo No. Series" := LibraryUtility.GetGlobalNoSeriesCode();
+        SalesHeader."Prepayment Due Date" := SalesHeader."Posting Date";
+        SalesHeader.Modify();
+        SalesLine.Validate("Prepayment %", 50);
+        SalesLine.Modify(true);
+    end;
+
+    local procedure CreateTaxPrepaymentAccount(
+        GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20]; VATBusPostingGroup: Code[20];
+        VATProdPostingGroup: Code[20]; TaxGroupCode: Code[20]; Purchase: Boolean): Code[20]
+    var
+        GLAccount: Record "G/L Account";
+        GeneralPostingSetup: Record "General Posting Setup";
+    begin
+        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount."Gen. Bus. Posting Group" := GenBusPostingGroup;
+        GLAccount."Gen. Prod. Posting Group" := GenProdPostingGroup;
+        GLAccount."VAT Bus. Posting Group" := VATBusPostingGroup;
+        GLAccount."VAT Prod. Posting Group" := VATProdPostingGroup;
+        GLAccount."Tax Group Code" := TaxGroupCode;
+        GLAccount.Modify();
+        GeneralPostingSetup.Get(GenBusPostingGroup, GenProdPostingGroup);
+        if Purchase then
+            GeneralPostingSetup."Purch. Prepayments Account" := GLAccount."No."
+        else
+            GeneralPostingSetup."Sales Prepayments Account" := GLAccount."No.";
+        GeneralPostingSetup.Modify();
+        exit(GLAccount."No.");
+    end;
+
+    local procedure VerifyPrepaymentTaxGL(DocumentNo: Code[20]; AccountNo: Code[20]; ExpectedAmount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetRange("G/L Account No.", AccountNo);
+        Assert.IsFalse(GLEntry.IsEmpty(), 'The prepayment tax posting must create the expected G/L entry.');
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(ExpectedAmount, GLEntry.Amount, 'Prepayment and final-invoice tax must not be posted twice.');
     end;
 
     local procedure CreateDocumentTaxSalesOrder(

@@ -1334,6 +1334,7 @@ codeunit 90 "Purch.-Post"
     local procedure PostDocumentPurchaseTax(PurchaseHeader: Record "Purchase Header")
     var
         GenJnlLine: Record "Gen. Journal Line";
+        PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
         TaxBalanceLCY: Decimal;
     begin
         TempDocumentTaxPurchaseLine.Reset();
@@ -1353,6 +1354,7 @@ codeunit 90 "Purch.-Post"
         DocumentTaxIntegration.PostDocumentTaxes(
             TempDocumentTaxAmountLine, GenJnlLine, GenJnlPostLine,
             PurchaseHeader."Currency Code", PurchaseHeader."Currency Factor", PurchaseHeader.IsCreditDocType(), TaxBalanceLCY);
+        PrepaymentTax.ApplyPurchaseDeductions(PurchaseHeader, TempPurchLineGlobal, TempDocumentTaxPurchaseLine, TempDocumentTaxAmountLine, true);
         if PurchaseHeader.IsCreditDocType() then
             TotalPurchLineLCY."Amount Including VAT" += TaxBalanceLCY + TotalPurchLineLCY."Tax To Be Expensed" + DocumentTaxAllocatedLCY
         else

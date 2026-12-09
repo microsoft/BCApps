@@ -167,6 +167,14 @@ table 10011 "Sales Tax Amount Line"
             AutoFormatType = 0;
             Caption = 'Tax Base Amount FCY';
         }
+        field(10045; "Tax Amount FCY"; Decimal)
+        {
+            Caption = 'Tax Amount FCY';
+        }
+        field(10046; "Tax Amounts Specified"; Boolean)
+        {
+            Caption = 'Tax Amounts Specified';
+        }
     }
 
     keys

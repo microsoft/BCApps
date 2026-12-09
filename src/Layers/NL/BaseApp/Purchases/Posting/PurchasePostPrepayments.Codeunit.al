@@ -13,6 +13,7 @@ using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Preview;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.ExtendedText;
@@ -65,6 +66,14 @@ codeunit 444 "Purchase-Post Prepayments"
         SuppressCommit: Boolean;
         PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
         PreviewMode: Boolean;
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxPrepayment: Codeunit "Sales Tax Prepayment Mgt.";
+        TempDocumentTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
+        TempDocumentRoundingTax: Record "Sales Tax Amount Line" temporary;
+        DocumentTaxEnabled: Boolean;
+        DocumentTaxAllocatedLCY: Decimal;
+        DocumentRoundingExpenseLCY: Decimal;
+        DocumentRoundingExpenseFCY: Decimal;
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -161,6 +170,12 @@ codeunit 444 "Purchase-Post Prepayments"
         OnBeforePostPrepayments(PurchHeader2, DocumentType, SuppressCommit);
 
         PurchHeader := PurchHeader2;
+        DocumentTaxEnabled := DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(PurchHeader."Tax Area Code");
+        TempDocumentRoundingTax.Reset();
+        TempDocumentRoundingTax.DeleteAll();
+        DocumentRoundingExpenseLCY := 0;
+        DocumentRoundingExpenseFCY := 0;
+        DocumentTaxAllocatedLCY := 0;
         GLSetup.GetRecordOnce();
         PurchSetup.Get();
 
@@ -261,6 +276,10 @@ codeunit 444 "Purchase-Post Prepayments"
                 TotalPrepmtInvLineBufferLCY := TotalPrepmtInvLineBuffer;
             end else
                 AdjustInvLineBuffers(PurchHeader, TempPrepmtInvLineBuffer, TotalPrepmtInvLineBufferLCY, DocumentType);
+            if DocumentTaxEnabled and
+               (TempPrepmtInvLineBuffer."VAT Calculation Type" = TempPrepmtInvLineBuffer."VAT Calculation Type"::"Sales Tax")
+            then
+                DocumentTaxAllocatedLCY += TempPrepmtInvLineBuffer."Amount Incl. VAT" - TempPrepmtInvLineBuffer.Amount;
             TempPrepmtInvLineBuffer.Modify();
         until TempPrepmtInvLineBuffer.Next() = 0;
 
@@ -280,6 +299,12 @@ codeunit 444 "Purchase-Post Prepayments"
               PurchHeader, TempPrepmtInvLineBuffer, DocumentType, PostingDescription,
               GenJnlLineDocType, GenJnlLineDocNo, GenJnlLineExtDocNo, SrcCode, PostingNoSeriesCode);
         until TempPrepmtInvLineBuffer.Next(-1) = 0;
+        if DocumentTaxEnabled then begin
+            PostDocumentPrepaymentTax(
+                PurchHeader, TempPrepmtInvLineBuffer, TotalPrepmtInvLineBufferLCY, DocumentType,
+                GenJnlLineDocType, GenJnlLineDocNo, GenJnlLineExtDocNo, SrcCode, PostingNoSeriesCode, PostingDescription);
+            DocumentTaxPrepayment.Save(TempDocumentTaxAllocation, DocumentType = DocumentType::"Credit Memo", false);
+        end;
         // Post vendor entry
         Window.Update(4, 1);
         OnCodeOnBeforePostVendorEntry(PurchHeader, TempPrepmtInvLineBuffer);
@@ -759,6 +784,11 @@ codeunit 444 "Purchase-Post Prepayments"
         PrepmtAmtToInvTotal: Decimal;
         RemainderExists: Boolean;
     begin
+        if DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(PurchHeader."Tax Area Code") then begin
+            DocumentTaxPrepayment.CalculatePurchase(PurchHeader, PurchLine, DocumentType, TempDocumentTaxAllocation);
+            OnAfterUpdateVATOnLines(PurchHeader, PurchLine, VATAmountLine, DocumentType);
+            exit;
+        end;
         Currency.Initialize(PurchHeader."Currency Code");
 
         ApplyFilter(PurchHeader, DocumentType, PurchLine);
@@ -864,12 +894,37 @@ codeunit 444 "Purchase-Post Prepayments"
     procedure CalcVATAmountLines(var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; var VATAmountLine: Record "VAT Amount Line"; DocumentType: Option Invoice,"Credit Memo",Statistic)
     var
         Currency: Record Currency;
+        TempTaxPurchaseLine: Record "Purchase Line" temporary;
+        TempTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
+        SavedPurchaseLine: Record "Purchase Line";
         NewAmount: Decimal;
         NewPrepmtVATDiffAmt: Decimal;
     begin
         Currency.Initialize(PurchHeader."Currency Code");
 
         VATAmountLine.DeleteAll();
+        if DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(PurchHeader."Tax Area Code") then begin
+            SavedPurchaseLine.Copy(PurchLine);
+            PurchLine.Reset();
+            PurchLine.SetRange("Document Type", PurchHeader."Document Type");
+            PurchLine.SetRange("Document No.", PurchHeader."No.");
+            if PurchLine.FindSet() then
+                repeat
+                    TempTaxPurchaseLine := PurchLine;
+                    TempTaxPurchaseLine.Insert();
+                until PurchLine.Next() = 0;
+            PurchLine.Copy(SavedPurchaseLine);
+            DocumentTaxPrepayment.CalculatePurchase(PurchHeader, TempTaxPurchaseLine, DocumentType, TempTaxAllocation);
+            if TempTaxPurchaseLine.FindSet() then
+                repeat
+                    if (TempTaxPurchaseLine."Prepayment Amount" <> 0) or (TempTaxPurchaseLine."Prepmt. Amt. Incl. VAT" <> 0) then
+                        DocumentTaxPrepayment.AddVATAmountLine(
+                            VATAmountLine, TempTaxPurchaseLine."Prepayment VAT Identifier", TempTaxPurchaseLine."Prepayment Tax Group Code",
+                            TempTaxPurchaseLine."Prepayment Amount", TempTaxPurchaseLine."Prepmt. Amt. Incl. VAT", TempTaxPurchaseLine."Prepmt. VAT Calc. Type");
+                until TempTaxPurchaseLine.Next() = 0;
+            OnAfterCalcVATAmountLines(PurchHeader, PurchLine, VATAmountLine, DocumentType);
+            exit;
+        end;
 
         ApplyFilter(PurchHeader, DocumentType, PurchLine);
         if PurchLine.Find('-') then
@@ -1104,7 +1159,9 @@ codeunit 444 "Purchase-Post Prepayments"
     local procedure InitInvoiceRoundingLine(PurchHeader: Record "Purchase Header"; TotalAmount: Decimal; var PurchLine: Record "Purchase Line"): Boolean
     var
         Currency: Record Currency;
+        Integration: Codeunit "Sales Tax Document Integration";
         InvoiceRoundingAmount: Decimal;
+        Factor: Decimal;
     begin
         Currency.Initialize(PurchHeader."Currency Code");
         Currency.TestField("Invoice Rounding Precision");
@@ -1125,6 +1182,26 @@ codeunit 444 "Purchase-Post Prepayments"
         PurchLine."System-Created Entry" := true;
         PurchLine.Type := PurchLine.Type::"G/L Account";
         PurchLine.Validate("No.", GetInvRoundingAccNo(PurchHeader."Vendor Posting Group"));
+        if DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(PurchHeader."Tax Area Code") and
+           (PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Sales Tax")
+        then begin
+            PurchLine."Amount Including VAT" := InvoiceRoundingAmount;
+            PurchLine.Quantity := 0;
+            PurchLine."Quantity (Base)" := 0;
+            TempDocumentRoundingTax.Reset();
+            TempDocumentRoundingTax.DeleteAll();
+            Integration.CalculatePurchaseRoundingTax(PurchHeader, PurchLine, TempDocumentRoundingTax);
+            PurchLine.Quantity := 1;
+            PurchLine."Quantity (Base)" := 1;
+            PurchLine."Direct Unit Cost" := PurchLine.Amount;
+            PurchLine."Prepayment Amount" := PurchLine.Amount;
+            DocumentRoundingExpenseFCY := PurchLine."Tax To Be Expensed";
+            Factor := PurchHeader."Currency Factor";
+            if Factor = 0 then
+                Factor := 1;
+            DocumentRoundingExpenseLCY := Round(DocumentRoundingExpenseFCY / Factor);
+            exit(true);
+        end;
         PurchLine.Validate(Quantity, 1);
         if PurchHeader."Prices Including VAT" then
             PurchLine.Validate("Direct Unit Cost", InvoiceRoundingAmount)
@@ -1269,6 +1346,8 @@ codeunit 444 "Purchase-Post Prepayments"
     local procedure PostPrepmtInvLineBuffer(PurchHeader: Record "Purchase Header"; PrepmtInvLineBuffer: Record "Prepayment Inv. Line Buffer"; DocumentType: Option Invoice,"Credit Memo"; PostingDescription: Text[100]; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; ExtDocNo: Text[35]; SrcCode: Code[10]; PostingNoSeriesCode: Code[20])
     var
         GenJnlLine: Record "Gen. Journal Line";
+        ExpenseLCY: Decimal;
+        ExpenseFCY: Decimal;
     begin
         GenJnlLine.InitNewLine(
             PurchHeader."Posting Date", PurchHeader."Document Date", PurchHeader."VAT Reporting Date", PostingDescription,
@@ -1278,6 +1357,25 @@ codeunit 444 "Purchase-Post Prepayments"
         GenJnlLine.CopyDocumentFields(DocType, DocNo, ExtDocNo, SrcCode, PostingNoSeriesCode);
         GenJnlLine.CopyFromPurchHeaderPrepmt(PurchHeader);
         GenJnlLine.CopyFromPrepmtInvoiceBuffer(PrepmtInvLineBuffer);
+        if DocumentTaxEnabled and not PrepmtInvLineBuffer.Adjustment and
+           (PrepmtInvLineBuffer."VAT Calculation Type" = PrepmtInvLineBuffer."VAT Calculation Type"::"Sales Tax")
+        then begin
+            DocumentTaxPrepayment.PrepareJournalLine(GenJnlLine);
+            if PrepmtInvLineBuffer."Invoice Rounding" then begin
+                ExpenseLCY := DocumentRoundingExpenseLCY;
+                ExpenseFCY := DocumentRoundingExpenseFCY;
+            end else begin
+                ExpenseLCY := DocumentTaxPrepayment.GetBufferExpense(TempDocumentTaxAllocation, PrepmtInvLineBuffer, false);
+                ExpenseFCY := DocumentTaxPrepayment.GetBufferExpense(TempDocumentTaxAllocation, PrepmtInvLineBuffer, true);
+            end;
+            if DocumentType = DocumentType::"Credit Memo" then begin
+                GenJnlLine.Amount -= ExpenseLCY;
+                GenJnlLine."Source Currency Amount" -= ExpenseFCY;
+            end else begin
+                GenJnlLine.Amount += ExpenseLCY;
+                GenJnlLine."Source Currency Amount" += ExpenseFCY;
+            end;
+        end;
 
         GenJnlLine.Correction := (DocumentType = DocumentType::"Credit Memo") and GLSetup."Mark Cr. Memos as Corrections";
         if not PrepmtInvLineBuffer.Adjustment then
@@ -1502,7 +1600,10 @@ codeunit 444 "Purchase-Post Prepayments"
                 repeat
                     if PurchLine."Prepmt. Line Amount" <> PurchLine."Prepmt. Amt. Inv." then begin
                         PurchLine."Prepmt. Amt. Inv." := PurchLine."Prepmt. Line Amount";
-                        PurchLine."Prepmt. Amount Inv. Incl. VAT" := PurchLine."Prepmt. Amt. Incl. VAT";
+                        if DocumentTaxEnabled then
+                            UpdateDocumentTaxPrepaymentAmounts(PurchLine)
+                        else
+                            PurchLine."Prepmt. Amount Inv. Incl. VAT" := PurchLine."Prepmt. Amt. Incl. VAT";
                         PurchLine.CalcPrepaymentToDeduct();
                         PurchLine."Prepmt VAT Diff. to Deduct" :=
                           PurchLine."Prepmt VAT Diff. to Deduct" + PurchLine."Prepayment VAT Difference";
@@ -1519,13 +1620,16 @@ codeunit 444 "Purchase-Post Prepayments"
             if PurchLine.FindSet(true) then
                 repeat
                     PurchLine."Prepmt. Amt. Inv." := PurchLine."Prepmt Amt Deducted";
-                    if PurchaseHeader."Prices Including VAT" then
-                        PurchLine."Prepmt. Amount Inv. Incl. VAT" := PurchLine."Prepmt. Amt. Inv."
+                    if DocumentTaxEnabled then
+                        UpdateDocumentTaxPrepaymentAmounts(PurchLine)
                     else
-                        PurchLine."Prepmt. Amount Inv. Incl. VAT" :=
-                          Round(
-                            PurchLine."Prepmt. Amt. Inv." * (100 + PurchLine."Prepayment VAT %") / 100,
-                            GetCurrencyAmountRoundingPrecision(PurchLine."Currency Code"));
+                        if PurchaseHeader."Prices Including VAT" then
+                            PurchLine."Prepmt. Amount Inv. Incl. VAT" := PurchLine."Prepmt. Amt. Inv."
+                        else
+                            PurchLine."Prepmt. Amount Inv. Incl. VAT" :=
+                              Round(
+                                PurchLine."Prepmt. Amt. Inv." * (100 + PurchLine."Prepayment VAT %") / 100,
+                                GetCurrencyAmountRoundingPrecision(PurchLine."Currency Code"));
                     PurchLine."Prepmt. Amt. Incl. VAT" := PurchLine."Prepmt. Amount Inv. Incl. VAT";
                     PurchLine."Prepayment Amount" := PurchLine."Prepmt. Amt. Inv.";
                     PurchLine."Prepmt Amt to Deduct" := 0;
@@ -1535,6 +1639,56 @@ codeunit 444 "Purchase-Post Prepayments"
                     PurchLine.Modify();
                 until PurchLine.Next() = 0;
         end;
+    end;
+
+    local procedure UpdateDocumentTaxPrepaymentAmounts(var PurchLine: Record "Purchase Line")
+    begin
+        PurchLine."Prepmt. Amount Inv. Incl. VAT" := PurchLine."Prepmt. Amt. Inv." +
+            DocumentTaxPrepayment.GetRecordedTax("Sales Tax Document Area"::Purchase, PurchLine."Document No.", PurchLine."Line No.", false, true);
+        PurchLine."Prepmt. VAT Amount Inv. (LCY)" :=
+            DocumentTaxPrepayment.GetRecordedTax("Sales Tax Document Area"::Purchase, PurchLine."Document No.", PurchLine."Line No.", true, false);
+    end;
+
+    local procedure PostDocumentPrepaymentTax(
+        PurchHeader: Record "Purchase Header"; PrepmtBuffer: Record "Prepayment Inv. Line Buffer";
+        var TotalBufferLCY: Record "Prepayment Inv. Line Buffer"; DocumentType: Option Invoice,"Credit Memo";
+        DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; ExtDocNo: Text[35]; SrcCode: Code[10];
+        PostingNoSeriesCode: Code[20]; PostingDescription: Text[100])
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        Currency: Record Currency;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        Integration: Codeunit "Sales Tax Document Integration";
+        TaxBalanceLCY: Decimal;
+        ExpenseLCY: Decimal;
+    begin
+        GenJnlLine.InitNewLine(
+            PurchHeader."Posting Date", PurchHeader."Document Date", PurchHeader."VAT Reporting Date", PostingDescription,
+            PurchHeader."Shortcut Dimension 1 Code", PurchHeader."Shortcut Dimension 2 Code", PurchHeader."Dimension Set ID", PurchHeader."Reason Code");
+        GenJnlLine.CopyDocumentFields(DocType, DocNo, ExtDocNo, SrcCode, PostingNoSeriesCode);
+        GenJnlLine.CopyFromPurchHeaderPrepmt(PurchHeader);
+        GenJnlLine."Gen. Posting Type" := GenJnlLine."Gen. Posting Type"::Purchase;
+        GenJnlLine."VAT Bus. Posting Group" := PrepmtBuffer."VAT Bus. Posting Group";
+        GenJnlLine."VAT Prod. Posting Group" := PrepmtBuffer."VAT Prod. Posting Group";
+        GenJnlLine."Tax Area Code" := PurchHeader."Tax Area Code";
+        GenJnlLine."System-Created Entry" := true;
+        DocumentTaxPrepayment.CopyTaxLines(TempDocumentTaxAllocation, TempTaxLine, 1);
+        Currency.Initialize(PurchHeader."Currency Code");
+        Integration.MergeRoundingTaxLines(
+            TempDocumentRoundingTax, TempTaxLine, PurchHeader."Currency Factor", Currency."Amount Rounding Precision");
+        Integration.PostDocumentTaxes(
+            TempTaxLine, GenJnlLine, GenJnlPostLine, PurchHeader."Currency Code", PurchHeader."Currency Factor",
+            DocumentType = DocumentType::"Credit Memo", TaxBalanceLCY);
+        ExpenseLCY := DocumentRoundingExpenseLCY;
+        TempDocumentTaxAllocation.Reset();
+        if TempDocumentTaxAllocation.FindSet() then
+            repeat
+                if TempDocumentTaxAllocation."Expense/Capitalize" or TempDocumentTaxAllocation."Use Tax" then
+                    ExpenseLCY += TempDocumentTaxAllocation."Tax Amount";
+            until TempDocumentTaxAllocation.Next() = 0;
+        if DocumentType = DocumentType::"Credit Memo" then
+            ExpenseLCY := -ExpenseLCY;
+        TotalBufferLCY."Amount Incl. VAT" += ExpenseLCY + TaxBalanceLCY - DocumentTaxAllocatedLCY;
     end;
 
     local procedure UpdatePostedPurchaseDocument(DocumentType: Option Invoice,"Credit Memo"; DocumentNo: Code[20])
