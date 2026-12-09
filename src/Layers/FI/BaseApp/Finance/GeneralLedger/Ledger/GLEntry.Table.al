@@ -818,10 +818,12 @@ table 17 "G/L Entry"
         key(Key7; "Transaction No.")
         {
         }
+#if not CLEAN30
         key(Key8; "Posting Date", "No. Series", "Document No.")
         {
             SumIndexFields = "Debit Amount", "Credit Amount";
         }
+#endif
         key(Key9; "IC Partner Code")
         {
         }

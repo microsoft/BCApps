@@ -5,12 +5,16 @@
 
 namespace Microsoft.Finance.GeneralLedger.Reports;
 
+#if not CLEAN30
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Foundation.Company;
 
 report 13400 "G/L Register FI"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to FI Core app.';
     DefaultLayout = RDLC;
     RDLCLayout = './Local/FinancialMgt/GeneralLedger/Reports/GLRegisterFI.rdlc';
     ApplicationArea = Basic, Suite;
@@ -159,4 +163,5 @@ report 13400 "G/L Register FI"
         TotalAmountCaptionLbl: Label 'Total Amount';
         CounterCaptionLbl: Label 'Entry Qty.';
 }
+#endif
 
