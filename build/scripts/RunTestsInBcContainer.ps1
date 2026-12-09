@@ -9,35 +9,8 @@ Param(
 )
 
 Import-Module $PSScriptRoot\EnlistmentHelperFunctions.psm1
+Import-Module $PSScriptRoot\DisabledTests.psm1 -Force
 Import-Module $PSScriptRoot\TestTolerance\TestTolerance.psm1 -Force
-
-function Get-DisabledTests
-{
-    param(
-        [string] $AppName
-    )
-
-    $baseFolder = Get-BaseFolder
-
-    # Convert app name to folder name format (replace spaces with underscores)
-    $appFolderName = $AppName -replace ' ', '_'
-
-    $disabledTests = @()
-
-    # Look for DisabledTests folders and find the app-specific subfolder
-    $disabledTestsFolders = Get-ChildItem -Path $baseFolder -Filter "DisabledTests" -Recurse -Directory
-    foreach ($disabledTestsFolder in $disabledTestsFolders) {
-        $appFolder = Join-Path $disabledTestsFolder.FullName $appFolderName
-        if (Test-Path $appFolder) {
-            $jsonFiles = Get-ChildItem -Path $appFolder -Filter "*.json"
-            foreach ($jsonFile in $jsonFiles) {
-                $disabledTests += (Get-Content -Raw -Path $jsonFile.FullName | ConvertFrom-Json)
-            }
-        }
-    }
-
-    return @($disabledTests)
-}
 
 <#
 .SYNOPSIS
