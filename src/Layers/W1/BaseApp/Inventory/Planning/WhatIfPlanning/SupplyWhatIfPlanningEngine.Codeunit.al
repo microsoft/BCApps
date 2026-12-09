@@ -146,6 +146,7 @@ codeunit 5455 "Supply What-If Planning Engine"
         RequisitionLine.DeleteAll(true);
 
         RequisitionLine.SetRange("Action Message", RequisitionLine."Action Message"::"Change Qty.");
+        DeleteSuggestionsNotIncreasingSupply(RequisitionLine);
         if RequisitionLine.FindSet() then begin
             RequisitionLine.ModifyAll("Accept Action Message", true);
 
@@ -170,6 +171,16 @@ codeunit 5455 "Supply What-If Planning Engine"
         repeat
             InsertWhatIfFromOutboundReservations(TempWhatIfImpact, FindReservationEntry);
         until FindReservationEntry.Next() = 0;
+    end;
+
+    local procedure DeleteSuggestionsNotIncreasingSupply(var RequisitionLine: Record "Requisition Line")
+    begin
+        // A suggestion that keeps or reduces the supply means the supply still covers its demand, so that demand is not impacted.
+        if RequisitionLine.FindSet(true) then
+            repeat
+                if RequisitionLine.Quantity <= RequisitionLine."Original Quantity" then
+                    RequisitionLine.Delete(true);
+            until RequisitionLine.Next() = 0;
     end;
 
     local procedure InsertWhatIfFromOutboundReservations(var TempWhatIfImpact: Record "What-If Impact" temporary; InboundReservationEntry: Record "Reservation Entry")
