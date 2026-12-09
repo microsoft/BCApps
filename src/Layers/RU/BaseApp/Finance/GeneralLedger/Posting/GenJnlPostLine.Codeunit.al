@@ -1183,7 +1183,8 @@ codeunit 12 "Gen. Jnl.-Post Line"
             if GLEntryVATAmountNotEmpty or (VATPostingParameters."Full VAT Amount ACY" <> 0) then
                 InitGLEntryVAT(
                     GenJnlLine, GenJnlLine."Account No.", '', VATPostingParameters."Full VAT Amount",
-                    VATPostingParameters."Full VAT Amount ACY", true);
+                    VATPostingParameters."Full VAT Amount ACY", true,
+                    VATPostingSetup."Trans. VAT Type" = VATPostingSetup."Trans. VAT Type"::"Amount + Tax");
             exit;
         end;
         if GLEntryVATAmountNotEmpty or
