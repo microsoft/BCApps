@@ -142,6 +142,60 @@ codeunit 139511 "SAF-T Tests"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
+    procedure ProductOfServiceItemAfterInventoryItemHasNoValuationMethodOrBarcode()
+    var
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        AuditFileExportHeader: Record "Audit File Export Header";
+        InventoryItem: Record Item;
+        ServiceItem: Record Item;
+        ItemReference: Record "Item Reference";
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+        TempBlob: Codeunit "Temp Blob";
+        InventoryProductXPath: Text;
+        ServiceProductXPath: Text;
+    begin
+        // [FEATURE] [Products]
+        // [SCENARIO 663758] The valuation method and the barcode of a product are not taken over from the previous product
+        Initialize();
+        ClearSourceCode();
+
+        // [GIVEN] Export of products is enabled
+        AuditExportDataTypeSetup.InsertRecord(
+            Enum::"Audit File Export Format"::SAFT, Enum::"Audit File Export Data Type"::Products, Enum::"Audit File Export Data Class"::MasterData, true);
+
+        // [GIVEN] Inventory item "I" with a barcode, followed by service item "S" without a barcode
+        LibraryInventory.CreateItem(InventoryItem);
+        ItemReference.Init();
+        ItemReference."Item No." := InventoryItem."No.";
+        ItemReference."Reference Type" := ItemReference."Reference Type"::"Bar Code";
+        ItemReference."Reference No." := LibraryUtility.GenerateGUID();
+        ItemReference.Insert();
+        LibraryInventory.CreateServiceTypeItem(ServiceItem);
+
+        // [GIVEN] G/L Account Mapping which has all G/L Accounts mapped and Audit File Export document
+        SAFTTestsHelper.CreateGLAccMappingWithLine(GLAccountMappingLine);
+        SAFTTestsHelper.CreateAuditFileExportDoc(AuditFileExportHeader, WorkDate(), WorkDate(), false);
+        VerifyDataCheckPassed(AuditFileExportHeader);
+
+        // [WHEN] Start export
+        SAFTTestsHelper.StartExport(AuditFileExportHeader);
+
+        // [THEN] The product of "I" has its valuation method and barcode
+        GetAuditFileContent(AuditFileExportHeader.ID, 1, TempBlob);
+        InitializeXmlReader(TempBlob);
+        InventoryProductXPath := '/AuditFile/MasterFiles/Products/Product[ProductCode="' + InventoryItem."No." + '"]';
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(InventoryProductXPath + '/ProductNumberCode', ItemReference."Reference No.");
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(InventoryProductXPath + '/ValuationMethod', 1);
+
+        // [THEN] The product of "S" has no valuation method and no barcode
+        ServiceProductXPath := '/AuditFile/MasterFiles/Products/Product[ProductCode="' + ServiceItem."No." + '"]';
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(ServiceProductXPath, 1);
+        LibraryXPathXMLReader.VerifyNodeAbsence(ServiceProductXPath + '/ValuationMethod');
+        LibraryXPathXMLReader.VerifyNodeAbsence(ServiceProductXPath + '/ProductNumberCode');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
     procedure ExportGeneralLedgerEntries()
     var
         GLAccountMappingLine: Record "G/L Account Mapping Line";
