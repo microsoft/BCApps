@@ -2,61 +2,73 @@
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "E2EErrorHandlingOfIntrastatReport"
+    "method": "E2EErrorHandlingOfIntrastatReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "E2EIntrastatReportITFileCreationCPM"
+    "method": "E2EIntrastatReportITFileCreationCPM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "E2EIntrastatReportITFileCreationCPQ"
+    "method": "E2EIntrastatReportITFileCreationCPQ",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "E2EIntrastatReportITFileCreationCSM"
+    "method": "E2EIntrastatReportITFileCreationCSM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "E2EIntrastatReportITFileCreationCSQ"
+    "method": "E2EIntrastatReportITFileCreationCSQ",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "E2EIntrastatReportITFileCreationNPM"
+    "method": "E2EIntrastatReportITFileCreationNPM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "E2EIntrastatReportITFileCreationNPQ"
+    "method": "E2EIntrastatReportITFileCreationNPQ",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "E2EIntrastatReportITFileCreationNSM"
+    "method": "E2EIntrastatReportITFileCreationNSM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "E2EIntrastatReportITFileCreationNSQ"
+    "method": "E2EIntrastatReportITFileCreationNSQ",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "GetPartnerIDFromVATRegNoOfSalesShipment"
+    "method": "GetPartnerIDFromVATRegNoOfSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "ValidateIntrastatReportLineDateWithQuarterlyPeriod"
+    "method": "ValidateIntrastatReportLineDateWithQuarterlyPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
-    "method": "ItemLedgerEntryForPurchase"
+    "method": "ItemLedgerEntryForPurchase",
+    "scope": "BCApps"
   }
 ]
