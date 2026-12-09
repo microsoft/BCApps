@@ -166,10 +166,12 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
             TransferRoute, LocationFrom, LocationTo, true, false, TransferRoute."Direct Transfer Posting"::"Direct Transfer");
         TransferRoute.Insert(true);
 
-        // [WHEN] The route is applied to header "H" and a real item line is released.
+        // [GIVEN] Header "H" applies the route and has an item line.
         LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, '');
         VerifyDirectPostingRouteApplied(TransferHeader, LocationTo.Code);
         CreateItemLineForRouteRelease(TransferHeader);
+
+        // [WHEN] Header "H" is released.
         LibraryInventory.ReleaseTransferOrder(TransferHeader);
 
         // [THEN] The persisted header is released with Direct Transfer posting.
@@ -225,9 +227,11 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
         TransferRoute."In-Transit Code" := LocationInTransit.Code;
         TransferRoute.Insert(true);
 
-        // [WHEN] Header "H" applies the route and is released with an item line.
+        // [GIVEN] Header "H" applies the route and has an item line.
         LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, LocationInTransit.Code);
         CreateItemLineForRouteRelease(TransferHeader);
+
+        // [WHEN] Header "H" is released.
         LibraryInventory.ReleaseTransferOrder(TransferHeader);
 
         // [THEN] Non-direct settings, transit and released status are retained.
