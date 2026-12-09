@@ -15,6 +15,7 @@ codeunit 139977 "Qlty. Fixture Test Handler" implements ITestHandler
 
     var
         FailureRoleID: Code[20];
+        FixtureAssignmentErr: Label 'Quality fixture assignment failure.';
 
     procedure FailOnRole(RoleID: Code[20])
     begin
@@ -45,6 +46,6 @@ codeunit 139977 "Qlty. Fixture Test Handler" implements ITestHandler
     local procedure FailBeforePermissionAssignment(var Rec: Record "Access Control"; RunTrigger: Boolean)
     begin
         if Rec."Role ID" = FailureRoleID then
-            Error('Quality fixture assignment failure.');
+            Error(FixtureAssignmentErr);
     end;
 }

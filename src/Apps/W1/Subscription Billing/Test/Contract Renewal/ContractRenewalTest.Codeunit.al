@@ -182,15 +182,13 @@ codeunit 139692 "Contract Renewal Test"
     [Test]
     procedure CheckDisallowChangesToContractRenewalQuote()
     var
-        Customer: Record Customer;
         SalesHeader: Record "Sales Header";
         LibraryERM: Codeunit "Library - ERM";
         SalesQuoteTestPage: TestPage "Sales Quote";
     begin
-        // [SCENARIO] User edits to a contract renewal quote header are refused.
+        // [SCENARIO] A user cannot change the currency on a contract renewal quote.
         Initialize();
-        // [GIVEN] A persisted contract renewal quote and a different customer.
-        ContractTestLibrary.CreateCustomer(Customer);
+        // [GIVEN] A persisted contract renewal quote.
         CreateFakeContractRenewalQuote(SalesHeader);
         Commit(); // retain data after asserterror
 
@@ -200,12 +198,27 @@ codeunit 139692 "Contract Renewal Test"
         asserterror SalesQuoteTestPage."Currency Code".SetValue(LibraryERM.CreateCurrencyWithRandomExchRates());
         // [THEN] The contract-linked header guard refuses the change.
         Assert.ExpectedError(HeaderCannotBeChangedErr);
+    end;
+
+    [Test]
+    procedure CheckDisallowCustomerChangeToContractRenewalQuote()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesQuoteTestPage: TestPage "Sales Quote";
+    begin
+        // [SCENARIO] A user cannot change the customer on a contract renewal quote.
+        Initialize();
+        // [GIVEN] A persisted contract renewal quote and a different customer.
+        ContractTestLibrary.CreateCustomer(Customer);
+        CreateFakeContractRenewalQuote(SalesHeader);
+        Commit(); // retain data after asserterror
 
         // [WHEN] The user changes the customer through the page instead of programmatic validation (CurrFieldNo = 0).
-        SalesHeader.Get(SalesHeader."Document Type"::Quote, SalesHeader."No.");
+        SalesQuoteTestPage.OpenEdit();
         SalesQuoteTestPage.GoToRecord(SalesHeader);
         asserterror SalesQuoteTestPage."Sell-to Customer No.".SetValue(Customer."No.");
-        // [THEN] The same contract-linked header guard refuses the change.
+        // [THEN] The contract-linked header guard refuses the change.
         Assert.ExpectedError(HeaderCannotBeChangedErr);
     end;
 
