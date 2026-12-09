@@ -29,12 +29,12 @@ codeunit 133740 "SV-AS Accuracy Test"
             if IsNullGuid(AgentUserSecurityId) then
                 AgentUserSecurityId := SampleAgentUtilities.EnableSampleAgent(Enum::"Custom Agent Sample"::"Sales Validation");
 
-            SetupPerSuiteTestData();
             Initialized := true;
-
             Commit();
         end;
 
+        SetupPerSuiteTestData();
+        SVASSkillConfiguration.ConfigureAgent(AgentUserSecurityId);
         LibraryAgent.EnsureAgentIsActive(AgentUserSecurityId);
         SVASTestLibrary.DeleteAllSalesOrders();
         ClearGlobals();
@@ -61,7 +61,7 @@ codeunit 133740 "SV-AS Accuracy Test"
             TurnSuccessful := LibraryAgent.RunTurnAndWait(AgentUserSecurityId, AgentTask);
 
             if TurnSuccessful then
-                TurnSuccessful := SVASTestLibrary.ValidateSalesOrdersReleased(ExpectedReleasedOrders, ExpectedNonReleasedOrders, ErrorReason)
+                TurnSuccessful := ValidateTurn(AgentTask, ErrorReason)
             else
                 ErrorReason := StrSubstNo(AgentStatusErr, AgentTask.Status);
 
@@ -69,6 +69,23 @@ codeunit 133740 "SV-AS Accuracy Test"
         until not ContinueWithNextTurn;
 
         Assert.IsTrue(TurnSuccessful, ErrorReason);
+    end;
+
+    local procedure ValidateTurn(AgentTask: Record "Agent Task"; var ErrorReason: Text): Boolean
+    var
+        ExpectedData: Codeunit "Test Input Json";
+        SalesOrdersExpected: Boolean;
+    begin
+        ExpectedData := AITTestContext.GetExpectedData();
+        ExpectedData.ElementExists(SalesOrdersTok, SalesOrdersExpected);
+        if SalesOrdersExpected then begin
+            if not SVASTestLibrary.ValidateSalesOrders(ExpectedData, CreatedSalesOrders, ErrorReason) then
+                exit(false);
+        end else
+            if not SVASTestLibrary.ValidateSalesOrdersReleased(ExpectedReleasedOrders, ExpectedNonReleasedOrders, ErrorReason) then
+                exit(false);
+
+        exit(SVASSkillConfiguration.ValidateSummary(AgentTask, ExpectedData, ErrorReason));
     end;
 
     local procedure SetupTurnData()
@@ -80,7 +97,7 @@ codeunit 133740 "SV-AS Accuracy Test"
         if not TurnSetupExists then
             exit;
 
-        SVASTestLibrary.CreateSalesOrderTestData(TurnSetup, ExpectedReleasedOrders, ExpectedNonReleasedOrders);
+        SVASTestLibrary.CreateSalesOrderTestData(TurnSetup, ExpectedReleasedOrders, ExpectedNonReleasedOrders, CreatedSalesOrders);
     end;
 
     local procedure SetupPerSuiteTestData()
@@ -94,6 +111,7 @@ codeunit 133740 "SV-AS Accuracy Test"
 
         SVASTestLibrary.CreateLocation(SuiteTestSetup);
         SVASTestLibrary.CreateCustomers(SuiteTestSetup);
+        SVASTestLibrary.CreateCurrencies(SuiteTestSetup);
 
         AITTestContext.SetEvalSuiteSetupCompleted();
     end;
@@ -102,14 +120,17 @@ codeunit 133740 "SV-AS Accuracy Test"
     begin
         Clear(ExpectedReleasedOrders);
         Clear(ExpectedNonReleasedOrders);
+        Clear(CreatedSalesOrders);
     end;
 
     var
         Assert: Codeunit "Library Assert";
         LibraryAgent: Codeunit "Library - Agent";
         SVASTestLibrary: Codeunit "SV-AS Test Library";
+        SVASSkillConfiguration: Codeunit "SV-AS Skill Configuration";
         AITTestContext: Codeunit "AIT Test Context";
-        ExpectedReleasedOrders, ExpectedNonReleasedOrders : List of [Code[20]];
+        ExpectedReleasedOrders, ExpectedNonReleasedOrders, CreatedSalesOrders : List of [Code[20]];
+        SalesOrdersTok: Label 'sales_orders', Locked = true;
         AgentUserSecurityId: Guid;
         Initialized: Boolean;
 }

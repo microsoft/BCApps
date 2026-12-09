@@ -39,30 +39,169 @@ codeunit 4351 "Custom Agents Wizard Setup"
             ICustomAgentSample := CustomAgentSampleValue;
             LoadSampleAgent(ICustomAgentSample, CustomAgentsBuffer, Success);
 
-            if not Success then
+            if Success then
+                SetBusinessSkillsSupport(CustomAgentSampleValue, ICustomAgentSample.GetAgentCode(), CustomAgentsBuffer)
+            else
                 FailedAgentSamples.Add(CustomAgentSampleValue);
         end;
 
         if CustomAgentsBuffer.FindSet() then;
     end;
 
+    /// <summary>
+    /// Imports the sample agent with its default configuration. Samples that support Business Skills use them.
+    /// </summary>
     procedure ImportAgent(AgentCode: Code[10]) AgentUserSecurityId: Guid
+    begin
+        exit(ImportAgent(AgentCode, true));
+    end;
+
+    /// <summary>
+    /// Imports the sample agent. For samples that support Business Skills, UseBusinessSkills selects between
+    /// short instructions with the sample's Business Skills and the sample's complete instructions without Business Skills.
+    /// </summary>
+    procedure ImportAgent(AgentCode: Code[10]; UseBusinessSkills: Boolean) AgentUserSecurityId: Guid
     var
         ICustomAgentSample: Interface ICustomAgentSample;
         ICustomAgentSampleTaskTemplate: Interface ICustomAgentSampleTaskTemplate;
         CustomAgentSampleEnum: Enum "Custom Agent Sample";
+    begin
+        if not FindSample(AgentCode, CustomAgentSampleEnum) then
+            Error(SampleAgentNotFoundErr, AgentCode);
+
+        ICustomAgentSample := CustomAgentSampleEnum;
+        ICustomAgentSampleTaskTemplate := CustomAgentSampleEnum;
+        AgentUserSecurityId := ImportAgentFromSample(ICustomAgentSample, ICustomAgentSampleTaskTemplate);
+        ApplySampleConfiguration(AgentUserSecurityId, CustomAgentSampleEnum, UseBusinessSkills);
+    end;
+
+    /// <summary>
+    /// Switches an agent created from a sample between its Business Skills configuration and its complete instructions.
+    /// Has no effect for samples that do not support Business Skills.
+    /// </summary>
+    procedure ApplySampleConfiguration(AgentUserSecurityId: Guid; AgentCode: Code[10]; UseBusinessSkills: Boolean)
+    var
+        CustomAgentSampleEnum: Enum "Custom Agent Sample";
+    begin
+        if not FindSample(AgentCode, CustomAgentSampleEnum) then
+            Error(SampleAgentNotFoundErr, AgentCode);
+
+        ApplySampleConfiguration(AgentUserSecurityId, CustomAgentSampleEnum, UseBusinessSkills);
+    end;
+
+    /// <summary>
+    /// Returns the complete instructions defined by the sample agent.
+    /// </summary>
+    procedure GetSampleInstructions(AgentCode: Code[10]): Text
+    var
+        CustomAgentSampleEnum: Enum "Custom Agent Sample";
+        ICustomAgentSample: Interface ICustomAgentSample;
+    begin
+        if not FindSample(AgentCode, CustomAgentSampleEnum) then
+            Error(SampleAgentNotFoundErr, AgentCode);
+
+        ICustomAgentSample := CustomAgentSampleEnum;
+        exit(GetSampleInstructions(ICustomAgentSample));
+    end;
+
+    /// <summary>
+    /// Replaces the instructions of an agent created from a sample. A new instructions version is saved only when the text changes.
+    /// </summary>
+    procedure SetAgentInstructions(AgentUserSecurityId: Guid; Instructions: Text)
+    var
+        CustomAgentSetup: Record "Custom Agent Setup";
+    begin
+        CustomAgentSetup.Get(AgentUserSecurityId);
+        if CustomAgentSetup.GetInstructions(AgentUserSecurityId) <> Instructions then
+            CustomAgentSetup.SetInstructions(Instructions);
+    end;
+
+    local procedure ApplySampleConfiguration(AgentUserSecurityId: Guid; CustomAgentSampleEnum: Enum "Custom Agent Sample"; UseBusinessSkills: Boolean)
+    var
+        CustomAgentSetup: Record "Custom Agent Setup";
+        ICustomAgentSample: Interface ICustomAgentSample;
+        ICustomAgentSampleSkills: Interface ICustomAgentSampleSkills;
+        Instructions: Text;
+    begin
+        ICustomAgentSampleSkills := CustomAgentSampleEnum;
+        if not ICustomAgentSampleSkills.SupportsBusinessSkills() then
+            exit;
+
+        ICustomAgentSample := CustomAgentSampleEnum;
+        if UseBusinessSkills then begin
+            ICustomAgentSampleSkills.SetupBusinessSkills();
+            Instructions := GetBusinessSkillsInstructions(ICustomAgentSampleSkills);
+        end else
+            Instructions := GetSampleInstructions(ICustomAgentSample);
+
+        CustomAgentSetup.Get(AgentUserSecurityId);
+        if CustomAgentSetup."Use Business Skills" <> UseBusinessSkills then begin
+            CustomAgentSetup."Use Business Skills" := UseBusinessSkills;
+            CustomAgentSetup.Modify(true);
+        end;
+
+        if CustomAgentSetup.GetInstructions(AgentUserSecurityId) <> Instructions then
+            CustomAgentSetup.SetInstructions(Instructions);
+    end;
+
+    local procedure FindSample(AgentCode: Code[10]; var CustomAgentSampleEnum: Enum "Custom Agent Sample"): Boolean
+    var
+        ICustomAgentSample: Interface ICustomAgentSample;
         CustomAgentSampleOrdinalValue: Integer;
     begin
         foreach CustomAgentSampleOrdinalValue in Enum::"Custom Agent Sample".Ordinals() do begin
             CustomAgentSampleEnum := Enum::"Custom Agent Sample".FromInteger(CustomAgentSampleOrdinalValue);
             ICustomAgentSample := CustomAgentSampleEnum;
-            if (ICustomAgentSample.GetAgentCode() = AgentCode) then begin
-                ICustomAgentSampleTaskTemplate := CustomAgentSampleEnum;
-                exit(ImportAgentFromSample(ICustomAgentSample, ICustomAgentSampleTaskTemplate));
-            end;
+            if ICustomAgentSample.GetAgentCode() = AgentCode then
+                exit(true);
         end;
 
-        Error(SampleAgentNotFoundErr, AgentCode);
+        exit(false);
+    end;
+
+    local procedure SetBusinessSkillsSupport(CustomAgentSampleEnum: Enum "Custom Agent Sample"; AgentCode: Code[10]; var CustomAgentsBuffer: Record "Custom Agents Sample Buffer")
+    var
+        ICustomAgentSampleSkills: Interface ICustomAgentSampleSkills;
+    begin
+        ICustomAgentSampleSkills := CustomAgentSampleEnum;
+        if not ICustomAgentSampleSkills.SupportsBusinessSkills() then
+            exit;
+
+        CustomAgentsBuffer.SetRange(Code, AgentCode);
+        if CustomAgentsBuffer.FindFirst() then begin
+            CustomAgentsBuffer."Supports Business Skills" := true;
+            CustomAgentsBuffer."Use Business Skills" := true;
+            CustomAgentsBuffer.Modify();
+        end;
+        CustomAgentsBuffer.SetRange(Code);
+    end;
+
+    local procedure GetBusinessSkillsInstructions(ICustomAgentSampleSkills: Interface ICustomAgentSampleSkills): Text
+    var
+        CustomAgentInstructions: Codeunit "Custom Agent Instructions";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        ICustomAgentSampleSkills.GetBusinessSkillsInstructions(OutStream);
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        exit(CustomAgentInstructions.ReadInstructionsFromStream(InStream));
+    end;
+
+    local procedure GetSampleInstructions(ICustomAgentSample: Interface ICustomAgentSample): Text
+    var
+        TempAgentImportBuffer: Record "Agent Import Buffer" temporary;
+        CustomAgentImport: Codeunit "Custom Agent Import";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutStream);
+        ICustomAgentSample.GetAgentDefinition(OutStream);
+        TempBlob.CreateInStream(InStream);
+        CustomAgentImport.CollectAgentsFromXml(InStream, TempAgentImportBuffer);
+        exit(TempAgentImportBuffer.GetInstructions());
     end;
 
     local procedure ImportAgentFromSample(ICustomAgentSample: Interface ICustomAgentSample; ICustomAgentSampleTaskTemplate: Interface ICustomAgentSampleTaskTemplate) AgentUserSecurityId: Guid

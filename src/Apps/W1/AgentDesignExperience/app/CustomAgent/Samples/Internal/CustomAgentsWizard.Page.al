@@ -117,6 +117,16 @@ page 4351 "Custom Agents Wizard"
                         Hyperlink(Rec.LearnMoreUrl);
                     end;
                 }
+                group(BusinessSkillsGroup)
+                {
+                    Caption = 'Business skills';
+                    InstructionalText = 'With business skills, the agent gets short instructions and reads how to do its work from business skills that you can review, change, activate, and deactivate. Additional skills that add business policies are created inactive. Without business skills, the agent gets complete instructions and does not use business skills.';
+                    Visible = Rec."Supports Business Skills";
+
+                    field(UseBusinessSkills; Rec."Use Business Skills")
+                    {
+                    }
+                }
             }
         }
     }
@@ -226,7 +236,7 @@ page 4351 "Custom Agents Wizard"
             Step2AgentDetailsGroupVisible := false;
             AgentCreatedTxt := StrSubstNo(AgentCreatedLbl, Rec.Name);
 
-            AgentUserSecurityId := CustomAgentsWizardSetup.ImportAgent(Rec.Code);
+            AgentUserSecurityId := CustomAgentsWizardSetup.ImportAgent(Rec.Code, Rec."Use Business Skills");
             if not IsNullGuid(AgentUserSecurityId) then begin
                 TempCustomAgentSetup.SetRange("User Security ID", AgentUserSecurityId);
                 Page.Run(Page::"Custom Agent Setup", TempCustomAgentSetup);
