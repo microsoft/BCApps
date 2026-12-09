@@ -212,11 +212,11 @@ codeunit 139627 "Shpfy Token Refresh Test"
         AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
         UpgradeMgt: Codeunit "Shpfy Upgrade Mgt.";
         UpgradeTag: Codeunit "Upgrade Tag";
-        NewStore: Text;
+        UnsharedStore: Text;
     begin
         // [SCENARIO] The upgrade shares the most recently issued token, because each new token revokes the previous one.
         // [GIVEN] A store that is not shared yet.
-        NewStore := CreateRegisteredStore(DaysFromNow(30));
+        UnsharedStore := CreateRegisteredStore(DaysFromNow(30));
         // [GIVEN] A store whose token in this company is newer than the one already shared by another company.
         NewerRegisteredStore.Get(CreateRegisteredStore(DaysFromNow(30)));
         CreateStoreAuthentication(NewerRegisteredStore.Store, DaysFromNow(10));
@@ -228,9 +228,9 @@ codeunit 139627 "Shpfy Token Refresh Test"
         RunStoreAuthenticationUpgrade();
 
         // [THEN] The store that was not shared gets this company's token, and the company keeps its access.
-        NewStoreAuthentication.Get(NewStore);
+        NewStoreAuthentication.Get(UnsharedStore);
         LibraryAssert.IsTrue(NewStoreAuthentication.HasRefreshToken(), 'The refresh token must be shared.');
-        LibraryAssert.IsTrue(AuthenticationMgt.AccessTokenExist(NewStore), 'A company that had its own token must keep its access.');
+        LibraryAssert.IsTrue(AuthenticationMgt.AccessTokenExist(UnsharedStore), 'A company that had its own token must keep its access.');
         // [THEN] Only the newer token replaces the token shared by another company.
         NewerStoreAuthentication.Get(NewerRegisteredStore.Store);
         LibraryAssert.AreEqual(NewerRegisteredStore."Refresh Token Expires At", NewerStoreAuthentication."Refresh Token Expires At", 'The newer token must replace the shared token.');
