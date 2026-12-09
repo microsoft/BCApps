@@ -7,6 +7,7 @@ BeforeAll {
     function global:Publish-BcContainerApp { param($appFile, $scope, $install, $upgrade, $sync) }
     function global:Copy-FileToBcContainer { param($containerName, $localPath, $containerPath) }
     function global:Invoke-ScriptInBcContainer { param($containerName, $usePwsh, $scriptblock, $argumentList) }
+    function global:Remove-BcContainerSession { param($containerName) }
     function global:docker { param($command, $name, $format, $template) }
 }
 
@@ -201,6 +202,52 @@ Describe 'NST experiment routing and staging' {
     }
 }
 
+Describe 'NST overlay clean process boundary' {
+    BeforeEach {
+        $script:zip = (New-Item -Path (Join-Path $TestDrive 'runtime.zip') -ItemType File -Force).FullName
+        $script:events = [Collections.Generic.List[string]]::new()
+        Mock Get-FileHash -ModuleName NstPublishExperiment { @{ Hash = 'C534FDD9E0905B4B6A26D0B35DADFFB53243C3477C91C884B7A67431CD590E82' } }
+        Mock Copy-FileToBcContainer -ModuleName NstPublishExperiment {
+            $script:events.Add("copy:$([IO.Path]::GetFileName($containerPath))")
+            if ($containerPath -like '*apply-overlay.ps1') {
+                (Get-Content -LiteralPath $localPath -Raw) | Should -Match 'param\(\[string\]\$root, \[string\]\$expectedHash\)'
+                $script:generatedScript = $localPath
+            }
+        }
+        Mock Remove-BcContainerSession -ModuleName NstPublishExperiment { $script:events.Add('close-session') }
+        Mock Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment { throw 'BCH bootstrap must not run the overlay' }
+        Mock docker -ModuleName NstPublishExperiment {
+            $global:LASTEXITCODE = 0
+            if ($command -eq 'inspect') { return 'id|process' }
+            $command | Should -Be 'exec'
+            $name | Should -Be 'test'
+            $format | Should -Be 'pwsh'
+            $args | Should -Contain '-NoLogo'
+            $args | Should -Contain '-NoProfile'
+            $args | Should -Contain '-NonInteractive'
+            $args | Should -Contain '-File'
+            $args | Should -Not -Contain '-ExecutionPolicy'
+            $script:events.Add('clean-process')
+        }
+        & $script:module { $script:PreparedContainers.Remove('test') }
+    }
+    It 'stages before closing the cached session, then uses a policy-enforced clean process' {
+        Initialize-NstPublishExperiment -ContainerName test -RuntimeZip $script:zip
+        ($script:events -join ',') | Should -Be 'copy:runtime.zip,copy:apply-overlay.ps1,close-session,clean-process'
+        Test-Path -LiteralPath $script:generatedScript | Should -BeFalse
+        & $script:module { $script:PreparedContainers.ContainsKey('test') } | Should -BeTrue
+        Should -Invoke Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment -Times 0
+    }
+    It 'propagates the clean process exit code without recording a prepared container' {
+        Mock docker -ModuleName NstPublishExperiment {
+            if ($command -eq 'inspect') { $global:LASTEXITCODE = 0; return 'id|process' }
+            $global:LASTEXITCODE = 1
+        }
+        { Initialize-NstPublishExperiment -ContainerName test -RuntimeZip $script:zip } | Should -Throw '*overlay process failed*'
+        & $script:module { $script:PreparedContainers.ContainsKey('test') } | Should -BeFalse
+    }
+}
+
 Describe 'Pinned AL-Go settings through repository hooks' -Skip:(-not $ALGoSettingsModulePath) {
     BeforeAll {
         Import-Module $ALGoSettingsModulePath -Force
@@ -389,9 +436,35 @@ Describe 'NST service file-release gate' {
         Mock Get-Process { @{ Path = 'another.exe' } }
         { Wait-NstFilesReleased -ServiceProcessId 42 -ExpectedExe NST.exe -Paths $script:target -TimeoutSeconds 0 } | Should -Throw '*PID was reused*'
     }
+    It 'rejects an image-mapped DLL that allows exclusive reads but cannot be overwritten' {
+        $dll = Join-Path $TestDrive 'OwnedOverlayProbe.dll'
+        Add-Type -TypeDefinition 'public class OwnedOverlayProbe { public static int Value => 1; }' -OutputAssembly $dll
+        $code = $waitFunction.Extent.Text + @'
+
+function Get-Process { param($Id, $ErrorAction) $null }
+$path = '__DLL__'
+$null = [Reflection.Assembly]::LoadFrom($path)
+$read = [IO.File]::Open($path, 'Open', 'Read', 'None')
+$read.Dispose()
+try {
+    Wait-NstFilesReleased -ServiceProcessId 42 -ExpectedExe NST.exe -Paths $path -TimeoutSeconds 0
+    throw 'Gate incorrectly accepted an image-mapped DLL.'
+} catch {
+    if ($_.Exception.Message -notlike '*not released*') { throw }
+}
+'image lock rejected'
+'@
+        $code = $code.Replace('__DLL__', $dll.Replace("'", "''"))
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
+        $output = & ([Diagnostics.Process]::GetCurrentProcess().MainModule.FileName) -NoProfile -NonInteractive -EncodedCommand $encoded 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        $output | Should -Contain 'image lock rejected'
+        $write = [IO.File]::Open($dll, 'Open', 'ReadWrite', 'None')
+        $write.Dispose()
+    }
 }
 
 AfterAll {
     Remove-Module Microsoft.BusinessCentral.Apps.Management, Microsoft.BusinessCentral.Management -ErrorAction SilentlyContinue
-    Remove-Item Function:\Publish-BcContainerApp, Function:\Copy-FileToBcContainer, Function:\Invoke-ScriptInBcContainer, Function:\docker
+    Remove-Item Function:\Publish-BcContainerApp, Function:\Copy-FileToBcContainer, Function:\Invoke-ScriptInBcContainer, Function:\Remove-BcContainerSession, Function:\docker
 }

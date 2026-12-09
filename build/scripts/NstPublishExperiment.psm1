@@ -65,9 +65,18 @@ function Initialize-NstPublishExperiment {
     if ($LASTEXITCODE -ne 0) { throw "Cannot inspect experiment container $ContainerName." }
     $root = "C:\run\my\nst-publish-$([guid]::NewGuid().ToString('N'))"
     Copy-FileToBcContainer -containerName $ContainerName -localPath $RuntimeZip -containerPath "$root\runtime.zip"
+    $overlayScript = New-TemporaryFile
+    try {
+        [IO.File]::WriteAllText($overlayScript.FullName, $script:ApplyOverlay.ToString())
+        Copy-FileToBcContainer -containerName $ContainerName -localPath $overlayScript.FullName -containerPath "$root\apply-overlay.ps1"
+    } finally {
+        Remove-Item -LiteralPath $overlayScript.FullName -ErrorAction Stop
+    }
     Remove-BcContainerSession -containerName $ContainerName
-    Invoke-ScriptInBcContainer -containerName $ContainerName -usePwsh $true -scriptblock $script:ApplyOverlay `
-        -argumentList $root, $script:RuntimeSha256
+    # Both BCH transports bootstrap BC admin modules. Replacement must run before any such imports.
+    docker exec $ContainerName pwsh -NoLogo -NoProfile -NonInteractive -File "$root\apply-overlay.ps1" `
+        -root $root -expectedHash $script:RuntimeSha256
+    if ($LASTEXITCODE -ne 0) { throw "NST overlay process failed in container $ContainerName (exit $LASTEXITCODE). No publication attempted." }
     $script:PreparedContainers[$ContainerName] = @{ Root = $root; Identity = "$identity" }
     Write-Host "NST experiment ready: container=$ContainerName identity=$identity payload=$script:RuntimeSha256 overlaySeconds=$($watch.Elapsed.TotalSeconds) throttle=4"
 }
@@ -86,7 +95,7 @@ $script:ApplyOverlay = {
             if ($released) {
                 foreach ($path in $Paths) {
                     try {
-                        $stream = [IO.File]::Open($path, 'Open', 'Read', 'None')
+                        $stream = [IO.File]::Open($path, 'Open', 'ReadWrite', 'None')
                         $stream.Dispose()
                     } catch [IO.IOException] { $released = $false }
                 }
@@ -117,6 +126,11 @@ $script:ApplyOverlay = {
     if ($folders.Count -ne 1) { throw 'Expected exactly one NST service folder.' }
     $service = $folders[0].FullName
     $exe = Join-Path $service 'Microsoft.Dynamics.Nav.Server.exe'
+    $apiPath = Join-Path $service 'Microsoft.Dynamics.Nav.Service.ManagementApi.dll'
+    if (@([AppDomain]::CurrentDomain.GetAssemblies() | Where-Object { -not $_.IsDynamic -and $_.Location -eq $apiPath }).Count) {
+        throw "Overlay process PID $PID already loaded the target API assembly; refusing replacement."
+    }
+    Write-Host "NST overlay bootstrap: PID=$PID; target API assembly is not loaded."
     if ((Get-Item -LiteralPath $exe).VersionInfo.FileVersion -ne $manifest.targetPlatformVersion) {
         throw 'Actual NST platform does not match 59099.'
     }
@@ -142,7 +156,7 @@ $script:ApplyOverlay = {
     $svc = Get-Service -Name $serviceName
     Stop-Service -InputObject $svc
     $svc.WaitForStatus('Stopped', [timespan]::FromMinutes(2))
-    # Stopped service status can precede process exit and DLL handle release.
+    # Image mappings can allow exclusive reads while still denying overwrite.
     Write-Host "Waiting for NST PID $serviceProcessId and overlay file handles to release."
     Wait-NstFilesReleased -ServiceProcessId $serviceProcessId -ExpectedExe $exe `
         -Paths @($manifest.payloadFiles | ForEach-Object { Join-Path $service $_.path.Substring(8).Replace('/', '\') })
