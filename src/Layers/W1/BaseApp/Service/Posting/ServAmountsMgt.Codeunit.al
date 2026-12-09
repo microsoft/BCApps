@@ -7,6 +7,7 @@ namespace Microsoft.Service.Posting;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Costing;
@@ -40,10 +41,22 @@ codeunit 5986 "Serv-Amounts Mgt."
         RoundingLineIsInserted: Boolean;
         IsInitialized: Boolean;
         SuppressCommit: Boolean;
+        TempDocumentTaxServiceLine: Record "Service Line" temporary;
+        TempDocumentTaxSourceLine: Record "Service Line" temporary;
+        TempDocumentTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        DocumentTaxServiceHeader: Record "Service Header";
+        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxPrepared: Boolean;
+        DocumentTaxQtyType: Integer;
+        DocumentTaxAmountLCY: Decimal;
+        TaxInputChangedErr: Label 'The quantities, prices, discounts, or tax settings have changed since sales tax was calculated. Restart posting to recalculate the document tax.';
 
     procedure Initialize(CurrencyCode: Code[10])
     begin
         RoundingLineIsInserted := false;
+        DocumentTaxPrepared := false;
+        DocumentTaxAmountLCY := 0;
         GetCurrency(CurrencyCode, Currency);
         SalesSetup.Get();
         IsInitialized := true;
@@ -58,6 +71,84 @@ codeunit 5986 "Serv-Amounts Mgt."
     procedure Finalize()
     begin
         IsInitialized := false;
+        DocumentTaxPrepared := false;
+    end;
+
+    internal procedure PrepareDocumentTax(ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; QtyType: Integer)
+    var
+        SavedServiceLine: Record "Service Line";
+    begin
+        DocumentTaxPrepared := ServiceTaxIntegration.PreviewServiceQuantity(
+            ServiceHeader, ServiceLine, QtyType, TempDocumentTaxServiceLine, TempDocumentTaxAmountLine);
+        DocumentTaxQtyType := QtyType;
+        DocumentTaxServiceHeader := ServiceHeader;
+        DocumentTaxAmountLCY := 0;
+        if not DocumentTaxPrepared then
+            exit;
+        TempDocumentTaxSourceLine.Reset();
+        TempDocumentTaxSourceLine.DeleteAll();
+        SavedServiceLine.Copy(ServiceLine);
+        ServiceLine.Reset();
+        ServiceLine.SetRange("Document Type", ServiceHeader."Document Type");
+        ServiceLine.SetRange("Document No.", ServiceHeader."No.");
+        if ServiceLine.FindSet() then
+            repeat
+                TempDocumentTaxSourceLine := ServiceLine;
+                TempDocumentTaxSourceLine.Insert();
+            until ServiceLine.Next() = 0;
+        ServiceLine.Copy(SavedServiceLine);
+    end;
+
+    internal procedure GetDocumentTax(var TempTaxLine: Record "Sales Tax Amount Line" temporary; var AllocatedTaxLCY: Decimal): Boolean
+    begin
+        if not DocumentTaxPrepared then
+            exit(false);
+        TempTaxLine.Copy(TempDocumentTaxAmountLine, true);
+        AllocatedTaxLCY := DocumentTaxAmountLCY;
+        exit(true);
+    end;
+
+    local procedure DivideDocumentTaxAmount(QtyType: Integer; ServLineQty: Decimal; ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"): Boolean
+    var
+        TempPreviewServiceLine: Record "Service Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        SourceServiceLine: Record "Service Line";
+    begin
+        if DocumentTaxPrepared then
+            if (ServiceHeader."Tax Area Code" <> DocumentTaxServiceHeader."Tax Area Code") or
+               (ServiceHeader."Currency Code" <> DocumentTaxServiceHeader."Currency Code") or
+               (ServiceHeader."Currency Factor" <> DocumentTaxServiceHeader."Currency Factor") or
+               (ServiceHeader."Posting Date" <> DocumentTaxServiceHeader."Posting Date") or
+               (ServiceHeader."Prices Including VAT" <> DocumentTaxServiceHeader."Prices Including VAT") or
+               (ServiceHeader."VAT Base Discount %" <> DocumentTaxServiceHeader."VAT Base Discount %")
+            then
+                Error(TaxInputChangedErr);
+        if not DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(ServiceHeader."Tax Area Code") then
+            exit(false);
+        if DocumentTaxPrepared then begin
+            if (DocumentTaxQtyType <> QtyType) or
+               not TempDocumentTaxSourceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.")
+            then
+                Error(TaxInputChangedErr);
+            ServiceTaxIntegration.CheckServiceTaxInput(ServiceLine, TempDocumentTaxSourceLine);
+            TempPreviewServiceLine.Copy(TempDocumentTaxServiceLine, true);
+        end else begin
+            SourceServiceLine := ServiceLine;
+            ServiceTaxIntegration.PreviewServiceQuantity(ServiceHeader, SourceServiceLine, QtyType, TempPreviewServiceLine, TempTaxLine);
+        end;
+        if not TempPreviewServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.") then
+            Error(TaxInputChangedErr);
+        if TempPreviewServiceLine.Quantity <> ServLineQty then
+            Error(TaxInputChangedErr);
+        ServiceLine."Line Amount" := TempPreviewServiceLine."Line Amount";
+        ServiceLine."Line Discount Amount" := TempPreviewServiceLine."Line Discount Amount";
+        ServiceLine."Inv. Discount Amount" := TempPreviewServiceLine."Inv. Discount Amount";
+        ServiceLine."Pmt. Discount Amount" := TempPreviewServiceLine."Pmt. Discount Amount";
+        ServiceLine.Amount := TempPreviewServiceLine.Amount;
+        ServiceLine."VAT Base Amount" := TempPreviewServiceLine."VAT Base Amount";
+        ServiceLine."Amount Including VAT" := TempPreviewServiceLine."Amount Including VAT";
+        ServiceLine."VAT %" := TempPreviewServiceLine."VAT %";
+        exit(true);
     end;
 
     procedure DivideAmount(QtyType: Option General,Invoicing,Shipping; ServLineQty: Decimal; var ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; var TempVATAmountLine: Record "VAT Amount Line"; var TempVATAmountLineRemainder: Record "VAT Amount Line")
@@ -70,6 +161,11 @@ codeunit 5986 "Serv-Amounts Mgt."
             exit;
 
         OnBeforeDivideAmount(ServiceHeader, ServiceLine, QtyType, ServLineQty, TempVATAmountLine, TempVATAmountLineRemainder);
+
+        if DivideDocumentTaxAmount(QtyType, ServLineQty, ServiceHeader, ServiceLine) then begin
+            OnAfterDivideAmount(ServiceHeader, ServiceLine, QtyType, ServLineQty, TempVATAmountLine, TempVATAmountLineRemainder);
+            exit;
+        end;
 
         if ServLineQty = 0 then begin
             ServiceLine."Line Amount" := 0;
@@ -301,6 +397,8 @@ codeunit 5986 "Serv-Amounts Mgt."
         end;
 
         OnRoundAmountOnBeforeIncrAmount(ServiceLine, TotalServiceLine, TotalServiceLineLCY, UseDate, NoVAT);
+        if DocumentTaxPrepared then
+            DocumentTaxAmountLCY += ServiceLine."Amount Including VAT" - ServiceLine.Amount;
         IncrAmount(ServiceLine, TotalServiceLineLCY, ServiceHeader."Prices Including VAT");
         if ServiceLine."VAT %" <> 0 then
             TotalServiceLineLCY."VAT %" := ServiceLine."VAT %";
@@ -487,7 +585,9 @@ codeunit 5986 "Serv-Amounts Mgt."
         if not IsInitialized then
             Initialize(ServHeader."Currency Code");
         TempVATAmountLineRemainder.DeleteAll();
-        OldServLine.CalcVATAmountLines(QtyType, ServHeader, OldServLine, TempVATAmountLine, false);
+        PrepareDocumentTax(ServHeader, OldServLine, QtyType);
+        if not DocumentTaxPrepared then
+            OldServLine.CalcVATAmountLines(QtyType, ServHeader, OldServLine, TempVATAmountLine, false);
         GLSetup.Get();
         SalesSetup.Get();
         GetCurrency(ServHeader."Currency Code", Currency);
@@ -517,8 +617,10 @@ codeunit 5986 "Serv-Amounts Mgt."
                     QtyType::Consuming:
                         begin
                             ServLineQty := ServLine."Qty. to Consume";
-                            ServLine."Unit Price" := 0;
-                            ServLine."Inv. Discount Amount" := 0;
+                            if not DocumentTaxPrepared then begin
+                                ServLine."Unit Price" := 0;
+                                ServLine."Inv. Discount Amount" := 0;
+                            end;
                         end;
                     QtyType::Shipping:
                         begin
@@ -526,7 +628,7 @@ codeunit 5986 "Serv-Amounts Mgt."
                                 ServLineQty := ServLine.Quantity
                             else
                                 ServLineQty := ServLine."Qty. to Ship";
-                            if OldServLine."Qty. to Consume" <> 0 then begin
+                            if (OldServLine."Qty. to Consume" <> 0) and not DocumentTaxPrepared then begin
                                 ServLine."Unit Price" := 0;
                                 ServLine."Inv. Discount Amount" := 0;
                                 ServLine.Amount := 0;
@@ -539,6 +641,9 @@ codeunit 5986 "Serv-Amounts Mgt."
                 DivideAmount(QtyType, ServLineQty, ServHeader, ServLine, TempVATAmountLine, TempVATAmountLineRemainder);
 
                 ServLine.Quantity := ServLineQty;
+                if DocumentTaxPrepared then
+                    if TempDocumentTaxServiceLine.Get(ServLine."Document Type", ServLine."Document No.", ServLine."Line No.") then
+                        ServLine."Quantity (Base)" := TempDocumentTaxServiceLine."Quantity (Base)";
                 if ServLineQty <> 0 then begin
                     if (ServLine.Amount <> 0) and not RoundingLineInserted() then
                         if TotalServiceLine.Amount = 0 then begin

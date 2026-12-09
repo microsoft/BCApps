@@ -6,8 +6,12 @@ namespace Microsoft.Service.Test;
 
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
+using Microsoft.Finance.VAT.Ledger;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Pricing;
@@ -15,6 +19,7 @@ using Microsoft.Sales.Setup;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using Microsoft.Service.Pricing;
+using Microsoft.Service.Posting;
 using Microsoft.Service.Setup;
 using System.TestLibraries.Utilities;
 
@@ -22,6 +27,7 @@ codeunit 136130 "Service Statistics"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -65,6 +71,248 @@ codeunit 136130 "Service Statistics"
         AdjProfitLCYErr: Label 'Adjusted Profit (LCY) is incorrect for service order %1.', Comment = '%1 is a document number.';
         AdjProfitPctErr: Label 'Adjusted Profit Percent  is incorrect for service order %1.', Comment = '%1 is a document number.';
         InvDiscountAmountErr: Label 'Posted Service Invoice Line should have the Invoice Discount Amount';
+        ChangeDocumentTaxPrice: Boolean;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceQuantityStatisticsUseWholeCAScopeWithoutChangingSource()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        ServiceHeader: Record "Service Header";
+        TempServiceLine: Record "Service Line" temporary;
+        TempPreview: Record "Service Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
+        OriginalView: Text;
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreateServiceDocumentTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        PreparePolicyServiceHeader(ServiceHeader, TaxArea.Code);
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 10000);
+        TempServiceLine."Qty. to Invoice" := 1;
+        TempServiceLine."Inv. Disc. Amount to Invoice" := 5;
+        TempServiceLine.Modify();
+        CreatePolicyServiceLine(TempServiceLine, ServiceHeader, TaxDetail."Tax Group Code", 20000);
+        TempServiceLine."Qty. to Invoice" := 1;
+        TempServiceLine."Inv. Disc. Amount to Invoice" := 5;
+        TempServiceLine.Modify();
+        TempServiceLine.SetRange("Line No.", 20000);
+        OriginalView := TempServiceLine.GetView();
+
+        Assert.IsTrue(
+            ServiceTaxIntegration.PreviewServiceQuantity(ServiceHeader, TempServiceLine, 1, TempPreview, TempTaxLine),
+            'Invoicing statistics must use shared tax.');
+
+        Assert.AreEqual(OriginalView, TempServiceLine.GetView(), 'Preview must preserve filters.');
+        TempServiceLine.TestField("Line Amount", 110);
+        TempServiceLine.TestField("Inv. Discount Amount", 10);
+        TempPreview.CalcSums(Amount, "Amount Including VAT");
+        TempPreview.TestField(Amount, 100);
+        TempPreview.TestField("Amount Including VAT", 110);
+        TempTaxLine.FindFirst();
+        TempTaxLine.TestField("Tax Base Amount", 100);
+        TempTaxLine.TestField("Calculated Tax Amount", 10);
+        TaxArea."Sales Tax Calculation Mode" := TaxArea."Sales Tax Calculation Mode"::Legacy;
+        TaxArea.Modify();
+        Assert.IsFalse(
+            ServiceTaxIntegration.PreviewServiceQuantity(ServiceHeader, TempServiceLine, 1, TempPreview, TempTaxLine),
+            'Legacy must retain the existing service calculation.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServiceStatisticsDiscountAndEditedTaxArePostedOnce()
+    var
+        TaxArea: Record "Tax Area";
+        ServiceHeader: Record "Service Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceLine: Record "Service Line";
+        TempPreview: Record "Service Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TaxDifference: Record "Sales Tax Amount Difference";
+        SalesSetup: Record "Sales & Receivables Setup";
+        GLSetup: Record "General Ledger Setup";
+        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
+        TaxAccountNo: Code[20];
+        SourceNo: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePostingTaxServiceDocument(ServiceHeader, ServiceLine, TaxAccountNo, false);
+        SalesSetup.Get();
+        SalesSetup."Allow VAT Difference" := true;
+        SalesSetup.Modify();
+        GLSetup.Get();
+        GLSetup."Max. VAT Difference Allowed" := 1;
+        GLSetup.Modify();
+        ServiceTaxIntegration.UpdateServiceStatistics(ServiceHeader, TempTaxLine, 0, true, 40);
+        Clear(ServiceLine);
+        ServiceTaxIntegration.PreviewServiceQuantity(ServiceHeader, ServiceLine, 0, TempPreview, TempTaxLine);
+        TempPreview.CalcSums(Amount, "Amount Including VAT");
+        TempPreview.TestField(Amount, 360);
+        TempPreview.TestField("Amount Including VAT", 422);
+        TempTaxLine.FindFirst();
+        TempTaxLine.Validate("Tax Amount", TempTaxLine."Tax Amount" + 0.02);
+        TempTaxLine.Modified := true;
+        TempTaxLine.Modify();
+        ServiceTaxIntegration.UpdateServiceStatistics(ServiceHeader, TempTaxLine, 0, false, 0);
+        SourceNo := ServiceHeader."No.";
+
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        VerifyPostedServiceDocumentTax(SourceNo, TaxAccountNo, 360, 62.02, 62.02);
+        TaxDifference.SetRange("Document Product Area", TaxDifference."Document Product Area"::Service);
+        TaxDifference.SetRange("Document No.", SourceNo);
+        Assert.IsTrue(TaxDifference.IsEmpty(), 'Posting must consume the applied tax difference.');
+        ServiceInvoiceHeader.SetRange("Pre-Assigned No.", SourceNo);
+        ServiceInvoiceHeader.FindFirst();
+        TaxDifference.SetRange("Document Product Area", TaxDifference."Document Product Area"::"Posted Service");
+        TaxDifference.SetRange("Document No.", ServiceInvoiceHeader."No.");
+        TaxDifference.FindFirst();
+        TaxDifference.TestField("Document Type", TaxDifference."Document Type"::Invoice);
+        TaxDifference.TestField("Tax Difference", 0.02);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServicePartialInvoiceUsesFCYQuantityThreshold()
+    var
+        TaxArea: Record "Tax Area";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        Currency: Record Currency;
+        TaxAccountNo: Code[20];
+        SourceNo: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePostingTaxServiceDocument(ServiceHeader, ServiceLine, TaxAccountNo, true);
+        LibraryERM.CreateCurrency(Currency);
+        LibraryERM.CreateExchangeRate(Currency.Code, WorkDate(), 2, 2);
+        ServiceHeader."Currency Code" := Currency.Code;
+        ServiceHeader."Currency Factor" := 2;
+        ServiceHeader.Modify();
+        Clear(ServiceLine);
+        ServiceLine.SetRange("Document Type", ServiceHeader."Document Type");
+        ServiceLine.SetRange("Document No.", ServiceHeader."No.");
+        if ServiceLine.FindSet() then
+            repeat
+                ServiceLine."Currency Code" := Currency.Code;
+                ServiceLine.Validate("Qty. to Ship", 5);
+                ServiceLine.Validate("Qty. to Invoice", 5);
+                ServiceLine.Modify(true);
+            until ServiceLine.Next() = 0;
+        SourceNo := ServiceHeader."No.";
+
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        VerifyPostedServiceDocumentTax(SourceNo, TaxAccountNo, 200, 20, 10);
+        ServiceLine.FindFirst();
+        ServiceLine.TestField("Quantity Invoiced", 5);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ServicePostingRejectsPriceChangedAfterTaxCalculation()
+    var
+        TaxArea: Record "Tax Area";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        TaxAccountNo: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        CreatePostingTaxServiceDocument(ServiceHeader, ServiceLine, TaxAccountNo, true);
+        ChangeDocumentTaxPrice := true;
+        BindSubscription(this);
+
+        asserterror LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        Assert.ExpectedError('have changed since sales tax was calculated');
+        UnbindSubscription(this);
+        ChangeDocumentTaxPrice := false;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Serv-Amounts Mgt.", 'OnBeforeDivideAmount', '', false, false)]
+    local procedure ChangeServicePostingTaxInput(var ServiceLine: Record "Service Line"; QtyType: Option General,Invoicing,Shipping)
+    begin
+        if ChangeDocumentTaxPrice and (QtyType = QtyType::Invoicing) then
+            ServiceLine."Unit Price" += 1;
+    end;
+
+    local procedure CreatePostingTaxServiceDocument(
+        var ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; var TaxAccountNo: Code[20]; IsOrder: Boolean)
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GLAccount: Record "G/L Account";
+        SalesSetup: Record "Sales & Receivables Setup";
+        LineIndex: Integer;
+    begin
+        CreateServiceDocumentTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        TaxAccountNo := LibraryERM.CreateGLAccountNo();
+        TaxJurisdiction."Tax Account (Sales)" := TaxAccountNo;
+        TaxJurisdiction.Modify();
+        SalesSetup.Get();
+        SalesSetup."Calc. Inv. Discount" := false;
+        SalesSetup."Invoice Rounding" := false;
+        SalesSetup.Modify();
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Sales Tax", 0);
+        GLAccount.Get(LibraryERM.CreateGLAccountWithSalesSetup());
+        GLAccount."VAT Prod. Posting Group" := VATPostingSetup."VAT Prod. Posting Group";
+        GLAccount."Tax Group Code" := TaxDetail."Tax Group Code";
+        GLAccount.Modify();
+        if IsOrder then
+            LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Order, CreateCustomer())
+        else
+            LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CreateCustomer());
+        ServiceHeader."VAT Bus. Posting Group" := VATPostingSetup."VAT Bus. Posting Group";
+        ServiceHeader."Tax Area Code" := TaxArea.Code;
+        ServiceHeader."Tax Liable" := true;
+        ServiceHeader."Prices Including VAT" := false;
+        ServiceHeader."VAT Base Discount %" := 0;
+        ServiceHeader.Modify();
+        for LineIndex := 1 to 2 do begin
+            LibraryService.CreateServiceLineWithQuantity(ServiceLine, ServiceHeader, ServiceLine.Type::"G/L Account", GLAccount."No.", 10);
+            ServiceLine.Validate("Unit Price", 20);
+            ServiceLine.Modify(true);
+        end;
+    end;
+
+    local procedure VerifyPostedServiceDocumentTax(SourceNo: Code[20]; TaxAccountNo: Code[20]; NetAmount: Decimal; TaxAmount: Decimal; TaxAmountLCY: Decimal)
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        GLEntry: Record "G/L Entry";
+        VATEntry: Record "VAT Entry";
+    begin
+        ServiceInvoiceHeader.SetRange("Pre-Assigned No.", SourceNo);
+        if not ServiceInvoiceHeader.FindFirst() then begin
+            ServiceInvoiceHeader.SetRange("Pre-Assigned No.");
+            ServiceInvoiceHeader.SetRange("Order No.", SourceNo);
+            ServiceInvoiceHeader.FindFirst();
+        end;
+        ServiceInvoiceHeader.CalcFields(Amount, "Amount Including VAT");
+        ServiceInvoiceHeader.TestField(Amount, NetAmount);
+        ServiceInvoiceHeader.TestField("Amount Including VAT", NetAmount + TaxAmount);
+        GLEntry.SetRange("Document No.", ServiceInvoiceHeader."No.");
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, 0);
+        GLEntry.SetRange("G/L Account No.", TaxAccountNo);
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, -TaxAmountLCY);
+        VATEntry.SetRange("Document No.", ServiceInvoiceHeader."No.");
+        VATEntry.CalcSums(Amount);
+        VATEntry.TestField(Amount, -TaxAmountLCY);
+    end;
 
     [Test]
     [Scope('OnPrem')]

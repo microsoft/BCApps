@@ -10,6 +10,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.AuditCodes;
@@ -216,6 +217,9 @@ codeunit 5988 "Serv-Documents Mgt."
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         TempVATAmountLineForSLE: Record "VAT Amount Line" temporary;
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
+        TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary;
+        TempTaxServiceLine: Record "Service Line" temporary;
+        DocumentTaxIntegration: Codeunit "Sales Tax Document Integration";
         DummyTrackingSpecification: Record "Tracking Specification";
         Item: Record Item;
         ServItemMgt: Codeunit ServItemManagement;
@@ -227,6 +231,7 @@ codeunit 5988 "Serv-Documents Mgt."
         RemQtyToBeConsumed: Decimal;
         RemQtyToBeConsumedBase: Decimal;
         TotalAmount: Decimal;
+        AllocatedTaxLCY: Decimal;
         LineCount: Integer;
         ApplToServEntryNo: BigInteger;
         WarrantyNo: BigInteger;
@@ -239,6 +244,7 @@ codeunit 5988 "Serv-Documents Mgt."
         LineCount := 0;
 
         OnBeforePostDocumentLines(ServHeader, ServLine, Ship, Consume, Invoice);
+        ServAmountsMgt.PrepareDocumentTax(ServHeader, ServLine, 1);
 
         // init cu for posting SLE type Usage
         ServPostingJnlsMgt.InitServiceRegister(NextServLedgerEntryNo, NextWarrantyLedgerEntryNo);
@@ -492,6 +498,17 @@ codeunit 5988 "Serv-Documents Mgt."
             InvoicePostingInterface.SetParameters(InvoicePostingParameters);
             InvoicePostingInterface.SetTotalLines(TotalServiceLine, TotalServiceLineLCY);
             ServPostingJnlsMgt.PostLines(ServHeader, InvoicePostingInterface, Window, TotalAmount);
+            if ServAmountsMgt.GetDocumentTax(TempDocumentTaxLine, AllocatedTaxLCY) then begin
+                TempTaxServiceLine.Copy(ServLine, true);
+                TempTaxServiceLine.Reset();
+                TempTaxServiceLine.SetRange("VAT Calculation Type", TempTaxServiceLine."VAT Calculation Type"::"Sales Tax");
+                if TempTaxServiceLine.FindFirst() then
+                    ServPostingJnlsMgt.PostDocumentSalesTaxLines(
+                        ServHeader, TempTaxServiceLine, TempDocumentTaxLine, TotalServiceLineLCY, AllocatedTaxLCY, InvoicePostingParameters);
+                DocumentTaxIntegration.ConsumeDocumentTaxDifferences(
+                    "Sales Tax Document Area"::Service, ServHeader."Document Type".AsInteger(), ServHeader."No.",
+                    GenJnlLineDocType.AsInteger(), GenJnlLineDocNo);
+            end;
             ServPostingJnlsMgt.PostSalesTaxLines(ServHeader, TotalServiceLineLCY, InvoicePostingParameters);
 
             // Post customer entry

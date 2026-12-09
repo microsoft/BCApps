@@ -500,13 +500,16 @@ codeunit 412 "Sales Tax Document Integration"
         if DocumentArea = DocumentArea::Sales then
             PostedArea := PostedArea::"Posted Sale"
         else
-            PostedArea := PostedArea::"Posted Purchase";
+            if DocumentArea = DocumentArea::Service then
+                PostedArea := PostedArea::"Posted Service"
+            else
+                PostedArea := PostedArea::"Posted Purchase";
         TaxDifference.CopyTaxDifferenceRecords(
             DocumentArea, DocumentType, DocumentNo, PostedArea, PostedDocumentType, PostedDocumentNo);
         TaxDifference.ClearDocDifference(DocumentArea.AsInteger(), DocumentType, DocumentNo);
     end;
 
-    local procedure SetStatisticsTaxBaseline(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    internal procedure SetStatisticsTaxBaseline(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
     begin
         TempSalesTaxAmountLine.Reset();
         if TempSalesTaxAmountLine.FindSet() then
@@ -1023,7 +1026,7 @@ codeunit 412 "Sales Tax Document Integration"
             Error(InvoiceDiscountBaseErr);
     end;
 
-    local procedure SaveStatisticsDifferences(
+    internal procedure SaveStatisticsDifferences(
         var EditedTaxLine: Record "Sales Tax Amount Line" temporary; var TempCurrentTaxLine: Record "Sales Tax Amount Line" temporary;
         DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20];
         CurrencyCode: Code[10]; CurrencyFactor: Decimal; AllowTaxDifference: Boolean)
