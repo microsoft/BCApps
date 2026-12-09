@@ -198,7 +198,7 @@ codeunit 5605 "Calculate Disposal"
         OnAfterGetDisposalMethod(DisposalMethod);
     end;
 
-    procedure GetErrorDisposal(FANo: Code[20]; DeprBookCode: Code[10]; OnlyGainLoss: Boolean; MaxDisposalNo: Integer; var EntryAmounts: array[14] of Decimal; var EntryNumbers: array[14] of Integer)
+    procedure GetErrorDisposal(FANo: Code[20]; DeprBookCode: Code[10]; OnlyGainLoss: Boolean; MaxDisposalNo: Integer; var EntryAmounts: array[14] of Decimal; var EntryNumbers: array[14] of BigInteger)
     var
         FALedgEntry: Record "FA Ledger Entry";
         i: Integer;
