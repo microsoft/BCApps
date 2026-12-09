@@ -208,19 +208,13 @@ codeunit 40030 "Table and Field Move Mappings"
     local procedure AddDepreciationDifferencesFIMappings()
     var
         EnvironmentInformation: Codeunit "Environment Information";
-        CurrModuleInfo: ModuleInfo;
-        AppliesFromVersion: Version;
     begin
         if EnvironmentInformation.GetApplicationFamily() <> 'FI' then
             exit;
         if not IsAppInstalled(DepreciationDifferencesFIAppIdLbl) then
             exit;
 
-        NavApp.GetCurrentModuleInfo(CurrModuleInfo);
-        AppliesFromVersion := Version.Create(30, 0);
         // Historical names must remain available after the legacy schema is removed.
-        AddTableMapping(BaseAppAppIdLbl, BaseApplicationTok, 13401, 'Depr. Diff. Posting Buffer', false, '', DepreciationDifferencesFIAppIdLbl, DepreciationDifferencesFITok, 13477, 'Depr. Diff. Posting Buffer FI', false, '', AppliesFromVersion, CurrModuleInfo.Id, true);
-
         AddTableFieldMappingFromBaseAppToDepreciationDifferencesFI('FA Posting Group', 'Depr. Difference Acc.', 'Deprec. Difference Account', false);
         AddTableFieldMappingFromBaseAppToDepreciationDifferencesFI('FA Posting Group', 'Depr. Difference Bal. Acc.', 'Deprec. Difference Bal Acct', false);
         AddTableFieldMappingFromBaseAppToDepreciationDifferencesFI('FA Ledger Entry', 'Depr. Difference Posted', 'Depreciation Difference Posted', false);

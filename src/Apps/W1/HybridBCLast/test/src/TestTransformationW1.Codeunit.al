@@ -75,10 +75,7 @@ codeunit 139666 "Test Transformation W1"
         repeat
             Field.SetRange(TableName, TableMappings."From Table Name");
             Field.SetRange(ObsoleteState, Field.ObsoleteState::No);
-            if Field.Isempty() and
-               not (IsDepreciationDifferencesFIMapping(TableMappings."To APP ID") and
-                    (TableMappings."From Table Name" = 'Depr. Diff. Posting Buffer'))
-            then
+            if Field.Isempty() then
                 MissingTablesAndFields.Add(TableMappings."From Table Name");
 
             Field.SetRange(TableName, TableMappings."To Table Name");
@@ -142,24 +139,7 @@ codeunit 139666 "Test Transformation W1"
             exit;
         end;
 
-        Assert.AreEqual(1, TableMappings.Count(), 'Expected one FI posting buffer mapping.');
-        TableMappings.FindFirst();
-        Assert.AreEqual(BaseAppAppId, TableMappings."From APP ID", 'Unexpected source app.');
-        Assert.AreEqual('Base Application', TableMappings."From App Name", 'Unexpected source app name.');
-        Assert.AreEqual(13401, TableMappings."From Table ID", 'Unexpected source posting buffer.');
-        Assert.AreEqual('Depr. Diff. Posting Buffer', TableMappings."From Table Name", 'Unexpected source table name.');
-        Assert.AreEqual('Depr_ Diff_ Posting Buffer', TableMappings."From Table SQL Name", 'Unexpected source SQL table name.');
-        Assert.IsFalse(TableMappings."From Is Extension Table", 'The source posting buffer is not an extension table.');
-        Assert.AreEqual('', TableMappings."From Base Table Name", 'The source posting buffer has no base table.');
-        Assert.AreEqual('Depreciation Differences FI', TableMappings."To App Name", 'Unexpected destination app name.');
-        Assert.AreEqual(13477, TableMappings."To Table ID", 'Unexpected destination posting buffer.');
-        Assert.AreEqual('Depr. Diff. Posting Buffer FI', TableMappings."To Table Name", 'Unexpected destination table name.');
-        Assert.AreEqual('Depr_ Diff_ Posting Buffer FI', TableMappings."To Table SQL Name", 'Unexpected destination SQL table name.');
-        Assert.IsFalse(TableMappings."To Is Extension Table", 'The destination posting buffer is not an extension table.');
-        Assert.AreEqual('', TableMappings."To Base Table Name", 'The destination posting buffer has no base table.');
-        Assert.AreEqual(30, TableMappings."Applies From BC Major Release", 'Unexpected mapping major version.');
-        Assert.AreEqual(0, TableMappings."Applies From BC Minor Release", 'Unexpected mapping minor version.');
-        Assert.IsTrue(TableMappings."Per Company", 'Posting buffer data is company-specific.');
+        Assert.RecordIsEmpty(TableMappings, 'The temporary FI posting buffer must not have a table mapping.');
 
         Assert.AreEqual(4, TableFieldMappings.Count(), 'Expected four FI field mappings.');
         VerifyDepreciationDifferencesFIFieldMapping('FA Posting Group', 'Depr. Difference Acc.', 'Deprec. Difference Account', false);
@@ -168,7 +148,7 @@ codeunit 139666 "Test Transformation W1"
         VerifyDepreciationDifferencesFIFieldMapping('Source Code Setup', 'Depr. Difference', 'Depreciation Difference Code', true);
 
         HybridCloudManagement.RestoreDefaultMigrationTableMappings(false);
-        Assert.AreEqual(1, TableMappings.Count(), 'Repeated initialization must not duplicate FI table mappings.');
+        Assert.RecordIsEmpty(TableMappings, 'Repeated initialization must not map the temporary FI posting buffer.');
         Assert.AreEqual(4, TableFieldMappings.Count(), 'Repeated initialization must not duplicate FI field mappings.');
 
 #if not CLEANSCHEMA33
