@@ -1,6 +1,31 @@
 {
   "conditionalSettings": [
     {
+      "branches": [
+        "aholstrup1-parallel-publishing-ci-experiment"
+      ],
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "settings": {
+        "doNotSignApps": true
+      }
+    },
+    {
+      "branches": [
+        "aholstrup1-parallel-publishing-ci-experiment"
+      ],
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "projects": [
+        "build/projects/Test Apps *"
+      ],
+      "settings": {
+        "nstPublishExperiment": true
+      }
+    },
+    {
       "triggers": [
         "push"
       ],

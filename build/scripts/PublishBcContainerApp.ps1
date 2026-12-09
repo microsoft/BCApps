@@ -53,4 +53,10 @@ $parameters["scope"] = "Global"
 $parameters["install"] = $false
 $parameters["upgrade"] = $false
 $parameters["sync"] = $true
-Publish-BcContainerApp @parameters
+Import-Module (Join-Path $PSScriptRoot 'EnlistmentHelperFunctions.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'NstPublishExperiment.psm1')
+if (Get-NstPublishExperiment) {
+    Publish-NstExperimentApps -Parameters $parameters
+} else {
+    Publish-BcContainerApp @parameters
+}

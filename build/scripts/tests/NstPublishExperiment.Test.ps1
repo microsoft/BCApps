@@ -1,0 +1,230 @@
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot '..\EnlistmentHelperFunctions.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot '..\NstPublishExperiment.psm1') -Force
+    $script:module = Get-Module NstPublishExperiment
+    $script:hook = Join-Path $PSScriptRoot '..\PublishBcContainerApp.ps1'
+    function global:Publish-BcContainerApp { param($appFile, $scope, $install, $upgrade, $sync) }
+    function global:Copy-FileToBcContainer { param($containerName, $localPath, $containerPath) }
+    function global:Invoke-ScriptInBcContainer { param($containerName, $usePwsh, $scriptblock, $argumentList) }
+    function global:docker { param($command, $name, $format, $template) }
+}
+
+Describe 'NST experiment routing and staging' {
+    BeforeEach {
+        $script:savedSettings = $env:settings
+        $script:savedRun = $env:GITHUB_RUN_ID
+        $script:savedEvent = $env:GITHUB_EVENT_NAME
+        $script:savedRef = $env:GITHUB_REF
+        $env:GITHUB_RUN_ID = ''
+        $env:settings = '{"nstPublishExperiment":false}'
+        Mock Publish-BcContainerApp {}
+    }
+    AfterEach {
+        $env:settings = $script:savedSettings
+        $env:GITHUB_RUN_ID = $script:savedRun
+        $env:GITHUB_EVENT_NAME = $script:savedEvent
+        $env:GITHUB_REF = $script:savedRef
+    }
+    It 'preserves stock routing and all three exclusion sources' {
+        $paths = @('Microsoft_Library - No Transactions_1.app', 'Microsoft_Prevent Metadata Updates Library_1.app',
+            'Microsoft_Extra_1.app', 'Microsoft_Keep_1.app') | ForEach-Object {
+            New-Item -Path (Join-Path $TestDrive $_) -ItemType File
+        }
+        & $script:hook -parameters @{ appFile = $paths.FullName } -AdditionalAppsNotToPublish Extra
+        Should -Invoke Publish-BcContainerApp -Times 1 -Exactly -ParameterFilter {
+            @($appFile).Count -eq 1 -and $appFile[0] -like '*Microsoft_Keep_1.app' -and
+            $scope -eq 'Global' -and -not $install -and -not $upgrade -and $sync
+        }
+    }
+    It 'routes a single file through the enabled hook without invoking stock publishing' {
+        $path = (New-Item -Path (Join-Path $TestDrive 'one.app') -ItemType File).FullName
+        Mock Get-NstPublishExperiment { @{ RuntimeZip = 'staged.zip' } }
+        Mock Publish-NstExperimentApps {}
+        & $script:hook -parameters @{ appFile = $path }
+        Should -Invoke Publish-NstExperimentApps -Times 1 -ParameterFilter {
+            $Parameters.appFile -eq $path -and $Parameters.sync -and -not $Parameters.install -and -not $Parameters.upgrade
+        }
+        Should -Invoke Publish-BcContainerApp -Times 0
+    }
+    It 'fails enabled configuration with no staged ZIP instead of falling back' {
+        $env:settings = '{"nstPublishExperiment":true,"useCompilerFolder":false,"doNotRunTests":false,"testType":"Legacy"}'
+        { Get-NstPublishExperiment } | Should -Throw '*runner-staged*'
+    }
+    It 'rejects compiler/non-test configurations' {
+        $env:settings = '{"nstPublishExperiment":true,"useCompilerFolder":true,"doNotRunTests":false,"testType":"Legacy"}'
+        { Get-NstPublishExperiment } | Should -Throw '*test-container*'
+    }
+    It 'rejects unpinned payload bytes before container creation' {
+        $path = (New-Item -Path (Join-Path $TestDrive 'runtime.zip') -ItemType File).FullName
+        $env:settings = @{ nstPublishExperiment = $true; useCompilerFolder = $false; doNotRunTests = $false; testType = 'Legacy'; nstPublishRuntimeZip = $path } | ConvertTo-Json
+        { Get-NstPublishExperiment } | Should -Throw '*SHA256*'
+    }
+    It 'rejects PR execution even if settings explicitly enable it' {
+        $env:settings = '{"nstPublishExperiment":true,"useCompilerFolder":false,"doNotRunTests":false,"testType":"Legacy"}'
+        $env:GITHUB_RUN_ID = '123'
+        $env:GITHUB_EVENT_NAME = 'pull_request'
+        $env:GITHUB_REF = 'refs/heads/aholstrup1-parallel-publishing-ci-experiment'
+        { Get-NstPublishExperiment } | Should -Throw '*manual CI*'
+    }
+    It 'does not forward unsupported options or install' {
+        { Publish-NstExperimentApps @{ scope = 'Global'; sync = $true; useDevEndpoint = $true } } | Should -Throw '*useDevEndpoint*'
+        { Publish-NstExperimentApps @{ scope = 'Global'; sync = $true; install = $true } } | Should -Throw '*without installation*'
+    }
+    It 'stages every grouped input once and preserves boolean false/true through BCH CLIXML' {
+        $paths = @('a.app', 'b.app') | ForEach-Object { (New-Item -Path (Join-Path $TestDrive $_) -ItemType File).FullName }
+        & $script:module { $script:PreparedContainers['test'] = @{ Root = 'C:\run\my\test'; Identity = 'id|process' } }
+        Mock docker -ModuleName NstPublishExperiment { $global:LASTEXITCODE = 0; 'id|process' }
+        Mock Copy-FileToBcContainer -ModuleName NstPublishExperiment {}
+        Mock Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment {
+            # BCH's docker-exec argument serialization, with the actual hook argument list.
+            $xml = [xml][Management.Automation.PSSerializer]::Serialize($argumentList)
+            $roundtrip = [Management.Automation.PSSerializer]::Deserialize($xml.OuterXml)
+            $roundtrip.Count | Should -Be 5
+            $roundtrip[4].GetType().FullName | Should -Be 'System.Boolean'
+            $roundtrip[4] | Should -Be $script:expectedSkip
+            @($roundtrip[2] | ConvertFrom-Json).Count | Should -Be 2
+            $usePwsh | Should -BeTrue
+        }
+        foreach ($skip in @($false, $true)) {
+            $script:expectedSkip = $skip
+            Publish-NstExperimentApps @{ containerName = 'test'; scope = 'Global'; sync = $true; appFile = $paths; skipVerification = $skip }
+        }
+        Should -Invoke Copy-FileToBcContainer -ModuleName NstPublishExperiment -Times 4 -Exactly
+        Should -Invoke Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment -Times 2 -Exactly
+    }
+    It 'does not publish an empty filtered batch' {
+        & $script:module { $script:PreparedContainers['test'] = @{ Root = 'C:\run\my\test'; Identity = 'id|process' } }
+        Mock docker -ModuleName NstPublishExperiment { $global:LASTEXITCODE = 0; 'id|process' }
+        Mock Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment {}
+        Publish-NstExperimentApps @{ containerName = 'test'; scope = 'Global'; sync = $true; appFile = @() }
+        Should -Invoke Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment -Times 0
+    }
+}
+
+Describe 'NST remote batch contract' {
+    BeforeAll {
+        New-Module -Name Microsoft.BusinessCentral.Apps.Management -ScriptBlock {
+            function Publish-NAVApp { [CmdletBinding()]param($ServerInstance, $Path, $ThrottleLimit, [switch]$UseDefaultCredentials, [switch]$SkipVerification, [switch]$PassThru) }
+            function Get-NAVAppInfo { [CmdletBinding()]param($ServerInstance, $Path, [switch]$UseDefaultCredentials) }
+            function Sync-NAVApp { [CmdletBinding()]param($ServerInstance, $Tenant, $AppId, $Name, $Publisher, $Version, $Mode, [switch]$Force, [switch]$UseDefaultCredentials) }
+        } | Import-Module -Force
+        New-Module -Name Microsoft.BusinessCentral.Management -ScriptBlock {
+            function Sync-NAVTenant { [CmdletBinding()]param($ServerInstance, $Tenant, [switch]$Force, [switch]$UseDefaultCredentials) }
+        } | Import-Module -Force
+        $script:remote = [scriptblock]::Create((& $script:module { $script:PublishBatch }).ToString())
+    }
+    BeforeEach {
+        $script:events = [Collections.Generic.List[string]]::new()
+        $script:apps = @(
+            [pscustomobject]@{ AppId = 'child'; Name = 'Child'; Publisher = 'Microsoft'; Version = '1.0.0.0'; Dependencies = @([pscustomobject]@{ AppId = 'parent'; Name = 'Parent'; MinVersion = '1.0.0.0' }) },
+            [pscustomobject]@{ AppId = 'parent'; Name = 'Parent'; Publisher = 'Microsoft'; Version = '1.0.0.0'; Dependencies = @() }
+        )
+        $script:published = $false
+        $script:inputJson = '[{"Name":"0.app","Source":"child.app","SHA256":"hash"},{"Name":"1.app","Source":"parent.app","SHA256":"hash"}]'
+        Mock Import-Module {}
+        Mock Get-Command { @{ CommandType = 'Function'; Parameters = @{ ThrottleLimit = $null } } } -ParameterFilter {
+            $Name -eq 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp'
+        }
+        Mock Get-Item { [pscustomobject]@{ FullName = 'C:\fake\Service' } }
+        Mock Get-Content {
+            if ($LiteralPath -like '*manifest.json') { '{"payloadFiles":[{"path":"Service/api.dll","sha256":"hash"}]}' }
+            else { '<appSettings><add key="ServerInstance" value="BC" /></appSettings>' }
+        }
+        Mock Get-FileHash { @{ Hash = 'hash' } }
+        Mock Get-ChildItem { @('0.app', '1.app') }
+        Mock 'Microsoft.BusinessCentral.Apps.Management\Get-NAVAppInfo' {
+            if ($Path) {
+                if ($Path -like '*0.app') { $script:apps[0] } else { $script:apps[1] }
+            } elseif ($script:published) { $script:apps }
+        }
+        Mock 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' {
+            $script:events.Add('publish')
+            $script:published = $true
+            @([pscustomobject]@{ status = 'Succeeded' }, [pscustomobject]@{ status = 'Succeeded' })
+        }
+        Mock 'Microsoft.BusinessCentral.Management\Sync-NAVTenant' { $script:events.Add('tenant') }
+        Mock 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' { $script:events.Add($Name) }
+    }
+    It 'publishes a folder once with Windows auth then syncs dependency-first without installing' {
+        & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'tenant1' $true
+        ($script:events -join ',') | Should -Be 'publish,tenant,Parent,tenant,Child'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' -Times 1 -Exactly -ParameterFilter {
+            $Path -eq 'C:\batch' -and $ThrottleLimit -eq 4 -and $UseDefaultCredentials -and $SkipVerification -and $PassThru
+        }
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' -Times 2 -Exactly -ParameterFilter {
+            $UseDefaultCredentials -and $Tenant -eq 'tenant1' -and $Mode -eq 'Add'
+        }
+    }
+    It 'propagates publication failures and never syncs or falls back' {
+        Mock 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' { throw 'publish failed' }
+        { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*publish failed*'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' -Times 0
+    }
+    It 'rejects a legacy binary cmdlet instead of silently publishing serially' {
+        Mock Get-Command { @{ CommandType = 'Cmdlet'; Parameters = @{} } } -ParameterFilter {
+            $Name -eq 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp'
+        }
+        { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*function was not loaded*'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' -Times 0
+    }
+    It 'rejects partial success before serial sync' {
+        Mock 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' { [pscustomobject]@{ status = 'Failed' } }
+        { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*every input*'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' -Times 0
+    }
+    It 'rejects duplicates instead of allowing BCH dependency sorting to discard differing bytes' {
+        $script:apps[1] = $script:apps[0]
+        { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*Duplicate/competing*'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' -Times 0
+    }
+    It 'rejects already-published packages even when version numbers match' {
+        $script:published = $true
+        { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*already published*'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' -Times 0
+    }
+    It 'propagates sync failures without installing or publishing again' {
+        Mock 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' { throw 'sync failed' }
+        { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*sync failed*'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' -Times 1 -Exactly
+    }
+    It 'fails diagnostically on an unresolved dependency' {
+        $script:apps[0].Dependencies[0].AppId = 'missing'
+        { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*Missing, ambiguous*'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' -Times 0
+    }
+}
+
+Describe 'NST service file-release gate' {
+    BeforeAll {
+        $overlay = & $script:module { $script:ApplyOverlay }
+        $waitFunction = $overlay.Ast.Find({
+            param($node)
+            $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Wait-NstFilesReleased'
+        }, $true)
+        . ([scriptblock]::Create($waitFunction.Extent.Text))
+    }
+    BeforeEach {
+        $script:target = (New-Item -Path (Join-Path $TestDrive 'api.dll') -ItemType File -Force).FullName
+        Mock Get-Process { $null }
+    }
+    It 'requires process exit even if service status already says Stopped' {
+        Mock Get-Process { @{ Path = 'NST.exe' } }
+        { Wait-NstFilesReleased -ServiceProcessId 42 -ExpectedExe NST.exe -Paths $script:target -TimeoutSeconds 0 } | Should -Throw '*not released*'
+    }
+    It 'waits for actual exclusive file access after process exit' {
+        $stream = [IO.File]::Open($script:target, 'Open', 'Read', 'None')
+        try {
+            { Wait-NstFilesReleased -ServiceProcessId 42 -ExpectedExe NST.exe -Paths $script:target -TimeoutSeconds 0 } | Should -Throw '*not released*'
+        } finally { $stream.Dispose() }
+        { Wait-NstFilesReleased -ServiceProcessId 42 -ExpectedExe NST.exe -Paths $script:target -TimeoutSeconds 0 } | Should -Not -Throw
+    }
+    It 'rejects PID reuse rather than killing an unrelated process' {
+        Mock Get-Process { @{ Path = 'another.exe' } }
+        { Wait-NstFilesReleased -ServiceProcessId 42 -ExpectedExe NST.exe -Paths $script:target -TimeoutSeconds 0 } | Should -Throw '*PID was reused*'
+    }
+}
+
+AfterAll {
+    Remove-Module Microsoft.BusinessCentral.Apps.Management, Microsoft.BusinessCentral.Management -ErrorAction SilentlyContinue
+    Remove-Item Function:\Publish-BcContainerApp, Function:\Copy-FileToBcContainer, Function:\Invoke-ScriptInBcContainer, Function:\docker
+}

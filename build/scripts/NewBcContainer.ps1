@@ -14,6 +14,8 @@ if ("$env:GITHUB_RUN_ID" -eq "") {
 
 Import-Module (Join-Path $PSScriptRoot 'PlatformHelper.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'EnlistmentHelperFunctions.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'NstPublishExperiment.psm1')
+$nstExperiment = Get-NstPublishExperiment
 
 $isolation = Get-ALGoSetting -Key 'BC_CONTAINER_ISOLATION'
 if ([string]::IsNullOrWhiteSpace($isolation)) {
@@ -29,8 +31,14 @@ Write-Host "Using '$isolation' isolation for test container '$($parameters.Conta
 $platformVersion = (Get-ConfigValue -Key "BCPlatform" -ConfigType Packages).Version
 if ($platformVersion) {
     $platformVersion = Resolve-PlatformVersion -Version $platformVersion
+    if ($nstExperiment -and $platformVersion -ne '30.0.59099.0') {
+        throw "The NST publication experiment requires platform 30.0.59099.0, not $platformVersion."
+    }
     $platformUrl = Get-PlatformVersionUrl -Version $platformVersion
     $parameters.platformArtifactUrl = "$platformUrl/platform"
+}
+elseif ($nstExperiment) {
+    throw 'The NST publication experiment requires an explicit platform pin.'
 }
 
 New-BcContainer @parameters
@@ -60,3 +68,7 @@ foreach ($app in (Get-BcContainerAppInfo -containerName $parameters.ContainerNam
 }
 
 Invoke-ScriptInBcContainer -containerName $parameters.ContainerName -scriptblock { $progressPreference = 'SilentlyContinue' }
+
+if ($nstExperiment) {
+    Initialize-NstPublishExperiment -ContainerName $parameters.ContainerName -RuntimeZip $nstExperiment.RuntimeZip
+}

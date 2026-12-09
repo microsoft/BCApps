@@ -152,6 +152,7 @@ jobs:
 
   CheckForUpdates:
     needs: [ Initialization ]
+    if: github.ref != 'refs/heads/aholstrup1-parallel-publishing-ci-experiment'
     runs-on: [ windows-latest ]
     steps:
       - name: Checkout
@@ -202,7 +203,7 @@ jobs:
       baselineWorkflowRunId: ${{ needs.Initialization.outputs.baselineWorkflowRunId }}
       baselineWorkflowSHA: ${{ needs.Initialization.outputs.baselineWorkflowSHA }}
       secrets: 'licenseFileUrl,codeSignCertificateUrl,*codeSignCertificatePassword,keyVaultCertificateUrl,*keyVaultCertificatePassword,keyVaultClientId,gitHubPackagesContext,applicationInsightsConnectionString'
-      signArtifacts: true
+      signArtifacts: ${{ github.ref != 'refs/heads/aholstrup1-parallel-publishing-ci-experiment' }}
       useArtifactCache: true
       needsContext:  ${{ toJson(needs) }}
 
@@ -227,7 +228,7 @@ jobs:
       baselineWorkflowRunId: ${{ needs.Initialization.outputs.baselineWorkflowRunId }}
       baselineWorkflowSHA: ${{ needs.Initialization.outputs.baselineWorkflowSHA }}
       secrets: 'licenseFileUrl,codeSignCertificateUrl,*codeSignCertificatePassword,keyVaultCertificateUrl,*keyVaultCertificatePassword,keyVaultClientId,gitHubPackagesContext,applicationInsightsConnectionString'
-      signArtifacts: true
+      signArtifacts: ${{ github.ref != 'refs/heads/aholstrup1-parallel-publishing-ci-experiment' }}
       useArtifactCache: true
       needsContext:  ${{ toJson(needs) }}
 
@@ -322,7 +323,7 @@ jobs:
 
   Deploy:
     needs: [ Initialization, Build1, Build ]
-    if: (!cancelled()) && (needs.Build1.result == 'success' || needs.Build1.result == 'skipped') && (needs.Build.result == 'success' || needs.Build.result == 'skipped') && needs.Initialization.outputs.environmentCount > 0
+    if: github.ref != 'refs/heads/aholstrup1-parallel-publishing-ci-experiment' && (!cancelled()) && (needs.Build1.result == 'success' || needs.Build1.result == 'skipped') && (needs.Build.result == 'success' || needs.Build.result == 'skipped') && needs.Initialization.outputs.environmentCount > 0
     strategy: ${{ fromJson(needs.Initialization.outputs.environmentsMatrixJson) }}
     runs-on: ${{ fromJson(matrix.os) }}
     name: Deploy to ${{ matrix.environment }}
@@ -392,7 +393,7 @@ jobs:
 
   Deliver:
     needs: [ Initialization, Build1, Build ]
-    if: (!cancelled()) && (needs.Build1.result == 'success' || needs.Build1.result == 'skipped') && (needs.Build.result == 'success' || needs.Build.result == 'skipped') && needs.Initialization.outputs.deliveryTargetsJson != '[]'
+    if: github.ref != 'refs/heads/aholstrup1-parallel-publishing-ci-experiment' && (!cancelled()) && (needs.Build1.result == 'success' || needs.Build1.result == 'skipped') && (needs.Build.result == 'success' || needs.Build.result == 'skipped') && needs.Initialization.outputs.deliveryTargetsJson != '[]'
     strategy:
       matrix:
         deliveryTarget: ${{ fromJson(needs.Initialization.outputs.deliveryTargetsJson) }}
