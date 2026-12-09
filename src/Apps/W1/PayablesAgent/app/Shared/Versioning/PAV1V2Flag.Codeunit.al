@@ -19,8 +19,8 @@ codeunit 3339 "PA V1V2 Flag"
     var
         AmbiguousIdentityErr: Label 'Work item %1 is stored as both a version 1 and a version 2 work item.', Comment = '%1 = Work Item ID';
 #if not CLEAN30
-        PreviewTenantIdTok: Label 'f0ac72d1-c1b3-4c2a-a196-8fb82cac5934', Locked = true;
-        V2PreviewNotAllowedErr: Label 'The Payables Agent version 2 preview can only be selected in the designated preview tenant.';
+        PreviewTenantIdsTok: Label 'f0ac72d1-c1b3-4c2a-a196-8fb82cac5934,7bfacc13-5977-43eb-ae75-63e4cbf78029', Locked = true;
+        V2PreviewNotAllowedErr: Label 'The Payables Agent version 2 preview can only be selected in the designated preview tenants.';
 #endif
 
     internal procedure IsV2Active(): Boolean
@@ -37,9 +37,11 @@ codeunit 3339 "PA V1V2 Flag"
     var
         AzureADTenant: Codeunit "Azure AD Tenant";
         TenantId: Text;
+        PreviewTenantIds: List of [Text];
     begin
         TenantId := LowerCase(DelChr(AzureADTenant.GetAadTenantId(), '=', '{}'));
-        if (TenantId <> PreviewTenantIdTok) and (TenantId <> 'common') then
+        PreviewTenantIds := PreviewTenantIdsTok.Split(',');
+        if not PreviewTenantIds.Contains(TenantId) and (TenantId <> 'common') then
             Error(V2PreviewNotAllowedErr);
     end;
 #endif

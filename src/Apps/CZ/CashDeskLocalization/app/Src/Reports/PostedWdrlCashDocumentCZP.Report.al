@@ -300,6 +300,9 @@ report 11737 "Posted Wdrl. Cash Document CZP"
                     column(FiscalIdentificationCode_EETEntry; "Fiscal Identification Code")
                     {
                     }
+                    column(AcknowledgementCode_EETEntry; "Acknowledgement Code")
+                    {
+                    }
                 }
                 dataitem("User Setup"; "User Setup")
                 {
@@ -398,10 +401,11 @@ report 11737 "Posted Wdrl. Cash Document CZP"
         BusinessPremisesLbl = 'Business Premises:';
         CashRegisterLbl = 'Cash Register:';
         ReceiptSerialNoLbl = 'Receipt Serial No.:';
+        IssueDatetimeLbl = 'Issue Datetime:';
         BKPLbl = 'BKP:';
         FIKLbl = 'FIK:';
         PKPLbl = 'PKP:';
-        IssueDatetimeLbl = 'Issue Datetime:';
+        POKLbl = 'POK:';
         CopyLbl = 'Copy';
         PostingDateLbl = 'Posting Date';
     }
