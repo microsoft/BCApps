@@ -2,311 +2,373 @@
   {
     "codeunitId": 134129,
     "codeunitName": "ERM Reverse For Cust/Vendor",
-    "method": "ReverseCustPmtTransactionWithPmtDisc"
+    "method": "ReverseCustPmtTransactionWithPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134129,
     "codeunitName": "ERM Reverse For Cust/Vendor",
-    "method": "ReverseCustPmtTransactionWithUnrealizedVAT"
+    "method": "ReverseCustPmtTransactionWithUnrealizedVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134129,
     "codeunitName": "ERM Reverse For Cust/Vendor",
-    "method": "ReverseVendPmtTransactionWithPmtDisc"
+    "method": "ReverseVendPmtTransactionWithPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134129,
     "codeunitName": "ERM Reverse For Cust/Vendor",
-    "method": "ReverseVendPmtTransactionWithUnrealizedVAT"
+    "method": "ReverseVendPmtTransactionWithUnrealizedVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "AfterAllowPeriodFromRegister"
+    "method": "AfterAllowPeriodFromRegister",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "AfterAllowPeriodTransaction"
+    "method": "AfterAllowPeriodTransaction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "BeforeAllowPeriodFromRegister"
+    "method": "BeforeAllowPeriodFromRegister",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "BeforeAllowPeriodTransaction"
+    "method": "BeforeAllowPeriodTransaction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseBlockedBalAccount"
+    "method": "ReverseBlockedBalAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseBlockedGLAccount"
+    "method": "ReverseBlockedGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseCompressBankEntries"
+    "method": "ReverseCompressBankEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseCompressCustomerEntries"
+    "method": "ReverseCompressCustomerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseCompressFAEntries"
+    "method": "ReverseCompressFAEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseCompressGLEntries"
+    "method": "ReverseCompressGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseCompressVendorEntries"
+    "method": "ReverseCompressVendorEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseForceDocBalanceNo"
+    "method": "ReverseForceDocBalanceNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseGLEntryVATEntryLink"
+    "method": "ReverseGLEntryVATEntryLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseGLRegisterDisabledForEmptyBatchName"
+    "method": "ReverseGLRegisterDisabledForEmptyBatchName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseGLRegisterDisabledForReversedRegister"
+    "method": "ReverseGLRegisterDisabledForReversedRegister",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseGLRegisterEnabled"
+    "method": "ReverseGLRegisterEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReversePurchEntryFromRegister"
+    "method": "ReversePurchEntryFromRegister",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReversePurchInvoiceTransaction"
+    "method": "ReversePurchInvoiceTransaction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseSalesEntryFromRegister"
+    "method": "ReverseSalesEntryFromRegister",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "ReverseSalesInvoiceTransaction"
+    "method": "ReverseSalesInvoiceTransaction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "UnApplyAndVoidCheckForAppliedCustomerEntries"
+    "method": "UnApplyAndVoidCheckForAppliedCustomerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "UnApplyAndVoidCheckForAppliedEmployeeEntries"
+    "method": "UnApplyAndVoidCheckForAppliedEmployeeEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "UnApplyAndVoidCheckForAppliedustomerEntriesWithGainLossAndDimensions"
+    "method": "UnApplyAndVoidCheckForAppliedustomerEntriesWithGainLossAndDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "UnApplyAndVoidCheckForAppliedVendorEntries"
+    "method": "UnApplyAndVoidCheckForAppliedVendorEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "UnApplyAndVoidCheckForAppliedVendorEntriesWithGainLossAndDimensions"
+    "method": "UnApplyAndVoidCheckForAppliedVendorEntriesWithGainLossAndDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "UnApplyAndVoidCheckForUnAppliedCustomerEntries"
+    "method": "UnApplyAndVoidCheckForUnAppliedCustomerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "UnApplyAndVoidCheckForUnAppliedEmployeeEntries"
+    "method": "UnApplyAndVoidCheckForUnAppliedEmployeeEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "UnApplyAndVoidCheckForUnAppliedVendorEntries"
+    "method": "UnApplyAndVoidCheckForUnAppliedVendorEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134131,
     "codeunitName": "ERM Reverse GL Entries",
-    "method": "VoidCheckForVendorPayments"
+    "method": "VoidCheckForVendorPayments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ApplyVendorBankAccLedgerEntries"
+    "method": "ApplyVendorBankAccLedgerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ApplyVendorCheckLedgerEntries"
+    "method": "ApplyVendorCheckLedgerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "PrintLCYCheckAppliedToFCYInvoice"
+    "method": "PrintLCYCheckAppliedToFCYInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "RemoveRecordIDToPrintFromCgeckLedgerEntryAfterPostPayment"
+    "method": "RemoveRecordIDToPrintFromCgeckLedgerEntryAfterPostPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReverseAdjustExchangeRate"
+    "method": "ReverseAdjustExchangeRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReverseBankReconcltn"
+    "method": "ReverseBankReconcltn",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReverseBlockedBankAccount"
+    "method": "ReverseBlockedBankAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReverseComprBankReconcltn"
+    "method": "ReverseComprBankReconcltn",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReverseComprBankReconcltnCust"
+    "method": "ReverseComprBankReconcltnCust",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReverseComprBankReconcltnVend"
+    "method": "ReverseComprBankReconcltnVend",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReversedBankAccRecLineNotVisibleOnBankAccRecPage"
+    "method": "ReversedBankAccRecLineNotVisibleOnBankAccRecPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReversedBankLedgerEntriesAreClosed"
+    "method": "ReversedBankLedgerEntriesAreClosed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReverseManualCheck"
+    "method": "ReverseManualCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReversePostBankReconcltn"
+    "method": "ReversePostBankReconcltn",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "ReverseVoidCheck"
+    "method": "ReverseVoidCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "SuggestBankAccReconLines_ExcludeReversed"
+    "method": "SuggestBankAccReconLines_ExcludeReversed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "SuggestBankAccReconLines_IncludeReversed"
+    "method": "SuggestBankAccReconLines_IncludeReversed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "SuggestBankAccReconLines_UI"
+    "method": "SuggestBankAccReconLines_UI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "TwoVoidedVLEAfterVoidCheckOfTwoPmt"
+    "method": "TwoVoidedVLEAfterVoidCheckOfTwoPmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "VoidAndUnapplyCustomerCheckLedgerEntry"
+    "method": "VoidAndUnapplyCustomerCheckLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "VoidAndUnapplyVendCheckLedgEntryGLEntry"
+    "method": "VoidAndUnapplyVendCheckLedgEntryGLEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "VoidAndUnapplyVendorCheckLedgerEntry"
+    "method": "VoidAndUnapplyVendorCheckLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "VoidBankCheckLedgerEntry"
+    "method": "VoidBankCheckLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "VoidCheckNotPrintedNotPosted"
+    "method": "VoidCheckNotPrintedNotPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "VoidCustomerBankAccLedgerEntry"
+    "method": "VoidCustomerBankAccLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "VoidCustomerCheckLedgerEntry"
+    "method": "VoidCustomerCheckLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "VoidGLAccountCheckLedgerEnrty"
+    "method": "VoidGLAccountCheckLedgerEnrty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134134,
     "codeunitName": "ERM Reverse Bank Ledger",
-    "method": "VoidVendorCheckLedgerEntry"
+    "method": "VoidVendorCheckLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134135,
     "codeunitName": "ERM Reverse Fixed Assets",
-    "method": "FAReversalError"
+    "method": "FAReversalError",
+    "scope": "BCApps"
   }
 ]
