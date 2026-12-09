@@ -193,7 +193,7 @@ function Publish-NstExperimentApps {
     #>
     param([Parameter(Mandatory)][hashtable]$Parameters)
     $ErrorActionPreference = 'Stop'
-    $allowed = @('containerName', 'appFile', 'tenant', 'credential', 'skipVerification', 'scope', 'install', 'upgrade', 'sync', 'ignoreIfAppExists')
+    $allowed = @('containerName', 'appFile', 'tenant', 'credential', 'skipVerification', 'scope', 'install', 'upgrade', 'sync', 'ignoreIfAppExists', 'copyInstalledAppsToFolder')
     foreach ($key in $Parameters.Keys) {
         if ($key -notin $allowed) { throw "NST experiment does not support publisher parameter '$key'." }
     }
@@ -217,6 +217,13 @@ function Publish-NstExperimentApps {
         $name = '{0:D4}.app' -f $i
         $hash = (Get-FileHash -LiteralPath $file.FullName).Hash
         Write-Host "NST input: $($file.Name) sha256=$hash"
+        if ($Parameters.copyInstalledAppsToFolder) {
+            if (-not (Test-Path -LiteralPath $Parameters.copyInstalledAppsToFolder)) {
+                New-Item -Path $Parameters.copyInstalledAppsToFolder -ItemType Directory | Out-Null
+            }
+            Write-Host "Copy $($file.FullName) to $($Parameters.copyInstalledAppsToFolder)"
+            Copy-Item -LiteralPath $file.FullName -Destination $Parameters.copyInstalledAppsToFolder -Force
+        }
         Copy-FileToBcContainer -containerName $containerName -localPath $file.FullName -containerPath "$batch\$name"
         [pscustomobject]@{ Name = $name; Source = $file.Name; SHA256 = $hash }
     })

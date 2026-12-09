@@ -1,4 +1,4 @@
-param([string]$ALGoSettingsModulePath)
+param([string]$ALGoSettingsModulePath, [string]$BcContainerHelperSourcePath, [string]$ALGoRunPipelinePath)
 
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '..\NstPublishExperiment.psm1') -Force
@@ -245,6 +245,157 @@ Describe 'NST overlay clean process boundary' {
         }
         { Initialize-NstPublishExperiment -ContainerName test -RuntimeZip $script:zip } | Should -Throw '*overlay process failed*'
         & $script:module { $script:PreparedContainers.ContainsKey('test') } | Should -BeFalse
+    }
+}
+
+Describe 'Pinned pipeline publisher and copy-output contract' -Skip:(-not ($ALGoSettingsModulePath -and $BcContainerHelperSourcePath -and $ALGoRunPipelinePath)) {
+    BeforeAll {
+        Import-Module $ALGoSettingsModulePath -Force
+        $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+        $script:publishHook = (Get-Command (Join-Path $script:repoRoot 'build\projects\Test Apps W1\.AL-Go\PublishBcContainerApp.ps1')).ScriptBlock
+        (Get-Content (Join-Path $BcContainerHelperSourcePath 'Version.txt') -Raw).Trim() | Should -Be '6.1.21-preview3101776'
+        $pipeline = [Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $BcContainerHelperSourcePath 'AppHandling\Run-AlPipeline.ps1'), [ref]$null, [ref]$null)
+        $blocks = @($pipeline.FindAll({
+            param($node)
+            $node -is [Management.Automation.Language.IfStatementAst] -and
+                $node.Clauses[0].Item1.Extent.Text -eq '$tmpAppFiles' -and
+                $node.Extent.Text.Contains('Invoke-Command -ScriptBlock $PublishBcContainerApp')
+        }, $true))
+        $blocks.Count | Should -Be 3
+        $script:phaseBlocks = @($blocks | ForEach-Object { [scriptblock]::Create($_.Extent.Text) })
+        $action = [Management.Automation.Language.Parser]::ParseFile($ALGoRunPipelinePath, [ref]$null, [ref]$null)
+        $call = $action.Find({
+            param($node)
+            $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Run-AlPipeline'
+        }, $true)
+        $dependencySwitch = @($call.CommandElements | Where-Object {
+            $_ -is [Management.Automation.Language.CommandParameterAst] -and $_.ParameterName -eq 'generateDependencyArtifact'
+        })
+        $dependencySwitch.Count | Should -Be 1
+        $dependencySwitch[0].Argument | Should -BeNullOrEmpty
+        $script:generateDependencies = $true
+        $publisher = [Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $BcContainerHelperSourcePath 'AppHandling\Publish-NavContainerApp.ps1'), [ref]$null, [ref]$null)
+        $copy = $publisher.Find({
+            param($node)
+            $node -is [Management.Automation.Language.IfStatementAst] -and
+                $node.Clauses[0].Item1.Extent.Text -eq '$copyInstalledAppsToFolder'
+        }, $true)
+        $script:stockCopy = [scriptblock]::Create($copy.Extent.Text)
+
+        function Invoke-PinnedPublication {
+            param([int]$Phase, [string[]]$Files, [string]$TemporaryFolder, [string]$DependenciesFolder)
+            $tmpAppFiles = $Files
+            $tmpAppFolder = $TemporaryFolder
+            $tenant = 'default'
+            $credential = [pscredential]::new('bc-user', (ConvertTo-SecureString 'unused-test-value' -AsPlainText -Force))
+            $installOnlyReferencedApps = $script:resolved.installOnlyReferencedApps
+            $generateDependencyArtifact = $script:generateDependencies
+            $testCountry = ''
+            $bcAuthContext = $null
+            $doNotPublishApps = $script:resolved.doNotPublishApps
+            $useCompilerFolder = $script:resolved.useCompilerFolder
+            function GetBuildContainer { 'test' }
+            $PublishBcContainerApp = {
+                param([hashtable]$parameters)
+                $script:captured.Add($parameters.Clone())
+                Invoke-Command -ScriptBlock $script:publishHook -ArgumentList $parameters
+            }
+            & $script:phaseBlocks[$Phase]
+        }
+    }
+    BeforeEach {
+        $script:savedEnvironment = @{}
+        foreach ($name in @('settings', 'GITHUB_RUN_ID', 'GITHUB_EVENT_NAME', 'GITHUB_REF', 'RUNNER_TEMP')) {
+            $script:savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
+        }
+        $env:GITHUB_RUN_ID = '123'
+        $env:GITHUB_EVENT_NAME = 'workflow_dispatch'
+        $env:GITHUB_REF = 'refs/heads/aholstrup1-parallel-publishing-ci-experiment'
+        $env:RUNNER_TEMP = $TestDrive
+        $script:resolved = ReadSettings -baseFolder $script:repoRoot -repoName 'microsoft/BCApps' -project 'build\projects\Test Apps W1' `
+            -buildMode IntegrationTests -workflowName ' CI/CD' -branchName 'aholstrup1-parallel-publishing-ci-experiment' `
+            -trigger workflow_dispatch -orgSettingsVariableValue '' -repoSettingsVariableValue '' -environmentSettingsVariableValue ''
+        $env:settings = $script:resolved | ConvertTo-Json -Depth 99 -Compress
+        $script:captured = [Collections.Generic.List[hashtable]]::new()
+        & $script:module {
+            $script:RuntimeDownloads = @{}
+            $script:PreparedContainers['test'] = @{ Root = 'C:\run\my\test'; Identity = 'id|process' }
+        }
+        Mock Invoke-WebRequest -ModuleName NstPublishExperiment { Set-Content -LiteralPath $OutFile -Value 'payload stub' }
+        Mock Get-FileHash -ModuleName NstPublishExperiment {
+            @{ Hash = 'C534FDD9E0905B4B6A26D0B35DADFFB53243C3477C91C884B7A67431CD590E82' }
+        } -ParameterFilter { $LiteralPath -like '*runtime.zip' }
+        Mock docker -ModuleName NstPublishExperiment { $global:LASTEXITCODE = 0; 'id|process' }
+        Mock Copy-FileToBcContainer -ModuleName NstPublishExperiment {}
+        Mock Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment {}
+        Mock Publish-BcContainerApp { throw 'Stock publication must not run' }
+        $caseFolder = (New-Item -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -ItemType Directory).FullName
+        $script:inputFolder = (New-Item -Path (Join-Path $caseFolder 'input') -ItemType Directory).FullName
+        $script:dependencies = Join-Path $caseFolder 'Dependencies'
+        $script:kept = @('Microsoft_Parent_1.app', 'Microsoft_Child_1.app') | ForEach-Object {
+            $path = Join-Path $script:inputFolder $_
+            Set-Content -LiteralPath $path -Value "package bytes for $_"
+            $path
+        }
+        $script:excluded = Join-Path $script:inputFolder 'Microsoft_Library - No Transactions_1.app'
+        Set-Content -LiteralPath $script:excluded -Value 'excluded package'
+    }
+    AfterEach {
+        foreach ($name in $script:savedEnvironment.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $script:savedEnvironment[$name])
+        }
+    }
+    It 'executes both complete upstream dictionaries and matches BCH host copy bytes/names/overwrite timing' {
+        $reference = Join-Path $TestDrive 'reference'
+        $copyInstalledAppsToFolder = $reference
+        foreach ($appFile in $script:kept) { & $script:stockCopy }
+        $null = New-Item -Path $script:dependencies -ItemType Directory
+        Set-Content -LiteralPath (Join-Path $script:dependencies 'Microsoft_Parent_1.app') -Value 'old output'
+        Mock Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment {
+            foreach ($file in $script:kept) {
+                (Get-FileHash -LiteralPath (Join-Path $script:dependencies ([IO.Path]::GetFileName($file)))).Hash |
+                    Should -Be (Get-FileHash -LiteralPath $file).Hash
+            }
+            Test-Path -LiteralPath (Join-Path $script:dependencies 'Microsoft_Library - No Transactions_1.app') | Should -BeFalse
+        }
+        Invoke-PinnedPublication -Phase 0 -Files ($script:kept + $script:excluded) -TemporaryFolder $script:inputFolder -DependenciesFolder $script:dependencies
+        Test-Path -LiteralPath $script:inputFolder | Should -BeFalse
+        foreach ($file in Get-ChildItem -LiteralPath $reference) {
+            (Get-FileHash -LiteralPath (Join-Path $script:dependencies $file.Name)).Hash | Should -Be (Get-FileHash -LiteralPath $file.FullName).Hash
+        }
+        Mock Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment {}
+        $testFile = Join-Path $TestDrive 'Microsoft_Test_1.app'
+        Set-Content -LiteralPath $testFile -Value 'test bytes'
+        Invoke-PinnedPublication -Phase 1 -Files $testFile -TemporaryFolder $TestDrive -DependenciesFolder $script:dependencies
+        Test-Path -LiteralPath (Join-Path $script:dependencies 'Microsoft_Test_1.app') | Should -BeFalse
+        $common = @('containerName', 'tenant', 'credential', 'appFile', 'skipVerification', 'sync', 'install', 'upgrade', 'ignoreIfAppExists')
+        ($script:captured[0].Keys | Sort-Object) -join ',' | Should -Be (($common + 'CopyInstalledAppsToFolder' | Sort-Object) -join ',')
+        ($script:captured[1].Keys | Sort-Object) -join ',' | Should -Be (($common | Sort-Object) -join ',')
+        Should -Invoke Publish-BcContainerApp -Times 0
+        Should -Invoke Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment -Times 2 -Exactly
+    }
+    It 'creates dependency output before publication and preserves it when publication fails' {
+        Mock Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment { throw 'remote publication failed' }
+        { Invoke-PinnedPublication -Phase 0 -Files $script:kept -TemporaryFolder $script:inputFolder -DependenciesFolder $script:dependencies } |
+            Should -Throw '*remote publication failed*'
+        foreach ($file in $script:kept) {
+            (Get-FileHash -LiteralPath (Join-Path $script:dependencies ([IO.Path]::GetFileName($file)))).Hash | Should -Be (Get-FileHash -LiteralPath $file).Hash
+        }
+    }
+    It 'does not create dependency output for a batch entirely excluded by the hook' {
+        Invoke-PinnedPublication -Phase 0 -Files $script:excluded -TemporaryFolder $script:inputFolder -DependenciesFolder $script:dependencies
+        Test-Path -LiteralPath $script:dependencies | Should -BeFalse
+        Should -Invoke Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment -Times 0
+    }
+    It 'propagates dependency output copy errors before remote publication' {
+        Mock Copy-Item -ModuleName NstPublishExperiment { throw 'dependency output denied' } -ParameterFilter {
+            $Destination -eq $script:dependencies
+        }
+        { Invoke-PinnedPublication -Phase 0 -Files $script:kept -TemporaryFolder $script:inputFolder -DependenciesFolder $script:dependencies } |
+            Should -Throw '*dependency output denied*'
+        Should -Invoke Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment -Times 0
     }
 }
 
