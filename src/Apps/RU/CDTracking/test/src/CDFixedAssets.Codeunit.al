@@ -46,13 +46,18 @@ codeunit 147104 "CD Fixed Assets"
         CDFAInformation: Record "CD FA Information";
         LibraryERM: Codeunit "Library - ERM";
     begin
+        // [FEATURE] [Customs Declaration] [Fixed Assets]
+        // [SCENARIO] Local country information takes precedence over the standard country name and code.
+        // [GIVEN] A country with local name and code values.
         LibraryERM.CreateCountryRegion(CountryRegion);
         CountryRegion.Name := 'Country name';
         CountryRegion."Local Name" := 'Local country name';
         CountryRegion."Local Country/Region Code" := 'LOCAL';
         CountryRegion.Modify();
+        // [WHEN] Country information is read for a fixed asset assigned to that country.
         CDFAInformation."Country/Region Code" := CountryRegion.Code;
 
+        // [THEN] The local country name and code are returned.
         Assert.AreEqual(CountryRegion."Local Name", CDFAInformation.GetCountryName(), 'The local country name must take precedence.');
         Assert.AreEqual(CountryRegion."Local Country/Region Code", CDFAInformation.GetCountryLocalCode(), 'The local country code must be returned.');
     end;
@@ -64,13 +69,18 @@ codeunit 147104 "CD Fixed Assets"
         CDFAInformation: Record "CD FA Information";
         LibraryERM: Codeunit "Library - ERM";
     begin
+        // [FEATURE] [Customs Declaration] [Fixed Assets]
+        // [SCENARIO] Country information falls back to the standard name without inventing a local code.
+        // [GIVEN] A country with no local name or local code.
         LibraryERM.CreateCountryRegion(CountryRegion);
         CountryRegion.Name := 'Country name';
         CountryRegion."Local Name" := '';
         CountryRegion."Local Country/Region Code" := '';
         CountryRegion.Modify();
+        // [WHEN] Country information is read for a fixed asset assigned to that country.
         CDFAInformation."Country/Region Code" := CountryRegion.Code;
 
+        // [THEN] The standard country name and an empty local code are returned.
         Assert.AreEqual(CountryRegion.Name, CDFAInformation.GetCountryName(), 'The country name must be used when no local name is set.');
         Assert.AreEqual('', CDFAInformation.GetCountryLocalCode(), 'A missing local code must not fall back to the country code.');
     end;
@@ -82,10 +92,15 @@ codeunit 147104 "CD Fixed Assets"
         CDFAInformation: Record "CD FA Information";
         LibraryERM: Codeunit "Library - ERM";
     begin
+        // [FEATURE] [Customs Declaration] [Fixed Assets]
+        // [SCENARIO] Missing country information produces empty name and local code values.
+        // [GIVEN] A fixed asset references an existing country.
         LibraryERM.CreateCountryRegion(CountryRegion);
         CDFAInformation."Country/Region Code" := CountryRegion.Code;
-        CountryRegion.Delete();
+        // [WHEN] The country is deleted with its table triggers.
+        CountryRegion.Delete(true);
 
+        // [THEN] Both country information values are empty.
         Assert.AreEqual('', CDFAInformation.GetCountryName(), 'A missing country must return an empty name.');
         Assert.AreEqual('', CDFAInformation.GetCountryLocalCode(), 'A missing country must return an empty local code.');
     end;
