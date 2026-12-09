@@ -53,6 +53,8 @@ codeunit 6923 "Expense Agent Quota Impl." implements "Expense Agent Quota"
 
     procedure ReportTrialConsumption(ConsumptionId: Guid; Quota: Integer)
     begin
+        // Trial reporting is best-effort: false can also mean the ID was already counted.
+        // Treat a normal return as complete; only a thrown error leaves the companion pending.
         CopilotFeatureTrial.ReportNonRecurringFeatureTrialQuota(ConsumptionId, ExpenseAgentFeatureTrialIdTok, Enum::"Copilot Capability"::"Expense Agent",
             Quota, Quota, Quota, Quota, '');
     end;

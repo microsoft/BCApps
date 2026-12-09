@@ -67,6 +67,8 @@ codeunit 7786 "Copilot Quota Impl."
         ALCopilotQuotaDetails: Dotnet ALCopilotQuotaDetails;
 #endif
         CanConsumeQuota: Boolean;
+        V2CanConsumeQuota: Boolean;
+        V2IsActive: Boolean;
         UnableToRetrieveQuotaDetailsLbl: Label 'Unable to retrieve quota details for tenant', locked = true;
         IsTenantAllowedToConsumeQuotaLbl: Label 'Is tenant allowed to consume quota: %1', locked = true, Comment = '%1 = true/false';
     begin
@@ -85,16 +87,28 @@ codeunit 7786 "Copilot Quota Impl."
             AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota(ConsumptionEntraPrincipalId);
         if IsNull(AIConsumptionQuotaResult) then
             Session.LogMessage('0000P7N', UnableToRetrieveQuotaDetailsLbl, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory())
-        else
-            if UseSessionPrincipal then
-                CanConsumeQuota := CanConsumeQuota or AIConsumptionQuotaResult.CanConsume()
-            else
-                if AIConsumptionQuotaResult.IsActive() then
-                    CanConsumeQuota := AIConsumptionQuotaResult.CanConsume();
+        else begin
+            V2CanConsumeQuota := AIConsumptionQuotaResult.CanConsume();
+            V2IsActive := AIConsumptionQuotaResult.IsActive();
+        end;
+
+        CanConsumeQuota := SelectQuotaDecision(UseSessionPrincipal, CanConsumeQuota, V2CanConsumeQuota, V2IsActive);
 
         Session.LogMessage('0000P7O', StrSubstNo(IsTenantAllowedToConsumeQuotaLbl, Format(CanConsumeQuota)), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
 
         exit(CanConsumeQuota);
+    end;
+
+    internal procedure SelectQuotaDecision(UseSessionPrincipal: Boolean; V1CanConsume: Boolean; V2CanConsume: Boolean; V2IsActive: Boolean): Boolean
+    begin
+#if CLEAN30
+        V1CanConsume := false;
+#endif
+        if UseSessionPrincipal then
+            exit(V1CanConsume or V2CanConsume);
+        if V2IsActive then
+            exit(V2CanConsume);
+        exit(V1CanConsume);
     end;
 
 #if not CLEAN30

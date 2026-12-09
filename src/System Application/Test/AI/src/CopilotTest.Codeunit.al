@@ -377,6 +377,128 @@ codeunit 132683 "Copilot Test"
         LibraryAssert.ExpectedError(QuotaLimitsMustBeNonNegativeErr);
     end;
 
+    [Test]
+    procedure SessionQuotaDeniesWhenBothPipelinesDeny()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+    begin
+        // [SCENARIO] Session quota denies consumption when neither pipeline permits it.
+        // [GIVEN] Both quota results deny consumption and V2 is active.
+        // [WHEN] [THEN] Selecting quota for the session denies consumption.
+        LibraryAssert.IsFalse(CopilotQuotaImpl.SelectQuotaDecision(true, false, false, true), 'Both denials must deny session consumption.');
+    end;
+
+    [Test]
+    procedure SessionQuotaDeniesWithoutQuotaResults()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+    begin
+        // [SCENARIO] Missing quota snapshots leave the session denied.
+        // [GIVEN] Both allowances and V2 activation retain their defaults after missing results.
+        // [WHEN] [THEN] Selecting quota for the session denies consumption.
+        LibraryAssert.IsFalse(CopilotQuotaImpl.SelectQuotaDecision(true, false, false, false), 'Missing quota snapshots must not permit session consumption.');
+    end;
+
+    [Test]
+    procedure PrincipalQuotaDeniesWithoutQuotaResults()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+    begin
+        // [SCENARIO] Missing quota snapshots leave an explicit principal denied.
+        // [GIVEN] Both allowances and V2 activation retain their defaults after missing results.
+        // [WHEN] [THEN] Selecting quota for the supplied principal denies consumption.
+        LibraryAssert.IsFalse(CopilotQuotaImpl.SelectQuotaDecision(false, false, false, false), 'Missing quota snapshots must not permit principal consumption.');
+    end;
+
+    [Test]
+    procedure SessionQuotaUsesLegacyAllowanceBeforeClean30()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+        ExpectedAllowance: Boolean;
+    begin
+        // [SCENARIO] A legacy allowance permits session consumption only while V1 is supported.
+        // [GIVEN] V1 allows consumption and active V2 denies it.
+#if CLEAN30
+        ExpectedAllowance := false;
+#else
+        ExpectedAllowance := true;
+#endif
+        // [WHEN] [THEN] The session combines supported pipeline allowances.
+        LibraryAssert.AreEqual(ExpectedAllowance, CopilotQuotaImpl.SelectQuotaDecision(true, true, false, true), 'CLEAN30 must exclude the legacy allowance.');
+    end;
+
+    [Test]
+    procedure SessionQuotaUsesV2AllowanceWhenLegacyDenies()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+    begin
+        // [SCENARIO] A V2 allowance permits session consumption when V1 denies it.
+        // [GIVEN] V1 denies consumption and active V2 allows it.
+        // [WHEN] [THEN] Selecting quota for the session permits consumption.
+        LibraryAssert.IsTrue(CopilotQuotaImpl.SelectQuotaDecision(true, false, true, true), 'A V2 allowance must permit session consumption.');
+    end;
+
+    [Test]
+    procedure SessionQuotaAllowsWhenBothPipelinesAllow()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+    begin
+        // [SCENARIO] Matching allowances permit session consumption.
+        // [GIVEN] Both quota results allow consumption and V2 is active.
+        // [WHEN] [THEN] Selecting quota for the session permits consumption.
+        LibraryAssert.IsTrue(CopilotQuotaImpl.SelectQuotaDecision(true, true, true, true), 'Matching allowances must permit consumption.');
+    end;
+
+    [Test]
+    procedure PrincipalQuotaUsesActiveV2DenialOverLegacyAllowance()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+    begin
+        // [SCENARIO] Explicit-principal quota doesn't bypass an active V2 denial using V1.
+        // [GIVEN] V1 allows consumption and active V2 denies it.
+        // [WHEN] [THEN] Selecting quota for the supplied principal denies consumption.
+        LibraryAssert.IsFalse(CopilotQuotaImpl.SelectQuotaDecision(false, true, false, true), 'Active V2 must override a conflicting legacy allowance.');
+    end;
+
+    [Test]
+    procedure PrincipalQuotaUsesActiveV2AllowanceOverLegacyDenial()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+    begin
+        // [SCENARIO] Explicit-principal quota uses the active V2 allowance.
+        // [GIVEN] V1 denies consumption and active V2 allows it.
+        // [WHEN] [THEN] Selecting quota for the supplied principal permits consumption.
+        LibraryAssert.IsTrue(CopilotQuotaImpl.SelectQuotaDecision(false, false, true, true), 'Active V2 must supply the principal quota decision.');
+    end;
+
+    [Test]
+    procedure PrincipalQuotaFallsBackToLegacyBeforeClean30()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+        ExpectedAllowance: Boolean;
+    begin
+        // [SCENARIO] Explicit-principal quota falls back to V1 only while V1 is supported.
+        // [GIVEN] V1 allows consumption and V2 is inactive.
+#if CLEAN30
+        ExpectedAllowance := false;
+#else
+        ExpectedAllowance := true;
+#endif
+        // [WHEN] [THEN] Legacy quota applies before CLEAN30; afterward consumption is denied.
+        LibraryAssert.AreEqual(ExpectedAllowance, CopilotQuotaImpl.SelectQuotaDecision(false, true, false, false), 'Inactive V2 must use only a supported legacy allowance.');
+    end;
+
+    [Test]
+    procedure PrincipalQuotaIgnoresInactiveV2Allowance()
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+    begin
+        // [SCENARIO] An inactive V2 result can't override legacy quota for an explicit principal.
+        // [GIVEN] V1 denies consumption and V2 is inactive, regardless of its allowance value.
+        // [WHEN] [THEN] Selecting quota for the supplied principal denies consumption.
+        LibraryAssert.IsFalse(CopilotQuotaImpl.SelectQuotaDecision(false, false, true, false), 'Inactive V2 must not supply a principal quota decision.');
+    end;
+
     local procedure Initialize()
     var
         CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";

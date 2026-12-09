@@ -41,7 +41,7 @@ A surfaced submission error can leave a pending companion record. Repeating the
 request reuses both IDs and the original trial classification. For V2, AL trusts
 a normal recorder return as a completed handoff. The platform owns persistence,
 deduplication, and downstream reporting; AL doesn't query the V2 ledger to
-confirm recording. After any required trial accounting succeeds, the companion's
+confirm recording. After any required trial-accounting call returns normally, the companion's
 completion flag prevents further submission. V1 trials also complete without a
 billing-ledger entry, and existing V1 entries prevent legacy replay.
 If trial accounting fails after a V2 handoff, the pending event can be retried;
@@ -55,6 +55,10 @@ V2 trial events are submitted with `IsFeatureTrial = true`, then update the tria
 counter when the recorder returns normally. A surfaced recorder error doesn't
 consume trial allowance. Paid events use normal consumption reporting in the
 selected pipeline.
+Trial accounting is best-effort. Its Boolean result is intentionally ignored
+because `false` can also mean the consumption ID was already counted. A normal
+trial-report return completes the companion even when the result is `false`;
+only a thrown error leaves it pending for retry.
 
 The billing overview reads V2 details from `AI Consumption Log Entry` by
 `SystemId`, or V1 details from `User AI Consumption Data` by the text key.
