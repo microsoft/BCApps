@@ -44,6 +44,9 @@ codeunit 30199 "Shpfy Authentication Mgt."
         TokenRefreshedTxt: Label 'Refreshed the Shopify expiring offline access token.', Locked = true;
         TokenRefreshTransientTxt: Label 'A transient error occurred while refreshing the Shopify access token. The existing token is still valid and will be retried later.', Locked = true;
         TokenRefreshExpiredTxt: Label 'The Shopify refresh token has expired. The store must be reconnected.', Locked = true;
+        TokenAlreadyReplacedTxt: Label 'A rejected Shopify access token was already replaced by another session or company. The request is retried with the new token.', Locked = true;
+        SharedTokenReplacedTxt: Label 'Request Access replaced the Shopify access token shared by the companies connected to the store.', Locked = true;
+        AccessNotRequestedTxt: Label 'The Shopify store has a shared access token, but this company has not requested access to it.', Locked = true;
         ReconnectRequiredTitleLbl: Label 'Shopify reconnection required';
         ReconnectDetailedLbl: Label 'The stored access token could not be refreshed automatically. This usually means the 90-day refresh window lapsed or access was revoked in Shopify. Choose Reconnect to sign in to Shopify again and restore synchronization.';
         TokenExchangeFailedErr: Label 'Could not obtain an access token from Shopify for store "%1". Please try connecting the store again.', Comment = '%1 = Store';
@@ -204,6 +207,8 @@ codeunit 30199 "Shpfy Authentication Mgt."
         RegisteredStoreNew: Record "Shpfy Registered Store New";
     begin
         Store := Store.ToLower();
+        if not StoreAuthentication.GetAccessToken().IsEmpty() then
+            Session.LogMessage('0000X6X', SharedTokenReplacedTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok, 'CompanyHadAccess', Format(IsAccessRequested(Store), 0, 9));
         SaveTokenResponse(StoreAuthentication, ResponseBody);
         SetAccessRequested(Store);
         if not RegisteredStoreNew.Get(Store) then begin
@@ -349,16 +354,20 @@ codeunit 30199 "Shpfy Authentication Mgt."
         if not StoreAuthentication.Get(Store) then
             exit(false);
 
-        if StoreAuthentication."Token Generation" <> RejectedGeneration then
+        if StoreAuthentication."Token Generation" <> RejectedGeneration then begin
+            LogTokenAlreadyReplaced();
             exit(true);
+        end;
         if not ShouldForceRefresh(StoreAuthentication) then
             exit(false);
 
         StoreAuthentication.LockTable();
         if not StoreAuthentication.Get(Store) then
             exit(false);
-        if StoreAuthentication."Token Generation" <> RejectedGeneration then
+        if StoreAuthentication."Token Generation" <> RejectedGeneration then begin
+            LogTokenAlreadyReplaced();
             exit(true);
+        end;
         if not ShouldForceRefresh(StoreAuthentication) then
             exit(false);
 
@@ -373,6 +382,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
             exit(false);
         if StoreAuthentication."Token Generation" <> RejectedGeneration then begin
             Commit();
+            LogTokenAlreadyReplaced();
             exit(true);
         end;
         if StoreAuthentication.HasRefreshToken() then
@@ -382,6 +392,11 @@ codeunit 30199 "Shpfy Authentication Mgt."
 
         Commit();
         exit(true);
+    end;
+
+    local procedure LogTokenAlreadyReplaced()
+    begin
+        Session.LogMessage('0000X6Y', TokenAlreadyReplacedTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
     end;
 
     local procedure ShouldForceRefresh(StoreAuthentication: Record "Shpfy Store Authentication"): Boolean
@@ -577,8 +592,12 @@ codeunit 30199 "Shpfy Authentication Mgt."
     var
         StoreAuthentication: Record "Shpfy Store Authentication";
     begin
-        if not IsAccessRequested(Store) then
+        if not IsAccessRequested(Store) then begin
+            if StoreAuthentication.Get(Store.ToLower()) then
+                if not StoreAuthentication.GetAccessToken().IsEmpty() then
+                    Session.LogMessage('0000X6Z', AccessNotRequestedTxt, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
             exit;
+        end;
         if not StoreAuthentication.Get(Store.ToLower()) then
             exit;
         TokenGeneration := StoreAuthentication."Token Generation";

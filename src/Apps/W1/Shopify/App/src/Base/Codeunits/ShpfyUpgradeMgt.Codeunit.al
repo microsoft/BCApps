@@ -25,6 +25,12 @@ codeunit 30106 "Shpfy Upgrade Mgt."
                   tabledata "Shpfy Tax Area" = rimd,
                   tabledata "Webhook Subscription" = rimd;
 
+    var
+        CategoryTok: Label 'Shopify Integration', Locked = true;
+        StoreAuthenticationUpgradedTxt: Label 'Upgraded the Shopify access token of a store to the token shared by all companies.', Locked = true;
+        TokenSharedTok: Label 'Shared', Locked = true;
+        NewerTokenKeptTok: Label 'KeptNewerSharedToken', Locked = true;
+
     trigger OnUpgradePerDatabase()
     begin
         WebhookSubscriptionUpgrade();
@@ -708,6 +714,7 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         RegisteredStoreNew: Record "Shpfy Registered Store New";
         AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
         UpgradeTag: Codeunit "Upgrade Tag";
+        Result: Text;
     begin
         if UpgradeTag.HasUpgradeTag(GetStoreAuthenticationUpgradeTag()) then
             exit;
@@ -716,8 +723,12 @@ codeunit 30106 "Shpfy Upgrade Mgt."
             repeat
                 // Only registrations that obtained their own token through Request Access keep their access.
                 if not RegisteredStoreNew.GetAccessToken().IsEmpty() then begin
-                    CopyToStoreAuthentication(RegisteredStoreNew);
+                    if CopyToStoreAuthentication(RegisteredStoreNew) then
+                        Result := TokenSharedTok
+                    else
+                        Result := NewerTokenKeptTok;
                     AuthenticationMgt.SetAccessRequested(RegisteredStoreNew.Store);
+                    Session.LogMessage('0000X70', StoreAuthenticationUpgradedTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok, 'Result', Result);
                 end;
             until RegisteredStoreNew.Next() = 0;
 
@@ -725,14 +736,14 @@ codeunit 30106 "Shpfy Upgrade Mgt."
     end;
 
     [NonDebuggable]
-    local procedure CopyToStoreAuthentication(RegisteredStoreNew: Record "Shpfy Registered Store New")
+    local procedure CopyToStoreAuthentication(RegisteredStoreNew: Record "Shpfy Registered Store New"): Boolean
     var
         StoreAuthentication: Record "Shpfy Store Authentication";
     begin
         // Each new token revokes the previous one, so only the most recently issued token still works.
         if StoreAuthentication.Get(RegisteredStoreNew.Store) then begin
             if RegisteredStoreNew."Refresh Token Expires At" <= StoreAuthentication."Refresh Token Expires At" then
-                exit;
+                exit(false);
         end else begin
             StoreAuthentication.Init();
             StoreAuthentication.Store := RegisteredStoreNew.Store;
@@ -747,6 +758,7 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         StoreAuthentication.SetAccessToken(RegisteredStoreNew.GetAccessToken());
         if RegisteredStoreNew.HasRefreshToken() then
             StoreAuthentication.SetRefreshToken(RegisteredStoreNew.GetRefreshToken());
+        exit(true);
     end;
 
     internal procedure GetStoreAuthenticationUpgradeTag(): Code[250]
