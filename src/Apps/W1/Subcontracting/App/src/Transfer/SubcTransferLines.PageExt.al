@@ -30,16 +30,16 @@ pageextension 20530 "Subc. Transfer Lines" extends "Transfer Lines"
                 ApplicationArea = Subcontracting;
                 Editable = false;
             }
-
-            trigger OnAfterGetRecord()
-            begin
-                Clear(WIPStatus);
-                if Rec."Subc. State Tracked" and Rec."Transfer WIP Item" then
-                    WIPStatus := Format(Rec."Subc. WIP State");
-            end;
-
-            var
-                WIPStatus: Text;
         }
     }
+
+    trigger OnAfterGetRecord()
+    begin
+        Clear(WIPStatus);
+        if Rec."Subc. State Tracked" and Rec."Transfer WIP Item" then
+            WIPStatus := Format(Rec."Subc. WIP State");
+    end;
+
+    var
+        WIPStatus: Text;
 }
