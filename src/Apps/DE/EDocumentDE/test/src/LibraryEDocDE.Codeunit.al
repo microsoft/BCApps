@@ -6,9 +6,8 @@ namespace Microsoft.eServices.EDocument.Formats;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
-#if not CLEAN30
 using Microsoft.eServices.EDocument;
-#endif
+using Microsoft.Foundation.Address;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
 using System.Reflection;
@@ -23,10 +22,74 @@ codeunit 13925 "Library - E-Doc DE"
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         CapturedPaymentMeansHeaderRecordId: RecordId;
+        CustomerVATRegNoCheckRecordId: RecordId;
         DefaultCoarseRoutingTxt: Label '99', Locked = true;
         SEPADirectDebitMeansCodeTok: Label '59', Locked = true;
         CapturedEDocumentServiceCode: Code[20];
         EDocumentServiceEventCount: Integer;
+        CustomerVATRegNoCheckServiceCode: Code[20];
+        CustomerVATRegNoCheckPhase: Enum "E-Document Processing Phase";
+        SkipCustomerVATRegNoCheckValue: Boolean;
+        CapturedSkipCustomerVATRegNoCheck: Boolean;
+        OverridePartyName: Text[100];
+        OverrideCustomerName: Text[100];
+        OverrideActualDeliveryDate: Date;
+        OverrideDeliveryCity: Text[30];
+        OverrideOrderReferenceID: Text[35];
+        OverrideSalesOrderID: Code[20];
+        AddedDeliveryPartyName: Text[100];
+        AddedDespatchDocumentID: Text[35];
+        CACNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2', Locked = true;
+        CBCNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2', Locked = true;
+
+    /// <summary>
+    /// Configures the customer identifier check override for a matching document, service and processing phase,
+    /// and resets the captured skip flag. Bind this codeunit with BindSubscription before validation and unbind afterwards.
+    /// </summary>
+    /// <param name="HeaderRecordId">The source document header record ID to match.</param>
+    /// <param name="ServiceCode">The E-Document Service code to match.</param>
+    /// <param name="ProcessingPhase">The E-Document processing phase to match.</param>
+    /// <param name="SkipCheck">True to skip the customer identifier check; false to require it.</param>
+    procedure SetCustomerVATRegNoCheckOverride(HeaderRecordId: RecordId; ServiceCode: Code[20]; ProcessingPhase: Enum "E-Document Processing Phase"; SkipCheck: Boolean)
+    begin
+        CustomerVATRegNoCheckRecordId := HeaderRecordId;
+        CustomerVATRegNoCheckServiceCode := ServiceCode;
+        CustomerVATRegNoCheckPhase := ProcessingPhase;
+        SkipCustomerVATRegNoCheckValue := SkipCheck;
+        Clear(CapturedSkipCustomerVATRegNoCheck);
+    end;
+
+    /// <summary>
+    /// Returns the incoming skip flag captured by the last matching customer identifier check event, before the override.
+    /// </summary>
+    /// <returns>The captured skip flag, or false if no matching event has been captured since configuring the override.</returns>
+    procedure GetCapturedSkipCustomerVATRegNoCheck(): Boolean
+    begin
+        exit(CapturedSkipCustomerVATRegNoCheck);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"XRechnung Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
+    local procedure OverrideXRechnungCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
+    begin
+        OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"ZUGFeRD Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
+    local procedure OverrideZUGFeRDCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
+    begin
+        OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
+    end;
+
+    local procedure OverrideCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
+    begin
+        if (SourceDocumentHeader.RecordId() = CustomerVATRegNoCheckRecordId) and
+           (EDocumentService.Code = CustomerVATRegNoCheckServiceCode) and
+           (EDocumentProcessingPhase = CustomerVATRegNoCheckPhase)
+        then begin
+            CapturedSkipCustomerVATRegNoCheck := SkipCustomerVATRegNoCheck;
+            SkipCustomerVATRegNoCheck := SkipCustomerVATRegNoCheckValue;
+        end;
+    end;
 
     /// <summary>
     /// Resets the OnAfterFindEDocumentService capture state. Bind this codeunit with
@@ -94,6 +157,162 @@ codeunit 13925 "Library - E-Doc DE"
     local procedure CaptureZUGFeRDOnInsertPaymentMethodOnBeforeAddToRoot(var PaymentMethodElement: XmlElement; HeaderRecRef: RecordRef)
     begin
         CapturedPaymentMeansHeaderRecordId := HeaderRecRef.RecordId();
+    end;
+
+    /// <summary>
+    /// Resets the values that the XRechnung buyer, delivery and order reference subscribers set or add.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
+    /// </summary>
+    procedure ClearXRechnungOverrides()
+    begin
+        Clear(OverridePartyName);
+        Clear(OverrideCustomerName);
+        Clear(OverrideActualDeliveryDate);
+        Clear(OverrideDeliveryCity);
+        Clear(OverrideOrderReferenceID);
+        Clear(OverrideSalesOrderID);
+        Clear(AddedDeliveryPartyName);
+        Clear(AddedDespatchDocumentID);
+    end;
+
+    /// <summary>
+    /// Sets the values that the subscribers of the XRechnung buyer, delivery and order reference events pass back to the export.
+    /// </summary>
+    /// <param name="PartyName">The buyer name (BT-44) to pass back to the export.</param>
+    /// <param name="CustomerName">The buyer legal registration name to pass back to the export.</param>
+    /// <param name="ActualDeliveryDate">The actual delivery date (BT-72) to pass back to the export.</param>
+    /// <param name="DeliveryCity">The deliver-to city (BT-77) to pass back to the export.</param>
+    /// <param name="OrderReferenceID">The purchase order reference (BT-13) to pass back to the export.</param>
+    /// <param name="SalesOrderID">The sales order reference (BT-14) to pass back to the export.</param>
+    procedure SetXRechnungValueOverrides(PartyName: Text[100]; CustomerName: Text[100]; ActualDeliveryDate: Date; DeliveryCity: Text[30]; OrderReferenceID: Text[35]; SalesOrderID: Code[20])
+    begin
+        OverridePartyName := PartyName;
+        OverrideCustomerName := CustomerName;
+        OverrideActualDeliveryDate := ActualDeliveryDate;
+        OverrideDeliveryCity := DeliveryCity;
+        OverrideOrderReferenceID := OrderReferenceID;
+        OverrideSalesOrderID := SalesOrderID;
+    end;
+
+    /// <summary>
+    /// Sets the elements that the subscribers add to the XRechnung delivery (deliver-to party, BT-70)
+    /// and after the order reference (despatch advice reference, BT-16).
+    /// </summary>
+    /// <param name="DeliveryPartyName">The deliver-to party name to add to cac:Delivery.</param>
+    /// <param name="DespatchDocumentID">The despatch advice reference to add after cac:OrderReference.</param>
+    procedure SetXRechnungAddedElements(DeliveryPartyName: Text[100]; DespatchDocumentID: Text[35])
+    begin
+        AddedDeliveryPartyName := DeliveryPartyName;
+        AddedDespatchDocumentID := DespatchDocumentID;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertAccountingCustomerPartyOnBeforeCreateSalesInvoiceElement, '', false, false)]
+    local procedure OverrideXRechnungOnInsertAccountingCustomerPartyOnBeforeCreateSalesInvoiceElement(var PartyName: Text[100]; var CustomerName: Text[100])
+    begin
+        OverrideCustomerPartyValues(PartyName, CustomerName);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertAccountingCustomerPartyOnBeforeCreateSalesCrMemoElement, '', false, false)]
+    local procedure OverrideXRechnungOnInsertAccountingCustomerPartyOnBeforeCreateSalesCrMemoElement(var PartyName: Text[100]; var CustomerName: Text[100])
+    begin
+        OverrideCustomerPartyValues(PartyName, CustomerName);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertDeliveryOnBeforeCreateSalesInvDeliveryElement, '', false, false)]
+    local procedure OverrideXRechnungOnInsertDeliveryOnBeforeCreateSalesInvDeliveryElement(var ActualDeliveryDate: Date; var DeliveryAddress: Record "Standard Address")
+    begin
+        OverrideDeliveryValues(ActualDeliveryDate, DeliveryAddress);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertDeliveryOnBeforeCreateSalesCrMemoDeliveryElement, '', false, false)]
+    local procedure OverrideXRechnungOnInsertDeliveryOnBeforeCreateSalesCrMemoDeliveryElement(var ActualDeliveryDate: Date; var DeliveryAddress: Record "Standard Address")
+    begin
+        OverrideDeliveryValues(ActualDeliveryDate, DeliveryAddress);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertDeliveryOnBeforeAddSalesInvDeliveryElement, '', false, false)]
+    local procedure AddXRechnungDeliveryPartyOnBeforeAddSalesInvDeliveryElement(var DeliveryElement: XmlElement)
+    begin
+        AddDeliveryParty(DeliveryElement);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertDeliveryOnBeforeAddSalesCrMemoDeliveryElement, '', false, false)]
+    local procedure AddXRechnungDeliveryPartyOnBeforeAddSalesCrMemoDeliveryElement(var DeliveryElement: XmlElement)
+    begin
+        AddDeliveryParty(DeliveryElement);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertOrderReferenceOnBeforeCreateSalesInvoiceElement, '', false, false)]
+    local procedure OverrideXRechnungOnInsertOrderReferenceOnBeforeCreateSalesInvoiceElement(var OrderReferenceID: Text[35]; var SalesOrderID: Code[20])
+    begin
+        OverrideOrderReferenceValues(OrderReferenceID, SalesOrderID);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertOrderReferenceOnBeforeCreateSalesCrMemoElement, '', false, false)]
+    local procedure OverrideXRechnungOnInsertOrderReferenceOnBeforeCreateSalesCrMemoElement(var OrderReferenceID: Text[35]; var SalesOrderID: Code[20])
+    begin
+        OverrideOrderReferenceValues(OrderReferenceID, SalesOrderID);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertOrderReferenceOnAfterInsertSalesInvoiceElement, '', false, false)]
+    local procedure AddXRechnungDespatchReferenceOnAfterInsertSalesInvoiceElement(var RootElement: XmlElement)
+    begin
+        AddDespatchDocumentReference(RootElement);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertOrderReferenceOnAfterInsertSalesCrMemoElement, '', false, false)]
+    local procedure AddXRechnungDespatchReferenceOnAfterInsertSalesCrMemoElement(var RootElement: XmlElement)
+    begin
+        AddDespatchDocumentReference(RootElement);
+    end;
+
+    local procedure OverrideCustomerPartyValues(var PartyName: Text[100]; var CustomerName: Text[100])
+    begin
+        if OverridePartyName <> '' then
+            PartyName := OverridePartyName;
+        if OverrideCustomerName <> '' then
+            CustomerName := OverrideCustomerName;
+    end;
+
+    local procedure OverrideDeliveryValues(var ActualDeliveryDate: Date; var DeliveryAddress: Record "Standard Address")
+    begin
+        if OverrideActualDeliveryDate <> 0D then
+            ActualDeliveryDate := OverrideActualDeliveryDate;
+        if OverrideDeliveryCity <> '' then
+            DeliveryAddress.City := OverrideDeliveryCity;
+    end;
+
+    local procedure OverrideOrderReferenceValues(var OrderReferenceID: Text[35]; var SalesOrderID: Code[20])
+    begin
+        if OverrideOrderReferenceID <> '' then
+            OrderReferenceID := OverrideOrderReferenceID;
+        if OverrideSalesOrderID <> '' then
+            SalesOrderID := OverrideSalesOrderID;
+    end;
+
+    local procedure AddDeliveryParty(var DeliveryElement: XmlElement)
+    var
+        DeliveryPartyElement: XmlElement;
+        PartyNameElement: XmlElement;
+    begin
+        if AddedDeliveryPartyName = '' then
+            exit;
+        PartyNameElement := XmlElement.Create('PartyName', CACNamespaceTxt);
+        PartyNameElement.Add(XmlElement.Create('Name', CBCNamespaceTxt, AddedDeliveryPartyName));
+        DeliveryPartyElement := XmlElement.Create('DeliveryParty', CACNamespaceTxt);
+        DeliveryPartyElement.Add(PartyNameElement);
+        DeliveryElement.Add(DeliveryPartyElement);
+    end;
+
+    local procedure AddDespatchDocumentReference(var RootElement: XmlElement)
+    var
+        DespatchDocumentReferenceElement: XmlElement;
+    begin
+        if AddedDespatchDocumentID = '' then
+            exit;
+        DespatchDocumentReferenceElement := XmlElement.Create('DespatchDocumentReference', CACNamespaceTxt);
+        DespatchDocumentReferenceElement.Add(XmlElement.Create('ID', CBCNamespaceTxt, AddedDespatchDocumentID));
+        RootElement.Add(DespatchDocumentReferenceElement);
     end;
 
     /// <summary>
