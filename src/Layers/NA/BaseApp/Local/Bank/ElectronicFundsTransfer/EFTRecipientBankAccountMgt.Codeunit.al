@@ -36,14 +36,8 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
     end;
 
     procedure GetRecipientVendorBankAccount(var VendBankAccount: Record "Vendor Bank Account"; GenJnlLine: Record "Gen. Journal Line"; VendorNo: Code[20])
-    var
-        PaymentMethod: Record "Payment Method";
     begin
         ValidateAccountType(GenJnlLine, GenJnlLine."Account Type"::Vendor, NotVendorAccountErr);
-
-        if GenJnlLine."Payment Method Code" <> '' then
-            if PaymentMethod.Get(GenJnlLine."Payment Method Code") then
-                PaymentMethod.CheckAllowVendorPayments();
 
         ValidateRecipientBankAccount(GenJnlLine);
 
@@ -64,14 +58,8 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
     end;
 
     procedure GetRecipientCustomerBankAccount(var CustBankAccount: Record "Customer Bank Account"; GenJnlLine: Record "Gen. Journal Line"; CustomerNo: Code[20])
-    var
-        PaymentMethod: Record "Payment Method";
     begin
         ValidateAccountType(GenJnlLine, GenJnlLine."Account Type"::Customer, NotCustomerAccountErr);
-
-        if GenJnlLine."Payment Method Code" <> '' then
-            if PaymentMethod.Get(GenJnlLine."Payment Method Code") then
-                PaymentMethod.CheckAllowCustomerPayments();
 
         ValidateRecipientBankAccount(GenJnlLine);
 
@@ -92,14 +80,8 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
     end;
 
     procedure GetRecipientEmployee(var Employee: Record Employee; var EmployeeBankAccount: Record "Employee Bank Account"; GenJnlLine: Record "Gen. Journal Line"; EmployeeNo: Code[20])
-    var
-        PaymentMethod: Record "Payment Method";
     begin
         ValidateAccountType(GenJnlLine, GenJnlLine."Account Type"::Employee, NotEmployeeAccountErr);
-
-        if GenJnlLine."Payment Method Code" <> '' then
-            if PaymentMethod.Get(GenJnlLine."Payment Method Code") then
-                PaymentMethod.CheckAllowEmployeePayments();
 
         ValidateRecipientBankAccount(GenJnlLine);
 
