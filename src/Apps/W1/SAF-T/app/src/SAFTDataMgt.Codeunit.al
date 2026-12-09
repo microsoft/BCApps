@@ -709,8 +709,11 @@ codeunit 5280 "SAF-T Data Mgt."
     // G/L entries do not reference the invoice and credit memo lines, so the lines are matched to the posted G/L entries of the document
     // by the posting groups and the dimension set. When several G/L accounts match, the account from the posting setup is preferred,
     // otherwise the account with the largest amount is used. When no G/L entries match, the account from the posting setup is used.
+    // A G/L account line is always exported with its own G/L account, also when it has no G/L entries, for example a line with a zero amount.
     internal procedure GetSalesInvoiceLineAccount(SalesInvoiceLine: Record "Sales Invoice Line"; PostingDate: Date): Code[20]
     begin
+        if SalesInvoiceLine.Type = SalesInvoiceLine.Type::"G/L Account" then
+            exit(SalesInvoiceLine."No.");
         LoadInvoiceLineGLEntries("Gen. Journal Document Type"::Invoice, SalesInvoiceLine."Document No.", PostingDate, "General Posting Type"::Sale);
         exit(
             GetInvoiceLineGLAccount(
@@ -723,6 +726,8 @@ codeunit 5280 "SAF-T Data Mgt."
 
     internal procedure GetSalesCrMemoLineAccount(SalesCrMemoLine: Record "Sales Cr.Memo Line"; PostingDate: Date): Code[20]
     begin
+        if SalesCrMemoLine.Type = SalesCrMemoLine.Type::"G/L Account" then
+            exit(SalesCrMemoLine."No.");
         LoadInvoiceLineGLEntries("Gen. Journal Document Type"::"Credit Memo", SalesCrMemoLine."Document No.", PostingDate, "General Posting Type"::Sale);
         exit(
             GetInvoiceLineGLAccount(
@@ -735,6 +740,8 @@ codeunit 5280 "SAF-T Data Mgt."
 
     internal procedure GetPurchInvLineAccount(PurchInvLine: Record "Purch. Inv. Line"; PostingDate: Date): Code[20]
     begin
+        if PurchInvLine.Type = PurchInvLine.Type::"G/L Account" then
+            exit(PurchInvLine."No.");
         LoadInvoiceLineGLEntries("Gen. Journal Document Type"::Invoice, PurchInvLine."Document No.", PostingDate, "General Posting Type"::Purchase);
         exit(
             GetInvoiceLineGLAccount(
@@ -747,6 +754,8 @@ codeunit 5280 "SAF-T Data Mgt."
 
     internal procedure GetPurchCrMemoLineAccount(PurchCrMemoLine: Record "Purch. Cr. Memo Line"; PostingDate: Date): Code[20]
     begin
+        if PurchCrMemoLine.Type = PurchCrMemoLine.Type::"G/L Account" then
+            exit(PurchCrMemoLine."No.");
         LoadInvoiceLineGLEntries("Gen. Journal Document Type"::"Credit Memo", PurchCrMemoLine."Document No.", PostingDate, "General Posting Type"::Purchase);
         exit(
             GetInvoiceLineGLAccount(
