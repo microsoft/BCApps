@@ -258,7 +258,7 @@ codeunit 148329 "Expense Reports API Test"
         Commit();
 
         LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(
-            LibraryGraphMgt.AppendPathToTargetURL(ReportURL, '/' + ActionName), RequestText, ResponseText, 200);
+            LibraryExpense.AppendPathToTargetURL(ReportURL, '/' + ActionName), RequestText, ResponseText, 200);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The action response must be valid JSON.');
         Assert.IsTrue(Response.Get('value', Value), 'The action response must contain its scalar value.');
         Assert.IsTrue(Outcome.ReadFrom(Value.AsValue().AsText()), 'The action value must contain the JSON approval outcome.');

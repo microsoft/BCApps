@@ -41,10 +41,10 @@ codeunit 148315 "Expense Users API Test"
         ResponseText: Text;
     begin
         Initialize();
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(ParentExpenseUser, true);
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(ApproverExpenseUser, true);
+        CreateApprover(ParentExpenseUser);
+        CreateApprover(ApproverExpenseUser);
         LibraryExpense.CreateExpenseUser(NonApproverExpenseUser);
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(UnlinkedApproverExpenseUser, true);
+        CreateApprover(UnlinkedApproverExpenseUser);
         UnlinkedApproverExpenseUser."Employee No." := '';
         UnlinkedApproverExpenseUser.Modify();
         Commit();
@@ -61,7 +61,7 @@ codeunit 148315 "Expense Users API Test"
         AssertApproverInCollection(Approvers, NonApproverExpenseUser.SystemId, false);
         AssertApproverInCollection(Approvers, UnlinkedApproverExpenseUser.SystemId, false);
 
-        FilteredURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(
+        FilteredURL := LibraryExpense.AppendQueryParameterToTargetURL(
             TargetURL, '$filter=id eq ' + LibraryGraphMgt.StripBrackets(Format(ParentExpenseUser.SystemId)));
         Clear(ResponseText);
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, FilteredURL, 200);
@@ -70,14 +70,14 @@ codeunit 148315 "Expense Users API Test"
         Assert.AreEqual(1, Approvers.Count(), 'A caller filter can select the parent expense user when they can approve.');
         AssertApproverInCollection(Approvers, ParentExpenseUser.SystemId, true);
 
-        FilteredURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$filter=canApprove eq false');
+        FilteredURL := LibraryExpense.AppendQueryParameterToTargetURL(TargetURL, '$filter=canApprove eq false');
         Clear(ResponseText);
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, FilteredURL, 200);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The response must be valid JSON.');
         Approvers := Response.GetArray('value');
         Assert.AreEqual(0, Approvers.Count(), 'A caller filter must not include users who cannot approve.');
 
-        FilteredURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$filter=employeeNumber eq ''''');
+        FilteredURL := LibraryExpense.AppendQueryParameterToTargetURL(TargetURL, '$filter=employeeNumber eq ''''');
         Clear(ResponseText);
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, FilteredURL, 200);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The response must be valid JSON.');
@@ -101,16 +101,16 @@ codeunit 148315 "Expense Users API Test"
         SecondUserId: Text;
     begin
         Initialize();
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(FirstExpenseUser, true);
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(SecondExpenseUser, true);
+        CreateApprover(FirstExpenseUser);
+        CreateApprover(SecondExpenseUser);
         Commit();
 
         FirstUserId := LowerCase(LibraryGraphMgt.StripBrackets(Format(FirstExpenseUser.SystemId)));
         SecondUserId := LowerCase(LibraryGraphMgt.StripBrackets(Format(SecondExpenseUser.SystemId)));
         TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expense Users API", ServiceNameTok);
-        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(
+        TargetURL := LibraryExpense.AppendQueryParameterToTargetURL(
             TargetURL, '$filter=id eq ' + FirstUserId + ' or id eq ' + SecondUserId);
-        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(
+        TargetURL := LibraryExpense.AppendQueryParameterToTargetURL(
             TargetURL, '$expand=availableApprovers($filter=id eq ' + FirstUserId + ' or id eq ' + SecondUserId + ')');
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The response must be valid JSON.');
@@ -215,6 +215,15 @@ codeunit 148315 "Expense Users API Test"
         // [THEN] the unlinked user is absent from the list
         Assert.AreEqual(0, StrPos(ResponseText, UnlinkedUserIdTxt),
             'Unlinked Expense User should not appear in the list response');
+    end;
+
+    local procedure CreateApprover(var ExpenseUser: Record "Expense User")
+    begin
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUser."Can Approve" := true;
+        ExpenseUser."Unlimited Approval" := true;
+        ExpenseUser."User Id For Approvals" := CopyStr(UserId(), 1, MaxStrLen(ExpenseUser."User Id For Approvals"));
+        ExpenseUser.Modify();
     end;
 
     local procedure AssertApproverInCollection(Approvers: JsonArray; ExpenseUserSystemId: Guid; ExpectedPresent: Boolean)
