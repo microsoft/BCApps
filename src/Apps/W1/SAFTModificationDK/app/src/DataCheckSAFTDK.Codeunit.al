@@ -43,6 +43,7 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         SAFTVersionOfExportDiffersErr: label 'The audit files of export %1 were generated in SAF-T %2, but SAF-T %3 is selected in the Audit File Export Setup. To restart single audit files, select SAF-T %2 in the setup. To generate all audit files in SAF-T %3, start the export again.', Comment = '%1 - ID of the audit file export document, %2 - SAF-T version of the generated audit files, %3 - SAF-T version selected in the setup, e.g. 2.1';
         AuditFileVersionTagTxt: label 'AuditFileVersion>', Locked = true;
         TaxCodeDescriptionMissingErr: label 'VAT posting setup %1 %2 must have a description, because the description of its tax codes is mandatory in SAF-T 2.1.', Comment = '%1 - VAT business posting group, %2 - VAT product posting group';
+        TaxCodeMissingErr: label 'VAT posting setup %1 %2 must have a %3, because the tax code is mandatory in the tax information of SAF-T 2.1.', Comment = '%1 - VAT business posting group, %2 - VAT product posting group, %3 - field caption, for example Sales Tax Code SAF-T';
         AddressFieldMissingErr: label '%1 must be specified for %2 %3, because the street name and the city of the exported addresses are mandatory in SAF-T 2.1.', Comment = '%1 - field caption, for example City, %2 - table caption, for example Customer, %3 - number or name of the record';
 
     procedure CheckDataToExport(var AuditFileExportHeader: Record "Audit File Export Header") DataCheckStatus: enum "Audit Data Check status"
@@ -96,17 +97,19 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         CheckReferencedGLAccountsMapped(AuditFileExportHeader);
         CheckVATPostingSetupsOfDocumentsWithoutVATEntries(AuditFileExportHeader);
         CheckBankAccounts(AuditFileExportHeader, CompanyInformation);
-        CheckTaxCodeDescriptions();
+        CheckVATPostingSetupTaxCodes();
         CheckExportedAddresses(AuditFileExportHeader, CompanyInformation);
     end;
 
-    local procedure CheckTaxCodeDescriptions()
+    local procedure CheckVATPostingSetupTaxCodes()
     var
         VATPostingSetup: Record "VAT Posting Setup";
         ErrorMessageManagement: Codeunit "Error Message Management";
     begin
-        // Each VAT posting setup with a VAT account is exported as tax code details, which must have a description
-        VATPostingSetup.SetLoadFields("VAT Bus. Posting Group", "VAT Prod. Posting Group", Description, "Sales VAT Account", "Purchase VAT Account");
+        // Each VAT posting setup with a VAT account is exported as tax code details, which must have a description.
+        // The tax information of entries and documents is exported with the tax codes of their VAT posting setup, and the tax code is mandatory there.
+        VATPostingSetup.SetLoadFields(
+            "VAT Bus. Posting Group", "VAT Prod. Posting Group", Description, "Sales VAT Account", "Purchase VAT Account", "Sales Tax Code SAF-T", "Purchase Tax Code SAF-T");
         if not VATPostingSetup.FindSet() then
             exit;
         repeat
@@ -116,7 +119,20 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
                 ErrorMessageManagement.LogErrorMessage(
                     0, StrSubstNo(TaxCodeDescriptionMissingErr, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group"),
                     VATPostingSetup, VATPostingSetup.FieldNo(Description), '');
+            if VATPostingSetup."Sales Tax Code SAF-T" = '' then
+                LogTaxCodeMissing(VATPostingSetup, VATPostingSetup.FieldNo("Sales Tax Code SAF-T"), VATPostingSetup.FieldCaption("Sales Tax Code SAF-T"));
+            if VATPostingSetup."Purchase Tax Code SAF-T" = '' then
+                LogTaxCodeMissing(VATPostingSetup, VATPostingSetup.FieldNo("Purchase Tax Code SAF-T"), VATPostingSetup.FieldCaption("Purchase Tax Code SAF-T"));
         until VATPostingSetup.Next() = 0;
+    end;
+
+    local procedure LogTaxCodeMissing(var VATPostingSetup: Record "VAT Posting Setup"; TaxCodeFieldNo: Integer; TaxCodeFieldCaption: Text)
+    var
+        ErrorMessageManagement: Codeunit "Error Message Management";
+    begin
+        ErrorMessageManagement.LogErrorMessage(
+            0, StrSubstNo(TaxCodeMissingErr, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", TaxCodeFieldCaption),
+            VATPostingSetup, TaxCodeFieldNo, '');
     end;
 
     local procedure CheckExportedAddresses(var AuditFileExportHeader: Record "Audit File Export Header"; var CompanyInformation: Record "Company Information")
