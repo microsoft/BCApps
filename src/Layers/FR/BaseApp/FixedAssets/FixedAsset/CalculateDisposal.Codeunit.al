@@ -168,7 +168,7 @@ codeunit 5605 "Calculate Disposal"
             EntryAmounts[5] := -CalcDerogatoryReverseAmount(FADeprBook);
     end;
 
-    procedure GetDisposalType(FANo: Code[20]; DeprBookCode: Code[10]; ErrorNo: Integer; var DisposalType: Option FirstDisposal,SecondDisposal,ErrorDisposal,LastErrorDisposal; var DisposalMethod: Option " ",Net,Gross; var MaxDisposalNo: Integer; var SalesEntryNo: BigInteger)
+    procedure GetDisposalType(FANo: Code[20]; DeprBookCode: Code[10]; ErrorNo: Integer; var DisposalType: Option FirstDisposal,SecondDisposal,ErrorDisposal,LastErrorDisposal; var DisposalMethod: Option " ",Net,Gross; var MaxDisposalNo: BigInteger; var SalesEntryNo: BigInteger)
     var
         FALedgEntry: Record "FA Ledger Entry";
         DeprBook: Record "Depreciation Book";
@@ -207,7 +207,7 @@ codeunit 5605 "Calculate Disposal"
         OnAfterGetDisposalMethod(DisposalMethod);
     end;
 
-    procedure GetErrorDisposal(FANo: Code[20]; DeprBookCode: Code[10]; OnlyGainLoss: Boolean; MaxDisposalNo: Integer; var EntryAmounts: array[15] of Decimal; var EntryNumbers: array[15] of Integer)
+    procedure GetErrorDisposal(FANo: Code[20]; DeprBookCode: Code[10]; OnlyGainLoss: Boolean; MaxDisposalNo: BigInteger; var EntryAmounts: array[15] of Decimal; var EntryNumbers: array[15] of BigInteger)
     var
         FALedgEntry: Record "FA Ledger Entry";
         i: Integer;

@@ -335,7 +335,7 @@ codeunit 5632 "FA Jnl.-Post Line"
         DisposalType: Option FirstDisposal,SecondDisposal,ErrorDisposal,LastErrorDisposal;
         OldDisposalMethod: Option " ",Net,Gross;
         EntryAmounts: array[15] of Decimal;
-        EntryNumbers: array[15] of Integer;
+        EntryNumbers: array[15] of BigInteger;
         i: Integer;
         j: Integer;
         IsHandled: Boolean;
