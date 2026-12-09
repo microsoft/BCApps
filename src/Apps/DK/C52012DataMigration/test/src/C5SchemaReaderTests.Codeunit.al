@@ -109,12 +109,16 @@ codeunit 148007 "C5 Schema Reader Tests"
     var
         C5SchemaParameters: Record "C5 Schema Parameters";
     begin
+        // [SCENARIO] A missing archive does not reuse a previously loaded archive.
+        // [GIVEN] A valid archive has populated the schema parameters.
         CopyZipFileToBlob('Data.zip', C5SchemaParameters);
         C5SchemaParameters.CalcFields("Zip File Blob");
         Assert.IsTrue(C5SchemaParameters."Zip File Blob".HasValue(), 'The initial archive must be loaded.');
 
+        // [WHEN] A missing archive is requested.
         CopyZipFileToBlob('Non_existing_file.zip', C5SchemaParameters);
 
+        // [THEN] The schema reader reports an empty archive instead of processing the previous one.
         asserterror Codeunit.Run(Codeunit::"C5 Schema Reader", C5SchemaParameters);
         Assert.ExpectedError('Zip File Blob is empty in C5SchemaParameters.');
     end;
@@ -127,14 +131,18 @@ codeunit 148007 "C5 Schema Reader Tests"
         ArchiveStream: InStream;
         OriginalArchive: Text;
     begin
+        // [SCENARIO] Reloading a packaged archive preserves its bytes after loading another archive.
+        // [GIVEN] The bytes of a valid archive have been captured.
         CopyZipFileToBlob('Data.zip', C5SchemaParameters);
         C5SchemaParameters.CalcFields("Zip File Blob");
         C5SchemaParameters."Zip File Blob".CreateInStream(ArchiveStream);
         OriginalArchive := Base64Convert.ToBase64(ArchiveStream);
 
+        // [WHEN] Another archive is loaded before reloading the original archive.
         CopyZipFileToBlob('FilesMissing.zip', C5SchemaParameters);
         CopyZipFileToBlob('Data.zip', C5SchemaParameters);
 
+        // [THEN] The reloaded archive matches the original byte for byte.
         C5SchemaParameters.CalcFields("Zip File Blob");
         C5SchemaParameters."Zip File Blob".CreateInStream(ArchiveStream);
         Assert.AreEqual(OriginalArchive, Base64Convert.ToBase64(ArchiveStream), 'Reloading must retain every archive byte.');
