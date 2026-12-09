@@ -1304,7 +1304,14 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
     var
         ItemJournalLine: Record "Item Journal Line";
         ReservationEntry: Record "Reservation Entry";
+        Zone: Record Zone;
     begin
+        if Location."Directed Put-away and Pick" then begin
+            Zone.Get(Location.Code, Bin."Zone Code");
+            Zone.Validate("Allow Item Journal", true);
+            Zone.Modify(true);
+        end;
+
         LibraryInventory.CreateItemJournalLineInItemTemplate(
         ItemJournalLine, Item."No.", Location.Code, Bin.Code, Quantity);
 

@@ -47,6 +47,8 @@ codeunit 118847 "Create Dist. Item Journal"
         "Item Journal Line".Validate("Document No.", XSTART);
         "Item Journal Line".Validate(Quantity, Quantity);
         "Item Journal Line".Validate("Location Code", "Location Code");
+        if "Location Code" = XWHITE then
+            "Item Journal Line"."Warehouse Adjustment" := true;
         if "Bin Code" <> '' then
             "Item Journal Line".Validate("Bin Code", "Bin Code");
         "Item Journal Line".Insert(true);
