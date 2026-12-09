@@ -2439,7 +2439,9 @@ codeunit 148057 "SAF-T Modification DK Tests"
         TaxCodeXPath: Text;
     begin
         SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
+#pragma warning disable AA0210
         SalesInvoiceLine.SetRange("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+#pragma warning restore AA0210
         SalesInvoiceLine.FindFirst();
         Assert.AreNotEqual(0, SalesInvoiceLine."Amount Including VAT" - SalesInvoiceLine.Amount, 'The invoice line must have VAT.');
 
