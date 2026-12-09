@@ -130,7 +130,7 @@ use their existing paths; neither calculation results nor company setup choices
 are intentionally changed. Consumers must not be switched merely because the
 attachment API exists.
 
-Remaining gates before automatic integration/exposure:
+Gates recorded for that increment (subsequent updates below):
 
 1. Establish effective legacy method/combination mapping for each document family
    and supported BE/ES configuration, including contradictory settings.
@@ -166,6 +166,120 @@ validation:
   to the preceding foundation increment, not to this document-attachment change.
 
 Stage 2 remains incomplete.
+
+### Stage 2 legacy setup resolution increment
+
+On 2026-12-09, the author reported that the preceding document-attachment
+increment compiled. This is author-reported compilation, not a runtime test
+result, and does not validate the source changes in this increment.
+
+`CreateLegacyContext` now resolves the built-in legacy method and combination
+from the supplied setup buffer before using the existing immutable factory:
+
+| Existing runtime path | Captured method | Captured combination |
+| --- | --- | --- |
+| W1 ledger calculation | Conditional Ledger | Legacy blank |
+| BE sales, purchase, and service document/VAT-group allocation | Conditional Document | Legacy blank |
+| ES Full Amount, Pmt. Disc. Excl. VAT, or Adjust for Payment Disc. | Conditional Ledger | Original Discount Calculation, including blank |
+| ES Calc. Pmt. Disc. on Lines | Deduct on Invoice Lines | Original nonblank Discount Calculation |
+
+The W1 default is adjusted by additive BE/ES resolution subscribers, not by a
+country-code lookup or a replacement of the existing policy interface or
+policy-selection event. BE's mapping includes its service allocation subscriber;
+the existing allocation and rounding algorithms remain unchanged.
+
+ES maps each named option explicitly rather than casting option ordinals to
+enums. Unknown option values produce field errors. Invoice-line mode with a
+blank combination produces the existing actionable initialization error.
+Option/Boolean combinations changed without field validation are captured
+independently, without calling setup validation or normalizing their original
+values. A conditional ES method does not discard a nonblank combination: its
+invoice-discount formula can still use that option. Capturing such a configuration
+is not approval to expose it as a new global setup choice; rollout validation
+and remediation for contradictory configurations remain required.
+
+Two-argument `InitializeSalesHeader`, `InitializePurchaseHeader`, and
+`InitializeServiceHeader` overloads use this resolver only for an uninitialized
+document. Existing/transferred contexts and persisted-reference guards take
+precedence over resolving later setup, including later invalid setup. Callers
+still supply the effective setup buffer and persist the header themselves.
+The existing explicit-method initialization APIs remain available.
+
+Focused source tests cover initialization of all three document families,
+stale-buffer rejection, BE conditional document allocation, all four ES formula
+combinations, the three ES conditional options, independent legacy inputs,
+unknown options, blank invoice-line combination rejection, and reinitialization
+after setup becomes invalid. They have not been executed.
+
+There are still **no production creation/calculation callers** of these APIs.
+This increment supplies the built-in legacy mapping prerequisite; it does not
+enable company setup changes, migrate documents, infer historical contexts,
+decide differing-context Copy Document behavior, or complete lifecycle transfer
+and financial-consumer integration. The remaining gates listed above continue
+to apply, with built-in legacy mapping now implemented as source.
+
+Source-only checks for this increment: scoped `Invoke-Miapp -SkipSync
+-SkipResolve -FileNameFilter
+'(PaymentDiscountContextMgt\.Codeunit\.al|ERMPaymentDiscountContext\.Codeunit\.al)$'`
+completed, and `Invoke-MiSnapApp -Files` over the seven changed/new files reported
+no missing dependent paths. The BE codeunit ID/name is unique across `src`,
+changed files have no conflict markers, and staged/unstaged `git diff --check`
+passes. No compilation, publishing, or runtime tests were performed for this
+increment.
+
+### Stage 2 ordinary Copy Document increment
+
+**Confirmed decision (2026-12-09):** copying must retain the target document's
+locked context. Incompatible contexts require an explicitly selected
+`Recalculate Lines` path that can honor the target context; copying must never
+overwrite that context or silently reinterpret source amounts.
+
+The ordinary `CopySalesDoc` and `CopyPurchDoc` entry points now enforce this
+decision before their target-line deletion/commit and header-copy paths:
+
+- Compatibility compares method, combination, captured global VAT inputs, and
+  original ES options, not GUID identity. Independently created equivalent
+  snapshots can be copied without recalculation.
+- Different captured inputs require `Recalculate Lines`. Header `TransferFields`
+  from an open document restores the target's original reference immediately,
+  before subsequent header validation.
+- Both-null contexts retain the legacy copy path. Once either side is
+  context-aware, both snapshots must be known and valid. This does not initialize
+  the target implicitly or stamp current setup onto a historical source.
+- Legacy copy/calculation consumers still read current company setup. Until they
+  are routed through captured setup, **all context-aware copying** requires that
+  the target's captured inputs and resolved method/combination match current
+  effective legacy setup. Drift is an explicit unsupported-path error, never a
+  reason to refresh the target or recalculate from newer setup.
+- Recalculation with incompatible contexts also rejects non-comment
+  system-created source lines before target deletion. Existing copy routines
+  deliberately bypass full recalculation for those lines; selecting the checkbox
+  alone must not make that path appear safe.
+- Setup comparison has an additive extension event. ES uses it to compare both
+  original options independently of the global fields. Existing policy selection
+  and calculation interfaces remain unchanged.
+
+Posted and archived headers do not yet persist their original contexts. They are
+therefore unknown sources and cannot be copied into an initialized target by
+this increment, even with recalculation selected. Their context transfer and
+historical compatibility paths remain pending. The lower-level line-copy APIs,
+service document conversions, posting, archives, and open-document migration are
+not declared integrated by these ordinary-copy entry-point guards.
+
+Nine additional source tests cover actual sales/purchase copies with equivalent
+but distinct snapshots, mismatch rejection and explicit recalculation, retention
+of existing target data on rejection, method/combination changes, the
+system-created-line gate, current-setup drift, missing snapshots, and original ES
+option compatibility. Compilation and runtime execution of this increment remain
+for author validation; no applications were published or services changed.
+
+Scoped `Invoke-Miapp -SkipSync -SkipResolve` propagated the copy changes to all
+six existing W1/ES/IT/NA/NL/RU copies. Two identical end-of-file event conflicts
+were resolved without dropping declarations; ES/NA final newlines were
+normalized. Source comparison confirms the same 37 added lines in each copy.
+`Invoke-MiSnapApp -Files` over the current 13 changed files reports no missing
+dependent paths, staged/unstaged `git diff --check` passes, and there are no
+unresolved git entries or conflict markers. Miapp scratch files were removed.
 
 ## Goals and boundaries
 
@@ -387,10 +501,12 @@ to the persistence implementation; they are not claims of implemented behavior.
   and migration paths are complete. Persisting metadata alone is not a rollout
   gate passing.
 
-The exact rules for ordinary Copy Document operations, especially copying into
-an already initialized target with a different context, remain an implementation
-gate. The existing target's locked context must never be overwritten implicitly.
-Likewise, source-context transfer cannot silently reinterpret copied amounts.
+**Confirmed Copy Document rule (2026-12-09):** retain the target's locked context.
+An incompatible source requires explicit recalculation through a supported
+target-context-aware path; otherwise reject the operation. Equivalent snapshots
+need not share a GUID. The ordinary-copy increment above implements guarded
+legacy-compatible paths; historical sources and setup-drift recalculation still
+require lifecycle/consumer integration before exposure.
 
 Initial source inspection identifies these integration points:
 

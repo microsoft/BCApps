@@ -28,6 +28,44 @@ codeunit 144001 "Payment Discount"
         WrongFieldValueErr: Label 'Wrong value of field %1 in table %2.';
 
     [Test]
+    procedure LegacyContextsSelectConditionalDocumentAllocation()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        ServiceHeader: Record "Service Header";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        GLSetup."VAT Tolerance %" := 2;
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+
+        PaymentDiscountContext.Get(SalesHeader."Payment Discount Context ID");
+        PaymentDiscountContext.TestField(Method, PaymentDiscountContext.Method::"Conditional Document");
+        PaymentDiscountContext.TestField(Combination, PaymentDiscountContext.Combination::" ");
+        PaymentDiscountContext.Get(PurchaseHeader."Payment Discount Context ID");
+        PaymentDiscountContext.TestField(Method, PaymentDiscountContext.Method::"Conditional Document");
+        PaymentDiscountContext.Get(ServiceHeader."Payment Discount Context ID");
+        PaymentDiscountContext.TestField(Method, PaymentDiscountContext.Method::"Conditional Document");
+        Clear(GLSetup);
+        PaymentDiscountContextMgt.ApplyServiceHeaderToSetup(ServiceHeader, GLSetup);
+        GLSetup.TestField("Pmt. Disc. Excl. VAT", true);
+        GLSetup.TestField("VAT Tolerance %", 2);
+        Assert.IsFalse(GLSetup.ShouldCalculatePaymentDiscountOnLines(), 'Upfront VAT reduction must not select immediate invoice-line deduction.');
+
+        GLSetup."Pmt. Disc. Excl. VAT" := false;
+        GLSetup."Adjust for Payment Disc." := true;
+        GLSetup."VAT Tolerance %" := 0;
+        PaymentDiscountContext.Get(PaymentDiscountContextMgt.CreateLegacyContext(GLSetup));
+        PaymentDiscountContext.TestField(Method, PaymentDiscountContext.Method::"Conditional Document");
+        PaymentDiscountContext.TestField("Adjust for Payment Disc.", true);
+        PaymentDiscountContext.TestField("Pmt. Disc. Excl. VAT", false);
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure SalesUpfrontVATReductionRetainsConditionalDiscount()
     var
