@@ -331,6 +331,8 @@
   "Tests\\ERM-Finance\\ERMDateCompressionGLBudget.Codeunit.al",
   "Tests\\Fixed Asset\\ERMFixedAssetCard.Codeunit.al",
   "Tests\\ERM-Application\\ERMPmtToleranceVATAppln.Codeunit.al",
+  "Tests\\Fixed Asset\\ERMDerogatoryDeprPosting.Codeunit.al",
+  "Tests\\Fixed Asset\\ERMFRFeatureBugs.Codeunit.al",
   "Tests\\VAT\\ERMReverseAndVATSettlement.Codeunit.al",
   "Tests\\ERM\\ERMSEPADirectDebitTest.Codeunit.al",
   "Tests\\VAT\\ERMVATOnGenJournalLine.Codeunit.al",
@@ -402,5 +404,6 @@
   "Tests\\VAT\\NonDeductibleUT.Codeunit.al",
   "Tests\\VAT\\NonDeductibleVATPostBasic.Codeunit.al",
   "Tests\\VAT\\NonDeductibleVATStatistics.Codeunit.al",
-  "Tests\\VAT\\NonDeductibleVATJournal.Codeunit.al"
+  "Tests\\VAT\\NonDeductibleVATJournal.Codeunit.al",
+  "Tests\\Job\\JobPosting.Codeunit.al"
 ]

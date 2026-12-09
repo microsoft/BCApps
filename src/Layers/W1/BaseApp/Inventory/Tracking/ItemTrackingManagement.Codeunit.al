@@ -375,7 +375,7 @@ codeunit 6500 "Item Tracking Management"
     var
         ItemTrackingCode: Record "Item Tracking Code";
         ItemTrackingSetup: Record "Item Tracking Setup";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         ExpDate: Date;
         EntriesExist: Boolean;
         IsHandled: Boolean;
@@ -1795,7 +1795,7 @@ codeunit 6500 "Item Tracking Management"
         CreateReservEntry: Codeunit "Create Reserv. Entry";
         ItemTrackingLines: Page "Item Tracking Lines";
         AvailabilityDate: Date;
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
         SignFactor1: Integer;
         SignFactor2: Integer;
         SecondSourceRowID: Text[250];
@@ -1931,15 +1931,10 @@ codeunit 6500 "Item Tracking Management"
         if TempReservEntry."Source Type" = Database::"Transfer Line" then begin
             TransLine.Get(TempReservEntry."Source ID", TempReservEntry."Source Ref. No.");
             TempReservEntry.ModifyAll("Reservation Status", TempReservEntry."Reservation Status"::Surplus);
-            if TempReservEntry."Source Subtype" = 0 then begin
-                TempReservEntry.ModifyAll("Location Code", TransLine."Transfer-from Code");
-                TempReservEntry.ModifyAll("Expected Receipt Date", 0D);
-                TempReservEntry.ModifyAll("Shipment Date", TransLine."Shipment Date");
-            end else begin
-                TempReservEntry.ModifyAll("Location Code", TransLine."Transfer-to Code");
-                TempReservEntry.ModifyAll("Expected Receipt Date", TransLine."Receipt Date");
-                TempReservEntry.ModifyAll("Shipment Date", 0D);
-            end;
+            if TempReservEntry."Source Subtype" = 0 then
+                TempReservEntry.ModifyAll("Location Code", TransLine."Transfer-from Code", "Expected Receipt Date", 0D, "Shipment Date", TransLine."Shipment Date")
+            else
+                TempReservEntry.ModifyAll("Location Code", TransLine."Transfer-to Code", "Expected Receipt Date", TransLine."Receipt Date", "Shipment Date", 0D);
         end;
     end;
 
@@ -2842,6 +2837,7 @@ codeunit 6500 "Item Tracking Management"
             exit;
         WhseActivLine1.Reset();
         WhseActivLine1.SetSourceFilter(WhseActivLine1."Source Type", WhseActivLine1."Source Subtype", WhseActivLine1."Source No.", WhseActivLine1."Source Line No.", WhseActivLine1."Source Subline No.", true);
+        WhseActivLine1.SetFilter("Qty. to Handle (Base)", '<>0');
         if WhseActivLine1.FindSet() then
             repeat
                 if WhseActivLine1.TrackingExists() then
@@ -3071,8 +3067,7 @@ codeunit 6500 "Item Tracking Management"
             repeat
                 ToReservEntry.SetTrackingFilterFromSpec(TempTrackingSpecification);
                 OnSynchronizeItemTrkgTransferOnBeforeToReservEntryModifyAll(ToReservEntry, TempTrackingSpecification);
-                ToReservEntry.ModifyAll("Qty. to Handle (Base)", 0);
-                ToReservEntry.ModifyAll("Qty. to Invoice (Base)", 0);
+                ToReservEntry.ModifyAll("Qty. to Handle (Base)", 0, "Qty. to Invoice (Base)", 0);
                 TempTrackingSpecification."Qty. to Handle (Base)" *= -1;
                 TempToReservEntry.SetCurrentKey(
                   "Item No.", "Variant Code", "Location Code", "Item Tracking", "Reservation Status", "Lot No.", "Serial No.");
@@ -4224,7 +4219,7 @@ codeunit 6500 "Item Tracking Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnSynchronizeItemTracking2OnBeforeDeleteSyncedTrackingSpec(var TempTrkgSpec3: Record "Tracking Specification" temporary; TempTrkgSpec1: Record "Tracking Specification" temporary; TempTrkgSpec2: Record "Tracking Specification" temporary; SignFactor1: Integer; SignFactor2: Integer; var LastEntryNo: Integer)
+    local procedure OnSynchronizeItemTracking2OnBeforeDeleteSyncedTrackingSpec(var TempTrkgSpec3: Record "Tracking Specification" temporary; TempTrkgSpec1: Record "Tracking Specification" temporary; TempTrkgSpec2: Record "Tracking Specification" temporary; SignFactor1: Integer; SignFactor2: Integer; var LastEntryNo: BigInteger)
     begin
     end;
 
