@@ -885,6 +885,110 @@ codeunit 139982 "Subc. Pricing Test"
     end;
 
     [Test]
+    procedure StandardTaskOnWorkCenterOperationWithBlankNoDoesNotCalcSubcPrice()
+    var
+        Item: Record Item;
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        NewProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        StandardTask: Record "Standard Task";
+        Vendor: Record Vendor;
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661107] Validating Standard Task Code on a work center operation with a blank No. does not run subcontracting price calculation
+        Initialize();
+
+        // [GIVEN] A firm planned production order for an item with a subcontracting routing
+        CreateSubcontractingItemWithSingleOperationRouting(Item, Vendor, WorkCenter, '');
+        SubcontractingMgmtLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::"Firm Planned", "Prod. Order Source Type"::Item, Item."No.", 1);
+
+        // [GIVEN] A standard task with a description
+        LibraryManufacturing.CreateStandardTask(StandardTask);
+        StandardTask.Validate(Description, StandardTask.Code);
+        StandardTask.Modify(true);
+
+        // [GIVEN] A new work center operation with a blank No. on the production order routing
+        ProdOrderRoutingLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderRoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderRoutingLine.FindLast();
+        NewProdOrderRoutingLine.Init();
+        NewProdOrderRoutingLine.Status := ProdOrderRoutingLine.Status;
+        NewProdOrderRoutingLine."Prod. Order No." := ProdOrderRoutingLine."Prod. Order No.";
+        NewProdOrderRoutingLine."Routing Reference No." := ProdOrderRoutingLine."Routing Reference No.";
+        NewProdOrderRoutingLine."Routing No." := ProdOrderRoutingLine."Routing No.";
+        NewProdOrderRoutingLine."Operation No." :=
+            CopyStr(IncStr(ProdOrderRoutingLine."Operation No."), 1, MaxStrLen(NewProdOrderRoutingLine."Operation No."));
+        NewProdOrderRoutingLine.Validate(Type, NewProdOrderRoutingLine.Type::"Work Center");
+        NewProdOrderRoutingLine.Insert(true);
+
+        // [WHEN] Standard Task Code is validated before No. is entered
+        NewProdOrderRoutingLine.Validate("Standard Task Code", StandardTask.Code);
+        NewProdOrderRoutingLine.Modify(true);
+
+        // [THEN] The standard task is applied to the operation
+        NewProdOrderRoutingLine.Get(
+            NewProdOrderRoutingLine.Status, NewProdOrderRoutingLine."Prod. Order No.", NewProdOrderRoutingLine."Routing Reference No.",
+            NewProdOrderRoutingLine."Routing No.", NewProdOrderRoutingLine."Operation No.");
+        Assert.AreEqual(StandardTask.Code, NewProdOrderRoutingLine."Standard Task Code", 'Standard Task Code must be set on the operation with a blank No.');
+        Assert.AreEqual(StandardTask.Description, NewProdOrderRoutingLine.Description, 'Description must be taken from the standard task.');
+
+        // [THEN] No subcontracting price is applied to the operation
+        Assert.AreEqual(0, NewProdOrderRoutingLine."Direct Unit Cost", 'Direct Unit Cost must not be calculated for an operation with a blank No.');
+    end;
+
+    [Test]
+    procedure StandardTaskOnSubcOperationAppliesStandardTaskSubcPrice()
+    var
+        Item: Record Item;
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        StandardTask: Record "Standard Task";
+        SubcontractorPrice: Record "Subcontractor Price";
+        Vendor: Record Vendor;
+        WorkCenter: Record "Work Center";
+        PriceWithStdTask: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661107] Validating Standard Task Code on a subcontracting operation applies the subcontractor price for that standard task
+        Initialize();
+
+        // [GIVEN] A subcontracting item with a single-operation routing on a subcontracting work center
+        CreateSubcontractingItemWithSingleOperationRouting(Item, Vendor, WorkCenter, '');
+
+        // [GIVEN] A standard task
+        LibraryManufacturing.CreateStandardTask(StandardTask);
+
+        // [GIVEN] Subcontractor prices without a standard task (10) and for the standard task (20)
+        SubcontractingMgmtLibrary.CreateSubContractingPrice(
+            SubcontractorPrice, WorkCenter."No.", Vendor."No.", Item."No.", '', '', WorkDate(), Item."Base Unit of Measure", 0, '');
+        SubcontractorPrice.Validate("Direct Unit Cost", 10);
+        SubcontractorPrice.Modify(true);
+        PriceWithStdTask := 20;
+        SubcontractingMgmtLibrary.CreateSubContractingPrice(
+            SubcontractorPrice, WorkCenter."No.", Vendor."No.", Item."No.", StandardTask.Code, '', WorkDate(), Item."Base Unit of Measure", 0, '');
+        SubcontractorPrice.Validate("Direct Unit Cost", PriceWithStdTask);
+        SubcontractorPrice.Modify(true);
+
+        // [GIVEN] A firm planned production order for the item
+        SubcontractingMgmtLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::"Firm Planned", "Prod. Order Source Type"::Item, Item."No.", 1);
+        ProdOrderRoutingLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderRoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderRoutingLine.FindFirst();
+
+        // [WHEN] Standard Task Code is validated on the subcontracting operation
+        ProdOrderRoutingLine.Validate("Standard Task Code", StandardTask.Code);
+        ProdOrderRoutingLine.Modify(true);
+
+        // [THEN] Direct Unit Cost is the subcontractor price for the standard task
+        Assert.AreEqual(
+            PriceWithStdTask, ProdOrderRoutingLine."Direct Unit Cost",
+            'Validating Standard Task Code on a subcontracting operation must apply the subcontractor price for that standard task.');
+    end;
+
+    [Test]
     procedure RoutingPriceUsesOrderUoMWhenMultipleUoMPricesExist()
     var
         Item: Record Item;
