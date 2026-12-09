@@ -47,7 +47,6 @@ codeunit 137140 "SCM Inventory Documents"
         AmountShouldEqualQtyTimesUnitAmountErr: Label 'Amount should equal Quantity * Unit Amount.';
         UnitAmountShouldBeDerivedErr: Label 'Unit Amount should be derived from Unit Cost and Indirect Cost %%.';
         UnitCostShouldBeDerivedErr: Label 'Unit Cost should be derived from Unit Amount and Indirect Cost %%.';
-        DirectTransferRequireReceiveErr: Label 'Direct transfers cannot be posted directly to location %1 because Require Receive is enabled.', Comment = '%1 = location code';
 
     [Test]
     [Scope('OnPrem')]
@@ -309,9 +308,8 @@ codeunit 137140 "SCM Inventory Documents"
         TransferLine: Record "Transfer Line";
         Qty: Integer;
     begin
-        // [FEATURE] [Location] [Warehouse] [Direct Transfer]
-        // [SCENARIO 253751] Direct transfer to location with inbound warehouse handling should not be posted
-
+        // [FEATURE] [AI test 1.0] [Location] [Warehouse] [Direct Transfer]
+        // [SCENARIO 253751] Direct transfer rejects receipt requirements introduced after release
         Initialize();
 
         // [GIVEN] Two locations without receipt requirements
@@ -332,6 +330,9 @@ codeunit 137140 "SCM Inventory Documents"
         TransferLine.Validate("Transfer-To Bin Code", Bin.Code);
         TransferLine.Modify(true);
 
+        // [GIVEN] The valid direct transfer order is released
+        LibraryInventory.ReleaseTransferOrder(TransferHeader);
+
         // [GIVEN] The destination now requires receipt
         ToLocation.Validate("Require Receive", true);
         ToLocation.Modify(true);
@@ -339,10 +340,9 @@ codeunit 137140 "SCM Inventory Documents"
         // [WHEN] Post the transfer using "Direct Transfer Posting" = "Direct Transfer"
         asserterror LibraryInventory.PostDirectTransferOrder(TransferHeader);
 
-        // [THEN] Posting still rejects a receipt requirement introduced after order creation
-        Assert.ExpectedError(
-            StrSubstNo(DirectTransferRequireReceiveErr, ToLocation.Code));
-        Assert.ExpectedErrorCode('Dialog');
+        // [THEN] The posting-time field check rejects the receipt requirement
+        Assert.ExpectedTestFieldError(ToLocation.FieldCaption("Require Receive"), Format(false));
+        Assert.ExpectedErrorCode('TestField');
     end;
 
     [Test]
