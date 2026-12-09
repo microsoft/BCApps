@@ -768,9 +768,9 @@ codeunit 12 "Gen. Jnl.-Post Line"
             TaxDetail.SetRange("Tax Type", DocumentSalesTaxLine."Tax Type");
             if DocumentSalesTaxLine."Tax Type" = DocumentSalesTaxLine."Tax Type"::"Sales and Use Tax" then
                 if DocumentSalesTaxLine."Use Tax" then
-                    TaxDetail.SetFilter("Tax Type", '%1|%2', TaxDetail."Tax Type"::"Sales and Use Tax", TaxDetail."Tax Type"::"Use Tax Only")
+                    TaxDetail.SetFilter("Tax Type", '%1|%2', DocumentSalesTaxLine."Tax Type"::"Sales and Use Tax", DocumentSalesTaxLine."Tax Type"::"Use Tax Only")
                 else
-                    TaxDetail.SetFilter("Tax Type", '%1|%2', TaxDetail."Tax Type"::"Sales and Use Tax", TaxDetail."Tax Type"::"Sales Tax Only");
+                    TaxDetail.SetFilter("Tax Type", '%1|%2', DocumentSalesTaxLine."Tax Type"::"Sales and Use Tax", DocumentSalesTaxLine."Tax Type"::"Sales Tax Only");
             if not TaxDetail.FindLast() then begin
                 TaxDetail.Init();
                 TaxDetail."Tax Jurisdiction Code" := DocumentSalesTaxLine."Tax Jurisdiction Code";
