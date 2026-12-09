@@ -1,0 +1,98 @@
+[
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestUrlsAreSet"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestPublishedAppServiceWithNoTenantService"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestPublishedAppServiceWithMatchingPublishedTenantService"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestPublishedAppServiceWithPublishedTenantService"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestPublishedAppServiceWithNonPublishedTenantService"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestAllTenantsInsertion"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestTenantInsertion"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestInsertServiceNameDisallowed"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestModifyAllTenantsRecord"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestModifyTenantRecord"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestDeleteAllTenantsRecord"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestDeleteTenantRecord"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestCreateWebService"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestCreateTenantWebService"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestDeleteTenantWebService"
+    },
+    {
+        "bug":  "656028",
+        "codeunitId":  139043,
+        "CodeunitName": "Web Service Management Test",
+        "Method": "TestDeleteWebService"
+    }
+]
