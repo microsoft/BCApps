@@ -92,6 +92,8 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ApplicableHeaderTradeDeliveryTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery', Locked = true;
         ActualDeliveryDateTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString', Locked = true;
         AdditionalReferencedDocumentTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument', Locked = true;
+        ContractReferencedDocumentTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:ContractReferencedDocument', Locked = true;
+        SpecifiedProcuringProjectTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject', Locked = true;
         AdditionalDocumentTypeCodeTok: Label '916', Locked = true;
         CSVMimeCodeTok: Label 'text/csv', Locked = true;
         XLSXMimeCodeTok: Label 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', Locked = true;
@@ -1479,6 +1481,39 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] Only the attachment "kept" is exported
         Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'kept.csv', CSVText);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatKeepsSchemaOrderOfReferencesAddedBySubscriber()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ReferencesLibraryEDocDE: Codeunit "Library - E-Doc DE";
+    begin
+        // [SCENARIO] The attachments keep their schema position between the contract and the project reference that a subscriber appends to the header trade agreement
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with two CSV attachments
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CreateCSVDocumentAttachment(SalesInvoiceHeader, 'first.csv');
+        CreateCSVDocumentAttachment(SalesInvoiceHeader, 'second.csv');
+
+        // [GIVEN] A subscriber to OnAfterInsertApplicableHeaderTradeAgreement that appends a contract reference and a project reference
+        ReferencesLibraryEDocDE.SetZUGFeRDAddedAgreementReferences('CONTRACT-1', 'PROJECT-1');
+        BindSubscription(ReferencesLibraryEDocDE);
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(ReferencesLibraryEDocDE);
+
+        // [THEN] The header trade agreement holds the contract reference, then both attachments, then the project reference
+        Assert.AreEqual(2, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        Assert.IsTrue(
+            GetLastEntryNoByPath(TempXMLBuffer, ContractReferencedDocumentTok) < GetFirstEntryNoByPath(TempXMLBuffer, AdditionalReferencedDocumentTok),
+            'ContractReferencedDocument must precede AdditionalReferencedDocument');
+        Assert.IsTrue(
+            GetLastEntryNoByPath(TempXMLBuffer, AdditionalReferencedDocumentTok) < GetFirstEntryNoByPath(TempXMLBuffer, SpecifiedProcuringProjectTok),
+            'AdditionalReferencedDocument must precede SpecifiedProcuringProject');
     end;
 
     [Test]
@@ -4623,6 +4658,24 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
         SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::Item);
         SalesCrMemoLine.FindFirst();
+    end;
+
+    local procedure GetFirstEntryNoByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
+    begin
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange(Path, XPath);
+        TempXMLBuffer.FindFirst();
+        exit(TempXMLBuffer."Entry No.");
+    end;
+
+    local procedure GetLastEntryNoByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
+    begin
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange(Path, XPath);
+        TempXMLBuffer.FindLast();
+        exit(TempXMLBuffer."Entry No.");
     end;
 
     local procedure GetNodeCountByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer

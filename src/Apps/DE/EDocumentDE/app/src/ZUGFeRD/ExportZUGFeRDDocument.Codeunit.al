@@ -772,6 +772,10 @@ codeunit 13917 "Export ZUGFeRD Document"
             HeaderTradeAgreementElement.Add(BuyerOrderReferencedDocumentElement);
         end;
 
+        OnAfterInsertApplicableHeaderTradeAgreement(HeaderTradeAgreementElement, HeaderRecordRef);
+
+        // The attachments are added after the event and placed at their schema position, so references that subscribers append
+        // (such as ContractReferencedDocument, which must precede them) keep a valid element order.
         // The posted service documents are exported through their sales counterparts, so the attachments are read from the source document.
         // The passed header is only used when InsertSupplyChainTradeTransaction is called directly, without CreateXML.
         if SourceDocumentRecordRef.Number() <> 0 then
@@ -779,24 +783,41 @@ codeunit 13917 "Export ZUGFeRD Document"
         else
             InsertAttachment(HeaderTradeAgreementElement, HeaderRecordRef.Number(), DocumentNo);
 
-        OnAfterInsertApplicableHeaderTradeAgreement(HeaderTradeAgreementElement, HeaderRecordRef);
         RootXMLNode.Add(HeaderTradeAgreementElement);
     end;
 
     local procedure InsertAttachment(var HeaderTradeAgreementElement: XmlElement; TableNo: Integer; DocumentNo: Code[20])
     var
         DocumentAttachment: Record "Document Attachment";
+        FollowingElement: XmlElement;
+        HasFollowingElement: Boolean;
     begin
         DocumentAttachment.SetRange("Table ID", TableNo);
         DocumentAttachment.SetRange("No.", DocumentNo);
         OnInsertAttachmentOnAfterSetFilters(TableNo, DocumentNo, DocumentAttachment);
-        if DocumentAttachment.FindSet() then
-            repeat
-                AddAttachment(HeaderTradeAgreementElement, DocumentAttachment);
-            until DocumentAttachment.Next() = 0;
+        if not DocumentAttachment.FindSet() then
+            exit;
+
+        HasFollowingElement := FindElementFollowingAttachments(HeaderTradeAgreementElement, FollowingElement);
+        repeat
+            AddAttachment(HeaderTradeAgreementElement, FollowingElement, HasFollowingElement, DocumentAttachment);
+        until DocumentAttachment.Next() = 0;
     end;
 
-    local procedure AddAttachment(var HeaderTradeAgreementElement: XmlElement; var DocumentAttachment: Record "Document Attachment")
+    local procedure FindElementFollowingAttachments(HeaderTradeAgreementElement: XmlElement; var FollowingElement: XmlElement): Boolean
+    var
+        ChildNode: XmlNode;
+    begin
+        // In the header trade agreement, only these elements follow AdditionalReferencedDocument in the schema sequence.
+        foreach ChildNode in HeaderTradeAgreementElement.GetChildElements() do
+            if ChildNode.AsXmlElement().LocalName() in ['BuyerAgentTradeParty', 'SpecifiedProcuringProject', 'UltimateCustomerOrderReferencedDocument'] then begin
+                FollowingElement := ChildNode.AsXmlElement();
+                exit(true);
+            end;
+        exit(false);
+    end;
+
+    local procedure AddAttachment(var HeaderTradeAgreementElement: XmlElement; FollowingElement: XmlElement; HasFollowingElement: Boolean; var DocumentAttachment: Record "Document Attachment")
     var
         TempBlob: Codeunit "Temp Blob";
         Base64Convert: Codeunit "Base64 Convert";
@@ -823,7 +844,10 @@ codeunit 13917 "Export ZUGFeRD Document"
             XmlAttribute.Create('mimeCode', MimeCode),
             XmlAttribute.Create('filename', FileName),
             Base64Convert.ToBase64(InStream)));
-        HeaderTradeAgreementElement.Add(AdditionalReferencedDocumentElement);
+        if HasFollowingElement then
+            FollowingElement.AddBeforeSelf(AdditionalReferencedDocumentElement)
+        else
+            HeaderTradeAgreementElement.Add(AdditionalReferencedDocumentElement);
     end;
 
     local procedure InsertApplicableHeaderTradeDelivery(var RootXMLNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header")

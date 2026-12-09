@@ -38,6 +38,9 @@ codeunit 13925 "Library - E-Doc DE"
         OverrideSalesOrderID: Code[20];
         AddedDeliveryPartyName: Text[100];
         AddedDespatchDocumentID: Text[35];
+        AddedContractID: Text[35];
+        AddedProjectID: Text[35];
+        RAMNamespaceTxt: Label 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100', Locked = true;
         CACNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2', Locked = true;
         CBCNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2', Locked = true;
 
@@ -124,6 +127,37 @@ codeunit 13925 "Library - E-Doc DE"
     begin
         if ExcludedAttachmentFileName <> '' then
             DocumentAttachment.SetFilter("File Name", '<>%1', ExcludedAttachmentFileName);
+    end;
+
+    /// <summary>
+    /// Makes the bound subscriber append a contract reference (BT-12) and a project reference (BT-11) to the ZUGFeRD header trade agreement.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
+    /// </summary>
+    /// <param name="ContractID">The contract reference to append.</param>
+    /// <param name="ProjectID">The project reference to append.</param>
+    procedure SetZUGFeRDAddedAgreementReferences(ContractID: Text[35]; ProjectID: Text[35])
+    begin
+        AddedContractID := ContractID;
+        AddedProjectID := ProjectID;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertApplicableHeaderTradeAgreement, '', false, false)]
+    local procedure AddZUGFeRDReferencesOnAfterInsertApplicableHeaderTradeAgreement(var HeaderTradeAgreementElement: XmlElement; HeaderRecordRef: RecordRef)
+    var
+        ContractReferencedDocumentElement: XmlElement;
+        SpecifiedProcuringProjectElement: XmlElement;
+    begin
+        if AddedContractID <> '' then begin
+            ContractReferencedDocumentElement := XmlElement.Create('ContractReferencedDocument', RAMNamespaceTxt);
+            ContractReferencedDocumentElement.Add(XmlElement.Create('IssuerAssignedID', RAMNamespaceTxt, AddedContractID));
+            HeaderTradeAgreementElement.Add(ContractReferencedDocumentElement);
+        end;
+        if AddedProjectID <> '' then begin
+            SpecifiedProcuringProjectElement := XmlElement.Create('SpecifiedProcuringProject', RAMNamespaceTxt);
+            SpecifiedProcuringProjectElement.Add(XmlElement.Create('ID', RAMNamespaceTxt, AddedProjectID));
+            SpecifiedProcuringProjectElement.Add(XmlElement.Create('Name', RAMNamespaceTxt, AddedProjectID));
+            HeaderTradeAgreementElement.Add(SpecifiedProcuringProjectElement);
+        end;
     end;
 
     /// <summary>
