@@ -252,7 +252,7 @@ codeunit 21 "Item Jnl.-Check Line"
             exit;
 
         if ItemJnlLine.Quantity = 0 then begin
-            if ItemJnlLine."Phys. Inventory" and (ItemJnlLine."Bin Code" <> '') then
+            if ItemJnlLine."Phys. Inventory" then
                 CheckDirectedLocationBins(ItemJnlLine, WMSManagement);
             exit;
         end;
@@ -323,8 +323,7 @@ codeunit 21 "Item Jnl.-Check Line"
             exit;
 
         GetLocation(ItemJnlLine."Location Code");
-        // Physical inventory lines with a blank bin keep the existing location-level adjustment-bin process.
-        if Location."Directed Put-away and Pick" and ((ItemJnlLine."Bin Code" <> '') or not ItemJnlLine."Phys. Inventory") then begin
+        if Location."Directed Put-away and Pick" then begin
             ItemJnlLine.TestField("Bin Code", ErrorInfo.Create());
             if not WMSManagement.IsItemJournalBinEnabled(ItemJnlLine."Location Code", ItemJnlLine."Bin Code") then
                 ItemJnlLine.FieldError("Bin Code");

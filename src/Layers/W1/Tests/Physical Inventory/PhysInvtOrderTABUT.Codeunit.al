@@ -415,8 +415,7 @@ codeunit 137450 "Phys. Invt. Order TAB UT"
         // Exercise.
         asserterror PhysInvtOrderHeader.Validate("Bin Code", Bin.Code);
 
-        // [THEN] Verify Error Code. Error Msg - Directed Put-away and Pick must be equal to 'No'  in Location.
-        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError('Bin Code');
     end;
 
     [Test]
@@ -562,8 +561,7 @@ codeunit 137450 "Phys. Invt. Order TAB UT"
         // Exercise.
         asserterror PhysInvtRecordHeader.Validate("Bin Code", Bin.Code);
 
-        // [THEN] Verify Error Code. Error Msg - Directed Put-away and Pick must be equal to No on Location.
-        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError('Bin Code');
     end;
 
     [Test]

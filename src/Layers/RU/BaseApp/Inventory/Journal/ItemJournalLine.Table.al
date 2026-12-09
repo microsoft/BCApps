@@ -1199,7 +1199,9 @@ table 83 "Item Journal Line"
                         if ("Zone Code" <> '') and (Bin."Zone Code" <> "Zone Code") then
                             FieldError("Zone Code");
                         "Zone Code" := Bin."Zone Code";
-                        if Location."Directed Put-away and Pick" then begin
+                        if Location."Directed Put-away and Pick" and
+                                    ("Entry Type" in ["Entry Type"::Purchase, "Entry Type"::Sale, "Entry Type"::"Positive Adjmt.", "Entry Type"::"Negative Adjmt.", "Entry Type"::Transfer])
+                        then begin
                             Zone.Get("Location Code", Bin."Zone Code");
                             Zone.TestField("Allow Item Journal", true);
                         end;

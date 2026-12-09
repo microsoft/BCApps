@@ -5,6 +5,7 @@
 namespace Microsoft.Warehouse.Tests;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.Counting.Document;
 using Microsoft.Inventory.Counting.History;
@@ -183,6 +184,47 @@ codeunit 137935 "SCM Zone Item Journal"
         // [THEN] Verify the authorization error and unchanged inventories.
         Assert.ExpectedError('Allow Item Journal');
         VerifyInventory(0, 0, 0);
+    end;
+
+    [Test]
+    procedure ManufacturingEntriesCanUseDisabledZoneBin()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        Initialize();
+
+        ItemJournalLine."Entry Type" := ItemJournalLine."Entry Type"::Consumption;
+        ItemJournalLine."Item No." := Item."No.";
+        ItemJournalLine."Location Code" := Location.Code;
+        ItemJournalLine.Validate("Bin Code", DisabledBin.Code);
+        ItemJournalLine.TestField("Bin Code", DisabledBin.Code);
+
+        Clear(ItemJournalLine);
+        ItemJournalLine."Entry Type" := ItemJournalLine."Entry Type"::Output;
+        ItemJournalLine."Item No." := Item."No.";
+        ItemJournalLine."Location Code" := Location.Code;
+        ItemJournalLine.Validate("Bin Code", DisabledBin.Code);
+        ItemJournalLine.TestField("Bin Code", DisabledBin.Code);
+    end;
+
+    [Test]
+    procedure ManufacturingConsumptionCanUseAdjustmentBin()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        AdjustmentBin: Record Bin;
+        Zone: Record Zone;
+    begin
+        Initialize();
+        Location.TestField("Adjustment Bin Code");
+        AdjustmentBin.Get(Location.Code, Location."Adjustment Bin Code");
+        Zone.Get(Location.Code, AdjustmentBin."Zone Code");
+        Zone.TestField("Allow Item Journal", false);
+
+        ItemJournalLine."Entry Type" := ItemJournalLine."Entry Type"::Consumption;
+        ItemJournalLine."Item No." := Item."No.";
+        ItemJournalLine."Location Code" := Location.Code;
+        ItemJournalLine.Validate("Bin Code", Location."Adjustment Bin Code");
+        ItemJournalLine.TestField("Bin Code", Location."Adjustment Bin Code");
     end;
 
     [Test]
@@ -408,6 +450,25 @@ codeunit 137935 "SCM Zone Item Journal"
         asserterror PostJournal(ItemJournalLine);
 
         // [THEN] Verify posting rejects the disabled bin without changing either ledger.
+        Assert.ExpectedError('Bin Code');
+        VerifyInventory(0, 0, 0);
+    end;
+
+    [Test]
+    procedure ImportedBinCannotPostWhenAllZonesDisabled()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        Initialize();
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 10, '');
+        ItemJournalLine."Bin Code" := EnabledBin.Code;
+        ItemJournalLine."Zone Code" := EnabledBin."Zone Code";
+        ItemJournalLine.Modify();
+        SetZoneEnabled(EnabledBin, false);
+        Commit();
+
+        asserterror PostJournal(ItemJournalLine);
+
         Assert.ExpectedError('Bin Code');
         VerifyInventory(0, 0, 0);
     end;
@@ -1354,6 +1415,29 @@ codeunit 137935 "SCM Zone Item Journal"
     end;
 
     [Test]
+    procedure ZeroDifferenceWithBlankBinCannotPost()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        PhysicalEntry: Record "Phys. Inventory Ledger Entry";
+    begin
+        Initialize();
+        SeedStock(EnabledBin, 10);
+        CalculatePhysicalJournal(ItemJournalLine);
+        SetCount(ItemJournalLine, 10);
+        ItemJournalLine."Bin Code" := '';
+        ItemJournalLine."Zone Code" := '';
+        ItemJournalLine.Modify();
+        Commit();
+
+        asserterror PostJournal(ItemJournalLine);
+
+        Assert.ExpectedError('Bin Code');
+        VerifyInventory(10, 10, 0);
+        PhysicalEntry.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(PhysicalEntry);
+    end;
+
+    [Test]
     procedure GetBinContentExcludesDisabledZone()
     var
         ItemJournalLine: Record "Item Journal Line";
@@ -2195,7 +2279,8 @@ codeunit 137935 "SCM Zone Item Journal"
         // [SCENARIO 348232] Legacy warehouse flow with disabled zone.
         Initialize();
 
-        // [GIVEN] A disabled operational zone at a directed location.
+        // [GIVEN] No operational zone at the directed location is enabled.
+        SetZoneEnabled(EnabledBin, false);
 
         // [WHEN] Run the legacy warehouse journal and calculated adjustment process.
         SeedStock(DisabledBin, 10);
@@ -2204,6 +2289,37 @@ codeunit 137935 "SCM Zone Item Journal"
         Assert.AreEqual(10, LedgerQuantity(Location.Code), 'Legacy item posting must remain supported.');
         Assert.AreEqual(10, BinQuantity(DisabledBin), 'Legacy warehouse posting must remain supported.');
         VerifyNoAdjustmentRemains();
+    end;
+
+    [Test]
+    procedure DirectedLocationWithoutEnabledZoneRejectsDirectPosting()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        Initialize();
+        SetZoneEnabled(EnabledBin, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 10, '');
+        Commit();
+
+        asserterror PostJournal(ItemJournalLine);
+
+        Assert.ExpectedError('Bin Code');
+        VerifyInventory(0, 0, 0);
+        Assert.IsTrue(ItemJournalLine.Get(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name", ItemJournalLine."Line No."), 'Rejected line must remain editable.');
+    end;
+
+    [Test]
+    procedure DirectedLocationWithoutEnabledZoneAcceptsEmptyDocuments()
+    var
+        InvtDocumentHeader: Record "Invt. Document Header";
+    begin
+        Initialize();
+        SetZoneEnabled(EnabledBin, false);
+
+        LibraryInventory.CreateInvtDocument(InvtDocumentHeader, InvtDocumentHeader."Document Type"::Receipt, Location.Code);
+        InvtDocumentHeader.TestField("Location Code", Location.Code);
+        LibraryInventory.CreateInvtDocument(InvtDocumentHeader, InvtDocumentHeader."Document Type"::Shipment, Location.Code);
+        InvtDocumentHeader.TestField("Location Code", Location.Code);
     end;
 
     [Test]
@@ -3359,6 +3475,7 @@ codeunit 137935 "SCM Zone Item Journal"
         LibraryWarehouse.CreateZone(Zone, 'ZONE-OFF', Location.Code, BinTypeCode, '', '', 900, false);
         LibraryWarehouse.CreateBin(DisabledBin, Location.Code, 'BIN-02', Zone.Code, BinTypeCode);
         LibraryInventory.CreateItem(Item);
+        CreateMissingGeneralPostingSetups();
     end;
 
     local procedure SetZoneEnabled(Bin: Record Bin; Enabled: Boolean)
@@ -3368,6 +3485,28 @@ codeunit 137935 "SCM Zone Item Journal"
         Zone.Get(Bin."Location Code", Bin."Zone Code");
         Zone.Validate("Allow Item Journal", Enabled);
         Zone.Modify(true);
+    end;
+
+    // Localizations can post physical inventory differences with dedicated business posting groups.
+    local procedure CreateMissingGeneralPostingSetups()
+    var
+        GenBusinessPostingGroup: Record "Gen. Business Posting Group";
+        GeneralPostingSetup: Record "General Posting Setup";
+        TemplateGeneralPostingSetup: Record "General Posting Setup";
+    begin
+        TemplateGeneralPostingSetup.SetRange("Gen. Prod. Posting Group", Item."Gen. Prod. Posting Group");
+        TemplateGeneralPostingSetup.SetFilter("Inventory Adjmt. Account", '<>%1', '');
+        if not TemplateGeneralPostingSetup.FindFirst() then
+            exit;
+
+        if GenBusinessPostingGroup.FindSet() then
+            repeat
+                if not GeneralPostingSetup.Get(GenBusinessPostingGroup.Code, Item."Gen. Prod. Posting Group") then begin
+                    GeneralPostingSetup := TemplateGeneralPostingSetup;
+                    GeneralPostingSetup."Gen. Bus. Posting Group" := GenBusinessPostingGroup.Code;
+                    GeneralPostingSetup.Insert();
+                end;
+            until GenBusinessPostingGroup.Next() = 0;
     end;
 
     local procedure CreateBatch(var Batch: Record "Item Journal Batch"; TemplateType: Enum "Item Journal Template Type")
