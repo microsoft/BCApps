@@ -37,12 +37,16 @@ codeunit 3907 "Retention Policy Installer"
     procedure AddAllowedTables(ForceUpdate: Boolean)
     var
         RetentionPolicyLogEntry: Record "Retention Policy Log Entry";
+        SessionEvent: Record "Session Event";
         RetentionPolicyLog: Codeunit "Retention Policy Log";
         RetenPolAllowedTables: Codeunit "Reten. Pol. Allowed Tables";
         UpgradeTag: Codeunit "Upgrade Tag";
         IsInitialSetup: Boolean;
     begin
         // if you add a new table here, also update codeunit 3913 "System Application Logs Delete"
+        if not RetenPolAllowedTables.IsAllowedTable(Database::"Session Event") then
+            RetenPolAllowedTables.AddAllowedTable(Database::"Session Event", SessionEvent.FieldNo("Event Datetime"));
+
         IsInitialSetup := not UpgradeTag.HasUpgradeTag(GetRetenPolLogEntryAddedUpgradeTag());
         if not (IsInitialSetup or ForceUpdate) then
             exit;

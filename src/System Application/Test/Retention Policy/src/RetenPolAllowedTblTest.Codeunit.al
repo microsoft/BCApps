@@ -6,6 +6,7 @@
 namespace System.Test.DataAdministration;
 
 using System.DataAdministration;
+using System.Environment;
 using System.TestLibraries.DataAdministration;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
@@ -77,6 +78,7 @@ codeunit 138703 "Reten. Pol. Allowed Tbl. Test"
         Assert.IsTrue(AllowedTables.Contains(Database::"Retention Policy Test Data"), 'Table Retention Policy Test Data should be allowed');
         Assert.IsTrue(AllowedTables.Contains(Database::"Retention Policy Test Data 3"), 'Table Retention Policy Test Data 3 should be allowed');
         Assert.IsTrue(AllowedTables.Contains(RetentionPolicyTestLibrary.RetentionPolicyLogEntryTableId()), 'Table Retention Policy Log Entry should be allowed');
+        Assert.IsTrue(AllowedTables.Contains(Database::"Session Event"), 'Table Session Event should be allowed');
         Assert.IsFalse(AllowedTables.Contains(Database::"Retention Policy Test Data Two"), 'Table Retention Policy Test Data Two should not be allowed');
         Assert.IsFalse(AllowedTables.Contains(17), 'Table G/L Entry should not be allowed');
     end;
@@ -140,6 +142,7 @@ codeunit 138703 "Reten. Pol. Allowed Tbl. Test"
     var
         RetentionPolicyTestData: Record "Retention Policy Test Data";
         RetentionPolicyTestData3: Record "Retention Policy Test Data 3";
+        SessionEvent: Record "Session Event";
         RetenPolAllowedTables: Codeunit "Reten. Pol. Allowed Tables";
     begin
         PermissionsMock.Set('Retention Pol. Admin');
@@ -148,6 +151,7 @@ codeunit 138703 "Reten. Pol. Allowed Tbl. Test"
         // execute
 
         // verify
+        Assert.AreEqual(SessionEvent.FieldNo("Event Datetime"), RetenPolAllowedTables.GetDefaultDateFieldNo(Database::"Session Event"), StrSubsTNo(DatefieldIsWrongLbl, Database::"Session Event"));
         Assert.AreEqual(RetentionPolicyTestData.FieldNo("Datetime Field"), RetenPolAllowedTables.GetDefaultDateFieldNo(Database::"Retention Policy Test Data"), StrSubsTNo(DatefieldIsWrongLbl, Database::"Retention Policy Test Data"));
         Assert.AreEqual(RetentionPolicyTestData3.FieldNo("Date Field"), RetenPolAllowedTables.GetDefaultDateFieldNo(Database::"Retention Policy Test Data 3"), StrSubsTNo(DatefieldIsWrongLbl, Database::"Retention Policy Test Data 3"));
         Assert.AreEqual(RetentionPolicyTestLibrary.RetentionPolicyLogEntrySystemCreatedAtFieldNo(), RetenPolAllowedTables.GetDefaultDateFieldNo(RetentionPolicyTestLibrary.RetentionPolicyLogEntryTableId()), StrSubsTNo(DatefieldIsWrongLbl, RetentionPolicyTestLibrary.RetentionPolicyLogEntryTableId()));
@@ -168,6 +172,7 @@ codeunit 138703 "Reten. Pol. Allowed Tbl. Test"
         Assert.AreEqual(7, RetenPolAllowedTables.GetMandatoryMinimumRetentionDays(Database::"Retention Policy Test Data"), StrSubsTNo(MandatoryMinRetentionDaysLbl, Database::"Retention Policy Test Data"));
         Assert.AreEqual(0, RetenPolAllowedTables.GetMandatoryMinimumRetentionDays(Database::"Retention Policy Test Data 3"), StrSubsTNo(MandatoryMinRetentionDaysLbl, Database::"Retention Policy Test Data 3"));
         Assert.AreEqual(28, RetenPolAllowedTables.GetMandatoryMinimumRetentionDays(RetentionPolicyTestLibrary.RetentionPolicyLogEntryTableId()), StrSubsTNo(MandatoryMinRetentionDaysLbl, RetentionPolicyTestLibrary.RetentionPolicyLogEntryTableId()));
+        Assert.AreEqual(0, RetenPolAllowedTables.GetMandatoryMinimumRetentionDays(Database::"Session Event"), StrSubsTNo(MandatoryMinRetentionDaysLbl, Database::"Session Event"));
         Assert.AreEqual(0, RetenPolAllowedTables.GetMandatoryMinimumRetentionDays(17), StrSubsTNo(MandatoryMinRetentionDaysLbl, 17));
     end;
 
