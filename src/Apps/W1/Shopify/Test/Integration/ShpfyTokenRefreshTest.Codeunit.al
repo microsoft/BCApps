@@ -152,6 +152,7 @@ codeunit 139627 "Shpfy Token Refresh Test"
     begin
         // [SCENARIO] A request rejected with 401 refreshes the shared token once and is sent again with the new token.
         // [GIVEN] A connected shop whose current token Shopify rejects once.
+        Initialize();
         CreateConnectedShop(Shop);
         StoreAuthentication.Get(Shop.GetStoreName());
         RejectedGeneration := StoreAuthentication."Token Generation";
@@ -183,6 +184,7 @@ codeunit 139627 "Shpfy Token Refresh Test"
     begin
         // [SCENARIO] A token close to expiry is refreshed once in the shared row, and later callers use the new token.
         // [GIVEN] A connected store whose shared token expires within the refresh buffer.
+        Initialize();
         Store := ConnectStore();
         StoreAuthentication.Get(Store);
         StoreAuthentication."Token Expires At" := CurrentDateTime() + 60000;
@@ -264,6 +266,14 @@ codeunit 139627 "Shpfy Token Refresh Test"
         // [THEN] The company cannot use the shared token.
         LibraryAssert.IsFalse(AuthenticationMgt.AccessTokenExist(Store), 'The company must request access before using the shared token.');
         LibraryAssert.IsTrue(AuthenticationMgt.GetAccessToken(Store, TokenGeneration).IsEmpty(), 'The shared token must not be returned.');
+    end;
+
+    local procedure Initialize()
+    begin
+        // Globals keep their values between the tests of this codeunit.
+        TokenRequests := 0;
+        GraphQLRequests := 0;
+        RejectFirstGraphQLRequest := false;
     end;
 
     local procedure RunStoreAuthenticationUpgrade()
