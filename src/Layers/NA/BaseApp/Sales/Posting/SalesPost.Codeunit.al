@@ -3518,7 +3518,7 @@ codeunit 80 "Sales-Post"
                 GetInvoicePostingSetup();
                 InvoicePostingInterface.CalcDeferralAmounts(SalesHeader, SalesLine, OriginalDeferralAmount);
             end;
-            OnAfterDivideAmount(SalesHeader, SalesLine, QtyType, SalesLineQty, TempVATAmountLine, TempVATAmountLineRemainder);
+            OnAfterDivideAmount(SalesHeader, SalesLine, QtyType, SalesLineQty, TempVATAmountLine, TempVATAmountLineRemainder, TempSalesLineForSalesTax);
             exit;
         end;
 
