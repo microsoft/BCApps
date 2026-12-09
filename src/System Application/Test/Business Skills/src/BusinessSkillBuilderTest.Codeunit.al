@@ -42,7 +42,7 @@ codeunit 130051 "Business Skill Builder Test"
         // [GIVEN] A fresh builder with overridden content and an explicit version.
         Initialize();
         Builder.Initialize('TEST', 'Initial title', SecretStrSubstNo('Initial instructions'))
-            .SetDisplayName('New skill')
+            .SetName('New skill')
             .SetDescription('Search description')
             .SetContent(SecretStrSubstNo('Instructions'))
             .SetContentVersion('v1');
@@ -258,7 +258,7 @@ codeunit 130051 "Business Skill Builder Test"
         Initialize();
         asserterror Builder.Create();
         Assert.ExpectedError('Initialize');
-        asserterror Builder.SetDisplayName('Title');
+        asserterror Builder.SetName('Title');
         Assert.ExpectedError('Initialize');
 
         // [WHEN] Initializing and consuming the builder.
@@ -983,7 +983,7 @@ codeunit 130051 "Business Skill Builder Test"
         Assert.IsTrue(IsNullGuid(Imported."Owning App ID"), 'Import must not claim exporting-app ownership.');
         Assert.IsFalse(Imported."Read-Only", 'Imported manual content must remain editable.');
         Assert.AreEqual('manual-release', Imported.Version, 'Import is not an instruction edit and must retain Version.');
-        Assert.AreEqual(Imported.Status::Active, Imported.Status, 'Import must retain its existing Active-creation contract.');
+        Assert.AreEqual(Imported.Status::Inactive, Imported.Status, 'Imported skills must remain inactive until reviewed.');
     end;
 
     /// <summary>
