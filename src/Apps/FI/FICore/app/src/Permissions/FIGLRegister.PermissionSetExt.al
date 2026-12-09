@@ -9,7 +9,6 @@ using System.Security.AccessControl;
 permissionsetextension 13524 "FI G/L Register" extends "D365 FINANCIAL REP."
 {
     Permissions = report "FI G/L Register" = X,
-                  report "FI G/L Register Launcher" = X,
                   codeunit "FI G/L Register Launcher" = X,
                   codeunit "FI G/L Register Upgrade Tag" = X,
 #if not CLEAN30

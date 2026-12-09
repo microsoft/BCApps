@@ -156,7 +156,7 @@ codeunit 148174 "FI G/L Register Reports"
         BindFeature(FeatureHandler, true);
 #endif
 
-        // [WHEN] The accessible Role Center actions and the Finance Manager launcher report run.
+        // [WHEN] The accessible Role Center actions and the Finance Manager launcher run.
         // [THEN] The tested actions preserve their standard reports and every route opens the new request page.
         Commit();
         VerifyRoleCenterActionsAndLauncher(true);
@@ -165,7 +165,7 @@ codeunit 148174 "FI G/L Register Reports"
         // [GIVEN] The Finnish feature is disabled during coexistence.
         FeatureHandler.SetEnabled(false);
 
-        // [WHEN] The same actions and launcher report run again.
+        // [WHEN] The same actions and launcher run again.
         // [THEN] Every route opens the legacy request page without duplicate tested actions.
         VerifyRoleCenterActionsAndLauncher(false);
         UnbindSubscription(FeatureHandler);
@@ -392,6 +392,7 @@ codeunit 148174 "FI G/L Register Reports"
 
     local procedure VerifyRoleCenterActionsAndLauncher(FeatureEnabled: Boolean)
     var
+        FIGLRegisterLauncher: Codeunit "FI G/L Register Launcher";
         AccountingManagerRoleCenter: TestPage "Accounting Manager Role Center";
         BookkeeperRoleCenter: TestPage "Bookkeeper Role Center";
         CEOAndPresidentRoleCenter: TestPage "CEO and President Role Center";
@@ -435,9 +436,9 @@ codeunit 148174 "FI G/L Register Reports"
         VerifyRoleCenterRequestPage(FeatureEnabled);
         CEOAndPresidentRoleCenter.Close();
 
-        // TestPage cannot expose Finance Manager Sections actions; approved coverage uses the verified report binding.
+        // TestPage cannot expose Finance Manager Sections actions; approved coverage uses the verified codeunit binding.
         Commit();
-        Report.RunModal(Report::"FI G/L Register Launcher", false);
+        FIGLRegisterLauncher.Run();
         VerifyRoleCenterRequestPage(FeatureEnabled);
     end;
 

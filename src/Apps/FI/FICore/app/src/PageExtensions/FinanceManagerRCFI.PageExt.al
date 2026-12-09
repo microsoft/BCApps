@@ -24,7 +24,7 @@ pageextension 13517 "Finance Manager RC FI" extends "Finance Manager Role Center
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'G/L Register FI';
-                RunObject = report "FI G/L Register Launcher";
+                RunObject = codeunit "FI G/L Register Launcher";
                 ToolTip = 'View posted general ledger entries sorted and divided by each register. You can use filters to define the fields to include in the report.';
             }
         }
