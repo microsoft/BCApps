@@ -12,7 +12,7 @@ codeunit 7437 "EA Corp Card Map Mgt"
 
     var
         MandatoryFieldMapMissingErr: Label 'Missing Data Exchange field mapping for %1 on provider %2 (Definition: %3).', Comment = '%1 = Field caption, %2 = Provider code, %3 = Data Exchange Definition Code';
-        InternalFieldMappingErr: Label '%1 is an internal field and cannot be imported. Map Card Last 4 instead.', Comment = '%1 = field caption';
+        InternalFieldMappingErr: Label '%1 is an internal field and cannot be imported. Map Card Identification Digits instead.', Comment = '%1 = field caption';
 
     internal procedure InitTransForStatement(var CorpCardTrans: Record "EA Corp Card Trans"; StatementEntryNo: Integer; ProviderCode: Code[20])
     begin
