@@ -1127,12 +1127,14 @@ codeunit 99000774 "Calculate Routing Line"
         end else
             SetLotSizesToMax(SendAheadLotSize, TotalLotSize);
 
-        RemainNeedQty :=
-          Round(
-            Workcenter."Queue Time" *
-            CalendarMgt.TimeFactor(Workcenter."Queue Time Unit of Meas. Code") /
-            CalendarMgt.TimeFactor(Workcenter."Unit of Measure Code"),
-            Workcenter."Calendar Rounding Precision");
+        RemainNeedQty := 0;
+        if not ProdOrderRoutingLine."Schedule Manually" then
+            RemainNeedQty :=
+              Round(
+                Workcenter."Queue Time" *
+                CalendarMgt.TimeFactor(Workcenter."Queue Time Unit of Meas. Code") /
+                CalendarMgt.TimeFactor(Workcenter."Unit of Measure Code"),
+                Workcenter."Calendar Rounding Precision");
         RemainNeedQty += InputQtyDiffTime;
         OnCalcRoutingLineForwardOnBeforeLoadCapForward(ProdOrderRoutingLine, ProdOrderRoutingLine3);
         LoadCapForward(ProdOrderRoutingLine.Type, ProdOrderRoutingLine."No.", RoutingTimeType::"Queue Time", false);
@@ -1223,7 +1225,7 @@ codeunit 99000774 "Calculate Routing Line"
             Error(Text007);
 
         // Calculate wait and move time, find end of runtime
-        CalcEndDate := true;
+        CalcEndDate := false;
         OnCalculateRoutingLineFixedOnBeforeCalcRoutingLineBack(ProdOrderRoutingLine, CalcEndDate);
         CalcRoutingLineBack(CalcEndDate);
         RunEndingDateTime :=
@@ -1231,7 +1233,7 @@ codeunit 99000774 "Calculate Routing Line"
 
         // Find start of runtime
         ProdOrderRoutingLine := FixedProdOrderRoutingLine;
-        CalcStartDate := true;
+        CalcStartDate := false;
         OnCalculateRoutingLineFixedOnBeforeCalcRoutingLineForward(ProdOrderRoutingLine, CalcStartDate);
         CalcRoutingLineForward(CalcStartDate);
 
