@@ -121,4 +121,12 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Card Receipt Replace', Locked = true;
     }
+
+    /// <summary>
+    /// Interim approvers can be assigned when Allow Interim Approvers is enabled in Expense Agent Setup.
+    /// </summary>
+    value(12; InterimApprover)
+    {
+        Caption = 'Interim Approver', Locked = true;
+    }
 }

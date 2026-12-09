@@ -110,3 +110,19 @@ receipt to exemption. `Expense Capabilities API Test` verifies the company
 setting in both states.
 
 These AL tests require the existing Business Central test environment.
+
+# Interim approval controls
+
+**Configure Expense Agent / Allow Interim Approvers** controls new interim
+approver assignments. It's enabled by default for new and upgraded setups.
+The `expenseCapabilities` entry `interimApprover` uses capability ordinal 12
+and reports this setting.
+
+When assignment is blocked, authorized agent administrators can open
+**Configure Expense Agent** from the error. Other users receive the same
+validation message without navigation. The action doesn't enable the setting.
+
+Assignments are allowed while a report is Released or Pending Approval.
+Disabling the setting preserves existing approvals and alternate coverage.
+Resubmitting a report while the setting is disabled clears stale interim
+assignments.
