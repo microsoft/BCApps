@@ -29,6 +29,16 @@ codeunit 132684 "Azure OpenAI Test"
 #endif
 
     [Test]
+    procedure TestGPT6ChatDeploymentNames()
+    var
+        AOAIDeployments: Codeunit "AOAI Deployments";
+    begin
+        // [SCENARIO] GPT-6 chat exposes distinct latest and preview deployment names.
+        LibraryAssert.AreEqual('gpt-6-chat-latest', AOAIDeployments.GetGPT6ChatLatest(), 'The GPT-6 chat latest deployment name should be returned.');
+        LibraryAssert.AreEqual('gpt-6-chat-preview', AOAIDeployments.GetGPT6ChatPreview(), 'The GPT-6 chat preview deployment name should be returned.');
+    end;
+
+    [Test]
     procedure TestGPT56CeresDeploymentNames()
     var
         AOAIDeployments: Codeunit "AOAI Deployments";
