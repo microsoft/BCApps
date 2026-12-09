@@ -4499,10 +4499,10 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         SelectionSubscriber: Codeunit "IRS 1099 IRIS Tests";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] The facade preserves document selection without showing the report's form-box warning.
+        // [SCENARIO] The facade supplies a persisted transmission to the document selection subscriber without showing the report's form-box warning.
         Initialize();
 
-        // [GIVEN] Only document "D1" is selected; its unmapped lines are zero or excluded.
+        // [GIVEN] The subscriber reloads the transmission and selects only document "D1"; its unmapped lines are zero or excluded.
         CreateTransmissionWithUnreportedAmounts();
         SetDocLineAmount(ReplacedDocHeader, 'NEC-EXTRA', 0, 0);
         CreateUnselectedWarningDocument(UnselectedDocHeader);
@@ -7027,8 +7027,10 @@ codeunit 148022 "IRS 1099 IRIS Tests"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Process Trans. IRIS Events", OnAddReleasedFormDocsToTransmissionOnBeforeIRS1099FormDocHeaderFindSet, '', false, false)]
     local procedure FilterTransmissionDocuments(var IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header"; var Transmission: Record "Transmission IRIS")
     begin
-        if TransmissionDocumentFilterID <> 0 then
+        if TransmissionDocumentFilterID <> 0 then begin
+            Transmission.Get(Transmission."Document ID");
             IRS1099FormDocHeader.SetRange(ID, TransmissionDocumentFilterID);
+        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transmission Log IRIS", OnBeforeDeleteEvent, '', false, false)]

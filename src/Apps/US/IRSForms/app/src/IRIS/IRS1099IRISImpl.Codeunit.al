@@ -32,6 +32,7 @@ codeunit 10045 "IRS 1099 IRIS Impl." implements "IRS 1099 IRIS Transmission", "I
         DocLine.LockTable();
         Transmission.InitTransmissionRecord();
         Transmission."Period No." := PeriodNo;
+        Transmission.Insert();
         ProcessTransmission.CollectReleasedFormDocsToAdd(Transmission, TempDocHeaderToAdd);
         if TempDocHeaderToAdd.IsEmpty() then begin
             ErrorInfo.Message := StrSubstNo(NoDocumentToReportErr, PeriodNo);
@@ -39,7 +40,6 @@ codeunit 10045 "IRS 1099 IRIS Impl." implements "IRS 1099 IRIS Transmission", "I
             Error(ErrorInfo);
         end;
 
-        Transmission.Insert();
         ProcessTransmission.AddSelectedFormDocsToTransmission(Transmission, TempDocHeaderToAdd);
     end;
 

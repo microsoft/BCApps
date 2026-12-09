@@ -198,10 +198,11 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         NewPeriodNo := LibraryIRSReportingPeriod.CreateOneDayReportingPeriod(NewDate);
         NewFormNo := LibraryIRS1099FormBox.CreateSingleFormInReportingPeriod(NewDate);
         NewFormBoxNo := LibraryIRS1099FormBox.CreateSingleFormBoxInReportingPeriod(NewDate, NewFormNo);
-        // [GIVEN] The entry belongs to a vendor set up for IRS 1099 reporting in both periods
+        // [GIVEN] The entry belongs to a vendor set up in both periods and uses the new setup period
         VendNo := LibraryIRS1099FormBox.CreateVendorNoWithFormBox(WorkDate(), FormNo, FormBoxNo);
         LibraryIRS1099FormBox.AssignFormBoxForVendorInPeriod(VendNo, NewDate, NewDate, NewFormNo, NewFormBoxNo);
         VendorLedgerEntry."Vendor No." := VendNo;
+        VendorLedgerEntry.Validate("IRS 1099 Reporting Period", NewPeriodNo);
         VendorLedgerEntry.Modify();
 
         IRSAmount := Round(IRSAmount / 3);
@@ -209,7 +210,6 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         VendorLedgerEntriesPage.OpenEdit();
         VendorLedgerEntriesPage.Filter.SetFilter("Entry No.", Format(VendorLedgerEntry."Entry No."));
         // [WHEN] IRS 1099 Code is changed to MISC-2 and IRS Amount is changed to 100
-        VendorLedgerEntriesPage."IRS 1099 Reporting Period".SetValue(NewPeriodNo);
         VendorLedgerEntriesPage."IRS 1099 Form No.".SetValue(NewFormNo);
         VendorLedgerEntriesPage."IRS 1099 Form Box No.".SetValue(NewFormBoxNo);
         VendorLedgerEntriesPage."IRS 1099 Reporting Amount".SetValue(IRSAmount);
