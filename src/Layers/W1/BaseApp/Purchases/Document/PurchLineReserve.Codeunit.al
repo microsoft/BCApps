@@ -47,10 +47,10 @@ codeunit 99000834 "Purch. Line-Reserve"
 
     procedure CreateReservation(var PurchaseLine: Record "Purchase Line"; Description: Text[100]; ExpectedReceiptDate: Date; Quantity: Decimal; QuantityBase: Decimal; ForReservationEntry: Record "Reservation Entry")
     var
+        Item: Record Item;
         ShipmentDate: Date;
         SignFactor: Integer;
         IsHandled: Boolean;
-        Item: Record Item;
     begin
         if FromTrackingSpecification."Source Type" = 0 then
             Error(Text004Err);
