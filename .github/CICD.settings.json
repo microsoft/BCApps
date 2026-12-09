@@ -19,7 +19,8 @@
         "workflow_dispatch"
       ],
       "projects": [
-        "build/projects/Test Apps *"
+        "build/projects/Test Apps *",
+        "build\\projects\\Test Apps *"
       ],
       "settings": {
         "nstPublishExperiment": true,

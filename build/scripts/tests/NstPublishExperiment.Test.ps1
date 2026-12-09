@@ -1,3 +1,5 @@
+param([string]$ALGoSettingsModulePath)
+
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '..\NstPublishExperiment.psm1') -Force
     $script:module = Get-Module NstPublishExperiment
@@ -155,6 +157,15 @@ Describe 'NST experiment routing and staging' {
         $env:GITHUB_REF = 'refs/heads/aholstrup1-parallel-publishing-ci-experiment'
         { Get-NstPublishExperiment } | Should -Throw '*manual CI*'
     }
+    It 'fails closed when intended experiment jobs lose their activation setting' {
+        $env:GITHUB_RUN_ID = '123'
+        $env:GITHUB_EVENT_NAME = 'workflow_dispatch'
+        $env:GITHUB_REF = 'refs/heads/aholstrup1-parallel-publishing-ci-experiment'
+        foreach ($activation in @(@{}, @{ nstPublishExperiment = $false })) {
+            $env:settings = (@{ testType = 'IntegrationTest'; doNotRunTests = $false; useCompilerFolder = $false } + $activation) | ConvertTo-Json
+            { Get-NstPublishExperiment } | Should -Throw '*activation is missing*'
+        }
+    }
     It 'does not forward unsupported options or install' {
         { Publish-NstExperimentApps @{ scope = 'Global'; sync = $true; useDevEndpoint = $true } } | Should -Throw '*useDevEndpoint*'
         { Publish-NstExperimentApps @{ scope = 'Global'; sync = $true; install = $true } } | Should -Throw '*without installation*'
@@ -187,6 +198,73 @@ Describe 'NST experiment routing and staging' {
         Mock Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment {}
         Publish-NstExperimentApps @{ containerName = 'test'; scope = 'Global'; sync = $true; appFile = @() }
         Should -Invoke Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment -Times 0
+    }
+}
+
+Describe 'Pinned AL-Go settings through repository hooks' -Skip:(-not $ALGoSettingsModulePath) {
+    BeforeAll {
+        Import-Module $ALGoSettingsModulePath -Force
+        $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+        $script:newHook = (Get-Command (Join-Path $script:repoRoot 'build\projects\Test Apps W1\.AL-Go\NewBcContainer.ps1')).ScriptBlock
+        $script:publishHook = (Get-Command (Join-Path $script:repoRoot 'build\projects\Test Apps W1\.AL-Go\PublishBcContainerApp.ps1')).ScriptBlock
+    }
+    BeforeEach {
+        $script:savedEnvironment = @{}
+        foreach ($name in @('settings', 'GITHUB_RUN_ID', 'GITHUB_EVENT_NAME', 'GITHUB_REF', 'RUNNER_TEMP')) {
+            $script:savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
+        }
+        $env:GITHUB_RUN_ID = '123'
+        $env:GITHUB_EVENT_NAME = 'workflow_dispatch'
+        $env:GITHUB_REF = 'refs/heads/aholstrup1-parallel-publishing-ci-experiment'
+        $env:RUNNER_TEMP = $TestDrive
+        & $script:module { $script:RuntimeDownloads = @{} }
+    }
+    AfterEach {
+        foreach ($name in $script:savedEnvironment.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $script:savedEnvironment[$name])
+        }
+    }
+    It 'activates all actual matrix modes with either separator, but not compilation/main/PR jobs' {
+        foreach ($project in @('build\projects\Test Apps W1', 'build/projects/Test Apps W1', 'build\projects\Apps W1')) {
+            foreach ($mode in @('Default', 'IntegrationTests', 'UncategorizedTests', 'LegacyTestsBucket1', 'LegacyTestsBucket2')) {
+                foreach ($context in @(@{ Branch = 'aholstrup1-parallel-publishing-ci-experiment'; Trigger = 'workflow_dispatch' },
+                    @{ Branch = 'main'; Trigger = 'workflow_dispatch' }, @{ Branch = 'main'; Trigger = 'pull_request' })) {
+                    $resolved = ReadSettings -baseFolder $script:repoRoot -repoName 'microsoft/BCApps' -project $project `
+                        -buildMode $mode -workflowName ' CI/CD' -branchName $context.Branch -trigger $context.Trigger `
+                        -orgSettingsVariableValue '' -repoSettingsVariableValue '' -environmentSettingsVariableValue ''
+                    $expected = $project -like '*Test Apps*' -and $context.Branch -ne 'main'
+                    [bool]$resolved.nstPublishExperiment | Should -Be $expected -Because "$project / $mode / $($context.Branch)"
+                }
+            }
+        }
+    }
+    It 'passes real Windows-path settings to both hooks and selects folder publishing for separate batches' {
+        $resolved = ReadSettings -baseFolder $script:repoRoot -repoName 'microsoft/BCApps' -project 'build\projects\Test Apps W1' `
+            -buildMode IntegrationTests -workflowName ' CI/CD' -branchName 'aholstrup1-parallel-publishing-ci-experiment' `
+            -trigger workflow_dispatch -orgSettingsVariableValue '' -repoSettingsVariableValue '' -environmentSettingsVariableValue ''
+        $env:settings = $resolved | ConvertTo-Json -Depth 99 -Compress
+        Mock Invoke-WebRequest -ModuleName NstPublishExperiment { throw 'Approved payload download boundary' }
+        foreach ($hook in @($script:newHook, $script:publishHook)) {
+            { Invoke-Command -ScriptBlock $hook -ArgumentList @{ ContainerName = 'test'; appFile = @() } } | Should -Throw '*Approved payload download boundary*'
+        }
+        Should -Invoke Invoke-WebRequest -ModuleName NstPublishExperiment -Times 2 -Exactly -ParameterFilter {
+            $Uri -eq 'https://github.com/aholstrup1/BCApps/releases/download/nst-parallel-publish-59099-experiment-1/nst-publish-runtime-only-59099.zip'
+        }
+        Mock Invoke-WebRequest -ModuleName NstPublishExperiment { Set-Content -LiteralPath $OutFile -Value 'external payload stub' }
+        Mock Get-FileHash -ModuleName NstPublishExperiment { @{ Hash = 'C534FDD9E0905B4B6A26D0B35DADFFB53243C3477C91C884B7A67431CD590E82' } }
+        Mock docker -ModuleName NstPublishExperiment { $global:LASTEXITCODE = 0; 'id|process' }
+        Mock Copy-FileToBcContainer -ModuleName NstPublishExperiment {}
+        Mock Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment {}
+        Mock Publish-BcContainerApp { throw 'Stock publisher must not run' }
+        & $script:module { $script:PreparedContainers['test'] = @{ Root = 'C:\run\my\test'; Identity = 'id|process' } }
+        foreach ($phase in @('production', 'tests')) {
+            $files = 1..2 | ForEach-Object { (New-Item -Path (Join-Path $TestDrive "$phase-$_.app") -ItemType File).FullName }
+            Invoke-Command -ScriptBlock $script:publishHook -ArgumentList @{ containerName = 'test'; appFile = $files; skipVerification = $true }
+        }
+        Should -Invoke Publish-BcContainerApp -Times 0
+        Should -Invoke Invoke-ScriptInBcContainer -ModuleName NstPublishExperiment -Times 2 -Exactly -ParameterFilter {
+            @($argumentList[2] | ConvertFrom-Json).Count -eq 2 -and $scriptblock.ToString().Contains('-ThrottleLimit 4')
+        }
     }
 }
 

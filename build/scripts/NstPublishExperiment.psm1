@@ -9,11 +9,18 @@ function Get-NstPublishExperiment {
     Validates opt-in test settings and stages the pinned payload before container creation.
     #>
     $enabled = Get-ALGoSetting -Key 'nstPublishExperiment'
+    $testType = Get-ALGoSetting -Key 'testType'
+    $experimentJob = $env:GITHUB_RUN_ID -and $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and
+        $env:GITHUB_REF -eq 'refs/heads/aholstrup1-parallel-publishing-ci-experiment' -and
+        $testType -in @('UnitTest', 'IntegrationTest', 'Uncategorized', 'Legacy')
+    if ($experimentJob -and ($enabled -isnot [bool] -or -not $enabled)) {
+        throw 'NST experiment activation is missing for this test job. Check AL-Go project-path conditions; refusing stock publication.'
+    }
     if ($null -eq $enabled -or $enabled -ceq $false) { return }
     if ($enabled -isnot [bool] -or -not $enabled) { throw 'nstPublishExperiment must be a JSON boolean.' }
     if ((Get-ALGoSetting -Key 'useCompilerFolder') -ne $false -or
         (Get-ALGoSetting -Key 'doNotRunTests') -ne $false -or
-        (Get-ALGoSetting -Key 'testType') -notin @('UnitTest', 'IntegrationTest', 'Uncategorized', 'Legacy')) {
+        $testType -notin @('UnitTest', 'IntegrationTest', 'Uncategorized', 'Legacy')) {
         throw 'NST publication is restricted to test-container projects.'
     }
     if ($env:GITHUB_RUN_ID -and ($env:GITHUB_EVENT_NAME -ne 'workflow_dispatch' -or
@@ -42,6 +49,7 @@ function Get-NstPublishExperiment {
         throw 'NST runtime ZIP SHA256 differs from the pinned runtime-only 59099 payload.'
     }
     if ($url) { $script:RuntimeDownloads[$url] = $path }
+    Write-Host "NST experiment selected: testType=$testType payload=$script:RuntimeSha256"
     [pscustomobject]@{ RuntimeZip = $path }
 }
 
