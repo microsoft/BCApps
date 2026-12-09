@@ -434,11 +434,16 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         PurchInvLine: Record "Purch. Inv. Line";
         PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        SalesInvoicesExported: Boolean;
+        PurchaseInvoicesExported: Boolean;
     begin
-        // The tax totals of documents without VAT entries are exported from the VAT posting setups of the document lines
+        // The tax totals of documents without VAT entries are exported from the VAT posting setups of the document lines.
+        // Only the documents of the exported sections are checked; credit memos are exported in the same section as invoices.
+        SalesInvoicesExported := IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::SalesInvoices);
+        PurchaseInvoicesExported := IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::PurchaseInvoices);
         SalesInvoiceHeader.SetLoadFields("No.", "Posting Date");
         SalesInvoiceHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
-        if SalesInvoiceHeader.FindSet() then
+        if SalesInvoicesExported and SalesInvoiceHeader.FindSet() then
             repeat
                 if not VATEntriesExist(Enum::"Gen. Journal Document Type"::Invoice, SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date") then begin
                     SalesInvoiceLine.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group");
@@ -453,7 +458,7 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
 
         SalesCrMemoHeader.SetLoadFields("No.", "Posting Date");
         SalesCrMemoHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
-        if SalesCrMemoHeader.FindSet() then
+        if SalesInvoicesExported and SalesCrMemoHeader.FindSet() then
             repeat
                 if not VATEntriesExist(Enum::"Gen. Journal Document Type"::"Credit Memo", SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date") then begin
                     SalesCrMemoLine.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group");
@@ -468,7 +473,7 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
 
         PurchInvHeader.SetLoadFields("No.", "Posting Date");
         PurchInvHeader.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
-        if PurchInvHeader.FindSet() then
+        if PurchaseInvoicesExported and PurchInvHeader.FindSet() then
             repeat
                 if not VATEntriesExist(Enum::"Gen. Journal Document Type"::Invoice, PurchInvHeader."No.", PurchInvHeader."Posting Date") then begin
                     PurchInvLine.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group");
@@ -483,7 +488,7 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
 
         PurchCrMemoHdr.SetLoadFields("No.", "Posting Date");
         PurchCrMemoHdr.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
-        if PurchCrMemoHdr.FindSet() then
+        if PurchaseInvoicesExported and PurchCrMemoHdr.FindSet() then
             repeat
                 if not VATEntriesExist(Enum::"Gen. Journal Document Type"::"Credit Memo", PurchCrMemoHdr."No.", PurchCrMemoHdr."Posting Date") then begin
                     PurchCrMemoLine.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group");
@@ -495,6 +500,16 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
                         until PurchCrMemoLine.Next() = 0;
                 end;
             until PurchCrMemoHdr.Next() = 0;
+    end;
+
+    local procedure IsExportDataTypeEnabled(ExportDataType: Enum "Audit File Export Data Type"): Boolean
+    var
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+    begin
+        AuditExportDataTypeSetup.SetLoadFields("Export Enabled");
+        if not AuditExportDataTypeSetup.Get(Enum::"Audit File Export Format"::SAFT, ExportDataType) then
+            exit(false);
+        exit(AuditExportDataTypeSetup."Export Enabled");
     end;
 
     local procedure VATEntriesExist(DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; PostingDate: Date): Boolean
