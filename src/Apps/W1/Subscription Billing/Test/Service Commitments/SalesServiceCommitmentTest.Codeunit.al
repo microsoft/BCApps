@@ -2635,12 +2635,14 @@ codeunit 139915 "Sales Service Commitment Test"
 
     #region Subscribers
 
+#pragma warning disable AA0244
     [EventSubscriber(ObjectType::Table, Database::"Sales Line", OnAfterIsExcludedFromDocumentTotals, '', false, false)]
     local procedure ExcludeSalesLineOnAfterIsExcludedFromDocumentTotals(SalesLine: Record "Sales Line"; var Result: Boolean)
     begin
         if SalesLine."Line No." = SalesLineNoExcludedFromDocTotals then
             Result := true;
     end;
+#pragma warning restore AA0244
 
     #endregion Subscribers
 
