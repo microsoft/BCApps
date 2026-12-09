@@ -1750,6 +1750,51 @@ codeunit 148057 "SAF-T Modification DK Tests"
     end;
 
     [Test]
+    procedure DataCheckFailsForVATPostingSetupWithoutTaxCodesInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+        DataCheckErrors: Text;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Data check fails for a VAT posting setup without SAF-T tax codes in SAF-T 2.1, because the tax code is mandatory in the exported tax information
+        InitializeSAFTExport();
+
+        // [GIVEN] VAT posting setup "S" without sales and purchase tax codes, for example created after the SAF-T setup
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 25);
+        VATPostingSetup."Sales Tax Code SAF-T" := '';
+        VATPostingSetup."Purchase Tax Code SAF-T" := '';
+        VATPostingSetup.Modify();
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
+        DataCheckErrors := GetDataCheckErrors(AuditFileExportHeader);
+
+        // [THEN] Data check reports the missing sales and purchase tax codes of "S"
+        Assert.IsTrue(
+            DataCheckErrors.Contains(
+                StrSubstNo(TaxCodeMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", VATPostingSetup.FieldCaption("Sales Tax Code SAF-T"))),
+            'Data check must report the missing sales tax code.');
+        Assert.IsTrue(
+            DataCheckErrors.Contains(
+                StrSubstNo(TaxCodeMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", VATPostingSetup.FieldCaption("Purchase Tax Code SAF-T"))),
+            'Data check must report the missing purchase tax code.');
+
+        // [THEN] Data check with SAF-T version 1.0 does not report the missing tax codes, because the tax code is optional there
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::DK, WorkDate(), WorkDate(), false, false);
+        Assert.IsFalse(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(
+                StrSubstNo(TaxCodeMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", VATPostingSetup.FieldCaption("Sales Tax Code SAF-T"))),
+            'Data check must not report the missing tax code in SAF-T 1.0.');
+    end;
+
+    [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
     procedure PaymentTotalsHaveTaxOfTheirOwnPaymentInSAFTVersion21()
     var
@@ -2913,6 +2958,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         NodeMustBeAddedErr: Label 'Node %1 must be added.', Comment = '%1 - node name';
         NodeMustNotBeAddedErr: Label 'Node %1 must not be added.', Comment = '%1 - node name or XPath';
         TaxCodeDescriptionMissingTxt: Label 'VAT posting setup %1 %2 must have a description', Locked = true;
+        TaxCodeMissingTxt: Label 'VAT posting setup %1 %2 must have a %3, because the tax code is mandatory', Locked = true;
         AddressFieldMissingTxt: Label '%1 must be specified for %2 %3, because', Locked = true;
         VATPostingSetupMissingTxt: Label 'VAT posting setup %1 %2 does not exist. It is used by document %3', Locked = true;
         ReferencedGLAccountNotMappedTxt: Label 'G/L account %1 of ', Locked = true;
