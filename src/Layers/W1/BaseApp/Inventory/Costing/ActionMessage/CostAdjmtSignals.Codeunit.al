@@ -48,6 +48,7 @@ codeunit 5842 "Cost Adjmt. Signals"
         AdjustCostDurationDimensionTok: Label 'Duration';
         AdjustCostRunIdDimensionTok: Label 'Run ID';
         ResidualAmountsTelemetryMsg: Label 'Data inconsistency in inventory valuation was detected.';
+        ResidualAmountDimensionTok: Label '%1 #%2', Locked = true, Comment = '%1 = column caption, %2 = sequence number of the logged item';
 
     internal procedure RunAllTests()
     var
@@ -253,6 +254,7 @@ codeunit 5842 "Cost Adjmt. Signals"
         NoOfSignalsLogged: Integer;
         Importance: Integer;
         NextCheckInDays: Integer;
+        CustomDimensionsFull: Boolean;
     begin
         if SignalAlreadyRaised("Cost Adjmt. Action Msg. Type"::"Data Discrepancy", 0) then
             exit;
@@ -264,24 +266,23 @@ codeunit 5842 "Cost Adjmt. Signals"
         ResidualAmountItems.SetFilter(Cost_Amount_Actual, '<>0');
         ResidualAmountItems.TopNumberOfRows(GetMaxNumberOfSignalsLogged());
         ResidualAmountItems.Open();
-        while ResidualAmountItems.Read() and (NoOfSignalsLogged < GetMaxNumberOfSignalsLogged()) do begin
-            NoOfSignalsLogged += 1;
-            CustomDimensions.Add(ResidualAmountItems.ColumnCaption(Item_No), ResidualAmountItems.Item_No);
-            CustomDimensions.Add(ResidualAmountItems.ColumnCaption(Cost_Amount_Actual), Format(ResidualAmountItems.Cost_Amount_Actual));
-            CustomDimensions.Add(ResidualAmountItems.ColumnCaption(Cost_Amount_Expected), Format(ResidualAmountItems.Cost_Amount_Expected));
-        end;
+        while ResidualAmountItems.Read() and (NoOfSignalsLogged < GetMaxNumberOfSignalsLogged()) and not CustomDimensionsFull do
+            if AddResidualAmountDimensions(CustomDimensions, ResidualAmountItems, NoOfSignalsLogged + 1) then
+                NoOfSignalsLogged += 1
+            else
+                CustomDimensionsFull := true;
         ResidualAmountItems.Close();
 
-        if NoOfSignalsLogged < GetMaxNumberOfSignalsLogged() then begin
+        if (NoOfSignalsLogged < GetMaxNumberOfSignalsLogged()) and not CustomDimensionsFull then begin
+            ResidualAmountItems.SetRange(Cost_Amount_Actual, 0);
             ResidualAmountItems.SetFilter(Cost_Amount_Expected, '<>0');
             ResidualAmountItems.TopNumberOfRows(GetMaxNumberOfSignalsLogged());
             ResidualAmountItems.Open();
-            while ResidualAmountItems.Read() and (NoOfSignalsLogged < GetMaxNumberOfSignalsLogged()) do begin
-                NoOfSignalsLogged += 1;
-                CustomDimensions.Add(ResidualAmountItems.ColumnCaption(Item_No), ResidualAmountItems.Item_No);
-                CustomDimensions.Add(ResidualAmountItems.ColumnCaption(Cost_Amount_Actual), Format(ResidualAmountItems.Cost_Amount_Actual));
-                CustomDimensions.Add(ResidualAmountItems.ColumnCaption(Cost_Amount_Expected), Format(ResidualAmountItems.Cost_Amount_Expected));
-            end;
+            while ResidualAmountItems.Read() and (NoOfSignalsLogged < GetMaxNumberOfSignalsLogged()) and not CustomDimensionsFull do
+                if AddResidualAmountDimensions(CustomDimensions, ResidualAmountItems, NoOfSignalsLogged + 1) then
+                    NoOfSignalsLogged += 1
+                else
+                    CustomDimensionsFull := true;
         end;
 
         if NoOfSignalsLogged > 0 then begin
@@ -290,6 +291,29 @@ codeunit 5842 "Cost Adjmt. Signals"
                 Importance, 0, CopyStr(DictionaryToJsonText(CustomDimensions), 1, 2048), true);
             LogUsageInTelemetry(ResidualAmountsTelemetryMsg);
         end;
+    end;
+
+    local procedure AddResidualAmountDimensions(var CustomDimensions: Dictionary of [Text, Text]; var ResidualAmountItems: Query "Residual Amount - Items"; ItemIndex: Integer): Boolean
+    var
+        CostAdjmtActionMessage: Record "Cost Adjmt. Action Message";
+        ItemNoKey: Text;
+        CostAmountActualKey: Text;
+        CostAmountExpectedKey: Text;
+    begin
+        ItemNoKey := StrSubstNo(ResidualAmountDimensionTok, ResidualAmountItems.ColumnCaption(Item_No), ItemIndex);
+        CostAmountActualKey := StrSubstNo(ResidualAmountDimensionTok, ResidualAmountItems.ColumnCaption(Cost_Amount_Actual), ItemIndex);
+        CostAmountExpectedKey := StrSubstNo(ResidualAmountDimensionTok, ResidualAmountItems.ColumnCaption(Cost_Amount_Expected), ItemIndex);
+        CustomDimensions.Add(ItemNoKey, ResidualAmountItems.Item_No);
+        CustomDimensions.Add(CostAmountActualKey, Format(ResidualAmountItems.Cost_Amount_Actual));
+        CustomDimensions.Add(CostAmountExpectedKey, Format(ResidualAmountItems.Cost_Amount_Expected));
+        if StrLen(DictionaryToJsonText(CustomDimensions)) <= MaxStrLen(CostAdjmtActionMessage."Custom Dimensions") then
+            exit(true);
+
+        // The item's details do not fit in the action message; keep the list valid and complete per item.
+        CustomDimensions.Remove(ItemNoKey);
+        CustomDimensions.Remove(CostAmountActualKey);
+        CustomDimensions.Remove(CostAmountExpectedKey);
+        exit(false);
     end;
 
     local procedure CheckInventorySetup()
