@@ -161,6 +161,7 @@ codeunit 9998 "Upgrade Tag Definitions"
         PerCompanyUpgradeTags.Add(GetProductionSourceCodeUpdateTag());
         PerCompanyUpgradeTags.Add(GetPurchaseCreditMemoUpgradeTag());
         PerCompanyUpgradeTags.Add(GetWorkflowDelegatedAdminSetupTemplateUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetVendorBankAccountApprovalEventPredecessorsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetPurchasesPayablesAndSalesReceivablesSetupsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetLocationBinPolicySetupsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetAllowInventoryAdjmtUpgradeTag());
@@ -1193,6 +1194,11 @@ codeunit 9998 "Upgrade Tag Definitions"
     internal procedure GetWorkflowDelegatedAdminSetupTemplateUpgradeTag(): Code[250]
     begin
         exit('MS-473204-GetWorkflowDelegatedAdminSetupTemplateUpgradeTag-20230531');
+    end;
+
+    internal procedure GetVendorBankAccountApprovalEventPredecessorsUpgradeTag(): Code[250]
+    begin
+        exit('MS-661281-VendorBankAccountApprovalEventPredecessors-20261130');
     end;
 
     internal procedure GetLocationBinPolicySetupsUpgradeTag(): Code[250]
