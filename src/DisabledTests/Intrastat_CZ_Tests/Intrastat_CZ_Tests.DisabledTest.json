@@ -2,21 +2,25 @@
   {
     "codeunitId": 148125,
     "codeunitName": "Intrastat CZ Test",
-    "method": "E2EErrorHandlingOfIntrastatReport"
+    "method": "E2EErrorHandlingOfIntrastatReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148125,
     "codeunitName": "Intrastat CZ Test",
-    "method": "E2EIntrastatReportFileCreation"
+    "method": "E2EIntrastatReportFileCreation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148125,
     "codeunitName": "Intrastat CZ Test",
-    "method": "E2EIntrastatReportNoSplitFileCreation"
+    "method": "E2EIntrastatReportNoSplitFileCreation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148125,
     "codeunitName": "Intrastat CZ Test",
-    "method": "E2EIntrastatReportSplitFileCreation"
+    "method": "E2EIntrastatReportSplitFileCreation",
+    "scope": "BCApps"
   }
 ]

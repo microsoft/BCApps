@@ -1546,7 +1546,7 @@ codeunit 80 "Sales-Post"
     /// <param name="QtyToBeInvoicedBase">The base quantity of the Item to be invoiced.</param>
     /// <param name="ItemLedgShptEntryNo">Item Shipment Entry No. to be assigned to the Item Journal Line.</param>
     /// <param name="ItemChargeNo">Item Charge No. to be assigned to the Item Journal Line.</param>
-    /// <param name="TrackingSpecification">Tracking Specification for the sales line. This parameter is exposed through events, but isn't directly used in the procedure</param>
+    /// <param name="TrackingSpecification">Tracking specification containing the sales line tracking and application information.</param>
     /// <param name="IsATO">A flag indicating whether the Item is Assemble-to-order.</param>
     /// <returns>The Item Shipment Entry No. assigned to the Item Journal Line.</returns>
     procedure PostItemJnlLine(SalesHeader: Record "Sales Header"; SalesLine: Record "Sales Line"; QtyToBeShipped: Decimal; QtyToBeShippedBase: Decimal; QtyToBeInvoiced: Decimal; QtyToBeInvoicedBase: Decimal; ItemLedgShptEntryNo: BigInteger; ItemChargeNo: Code[20]; TrackingSpecification: Record "Tracking Specification"; IsATO: Boolean) Result: BigInteger
@@ -1958,6 +1958,7 @@ codeunit 80 "Sales-Post"
     /// <param name="TrackingSpecification">Tracking Specification for the sales line. This parameter is exposed through events, but isn't directly used in the procedure</param>
     procedure PostItemJnlLineBeforePost(var ItemJnlLine: Record "Item Journal Line"; SalesLine: Record "Sales Line"; var TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var PostWhseJnlLine: Boolean; QtyToBeShippedBase: Decimal; TrackingSpecification: Record "Tracking Specification")
     var
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
         CheckApplFromItemEntry: Boolean;
         IsHandled: Boolean;
     begin
@@ -1988,7 +1989,13 @@ codeunit 80 "Sales-Post"
                   SalesLine, ItemJnlLine, -QtyToBeShippedBase, TempTrackingSpecification, CheckApplFromItemEntry);
 
             if CheckApplFromItemEntry and SalesLine.IsInventoriableItem() then
-                SalesLine.TestField("Appl.-from Item Entry");
+                if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
+                    SalesLine."No.", TrackingSpecification."Appl.-from Item Entry")
+                then begin
+                    ItemJnlLine."Applies-from Entry" := TrackingSpecification."Appl.-from Item Entry";
+                    CheckApplFromItemEntry := false;
+                end else
+                    SalesLine.TestField("Appl.-from Item Entry");
         end;
 
         OnAfterPostItemJnlLineBeforePost(ItemJnlLine, SalesLine, QtyToBeShippedBase, ItemJnlPostLine, CheckApplFromItemEntry, TrackingSpecification);
@@ -12020,9 +12027,13 @@ codeunit 80 "Sales-Post"
             else begin
                 if SalesHeader."Correction Type" in [SalesHeader."Correction Type"::Replacement, SalesHeader."Correction Type"::Removal] then
                     SalesHeader.TestField("Corrected Invoice No.");
-                if SalesHeader."Corrected Invoice No." = '' then
-                    if not ConfirmManagement.GetResponseOrDefault(Text1100000, true) then
-                        Error(Text1100011);
+                if SalesHeader."Corrected Invoice No." = '' then begin
+                    IsHandled := false;
+                    OnCheckCorrectedInvoiceOnBeforeConfirmEmptyCorrectedInvoiceNo(SalesHeader, IsHandled);
+                    if not IsHandled then
+                        if not ConfirmManagement.GetResponseOrDefault(Text1100000, true) then
+                            Error(Text1100011);
+                end;
             end;
             if (SalesHeader."Corrected Invoice No." <> '') and (SalesHeader."Posting Description" = '') then
                 SalesHeader."Posting Description" := Format(Text1100104) + ' ' + SalesHeader."No."
@@ -12053,6 +12064,7 @@ codeunit 80 "Sales-Post"
         TempPrepmtSalesLine.SetHasBeenShown();
         SalesInvoiceLine.SetRange("Document No.", SalesHeader."Applies-to Doc. No.");
         SalesInvoiceLine.SetRange("Prepayment Line", true);
+        OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader, SalesInvoiceLine);
         if SalesInvoiceLine.FindSet() then
             repeat
                 IsHandled := false;
@@ -13467,6 +13479,11 @@ codeunit 80 "Sales-Post"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnCheckCorrectedInvoiceOnBeforeConfirmEmptyCorrectedInvoiceNo(var SalesHeader: Record "Sales Header"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnAfterPostItemChargeLine(var SalesLine: Record "Sales Line"; SalesLineACY: Record "Sales Line")
     begin
     end;
@@ -14135,6 +14152,11 @@ codeunit 80 "Sales-Post"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeUpdateRemainingQtyToBeInvoiced(SalesShptLine: Record "Sales Shipment Line"; var RemQtyToInvoiceCurrLine: Decimal; var RemQtyToInvoiceCurrLineBase: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader: Record "Sales Header"; var SalesInvoiceLine: Record "Sales Invoice Line")
     begin
     end;
 
