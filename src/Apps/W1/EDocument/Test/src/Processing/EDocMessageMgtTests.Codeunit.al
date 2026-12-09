@@ -10,6 +10,7 @@ using Microsoft.eServices.EDocument.Processing.Message;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Receivables;
+using System.Environment;
 using System.TestLibraries.Upgrade;
 using System.Threading;
 using System.Upgrade;
@@ -379,6 +380,43 @@ codeunit 139898 "E-Doc. Message Mgt. Tests"
         JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
         JobQueueEntry.SetRange("Object ID to Run", Codeunit::"E-Doc. Payment Occ. Dispatcher");
         Assert.RecordCount(JobQueueEntry, 1);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure ResetOnlyInterruptedPaymentDispatcher()
+    var
+        ActiveSession: Record "Active Session";
+        JobQueueEntry: Record "Job Queue Entry";
+        TaskId: Guid;
+    begin
+        ActiveSession.Get(ServiceInstanceId(), SessionId());
+        JobQueueEntry.ID := CreateGuid();
+        JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
+        JobQueueEntry."Object ID to Run" := Codeunit::"E-Doc. Payment Occ. Dispatcher";
+        JobQueueEntry."Job Queue Category Code" := 'EDocument';
+        JobQueueEntry."Recurring Job" := true;
+        JobQueueEntry.Status := JobQueueEntry.Status::"In Process";
+        JobQueueEntry."User Service Instance ID" := ServiceInstanceId();
+        JobQueueEntry."User Session ID" := SessionId();
+        JobQueueEntry."User Session Started" := CurrentDateTime();
+        TaskId := TaskScheduler.CreateTask(Codeunit::"Job Queue Dispatcher", 0, false, CompanyName(), CurrentDateTime());
+        JobQueueEntry."System Task ID" := TaskId;
+        JobQueueEntry.Insert();
+
+        LibraryEDoc.ResetStalePaymentOccurrenceDispatcher();
+        JobQueueEntry.Get(JobQueueEntry.ID);
+        JobQueueEntry.TestField(Status, JobQueueEntry.Status::"In Process");
+
+        // Simulate an interrupted run whose numeric session ID was reused after restart.
+        JobQueueEntry."User Session Started" := ActiveSession."Login Datetime" - 1000;
+        JobQueueEntry.Modify();
+        LibraryEDoc.ResetStalePaymentOccurrenceDispatcher();
+        JobQueueEntry.Get(JobQueueEntry.ID);
+        JobQueueEntry.TestField(Status, JobQueueEntry.Status::Ready);
+        JobQueueEntry.TestField("System Task ID", TaskId);
+        JobQueueEntry.CalcFields(Scheduled);
+        JobQueueEntry.TestField(Scheduled);
     end;
 
     [Test]
