@@ -12,7 +12,7 @@ using Microsoft.Utilities;
 using System.Environment.Configuration;
 using System.TestLibraries.Utilities;
 
-codeunit 137438 "Prod. Order Default Loc. UI"
+codeunit 137441 "Prod. Order Default Loc. UI"
 {
     Subtype = Test;
     TestPermissions = Disabled;
