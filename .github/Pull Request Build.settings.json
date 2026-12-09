@@ -1,6 +1,21 @@
 {
   "conditionalSettings": [
     {
+      "branches": [
+        "main"
+      ],
+      "triggers": [
+        "pull_request"
+      ],
+      "projects": [
+        "build/projects/Apps *",
+        "build/projects/System Application Modules"
+      ],
+      "settings": {
+        "gitHubRunner": "GitHub-BCAppsSwecFast"
+      }
+    },
+    {
       "triggers": [
         "merge_group"
       ],
