@@ -434,14 +434,14 @@ codeunit 144207 "FatturaPA Applications"
     procedure GetFatturaFileName(ProgressiveNo: Code[20]): Text[40]
     var
         CompanyInformation: Record "Company Information";
-        ZeroNo: Code[10];
         BaseString: Text;
     begin
-        // - country code + the transmitter's unique identity code + unique progressive number of the file
+        // - country code + the transmitter's unique identity code + unique progressive number of the file (max 5 chars)
         CompanyInformation.Get();
-        BaseString := CopyStr(DelChr(ProgressiveNo, '=', ',?;.:/-_ '), 1, 10);
-        ZeroNo := PadStr('', 10 - StrLen(BaseString), '0');
+        BaseString := DelChr(ProgressiveNo, '=', ',?;.:/-_ ');
+        if StrLen(BaseString) > 5 then
+            BaseString := CopyStr(BaseString, StrLen(BaseString) - 4);
         exit(CompanyInformation."Country/Region Code" +
-          CompanyInformation."Fiscal Code" + '_' + ZeroNo + BaseString + '.xml');
+          CompanyInformation."Fiscal Code" + '_' + PadStr('', 5 - StrLen(BaseString), '0') + BaseString + '.xml');
     end;
 }

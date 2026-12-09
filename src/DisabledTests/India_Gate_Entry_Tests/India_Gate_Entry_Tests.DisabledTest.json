@@ -2,151 +2,181 @@
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "CheckPostedGateEntriesInwardStatus"
+    "method": "CheckPostedGateEntriesInwardStatus",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "CheckSourceNoValidationOnGateEntryInwardForm"
+    "method": "CheckSourceNoValidationOnGateEntryInwardForm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryInForSalesRetrnOrdWithAttchedEntries"
+    "method": "PostFromGateEntryInForSalesRetrnOrdWithAttchedEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryInTrnsferRcptWithAttchedPostedEntrs"
+    "method": "PostFromGateEntryInTrnsferRcptWithAttchedPostedEntrs",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryInTrnsferRcptWithGetGateEntryLines"
+    "method": "PostFromGateEntryInTrnsferRcptWithGetGateEntryLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryInwardForSalesReturnOrder"
+    "method": "PostFromGateEntryInwardForSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryInwardWithDifferentDates"
+    "method": "PostFromGateEntryInwardWithDifferentDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryInwardWithDifferentTime"
+    "method": "PostFromGateEntryInwardWithDifferentTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryInwardWithPurchaseOrder"
+    "method": "PostFromGateEntryInwardWithPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryInwardWithTransferReceipt"
+    "method": "PostFromGateEntryInwardWithTransferReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryOutward"
+    "method": "PostFromGateEntryOutward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryOutwardWithDifferentDate"
+    "method": "PostFromGateEntryOutwardWithDifferentDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryOutwardWithDifferentTime"
+    "method": "PostFromGateEntryOutwardWithDifferentTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryOutwardWithSalesShipment"
+    "method": "PostFromGateEntryOutwardWithSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "PostFromGateEntryOutwardWithTransferShipment"
+    "method": "PostFromGateEntryOutwardWithTransferShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "VerifyAssistEditButtonOnGateEntryInwardForm"
+    "method": "VerifyAssistEditButtonOnGateEntryInwardForm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "VerifyAssistEditButtonOnGateEntryOutwardForm"
+    "method": "VerifyAssistEditButtonOnGateEntryOutwardForm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "VerifyAttachedGateEntryLinesOnPurchaseInvoice"
+    "method": "VerifyAttachedGateEntryLinesOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "VerifyAttachedGateEntryLinesOnPurchaseOrder"
+    "method": "VerifyAttachedGateEntryLinesOnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "VerifyGetGateEntryLinesOnPurchaseInvoice"
+    "method": "VerifyGetGateEntryLinesOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "VerifyGetGateEntryLinesOnPurchaseOrder"
+    "method": "VerifyGetGateEntryLinesOnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "VerifySourceNoLookUpOnInwardGateEntrySubform"
+    "method": "VerifySourceNoLookUpOnInwardGateEntrySubform",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18629,
     "codeunitName": "Test Gate Entry",
-    "method": "VerifySourceNoLookupWithSourceTypeSalesReturnOrder"
+    "method": "VerifySourceNoLookupWithSourceTypeSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18630,
     "codeunitName": "Test Gate Entry Attachments",
-    "method": "PostFromGateEntryInWhseRcptWithAttachedEntries"
+    "method": "PostFromGateEntryInWhseRcptWithAttachedEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18630,
     "codeunitName": "Test Gate Entry Attachments",
-    "method": "VerifyDeletedGateEntryAttachmentInPurchaseOrder"
+    "method": "VerifyDeletedGateEntryAttachmentInPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18630,
     "codeunitName": "Test Gate Entry Attachments",
-    "method": "VerifyDeletedGateEntryAttachmentInSalesReturnOrd"
+    "method": "VerifyDeletedGateEntryAttachmentInSalesReturnOrd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18630,
     "codeunitName": "Test Gate Entry Attachments",
-    "method": "VerifyDeletedGateEntryAttachmentInTransferReceipt"
+    "method": "VerifyDeletedGateEntryAttachmentInTransferReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18630,
     "codeunitName": "Test Gate Entry Attachments",
-    "method": "VerifyPostedGateEntryAttachmentInPurchaseOrder"
+    "method": "VerifyPostedGateEntryAttachmentInPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18630,
     "codeunitName": "Test Gate Entry Attachments",
-    "method": "VerifyPostedGateEntryAttachmentInSalesReturnOrder"
+    "method": "VerifyPostedGateEntryAttachmentInSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18630,
     "codeunitName": "Test Gate Entry Attachments",
-    "method": "VerifyPostedGateEntryAttachmentInTransferReceipt"
+    "method": "VerifyPostedGateEntryAttachmentInTransferReceipt",
+    "scope": "BCApps"
   }
 ]
