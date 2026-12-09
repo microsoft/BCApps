@@ -146,7 +146,7 @@
   "enableUICop": true,
   "enableCodeAnalyzersOnTestApps": true,
   "BCQuality": {
-    "version": "1.9",
+    "version": "1.11",
     "enabledLayers": [
       "microsoft"
     ]
