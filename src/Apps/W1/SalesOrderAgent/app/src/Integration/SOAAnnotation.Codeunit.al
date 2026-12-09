@@ -346,7 +346,7 @@ codeunit 4399 "SOA Annotation"
         IrrelevantValidationErr: Label 'SOA attachment irrelevant validation failed. Status: %1, Error: %2', Comment = '%1 = Status Code, %2 = Error', Locked = true;
         AttachmentUserMessageTxt: Label '<message>%1</message> <attachment>%2</attachment>', Locked = true;
     begin
-        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT56CeresLatest());
+        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT6ChatLatest());
 
         TelemetryDimensions.Add('TaskId', Format(AgentTaskMessageAttachment."Task ID"));
         TelemetryDimensions.Add('MessageId', Format(AgentTaskMessageAttachment."Message ID"));
@@ -406,7 +406,7 @@ codeunit 4399 "SOA Annotation"
         TelemetryDimensions: Dictionary of [Text, Text];
         IrrelevantValidationErr: Label 'SOA irrelevant validation failed. Status: %1, Error: %2', Comment = '%1 = Status Code, %2 = Error', Locked = true;
     begin
-        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT56CeresLatest());
+        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT6ChatLatest());
 
         TelemetryDimensions.Add('TaskId', Format(AgentTaskMessage."Task ID"));
         if not GetIrrelevantMessagePrompt(Prompt) then begin
