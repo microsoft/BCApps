@@ -2715,7 +2715,7 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
         Attachment: Codeunit "Temp Blob";
         AttachmentNames: List of [Text];
         AttachmentStream: InStream;
-        PdfHeader: Text[4];
+        PdfHeader: Text;
     begin
         if not CheckEmailBodyLayout or (ReportUsage <> Enum::"Report Selection Usage"::"C.Statement".AsInteger()) then
             exit;
@@ -2734,7 +2734,7 @@ codeunit 134422 "Rep. Selections - Std. Stmt."
         Assert.IsTrue(AttachmentNames.Get(1).EndsWith('.pdf'), 'The statement attachment must have a PDF file name.');
         Attachments.Get(1, Attachment);
         Attachment.CreateInStream(AttachmentStream);
-        AttachmentStream.ReadText(PdfHeader, MaxStrLen(PdfHeader));
+        AttachmentStream.ReadText(PdfHeader, 4);
         Assert.AreEqual('%PDF', PdfHeader, 'The statement attachment must contain a rendered PDF.');
         StatementEmailPrepared := true;
     end;
