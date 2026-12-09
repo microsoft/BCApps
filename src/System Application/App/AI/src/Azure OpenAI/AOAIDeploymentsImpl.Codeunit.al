@@ -32,6 +32,7 @@ codeunit 7769 "AOAI Deployments Impl"
 #endif
         GPT56CeresLatestLbl: Label 'gpt-56-ceres-latest', Locked = true;
         GPT56CeresPreviewLbl: Label 'gpt-56-ceres-preview', Locked = true;
+        GPT6ChatLbl: Label 'gpt-6-chat', Locked = true;
         DeprecatedDeployments: Dictionary of [Text, Date];
         DeprecationDatesInitialized: Boolean;
         DeprecationMessageLbl: Label 'We detected usage of the Azure OpenAI deployment "%1". This model is obsoleted starting %2 and the quality of your results might vary after that date. Check out codeunit 7768 AOAI Deployments to find the supported deployments.', Comment = 'Telemetry message where %1 is the name of the deployment and %2 is the date of deprecation';
@@ -107,6 +108,11 @@ codeunit 7769 "AOAI Deployments Impl"
     procedure GetGPT56CeresPreview(CallerModuleInfo: ModuleInfo): Text
     begin
         exit(GetDeploymentName(GPT56CeresPreviewLbl));
+    end;
+
+    procedure GetGPT6Chat(CallerModuleInfo: ModuleInfo): Text
+    begin
+        exit(GetDeploymentName(GPT6ChatLbl));
     end;
 
     procedure IsFileContentSupported(DeploymentName: Text): Boolean

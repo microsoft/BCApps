@@ -911,6 +911,8 @@ codeunit 132684 "Azure OpenAI Test"
         LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview or GPT-5.6 Ceres preview deployment.');
         asserterror AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT41MiniLatest());
         LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview or GPT-5.6 Ceres preview deployment.');
+        asserterror AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT6Chat());
+        LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview or GPT-5.6 Ceres preview deployment.');
         asserterror AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, Format(DeploymentTxt));
         LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview or GPT-5.6 Ceres preview deployment.');
     end;
@@ -931,6 +933,8 @@ codeunit 132684 "Azure OpenAI Test"
 
         AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT56CeresLatest());
         AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT56CeresPreview());
+        LibraryAssert.AreEqual('gpt-6-chat', AOAIDeployments.GetGPT6Chat(), 'The GPT-6 Chat deployment name should be returned.');
+        AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT6Chat());
         AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, Format(DeploymentTxt));
     end;
 
