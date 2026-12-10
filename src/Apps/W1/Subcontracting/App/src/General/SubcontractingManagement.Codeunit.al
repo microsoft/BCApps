@@ -106,9 +106,13 @@ codeunit 20505 "Subcontracting Management"
         ProductionLine: Record "Prod. Order Line";
         Routing: Record "Prod. Order Routing Line";
         PurchaseLine: Record "Purchase Line";
+        SelectionError: ErrorInfo;
     begin
-        if not TempPurchaseLine.IsTemporary() or not TempProductionLine.IsTemporary() or not TempRouting.IsTemporary() then
-            Error(WIPSelectionMustBeTemporaryErr);
+        if not TempPurchaseLine.IsTemporary() or not TempProductionLine.IsTemporary() or not TempRouting.IsTemporary() then begin
+            SelectionError := ErrorInfo.Create(WIPSelectionMustBeTemporaryErr);
+            SelectionError.ErrorType(ErrorType::Internal);
+            Error(SelectionError);
+        end;
         TempProductionLine.Reset();
         TempProductionLine.DeleteAll();
         TempRouting.Reset();
