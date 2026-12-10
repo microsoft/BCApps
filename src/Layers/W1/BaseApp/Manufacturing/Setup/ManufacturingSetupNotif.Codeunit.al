@@ -68,12 +68,12 @@ codeunit 99000779 "Manufacturing Setup Notif."
     var
         MyNotifications: Record "My Notifications";
         EnvironmentInformation: Codeunit "Environment Information";
-        ExtensionManagement: Codeunit "Extension Management";
         Notification: Notification;
+        SubcontractingAppModuleInfo: ModuleInfo;
     begin
         if not EnvironmentInformation.IsSaaS() then
             exit;
-        if ExtensionManagement.IsInstalledByAppId(GetSubcontractingAppId()) then
+        if NavApp.GetModuleInfo(GetSubcontractingAppId(), SubcontractingAppModuleInfo) then
             exit;
         if not MyNotifications.IsEnabled(GetInstallSubcontractingAppNotificationID()) then
             exit;
