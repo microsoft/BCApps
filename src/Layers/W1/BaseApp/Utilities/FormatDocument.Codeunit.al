@@ -35,6 +35,7 @@ codeunit 368 "Format Document"
 
     procedure GetRecordFiltersWithCaptions(RecVariant: Variant) Filters: Text
     var
+        Field: Record System.Reflection.Field;
         RecRef: RecordRef;
         FieldRef: FieldRef;
         FieldFilter: Text;
@@ -59,7 +60,8 @@ codeunit 368 "Format Document"
             FieldRef := RecRef.FieldIndex(i);
             FieldFilter := FieldRef.GetFilter;
             if FieldFilter <> '' then begin
-                Name := StrSubstNo('%1: ', FieldRef.Name);
+                Field.Get(RecRef.Number, FieldRef.Number);
+                Name := StrSubstNo('%1: ', Field."Field Caption");
                 Cap := StrSubstNo('%1: ', FieldRef.Caption);
                 Pos := StrPos(Filters, Name);
                 if Pos <> 0 then
