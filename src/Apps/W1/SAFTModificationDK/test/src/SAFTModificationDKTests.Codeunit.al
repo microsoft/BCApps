@@ -1319,6 +1319,65 @@ codeunit 148057 "SAF-T Modification DK Tests"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure TaxTotalsOfPurchaseDocumentsWithReverseChargeVATWithoutVATEntriesInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchInvLine: Record "Purch. Inv. Line";
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        LibraryERM: Codeunit "Library - ERM";
+        VendorNo: Code[20];
+        ItemNo: Code[20];
+        InvoiceNo: Code[20];
+        CreditMemoNo: Code[20];
+        TaxTotalsXPath: Text;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Tax totals of purchase invoices and credit memos with reverse charge VAT and without VAT entries have the VAT of the VAT posting setup
+        InitializeSAFTExport();
+
+        // [GIVEN] VAT posting setup "S" with reverse charge VAT of 25 %
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT", 25);
+        VATPostingSetup.Validate("Reverse Chrg. VAT Acc.", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Modify(true);
+        SetupVATPostingSetupsForSAFT();
+        VATPostingSetup.Get(VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+
+        // [GIVEN] Posted purchase invoice "I" and credit memo "C" with "S", without VAT entries, for example after VAT date compression
+        VendorNo := CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        ItemNo := CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group");
+        InvoiceNo := PostPurchaseDocument(Enum::"Purchase Document Type"::Invoice, VendorNo, ItemNo, WorkDate(), '');
+        CreditMemoNo := PostPurchaseDocument(Enum::"Purchase Document Type"::"Credit Memo", VendorNo, ItemNo, WorkDate(), '');
+        DeleteVATEntriesOfDocument(InvoiceNo);
+        DeleteVATEntriesOfDocument(CreditMemoNo);
+
+        // [WHEN] Export the audit file
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The tax totals of "I" and "C" have the VAT rate of "S" and the reverse charge VAT of their tax base
+        PurchInvLine.SetRange("Document No.", InvoiceNo);
+        PurchInvLine.FindFirst();
+        TaxTotalsXPath :=
+            '/n:AuditFile/n:SourceDocuments/n:PurchaseInvoices/n:Invoice[n:InvoiceNo="' + InvoiceNo + '"]/n:DocumentTotals/n:TaxInformationTotals[n:TaxCode="' +
+            VATPostingSetup."Purchase Tax Code SAF-T" + '"]';
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxPercentage', VATPostingSetup."VAT %");
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxBase', PurchInvLine."VAT Base Amount");
+        VerifyAuditFileNodeDecimalValue(
+            AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxAmount/n:Amount', Round(PurchInvLine."VAT Base Amount" * VATPostingSetup."VAT %" / 100, 0.01));
+
+        PurchCrMemoLine.SetRange("Document No.", CreditMemoNo);
+        PurchCrMemoLine.FindFirst();
+        TaxTotalsXPath :=
+            '/n:AuditFile/n:SourceDocuments/n:PurchaseInvoices/n:Invoice[n:InvoiceNo="' + CreditMemoNo + '"]/n:DocumentTotals/n:TaxInformationTotals[n:TaxCode="' +
+            VATPostingSetup."Purchase Tax Code SAF-T" + '"]';
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxPercentage', VATPostingSetup."VAT %");
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxBase', PurchCrMemoLine."VAT Base Amount");
+        VerifyAuditFileNodeDecimalValue(
+            AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxAmount/n:Amount', Round(PurchCrMemoLine."VAT Base Amount" * VATPostingSetup."VAT %" / 100, 0.01));
+    end;
+
+    [Test]
     procedure DataCheckFailsForMissingVATPostingSetupOfDocumentWithoutVATEntries()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
@@ -1871,8 +1930,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
             'Data check must report the missing purchase tax code.');
 
         // [THEN] Data check with SAF-T version 1.0 does not report the missing tax codes, because the tax code is optional there
-        CreateSAFTExportDoc(
-            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::DK, WorkDate(), WorkDate(), false, false);
+        SetSAFTModification(Enum::"SAF-T Modification"::DK);
         DataCheckErrors := GetDataCheckErrors(AuditFileExportHeader);
         Assert.IsFalse(
             DataCheckErrors.Contains(
@@ -2448,11 +2506,41 @@ codeunit 148057 "SAF-T Modification DK Tests"
         Assert.AreNotEqual(0, SalesInvoiceLine."Amount Including VAT" - SalesInvoiceLine.Amount, 'The invoice line must have VAT.');
 
         TaxCodeXPath := TaxTotalsXPath + '[n:TaxCode="' + VATPostingSetup."Sales Tax Code SAF-T" + '"]';
-        VerifyAuditFileNodeValue(AuditFileExportHeader, 3, TaxCodeXPath + '/n:TaxPercentage', Format(SalesInvoiceLine."VAT %", 0, 9));
-        VerifyAuditFileNodeValue(AuditFileExportHeader, 3, TaxCodeXPath + '/n:TaxBase', Format(SalesInvoiceLine."VAT Base Amount", 0, 9));
-        VerifyAuditFileNodeValue(
-            AuditFileExportHeader, 3, TaxCodeXPath + '/n:TaxAmount/n:Amount',
-            Format(Round(SalesInvoiceLine."Amount Including VAT" - SalesInvoiceLine.Amount, 0.01), 0, 9));
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxCodeXPath + '/n:TaxPercentage', SalesInvoiceLine."VAT %");
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxCodeXPath + '/n:TaxBase', SalesInvoiceLine."VAT Base Amount");
+        VerifyAuditFileNodeDecimalValue(
+            AuditFileExportHeader, 3, TaxCodeXPath + '/n:TaxAmount/n:Amount', Round(SalesInvoiceLine."Amount Including VAT" - SalesInvoiceLine.Amount, 0.01));
+    end;
+
+    local procedure VerifyAuditFileNodeDecimalValue(AuditFileExportHeader: Record "Audit File Export Header"; FileNo: Integer; XPath: Text; ExpectedValue: Decimal)
+    var
+        Assert: Codeunit Assert;
+        ActualValue: Decimal;
+    begin
+        // Amounts are exported in XML format, which does not keep trailing zeros, so the values are compared as decimals
+        Evaluate(ActualValue, GetAuditFileNodeValue(AuditFileExportHeader, FileNo, XPath), 9);
+        Assert.AreEqual(ExpectedValue, ActualValue, StrSubstNo(NodeValueIncorrectErr, XPath));
+    end;
+
+    local procedure GetAuditFileNodeValue(AuditFileExportHeader: Record "Audit File Export Header"; FileNo: Integer; XPath: Text): Text
+    var
+        AuditFile: Record "Audit File";
+        Assert: Codeunit Assert;
+        AuditFileDocument: XmlDocument;
+        AuditFileNamespaceManager: XmlNamespaceManager;
+        FoundNode: XmlNode;
+        XmlInStream: InStream;
+    begin
+        AuditFile.SetRange("Export ID", AuditFileExportHeader.ID);
+        AuditFile.SetRange("File No.", FileNo);
+        AuditFile.FindFirst();
+        AuditFile.CalcFields("File Content");
+        AuditFile."File Content".CreateInStream(XmlInStream, TextEncoding::UTF8);
+        XmlDocument.ReadFrom(XmlInStream, AuditFileDocument);
+        AuditFileNamespaceManager.NameTable(AuditFileDocument.NameTable());
+        AuditFileNamespaceManager.AddNamespace('n', NamespaceUriTxt);
+        Assert.IsTrue(AuditFileDocument.SelectSingleNode(XPath, AuditFileNamespaceManager, FoundNode), StrSubstNo(NodeMustBeAddedErr, XPath));
+        exit(FoundNode.AsXmlElement().InnerText());
     end;
 
     local procedure DeleteVATEntriesOfDocument(DocumentNo: Code[20])
