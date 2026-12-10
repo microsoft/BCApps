@@ -5,7 +5,6 @@
 namespace Microsoft.eServices.EDocument.Processing.AI;
 
 using System.AI;
-using System.Azure.KeyVault;
 using System.Environment;
 using System.Environment.Configuration;
 using System.Globalization;
@@ -28,8 +27,6 @@ codeunit 6195 "E-Doc. AI Tool Processor"
         AISystem: Interface IEDocAISystem;
         DeploymentName: Text;
         TelemetryDimensions: Dictionary of [Text, Text];
-        ModelSwitchSecretNameTok: Label 'EDocAIModelSwitch', Locked = true;
-        GPT56CeresTok: Label 'GPT56Ceres', Locked = true;
 
 
     /// <summary>
@@ -40,7 +37,7 @@ codeunit 6195 "E-Doc. AI Tool Processor"
     /// <returns>True if setup was successful, false otherwise.</returns>
     procedure Setup(EDocAISystem: Interface IEDocAISystem): Boolean
     var
-        UseCase: Option "Matching Assistance","PDF Extraction";
+        AOAIDeployments: Codeunit "AOAI Deployments";
     begin
         Clear(TelemetryDimensions);
 
@@ -50,7 +47,7 @@ codeunit 6195 "E-Doc. AI Tool Processor"
             exit(false);
 
         // Use the same resolved deployment for authorization and telemetry.
-        DeploymentName := GetChatCompletionsDeployment(UseCase::"Matching Assistance");
+        DeploymentName := AOAIDeployments.GetGPT6ChatPreview();
 
         // Setup parameters
         AOAIChatCompletionParams.SetMaxTokens(GetDefaultMaxOutputTokens());
@@ -239,33 +236,6 @@ codeunit 6195 "E-Doc. AI Tool Processor"
     local procedure GetDefaultTemperature(): Decimal
     begin
         exit(0);
-    end;
-
-    internal procedure GetChatCompletionsDeployment(UseCase: Option "Matching Assistance","PDF Extraction"): Text
-    var
-        AOAIDeployments: Codeunit "AOAI Deployments";
-        AzureKeyVault: Codeunit "Azure Key Vault";
-        ModelSwitchValue: Text;
-        UseGPT56: Boolean;
-    begin
-        if not AzureKeyVault.GetAzureKeyVaultSecret(ModelSwitchSecretNameTok, ModelSwitchValue) then
-            ModelSwitchValue := '';
-        UseGPT56 := UpperCase(ModelSwitchValue.Trim()) = UpperCase(GPT56CeresTok);
-
-        case UseCase of
-            UseCase::"Matching Assistance":
-                if UseGPT56 then
-                    exit(AOAIDeployments.GetGPT56CeresLatest())
-                else
-                    exit(AOAIDeployments.GetGPT41Latest());
-            UseCase::"PDF Extraction":
-                if UseGPT56 then
-                    exit(AOAIDeployments.GetGPT56CeresPreview())
-                else
-                    exit(AOAIDeployments.GetGPT41MiniPreview());
-            else
-                exit(AOAIDeployments.GetGPT41Latest());
-        end;
     end;
 
     procedure GetEDocumentMatchingAssistanceName(): Text
