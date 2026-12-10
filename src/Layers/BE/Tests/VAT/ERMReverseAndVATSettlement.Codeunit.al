@@ -33,6 +33,32 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         ReversalError: Label 'You cannot reverse %1 No. %2 because the entry is closed.', Comment = '%1: Table Caption;%2: Field Value';
         VATBaseError: Label '%1 amount must be %2 in %3.';
         ReverseDateCompressErr: Label 'The transaction cannot be reversed, because the %1 has been compressed.', Comment = '%1 - Table Name';
+        AnalysisViewUpdatedErr: Label 'VAT settlement must update the analysis view to the last posted G/L entry.';
+        AnalysisViewUnchangedErr: Label 'The analysis view must not update when Update on Posting is disabled or the settlement is not posted.';
+        SettlementAnalysisAmountErr: Label 'The analysis view must include the posted settlement amount.';
+        SettlementEntriesMissingErr: Label 'Posting VAT settlement must create G/L entries.';
+        SettlementEntriesUnexpectedErr: Label 'Calculating VAT settlement without posting must not create G/L entries.';
+
+    [Test]
+    procedure VATSettlementUpdatesAnalysisViewOnPosting()
+    begin
+        // [SCENARIO 662786] Posting VAT settlement updates analysis views with Update on Posting enabled.
+        VerifyVATSettlementAnalysisView(true, true);
+    end;
+
+    [Test]
+    procedure VATSettlementDoesNotUpdateManualAnalysisView()
+    begin
+        // [SCENARIO 662786] Posting VAT settlement does not update analysis views with Update on Posting disabled.
+        VerifyVATSettlementAnalysisView(false, true);
+    end;
+
+    [Test]
+    procedure VATSettlementWithoutPostingDoesNotUpdateAnalysisView()
+    begin
+        // [SCENARIO 662786] Calculating VAT settlement without posting does not update analysis views.
+        VerifyVATSettlementAnalysisView(true, false);
+    end;
 
     [Test]
     [HandlerFunctions('ConfirmHandler')]
@@ -621,6 +647,69 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    local procedure VerifyVATSettlementAnalysisView(UpdateOnPosting: Boolean; PostSettlement: Boolean)
+    var
+        AnalysisView: Record "Analysis View";
+        AnalysisViewEntry: Record "Analysis View Entry";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GLEntry: Record "G/L Entry";
+        CalcAndPostVATSettlement: Report "Calc. and Post VAT Settlement";
+        UpdateAnalysisView: Codeunit "Update Analysis View";
+        SettlementAccountNo: Code[20];
+        SettlementDocumentNo: Code[20];
+        TemplateName: Code[10];
+        BatchName: Code[10];
+        LastEntryNo: BigInteger;
+    begin
+        Initialize();
+
+        // [GIVEN] An analysis view with a known last entry number.
+        LibraryERM.CreateAnalysisView(AnalysisView);
+        UpdateAnalysisView.Update(AnalysisView, 0, false);
+        AnalysisView.Get(AnalysisView.Code);
+        LastEntryNo := AnalysisView."Last Entry No.";
+
+        // [GIVEN] A purchase invoice with isolated VAT posting groups, not yet included in the view.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 25);
+        CreateAndPostPurchaseInvoice(VATPostingSetup);
+        AnalysisView.Get(AnalysisView.Code);
+        AnalysisView.TestField("Last Entry No.", LastEntryNo);
+        AnalysisView.Validate("Update on Posting", UpdateOnPosting);
+        AnalysisView.Modify(true);
+        SettlementAccountNo := LibraryERM.CreateGLAccountNo();
+        LibraryERM.FindGenJnlTemplateAndBatch(TemplateName, BatchName);
+        SettlementDocumentNo := GetNextJnlDocNo(TemplateName, BatchName);
+
+        // [WHEN] VAT settlement is calculated with the requested Post option.
+        CalcAndPostVATSettlement.InitializeRequest(
+            WorkDate(), WorkDate(), WorkDate(), TemplateName, BatchName, SettlementAccountNo, false, PostSettlement);
+        VATPostingSetup.SetRecFilter();
+        CalcAndPostVATSettlement.SetTableView(VATPostingSetup);
+        CalcAndPostVATSettlement.SaveAsXml(LibraryReportDataset.GetFileName());
+
+        // [THEN] Only posted settlement updates a view with Update on Posting enabled.
+        AnalysisView.Get(AnalysisView.Code);
+        GLEntry.SetRange("Document No.", SettlementDocumentNo);
+        if PostSettlement then begin
+            Assert.IsFalse(GLEntry.IsEmpty(), SettlementEntriesMissingErr);
+            if UpdateOnPosting then begin
+                GLEntry.FindLast();
+                Assert.AreEqual(GLEntry."Entry No.", AnalysisView."Last Entry No.", AnalysisViewUpdatedErr);
+                GLEntry.SetRange("G/L Account No.", SettlementAccountNo);
+                GLEntry.CalcSums(Amount);
+                AnalysisViewEntry.SetRange("Analysis View Code", AnalysisView.Code);
+                AnalysisViewEntry.SetRange("Account No.", SettlementAccountNo);
+                AnalysisViewEntry.CalcSums(Amount);
+                Assert.AreNotEqual(0, GLEntry.Amount, SettlementEntriesMissingErr);
+                Assert.AreEqual(GLEntry.Amount, AnalysisViewEntry.Amount, SettlementAnalysisAmountErr);
+            end else
+                Assert.AreEqual(LastEntryNo, AnalysisView."Last Entry No.", AnalysisViewUnchangedErr);
+        end else begin
+            Assert.IsTrue(GLEntry.IsEmpty(), SettlementEntriesUnexpectedErr);
+            Assert.AreEqual(LastEntryNo, AnalysisView."Last Entry No.", AnalysisViewUnchangedErr);
+        end;
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -1038,4 +1127,3 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
                 GenJnlLine.Amount := Round(GenJnlLine."VAT Base Amount" * 1.1);
     end;
 }
-
