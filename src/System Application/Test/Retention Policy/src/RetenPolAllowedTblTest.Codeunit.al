@@ -1,3 +1,8 @@
+// ------------------------------------------------------------------------------------------------
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License. See License.txt in the project root for license information.
+// ------------------------------------------------------------------------------------------------
+
 namespace System.Test.DataAdministration;
 
 using System.DataAdministration;
@@ -5,19 +10,6 @@ using System.Environment;
 using System.TestLibraries.DataAdministration;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
-
-// ------------------------------------------------------------------------------------------------
-// Copyright (c) Microsoft Corporation. All rights reserved.
-// Licensed under the MIT License. See License.txt in the project root for license information.
-// ------------------------------------------------------------------------------------------------
-
-
-
-
-
-
-
-
 
 // These tests rely on codeunit 138704 "Reten. Pol. Test Installer"
 // if/when we get the function NavApp.GetCalllerModuleInfo(var Info: ModuleInfo) we can refactor and remove the installer dependency
