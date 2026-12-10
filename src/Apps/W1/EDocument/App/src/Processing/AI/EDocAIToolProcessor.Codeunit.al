@@ -251,16 +251,17 @@ codeunit 6195 "E-Doc. AI Tool Processor"
         if not AzureKeyVault.GetAzureKeyVaultSecret(ModelSwitchSecretNameTok, ModelSwitchValue) then
             ModelSwitchValue := '';
         UseGPT56 := UpperCase(ModelSwitchValue.Trim()) = UpperCase(GPT56CeresTok);
+        UseGPT56 := true; // Eval only
 
         case UseCase of
             UseCase::"Matching Assistance":
                 if UseGPT56 then
-                    exit(AOAIDeployments.GetGPT56CeresLatest())
+                    exit(AOAIDeployments.GetGPT6ChatLatest())
                 else
                     exit(AOAIDeployments.GetGPT41Latest());
             UseCase::"PDF Extraction":
                 if UseGPT56 then
-                    exit(AOAIDeployments.GetGPT56CeresPreview())
+                    exit(AOAIDeployments.GetGPT6ChatPreview())
                 else
                     exit(AOAIDeployments.GetGPT41MiniPreview());
             else
