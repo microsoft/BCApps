@@ -785,8 +785,53 @@ codeunit 148012 "Nemhandel Tests"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('NotificationHandler')]
+    procedure NotificationHandlerIgnoresUnrelatedNotifications()
+    var
+        MyNotifications: Record "My Notifications";
+        NemhandelStatusMgt: Codeunit "Nemhandel Status Mgt.";
+        UnrelatedNotification: Notification;
+    begin
+        // [SCENARIO] Other features' notifications do not interfere with Nemhandel notification assertions.
+        // [GIVEN] Both Nemhandel notifications are enabled.
+        Initialize();
+        MyNotifications.InsertDefault('cd142648-4540-447f-bc5f-cfe29b12f71d', '', '', true);
+        MyNotifications.SetStatus('cd142648-4540-447f-bc5f-cfe29b12f71d', true);
+        MyNotifications.InsertDefault('1ff2c627-7c7d-4a79-8729-a081ffb08f62', '', '', true);
+        MyNotifications.SetStatus('1ff2c627-7c7d-4a79-8729-a081ffb08f62', true);
+
+        // [WHEN] An unrelated feature sends a notification before both Nemhandel notifications.
+        UnrelatedNotification.Id := CreateGuid();
+        UnrelatedNotification.Message := 'Unrelated feature notification';
+        UnrelatedNotification.Send();
+        Assert.IsTrue(NemhandelStatusMgt.ShowNotification('cd142648-4540-447f-bc5f-cfe29b12f71d'), 'The registration notification must be sent.');
+        Assert.IsTrue(NemhandelStatusMgt.ShowNotification('1ff2c627-7c7d-4a79-8729-a081ffb08f62'), 'The CVR format notification must be sent.');
+
+        // [THEN] Only the two Nemhandel messages are queued, in order.
+        Assert.ExpectedMessage(NemhandelNotRegisteredTxt, LibraryVariableStorage.DequeueText());
+        Assert.ExpectedMessage(IncorrectCVRNumberFormatTxt, LibraryVariableStorage.DequeueText());
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure InitializeClearsNotificationQueue()
+    begin
+        // [SCENARIO] A previous test's unconsumed notification cannot affect the next test.
+        // [GIVEN] Initialization has already run and a message remains in the queue.
+        Initialize();
+        LibraryVariableStorage.Enqueue(NemhandelNotRegisteredTxt);
+
+        // [WHEN] The next test initializes the same codeunit.
+        Initialize();
+
+        // [THEN] Per-test cleanup runs even after one-time initialization.
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     begin
+        LibraryVariableStorage.Clear();
         UpdateCompanyCVRNumber('12345678');
 
         if IsInitialized then
@@ -896,6 +941,7 @@ codeunit 148012 "Nemhandel Tests"
     [SendNotificationHandler(true)]
     procedure NotificationHandler(var Notification: Notification): Boolean
     begin
-        LibraryVariableStorage.Enqueue(Notification.Message);
+        if Notification.Id in ['cd142648-4540-447f-bc5f-cfe29b12f71d', '1ff2c627-7c7d-4a79-8729-a081ffb08f62'] then
+            LibraryVariableStorage.Enqueue(Notification.Message);
     end;
 }
