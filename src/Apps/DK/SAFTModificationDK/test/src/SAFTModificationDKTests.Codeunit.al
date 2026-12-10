@@ -1628,6 +1628,55 @@ codeunit 148057 "SAF-T Modification DK Tests"
     end;
 
     [Test]
+    procedure DataCheckIgnoresAcquisitionCostAccountWhenAssetsAreNotExported()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+        FixedAsset: Record "Fixed Asset";
+        FAPostingGroup: Record "FA Posting Group";
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+        PeriodDate: Date;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Data check does not report the unmapped acquisition cost account of a fixed asset when assets are not exported
+        // [GIVEN] Fixed asset with acquisition cost posted before the export period
+        PostFixedAssetAcquisition(InitializeSAFTExport());
+        FixedAsset.FindFirst();
+        FAPostingGroup.Get(FixedAsset."FA Posting Group");
+
+        // [GIVEN] G/L account mapping of the export period without the acquisition cost account "A", which has no entries in the period
+        PeriodDate := CalcDate('<1Y>', WorkDate());
+        GLAccountMappingCode := CreateGLAccountMapping(PeriodDate);
+        GLAccountMappingLine.Get(GLAccountMappingCode, FAPostingGroup."Acquisition Cost Account");
+        GLAccountMappingLine.Delete();
+
+        // [GIVEN] Export of assets is disabled
+        AuditExportDataTypeSetup.Get(Enum::"Audit File Export Format"::SAFT, Enum::"Audit File Export Data Type"::Assets);
+        AuditExportDataTypeSetup."Export Enabled" := false;
+        AuditExportDataTypeSetup.Modify();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", PeriodDate, PeriodDate, false, false);
+
+        // [THEN] Data check does not report "A", because it is only exported in the Assets section
+        Assert.IsFalse(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, FAPostingGroup."Acquisition Cost Account")),
+            'Data check must not report the acquisition cost account when assets are not exported.');
+
+        // [WHEN] Export of assets is enabled
+        AuditExportDataTypeSetup."Export Enabled" := true;
+        AuditExportDataTypeSetup.Modify();
+
+        // [THEN] Data check reports "A"
+        Assert.IsTrue(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, FAPostingGroup."Acquisition Cost Account")),
+            'Data check must report the unmapped acquisition cost account when assets are exported.');
+    end;
+
+    [Test]
     procedure RestartOfSingleAuditFileFailsWhenSAFTVersionDiffersFromGeneratedFiles()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
