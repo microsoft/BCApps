@@ -1770,7 +1770,7 @@ table 5900 "Service Header"
                     InitVATDate();
             end;
         }
-        field(165; "Incoming Document Entry No."; Integer)
+        field(165; "Incoming Document Entry No."; BigInteger)
         {
             Caption = 'Incoming Document Entry No.';
             TableRelation = "Incoming Document";
@@ -4590,7 +4590,7 @@ table 5900 "Service Header"
         PAGE.RunModal(0, TempValueEntry);
     end;
 
-    local procedure CreateTempAdjmtValueEntries(var TempValueEntry: Record "Value Entry" temporary; ItemLedgEntryNo: Integer)
+    local procedure CreateTempAdjmtValueEntries(var TempValueEntry: Record "Value Entry" temporary; ItemLedgEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -4812,6 +4812,7 @@ table 5900 "Service Header"
                 ServLine.SetHideCostWarning(true);
                 ServLine."Line No." := ServLine."Line No." + 10000;
                 ServLine."Price Calculation Method" := "Price Calculation Method";
+                OnCreateServiceLinesOnBeforeAssignType(ServLine, TempServLine);
                 ServLine.Validate(Type, TempServLine.Type);
                 if TempServLine."No." <> '' then begin
                     ServLine.Validate("No.", TempServLine."No.");
@@ -5524,7 +5525,7 @@ table 5900 "Service Header"
         ServContractMgt: Codeunit ServContractManagement;
         OriginalServiceLedgerEntryNos: List of [Integer];
         ReversedServiceLedgerEntryNos: Dictionary of [Integer, Boolean];
-        OriginalServiceLedgerEntryNo: Integer;
+        OriginalServiceLedgerEntryNo: BigInteger;
         InvoicedServiceLedgerEntryExists: Boolean;
     begin
         ServiceLedgerEntry.SetLoadFields("Entry No.", "Applies-to Entry No.");
@@ -6301,6 +6302,11 @@ table 5900 "Service Header"
 
     [IntegrationEvent(false, false)]
     local procedure OnCreateServiceLinesOnBeforeCopyReservEntryFromTemp(var ServiceLine: Record "Service Line"; var TempServiceLine: Record "Service Line" temporary; var ServiceHeader: Record "Service Header"; xServiceHeader: Record "Service Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCreateServiceLinesOnBeforeAssignType(var ServiceLine: Record "Service Line"; var TempServiceLine: Record "Service Line" temporary)
     begin
     end;
 

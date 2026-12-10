@@ -25,6 +25,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Service.Document;
+using Microsoft.Service.History;
 using System.Telemetry;
 using System.Text;
 using System.Utilities;
@@ -46,6 +47,7 @@ codeunit 37201 "PEPPOL30 Impl."
         LocalPaymentSchemeIDTxt: Label 'LOCAL', Locked = true;
         MultiplyTxt: Label 'Multiply', Locked = true;
         NoUnitOfMeasureErr: Label 'The %1 %2 contains lines on which the %3 field is empty.', Comment = '%1: document type, %2: document no, %3 Unit of Measure Code';
+        UnsupportedProcessingTypeErr: Label 'The document processing type is not supported for PEPPOL credit memo billing references.';
         PaymentMeansFundsTransferCodeTxt: Label '31', Locked = true;
         PeppolTelemetryTok: Label 'PEPPOL', Locked = true;
         SalespersonTxt: Label 'Salesperson';
@@ -562,25 +564,34 @@ codeunit 37201 "PEPPOL30 Impl."
     local procedure GetAccountingCustomerPartyInfoByFormat(SalesHeader: Record "Sales Header"; var CustomerEndpointID: Text; var CustomerSchemeID: Text; var CustomerPartyIdentificationID: Text; var CustomerPartyIDSchemeID: Text; var CustomerName: Text; IsBISBilling: Boolean)
     var
         Cust: Record Customer;
+        VATCountryCode: Code[10];
     begin
         Cust.Get(SalesHeader."Bill-to Customer No.");
         if (Cust.GLN <> '') and Cust."Use GLN in Electronic Document" then begin
             CustomerEndpointID := Cust.GLN;
             CustomerSchemeID := GetGLNSchemeIDByFormat(IsBISBilling);
         end else begin
+            VATCountryCode := GetCustomerVATCountryCode(SalesHeader);
             CustomerEndpointID := SalesHeader.GetCustomerVATRegistrationNumber();
             if IsBISBilling then begin
                 CustomerEndpointID := DelChr(CustomerEndpointID);
 
-                if UseVATSchemeID(SalesHeader."Bill-to Country/Region Code") then
-                    CustomerEndpointID := Cust.FormatVATRegistrationNo(CustomerEndpointID, SalesHeader."Bill-to Country/Region Code");
+                if UseVATSchemeID(VATCountryCode) then
+                    CustomerEndpointID := Cust.FormatVATRegistrationNo(CustomerEndpointID, VATCountryCode);
             end;
-            CustomerSchemeID := GetVATScheme(SalesHeader."Bill-to Country/Region Code");
+            CustomerSchemeID := GetVATScheme(VATCountryCode);
         end;
 
         CustomerPartyIdentificationID := Cust.GLN;
         CustomerPartyIDSchemeID := GetGLNSchemeIDByFormat(IsBISBilling);
         CustomerName := SalesHeader."Bill-to Name";
+    end;
+
+    local procedure GetCustomerVATCountryCode(SalesHeader: Record "Sales Header"): Code[10]
+    begin
+        if SalesHeader."VAT Country/Region Code" <> '' then
+            exit(SalesHeader."VAT Country/Region Code");
+        exit(SalesHeader."Bill-to Country/Region Code");
     end;
 
     procedure GetAccountingCustomerPartyPostalAddr(SalesHeader: Record "Sales Header"; var CustomerStreetName: Text; var CustomerAdditionalStreetName: Text; var CustomerCityName: Text; var CustomerPostalZone: Text; var CustomerCountrySubentity: Text; var CustomerIdentificationCode: Text; var CustomerListID: Text)
@@ -625,15 +636,17 @@ codeunit 37201 "PEPPOL30 Impl."
     local procedure GetAccountingCustomerPartyTaxSchemeByFormat(SalesHeader: Record "Sales Header"; var CustPartyTaxSchemeCompanyID: Text; var CustPartyTaxSchemeCompIDSchID: Text; var CustTaxSchemeID: Text; IsBISBilling: Boolean)
     var
         Customer: Record Customer;
+        VATCountryCode: Code[10];
     begin
+        VATCountryCode := GetCustomerVATCountryCode(SalesHeader);
         if IsBISBilling then
-            CustPartyTaxSchemeCompanyID := Customer.FormatVATRegistrationNo(SalesHeader.GetCustomerVATRegistrationNumber(), SalesHeader."Bill-to Country/Region Code")
+            CustPartyTaxSchemeCompanyID := Customer.FormatVATRegistrationNo(SalesHeader.GetCustomerVATRegistrationNumber(), VATCountryCode)
         else
             CustPartyTaxSchemeCompanyID := SalesHeader.GetCustomerVATRegistrationNumber();
         if IsBISBilling then
             CustPartyTaxSchemeCompIDSchID := ''
         else
-            CustPartyTaxSchemeCompIDSchID := GetVATSchemeByFormat(SalesHeader."Bill-to Country/Region Code", false);
+            CustPartyTaxSchemeCompIDSchID := GetVATSchemeByFormat(VATCountryCode, false);
         CustTaxSchemeID := VATTxt;
     end;
 
@@ -652,6 +665,7 @@ codeunit 37201 "PEPPOL30 Impl."
     local procedure GetAccountingCustomerPartyLegalEntityByFormat(SalesHeader: Record "Sales Header"; var CustPartyLegalEntityRegName: Text; var CustPartyLegalEntityCompanyID: Text; var CustPartyLegalEntityIDSchemeID: Text; IsBISBilling: Boolean)
     var
         Customer: Record Customer;
+        VATCountryCode: Code[10];
     begin
         if Customer.Get(SalesHeader."Bill-to Customer No.") then begin
             CustPartyLegalEntityRegName := Customer.Name;
@@ -659,14 +673,15 @@ codeunit 37201 "PEPPOL30 Impl."
                 CustPartyLegalEntityCompanyID := Customer.GLN;
                 CustPartyLegalEntityIDSchemeID := GetGLNSchemeIDByFormat(IsBISBilling);
             end else begin
+                VATCountryCode := GetCustomerVATCountryCode(SalesHeader);
                 CustPartyLegalEntityCompanyID := SalesHeader.GetCustomerVATRegistrationNumber();
                 if IsBISBilling then begin
                     CustPartyLegalEntityCompanyID := DelChr(CustPartyLegalEntityCompanyID);
 
-                    if UseVATSchemeID(SalesHeader."Bill-to Country/Region Code") then
-                        CustPartyLegalEntityCompanyID := Customer.FormatVATRegistrationNo(CustPartyLegalEntityCompanyID, SalesHeader."Bill-to Country/Region Code");
+                    if UseVATSchemeID(VATCountryCode) then
+                        CustPartyLegalEntityCompanyID := Customer.FormatVATRegistrationNo(CustPartyLegalEntityCompanyID, VATCountryCode);
                 end;
-                CustPartyLegalEntityIDSchemeID := GetVATSchemeByFormat(SalesHeader."Bill-to Country/Region Code", IsBISBilling);
+                CustPartyLegalEntityIDSchemeID := GetVATSchemeByFormat(VATCountryCode, IsBISBilling);
             end;
         end;
     end;
@@ -742,13 +757,27 @@ codeunit 37201 "PEPPOL30 Impl."
     end;
 
     procedure GetDeliveryAddress(SalesHeader: Record "Sales Header"; var DeliveryStreetName: Text; var DeliveryAdditionalStreetName: Text; var DeliveryCityName: Text; var DeliveryPostalZone: Text; var DeliveryCountrySubentity: Text; var DeliveryCountryIdCode: Text; var DeliveryCountryListID: Text)
+    var
+        CompanyInfo: Record "Company Information";
     begin
         DeliveryStreetName := SalesHeader."Ship-to Address";
         DeliveryAdditionalStreetName := SalesHeader."Ship-to Address 2";
         DeliveryCityName := SalesHeader."Ship-to City";
         DeliveryPostalZone := SalesHeader."Ship-to Post Code";
         DeliveryCountrySubentity := SalesHeader."Ship-to County";
-        DeliveryCountryIdCode := GetCountryISOCode(SalesHeader."Ship-to Country/Region Code");
+        DeliveryCountryIdCode := '';
+        if SalesHeader."Ship-to Country/Region Code" <> '' then
+            DeliveryCountryIdCode := GetCountryISOCode(SalesHeader."Ship-to Country/Region Code")
+        else
+            // An exported delivery address must carry a country (BR-57); a blank ship-to country means the company's country, as in the validation.
+            // Without any other ship-to field there is no address to export, so the country stays blank.
+            if (DeliveryStreetName <> '') or (DeliveryAdditionalStreetName <> '') or (DeliveryCityName <> '') or
+               (DeliveryPostalZone <> '') or (DeliveryCountrySubentity <> '')
+            then begin
+                CompanyInfo.Get();
+                CompanyInfo.TestField("Country/Region Code");
+                DeliveryCountryIdCode := GetCountryISOCode(CompanyInfo."Country/Region Code");
+            end;
         DeliveryCountryListID := GetISO3166_1Alpha2();
     end;
 
@@ -1089,6 +1118,9 @@ codeunit 37201 "PEPPOL30 Impl."
                     UnitCode := UOM."International Standard Code"
                 else
                     UnitCode := UoMforPieceINUNECERec20ListIDTxt;
+            else
+                if (SalesLine.Type <> SalesLine.Type::" ") and UOM.Get(SalesLine."Unit of Measure Code") then
+                    UnitCode := UOM."International Standard Code";
         end;
     end;
 
@@ -1385,14 +1417,43 @@ codeunit 37201 "PEPPOL30 Impl."
 
     procedure GetCrMemoBillingReferenceInfo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var InvoiceDocRefID: Text; var InvoiceDocRefIssueDate: Text)
     var
-        SalesInvoiceHeader: Record "Sales Invoice Header";
+        ProcessedDocType: Option Sale,Service;
     begin
-        if (SalesCrMemoHeader."Applies-to Doc. Type" = SalesCrMemoHeader."Applies-to Doc. Type"::Invoice) and
-           SalesInvoiceHeader.Get(SalesCrMemoHeader."Applies-to Doc. No.")
-        then begin
-            InvoiceDocRefID := SalesInvoiceHeader."No.";
-            InvoiceDocRefIssueDate := Format(SalesInvoiceHeader."Posting Date", 0, 9);
+        GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate, ProcessedDocType::Sale);
+    end;
+
+    procedure GetCrMemoBillingReferenceInfo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var InvoiceDocRefID: Text; var InvoiceDocRefIssueDate: Text; ProcessedDocType: Option Sale,Service)
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        InvoicePostingDate: Date;
+    begin
+        Clear(InvoiceDocRefID);
+        Clear(InvoiceDocRefIssueDate);
+        if (SalesCrMemoHeader."Applies-to Doc. Type" <> SalesCrMemoHeader."Applies-to Doc. Type"::Invoice) or
+           (SalesCrMemoHeader."Applies-to Doc. No." = '')
+        then
+            exit;
+
+        case ProcessedDocType of
+            ProcessedDocType::Sale:
+                begin
+                    if not SalesInvoiceHeader.Get(SalesCrMemoHeader."Applies-to Doc. No.") then
+                        exit;
+                    InvoiceDocRefID := SalesInvoiceHeader."No.";
+                    InvoicePostingDate := SalesInvoiceHeader."Posting Date";
+                end;
+            ProcessedDocType::Service:
+                begin
+                    if not ServiceInvoiceHeader.Get(SalesCrMemoHeader."Applies-to Doc. No.") then
+                        exit;
+                    InvoiceDocRefID := ServiceInvoiceHeader."No.";
+                    InvoicePostingDate := ServiceInvoiceHeader."Posting Date";
+                end;
+            else
+                Error(UnsupportedProcessingTypeErr);
         end;
+        InvoiceDocRefIssueDate := Format(InvoicePostingDate, 0, 9);
     end;
 
     local procedure GetCountryISOCode(CountryRegionCode: Code[10]): Code[2]

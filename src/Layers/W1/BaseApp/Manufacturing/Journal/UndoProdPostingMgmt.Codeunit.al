@@ -7,6 +7,7 @@ namespace Microsoft.Manufacturing.Journal;
 using Microsoft.Finance.GeneralLedger.Reversal;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.UOM;
+using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Posting;
@@ -30,6 +31,8 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         QuantityMustBeLessThanZeroErr: Label 'Quantity must be less than 0 on %1 No. %2 to reverse the entry. ', Comment = '%1 = Table Caption , %2 = Entry No.';
         MissingReleasedProductionErr: Label 'Production Order %1 is already Finished, you cannot reverse this entry.', Comment = '%1 = Production Order No.';
         CannotReverseLastOperationErr: Label '%1 %2 is the last operation of Production Order %3. Reversal of this operation can only be performed from the %4.', Comment = '%1 - Field Caption, %2 - Entry No., %3 - Production Order No., %4 - Item Ledger Entry table caption';
+        ItemTrackingCodeChangedForReversalErr: Label 'You cannot reverse production entry %1 for production order %2 because the Item Tracking Code for item %3 has changed from ''%4'' to ''%5''. The required tracking information cannot be determined automatically.', Comment = '%1 = Item Ledger Entry No., %2 = Production Order No., %3 = Item No., %4 = Previous Item Tracking Code, %5 = Current Item Tracking Code';
+        ItemTrackingRequirementsChangedForReversalErr: Label 'You cannot reverse production entry %1 for production order %2 because the current Item Tracking Code ''%3'' for item %4 does not match the tracking information on the original item ledger entry. The required tracking information cannot be determined automatically.', Comment = '%1 = Item Ledger Entry No., %2 = Production Order No., %3 = Current Item Tracking Code, %4 = Item No.';
 
     procedure ReverseProdItemLedgerEntry(var ItemLedgerEntry: Record "Item Ledger Entry")
     var
@@ -47,7 +50,6 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
             until ItemLedgerEntry.Next() = 0;
 
         OnReverseProdItemLedgerEntryOnAfterProcessItemLedgerEntries(ItemLedgerEntry);
-
         if Processed and not HideDialog then
             Message(PostedSuccessfullyMsg);
     end;
@@ -66,7 +68,6 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
                 OnReverseCapacityLedgerEntryOnAfterReverseOutputCapacityLedgerEntry(CapacityLedgEntry);
                 Processed := true;
             until CapacityLedgEntry.Next() = 0;
-
         if Processed and not HideDialog then
             Message(PostedSuccessfullyMsg);
     end;
@@ -74,7 +75,6 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
     local procedure ProcessItemLedgEntry(ItemLedgerEntry: Record "Item Ledger Entry")
     begin
         SourceCodeSetup.Get();
-
         case ItemLedgerEntry."Entry Type" of
             Enum::"Item Ledger Entry Type"::Output:
                 ReverseOutputItemLedgerEntry(ItemLedgerEntry);
@@ -87,6 +87,7 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
 
     local procedure ReverseOutputItemLedgerEntry(ItemLedgerEntry: Record "Item Ledger Entry")
     var
+        Item: Record Item;
         ItemJnlLine: Record "Item Journal Line";
         ProductionOrder: Record "Production Order";
         ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
@@ -96,8 +97,10 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         RunTime: Decimal;
         StopTime: Decimal;
         ScrapValue: Decimal;
+        OutputQuantity: Decimal;
         IsHandled: Boolean;
-        CapacityLedgerEntryNo: Integer;
+        CapacityLedgerEntryNo: BigInteger;
+        PostWithoutItemTracking: Boolean;
     begin
         ProductionOrder.SetLoadFields(Status, "No.");
         if not ProductionOrder.Get(ProductionOrder.Status::Released, ItemLedgerEntry."Order No.") then
@@ -117,6 +120,7 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         ItemJnlLine.Validate("Document No.", ItemLedgerEntry."Document No.");
         ItemJnlLine.Validate("Location Code", ItemLedgerEntry."Location Code");
         ItemJnlLine.Validate("Unit of Measure Code", ItemLedgerEntry."Unit of Measure Code");
+        ItemJnlLine."Qty. per Unit of Measure" := ItemLedgerEntry."Qty. per Unit of Measure";
         ItemJnlLine."Dimension Set ID" := ItemLedgerEntry."Dimension Set ID";
         ItemJnlLine."Shortcut Dimension 1 Code" := ItemLedgerEntry."Global Dimension 1 Code";
         ItemJnlLine."Shortcut Dimension 2 Code" := ItemLedgerEntry."Global Dimension 2 Code";
@@ -132,21 +136,34 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
 
         IsHandled := false;
         OnReverseOutputItemLedgerEntryOnBeforeValidateOutputQuantity(ItemJnlLine, ItemLedgerEntry, IsHandled);
-        if not IsHandled then
-            ItemJnlLine.Validate(
-                "Output Quantity", -Abs(UnitOfMeasureManagement.CalcQtyFromBase(
-                    ItemLedgerEntry."Item No.", ItemLedgerEntry."Variant Code", ItemLedgerEntry."Unit of Measure Code",
-                    ItemLedgerEntry.Quantity, ItemLedgerEntry."Qty. per Unit of Measure")));
+        if not IsHandled then begin
+            OutputQuantity := -Abs(UnitOfMeasureManagement.CalcQtyFromBase(
+                ItemLedgerEntry."Item No.", ItemLedgerEntry."Variant Code", ItemLedgerEntry."Unit of Measure Code",
+                ItemLedgerEntry.Quantity, ItemLedgerEntry."Qty. per Unit of Measure"));
+            if OutputQuantity = 0 then begin
+                Item.Get(ItemLedgerEntry."Item No.");
+                ItemJnlLine.Validate("Unit of Measure Code", Item."Base Unit of Measure");
+                OutputQuantity := -Abs(ItemLedgerEntry.Quantity);
+            end;
+            ItemJnlLine.Validate("Output Quantity", OutputQuantity);
+            ItemJnlLine."Output Quantity (Base)" := -Abs(ItemLedgerEntry.Quantity);
+            ItemJnlLine."Quantity (Base)" := ItemJnlLine."Output Quantity (Base)";
+        end;
 
         ItemJnlLine.Validate(Description, ItemLedgerEntry.Description);
-
-        if ItemLedgerEntry.TrackingExists() then
+        PostWithoutItemTracking := PrepareItemTrackingForReversal(ItemJnlLine, ItemLedgerEntry."Item No.");
+        if ItemLedgerEntry.TrackingExists() and not PostWithoutItemTracking then
             CreateOutputReservationEntry(ItemJnlLine, ItemLedgerEntry)
         else
-            ItemJnlLine.Validate("Applies-to Entry", ItemLedgerEntry."Entry No.");
+            if PostWithoutItemTracking then
+                ItemJnlLine."Applies-to Entry" := ItemLedgerEntry."Entry No."
+            else
+                ItemJnlLine.Validate("Applies-to Entry", ItemLedgerEntry."Entry No.");
 
         OnReverseOutputItemLedgerEntryOnBeforeItemJnlPostLine(ItemJnlLine, ItemLedgerEntry, ProductionOrder);
+        ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(PostWithoutItemTracking);
         ItemJnlPostLine.RunWithCheck(ItemJnlLine);
+        ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(false);
     end;
 
     local procedure ReverseOutputCapacityLedgerEntry(CapacityLedgEntry: Record "Capacity Ledger Entry")
@@ -217,7 +234,7 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         exit(not ProdOrderRoutingLine.IsEmpty());
     end;
 
-    local procedure GetLastOperationInformation(ItemLedgEntry: Record "Item Ledger Entry"; var CapacityLedgerEntryNo: Integer; var OperationNo: Code[20]; var SetupTime: Decimal; var RunTime: Decimal; var StopTime: Decimal; var ScrapValue: Decimal)
+    local procedure GetLastOperationInformation(ItemLedgEntry: Record "Item Ledger Entry"; var CapacityLedgerEntryNo: BigInteger; var OperationNo: Code[20]; var SetupTime: Decimal; var RunTime: Decimal; var StopTime: Decimal; var ScrapValue: Decimal)
     var
         ProdOrderLine: Record "Prod. Order Line";
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
@@ -285,6 +302,7 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         ProductionOrder: Record "Production Order";
         ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
         IsHandled: Boolean;
+        PostWithoutItemTracking: Boolean;
     begin
         ProductionOrder.SetLoadFields(Status, "No.");
         if not ProductionOrder.Get(ProductionOrder.Status::Released, ItemLedgerEntry."Order No.") then
@@ -316,13 +334,18 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
             ItemJnlLine."Quantity (Base)" := ItemLedgerEntry.Quantity;
             ItemJnlLine."Invoiced Qty. (Base)" := ItemLedgerEntry.Quantity;
         end;
-
-        if ItemLedgerEntry.TrackingExists() then
+        PostWithoutItemTracking := PrepareItemTrackingForReversal(ItemJnlLine, ItemLedgerEntry."Item No.");
+        if ItemLedgerEntry.TrackingExists() and not PostWithoutItemTracking then
             CreateConsumptionReservationEntry(ItemJnlLine, ItemLedgerEntry)
         else
-            ItemJnlLine.Validate("Applies-from Entry", ItemLedgerEntry."Entry No.");
+            if PostWithoutItemTracking then
+                ItemJnlLine."Applies-from Entry" := ItemLedgerEntry."Entry No."
+            else
+                ItemJnlLine.Validate("Applies-from Entry", ItemLedgerEntry."Entry No.");
         OnReverseConsumptionItemLedgerEntryOnBeforeItemJnlPostLine(ItemJnlLine, ItemLedgerEntry, ProductionOrder);
+        ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(PostWithoutItemTracking);
         ItemJnlPostLine.RunWithCheck(ItemJnlLine);
+        ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(false);
     end;
 
     procedure SetHideDialog(NewHideDialog: Boolean)
@@ -336,7 +359,6 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
     begin
         if HideDialog then
             exit(true);
-
         if not GuiAllowed() then
             exit(true);
 
@@ -351,16 +373,16 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         if not (ItemLedgEntry."Entry Type" in [ItemLedgEntry."Entry Type"::Output, ItemLedgEntry."Entry Type"::Consumption]) then
             Error(InvalidEntryTypeErr);
 
+        TestItemTrackingCodeNotChangedForReversal(ItemLedgEntry);
+
         ProdOrderLine.SetBaseLoadFields();
         ProdOrderLine.Get(ProdOrderLine.Status::Released, ItemLedgEntry."Order No.", ItemLedgEntry."Order Line No.");
-
         if ItemLedgEntry."Entry Type" = ItemLedgEntry."Entry Type"::Output then
             ItemLedgEntry.TestField("Remaining Quantity", ItemLedgEntry.Quantity);
 
         ItemLedgEntry.CalcFields("Reserved Quantity");
         ItemLedgEntry.TestField("Reserved Quantity", 0);
         ItemLedgEntry.TestField(Correction, false);
-
         case ItemLedgEntry."Entry Type" of
             Enum::"Item Ledger Entry Type"::Consumption:
                 if ItemLedgEntry.Quantity > 0 then
@@ -369,11 +391,54 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
                 if ItemLedgEntry.Quantity < 0 then
                     Error(QuantityMustBeGreaterThanZeroErr, ItemLedgEntry.TableCaption, ItemLedgEntry."Entry No.");
         end;
-
         if ItemLedgEntry."Entry Type" = ItemLedgEntry."Entry Type"::Output then
             ValidateSubcontracting(ProdOrderLine);
 
         OnAfterValidateProdOrder(ItemLedgEntry, ProdOrderLine);
+    end;
+
+    local procedure TestItemTrackingCodeNotChangedForReversal(ItemLedgEntry: Record "Item Ledger Entry")
+    var
+        Item: Record Item;
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+        HistoricalItemTrackingCode: Code[10];
+    begin
+        Item.SetLoadFields("Item Tracking Code");
+        Item.Get(ItemLedgEntry."Item No.");
+        if Item."Item Tracking Code" = '' then
+            exit;
+
+        if not ItemTrackingCodeChangeMgt.GetTrackingCodeForLinkedApplication(
+             ItemLedgEntry, Item."Item Tracking Code", HistoricalItemTrackingCode)
+        then begin
+            if ItemTrackingCodeChangeMgt.IsCurrentTrackingCodeCompatibleWithEntry(
+                 ItemLedgEntry, Item."Item Tracking Code")
+            then
+                exit;
+
+            Error(
+                ItemTrackingRequirementsChangedForReversalErr, ItemLedgEntry."Entry No.", ItemLedgEntry."Order No.",
+                Item."Item Tracking Code", Item."No.");
+        end;
+
+        Error(
+            ItemTrackingCodeChangedForReversalErr, ItemLedgEntry."Entry No.", ItemLedgEntry."Order No.",
+            Item."No.", HistoricalItemTrackingCode, Item."Item Tracking Code");
+    end;
+
+    local procedure PrepareItemTrackingForReversal(var ItemJnlLine: Record "Item Journal Line"; ItemNo: Code[20]): Boolean
+    var
+        Item: Record Item;
+    begin
+        Item.SetLoadFields("Item Tracking Code");
+        Item.Get(ItemNo);
+        if Item."Item Tracking Code" <> '' then
+            exit(false);
+
+        ItemJnlLine.ClearTracking();
+        ItemJnlLine.ClearDates();
+        ItemJnlLine."Item Expiration Date" := 0D;
+        exit(true);
     end;
 
     local procedure ValidateSubcontracting(ProdOrderLine: Record "Prod. Order Line")
@@ -415,13 +480,10 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
 
         ProductionOrder.SetLoadFields(Status, "No.");
         ProductionOrder.Get(ProductionOrder.Status::Released, CapacityLedgerEntry."Order No.");
-
         if CapacityLedgerEntry.Reversed then
             ReversalEntry.AlreadyReversedEntry(CapacityLedgerEntry.TableCaption(), CapacityLedgerEntry."Entry No.");
-
         if CapacityLedgerEntry.Subcontracting then
             Error(SubContractingErr);
-
         if IsLastOperation(CapacityLedgerEntry) and (CapacityLedgerEntry."Output Quantity" <> 0) then begin
             OnValidateProdOrderOnIsLastOperation(CapacityLedgerEntry);
             Error(CannotReverseLastOperationErr, CapacityLedgerEntry.FieldCaption("Entry No."), CapacityLedgerEntry."Entry No.", CapacityLedgerEntry."Order No.", ItemLedgEntry.TableCaption());
@@ -436,7 +498,7 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         ReservationEntry."Item No." := ItemLedgerEntry."Item No.";
         ReservationEntry."Variant Code" := ItemLedgerEntry."Variant Code";
         ReservationEntry."Location Code" := ItemLedgerEntry."Location Code";
-        ReservationEntry.Quantity := -Abs(ItemLedgerEntry.Quantity);
+        ReservationEntry.Quantity := ItemJnlLine.Quantity;
         ReservationEntry."Quantity (Base)" := -Abs(ItemLedgerEntry.Quantity);
         ReservationEntry."Reservation Status" := ReservationEntry."Reservation Status"::Prospect;
         ReservationEntry."Creation Date" := ItemLedgerEntry."Posting Date";
@@ -446,7 +508,7 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         ReservationEntry."Source Batch Name" := ItemJnlLine."Journal Batch Name";
         ReservationEntry."Expected Receipt Date" := ItemLedgerEntry."Posting Date";
         ReservationEntry."Created By" := UserId();
-        ReservationEntry."Qty. per Unit of Measure" := ItemLedgerEntry."Qty. per Unit of Measure";
+        ReservationEntry."Qty. per Unit of Measure" := ItemJnlLine."Qty. per Unit of Measure";
         ReservationEntry."Qty. to Handle (Base)" := -Abs(ItemLedgerEntry.Quantity);
         ReservationEntry."Qty. to Invoice (Base)" := -Abs(ItemLedgerEntry.Quantity);
         ReservationEntry."Lot No." := ItemLedgerEntry."Lot No.";

@@ -18,7 +18,6 @@ using Microsoft.Finance.VAT.Setup;
 /// </summary>
 table 6922 "Expense Report Line VAT Spec."
 {
-    Access = Internal;
     Caption = 'Expense Report Line VAT Specification';
     DataClassification = CustomerContent;
     LookupPageId = "Expense Report Line VAT Spec.";
@@ -308,6 +307,7 @@ table 6922 "Expense Report Line VAT Spec."
         }
         field(40; Source; Enum "Expense VAT Spec Source")
         {
+            Access = Internal;
             Caption = 'Source';
             ToolTip = 'Specifies the provenance of this row (Agent / Manual / Override).';
         }
@@ -318,6 +318,7 @@ table 6922 "Expense Report Line VAT Spec."
         }
         field(42; Confidence; Decimal)
         {
+            Access = Internal;
             AutoFormatType = 0;
             Caption = 'Confidence';
             DecimalPlaces = 0 : 5;
@@ -531,20 +532,33 @@ table 6922 "Expense Report Line VAT Spec."
     local procedure ValidateAmount()
     begin
         InitializeCurrency();
-        if "Currency Code" = '' then
-            "Amount (LCY)" := Amount
-        else begin
-            GetExpenseReportLine();
-            "Amount (LCY)" := Round(
-                CurrencyExchangeRate.ExchangeAmtFCYToLCY(ExpenseReportLine."Expense Date", "Currency Code", Amount, "Currency Factor"));
-        end;
+        "Amount (LCY)" := CalcAmountLCY();
 
         Amount := Round(Amount, Currency."Amount Rounding Precision");
         Validate("VAT %");
     end;
 
+    local procedure CalcAmountLCY(): Decimal
+    begin
+        if "Currency Code" = '' then
+            exit(Amount);
+        GetExpenseReportLine();
+        exit(Round(CurrencyExchangeRate.ExchangeAmtFCYToLCY(ExpenseReportLine."Expense Date", "Currency Code", Amount, "Currency Factor")));
+    end;
+
+    /// <summary>
+    /// Calculates the LCY amounts from the amount, VAT % and VAT amount the same way as for a manually entered line,
+    /// without recalculating the VAT amount. Used for lines created by the agent.
+    /// </summary>
+    internal procedure UpdateAmountsLCY()
+    begin
+        "Amount (LCY)" := CalcAmountLCY();
+        "VAT Amount (LCY)" := CalcVATAmountLCY();
+        "VAT Base Amount (LCY)" := "Amount (LCY)" - "VAT Amount (LCY)";
+    end;
+
     /// <summary>Stores a UTF-8 reclaim justification text into the blob.</summary>
-    procedure SetJustification(NewText: Text)
+    internal procedure SetJustification(NewText: Text)
     var
         OutStream: OutStream;
     begin

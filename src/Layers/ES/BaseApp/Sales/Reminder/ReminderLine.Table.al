@@ -81,7 +81,7 @@ table 296 "Reminder Line"
         /// <summary>
         /// Specifies the customer ledger entry number that this reminder line references.
         /// </summary>
-        field(5; "Entry No."; Integer)
+        field(5; "Entry No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Entry No.';
@@ -660,6 +660,9 @@ table 296 "Reminder Line"
         ReminderTerms: Record "Reminder Terms";
         ReminderLevel: Record "Reminder Level";
         ReminderHeader: Record "Reminder Header";
+        // Used only by GetCurrencyCodeFromHeader(). The shared ReminderHeader global cannot be reused there:
+        // GetReminderHeader() takes a matching "No." as proof that ProcessReminderHeader() already ran.
+        CurrencyCodeReminderHeader: Record "Reminder Header";
         ReminderLine: Record "Reminder Line";
         ReminderLine2: Record "Reminder Line";
         ReminderEntry: Record "Reminder/Fin. Charge Entry";
@@ -886,14 +889,12 @@ table 296 "Reminder Line"
     /// </summary>
     /// <returns>The currency code from the header, or blank if not found.</returns>
     procedure GetCurrencyCodeFromHeader(): Code[10]
-    var
-        ReminderHeader: Record "Reminder Header";
     begin
-        if "Reminder No." = ReminderHeader."No." then
-            exit(ReminderHeader."Currency Code");
+        if "Reminder No." = CurrencyCodeReminderHeader."No." then
+            exit(CurrencyCodeReminderHeader."Currency Code");
 
-        if ReminderHeader.Get("Reminder No.") then
-            exit(ReminderHeader."Currency Code");
+        if CurrencyCodeReminderHeader.Get("Reminder No.") then
+            exit(CurrencyCodeReminderHeader."Currency Code");
 
         exit('');
     end;
@@ -920,7 +921,7 @@ table 296 "Reminder Line"
     /// </summary>
     /// <param name="EntryNo">The customer ledger entry number.</param>
     /// <returns>The count of issued reminders for the entry.</returns>
-    procedure GetNoOfReminderForCustLedgEntry(EntryNo: Integer): Integer
+    procedure GetNoOfReminderForCustLedgEntry(EntryNo: BigInteger): Integer
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         NoOfReminders: Integer;
@@ -1317,7 +1318,7 @@ table 296 "Reminder Line"
     /// <param name="EntryNo">The customer ledger entry number.</param>
     /// <param name="IsHandled">Set to true to skip default counting logic.</param>
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeGetNoOfReminderForCustLedgEntry(var ReminderLine: Record "Reminder Line"; var NoOfReminders: Integer; EntryNo: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeGetNoOfReminderForCustLedgEntry(var ReminderLine: Record "Reminder Line"; var NoOfReminders: Integer; EntryNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 
