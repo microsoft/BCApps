@@ -282,6 +282,10 @@ table 10023 "Sales Tax Document Snapshot"
         {
             Caption = 'Tax Allocation Entry No.';
         }
+        field(10049; "Recorded Tax Area Key"; Code[20])
+        {
+            Caption = 'Recorded Tax Area Key';
+        }
     }
 
     keys

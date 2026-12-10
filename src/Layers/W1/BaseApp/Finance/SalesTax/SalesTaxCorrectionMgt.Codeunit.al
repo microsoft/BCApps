@@ -772,15 +772,16 @@ codeunit 10023 "Sales Tax Correction Mgt."
     local procedure AppendRecordedDeductions(Binding: Record "Sales Tax Document Snapshot"; var TempTaxLine: Record "Sales Tax Amount Line" temporary)
     var
         Source: Record "Sales Tax Document Snapshot";
+        TaxLine: Record "Sales Tax Amount Line";
     begin
         SetScope(Source, true, Binding."Document Area", 2, Binding."Source Invoice No.", 1);
-        Source.SetRange("Tax Allocation Entry No.", 1);
+        Source.SetFilter("Tax Allocation Entry No.", '<>%1', 0);
         if Source.FindSet() then
             repeat
-                TempTaxLine.Init();
-                TempTaxLine.TransferFields(Source);
-                TempTaxLine."Tax Amounts Specified" := true;
-                TempTaxLine.Insert();
+                TaxLine.Init();
+                TaxLine.TransferFields(Source);
+                TaxLine."Tax Amounts Specified" := true;
+                TempTaxLine.InsertRecordedTaxLine(TaxLine);
             until Source.Next() = 0;
         TempTaxLine.Reset();
     end;

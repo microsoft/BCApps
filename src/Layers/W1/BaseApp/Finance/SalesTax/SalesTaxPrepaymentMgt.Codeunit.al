@@ -540,17 +540,7 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
                     TaxLine."Tax Base Amount" := Sign * TempAllocation."Tax Base Amount";
                     TaxLine."Tax Base Amount FCY" := Sign * TempAllocation."Tax Base Amount FCY";
                     TaxLine."Tax Amounts Specified" := true;
-                    // Recorded deductions must not merge with newly calculated negative lines.
-                    TaxLine."Tax Allocation Entry No." := 1;
-                    TempTaxLine := TaxLine;
-                    if TempTaxLine.Find() then begin
-                        TempTaxLine."Tax Amount" += TaxLine."Tax Amount";
-                        TempTaxLine."Tax Amount FCY" += TaxLine."Tax Amount FCY";
-                        TempTaxLine."Tax Base Amount" += TaxLine."Tax Base Amount";
-                        TempTaxLine."Tax Base Amount FCY" += TaxLine."Tax Base Amount FCY";
-                        TempTaxLine.Modify();
-                    end else
-                        TempTaxLine.Insert();
+                    TempTaxLine.InsertRecordedTaxLine(TaxLine);
                 end;
             until TempAllocation.Next() = 0;
         TempTaxLine.Reset();

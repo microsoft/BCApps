@@ -31,7 +31,6 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         LastExternalCalculationType: Option Normal,Reverse,Expense;
         ExternalTransactionID: Text[20];
         PostingTaxInputMutation: Option None,Quantity,Price,TaxType;
-
     [Test]
     [Scope('OnPrem')]
     procedure SalesDocumentReleaseUsesCAThresholdsAndStoredDifferences()
@@ -694,15 +693,16 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
 
         SalesLine.Validate("Unit Price", 30);
         SalesLine.TestField(Amount, 300);
-        SalesLine.TestField("Amount Including VAT", 354);
-        SalesLine.TestField("Outstanding Amount", 354);
+        // The jurisdiction threshold applies to the net base, including the negative line.
+        SalesLine.TestField("Amount Including VAT", 353.75);
+        SalesLine.TestField("Outstanding Amount", 353.75);
         SalesLine.Validate(Quantity, 5);
         SalesLine.Validate("Unit Price", 20);
         SalesLine.TestField(Amount, 100);
-        SalesLine.TestField("Amount Including VAT", 116.67);
+        SalesLine.TestField("Amount Including VAT", 116.43);
         SalesLine.Validate("Line Discount %", 10);
         SalesLine.TestField(Amount, 90);
-        SalesLine.TestField("Amount Including VAT", 104.9);
+        SalesLine.TestField("Amount Including VAT", 104.67);
         SalesLine.Validate("Tax Liable", false);
         SalesLine.TestField("Amount Including VAT", 90);
         SalesLine.TestField("VAT %", 0);
@@ -1359,6 +1359,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         TaxDetail: Record "Tax Detail";
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
+        SavedSalesLine: Record "Sales Line";
         TempPreview: Record "Sales Line" temporary;
         TempTaxLine: Record "Sales Tax Amount Line" temporary;
         TotalSalesLine: Record "Sales Line";
@@ -1381,13 +1382,15 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         TempTaxLine.Modify();
         SalesLine."Line Amount" += 10;
         SalesLine.Modify();
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SavedSalesLine := SalesLine;
         Commit();
 
         asserterror SalesTaxCalculate.UpdateSalesDocumentStatistics(SalesHeader, TempTaxLine, false, 0);
 
         Assert.ExpectedError('The document has changed since the tax details were calculated.');
         SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", SalesLine."Line No.");
-        SalesLine.TestField("Amount Including VAT", 0);
+        SalesLine.TestField("Amount Including VAT", SavedSalesLine."Amount Including VAT");
     end;
 
     [Test]
@@ -1514,6 +1517,8 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         SetStatisticsEditingSetup();
         CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
         CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        SalesLine."Quantity Shipped" := 2;
+        SalesLine."Qty. Shipped (Base)" := 2;
         SalesLine.Validate("Qty. to Ship", 3);
         SalesLine.Validate("Qty. to Invoice", 5);
         SalesLine.Modify(true);
@@ -1544,6 +1549,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmCurrencyChange')]
     [Scope('OnPrem')]
     procedure PurchaseOrderQuantityStatisticsKeepUseTaxExpenseInFCY()
     var
@@ -1570,8 +1576,11 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         PurchaseHeader."Currency Factor" := 2;
         PurchaseHeader.Modify(true);
         PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.Validate("Tax Group Code", TaxDetail."Tax Group Code");
         PurchaseLine.Validate("Direct Unit Cost", 40);
         PurchaseLine.Validate("Use Tax", true);
+        PurchaseLine."Quantity Received" := 2;
+        PurchaseLine."Qty. Received (Base)" := 2;
         PurchaseLine.Validate("Qty. to Receive", 3);
         PurchaseLine.Validate("Qty. to Invoice", 5);
         PurchaseLine.Modify(true);
@@ -1590,6 +1599,13 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         TotalPurchaseLine.TestField("Amount Including VAT", 120);
         TotalPurchaseLine.TestField("Tax To Be Expensed", 12);
         PurchaseLine.TestField(Quantity, 10);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmCurrencyChange(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.IsTrue(StrPos(Question, 'Currency Code') > 0, 'Only the currency-change confirmation is expected.');
+        Reply := true;
     end;
 
     [Test]
@@ -1834,6 +1850,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
             SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 1);
         TotalSalesLine.TestField(Amount, 90);
         TotalSalesLine.TestField("Amount Including VAT", 99.02);
+        Commit();
         asserterror SalesTaxIntegration.UpdateSalesInvoicingStatistics(SalesHeader, TempTaxLine, true, 100);
         SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
         SalesLine.TestField("Inv. Disc. Amount to Invoice", 10);
@@ -1966,7 +1983,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
             VATPostingSetup."Sales VAT Account" := LibraryERM.CreateGLAccountNo();
             VATPostingSetup.Modify();
         end;
-        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount.Get(LibraryERM.CreateGLAccountWithSalesSetup());
         GLAccount."VAT Prod. Posting Group" := VATPostingSetup."VAT Prod. Posting Group";
         GLAccount."Tax Group Code" := TaxDetail."Tax Group Code";
         GLAccount.Modify();
@@ -2032,6 +2049,102 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         GLEntry.SetRange("Posting Date", PostingDate);
         GLEntry.CalcSums(Amount);
         GLEntry.TestField(Amount, ExpectedAmountLCY);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RecordedPrepaymentTaxDoesNotMergeWithNegativeGoods()
+    var
+        TempAllocation: Record "Sales Tax Prepayment Buffer" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
+    begin
+        Initialize();
+        TempTaxLine."Tax Area Code" := 'AREA';
+        TempTaxLine."Tax Area Code for Key" := '@PREPAY2';
+        TempTaxLine."Tax Jurisdiction Code" := 'JUR';
+        TempTaxLine."Tax Group Code" := 'GROUP';
+        TempTaxLine."Tax %" := 15;
+        TempTaxLine."Tax Base Amount" := -20;
+        TempTaxLine."Tax Amount" := -3;
+        TempTaxLine.Insert();
+        TempAllocation."Document Area" := "Sales Tax Document Area"::Sales;
+        TempAllocation."Order No." := 'ORDER';
+        TempAllocation."Order Line No." := 10000;
+        TempAllocation."Tax Area Code" := TempTaxLine."Tax Area Code";
+        TempAllocation."Tax Area Code for Key" := TempTaxLine."Tax Area Code for Key";
+        TempAllocation."Tax Jurisdiction Code" := TempTaxLine."Tax Jurisdiction Code";
+        TempAllocation."Tax Group Code" := TempTaxLine."Tax Group Code";
+        TempAllocation."Tax %" := TempTaxLine."Tax %";
+        TempAllocation."Tax Base Amount" := 50;
+        TempAllocation."Tax Base Amount FCY" := 100;
+        TempAllocation."Tax Amount" := 7.5;
+        TempAllocation."Tax Amount FCY" := 15;
+        TempAllocation.Insert();
+        TempAllocation."Order Line No." := 20000;
+        TempAllocation.Insert();
+
+        PrepaymentTax.CopyTaxLines(TempAllocation, TempTaxLine, -1);
+
+        Assert.AreEqual(3, TempTaxLine.Count(), 'Recorded deductions must remain separate from goods and from each other.');
+        TempTaxLine.Get('@PREPAY2', 'JUR', 15, 'GROUP', false, TempTaxLine."Tax Type"::"Sales and Use Tax", false, false);
+        TempTaxLine.TestField("Tax Allocation Entry No.", 0);
+        TempTaxLine.TestField("Tax Amount", -3);
+        TempTaxLine.TestField("Tax Base Amount", -20);
+        TempTaxLine.TestField("Tax Amounts Specified", false);
+        TempTaxLine.SetFilter("Tax Allocation Entry No.", '<>%1', 0);
+        TempTaxLine.SetRange("Recorded Tax Area Key", '@PREPAY2');
+        Assert.AreEqual(2, TempTaxLine.Count(), 'Both deductions must retain their original tax area key.');
+        TempTaxLine.CalcSums("Tax Amount", "Tax Amount FCY", "Tax Base Amount", "Tax Base Amount FCY");
+        TempTaxLine.TestField("Tax Amount", -15);
+        TempTaxLine.TestField("Tax Amount FCY", -30);
+        TempTaxLine.TestField("Tax Base Amount", -100);
+        TempTaxLine.TestField("Tax Base Amount FCY", -200);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RecordedTaxSnapshotPreservesSeparatePostingAccounts()
+    var
+        TaxLine: Record "Sales Tax Amount Line";
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TempSnapshot: Record "Sales Tax Document Snapshot" temporary;
+    begin
+        Initialize();
+        TaxLine."Tax Area Code" := 'AREA';
+        TaxLine."Tax Jurisdiction Code" := 'JUR';
+        TaxLine."Tax Group Code" := 'GROUP';
+        TaxLine."Tax %" := 15;
+        TaxLine."Tax Base Amount" := -50;
+        TaxLine."Tax Amount" := -7.5;
+        TaxLine."Tax Amount FCY" := -15;
+        TaxLine."Tax Amounts Specified" := true;
+        TaxLine."Posting Account No." := 'OLD1';
+        TempTaxLine.InsertRecordedTaxLine(TaxLine);
+        TempSnapshot.TransferFields(TempTaxLine, false);
+        TempSnapshot.Insert();
+        TaxLine."Posting Account No." := 'OLD2';
+        TempTaxLine.InsertRecordedTaxLine(TaxLine);
+        TaxLine.Init();
+        TaxLine.TransferFields(TempSnapshot);
+
+        TempTaxLine.InsertRecordedTaxLine(TaxLine);
+
+        Assert.AreEqual(3, TempTaxLine.Count(), 'Reloading recorded tax must allocate a new temporary key.');
+        TempTaxLine.SetRange("Posting Account No.", 'OLD1');
+        Assert.AreEqual(2, TempTaxLine.Count(), 'Snapshot tax must retain its historical posting account.');
+        TempTaxLine.FindFirst();
+        repeat
+            TempTaxLine.TestField("Recorded Tax Area Key", '');
+            TempTaxLine.TestField("Tax Area Code", 'AREA');
+            TempTaxLine.TestField("Tax Amount", -7.5);
+            TempTaxLine.TestField("Tax Amount FCY", -15);
+            TempTaxLine.TestField("Tax Amounts Specified", true);
+        until TempTaxLine.Next() = 0;
+        TempTaxLine.SetRange("Posting Account No.", 'OLD2');
+        Assert.AreEqual(1, TempTaxLine.Count(), 'A different historical posting account must remain separate.');
+        asserterror TaxLine.InsertRecordedTaxLine(TaxLine);
+        Assert.ExpectedError('Recorded tax lines can only be inserted into a temporary tax buffer.');
     end;
 
     [Test]
@@ -2161,7 +2274,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         SalesSetup.Get();
         SalesSetup."Invoice Rounding" := true;
         SalesSetup.Modify();
-        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount.Get(LibraryERM.CreateGLAccountWithSalesSetup());
         GLAccount."VAT Prod. Posting Group" := SalesLine."VAT Prod. Posting Group";
         GLAccount."Tax Group Code" := TaxDetail."Tax Group Code";
         GLAccount.Modify();
@@ -2411,14 +2524,14 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
     [Scope('OnPrem')]
     procedure PurchaseCorrectionPreservesRecordedExpenseTax()
     begin
-        VerifyPurchaseCorrectionExpense(false);
+        VerifyPurchaseCorrectionExpense(false, false);
     end;
 
     [Test]
     [Scope('OnPrem')]
     procedure PurchaseCorrectionPreservesRecordedUseTax()
     begin
-        VerifyPurchaseCorrectionExpense(true);
+        VerifyPurchaseCorrectionExpense(true, false);
     end;
 
     [Test]
@@ -2435,7 +2548,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         VerifyPurchaseCorrectionExpense(true, true);
     end;
 
-    local procedure VerifyPurchaseCorrectionExpense(UseTax: Boolean; ForeignCurrency: Boolean = false)
+    local procedure VerifyPurchaseCorrectionExpense(UseTax: Boolean; ForeignCurrency: Boolean)
     var
         TaxArea: Record "Tax Area";
         TaxDetail: Record "Tax Detail";
@@ -2530,10 +2643,11 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         SalesLine.SetRange("Document No.", CreditHeader."No.");
         SalesLine.SetRange(Type, SalesLine.Type::Item);
         SalesLine.FindFirst();
-        SalesLine."Line Amount" += 1;
-        SalesLine.Modify();
+        TempPreviewLine := SalesLine;
+        TempPreviewLine."Line Amount" += 1;
+        TempPreviewLine.Insert();
 
-        asserterror CorrectionTax.PreviewSales(CreditHeader, SalesLine, TempPreviewLine, TempTaxLine, false);
+        asserterror CorrectionTax.CalculateSales(CreditHeader, TempPreviewLine, TempTaxLine);
 
         Assert.ExpectedError('A corrective credit memo must reverse the original quantities, net amounts, and tax context without changes.');
     end;
@@ -2579,14 +2693,14 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
     [Scope('OnPrem')]
     procedure SalesCorrectionRestoresPartialOrderPrepayments()
     begin
-        VerifySalesCorrectionPrepayments(true);
+        VerifySalesCorrectionPrepayments(true, false);
     end;
 
     [Test]
     [Scope('OnPrem')]
     procedure SalesCorrectionRestoresDeletedOrderPrepayments()
     begin
-        VerifySalesCorrectionPrepayments(false);
+        VerifySalesCorrectionPrepayments(false, false);
     end;
 
     [Test]
@@ -2596,7 +2710,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         VerifySalesCorrectionPrepayments(false, true);
     end;
 
-    local procedure VerifySalesCorrectionPrepayments(PartialInvoice: Boolean; ForeignCurrency: Boolean = false)
+    local procedure VerifySalesCorrectionPrepayments(PartialInvoice: Boolean; ForeignCurrency: Boolean)
     var
         TaxArea: Record "Tax Area";
         TaxDetail: Record "Tax Detail";
@@ -2984,6 +3098,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
     local procedure CreateStatisticsCurrency(var Currency: Record Currency)
     begin
         LibraryERM.CreateCurrency(Currency);
+        LibraryERM.SetCurrencyGainLossAccounts(Currency);
         Currency."Amount Rounding Precision" := 0.01;
         Currency."Invoice Rounding Precision" := 1;
         Currency."Invoice Rounding Type" := Currency."Invoice Rounding Type"::Nearest;
@@ -3000,7 +3115,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         VATPostingSetup."VAT Calculation Type" := VATPostingSetup."VAT Calculation Type"::"Normal VAT";
         VATPostingSetup."VAT %" := 25;
         VATPostingSetup.Modify();
-        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount.Get(LibraryERM.CreateGLAccountWithSalesSetup());
         GLAccount."VAT Prod. Posting Group" := VATPostingSetup."VAT Prod. Posting Group";
         GLAccount.Modify();
     end;
@@ -3775,8 +3890,11 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         TempSalesTaxAmountLine."Tax Area Code" := SalesHeader."Tax Area Code";
         TempSalesTaxAmountLine."Tax Amount" := 10.01;
         TempSalesTaxAmountLine."Tax Difference" := 0.01;
-        TempSalesTaxAmountLine."Tax %" := 5.005;
         TempSalesTaxAmountLine.Modify();
+        TempSalesTaxAmountLine.Rename(
+            TempSalesTaxAmountLine."Tax Area Code for Key", TempSalesTaxAmountLine."Tax Jurisdiction Code", 5.005,
+            TempSalesTaxAmountLine."Tax Group Code", TempSalesTaxAmountLine."Expense/Capitalize",
+            TempSalesTaxAmountLine."Tax Type", TempSalesTaxAmountLine."Use Tax", TempSalesTaxAmountLine.Positive);
         CreateTemporarySalesTaxLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 10000);
         CreateTemporarySalesTaxLine(TempSalesLine, SalesHeader, TaxDetail."Tax Group Code", 20000);
         TempSalesLine.SetSalesHeader(SalesHeader);
@@ -4521,9 +4639,10 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
     var
         GLEntry: Record "G/L Entry";
     begin
-        GLEntry.SetFilter("Document No.", DocumentNo);
-        GLEntry.SetFilter("G/L Account No.", GLAccountNo);
+        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetRange("G/L Account No.", GLAccountNo);
         GLEntry.FindFirst();
+        GLEntry.CalcSums(Amount);
         GLEntry.TestField(Amount, Amount);
     end;
 }

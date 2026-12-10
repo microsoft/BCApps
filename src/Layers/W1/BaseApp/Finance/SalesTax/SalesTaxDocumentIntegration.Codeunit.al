@@ -1162,14 +1162,15 @@ codeunit 412 "Sales Tax Document Integration"
                     if not TempCurrentTaxLine.Get(
                         EditedTaxLine."Tax Area Code for Key", EditedTaxLine."Tax Jurisdiction Code", EditedTaxLine."Tax %",
                         EditedTaxLine."Tax Group Code", EditedTaxLine."Expense/Capitalize", EditedTaxLine."Tax Type",
-                        EditedTaxLine."Use Tax", EditedTaxLine.Positive, EditedTaxLine."Tax Allocation Entry No.")
+                        EditedTaxLine."Use Tax", EditedTaxLine.Positive)
                     then
                         Error(TaxSpecificationChangedErr);
                     EditedTaxLine.TestField("Tax %");
                     EditedTaxLine.TestField("Tax Base Amount");
                     if EditedTaxLine."Tax Amount" / EditedTaxLine."Tax Base Amount" < 0 then
                         Error(TaxSpecificationChangedErr);
-                    if (EditedTaxLine."Tax Base Amount" <> TempCurrentTaxLine."Tax Base Amount") or
+                    if (EditedTaxLine."Tax Allocation Entry No." <> TempCurrentTaxLine."Tax Allocation Entry No.") or
+                       (EditedTaxLine."Tax Base Amount" <> TempCurrentTaxLine."Tax Base Amount") or
                        (EditedTaxLine."Calculated Tax Amount" <> TempCurrentTaxLine."Tax Amount") or
                        (EditedTaxLine.Quantity <> TempCurrentTaxLine.Quantity) or
                        (EditedTaxLine."Tax Amount" - EditedTaxLine."Tax Difference" <>

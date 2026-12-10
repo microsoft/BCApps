@@ -5,9 +5,9 @@
 namespace Microsoft.Service.Test;
 
 using Microsoft.Finance.Currency;
-using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Ledger;
@@ -19,8 +19,8 @@ using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
-using Microsoft.Service.Pricing;
 using Microsoft.Service.Posting;
+using Microsoft.Service.Pricing;
 using Microsoft.Service.Setup;
 using System.TestLibraries.Utilities;
 

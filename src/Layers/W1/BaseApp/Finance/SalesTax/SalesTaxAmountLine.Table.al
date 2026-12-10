@@ -183,11 +183,15 @@ table 10011 "Sales Tax Amount Line"
         {
             Caption = 'Tax Allocation Entry No.';
         }
+        field(10049; "Recorded Tax Area Key"; Code[20])
+        {
+            Caption = 'Recorded Tax Area Key';
+        }
     }
 
     keys
     {
-        key(Key1; "Tax Area Code for Key", "Tax Jurisdiction Code", "Tax %", "Tax Group Code", "Expense/Capitalize", "Tax Type", "Use Tax", Positive, "Tax Allocation Entry No.")
+        key(Key1; "Tax Area Code for Key", "Tax Jurisdiction Code", "Tax %", "Tax Group Code", "Expense/Capitalize", "Tax Type", "Use Tax", Positive)
         {
             Clustered = true;
         }
@@ -211,6 +215,36 @@ table 10011 "Sales Tax Amount Line"
         TaxAmountLbl: Label 'Tax Amount';
         NegativeTaxAmountErr: Label '%1 must not be negative.', Comment = '%1 = Tax Amount field caption';
         TaxDifferenceExceededErr: Label '%1 for %2 must not exceed %3 = %4.', Comment = '%1 = Tax Difference field caption, %2 = Currency code, %3 = Max. VAT Difference Allowed field caption, %4 = Maximum VAT difference allowed';
+        TemporaryRecordedTaxErr: Label 'Recorded tax lines can only be inserted into a temporary tax buffer.';
+
+    internal procedure InsertRecordedTaxLine(RecordedTaxLine: Record "Sales Tax Amount Line")
+    var
+        TaxArea: Record "Tax Area";
+        AllocationEntryNo: Integer;
+    begin
+        if not IsTemporary() then
+            Error(TemporaryRecordedTaxErr);
+        Reset();
+        AllocationEntryNo := Count() + 1;
+        if RecordedTaxLine."Tax Allocation Entry No." = 0 then
+            RecordedTaxLine."Recorded Tax Area Key" := RecordedTaxLine."Tax Area Code for Key";
+        // Keep real tax area keys available for goods and rounding lines added after the deductions.
+        repeat
+            RecordedTaxLine."Tax Allocation Entry No." := AllocationEntryNo;
+            RecordedTaxLine."Tax Area Code for Key" :=
+                CopyStr('@PREPAY' + Format(AllocationEntryNo, 0, 9), 1, MaxStrLen(RecordedTaxLine."Tax Area Code for Key"));
+            Rec := RecordedTaxLine;
+            AllocationEntryNo += 1;
+        until not TaxArea.Get("Tax Area Code for Key") and not Find('=');
+        Insert();
+    end;
+
+    local procedure GetTaxAreaKey(): Code[20]
+    begin
+        if "Tax Allocation Entry No." <> 0 then
+            exit("Recorded Tax Area Key");
+        exit("Tax Area Code for Key");
+    end;
 
     procedure CheckTaxDifference(NewCurrencyCode: Code[10]; NewAllowTaxDifference: Boolean; NewPricesIncludingTax: Boolean)
     begin
@@ -291,7 +325,7 @@ table 10011 "Sales Tax Amount Line"
         if Find('-') then
             repeat
                 if PrevJurisdiction <> "Tax Jurisdiction Code" then begin
-                    if "Tax Area Code for Key" = '' then     // indicates Canada
+                    if GetTaxAreaKey() = '' then     // indicates Canada
                         TaxAmount := Round(TaxAmount);
                     PrevJurisdiction := "Tax Jurisdiction Code";
                 end;
@@ -309,7 +343,7 @@ table 10011 "Sales Tax Amount Line"
         if FindSet() then
             repeat
                 if PrevJurisdiction <> "Tax Jurisdiction Code" then begin
-                    if "Tax Area Code for Key" = '' then     // indicates Canada
+                    if GetTaxAreaKey() = '' then     // indicates Canada
                         TaxAmount := Round(TaxAmount);
                     PrevJurisdiction := "Tax Jurisdiction Code";
                 end;
