@@ -50,6 +50,7 @@ codeunit 131000 "Library - Utility"
         LibraryNoSeries.CreateNoSeriesRelationship(Code, SeriesCode);
     end;
 
+#pragma warning disable AS0024
     procedure CreateRecordLink(RecVar: Variant): BigInteger
     var
         RecordLink: Record "Record Link";
@@ -74,6 +75,7 @@ codeunit 131000 "Library - Utility"
         RecordLink.Insert();
         exit(RecordLink."Link ID");
     end;
+#pragma warning restore AS0024
 
     procedure CheckFieldExistenceInTable(TableNo: Integer; FieldName: Text[30]): Boolean
     var
