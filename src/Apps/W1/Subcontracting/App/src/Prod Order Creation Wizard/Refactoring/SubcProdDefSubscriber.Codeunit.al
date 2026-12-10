@@ -284,6 +284,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         ManufacturingSetup.TestField("Routing Nos.");
 
         Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+        Vendor.CheckBlockedVendOnDocs(Vendor, false);
         Vendor.TestField("Subc. Location Code");
     end;
 

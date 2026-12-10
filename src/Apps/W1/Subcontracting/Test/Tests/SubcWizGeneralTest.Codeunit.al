@@ -9,6 +9,7 @@ using Microsoft.Manufacturing.Routing;
 using Microsoft.Manufacturing.Wizard;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Vendor;
 using System.TestLibraries.Utilities;
 
 // [FEATURE] Subcontracting Management - Production Order Creation Wizard
@@ -62,6 +63,65 @@ codeunit 140003 "Subc. Wiz. General Test"
 
         // [THEN] Verify wizard completed successfully
         Assert.IsTrue(WizardFinishedSuccessfully, 'Wizard should have finished successfully');
+    end;
+
+    [Test]
+    procedure TestWizardRejectsFullyBlockedVendor()
+    var
+        ProdOrder: Record "Production Order";
+        PurchLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        ItemNo: Code[20];
+        VendorBlockedErr: Label 'Vendor %1 is blocked with type %2', Comment = '%1 = vendor number, %2 = blocked type';
+    begin
+        // [SCENARIO] A vendor blocked after purchase order creation cannot be used by the wizard.
+        Initialize();
+
+        // [GIVEN] A purchase line whose subcontracting vendor was subsequently blocked for all transactions.
+        ItemNo := SubCreateProdOrdWizLibrary.CreateItemWithoutBOMAndRouting('', '');
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchLine, ItemNo);
+        Vendor.Get(PurchLine."Buy-from Vendor No.");
+        Vendor.Validate(Blocked, Vendor.Blocked::All);
+        Vendor.Modify(true);
+        Commit();
+
+        // [WHEN] Run the Production Order Creation Wizard.
+        asserterror PurchLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The wizard reports the vendor block and creates no production order.
+        Assert.ExpectedError(StrSubstNo(VendorBlockedErr, Vendor."No.", Vendor.Blocked));
+        ProdOrder.SetRange("Source No.", ItemNo);
+        Assert.IsTrue(ProdOrder.IsEmpty(), 'No production order should be created for a blocked vendor');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleProductionDefinitionWizard')]
+    procedure TestWizardAllowsPaymentBlockedVendor()
+    var
+        ProdOrder: Record "Production Order";
+        PurchLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        ItemNo: Code[20];
+    begin
+        // [SCENARIO] A payment-only block does not prevent production order creation.
+        Initialize();
+
+        // [GIVEN] A purchase line whose subcontracting vendor was subsequently blocked for payments only.
+        ItemNo := SubCreateProdOrdWizLibrary.CreateItemWithoutBOMAndRouting('', '');
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchLine, ItemNo);
+        Vendor.Get(PurchLine."Buy-from Vendor No.");
+        Vendor.Validate(Blocked, Vendor.Blocked::Payment);
+        Vendor.Modify(true);
+
+        // [WHEN] Run the Production Order Creation Wizard.
+        WizardFinishedSuccessfully := false;
+        Commit();
+        PurchLine.CreateSubcontractingProductionOrder();
+        LibraryVariableStorage.AssertEmpty();
+
+        // [THEN] The wizard finishes and creates the linked production order.
+        Assert.IsTrue(WizardFinishedSuccessfully, 'Wizard should have finished successfully');
+        ProdOrderCheckLib.VerifyProdOrder(PurchLine, ProdOrder);
     end;
 
     [Test]
