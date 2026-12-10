@@ -242,6 +242,50 @@ codeunit 7774 "Copilot Capability Impl"
         exit(true);
     end;
 
+    /// <summary>
+    /// Checks whether a capability is enabled for the specified user. Unlike IsCapabilityEnabled, the result does not depend on the
+    /// current session user or company, and no UI is shown: the tenant block list, the capability status and the privacy notices
+    /// (organization-level decision, otherwise the specified user's own approval) are evaluated.
+    /// </summary>
+    /// <param name="UserSecurityId">The user to evaluate. An empty GUID evaluates organization-level privacy decisions only.</param>
+    procedure IsCapabilityEnabledForUser(CopilotCapability: Enum "Copilot Capability"; AppId: Guid; UserSecurityId: Guid): Boolean
+    var
+        PrivacyNotice: Codeunit "Privacy Notice";
+        AzureOpenAIImpl: Codeunit "Azure OpenAI Impl";
+    begin
+        if not IsTenantAllowedToUseAOAI() then
+            exit(false);
+
+        if not IsCapabilityActiveForUser(CopilotCapability, AppId, UserSecurityId) then
+            exit(false);
+
+        exit(PrivacyNotice.GetPrivacyNoticeApprovalStateForUser(AzureOpenAIImpl.GetAzureOpenAICategory(), UserSecurityId) <> Enum::"Privacy Notice Approval State"::Disagreed);
+    end;
+
+    local procedure IsCapabilityActiveForUser(CopilotCapability: Enum "Copilot Capability"; AppId: Guid; UserSecurityId: Guid): Boolean
+    var
+        CapabilitySettings: Record "Copilot Settings";
+        CopilotCapabilityCU: Codeunit "Copilot Capability";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        RequiredPrivacyNotices: List of [Code[50]];
+        RequiredPrivacyNotice: Code[50];
+    begin
+        CapabilitySettings.ReadIsolation(IsolationLevel::ReadCommitted);
+        CapabilitySettings.SetLoadFields(Status);
+        if not CapabilitySettings.Get(CopilotCapability, AppId) then
+            exit(false);
+
+        if CapabilitySettings.Status <> Enum::"Copilot Status"::Active then
+            exit(false);
+
+        CopilotCapabilityCU.OnGetRequiredPrivacyNotices(CopilotCapability, AppId, RequiredPrivacyNotices);
+        foreach RequiredPrivacyNotice in RequiredPrivacyNotices do
+            if PrivacyNotice.GetPrivacyNoticeApprovalStateForUser(RequiredPrivacyNotice, UserSecurityId) <> Enum::"Privacy Notice Approval State"::Agreed then
+                exit(false);
+
+        exit(true);
+    end;
+
     procedure GetCapabilityName(): Text
     begin
         CheckCapabilitySet();

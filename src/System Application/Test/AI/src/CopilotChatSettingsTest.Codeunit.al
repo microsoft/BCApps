@@ -25,6 +25,7 @@ codeunit 132692 "Copilot Chat Settings Test"
         SettingOff: Integer;
         TestUserSecurityId: Guid;
         TestUserNameTxt: Label 'COPILOTCHATSETTINGSTEST', Locked = true;
+        OtherUserNameTxt: Label 'COPILOTCHATSETTINGSTEST2', Locked = true;
         AzureOpenAITxt: Label 'Azure OpenAI', Locked = true;
         AllowedTok: Label 'allowed', Locked = true;
         DeniedTok: Label 'denied', Locked = true;
@@ -215,9 +216,54 @@ codeunit 132692 "Copilot Chat Settings Test"
         LibraryAssert.ExpectedError('Copilot Chat settings are only available in Business Central online.');
     end;
 
+    [Test]
+    procedure ResultDoesNotDependOnCallingUser()
+    var
+        PrivacyNotice: Codeunit "Privacy Notice";
+        SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
+        Settings: JsonObject;
+        OtherUserSecurityId: Guid;
+    begin
+        // [SCENARIO] The master check evaluates the requested user's privacy notice approval, never the calling session user's
+        Initialize();
+        OtherUserSecurityId := GetOrCreateUser(OtherUserNameTxt);
+
+        // [GIVEN] No organization-level decision on the privacy notices required by Copilot Chat
+        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftCopilotID(), Enum::"Privacy Notice Approval State"::"Not set");
+        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftLearnID(), Enum::"Privacy Notice Approval State"::"Not set");
+
+        // [GIVEN] Only the calling (session) user has approved them
+        SetUserPrivacyApproval(UserSecurityId(), true);
+
+        // [THEN] The requested user doesn't get Copilot Chat because of the caller's approval
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+        VerifyDecision(Settings, ReadTok, DeniedTok, MasterOffTok);
+        VerifyDecision(Settings, EditTok, DeniedTok, MasterOffTok);
+        VerifyDecision(Settings, BusinessSkillsTok, DeniedTok, MasterOffTok);
+
+        // [GIVEN] Only the requested user has approved them
+        SetUserPrivacyApproval(UserSecurityId(), false);
+        SetUserPrivacyApproval(TestUserSecurityId, true);
+
+        // [THEN] The requested user gets Copilot Chat although the caller hasn't approved
+        Clear(Settings);
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+        VerifyDecision(Settings, ReadTok, AllowedTok, DefaultTok);
+        VerifyDecision(Settings, EditTok, AllowedTok, DefaultTok);
+        VerifyDecision(Settings, BusinessSkillsTok, AllowedTok, DefaultTok);
+
+        // [THEN] Another user who hasn't approved still doesn't get Copilot Chat
+        Clear(Settings);
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(OtherUserSecurityId));
+        VerifyDecision(Settings, ReadTok, DeniedTok, MasterOffTok);
+        VerifyDecision(Settings, EditTok, DeniedTok, MasterOffTok);
+        VerifyDecision(Settings, BusinessSkillsTok, DeniedTok, MasterOffTok);
+
+        SetUserPrivacyApproval(TestUserSecurityId, false);
+    end;
+
     local procedure Initialize()
     var
-        User: Record User;
         EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
         PrivacyNotice: Codeunit "Privacy Notice";
         SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
@@ -236,14 +282,45 @@ codeunit 132692 "Copilot Chat Settings Test"
         PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftLearnID(), Enum::"Privacy Notice Approval State"::Agreed);
         PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Agreed);
 
-        User.SetRange("User Name", TestUserNameTxt);
+        TestUserSecurityId := GetOrCreateUser(TestUserNameTxt);
+    end;
+
+    local procedure GetOrCreateUser(UserName: Text): Guid
+    var
+        User: Record User;
+    begin
+        User.SetRange("User Name", UserName);
         if not User.FindFirst() then begin
             User.Init();
             User."User Security ID" := CreateGuid();
-            User."User Name" := TestUserNameTxt;
+            User."User Name" := UserName;
             User.Insert();
         end;
-        TestUserSecurityId := User."User Security ID";
+        exit(User."User Security ID");
+    end;
+
+    local procedure SetUserPrivacyApproval(UserSID: Guid; Approved: Boolean)
+    var
+        SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
+    begin
+        SetUserPrivacyApproval(SystemPrivacyNoticeReg.GetMicrosoftCopilotID(), UserSID, Approved);
+        SetUserPrivacyApproval(SystemPrivacyNoticeReg.GetMicrosoftLearnID(), UserSID, Approved);
+    end;
+
+    local procedure SetUserPrivacyApproval(PrivacyNoticeId: Code[50]; UserSID: Guid; Approved: Boolean)
+    var
+        PrivacyNoticeApproval: Record "Privacy Notice Approval";
+    begin
+        if PrivacyNoticeApproval.Get(PrivacyNoticeId, UserSID) then
+            PrivacyNoticeApproval.Delete();
+        if not Approved then
+            exit;
+
+        PrivacyNoticeApproval.Init();
+        PrivacyNoticeApproval.ID := PrivacyNoticeId;
+        PrivacyNoticeApproval."User SID" := UserSID;
+        PrivacyNoticeApproval.Approved := true;
+        PrivacyNoticeApproval.Insert();
     end;
 
     local procedure GetVersion(Settings: JsonObject): Integer

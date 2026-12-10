@@ -151,11 +151,17 @@ page 7791 "Copilot Chat User Settings"
     end;
 
     local procedure UpdateEffectiveSettings()
+    var
+        UserChatMasterActive: Boolean;
     begin
         LicenseTxt := UnableToDetermineTxt;
-        EffectiveReadTxt := CopilotChatSettingsImpl.GetEffectiveSettingText(ChatMasterActive, CopilotChatEnvSetting.Read, Rec.Read);
-        EffectiveEditTxt := CopilotChatSettingsImpl.GetEffectiveSettingText(ChatMasterActive, CopilotChatEnvSetting.Edit, Rec.Edit);
-        EffectiveBusinessSkillsTxt := CopilotChatSettingsImpl.GetEffectiveSettingText(ChatMasterActive, CopilotChatEnvSetting."Business Skills", Rec."Business Skills");
+        // A user's own privacy notice approval can only make Copilot Chat available when the environment-level check doesn't.
+        UserChatMasterActive := ChatMasterActive;
+        if not UserChatMasterActive then
+            UserChatMasterActive := CopilotChatSettingsImpl.IsChatMasterActive(Rec."User Security ID");
+        EffectiveReadTxt := CopilotChatSettingsImpl.GetEffectiveSettingText(UserChatMasterActive, CopilotChatEnvSetting.Read, Rec.Read);
+        EffectiveEditTxt := CopilotChatSettingsImpl.GetEffectiveSettingText(UserChatMasterActive, CopilotChatEnvSetting.Edit, Rec.Edit);
+        EffectiveBusinessSkillsTxt := CopilotChatSettingsImpl.GetEffectiveSettingText(UserChatMasterActive, CopilotChatEnvSetting."Business Skills", Rec."Business Skills");
     end;
 
     var

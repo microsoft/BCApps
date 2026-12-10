@@ -20,6 +20,9 @@ codeunit 7790 "Copilot Chat Settings Reader"
     /// <summary>
     /// Gets the effective Copilot Chat settings of a user in the current environment.
     /// The procedure is read-only: it does not commit, show UI or change any stored value.
+    /// The result depends only on the specified user and the environment, never on the calling session's user or company:
+    /// the Copilot Chat master check uses the capability status, the tenant block list and the organization-level privacy notice
+    /// decisions, falling back to the specified user's own privacy notice approval only when the organization has not decided.
     /// </summary>
     /// <param name="UserSecurityId">The security ID of the user whose settings to resolve.</param>
     /// <returns>

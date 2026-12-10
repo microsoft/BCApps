@@ -65,7 +65,7 @@ codeunit 7791 "Copilot Chat Settings Impl."
         if not User.Get(UserSecurityId) then
             Error(UserNotFoundErr, UserSecurityId);
 
-        MasterActive := IsChatMasterActive();
+        MasterActive := IsChatMasterActive(UserSecurityId);
         GetEnvironmentSetting(CopilotChatEnvSetting);
         GetUserSetting(UserSecurityId, CopilotChatUserSetting);
 
@@ -146,15 +146,25 @@ codeunit 7791 "Copilot Chat Settings Impl."
     end;
 
     /// <summary>
-    /// Checks whether the existing Copilot Chat capability (the master switch) is active, using the existing capability checks.
+    /// Checks whether the existing Copilot Chat capability (the master switch) is active at the environment level.
+    /// Only organization-level privacy decisions are considered, so the result doesn't depend on the current user or company.
     /// </summary>
     procedure IsChatMasterActive(): Boolean
     var
-        AzureOpenAIImpl: Codeunit "Azure OpenAI Impl";
-        ModuleInfo: ModuleInfo;
+        EmptyGuid: Guid;
     begin
-        NavApp.GetCurrentModuleInfo(ModuleInfo);
-        exit(AzureOpenAIImpl.IsEnabled(Enum::"Copilot Capability"::Chat, true, ModuleInfo));
+        exit(IsChatMasterActive(EmptyGuid));
+    end;
+
+    /// <summary>
+    /// Checks whether the existing Copilot Chat capability (the master switch) is active for the specified user, using the existing
+    /// capability status, tenant block list and privacy notice checks. The result doesn't depend on the current session user or company.
+    /// </summary>
+    procedure IsChatMasterActive(UserSecurityId: Guid): Boolean
+    var
+        CopilotCapabilityImpl: Codeunit "Copilot Capability Impl";
+    begin
+        exit(CopilotCapabilityImpl.IsCapabilityEnabledForUser(Enum::"Copilot Capability"::Chat, GetChatMasterAppId(), UserSecurityId));
     end;
 
     procedure GetChatMasterAppId(): Guid
