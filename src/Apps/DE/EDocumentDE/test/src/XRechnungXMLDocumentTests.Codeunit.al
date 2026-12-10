@@ -107,21 +107,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     [Test]
     procedure ExportSalesInvoiceWithoutUnitOfMeasureUsesFallbackUnitCode()
     var
-        SalesHeader: Record "Sales Header";
-        SalesLine: Record "Sales Line";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
         Path: Text;
     begin
         Initialize();
 
-        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::"G/L Account", false));
-        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
-        SalesLine.SetRange("Document No.", SalesHeader."No.");
-        SalesLine.FindFirst();
-        SalesLine.Validate("Unit of Measure Code", '');
-        SalesLine.Modify(true);
-        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(''));
 
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
@@ -155,31 +147,37 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
-    procedure UnitOfMeasureWithoutInternationalCodeRaisesError()
+    procedure ExportSalesInvoiceWithUnmappedUnitOfMeasureRaisesError()
     var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
         UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
     begin
         Initialize();
 
         LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
         UnitOfMeasure."International Standard Code" := '';
         UnitOfMeasure.Modify(true);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
 
-        asserterror ExportXRechnungDocument.GetUoMCode(UnitOfMeasure.Code);
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
         Assert.ExpectedTestFieldError(UnitOfMeasure.FieldCaption("International Standard Code"), '');
     end;
 
     [Test]
-    procedure MissingUnitOfMeasureRaisesError()
+    procedure ExportSalesInvoiceWithMissingUnitOfMeasureRaisesError()
     var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
         UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
     begin
         Initialize();
 
         LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
         UnitOfMeasure.Delete(true);
 
-        asserterror ExportXRechnungDocument.GetUoMCode(UnitOfMeasure.Code);
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
         Assert.ExpectedErrorCode('DB:RecordNotFound');
     end;
 
@@ -4867,6 +4865,20 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20]
     begin
         exit(CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount, ''));
+    end;
+
+    local procedure PostGLSalesInvoiceWithUnitOfMeasure(UoMCode: Code[10]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", UoMCode);
+        SalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean; RespCenterCode: Code[20]): Code[20]

@@ -1958,7 +1958,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         end;
 
         BilledQuantityElement := XmlElement.Create('BilledQuantity', XmlNamespaceRAM, FormatDecimalUnlimited(SalesInvoiceLine.Quantity));
-        BilledQuantityElement.SetAttribute('unitCode', GetUoMCode(SalesInvoiceLine));
+        BilledQuantityElement.SetAttribute('unitCode', GetLineUoMCode(SalesInvoiceLine));
     end;
 
     local procedure CreateBilledQuantityElement(SalesCrMemoLine: Record "Sales Cr.Memo Line") BilledQuantityElement: XmlElement
@@ -1970,7 +1970,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         end;
 
         BilledQuantityElement := XmlElement.Create('BilledQuantity', XmlNamespaceRAM, FormatDecimalUnlimited(SalesCrMemoLine.Quantity));
-        BilledQuantityElement.SetAttribute('unitCode', GetUoMCode(SalesCrMemoLine));
+        BilledQuantityElement.SetAttribute('unitCode', GetLineUoMCode(SalesCrMemoLine));
     end;
 
     local procedure GetInvoiceLineUnitPrice(SalesInvoiceLine: Record "Sales Invoice Line"): Decimal
@@ -2079,25 +2079,36 @@ codeunit 13917 "Export ZUGFeRD Document"
     var
         UnitofMeasure: Record "Unit of Measure";
     begin
-        UnitofMeasure.Get(UoMCode);
-        UnitofMeasure.TestField("International Standard Code");
-        exit(UnitofMeasure."International Standard Code");
+        if not UnitofMeasure.Get(UoMCode) then
+            exit(Format(UoMCode));
+        if UnitofMeasure."International Standard Code" <> '' then
+            exit(UnitofMeasure."International Standard Code");
+        exit(UoMCode);
     end;
 
-    local procedure GetUoMCode(SalesInvoiceLine: Record "Sales Invoice Line"): Text
+    local procedure GetLineUoMCode(SalesInvoiceLine: Record "Sales Invoice Line"): Text
     begin
         if IsUoMCodeOptional(SalesInvoiceLine.Type, SalesInvoiceLine."Unit of Measure Code") then
             exit(UnitCodeOneTok);
         SalesInvoiceLine.TestField("Unit of Measure Code");
-        exit(GetUoMCode(SalesInvoiceLine."Unit of Measure Code"));
+        exit(GetMappedUoMCode(SalesInvoiceLine."Unit of Measure Code"));
     end;
 
-    local procedure GetUoMCode(SalesCrMemoLine: Record "Sales Cr.Memo Line"): Text
+    local procedure GetLineUoMCode(SalesCrMemoLine: Record "Sales Cr.Memo Line"): Text
     begin
         if IsUoMCodeOptional(SalesCrMemoLine.Type, SalesCrMemoLine."Unit of Measure Code") then
             exit(UnitCodeOneTok);
         SalesCrMemoLine.TestField("Unit of Measure Code");
-        exit(GetUoMCode(SalesCrMemoLine."Unit of Measure Code"));
+        exit(GetMappedUoMCode(SalesCrMemoLine."Unit of Measure Code"));
+    end;
+
+    local procedure GetMappedUoMCode(UoMCode: Code[10]): Text
+    var
+        UnitofMeasure: Record "Unit of Measure";
+    begin
+        UnitofMeasure.Get(UoMCode);
+        UnitofMeasure.TestField("International Standard Code");
+        exit(UnitofMeasure."International Standard Code");
     end;
 
     local procedure IsUoMCodeOptional(LineType: Enum "Sales Line Type"; UoMCode: Code[10]): Boolean
