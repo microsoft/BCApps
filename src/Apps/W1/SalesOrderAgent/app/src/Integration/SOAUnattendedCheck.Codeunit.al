@@ -7,7 +7,6 @@
 namespace Microsoft.Agent.SalesOrderAgent;
 
 using System.Agents;
-using System.Environment.Consumption;
 using System.Security.User;
 using System.Telemetry;
 
@@ -17,7 +16,7 @@ codeunit 4583 "SOA Unattended Check"
     TableNo = "SOA Setup";
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "User AI Consumption Data" = r;
+    Permissions = tabledata "Agent Task" = r, tabledata "Agent Task Timeline Step" = r;
 
     trigger OnRun()
     begin
@@ -68,12 +67,23 @@ codeunit 4583 "SOA Unattended Check"
 
     local procedure ItemAvailabilityCheckedSince(Setup: Record "SOA Setup"; FromDateTime: DateTime): Boolean
     var
-        UserAIConsumptionData: Record "User AI Consumption Data";
+        AgentTask: Record "Agent Task";
+        AgentTaskTimelineStep: Record "Agent Task Timeline Step";
     begin
-        // Logged by "SOA Billing" when the agent checks item availability. The unique ID ends with the operation ordinal, which, unlike captions, is language independent.
-        UserAIConsumptionData.SetRange("User Id", Setup."User Security ID");
-        UserAIConsumptionData.SetFilter("Consumption DateTime", '>=%1', FromDateTime);
-        UserAIConsumptionData.SetFilter("Unique Id", StrSubstNo('*-%1', Format("SOA Billing Operation"::"Item Availability".AsInteger(), 0, 9)));
-        exit(not UserAIConsumptionData.IsEmpty());
+        // Timeline steps cannot be filtered by agent, and without a task filter the platform reads all steps of the company.
+        AgentTask.SetRange("Agent User Security ID", Setup."User Security ID");
+        AgentTask.SetFilter("Last Log Entry Timestamp", '>=%1', FromDateTime);
+        AgentTask.Ascending(false);
+        if not AgentTask.FindSet() then
+            exit(false);
+
+        AgentTaskTimelineStep.SetRange("Primary Page ID", Page::"SOA Multi Items Availability");
+        AgentTaskTimelineStep.SetFilter(SystemModifiedAt, '>=%1', FromDateTime);
+        repeat
+            AgentTaskTimelineStep.SetRange("Task ID", AgentTask.ID);
+            if not AgentTaskTimelineStep.IsEmpty() then
+                exit(true);
+        until AgentTask.Next() = 0;
+        exit(false);
     end;
 }
