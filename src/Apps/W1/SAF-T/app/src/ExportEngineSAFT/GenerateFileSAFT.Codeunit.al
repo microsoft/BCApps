@@ -1673,7 +1673,7 @@ codeunit 5289 "Generate File SAF-T"
         end;
     end;
 
-    local procedure ApplyPostedReverseChargeVAT(var TaxBases: Dictionary of [Text, Decimal]; var TaxAmounts: Dictionary of [Text, Decimal]; var TaxPercentages: Dictionary of [Text, Decimal]; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; PostingDate: Date)
+    local procedure ApplyPostedReverseChargeVAT(var TaxBases: Dictionary of [Text, Decimal]; var TaxAmounts: Dictionary of [Text, Decimal]; var TaxPercentages: Dictionary of [Text, Decimal]; TransactionNo: Integer; IsCreditMemo: Boolean)
     var
         GLEntry: Record "G/L Entry";
         GeneralLedgerSetup: Record "General Ledger Setup";
@@ -1683,31 +1683,37 @@ codeunit 5289 "Generate File SAF-T"
         PostedVATAmount: Decimal;
         AccountUsedByOtherTaxCode: Boolean;
     begin
-        // The VAT percentage of the setup can differ from the one used in posting, so the reverse charge VAT is taken from the G/L entries of the document.
+        // The VAT percentage of the setup can differ from the one used in posting, so the reverse charge VAT is taken from the G/L entries of the posting of the document.
         // The G/L entries of the reverse charge VAT account do not have the VAT posting groups, so they are only used when no other tax code of the document has the account.
-        GeneralLedgerSetup.SetLoadFields("Amount Rounding Precision");
-        GeneralLedgerSetup.Get();
-        foreach TaxCode in ReverseChargeVATAccounts.Keys() do begin
-            ReverseChargeVATAccountNo := ReverseChargeVATAccounts.Get(TaxCode);
-            AccountUsedByOtherTaxCode := false;
-            foreach OtherTaxCode in ReverseChargeVATAccounts.Keys() do
-                if (OtherTaxCode <> TaxCode) and (ReverseChargeVATAccounts.Get(OtherTaxCode) = ReverseChargeVATAccountNo) then
-                    AccountUsedByOtherTaxCode := true;
-            if (ReverseChargeVATAccountNo <> '') and not AccountUsedByOtherTaxCode then begin
-                GLEntry.SetRange("G/L Account No.", ReverseChargeVATAccountNo);
-                GLEntry.SetRange("Posting Date", PostingDate);
-                GLEntry.SetRange("Document No.", DocumentNo);
+        // The reverse charge VAT is credited on invoices and debited on credit memos, so the purchase VAT is not included when it is posted to the same account.
+        if TransactionNo <> 0 then begin
+            GeneralLedgerSetup.SetLoadFields("Amount Rounding Precision");
+            GeneralLedgerSetup.Get();
+            foreach TaxCode in ReverseChargeVATAccounts.Keys() do begin
+                ReverseChargeVATAccountNo := ReverseChargeVATAccounts.Get(TaxCode);
+                AccountUsedByOtherTaxCode := false;
+                foreach OtherTaxCode in ReverseChargeVATAccounts.Keys() do
+                    if (OtherTaxCode <> TaxCode) and (ReverseChargeVATAccounts.Get(OtherTaxCode) = ReverseChargeVATAccountNo) then
+                        AccountUsedByOtherTaxCode := true;
+                if (ReverseChargeVATAccountNo <> '') and not AccountUsedByOtherTaxCode then begin
+                    GLEntry.Reset();
+                    GLEntry.SetRange("Transaction No.", TransactionNo);
+                    GLEntry.SetRange("G/L Account No.", ReverseChargeVATAccountNo);
 #pragma warning disable AA0210
-                GLEntry.SetRange("Document Type", DocumentType);
+                    if IsCreditMemo then
+                        GLEntry.SetFilter(Amount, '>0')
+                    else
+                        GLEntry.SetFilter(Amount, '<0');
 #pragma warning restore AA0210
-                if not GLEntry.IsEmpty() then begin
-                    GLEntry.CalcSums(Amount);
-                    PostedVATAmount := Abs(GLEntry.Amount);
-                    if (TaxBases.Get(TaxCode) <> 0) and
-                       (Round(Abs(TaxBases.Get(TaxCode)) * TaxPercentages.Get(TaxCode) / 100, GeneralLedgerSetup."Amount Rounding Precision") <> PostedVATAmount)
-                    then
-                        TaxPercentages.Set(TaxCode, Round(PostedVATAmount / Abs(TaxBases.Get(TaxCode)) * 100, 0.01));
-                    TaxAmounts.Set(TaxCode, PostedVATAmount);
+                    if not GLEntry.IsEmpty() then begin
+                        GLEntry.CalcSums(Amount);
+                        PostedVATAmount := Abs(GLEntry.Amount);
+                        if (TaxBases.Get(TaxCode) <> 0) and
+                           (Round(Abs(TaxBases.Get(TaxCode)) * TaxPercentages.Get(TaxCode) / 100, GeneralLedgerSetup."Amount Rounding Precision") <> PostedVATAmount)
+                        then
+                            TaxPercentages.Set(TaxCode, Round(PostedVATAmount / Abs(TaxBases.Get(TaxCode)) * 100, 0.01));
+                        TaxAmounts.Set(TaxCode, PostedVATAmount);
+                    end;
                 end;
             end;
         end;
@@ -2388,7 +2394,7 @@ codeunit 5289 "Generate File SAF-T"
                             TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes, PurchInvLine."VAT Bus. Posting Group", PurchInvLine."VAT Prod. Posting Group", false,
                             PurchInvLine."VAT Base Amount" * ExchangeRate, (PurchInvLine."Amount Including VAT" - PurchInvLine.Amount) * ExchangeRate, PurchInvLine."VAT %");
                     until PurchInvLine.Next() = 0;
-                ApplyPostedReverseChargeVAT(TaxBases, TaxAmounts, TaxPercentages, "Gen. Journal Document Type"::Invoice, PurchInvHeader."No.", PurchInvHeader."Posting Date");
+                ApplyPostedReverseChargeVAT(TaxBases, TaxAmounts, TaxPercentages, VendorLedgerEntry."Transaction No.", false);
                 ExportTaxInfoTotalsWithoutVATEntries(TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes);
             end;
 
@@ -2572,7 +2578,7 @@ codeunit 5289 "Generate File SAF-T"
                             TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes, PurchCrMemoLine."VAT Bus. Posting Group", PurchCrMemoLine."VAT Prod. Posting Group", false,
                             PurchCrMemoLine."VAT Base Amount" * ExchangeRate, (PurchCrMemoLine."Amount Including VAT" - PurchCrMemoLine.Amount) * ExchangeRate, PurchCrMemoLine."VAT %");
                     until PurchCrMemoLine.Next() = 0;
-                ApplyPostedReverseChargeVAT(TaxBases, TaxAmounts, TaxPercentages, "Gen. Journal Document Type"::"Credit Memo", PurchCrMemoHdr."No.", PurchCrMemoHdr."Posting Date");
+                ApplyPostedReverseChargeVAT(TaxBases, TaxAmounts, TaxPercentages, VendorLedgerEntry."Transaction No.", true);
                 ExportTaxInfoTotalsWithoutVATEntries(TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes);
             end;
 
