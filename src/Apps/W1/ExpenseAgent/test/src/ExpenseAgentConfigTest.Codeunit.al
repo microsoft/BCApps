@@ -28,6 +28,35 @@ codeunit 148361 "Expense Agent Config. Test"
         JsonPropertyMissingErr: Label 'The %1 property is missing.', Comment = '%1 = JSON property name';
 
     [Test]
+    procedure ClearingCopiedCompanyStateRemovesAgentAccessControl()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseAgentAccessControl: Record "Expense Agent Access Control";
+        InstallExpenseAgentSetup: Codeunit "Install Expense Agent Setup";
+    begin
+        // [SCENARIO 656430] Copy Company cleanup removes the copied agent access list together with the agent link
+        Initialize();
+
+        // [GIVEN] The setup is linked to an enabled agent and has an owner who can work on behalf of others and another user
+        ExpenseAgentSetup.InitRecord();
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."User Security ID" := CreateGuid();
+        ExpenseAgentSetup."Enable Agent" := true;
+        ExpenseAgentSetup.Modify();
+        InsertAccessControl(ExpenseAgentSetup, true, true);
+        InsertAccessControl(ExpenseAgentSetup, false, false);
+
+        // [WHEN] Clearing the per-company agent state, as done for a copied company
+        InstallExpenseAgentSetup.ClearPerCompanyAgentState('');
+
+        // [THEN] No access control rows remain and the agent link is cleared
+        Assert.IsTrue(ExpenseAgentAccessControl.IsEmpty(), 'Copied Expense Agent access control must be removed.');
+        ExpenseAgentSetup.Get();
+        Assert.IsTrue(IsNullGuid(ExpenseAgentSetup."User Security ID"), 'The agent link must be cleared.');
+        Assert.IsFalse(ExpenseAgentSetup."Enable Agent", 'The agent must be disabled.');
+    end;
+
+    [Test]
     procedure ActivatingWithOtherCompanyPermissionAddsCurrentCompanyPermission()
     var
         AadApplication: Record "AAD Application";
@@ -568,6 +597,17 @@ codeunit 148361 "Expense Agent Config. Test"
     local procedure GetOtherCompanyName(): Text[30]
     begin
         exit(CopyStr(Format(CreateGuid()), 1, 30));
+    end;
+
+    local procedure InsertAccessControl(ExpenseAgentSetup: Record "Expense Agent Setup"; CanConfigureAgent: Boolean; CanWorkOnBehalf: Boolean)
+    var
+        ExpenseAgentAccessControl: Record "Expense Agent Access Control";
+    begin
+        ExpenseAgentAccessControl."Setup System ID" := ExpenseAgentSetup.SystemId;
+        ExpenseAgentAccessControl."User Security ID" := CreateGuid();
+        ExpenseAgentAccessControl."Can Configure Agent" := CanConfigureAgent;
+        ExpenseAgentAccessControl."Can Work on Behalf" := CanWorkOnBehalf;
+        ExpenseAgentAccessControl.Insert();
     end;
 
     local procedure GetCurrentCompanyName(): Text[30]
