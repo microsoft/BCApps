@@ -272,14 +272,12 @@ codeunit 135033 "Password Dialog Test"
 
     [Test]
     [HandlerFunctions('ChangePasswordDialogWithCurrentPasswordEmptyModalPageHandler,CurrentPasswordMismatchMessageHandler')]
-    procedure OpenPasswordChangeDialogWithCurrentPasswordEmptyTest();
+    procedure RejectEmptyCurrentPasswordThenAcceptValidRetry();
     var
         Password: SecretText;
         CurrentPassword: SecretText;
     begin
-        // [SCENARIO] Open Password dialog in change password mode.
-        // The old password has been passed on. However, we do not enter OldPassword 
-        // and expect an error stating that the old password does not match the entered (empty) password.
+        // [SCENARIO] An empty current password is rejected before a correct-password retry succeeds in the same dialog.
         PermissionsMock.Set('All Objects');
 
         // [GIVEN] The old password is for comparison that the old password matches the entered user and 
