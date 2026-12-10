@@ -3492,17 +3492,17 @@ codeunit 137935 "SCM Zone Item Journal"
     var
         GenBusinessPostingGroup: Record "Gen. Business Posting Group";
         GeneralPostingSetup: Record "General Posting Setup";
-        TemplateGeneralPostingSetup: Record "General Posting Setup";
+        SourceGeneralPostingSetup: Record "General Posting Setup";
     begin
-        TemplateGeneralPostingSetup.SetRange("Gen. Prod. Posting Group", Item."Gen. Prod. Posting Group");
-        TemplateGeneralPostingSetup.SetFilter("Inventory Adjmt. Account", '<>%1', '');
-        if not TemplateGeneralPostingSetup.FindFirst() then
+        SourceGeneralPostingSetup.SetRange("Gen. Prod. Posting Group", Item."Gen. Prod. Posting Group");
+        SourceGeneralPostingSetup.SetFilter("Inventory Adjmt. Account", '<>%1', '');
+        if not SourceGeneralPostingSetup.FindFirst() then
             exit;
 
         if GenBusinessPostingGroup.FindSet() then
             repeat
                 if not GeneralPostingSetup.Get(GenBusinessPostingGroup.Code, Item."Gen. Prod. Posting Group") then begin
-                    GeneralPostingSetup := TemplateGeneralPostingSetup;
+                    GeneralPostingSetup := SourceGeneralPostingSetup;
                     GeneralPostingSetup."Gen. Bus. Posting Group" := GenBusinessPostingGroup.Code;
                     GeneralPostingSetup.Insert();
                 end;
