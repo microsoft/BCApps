@@ -47,6 +47,7 @@ codeunit 99000831 "Reservation Engine Mgt."
         CannotStateItemTrackingErr: Label 'You cannot state item tracking on a demand when it is linked to a supply by %1 = %2.';
 #pragma warning restore AA0470
         ReservationsModified: Boolean;
+        SurplusEntriesModified: Boolean;
 
     procedure CancelReservation(ReservEntry: Record "Reservation Entry")
     var
@@ -428,6 +429,7 @@ codeunit 99000831 "Reservation Engine Mgt."
         LostReservationQty := 0;
         // Late Binding
         ReservationsModified := false;
+        SurplusEntriesModified := false;
         TempReservEntry.SetCurrentKey(
           "Source ID", "Source Ref. No.", "Source Type", "Source Subtype",
           "Source Batch Name", "Source Prod. Order Line", "Reservation Status");
@@ -440,6 +442,9 @@ codeunit 99000831 "Reservation Engine Mgt."
             TempReservEntry, TrackingSpecification, TempReservEntry."Reservation Status"::Reservation, QtyToAdd, QtyToAddAsBlank, ItemTrackingCode);
         ModifyItemTrkgByReservStatus(
             TempReservEntry, TrackingSpecification, TempReservEntry."Reservation Status"::Tracking, QtyToAdd, QtyToAddAsBlank, ItemTrackingCode);
+
+        if SurplusEntriesModified then
+            UpdateActionMessagesForSurplusEntries();
 
         exit(QtyToAdd);
     end;
@@ -607,6 +612,16 @@ codeunit 99000831 "Reservation Engine Mgt."
                 TempReservEntry2, TrackingSpecification2, QtyToAdd2, QtyToAddAsBlank, LastEntryNo,
                 ItemTrackingCode, EntryMismatch, true);
 
+        SurplusEntriesModified := true;
+
+        if not CalledRecursively then
+            TempReservEntry := TempReservEntryCopy;
+
+        exit(QtyToAdd);
+    end;
+
+    local procedure UpdateActionMessagesForSurplusEntries()
+    begin
         TempSurplusEntry.Reset();
         if TempSurplusEntry.FindSet() then begin
             GetItem(TempSurplusEntry."Item No.");
@@ -615,11 +630,6 @@ codeunit 99000831 "Reservation Engine Mgt."
                     UpdateActionMessages(TempSurplusEntry);
                 until TempSurplusEntry.Next() = 0;
         end;
-
-        if not CalledRecursively then
-            TempReservEntry := TempReservEntryCopy;
-
-        exit(QtyToAdd);
     end;
 
     local procedure VerifySurplusRecord(var ReservEntry: Record "Reservation Entry"; var QtyToAddAsBlank: Decimal) Modified: Boolean

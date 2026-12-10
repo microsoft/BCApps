@@ -2,6 +2,7 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -28,6 +29,7 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
         ItemTrackingCodeSerialSpecific: Record "Item Tracking Code";
         ItemTrackingCodeLotSpecific: Record "Item Tracking Code";
         ItemTrackingCodeLotSpecificWithWarehouse: Record "Item Tracking Code";
+        TempIssuedActionMessageEntry: Record "Action Message Entry" temporary;
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryInventory: Codeunit "Library - Inventory";
@@ -79,6 +81,9 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
         ValueMustBeEqualErr: Label '%1 must be equal to %2 in the %3.', Comment = '%1 = Field Caption , %2 = Expected Value, %3 = Table Caption';
         ReceiptIsAlreadyInvoicedErr: Label 'This receipt has already been invoiced. Undo Receipt can be applied only to posted, but not invoiced receipts.';
         ShipmentIsAlreadyInvoicedErr: Label 'This shipment has already been invoiced. Undo Shipment can be applied only to posted, but not invoiced shipments.';
+        ActionMessageIssuedOnceErr: Label 'Each action message must be issued once. Issued: %1, kept: %2.', Comment = '%1 = Number of inserted action messages, %2 = Number of inserted action messages that still exist';
+        ActionMessageForSurplusEntryErr: Label 'Action message quantity for surplus reservation entry %1', Comment = '%1 = Reservation Entry No.';
+        NoOfIssuedActionMessages: Integer;
 
     [Test]
     [HandlerFunctions('ItemTrackingDropShipmentPageHandler,QuantityToCreatePageHandler,SalesListPageHandler,ItemTrackingConfirmHandler,SynchronizeMessageHandler')]
@@ -4543,6 +4548,54 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
         Assert.RecordIsEmpty(WarehouseEntry);
     end;
 
+    [Test]
+    procedure ActionMessagesIssuedOnceWhenAddingLotToOrderTrackedLine()
+    var
+        Item: Record Item;
+        SalesLine: Record "Sales Line";
+        SCMRTAMItemTrackingII: Codeunit "SCM RTAM Item Tracking-II";
+        NoOfIssued: Integer;
+        NoOfKept: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 663986] Assigning a lot to a line with many order tracking entries issues each action message once.
+        Initialize();
+
+        // [GIVEN] Lot-specific item "I" with Order Tracking Policy = "Tracking & Action Msg.".
+        // [GIVEN] 10 purchase lines for 1 unit each without a lot, and a sales line for 10 units order-tracked against them.
+        CreateSalesLineOrderTrackedAgainstPurchaseLines(Item, SalesLine, 10);
+
+        // [WHEN] Assign lot "L" to the reservation entries of the sales line.
+        BindSubscription(SCMRTAMItemTrackingII);
+        AddLotNoToSalesLineReservationEntries(SalesLine, Item, LibraryUtility.GenerateGUID());
+        UnbindSubscription(SCMRTAMItemTrackingII);
+
+        // [THEN] Every action message issued during the change still exists: none is deleted and issued again.
+        SCMRTAMItemTrackingII.GetIssuedActionMessageCounts(NoOfIssued, NoOfKept);
+        Assert.AreEqual(NoOfKept, NoOfIssued, StrSubstNo(ActionMessageIssuedOnceErr, NoOfIssued, NoOfKept));
+    end;
+
+    [Test]
+    procedure ActionMessagesMatchSurplusEntriesAfterAddingLotToOrderTrackedLine()
+    var
+        Item: Record Item;
+        SalesLine: Record "Sales Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 663986] Assigning a lot to a line with many order tracking entries leaves one action message per surplus entry.
+        Initialize();
+
+        // [GIVEN] Lot-specific item "I" with Order Tracking Policy = "Tracking & Action Msg.".
+        // [GIVEN] 10 purchase lines for 1 unit each without a lot, and a sales line for 10 units order-tracked against them.
+        CreateSalesLineOrderTrackedAgainstPurchaseLines(Item, SalesLine, 10);
+
+        // [WHEN] Assign lot "L" to the reservation entries of the sales line.
+        AddLotNoToSalesLineReservationEntries(SalesLine, Item, LibraryUtility.GenerateGUID());
+
+        // [THEN] Each surplus reservation entry of "I" has one action message that offsets its quantity, and "I" has no other action messages.
+        VerifyActionMessagePerSurplusEntry(Item."No.");
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -4774,6 +4827,57 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
         LibraryInventory.CreateItem(Item);
         Item.Validate("Vendor No.", LibraryPurchase.CreateVendorNo());
         Item.Modify(true);
+    end;
+
+    local procedure CreateSalesLineOrderTrackedAgainstPurchaseLines(var Item: Record Item; var SalesLine: Record "Sales Line"; NoOfSupplies: Integer)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SalesHeader: Record "Sales Header";
+        ReservationEntry: Record "Reservation Entry";
+        i: Integer;
+    begin
+        CreateItem(Item, ItemTrackingCodeLotSpecific.Code);
+        Item.Validate("Order Tracking Policy", Item."Order Tracking Policy"::"Tracking & Action Msg.");
+        Item.Modify(true);
+
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Item."Vendor No.");
+        for i := 1 to NoOfSupplies do
+            LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 1);
+
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        SalesHeader.Validate("Shipment Date", CalcDate('<1M>', WorkDate()));
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", NoOfSupplies);
+
+        ReservationEntry.SetSourceFilter(
+            Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        ReservationEntry.SetRange("Reservation Status", ReservationEntry."Reservation Status"::Tracking);
+        Assert.RecordCount(ReservationEntry, NoOfSupplies);
+    end;
+
+    local procedure AddLotNoToSalesLineReservationEntries(SalesLine: Record "Sales Line"; Item: Record Item; LotNo: Code[50])
+    var
+        ReservationEntry: Record "Reservation Entry";
+        TempReservationEntry: Record "Reservation Entry" temporary;
+        TrackingSpecification: Record "Tracking Specification";
+        ItemTrackingCode: Record "Item Tracking Code";
+        ReservationEngineMgt: Codeunit "Reservation Engine Mgt.";
+        QtyToAddAsBlank: Decimal;
+    begin
+        ReservationEntry.SetSourceFilter(
+            Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", false);
+        ReservationEntry.FindSet();
+        repeat
+            TempReservationEntry := ReservationEntry;
+            TempReservationEntry.Insert();
+        until ReservationEntry.Next() = 0;
+
+        TrackingSpecification."Item No." := Item."No.";
+        TrackingSpecification."Lot No." := LotNo;
+        ItemTrackingCode.Get(Item."Item Tracking Code");
+        ReservationEngineMgt.AddItemTrackingToTempRecSet(
+            TempReservationEntry, TrackingSpecification, -SalesLine."Quantity (Base)", QtyToAddAsBlank, ItemTrackingCode);
     end;
 
     local procedure CreateAndPostItemJnlLineWithLot(ItemNo: Code[20]; LotNo: Code[50]; Qty: Decimal)
@@ -6072,6 +6176,28 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
         Assert.RecordIsEmpty(ActionMessageEntry);
     end;
 
+    local procedure VerifyActionMessagePerSurplusEntry(ItemNo: Code[20])
+    var
+        ReservationEntry: Record "Reservation Entry";
+        ActionMessageEntry: Record "Action Message Entry";
+    begin
+        ReservationEntry.SetRange("Item No.", ItemNo);
+        ReservationEntry.SetRange("Reservation Status", ReservationEntry."Reservation Status"::Surplus);
+        ReservationEntry.FindSet();
+        repeat
+            ActionMessageEntry.SetRange("Reservation Entry", ReservationEntry."Entry No.");
+            Assert.RecordCount(ActionMessageEntry, 1);
+            ActionMessageEntry.FindFirst();
+            Assert.AreEqual(
+                -ReservationEntry."Quantity (Base)", ActionMessageEntry.Quantity,
+                StrSubstNo(ActionMessageForSurplusEntryErr, ReservationEntry."Entry No."));
+        until ReservationEntry.Next() = 0;
+
+        ActionMessageEntry.Reset();
+        ActionMessageEntry.SetRange("Item No.", ItemNo);
+        Assert.RecordCount(ActionMessageEntry, ReservationEntry.Count());
+    end;
+
     local procedure VerifyItemLedgerEntry(EntryType: Enum "Item Ledger Document Type"; ItemNo: Code[20]; Quantity: Decimal)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
@@ -6920,6 +7046,31 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
         end;
 
         ItemTrackingLines.OK().Invoke();
+    end;
+
+    procedure GetIssuedActionMessageCounts(var NoOfIssued: Integer; var NoOfKept: Integer)
+    var
+        ActionMessageEntry: Record "Action Message Entry";
+    begin
+        NoOfIssued := NoOfIssuedActionMessages;
+        NoOfKept := 0;
+        if TempIssuedActionMessageEntry.FindSet() then
+            repeat
+                if ActionMessageEntry.Get(TempIssuedActionMessageEntry."Entry No.") then
+                    NoOfKept += 1;
+            until TempIssuedActionMessageEntry.Next() = 0;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Action Message Entry", 'OnAfterInsertEvent', '', false, false)]
+    local procedure CountIssuedActionMessagesOnAfterInsertActionMessageEntry(var Rec: Record "Action Message Entry"; RunTrigger: Boolean)
+    begin
+        if Rec.IsTemporary() then
+            exit;
+        NoOfIssuedActionMessages += 1;
+        if TempIssuedActionMessageEntry.Get(Rec."Entry No.") then
+            exit;
+        TempIssuedActionMessageEntry := Rec;
+        TempIssuedActionMessageEntry.Insert();
     end;
 }
 
