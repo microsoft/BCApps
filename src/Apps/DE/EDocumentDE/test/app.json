@@ -13,12 +13,6 @@
   "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2206603",
   "dependencies": [
     {
-      "id": "3099ffc7-4cf7-4df6-9b96-7e4bc2bb587c",
-      "name": "Subscription Billing",
-      "publisher": "Microsoft",
-      "version": "30.0.0.0"
-    },
-    {
       "id": "fdeb586e-beff-49d8-947d-1e73ce980b34",
       "name": "E-Document for Germany",
       "publisher": "Microsoft",
