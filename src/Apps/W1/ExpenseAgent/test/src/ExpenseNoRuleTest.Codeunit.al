@@ -671,6 +671,44 @@ codeunit 148311 "Expense No Rule Test"
     end;
 
     [Test]
+    procedure NoReceiptDeclarationUnderLimitIsKeptAndCancelRestoresExemption()
+    var
+        Expense: Record Expense;
+        ExpenseCategory: Record "Expense Category";
+        DocumentAttachment: Record "Document Attachment";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        ExpensesAPI: Page "Expenses API";
+        ActionContext: WebServiceActionContext;
+        DeclarationId: Guid;
+    begin
+        Initialize();
+        SetAllowNoReceipt(true);
+        CreateExpenseWithNoRule(Expense, "Expense Detail Needed"::" ", "Expense Attachment Enforcement"::"Not needed under limit", true, '', 10);
+        ExpenseCategory.Get(Expense."Expense Category");
+        ExpenseCategory."Amount Limit for No Receipt" := 50;
+        ExpenseCategory.Modify();
+        Expense.Validate(Description, 'Parking without a receipt');
+        Expense.UpdateAmount();
+        Expense.Modify();
+        Assert.AreEqual(Expense."No Receipt Type"::"Receipt not needed", Expense."No Receipt Type", 'Below the limit must be exempt.');
+
+        ExpensesAPI.SetRecord(Expense);
+        ExpensesAPI.CreateNoReceiptDeclaration(ActionContext, 'Receipt was lost', true);
+        Expense.Get(Expense."No.");
+        Assert.AreEqual(Expense."No Receipt Type"::"Lost Receipt", Expense."No Receipt Type", 'A declaration below the limit must be kept.');
+        Assert.IsTrue(NoReceiptDeclarationMgt.HasCurrentDeclaration(Expense), 'A declaration below the limit must keep its PDF.');
+        Assert.AreEqual('Receipt was lost', Expense."No Receipt Reason", 'A declaration below the limit must keep its reason.');
+        DeclarationId := Expense."No Receipt Declaration ID";
+
+        ExpensesAPI.SetRecord(Expense);
+        Clear(ActionContext);
+        ExpensesAPI.CancelNoReceiptDeclaration(ActionContext);
+        Expense.Get(Expense."No.");
+        Assert.AreEqual(Expense."No Receipt Type"::"Receipt not needed", Expense."No Receipt Type", 'Cancelling below the limit must restore the exemption.');
+        Assert.IsFalse(DocumentAttachment.GetBySystemId(DeclarationId), 'Cancelling must remove the declaration.');
+    end;
+
+    [Test]
     procedure NoReceiptUnderLimitEnforcementRequiresProofAtEquality()
     var
         Expense: Record Expense;

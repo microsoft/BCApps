@@ -2069,10 +2069,13 @@ table 6907 "Expense Report Line"
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
     begin
         NoReceiptDeclarationMgt.MarkDeclarationOutdated(Rec);
+        UpdateNoReceiptType();
     end;
 
     // Mirrors Expense.UpdateNoReceiptType. Only a card line, which can be declared lost again, drops its lost-receipt
-    // declaration when it falls under the no-receipt limit; on other lines the declaration is never changed.
+    // declaration when it falls under the no-receipt limit; on other lines the declaration is never changed. A current
+    // declaration is kept under the limit. The ID, not the document, is checked: when an expense is added to a report or a
+    // line is moved, the amounts are updated before the declaration document is copied, and the copied ID is already set.
     internal procedure UpdateNoReceiptType()
     var
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
@@ -2084,8 +2087,11 @@ table 6907 "Expense Report Line"
             exit;
 
         if ReceiptRequirement.IsReceiptNotNeeded(Rec."Expense Category", Rec."Amount (LCY)") then begin
-            if IsLostReceipt then
+            if IsLostReceipt then begin
+                if not IsNullGuid(Rec."No Receipt Declaration ID") then
+                    exit;
                 NoReceiptDeclarationMgt.ClearDeclaration(Rec);
+            end;
             Rec."No Receipt Type" := Rec."No Receipt Type"::"Receipt not needed";
             exit;
         end;
