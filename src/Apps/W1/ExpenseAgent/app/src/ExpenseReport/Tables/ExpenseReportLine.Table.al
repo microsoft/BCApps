@@ -888,6 +888,7 @@ table 6907 "Expense Report Line"
             begin
                 TestStatusOpen();
                 CheckCorporateCardSourceFields();
+                SyncCardFieldsToSourceExpense();
                 CorpCardSelectionMgt.ValidateReportLine(Rec, false);
             end;
 
@@ -1246,6 +1247,11 @@ table 6907 "Expense Report Line"
         if not Rec.IsTemporary() then
             StoredExpenseReportLine.Get("Document No.", "Line No.");
         CheckCorporateCardSourceFields(StoredExpenseReportLine);
+        if ("Payment Method Code" <> StoredExpenseReportLine."Payment Method Code") or
+           ("Reimbursement Type" <> StoredExpenseReportLine."Reimbursement Type") or
+           ("Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id")
+        then
+            SyncCardFieldsToSourceExpense();
         if ("Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id") or
            ("Expense User No." <> StoredExpenseReportLine."Expense User No.") or
            ("Expense Date" <> StoredExpenseReportLine."Expense Date") or
@@ -1366,6 +1372,29 @@ table 6907 "Expense Report Line"
     internal procedure IsLinkedToCardTransaction(): Boolean
     begin
         exit(Rec."Credit Card Feed No." <> 0);
+    end;
+
+    local procedure SyncCardFieldsToSourceExpense()
+    var
+        Expense: Record Expense;
+    begin
+        if Rec.IsTemporary() or (Rec."Expense No." = '') or Rec.IsLinkedToCardTransaction() then
+            exit;
+        if not Expense.Get(Rec."Expense No.") then
+            exit;
+        // A matched expense stays locked; ValidateReportLine reports the mismatch.
+        if Expense."Credit Card Feed No." <> 0 then
+            exit;
+        if (Expense."Payment Method Code" = Rec."Payment Method Code") and
+           (Expense."Reimbursement Type" = Rec."Reimbursement Type") and
+           (Expense."Corporate Card Id" = Rec."Corporate Card Id")
+        then
+            exit;
+        // The source expense follows its report line; this changes provenance only, like card matching.
+        Expense."Payment Method Code" := Rec."Payment Method Code";
+        Expense."Reimbursement Type" := Rec."Reimbursement Type";
+        Expense."Corporate Card Id" := Rec."Corporate Card Id";
+        Expense.Modify(false);
     end;
 
     internal procedure CopyFromVATPostingSetup(var VATPostingSetupFrom: Record "VAT Posting Setup")
