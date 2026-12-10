@@ -755,6 +755,7 @@ permissionset 209 "D365 Basic - Read"
                   tabledata "Sales Shipment Buffer" = R,
                   tabledata "Sales Tax Amount Difference" = R,
                   tabledata "Sales Tax Amount Line" = R,
+                  tabledata "Sales Tax Document Snapshot" = R,
                   tabledata "Sales Tax Prepayment Buffer" = R,
                   tabledata "Salesperson/Purchaser" = R,
                   tabledata "SB Owner Cue" = R,

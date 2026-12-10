@@ -2344,6 +2344,526 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
             VerifyPrepaymentTaxGL(DocumentNo, TaxJurisdiction."Reverse Charge (Purchases)", -15);
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesCorrectionReversesRecordedFCYTaxAndPostingAccount()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        Currency: Record Currency;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        CreditHeader: Record "Sales Header";
+        InvoiceHeader: Record "Sales Invoice Header";
+        PostedCreditHeader: Record "Sales Cr.Memo Header";
+        InvoiceVAT: Record "VAT Entry";
+        CreditVAT: Record "VAT Entry";
+        GLEntry: Record "G/L Entry";
+        CopyDocument: Codeunit "Copy Document Mgt.";
+        OriginalAccount: Code[20];
+        CreditNo: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        CreateStatisticsCurrency(Currency);
+        SalesHeader."Currency Code" := Currency.Code;
+        SalesHeader."Currency Factor" := 2;
+        SalesHeader.Modify();
+        InvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        InvoiceHeader.CalcFields("Amount Including VAT");
+        InvoiceVAT.SetRange("Document No.", InvoiceHeader."No.");
+        InvoiceVAT.CalcSums(Amount, Base, "Source Currency VAT Amount", "Source Currency VAT Base");
+        Assert.AreNotEqual(0, InvoiceVAT.Amount, 'The original invoice must contain tax.');
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        OriginalAccount := TaxJurisdiction."Tax Account (Sales)";
+        TaxJurisdiction."Tax Account (Sales)" := LibraryERM.CreateGLAccountNo();
+        TaxJurisdiction.Modify();
+        TaxDetail."Tax Below Maximum" := 99;
+        TaxDetail."Tax Above Maximum" := 99;
+        TaxDetail.Modify();
+        LibrarySales.CreateSalesHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Sell-to Customer No.");
+        CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocument.CopySalesDocForInvoiceCancelling(InvoiceHeader."No.", CreditHeader);
+
+        CreditNo := LibrarySales.PostSalesDocument(CreditHeader, true, true);
+
+        PostedCreditHeader.Get(CreditNo);
+        PostedCreditHeader.CalcFields("Amount Including VAT");
+        PostedCreditHeader.TestField("Amount Including VAT", InvoiceHeader."Amount Including VAT");
+        CreditVAT.SetRange("Document No.", CreditNo);
+        CreditVAT.CalcSums(Amount, Base, "Source Currency VAT Amount", "Source Currency VAT Base");
+        CreditVAT.TestField(Amount, -InvoiceVAT.Amount);
+        CreditVAT.TestField(Base, -InvoiceVAT.Base);
+        CreditVAT.TestField("Source Currency VAT Amount", -InvoiceVAT."Source Currency VAT Amount");
+        CreditVAT.TestField("Source Currency VAT Base", -InvoiceVAT."Source Currency VAT Base");
+        VerifyPrepaymentTaxGL(CreditNo, OriginalAccount, -InvoiceVAT.Amount);
+        GLEntry.SetRange("Document No.", CreditNo);
+        GLEntry.SetRange("G/L Account No.", TaxJurisdiction."Tax Account (Sales)");
+        Assert.IsTrue(GLEntry.IsEmpty(), 'Correction must not use a newly configured tax account.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseCorrectionPreservesRecordedExpenseTax()
+    begin
+        VerifyPurchaseCorrectionExpense(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseCorrectionPreservesRecordedUseTax()
+    begin
+        VerifyPurchaseCorrectionExpense(true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseCorrectionPreservesRecordedFCYExpenseTax()
+    begin
+        VerifyPurchaseCorrectionExpense(false, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseCorrectionPreservesRecordedFCYUseTax()
+    begin
+        VerifyPurchaseCorrectionExpense(true, true);
+    end;
+
+    local procedure VerifyPurchaseCorrectionExpense(UseTax: Boolean; ForeignCurrency: Boolean = false)
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CreditHeader: Record "Purchase Header";
+        CreditLine: Record "Purchase Line";
+        InvoiceHeader: Record "Purch. Inv. Header";
+        PostedCreditHeader: Record "Purch. Cr. Memo Hdr.";
+        Currency: Record Currency;
+        CopyDocument: Codeunit "Copy Document Mgt.";
+        CreditNo: Code[20];
+        ExpectedExpenseFCY: Decimal;
+        ExpectedTaxLCY: Decimal;
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxDetail."Expense/Capitalize" := true;
+        TaxDetail.Modify();
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        TaxJurisdiction."Reverse Charge (Purchases)" := LibraryERM.CreateGLAccountNo();
+        TaxJurisdiction.Modify();
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        ExpectedExpenseFCY := 30;
+        ExpectedTaxLCY := 30;
+        if ForeignCurrency then begin
+            CreateStatisticsCurrency(Currency);
+            PurchaseHeader."Currency Code" := Currency.Code;
+            PurchaseHeader."Currency Factor" := 2;
+            PurchaseHeader.Modify();
+            ExpectedExpenseFCY := 20;
+            ExpectedTaxLCY := 10;
+        end;
+        PurchaseLine.Validate("Use Tax", UseTax);
+        PurchaseLine.Modify(true);
+        InvoiceHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        InvoiceHeader.CalcFields("Amount Including VAT");
+        TaxDetail."Tax Below Maximum" := 99;
+        TaxDetail."Tax Above Maximum" := 99;
+        TaxDetail."Expense/Capitalize" := false;
+        TaxDetail.Modify();
+        LibraryPurchase.CreatePurchHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Buy-from Vendor No.");
+        CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocument.CopyPurchaseDocForInvoiceCancelling(InvoiceHeader."No.", CreditHeader);
+        CreditHeader."Vendor Cr. Memo No." := LibraryUtility.GenerateGUID();
+        CreditHeader.Modify();
+        CreditLine.SetRange("Document Type", CreditHeader."Document Type");
+        CreditLine.SetRange("Document No.", CreditHeader."No.");
+        CreditLine.SetRange(Type, CreditLine.Type::Item);
+        CreditLine.FindFirst();
+        CreditLine.TestField("Tax To Be Expensed", ExpectedExpenseFCY);
+
+        CreditNo := LibraryPurchase.PostPurchaseDocument(CreditHeader, true, true);
+
+        PostedCreditHeader.Get(CreditNo);
+        PostedCreditHeader.CalcFields("Amount Including VAT");
+        PostedCreditHeader.TestField("Amount Including VAT", InvoiceHeader."Amount Including VAT");
+        if UseTax then
+            VerifyPrepaymentTaxGL(CreditNo, TaxJurisdiction."Reverse Charge (Purchases)", ExpectedTaxLCY);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CorrectiveSalesMemoRejectsChangedNetAmounts()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        CreditHeader: Record "Sales Header";
+        InvoiceHeader: Record "Sales Invoice Header";
+        TempPreviewLine: Record "Sales Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        CopyDocument: Codeunit "Copy Document Mgt.";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        InvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        LibrarySales.CreateSalesHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Sell-to Customer No.");
+        CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocument.CopySalesDocForInvoiceCancelling(InvoiceHeader."No.", CreditHeader);
+        SalesLine.SetRange("Document Type", CreditHeader."Document Type");
+        SalesLine.SetRange("Document No.", CreditHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::Item);
+        SalesLine.FindFirst();
+        SalesLine."Line Amount" += 1;
+        SalesLine.Modify();
+
+        asserterror CorrectionTax.PreviewSales(CreditHeader, SalesLine, TempPreviewLine, TempTaxLine, false);
+
+        Assert.ExpectedError('A corrective credit memo must reverse the original quantities, net amounts, and tax context without changes.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CorrectiveSalesMemoRejectsPartialPosting()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        CreditHeader: Record "Sales Header";
+        InvoiceHeader: Record "Sales Invoice Header";
+        TempPreviewLine: Record "Sales Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        CopyDocument: Codeunit "Copy Document Mgt.";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        InvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        LibrarySales.CreateSalesHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Sell-to Customer No.");
+        CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocument.CopySalesDocForInvoiceCancelling(InvoiceHeader."No.", CreditHeader);
+        SalesLine.SetRange("Document Type", CreditHeader."Document Type");
+        SalesLine.SetRange("Document No.", CreditHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::Item);
+        SalesLine.FindFirst();
+        SalesLine."Qty. to Invoice" := 1;
+        SalesLine.Modify();
+
+        asserterror CorrectionTax.PreviewSales(CreditHeader, SalesLine, TempPreviewLine, TempTaxLine, true);
+
+        Assert.ExpectedError('A corrective credit memo must reverse the original quantities, net amounts, and tax context without changes.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesCorrectionRestoresPartialOrderPrepayments()
+    begin
+        VerifySalesCorrectionPrepayments(true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesCorrectionRestoresDeletedOrderPrepayments()
+    begin
+        VerifySalesCorrectionPrepayments(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesCorrectionRestoresHistoricalPrepaymentExchangeRate()
+    begin
+        VerifySalesCorrectionPrepayments(false, true);
+    end;
+
+    local procedure VerifySalesCorrectionPrepayments(PartialInvoice: Boolean; ForeignCurrency: Boolean = false)
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        CreditHeader: Record "Sales Header";
+        ReplacementHeader: Record "Sales Header";
+        InvoiceHeader: Record "Sales Invoice Header";
+        ReplacementInvoice: Record "Sales Invoice Header";
+        Allocation: Record "Sales Tax Prepayment Buffer";
+        Snapshot: Record "Sales Tax Document Snapshot";
+        Currency: Record Currency;
+        GeneralPostingSetup: Record "General Posting Setup";
+        CopyDocument: Codeunit "Copy Document Mgt.";
+        PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
+        OrderNo: Code[20];
+        OrderLineNo: Integer;
+        CreditNo: Code[20];
+        PrepmtAccount: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        if ForeignCurrency then begin
+            CreateStatisticsCurrency(Currency);
+            SalesHeader."Currency Code" := Currency.Code;
+            SalesHeader."Currency Factor" := 1;
+            SalesHeader.Modify();
+        end;
+        PrepareSalesTaxPrepayment(SalesHeader, SalesLine);
+        GeneralPostingSetup.Get(SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group");
+        PrepmtAccount := GeneralPostingSetup.GetSalesPrepmtAccount();
+        LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+        if ForeignCurrency then begin
+            SalesHeader."Currency Factor" := 2;
+            SalesHeader.Modify();
+        end;
+        OrderNo := SalesHeader."No.";
+        OrderLineNo := SalesLine."Line No.";
+        if PartialInvoice then begin
+            SalesLine.Get(SalesLine."Document Type", OrderNo, OrderLineNo);
+            SalesLine.Validate("Qty. to Ship", 5);
+            SalesLine.Validate("Qty. to Invoice", 5);
+            SalesLine.Modify(true);
+        end;
+        InvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        LibrarySales.CreateSalesHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Sell-to Customer No.");
+        CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocument.CopySalesDocForInvoiceCancelling(InvoiceHeader."No.", CreditHeader);
+        CreditNo := LibrarySales.PostSalesDocument(CreditHeader, true, true);
+        if not PartialInvoice then begin
+            VerifyPrepaymentTaxGL(InvoiceHeader."No.", PrepmtAccount, 100);
+            VerifyPrepaymentTaxGL(CreditNo, PrepmtAccount, -100);
+        end;
+        Snapshot.Get(true, "Sales Tax Document Area"::Sales, 2, InvoiceHeader."No.", Snapshot."Entry Type"::Document, 0);
+        Snapshot.TestField("Reversed By Doc. No.", CreditNo);
+        Assert.AreEqual(15, PrepaymentTax.GetRecordedTax("Sales Tax Document Area"::Sales, OrderNo, OrderLineNo, true, false), 'Cancellation must restore the consumed historical tax.');
+        if PartialInvoice then begin
+            SalesLine.Get(SalesLine."Document Type"::Order, OrderNo, OrderLineNo);
+            SalesLine.TestField("Prepmt Amt Deducted", 0);
+            SalesLine.TestField("Prepmt. Amount Inv. (LCY)", 100);
+        end else
+            Assert.IsFalse(SalesLine.Get(SalesLine."Document Type"::Order, OrderNo, OrderLineNo), 'The fully invoiced order must have been deleted.');
+        TaxDetail."Tax Below Maximum" := 30;
+        TaxDetail."Tax Above Maximum" := 30;
+        TaxDetail.Modify();
+        LibrarySales.CreateSalesHeader(ReplacementHeader, ReplacementHeader."Document Type"::Invoice, InvoiceHeader."Sell-to Customer No.");
+        CopyDocument.SetPropertiesForInvoiceCorrection(true);
+        CopyDocument.CopySalesDocForInvoiceCancelling(InvoiceHeader."No.", ReplacementHeader);
+
+        ReplacementInvoice.Get(LibrarySales.PostSalesDocument(ReplacementHeader, true, true));
+
+        ReplacementInvoice.CalcFields("Amount Including VAT");
+        if not PartialInvoice then
+            VerifyPrepaymentTaxGL(ReplacementInvoice."No.", PrepmtAccount, 100);
+        if PartialInvoice then
+            ReplacementInvoice.TestField("Amount Including VAT", 72.5)
+        else
+            ReplacementInvoice.TestField("Amount Including VAT", 145);
+        Allocation.SetRange("Document Area", "Sales Tax Document Area"::Sales);
+        Allocation.SetRange("Order No.", OrderNo);
+        Allocation.SetRange("Order Line No.", OrderLineNo);
+        Allocation.CalcSums("Deducted Tax Amount");
+        if PartialInvoice then
+            Allocation.TestField("Deducted Tax Amount", 7.5)
+        else
+            Allocation.TestField("Deducted Tax Amount", 15);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseCorrectionReusesRecordedPrepaymentUseTax()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        TaxJurisdiction: Record "Tax Jurisdiction";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CreditHeader: Record "Purchase Header";
+        ReplacementHeader: Record "Purchase Header";
+        InvoiceHeader: Record "Purch. Inv. Header";
+        ReplacementInvoice: Record "Purch. Inv. Header";
+        Allocation: Record "Sales Tax Prepayment Buffer";
+        CopyDocument: Codeunit "Copy Document Mgt.";
+        OrderNo: Code[20];
+        CreditNo: Code[20];
+        PrepmtAccount: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        TaxDetail."Expense/Capitalize" := true;
+        TaxDetail.Modify();
+        TaxJurisdiction.Get(TaxDetail."Tax Jurisdiction Code");
+        TaxJurisdiction."Reverse Charge (Purchases)" := LibraryERM.CreateGLAccountNo();
+        TaxJurisdiction.Modify();
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        PrepmtAccount := CreateTaxPrepaymentAccount(
+            PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group",
+            PurchaseLine."VAT Bus. Posting Group", PurchaseLine."VAT Prod. Posting Group", PurchaseLine."Tax Group Code", true);
+        PurchaseHeader."Prepayment No. Series" := LibraryUtility.GetGlobalNoSeriesCode();
+        PurchaseHeader.Modify();
+        PurchaseLine.Validate("Use Tax", true);
+        PurchaseLine.Validate("Prepayment %", 50);
+        PurchaseLine.Modify(true);
+        OrderNo := PurchaseHeader."No.";
+        LibraryPurchase.PostPurchasePrepaymentInvoice(PurchaseHeader);
+        PurchaseHeader."Vendor Invoice No." := LibraryUtility.GenerateGUID();
+        PurchaseHeader.Modify();
+        InvoiceHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        LibraryPurchase.CreatePurchHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Buy-from Vendor No.");
+        CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocument.CopyPurchaseDocForInvoiceCancelling(InvoiceHeader."No.", CreditHeader);
+        CreditHeader."Vendor Cr. Memo No." := LibraryUtility.GenerateGUID();
+        CreditHeader.Modify();
+        CreditNo := LibraryPurchase.PostPurchaseDocument(CreditHeader, true, true);
+        VerifyPrepaymentTaxGL(CreditNo, PrepmtAccount, 115);
+        VerifyPrepaymentTaxGL(CreditNo, TaxJurisdiction."Reverse Charge (Purchases)", 15);
+        TaxDetail."Tax Below Maximum" := 30;
+        TaxDetail."Tax Above Maximum" := 30;
+        TaxDetail.Modify();
+        LibraryPurchase.CreatePurchHeader(ReplacementHeader, ReplacementHeader."Document Type"::Invoice, InvoiceHeader."Buy-from Vendor No.");
+        CopyDocument.SetPropertiesForInvoiceCorrection(true);
+        CopyDocument.CopyPurchaseDocForInvoiceCancelling(InvoiceHeader."No.", ReplacementHeader);
+        ReplacementHeader."Vendor Invoice No." := LibraryUtility.GenerateGUID();
+        ReplacementHeader.Modify();
+
+        ReplacementInvoice.Get(LibraryPurchase.PostPurchaseDocument(ReplacementHeader, true, true));
+
+        ReplacementInvoice.CalcFields("Amount Including VAT");
+        ReplacementInvoice.TestField("Amount Including VAT", 100);
+        VerifyPrepaymentTaxGL(ReplacementInvoice."No.", PrepmtAccount, -115);
+        VerifyPrepaymentTaxGL(ReplacementInvoice."No.", TaxJurisdiction."Reverse Charge (Purchases)", -45);
+        Allocation.SetRange("Document Area", "Sales Tax Document Area"::Purchase);
+        Allocation.SetRange("Order No.", OrderNo);
+        Allocation.CalcSums("Tax Amount", "Deducted Tax Amount");
+        Allocation.TestField("Tax Amount", 15);
+        Allocation.TestField("Deducted Tax Amount", 15);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CorrectivePostingRollbackPreservesHistoryAndAllocations()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        CreditHeader: Record "Sales Header";
+        InvoiceHeader: Record "Sales Invoice Header";
+        Snapshot: Record "Sales Tax Document Snapshot";
+        CopyDocument: Codeunit "Copy Document Mgt.";
+        SalesPost: Codeunit "Sales-Post";
+        SalesPostYesNo: Codeunit "Sales-Post (Yes/No)";
+        PostingPreview: Codeunit "Gen. Jnl.-Post Preview";
+        PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
+        OrderNo: Code[20];
+        OrderLineNo: Integer;
+        CreditNo: Code[20];
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        PrepareSalesTaxPrepayment(SalesHeader, SalesLine);
+        LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+        OrderNo := SalesHeader."No.";
+        OrderLineNo := SalesLine."Line No.";
+        InvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        LibrarySales.CreateSalesHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Sell-to Customer No.");
+        CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocument.CopySalesDocForInvoiceCancelling(InvoiceHeader."No.", CreditHeader);
+        CreditNo := CreditHeader."No.";
+        Commit();
+        BindSubscription(SalesPostYesNo);
+        PostingPreview.SetContext(SalesPostYesNo, CreditHeader);
+
+        Assert.IsFalse(PostingPreview.Run(), 'Preview must roll back its posting transaction.');
+
+        Assert.IsTrue(PostingPreview.IsSuccess(), 'Corrective posting preview must succeed.');
+        UnbindSubscription(SalesPostYesNo);
+        Snapshot.Get(true, "Sales Tax Document Area"::Sales, 2, InvoiceHeader."No.", Snapshot."Entry Type"::Document, 0);
+        Snapshot.TestField("Reversed By Doc. No.", '');
+        Assert.AreEqual(0, PrepaymentTax.GetRecordedTax("Sales Tax Document Area"::Sales, OrderNo, OrderLineNo, true, false), 'Preview must not restore an allocation.');
+        CreditHeader.Get(CreditHeader."Document Type"::"Credit Memo", CreditNo);
+        SalesPost.SetSuppressCommit(true);
+
+        SalesPost.Run(CreditHeader);
+        asserterror Error('Roll back the corrective posting.');
+
+        Assert.ExpectedError('Roll back the corrective posting.');
+        Snapshot.Get(true, "Sales Tax Document Area"::Sales, 2, InvoiceHeader."No.", Snapshot."Entry Type"::Document, 0);
+        Snapshot.TestField("Reversed By Doc. No.", '');
+        Assert.AreEqual(0, PrepaymentTax.GetRecordedTax("Sales Tax Document Area"::Sales, OrderNo, OrderLineNo, true, false), 'Rolled-back posting must not restore an allocation.');
+        Snapshot.SetRange(Posted, true);
+        Snapshot.SetRange("Document Area", "Sales Tax Document Area"::Sales);
+        Snapshot.SetRange("Document Type", 3);
+        Snapshot.SetRange("Source Invoice No.", InvoiceHeader."No.");
+        Assert.IsTrue(Snapshot.IsEmpty(), 'Rolled-back posting must not retain a posted credit-memo snapshot.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure OrdinaryCopiedCreditMemoContinuesToUseCurrentTax()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        CreditHeader: Record "Sales Header";
+        InvoiceHeader: Record "Sales Invoice Header";
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        CopyDocument: Codeunit "Copy Document Mgt.";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
+    begin
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxSalesOrder(SalesHeader, SalesLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        InvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        TaxDetail."Tax Below Maximum" := 99;
+        TaxDetail."Tax Above Maximum" := 99;
+        TaxDetail.Modify();
+        LibrarySales.CreateSalesHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Sell-to Customer No.");
+        CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocument.CopySalesDoc("Sales Document Type From"::"Posted Invoice", InvoiceHeader."No.", CreditHeader);
+
+        SalesTaxCalculate.CalculateSalesDocumentTax(CreditHeader, SalesLine, TempTaxLine);
+
+        Assert.IsFalse(CorrectionTax.IsCorrection("Sales Tax Document Area"::Sales, 3, CreditHeader."No."), 'An ordinary copy must not acquire corrective linkage.');
+        SalesLine.SetRange("Document Type", CreditHeader."Document Type");
+        SalesLine.SetRange("Document No.", CreditHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::Item);
+        SalesLine.FindFirst();
+        SalesLine.TestField("Amount Including VAT", 398);
+    end;
+
     local procedure PrepareSalesTaxPrepayment(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line")
     begin
         CreateTaxPrepaymentAccount(

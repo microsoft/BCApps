@@ -175,11 +175,19 @@ table 10011 "Sales Tax Amount Line"
         {
             Caption = 'Tax Amounts Specified';
         }
+        field(10047; "Posting Account No."; Code[20])
+        {
+            Caption = 'Posting Account No.';
+        }
+        field(10048; "Tax Allocation Entry No."; Integer)
+        {
+            Caption = 'Tax Allocation Entry No.';
+        }
     }
 
     keys
     {
-        key(Key1; "Tax Area Code for Key", "Tax Jurisdiction Code", "Tax %", "Tax Group Code", "Expense/Capitalize", "Tax Type", "Use Tax", Positive)
+        key(Key1; "Tax Area Code for Key", "Tax Jurisdiction Code", "Tax %", "Tax Group Code", "Expense/Capitalize", "Tax Type", "Use Tax", Positive, "Tax Allocation Entry No.")
         {
             Clustered = true;
         }

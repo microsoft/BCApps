@@ -103,6 +103,7 @@ permissionset 5807 "D365 PURCH DOC, EDIT"
                   tabledata "Return Shipment Line" = R,
                   tabledata "Sales Tax Amount Difference" = RIMD,
                   tabledata "Sales Tax Amount Line" = RIMD,
+                  tabledata "Sales Tax Document Snapshot" = RIMD,
                   tabledata "Sales Tax Prepayment Buffer" = RIMD,
                   tabledata "Ship-to Address" = RIMD,
                   tabledata "Standard General Journal Line" = RIMD,

@@ -1330,6 +1330,7 @@ codeunit 80 "Sales-Post"
     var
         GenJnlLine: Record "Gen. Journal Line";
         PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         TaxBalanceLCY: Decimal;
     begin
         TempDocumentTaxSalesLine.Reset();
@@ -1350,6 +1351,9 @@ codeunit 80 "Sales-Post"
             TempDocumentTaxAmountLine, GenJnlLine, GenJnlPostLine,
             SalesHeader."Currency Code", SalesHeader."Currency Factor", SalesHeader.IsCreditDocType(), TaxBalanceLCY);
         PrepaymentTax.ApplySalesDeductions(SalesHeader, TempSalesLineGlobal, TempDocumentTaxSalesLine, TempDocumentTaxAmountLine, true);
+        CorrectionTax.SavePosted(
+            "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.", GenJnlLineDocNo,
+            SalesHeader."Tax Area Code", SalesHeader."Currency Code", SalesHeader."Currency Factor", TempDocumentTaxAmountLine);
         if SalesHeader.IsCreditDocType() then
             TotalSalesLineLCY."Amount Including VAT" += TaxBalanceLCY - DocumentTaxAllocatedLCY
         else

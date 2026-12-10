@@ -1368,6 +1368,7 @@ permissionset 5117 "D365 AUTOMATION"
                   tabledata "Sales Shipment Line" = Rimd,
                   tabledata "Sales Tax Amount Difference" = RIMD,
                   tabledata "Sales Tax Amount Line" = RIMD,
+                  tabledata "Sales Tax Document Snapshot" = RIMD,
                   tabledata "Sales Tax Prepayment Buffer" = RIMD,
                   tabledata "Salesperson/Purchaser" = RIMD,
                   tabledata Salutation = RIMD,

@@ -41,7 +41,19 @@ codeunit 412 "Sales Tax Document Integration"
         TempSalesLine: Record "Sales Line" temporary;
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         SalesPost: Codeunit "Sales-Post";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
     begin
+        if CorrectionTax.PreviewSales(SalesHeader, SalesLine, TempPreviewSalesLine, TempSalesTaxAmountLine, false) then begin
+            SetStatisticsTaxBaseline(TempSalesTaxAmountLine);
+            SalesPost.SumDocumentTaxLines(SalesHeader, TempPreviewSalesLine, TotalSalesLine, TotalSalesLineLCY, TotalAdjCostLCY);
+            exit;
+        end;
+        if CorrectionTax.PreviewReplacementSales(SalesHeader, SalesLine, TempPreviewSalesLine, TempSalesTaxAmountLine) then begin
+            SetStatisticsTaxBaseline(TempSalesTaxAmountLine);
+            AddSalesInvoiceRounding(SalesHeader, TempPreviewSalesLine, TempSalesTaxAmountLine);
+            SalesPost.SumDocumentTaxLines(SalesHeader, TempPreviewSalesLine, TotalSalesLine, TotalSalesLineLCY, TotalAdjCostLCY);
+            exit;
+        end;
         SavedSalesLine.Copy(SalesLine);
         SalesLine.Reset();
         SalesLine.SetRange("Document Type", SalesHeader."Document Type");
@@ -71,7 +83,19 @@ codeunit 412 "Sales Tax Document Integration"
         TempPurchaseLine: Record "Purchase Line" temporary;
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         PurchPost: Codeunit "Purch.-Post";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
     begin
+        if CorrectionTax.PreviewPurchase(PurchaseHeader, PurchaseLine, TempPreviewPurchaseLine, TempSalesTaxAmountLine, false) then begin
+            SetStatisticsTaxBaseline(TempSalesTaxAmountLine);
+            PurchPost.SumDocumentTaxLines(PurchaseHeader, TempPreviewPurchaseLine, TotalPurchaseLine, TotalPurchaseLineLCY);
+            exit;
+        end;
+        if CorrectionTax.PreviewReplacementPurchase(PurchaseHeader, PurchaseLine, TempPreviewPurchaseLine, TempSalesTaxAmountLine) then begin
+            SetStatisticsTaxBaseline(TempSalesTaxAmountLine);
+            AddPurchaseInvoiceRounding(PurchaseHeader, TempPreviewPurchaseLine, TempSalesTaxAmountLine);
+            PurchPost.SumDocumentTaxLines(PurchaseHeader, TempPreviewPurchaseLine, TotalPurchaseLine, TotalPurchaseLineLCY);
+            exit;
+        end;
         SavedPurchaseLine.Copy(PurchaseLine);
         PurchaseLine.Reset();
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
@@ -104,7 +128,10 @@ codeunit 412 "Sales Tax Document Integration"
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         SalesPost: Codeunit "Sales-Post";
         PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
     begin
+        if CorrectionTax.PreviewSales(SalesHeader, SalesLine, TempPreviewSalesLine, TempSalesTaxAmountLine, ForPosting) then
+            exit;
         SavedSalesLine.Copy(SalesLine);
         SalesLine.Reset();
         SalesLine.SetRange("Document Type", SalesHeader."Document Type");
@@ -151,7 +178,10 @@ codeunit 412 "Sales Tax Document Integration"
     var
         SavedSalesLine: Record "Sales Line";
         CustomerPostingGroup: Record "Customer Posting Group";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
     begin
+        if CorrectionTax.IsCorrection("Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.") then
+            exit;
         CustomerPostingGroup.Get(SalesHeader."Customer Posting Group");
         SavedSalesLine.Copy(TempSalesLine);
         TempSalesLine.SetRange("System-Created Entry", true);
@@ -165,7 +195,10 @@ codeunit 412 "Sales Tax Document Integration"
     var
         SavedPurchaseLine: Record "Purchase Line";
         VendorPostingGroup: Record "Vendor Posting Group";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
     begin
+        if CorrectionTax.IsCorrection("Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.") then
+            exit;
         VendorPostingGroup.Get(PurchaseHeader."Vendor Posting Group");
         SavedPurchaseLine.Copy(TempPurchaseLine);
         TempPurchaseLine.SetRange("System-Created Entry", true);
@@ -187,7 +220,10 @@ codeunit 412 "Sales Tax Document Integration"
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         PurchPost: Codeunit "Purch.-Post";
         PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
     begin
+        if CorrectionTax.PreviewPurchase(PurchaseHeader, PurchaseLine, TempPreviewPurchaseLine, TempSalesTaxAmountLine, ForPosting) then
+            exit;
         SavedPurchaseLine.Copy(PurchaseLine);
         PurchaseLine.Reset();
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
@@ -390,13 +426,16 @@ codeunit 412 "Sales Tax Document Integration"
                         TaxSign := -1;
                     if IsCreditDocument then
                         TaxSign := -TaxSign;
-                    if GenJnlLine."Gen. Posting Type" = GenJnlLine."Gen. Posting Type"::Sale then
-                        TaxGenJnlLine."Account No." := TaxJurisdiction.GetSalesAccount(TaxJurisdiction."Unrealized VAT Type" > 0)
+                    if TempSalesTaxAmountLine."Posting Account No." <> '' then
+                        TaxGenJnlLine."Account No." := TempSalesTaxAmountLine."Posting Account No."
                     else
-                        if TempSalesTaxAmountLine."Use Tax" then
-                            TaxGenJnlLine."Account No." := TaxJurisdiction.GetRevChargeAccount(TaxJurisdiction."Unrealized VAT Type" > 0)
+                        if GenJnlLine."Gen. Posting Type" = GenJnlLine."Gen. Posting Type"::Sale then
+                            TaxGenJnlLine."Account No." := TaxJurisdiction.GetSalesAccount(TaxJurisdiction."Unrealized VAT Type" > 0)
                         else
-                            TaxGenJnlLine."Account No." := TaxJurisdiction.GetPurchAccount(TaxJurisdiction."Unrealized VAT Type" > 0);
+                            if TempSalesTaxAmountLine."Use Tax" then
+                                TaxGenJnlLine."Account No." := TaxJurisdiction.GetRevChargeAccount(TaxJurisdiction."Unrealized VAT Type" > 0)
+                            else
+                                TaxGenJnlLine."Account No." := TaxJurisdiction.GetPurchAccount(TaxJurisdiction."Unrealized VAT Type" > 0);
                     if TempSalesTaxAmountLine."Tax Amounts Specified" then begin
                         TaxAmountLCY := TempSalesTaxAmountLine."Tax Amount";
                         TaxAmountFCY := TempSalesTaxAmountLine."Tax Amount FCY";
@@ -410,7 +449,10 @@ codeunit 412 "Sales Tax Document Integration"
                     end;
                     TaxGenJnlLine."VAT Amount (LCY)" := TaxSign * TaxAmountLCY;
                     TaxGenJnlLine."VAT Amount" := TaxGenJnlLine."VAT Amount (LCY)";
-                    TaxGenJnlLine."VAT Base Amount (LCY)" := TaxSign * Round(TempSalesTaxAmountLine."Tax Base Amount");
+                    if TempSalesTaxAmountLine."Tax Amounts Specified" then
+                        TaxGenJnlLine."VAT Base Amount (LCY)" := TaxSign * TempSalesTaxAmountLine."Tax Base Amount"
+                    else
+                        TaxGenJnlLine."VAT Base Amount (LCY)" := TaxSign * Round(TempSalesTaxAmountLine."Tax Base Amount");
                     TaxGenJnlLine."VAT Base Amount" := TaxGenJnlLine."VAT Base Amount (LCY)";
                     TaxGenJnlLine."Source Curr. VAT Amount" := TaxSign * TaxAmountFCY;
                     if TempSalesTaxAmountLine."Tax Amounts Specified" then
@@ -421,6 +463,13 @@ codeunit 412 "Sales Tax Document Integration"
                     TaxGenJnlLine."VAT Difference" := TaxSign * TempSalesTaxAmountLine."Tax Difference";
                     TaxGenJnlLine.Quantity := TaxSign * TempSalesTaxAmountLine.Quantity;
                     TaxBalanceLCY += TaxGenJnlLine."VAT Amount (LCY)";
+                    TempSalesTaxAmountLine."Posting Account No." := TaxGenJnlLine."Account No.";
+                    TempSalesTaxAmountLine."Tax Amount" := TaxAmountLCY;
+                    TempSalesTaxAmountLine."Tax Amount FCY" := TaxAmountFCY;
+                    TempSalesTaxAmountLine."Tax Base Amount" := TaxSign * TaxGenJnlLine."VAT Base Amount (LCY)";
+                    TempSalesTaxAmountLine."Tax Base Amount FCY" := TaxSign * TaxGenJnlLine."Source Curr. VAT Base Amount";
+                    TempSalesTaxAmountLine."Tax Amounts Specified" := true;
+                    TempSalesTaxAmountLine.Modify();
                     GenJnlPostLine.PostDocumentSalesTaxLine(TaxGenJnlLine, TempSalesTaxAmountLine);
                 end;
             until TempSalesTaxAmountLine.Next() = 0;
@@ -1086,9 +1135,11 @@ codeunit 412 "Sales Tax Document Integration"
         TaxDifference: Record "Sales Tax Amount Difference";
         Currency: Record Currency;
         OtherEditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         TotalDifference: Decimal;
         MaxDifference: Decimal;
     begin
+        CorrectionTax.CheckEditableTaxLines(DocumentArea, DocumentType, DocumentNo, EditedTaxLine);
         Currency.Initialize(CurrencyCode);
         MaxDifference := Currency."Max. VAT Difference Allowed";
         if CurrencyCode <> '' then
@@ -1111,7 +1162,7 @@ codeunit 412 "Sales Tax Document Integration"
                     if not TempCurrentTaxLine.Get(
                         EditedTaxLine."Tax Area Code for Key", EditedTaxLine."Tax Jurisdiction Code", EditedTaxLine."Tax %",
                         EditedTaxLine."Tax Group Code", EditedTaxLine."Expense/Capitalize", EditedTaxLine."Tax Type",
-                        EditedTaxLine."Use Tax", EditedTaxLine.Positive)
+                        EditedTaxLine."Use Tax", EditedTaxLine.Positive, EditedTaxLine."Tax Allocation Entry No.")
                     then
                         Error(TaxSpecificationChangedErr);
                     EditedTaxLine.TestField("Tax %");

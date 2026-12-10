@@ -340,11 +340,17 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         TempSalesLine: Record "Sales Line" temporary;
         TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
         TempUntaxedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         DocumentTaxCountry: Enum "Sales Tax Country";
         DocumentExchangeFactor: Decimal;
         DocumentTaxRounding: Decimal;
         UpdateDeferralSchedule: Boolean;
     begin
+        if CorrectionTax.CalculateSales(SalesHeader, SalesLine, TempSalesTaxAmountLine) then
+            exit(true);
+        if not QuantityContext then
+            if CorrectionTax.CalculateReplacementSales(SalesHeader, SalesLine, TempSalesTaxAmountLine) then
+                exit(true);
         if SalesHeader."Tax Area Code" = '' then
             exit(false);
         HeaderTaxArea.Get(SalesHeader."Tax Area Code");
@@ -476,11 +482,17 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         TempPurchaseLine: Record "Purchase Line" temporary;
         TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
         TempUntaxedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         DocumentTaxCountry: Enum "Sales Tax Country";
         DocumentExchangeFactor: Decimal;
         DocumentTaxRounding: Decimal;
         UpdateDeferralSchedule: Boolean;
     begin
+        if CorrectionTax.CalculatePurchase(PurchaseHeader, PurchaseLine, TempSalesTaxAmountLine) then
+            exit(true);
+        if not QuantityContext then
+            if CorrectionTax.CalculateReplacementPurchase(PurchaseHeader, PurchaseLine, TempSalesTaxAmountLine) then
+                exit(true);
         if PurchaseHeader."Tax Area Code" = '' then
             exit(false);
         HeaderTaxArea.Get(PurchaseHeader."Tax Area Code");

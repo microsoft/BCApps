@@ -374,6 +374,84 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
             until TempAllocation.Next() = 0;
     end;
 
+    procedure RestoreDeduction(Delta: Record "Sales Tax Prepayment Buffer")
+    var
+        Allocation: Record "Sales Tax Prepayment Buffer";
+        SalesLine: Record "Sales Line";
+        PurchaseLine: Record "Purchase Line";
+        OrderLineExists: Boolean;
+    begin
+        if Delta."Document Area" = "Sales Tax Document Area"::Sales then
+            OrderLineExists := SalesLine.Get(SalesLine."Document Type"::Order, Delta."Order No.", Delta."Order Line No.")
+        else
+            OrderLineExists := PurchaseLine.Get(PurchaseLine."Document Type"::Order, Delta."Order No.", Delta."Order Line No.");
+        Allocation.LockTable();
+        Allocation := Delta;
+        if not Allocation.Find() then begin
+            if OrderLineExists then
+                Error(MissingAllocationErr, Delta."Order No.", Delta."Order Line No.");
+            Allocation.Insert();
+            exit;
+        end;
+        if (Allocation."Tax Area Code" <> Delta."Tax Area Code") or
+           (Allocation."Dimension Set ID" <> Delta."Dimension Set ID") or
+           (Allocation."G/L Account No." <> Delta."G/L Account No.") or (Allocation."Job No." <> Delta."Job No.")
+        then
+            Error(ChangedAllocationErr, Delta."Order No.", Delta."Order Line No.");
+        if OrderLineExists then begin
+            if (Allocation."Deducted Tax Base Amount FCY" < Delta."Tax Base Amount FCY") or
+               (Allocation."Deducted Tax Base Amount" < Delta."Tax Base Amount")
+            then
+                Error(MissingAllocationErr, Delta."Order No.", Delta."Order Line No.");
+            Allocation."Deducted Tax Amount" -= Delta."Tax Amount";
+            Allocation."Deducted Tax Amount FCY" -= Delta."Tax Amount FCY";
+            Allocation."Deducted Tax Base Amount" -= Delta."Tax Base Amount";
+            Allocation."Deducted Tax Base Amount FCY" -= Delta."Tax Base Amount FCY";
+        end else begin
+            Allocation."Tax Amount" += Delta."Tax Amount";
+            Allocation."Tax Amount FCY" += Delta."Tax Amount FCY";
+            Allocation."Tax Base Amount" += Delta."Tax Base Amount";
+            Allocation."Tax Base Amount FCY" += Delta."Tax Base Amount FCY";
+        end;
+        Allocation.Modify();
+    end;
+
+    procedure ConsumeRecorded(var TempAllocation: Record "Sales Tax Prepayment Buffer" temporary)
+    var
+        Allocation: Record "Sales Tax Prepayment Buffer";
+    begin
+        Allocation.LockTable();
+        TempAllocation.Reset();
+        if TempAllocation.FindSet() then
+            repeat
+                Allocation := TempAllocation;
+                if not Allocation.Find() then
+                    Error(MissingAllocationErr, TempAllocation."Order No.", TempAllocation."Order Line No.");
+                if (Allocation."Tax Base Amount FCY" - Allocation."Deducted Tax Base Amount FCY" < TempAllocation."Tax Base Amount FCY") or
+                   (Allocation."Tax Base Amount" - Allocation."Deducted Tax Base Amount" < TempAllocation."Tax Base Amount") or
+                   not HasRecordedAmount(Allocation."Tax Amount" - Allocation."Deducted Tax Amount", TempAllocation."Tax Amount") or
+                   not HasRecordedAmount(Allocation."Tax Amount FCY" - Allocation."Deducted Tax Amount FCY", TempAllocation."Tax Amount FCY")
+                then
+                    Error(InvalidPrepaymentErr, TempAllocation."Order No.", TempAllocation."Order Line No.");
+                if Allocation."Tax Base Amount FCY" - Allocation."Deducted Tax Base Amount FCY" = TempAllocation."Tax Base Amount FCY" then
+                    if (Allocation."Tax Base Amount" - Allocation."Deducted Tax Base Amount" <> TempAllocation."Tax Base Amount") or
+                       (Allocation."Tax Amount" - Allocation."Deducted Tax Amount" <> TempAllocation."Tax Amount") or
+                       (Allocation."Tax Amount FCY" - Allocation."Deducted Tax Amount FCY" <> TempAllocation."Tax Amount FCY")
+                    then
+                        Error(ChangedAllocationErr, TempAllocation."Order No.", TempAllocation."Order Line No.");
+            until TempAllocation.Next() = 0;
+        Save(TempAllocation, false, true);
+    end;
+
+    local procedure HasRecordedAmount(Available: Decimal; Required: Decimal): Boolean
+    begin
+        if Required > 0 then
+            exit(Available >= Required);
+        if Required < 0 then
+            exit(Available <= Required);
+        exit(true);
+    end;
+
     procedure GetLineTax(var TempAllocation: Record "Sales Tax Prepayment Buffer" temporary; LineNo: Integer; Expense: Boolean; FCY: Boolean) Amount: Decimal
     begin
         TempAllocation.Reset();
@@ -462,6 +540,8 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
                     TaxLine."Tax Base Amount" := Sign * TempAllocation."Tax Base Amount";
                     TaxLine."Tax Base Amount FCY" := Sign * TempAllocation."Tax Base Amount FCY";
                     TaxLine."Tax Amounts Specified" := true;
+                    // Recorded deductions must not merge with newly calculated negative lines.
+                    TaxLine."Tax Allocation Entry No." := 1;
                     TempTaxLine := TaxLine;
                     if TempTaxLine.Find() then begin
                         TempTaxLine."Tax Amount" += TaxLine."Tax Amount";
@@ -563,10 +643,13 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
         ShipmentLine: Record "Sales Shipment Line";
         Currency: Record Currency;
         GenPostingSetup: Record "General Posting Setup";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         TaxAmount: Decimal;
         OrderNo: Code[20];
         OrderLineNo: Integer;
     begin
+        if CorrectionTax.ApplyReplacementSales(SalesHeader, TempPreviewLine, TempTaxLine, Persist) then
+            exit;
         Currency.Initialize(SalesHeader."Currency Code");
         SavedSourceLine.Copy(TempSourceLine);
         TempSourceLine.Reset();
@@ -586,7 +669,7 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
                 AddDeductionScope(
                     TempScope, "Sales Tax Document Area"::Sales, OrderNo, OrderLineNo,
                     TempSourceLine."Prepmt Amt to Deduct", TempSourceLine."Prepmt. Amt. Inv." - TempSourceLine."Prepmt Amt Deducted",
-                    GenPostingSetup.GetSalesPrepmtAccount(), TempSourceLine."Dimension Set ID");
+                    TempSourceLine."Prepmt. Amount Inv. (LCY)", GenPostingSetup.GetSalesPrepmtAccount(), TempSourceLine."Dimension Set ID");
                 if not Persist then begin
                     FindSalesDeductionLine(TempPreviewLine, TempSourceLine, GenPostingSetup.GetSalesPrepmtAccount(), TempSyntheticLine);
                     TempPreviewLine.Modify();
@@ -609,8 +692,11 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
             until TempScope.Next() = 0;
         TempSourceLine.Copy(SavedSourceLine);
         TempPreviewLine.Reset();
-        if Persist then
-            Save(TempAllDeductions, false, true)
+        if Persist then begin
+            CorrectionTax.CaptureConsumption(
+                "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.", TempAllDeductions, TempScope);
+            Save(TempAllDeductions, false, true);
+        end
         else
             CopyTaxLines(TempAllDeductions, TempTaxLine, -1);
     end;
@@ -628,11 +714,14 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
         ReceiptLine: Record "Purch. Rcpt. Line";
         Currency: Record Currency;
         GenPostingSetup: Record "General Posting Setup";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         TaxAmount: Decimal;
         Expense: Decimal;
         OrderNo: Code[20];
         OrderLineNo: Integer;
     begin
+        if CorrectionTax.ApplyReplacementPurchase(PurchaseHeader, TempPreviewLine, TempTaxLine, Persist) then
+            exit;
         Currency.Initialize(PurchaseHeader."Currency Code");
         SavedSourceLine.Copy(TempSourceLine);
         TempSourceLine.Reset();
@@ -652,7 +741,7 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
                 AddDeductionScope(
                     TempScope, "Sales Tax Document Area"::Purchase, OrderNo, OrderLineNo,
                     TempSourceLine."Prepmt Amt to Deduct", TempSourceLine."Prepmt. Amt. Inv." - TempSourceLine."Prepmt Amt Deducted",
-                    GenPostingSetup.GetPurchPrepmtAccount(), TempSourceLine."Dimension Set ID");
+                    TempSourceLine."Prepmt. Amount Inv. (LCY)", GenPostingSetup.GetPurchPrepmtAccount(), TempSourceLine."Dimension Set ID");
                 if not Persist then begin
                     FindPurchaseDeductionLine(TempPreviewLine, TempSourceLine, GenPostingSetup.GetPurchPrepmtAccount(), TempSyntheticLine);
                     TempPreviewLine.Modify();
@@ -676,8 +765,11 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
             until TempScope.Next() = 0;
         TempSourceLine.Copy(SavedSourceLine);
         TempPreviewLine.Reset();
-        if Persist then
-            Save(TempAllDeductions, false, true)
+        if Persist then begin
+            CorrectionTax.CaptureConsumption(
+                "Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.", TempAllDeductions, TempScope);
+            Save(TempAllDeductions, false, true);
+        end
         else
             CopyTaxLines(TempAllDeductions, TempTaxLine, -1);
     end;
@@ -740,7 +832,7 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
     local procedure AddDeductionScope(
         var TempScope: Record "Sales Tax Prepayment Buffer" temporary;
         DocumentArea: Enum "Sales Tax Document Area"; OrderNo: Code[20]; LineNo: Integer;
-        AmountToDeduct: Decimal; RemainingPrepayment: Decimal; AccountNo: Code[20]; DimensionSetID: Integer)
+        AmountToDeduct: Decimal; RemainingPrepayment: Decimal; RemainingPrepaymentLCY: Decimal; AccountNo: Code[20]; DimensionSetID: Integer)
     begin
         TempScope.Init();
         TempScope."Document Area" := DocumentArea;
@@ -748,6 +840,7 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
         TempScope."Order Line No." := LineNo;
         if not TempScope.Find() then begin
             TempScope."Tax Base Amount" := RemainingPrepayment;
+            TempScope."Deducted Tax Base Amount" := RemainingPrepaymentLCY;
             TempScope."G/L Account No." := AccountNo;
             TempScope."Dimension Set ID" := DimensionSetID;
             TempScope.Insert();
