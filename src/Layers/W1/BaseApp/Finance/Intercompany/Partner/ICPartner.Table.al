@@ -578,7 +578,7 @@ table 413 "IC Partner"
 
     /// <summary>
     /// Turns off the indexes on the "IC Partner Code" field of the G/L Entry, Customer and Vendor tables in the current company
-    /// if the company has no IC partners. The indexes are turned on again when an IC partner is created.
+    /// if the company has no IC partners. The indexes are turned on again when an IC partner is created. Only runs on SaaS infrastructure.
     /// </summary>
     internal procedure DisableICPartnerCodeIndexesIfICNotUsed()
     var
@@ -593,7 +593,7 @@ table 413 "IC Partner"
 
     /// <summary>
     /// Queues the indexes on the "IC Partner Code" field of the G/L Entry, Customer and Vendor tables to be turned on again
-    /// if this is the first IC partner in the company and the indexes are turned off.
+    /// if this is the first IC partner in the company and the indexes are turned off. Only runs on SaaS infrastructure.
     /// </summary>
     internal procedure EnableICPartnerCodeIndexesIfFirstICPartner()
     var
@@ -613,7 +613,13 @@ table 413 "IC Partner"
         GLEntry: Record "G/L Entry";
         Customer: Record Customer;
         Vendor: Record Vendor;
+        EnvironmentInformation: Codeunit "Environment Information";
     begin
+        // Reading the index state through the Database Index table requires the VIEW SERVER STATE permission on SQL Server,
+        // which the Business Central server's SQL login often doesn't have outside SaaS, so only change indexes on SaaS infrastructure.
+        if not EnvironmentInformation.IsSaaSInfrastructure() then
+            exit;
+
         SetICPartnerCodeIndex(Database::"G/L Entry", GLEntry.FieldNo("IC Partner Code"), Enable);
         SetICPartnerCodeIndex(Database::Customer, Customer.FieldNo("IC Partner Code"), Enable);
         SetICPartnerCodeIndex(Database::Vendor, Vendor.FieldNo("IC Partner Code"), Enable);
