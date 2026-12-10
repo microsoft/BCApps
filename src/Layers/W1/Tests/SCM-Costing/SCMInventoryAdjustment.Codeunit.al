@@ -18,6 +18,8 @@ codeunit 137037 "SCM Inventory Adjustment"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryInventory: Codeunit "Library - Inventory";
+        LibraryAssert: Codeunit Assert;
         isInitialized: Boolean;
         ProductionOrderNo: Code[20];
         RandomConsumptionQty: Integer;
@@ -565,6 +567,72 @@ codeunit 137037 "SCM Inventory Adjustment"
         OpenProductionJournal(ProductionOrder);
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure AdjustCostPostsOnFirstAllowedDateFromGLSetupDateFormula()
+    var
+        Item: Record Item;
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        // [FEATURE] [Adjust Cost Item Entries] [Allowed Posting Dates]
+        // [SCENARIO] Adjust cost posts the adjustment on the first allowed date calculated from the G/L Setup date formula when "Allow Posting From" and "Allow Posting To" are empty.
+        Initialize();
+
+        // [GIVEN] Automatic Cost Adjustment = Never. No allowed posting dates in G/L Setup and no User Setup for the current user.
+        LibraryInventory.SetAutomaticCostAdjmtNever();
+        ClearAllowedPostingDates();
+
+        // [GIVEN] Negative adjustment of an item on date "D0" = one month before the current week, with a purchase cost change that requires cost adjustment.
+        CreateNegativeAdjmtWithCostChange(Item, CalcDate('<-CW-1M>', Today()));
+
+        // [GIVEN] G/L Setup "Allow Posting From DateFormula" = "-CW-1D" and "Allow Posting To DateFormula" = "CW+1D", "Allow Posting From" and "Allow Posting To" are empty.
+        GeneralLedgerSetup.Get();
+        Evaluate(GeneralLedgerSetup."Allow Posting From DateFormula", '<-CW-1D>');
+        GeneralLedgerSetup.Validate("Allow Posting From DateFormula");
+        Evaluate(GeneralLedgerSetup."Allow Posting To DateFormula", '<CW+1D>');
+        GeneralLedgerSetup.Validate("Allow Posting To DateFormula");
+        GeneralLedgerSetup.Modify(true);
+
+        // [WHEN] Run Adjust Cost - Item Entries.
+        LibraryCosting.AdjustCostItemEntries(Item."No.", '');
+
+        // [THEN] No posting date error. The cost adjustment of the negative adjustment is posted on "-CW-1D" calculated from today.
+        VerifyNegativeAdjmtCostAdjmtPostingDate(Item."No.", CalcDate('<-CW-1D>', Today()));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure AdjustCostPostsOnAllowPostingFromWhenGLSetupAllowPostingDatesAreSet()
+    var
+        Item: Record Item;
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        AllowPostingFrom: Date;
+    begin
+        // [FEATURE] [Adjust Cost Item Entries] [Allowed Posting Dates]
+        // [SCENARIO] Adjust cost posts the adjustment on "Allow Posting From" when the fixed allowed posting dates are set in G/L Setup.
+        Initialize();
+
+        // [GIVEN] Automatic Cost Adjustment = Never. No allowed posting dates in G/L Setup and no User Setup for the current user.
+        LibraryInventory.SetAutomaticCostAdjmtNever();
+        ClearAllowedPostingDates();
+
+        // [GIVEN] Negative adjustment of an item on date "D0" = one month before the current week, with a purchase cost change that requires cost adjustment.
+        CreateNegativeAdjmtWithCostChange(Item, CalcDate('<-CW-1M>', Today()));
+
+        // [GIVEN] G/L Setup "Allow Posting From" = "D1" (start of the current week - 1 day) and "Allow Posting To" = end of the current week + 1 day.
+        AllowPostingFrom := CalcDate('<-CW-1D>', Today());
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Allow Posting From" := AllowPostingFrom;
+        GeneralLedgerSetup."Allow Posting To" := CalcDate('<CW+1D>', Today());
+        GeneralLedgerSetup.Modify();
+
+        // [WHEN] Run Adjust Cost - Item Entries.
+        LibraryCosting.AdjustCostItemEntries(Item."No.", '');
+
+        // [THEN] The cost adjustment of the negative adjustment is posted on "D1".
+        VerifyNegativeAdjmtCostAdjmtPostingDate(Item."No.", AllowPostingFrom);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -580,10 +648,67 @@ codeunit 137037 "SCM Inventory Adjustment"
         LibraryERMCountryData.CreateVATData();
         LibraryERMCountryData.UpdateGeneralPostingSetup();
         LibrarySetupStorage.Save(DATABASE::"Sales & Receivables Setup");
+        LibrarySetupStorage.Save(DATABASE::"General Ledger Setup");
+        LibrarySetupStorage.Save(DATABASE::"Inventory Setup");
 
         isInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"SCM Inventory Adjustment");
+    end;
+
+    local procedure ClearAllowedPostingDates()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        UserSetup: Record "User Setup";
+        BlankDateFormula: DateFormula;
+    begin
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Allow Posting From" := 0D;
+        GeneralLedgerSetup."Allow Posting To" := 0D;
+        GeneralLedgerSetup."Allow Posting From DateFormula" := BlankDateFormula;
+        GeneralLedgerSetup."Allow Posting To DateFormula" := BlankDateFormula;
+        GeneralLedgerSetup.Modify();
+
+        if UserSetup.Get(UserId()) then
+            UserSetup.Delete();
+    end;
+
+    local procedure CreateNegativeAdjmtWithCostChange(var Item: Record Item; PostingDate: Date)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Qty: Decimal;
+    begin
+        Qty := LibraryRandom.RandInt(10);
+        LibraryInventory.CreateItem(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
+        PurchaseHeader.Validate("Posting Date", PostingDate);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", Qty);
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 20, 2));
+        PurchaseLine.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+        LibraryInventory.PostNegativeAdjustment(Item, '', '', '', Qty, PostingDate, 0);
+
+        PurchaseLine.Find();
+        PurchaseLine.Validate("Direct Unit Cost", PurchaseLine."Direct Unit Cost" + LibraryRandom.RandDecInRange(10, 20, 2));
+        PurchaseLine.Modify(true);
+        PurchaseHeader.Find();
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+    end;
+
+    local procedure VerifyNegativeAdjmtCostAdjmtPostingDate(ItemNo: Code[20]; ExpectedPostingDate: Date)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ValueEntry: Record "Value Entry";
+    begin
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::"Negative Adjmt.");
+        ItemLedgerEntry.FindFirst();
+        ValueEntry.SetRange("Item Ledger Entry No.", ItemLedgerEntry."Entry No.");
+        ValueEntry.SetRange(Adjustment, true);
+        ValueEntry.FindFirst();
+        LibraryAssert.AreEqual(ExpectedPostingDate, ValueEntry."Posting Date", ValueEntry.FieldCaption("Posting Date"));
     end;
 
     local procedure CreateItemsAndCopyToTemp(var TempItem: Record Item temporary; CostingMethod: array[2] of Enum "Costing Method"; NoOfItems: Integer)
