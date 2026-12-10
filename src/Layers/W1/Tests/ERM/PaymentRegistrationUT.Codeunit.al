@@ -1950,7 +1950,7 @@ codeunit 134700 "Payment Registration UT"
         exit(BankAccount."No.")
     end;
 
-    local procedure CreateCustomerLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; DocumentType: Enum "Gen. Journal Document Type"; IsOpen: Boolean: BigInteger
+    local procedure CreateCustomerLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; DocumentType: Enum "Gen. Journal Document Type"; IsOpen: Boolean): BigInteger
     begin
         if CustLedgerEntry.FindLast() then;
         CustLedgerEntry.Init();

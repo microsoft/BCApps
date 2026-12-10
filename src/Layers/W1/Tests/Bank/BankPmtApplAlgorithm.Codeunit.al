@@ -6436,7 +6436,7 @@
         BankPmtApplSettings.Modify();
     end;
 
-    local procedure PostCustomerInvoiceWithPostingDate(CustomerNo: Code[20]; Amount: Decimal; PostingDate: Date: BigInteger
+    local procedure PostCustomerInvoiceWithPostingDate(CustomerNo: Code[20]; Amount: Decimal; PostingDate: Date): BigInteger
     var
         Item: Record Item;
         SalesHeader: Record "Sales Header";
@@ -6463,7 +6463,7 @@
         exit(CustLedgerEntry."Entry No.");
     end;
 
-    local procedure PostVendorInvoiceWithPostingDate(VendorNo: Code[20]; Amount: Decimal; PostingDate: Date: BigInteger
+    local procedure PostVendorInvoiceWithPostingDate(VendorNo: Code[20]; Amount: Decimal; PostingDate: Date): BigInteger
     var
         Item: Record Item;
         PurchaseHeader: Record "Purchase Header";

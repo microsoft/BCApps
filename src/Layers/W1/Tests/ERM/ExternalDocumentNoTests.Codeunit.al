@@ -206,7 +206,7 @@ codeunit 134345 "External Document No. Tests"
         exit(MaxStrLen(VendorLedgerEntry."External Document No."));
     end;
 
-    local procedure MockVendorLedgerEntry(VendNo: Code[20]; DocumentDate: Date; ExtDocNo: Text; Reversed: Boolean: BigInteger
+    local procedure MockVendorLedgerEntry(VendNo: Code[20]; DocumentDate: Date; ExtDocNo: Text; Reversed: Boolean): BigInteger
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
