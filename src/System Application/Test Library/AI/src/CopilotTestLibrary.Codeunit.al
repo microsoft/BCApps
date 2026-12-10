@@ -66,4 +66,11 @@ codeunit 132932 "Copilot Test Library"
         CopilotSettings.Modify();
     end;
 
+    procedure SelectQuotaDecision(UseSessionPrincipal: Boolean; V1CanConsume: Boolean; V2CanConsume: Boolean; V2IsActive: Boolean): Boolean
+    var
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+    begin
+        exit(CopilotQuotaImpl.SelectQuotaDecision(UseSessionPrincipal, V1CanConsume, V2CanConsume, V2IsActive));
+    end;
+
 }
