@@ -20,6 +20,7 @@ page 6929 "Expense Report Lines API"
     ODataKeyFields = SystemId;
     SourceTable = "Expense Report Line";
     AboutText = 'Provides access to data from the Expense Report Line table';
+    Permissions = tabledata "EA Corp Card" = r;
 
     layout
     {
@@ -277,6 +278,11 @@ page 6929 "Expense Report Lines API"
                 field(creditCardFeedNo; Rec."Credit Card Feed No.")
                 {
                     Caption = 'Credit Card Feed No.';
+                    Editable = false;
+                }
+                field(corporateCardId; Rec."Corporate Card Id")
+                {
+                    Caption = 'Corporate Card Id';
                 }
                 field(expenseDetailRequired; Rec."Expense Detail Required")
                 {
@@ -285,6 +291,26 @@ page 6929 "Expense Report Lines API"
                 field(expenseExtDocNo; Rec."Expense Ext. Doc. No.")
                 {
                     Caption = 'Expense External Document No.';
+                }
+                field(noReceiptType; Rec."No Receipt Type")
+                {
+                    Caption = 'No Receipt Type';
+                    Editable = false;
+                }
+                field(noReceiptReason; Rec."No Receipt Reason")
+                {
+                    Caption = 'No Receipt Reason';
+                    Editable = false;
+                }
+                field(noReceiptDeclarationId; Rec."No Receipt Declaration ID")
+                {
+                    Caption = 'No Receipt Declaration Id';
+                    Editable = false;
+                }
+                field(complianceStatus; Rec."Compliance Status")
+                {
+                    Caption = 'Compliance Status';
+                    Editable = false;
                 }
                 field(createdByExpenseUserId; Rec."Created By Exp. User Id")
                 {
@@ -499,11 +525,13 @@ page 6929 "Expense Report Lines API"
     local procedure UpdateExpenseUserNoFromSystemId()
     var
         ExpenseUser: Record "Expense User";
+        CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
         NewExpenseUserNo: Code[20];
     begin
         NewExpenseUserNo := ExpenseUser.GetExpenseUserNoBySystemId(ExpenseUserSystemId);
         if (NewExpenseUserNo <> '') and (Rec."Expense User No." <> NewExpenseUserNo) then
             Rec."Expense User No." := NewExpenseUserNo;
+        CorpCardSelectionMgt.ValidateReportLine(Rec, false);
     end;
 
     [ServiceEnabled]
@@ -549,6 +577,32 @@ page 6929 "Expense Report Lines API"
     procedure MarkPoliciesEvaluated(var ActionContext: WebServiceActionContext; EvaluatedSubjectVersion: Integer)
     begin
         Rec.MarkPoliciesEvaluated(EvaluatedSubjectVersion);
+
+        ActionContext.SetObjectType(ObjectType::Page);
+        ActionContext.SetObjectId(Page::"Expense Report Lines API");
+        ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
+        ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
+    procedure CreateNoReceiptDeclaration(var ActionContext: WebServiceActionContext; reason: Text; attestationConfirmed: Boolean)
+    var
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        NoReceiptDeclarationMgt.CreateDeclaration(Rec, reason, attestationConfirmed);
+
+        ActionContext.SetObjectType(ObjectType::Page);
+        ActionContext.SetObjectId(Page::"Expense Report Lines API");
+        ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
+        ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
+    procedure CancelNoReceiptDeclaration(var ActionContext: WebServiceActionContext)
+    var
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        NoReceiptDeclarationMgt.CancelDeclaration(Rec);
 
         ActionContext.SetObjectType(ObjectType::Page);
         ActionContext.SetObjectId(Page::"Expense Report Lines API");
