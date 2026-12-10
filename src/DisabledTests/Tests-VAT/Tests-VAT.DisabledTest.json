@@ -968,14 +968,12 @@
   {
     "codeunitId": 134029,
     "codeunitName": "ERM VAT On Gen Journal Line",
-    "method": "NegativeVATDiffOnGenJnlLine",
-    "scope": "BCApps"
+    "method": "NegativeVATDiffOnGenJnlLine"
   },
   {
     "codeunitId": 134029,
     "codeunitName": "ERM VAT On Gen Journal Line",
-    "method": "PositiveVATDiffOnGenJnlLine",
-    "scope": "BCApps"
+    "method": "PositiveVATDiffOnGenJnlLine"
   },
   {
     "codeunitId": 134029,
@@ -2984,20 +2982,17 @@
   {
     "codeunitId": 134090,
     "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
-    "method": "PurchCreditMemoWithVAT",
-    "scope": "BCApps"
+    "method": "PurchCreditMemoWithVAT"
   },
   {
     "codeunitId": 134090,
     "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
-    "method": "PurchInvoiceWithVAT",
-    "scope": "BCApps"
+    "method": "PurchInvoiceWithVAT"
   },
   {
     "codeunitId": 134090,
     "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
-    "method": "PurchPmtDiscountWithVAT",
-    "scope": "BCApps"
+    "method": "PurchPmtDiscountWithVAT"
   },
   {
     "codeunitId": 134090,
@@ -3020,8 +3015,7 @@
   {
     "codeunitId": 134090,
     "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
-    "method": "SalesPmtDiscountWithVAT",
-    "scope": "BCApps"
+    "method": "SalesPmtDiscountWithVAT"
   },
   {
     "codeunitId": 134090,
@@ -3086,8 +3080,7 @@
   {
     "codeunitId": 134126,
     "codeunitName": "ERM Reversal VAT Entries",
-    "method": "VATAmountOnGeneralJournalLine",
-    "scope": "BCApps"
+    "method": "VATAmountOnGeneralJournalLine"
   },
   {
     "codeunitId": 134130,
@@ -3398,8 +3391,7 @@
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "NonDeductibleVATInPurchaseInvoice",
-    "scope": "BCApps"
+    "method": "NonDeductibleVATInPurchaseInvoice"
   },
   {
     "codeunitId": 134284,
@@ -3458,20 +3450,17 @@
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PurchInvWithNonDedAndDeprUntilFADateBeforeInvDate",
-    "scope": "BCApps"
+    "method": "PurchInvWithNonDedAndDeprUntilFADateBeforeInvDate"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "ReverseChargeVATAmtOnAcqAccountWhenZeroDedPctAndBlankNDVATAccount",
-    "scope": "BCApps"
+    "method": "ReverseChargeVATAmtOnAcqAccountWhenZeroDedPctAndBlankNDVATAccount"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "VATAmtOnAcqAccountWhenZeroDedPctAndBlankNDVATAccount",
-    "scope": "BCApps"
+    "method": "VATAmtOnAcqAccountWhenZeroDedPctAndBlankNDVATAccount"
   },
   {
     "codeunitId": 134284,

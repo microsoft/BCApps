@@ -620,8 +620,7 @@
   {
     "codeunitId": 132684,
     "codeunitName": "Azure OpenAI Test",
-    "method": "TestIsEnabledRejectPrivacyNotice",
-    "scope": "BCApps"
+    "method": "TestIsEnabledRejectPrivacyNotice"
   },
   {
     "codeunitId": 132905,
@@ -860,104 +859,87 @@
   {
     "codeunitId": 132919,
     "codeunitName": "ABS Container Client Test",
-    "method": "CreateContainerFailedTest",
-    "scope": "BCApps"
+    "method": "CreateContainerFailedTest"
   },
   {
     "codeunitId": 132919,
     "codeunitName": "ABS Container Client Test",
-    "method": "CreateContainerSharedKeyTest",
-    "scope": "BCApps"
+    "method": "CreateContainerSharedKeyTest"
   },
   {
     "codeunitId": 132919,
     "codeunitName": "ABS Container Client Test",
-    "method": "LeaseContainerTest",
-    "scope": "BCApps"
+    "method": "LeaseContainerTest"
   },
   {
     "codeunitId": 132919,
     "codeunitName": "ABS Container Client Test",
-    "method": "ListContainersTest",
-    "scope": "BCApps"
+    "method": "ListContainersTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "BlobExistsTest",
-    "scope": "BCApps"
+    "method": "BlobExistsTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "GetBlobPropertiesTest",
-    "scope": "BCApps"
+    "method": "GetBlobPropertiesTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "GetBlockBlobChangedTagsTest",
-    "scope": "BCApps"
+    "method": "GetBlockBlobChangedTagsTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "GetBlockBlobEmptyTagsTest",
-    "scope": "BCApps"
+    "method": "GetBlockBlobEmptyTagsTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "GetBlockBlobMetaDataTest",
-    "scope": "BCApps"
+    "method": "GetBlockBlobMetaDataTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "GetBlockBlobTagsTest",
-    "scope": "BCApps"
+    "method": "GetBlockBlobTagsTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "LeaseBlobTest",
-    "scope": "BCApps"
+    "method": "LeaseBlobTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "ListBlobHierarchyTest",
-    "scope": "BCApps"
+    "method": "ListBlobHierarchyTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "ListBlobsTest",
-    "scope": "BCApps"
+    "method": "ListBlobsTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "ListBlobsTestIncludeTags",
-    "scope": "BCApps"
+    "method": "ListBlobsTestIncludeTags"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "ListBlobsTestNextMarker",
-    "scope": "BCApps"
+    "method": "ListBlobsTestNextMarker"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "PutBlobBlockBlobStreamTest",
-    "scope": "BCApps"
+    "method": "PutBlobBlockBlobStreamTest"
   },
   {
     "codeunitId": 132920,
     "codeunitName": "ABS Blob Client Test",
-    "method": "PutMultipleBlocksTextToSingleBlobTest",
-    "scope": "BCApps"
+    "method": "PutMultipleBlocksTextToSingleBlobTest"
   },
   {
     "codeunitId": 132928,
@@ -968,8 +950,7 @@
   {
     "codeunitId": 132985,
     "codeunitName": "SharePoint Graph Advanced Test",
-    "method": "TestCopyItemByPath",
-    "scope": "BCApps"
+    "method": "TestCopyItemByPath"
   },
   {
     "codeunitId": 133100,
@@ -980,50 +961,42 @@
   {
     "codeunitId": 133100,
     "codeunitName": "Extension Management Test",
-    "method": "GetCurrentlyInstalledVersionPackageIdByAppId",
-    "scope": "BCApps"
+    "method": "GetCurrentlyInstalledVersionPackageIdByAppId"
   },
   {
     "codeunitId": 133100,
     "codeunitName": "Extension Management Test",
-    "method": "GetLatestVersionPackageIdByAppId",
-    "scope": "BCApps"
+    "method": "GetLatestVersionPackageIdByAppId"
   },
   {
     "codeunitId": 133100,
     "codeunitName": "Extension Management Test",
-    "method": "GetSpecificVersionPackageIdByAppId",
-    "scope": "BCApps"
+    "method": "GetSpecificVersionPackageIdByAppId"
   },
   {
     "codeunitId": 133100,
     "codeunitName": "Extension Management Test",
-    "method": "InstallExtensionDependencies",
-    "scope": "BCApps"
+    "method": "InstallExtensionDependencies"
   },
   {
     "codeunitId": 133100,
     "codeunitName": "Extension Management Test",
-    "method": "InstallUninstallExtension",
-    "scope": "BCApps"
+    "method": "InstallUninstallExtension"
   },
   {
     "codeunitId": 133100,
     "codeunitName": "Extension Management Test",
-    "method": "IsExtensionInstalledByAppId",
-    "scope": "BCApps"
+    "method": "IsExtensionInstalledByAppId"
   },
   {
     "codeunitId": 133100,
     "codeunitName": "Extension Management Test",
-    "method": "IsExtensionInstalledByPackageId",
-    "scope": "BCApps"
+    "method": "IsExtensionInstalledByPackageId"
   },
   {
     "codeunitId": 133100,
     "codeunitName": "Extension Management Test",
-    "method": "MessageShownOnInvokingSetupThisAppWhenNoSetupDefinedForExtension",
-    "scope": "BCApps"
+    "method": "MessageShownOnInvokingSetupThisAppWhenNoSetupDefinedForExtension"
   },
   {
     "codeunitId": 133100,
@@ -1448,26 +1421,22 @@
   {
     "codeunitId": 135003,
     "codeunitName": "Feature Key Test",
-    "method": "T003_CannotDisableOneWayFeatureOnPage",
-    "scope": "BCApps"
+    "method": "T003_CannotDisableOneWayFeatureOnPage"
   },
   {
     "codeunitId": 135003,
     "codeunitName": "Feature Key Test",
-    "method": "T004_CannotEnableOneWayFeatureAsNotImplemented",
-    "scope": "BCApps"
+    "method": "T004_CannotEnableOneWayFeatureAsNotImplemented"
   },
   {
     "codeunitId": 135003,
     "codeunitName": "Feature Key Test",
-    "method": "T005_EnableOneWayFeatureReviewData",
-    "scope": "BCApps"
+    "method": "T005_EnableOneWayFeatureReviewData"
   },
   {
     "codeunitId": 135003,
     "codeunitName": "Feature Key Test",
-    "method": "T006_EnableOneWayFeatureRunUpdateData",
-    "scope": "BCApps"
+    "method": "T006_EnableOneWayFeatureRunUpdateData"
   },
   {
     "codeunitId": 135003,
@@ -1580,8 +1549,7 @@
   {
     "codeunitId": 135039,
     "codeunitName": "Cues And KPIs Test",
-    "method": "CueSetupAdminPageCanInsertAndEdit",
-    "scope": "BCApps"
+    "method": "CueSetupAdminPageCanInsertAndEdit"
   },
   {
     "codeunitId": 135039,
@@ -1700,20 +1668,17 @@
   {
     "codeunitId": 135135,
     "codeunitName": "Image Tests",
-    "method": "ClearTest",
-    "scope": "BCApps"
+    "method": "ClearTest"
   },
   {
     "codeunitId": 135135,
     "codeunitName": "Image Tests",
-    "method": "RotateFlip360Test",
-    "scope": "BCApps"
+    "method": "RotateFlip360Test"
   },
   {
     "codeunitId": 135135,
     "codeunitName": "Image Tests",
-    "method": "RotateFlipTest",
-    "scope": "BCApps"
+    "method": "RotateFlipTest"
   },
   {
     "codeunitId": 135150,
@@ -2396,56 +2361,47 @@
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestUrlsAreSet",
-    "scope": "BCApps"
+    "method": "TestUrlsAreSet"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestPublishedAppServiceWithNoTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithNoTenantService"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestPublishedAppServiceWithPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithPublishedTenantService"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestPublishedAppServiceWithNonPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithNonPublishedTenantService"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestAllTenantsInsertion",
-    "scope": "BCApps"
+    "method": "TestAllTenantsInsertion"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestTenantInsertion",
-    "scope": "BCApps"
+    "method": "TestTenantInsertion"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestInsertServiceNameDisallowed",
-    "scope": "BCApps"
+    "method": "TestInsertServiceNameDisallowed"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestModifyAllTenantsRecord",
-    "scope": "BCApps"
+    "method": "TestModifyAllTenantsRecord"
   },
   {
     "codeunitId": 132548,
@@ -2456,595 +2412,496 @@
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestModifyTenantRecord",
-    "scope": "BCApps"
+    "method": "TestModifyTenantRecord"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestDeleteAllTenantsRecord",
-    "scope": "BCApps"
+    "method": "TestDeleteAllTenantsRecord"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestDeleteTenantRecord",
-    "scope": "BCApps"
+    "method": "TestDeleteTenantRecord"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestCreateWebService",
-    "scope": "BCApps"
+    "method": "TestCreateWebService"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestCreateTenantWebService",
-    "scope": "BCApps"
+    "method": "TestCreateTenantWebService"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestDeleteTenantWebService",
-    "scope": "BCApps"
+    "method": "TestDeleteTenantWebService"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestDeleteWebService",
-    "scope": "BCApps"
+    "method": "TestDeleteWebService"
   },
   {
     "codeunitId": 133960,
     "method": "CheckTaskStatusAfterCreation",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "CreateMultipleTasksWithDifferentExternalIds",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "CreateTaskWithMessageAndVerify",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "CreateTaskWithMessageBuilder",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "CreateTaskWithMultipleMessages",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "CreateTaskWithoutMessageAndVerify",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "CreateTaskWithoutPermissionsAndVerify",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "CreateTaskWithoutSettingStatusToReady",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "CreateTaskWithPermissionsInAllCompaniesAndVerify",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "GetTaskByExternalId",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "RestartTaskByPKDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "RestartTaskDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "SetStatusToReadyByPKDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "SetStatusToReadyDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "StopTaskByPKDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "StopTaskDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133960,
     "method": "VerifyTaskCanBeSetToReady",
-    "codeunitName": "Agent Task Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Test"
   },
   {
     "codeunitId": 133961,
     "method": "ActivateAgent",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "ActivateDeactivateCycle",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "AssignPermissionSet_AddPermissionSet",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "AssignPermissionSet_NoChange",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "AssignPermissionSet_ReplacePermissionSet",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "AssignPermissionSet_UpdatePermissionSet_ChangeCompany",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "CreateAgentWithAccessControl",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "CreateAgentWithValidParameters",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "CreateAndConfigureCompleteAgent",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "DeactivateAgent",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "GetDisplayName",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "GetModelId",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "GetModelName",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "GetUserAccess",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "GetUserName",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "GetUserSettings",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "PopulateDefaultProfile",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "SetDisplayName",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "SetInstructions",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "SetModelId",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "SetModelIdToAuto",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "SetProfileWithParameters",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "SetProfileWithRecord",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "UpdateAccess",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "UpdateAccessWithMultipleUsers",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133961,
     "method": "UpdateLocalizationSettings",
-    "codeunitName": "Agent Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Test"
   },
   {
     "codeunitId": 133962,
     "method": "ArchiveAlreadyArchivedTask",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "ArchiveStoppedTask",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "CanSetStatusToReadyForNewTask",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "CheckIsTaskCompleted",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "CheckIsTaskRunning",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "CheckIsTaskStopped",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "CreateAndStartTask",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "ManageMultipleTasksSimultaneously",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "RestartStoppedTask",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "RestartTaskSetsStatusToReady",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "SetTaskStatusToReady",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "StopAndRestartMultipleTimes",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "StopRunningTask",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "StopTaskAndVerifyStatus",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133962,
     "method": "VerifyTaskRetrievalAfterManagement",
-    "codeunitName": "Agent Task Management Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Task Management Test"
   },
   {
     "codeunitId": 133963,
     "method": "AddAttachmentWithIgnoredFlag",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "CannotSetStatusToSentForMessageNotInDraftState",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "CreateMessageAndSetTaskToReady",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "CreateMessageWithExternalId",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "CreateMessageWithFromAndText",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "CreateMessageWithIgnoreAttachment",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "CreateMessageWithInitializeFromOnly",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "CreateMessageWithLongText",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "CreateMessageWithoutSettingTaskToReady",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "CreateMultipleMessagesOnSameTask",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetAgentTaskMessageAfterCreate",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetAttachmentsFromBuilderNoAttachments",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetAttachmentsFromMessageWithAttachments",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetAttachmentsFromMessageWithMultipleAttachments",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetAttachmentsFromMessageWithNoAttachments",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetFileSizeDisplayText_Bytes",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetFileSizeDisplayText_Kilobytes",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetFileSizeDisplayText_Megabytes",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetLastAttachmentFromBuilder",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetTextFromEmptyMessage",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "GetTextFromMessage",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "SetAgentTaskById",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "SetAgentTaskByRecord",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "SetStatusToSentByPKDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "SetStatusToSentDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "UpdateTextByPKDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "UpdateTextDoesNotOverwriteUnrelatedFields",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "UpdateTextOnNonDraftMessageFails",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133963,
     "method": "VerifyMessageFromFieldIsSet",
-    "codeunitName": "Agent Message Test",
-    "scope": "BCApps"
+    "codeunitName": "Agent Message Test"
   },
   {
     "codeunitId": 133960,
     "codeunitName": "Agent Task Test",
-    "method": "*",
-    "scope": "BCApps"
+    "method": "*"
   },
   {
     "codeunitId": 133961,
     "codeunitName": "Agent Test",
-    "method": "*",
-    "scope": "BCApps"
+    "method": "*"
   },
   {
     "codeunitId": 133962,
     "codeunitName": "Agent Task Management Test",
-    "method": "*",
-    "scope": "BCApps"
+    "method": "*"
   },
   {
     "codeunitId": 133963,
     "codeunitName": "Agent Message Test",
-    "method": "*",
-    "scope": "BCApps"
+    "method": "*"
   },
   {
     "codeunitId": 135135,
     "codeunitName": "Image Tests",
-    "method": "CreateImageFromStreamTest",
-    "scope": "BCApps"
+    "method": "CreateImageFromStreamTest"
   }
 ]

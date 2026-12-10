@@ -836,26 +836,22 @@
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "InventoryValueOnInventoryValuationAfterAdjustCostItemEntries",
-    "scope": "BCApps"
+    "method": "InventoryValueOnInventoryValuationAfterAdjustCostItemEntries"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "ValueOfWIPAfterRunningInventoryValuationWIPReport",
-    "scope": "BCApps"
+    "method": "ValueOfWIPAfterRunningInventoryValuationWIPReport"
   },
   {
     "codeunitId": 137351,
     "codeunitName": "SCM Inventory Reports - IV",
-    "method": "ItemAgeCompositionReportAfterPostingSalesOrder",
-    "scope": "BCApps"
+    "method": "ItemAgeCompositionReportAfterPostingSalesOrder"
   },
   {
     "codeunitId": 137351,
     "codeunitName": "SCM Inventory Reports - IV",
-    "method": "ItemBudgetReportWithWholeAmountOptionTrue",
-    "scope": "BCApps"
+    "method": "ItemBudgetReportWithWholeAmountOptionTrue"
   },
   {
     "codeunitId": 137038,

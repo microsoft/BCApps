@@ -728,14 +728,12 @@
   {
     "codeunitId": 134071,
     "codeunitName": "Test Suppress Commit in Post",
-    "method": "TestPostOneOfEachCommit",
-    "scope": "BCApps"
+    "method": "TestPostOneOfEachCommit"
   },
   {
     "codeunitId": 134071,
     "codeunitName": "Test Suppress Commit in Post",
-    "method": "TestPostOneOfEachNoCommit",
-    "scope": "BCApps"
+    "method": "TestPostOneOfEachNoCommit"
   },
   {
     "codeunitId": 134071,
@@ -776,14 +774,12 @@
   {
     "codeunitId": 134071,
     "codeunitName": "Test Suppress Commit in Post",
-    "method": "TestPostSalesPrepaymentInvoiceCommit",
-    "scope": "BCApps"
+    "method": "TestPostSalesPrepaymentInvoiceCommit"
   },
   {
     "codeunitId": 134071,
     "codeunitName": "Test Suppress Commit in Post",
-    "method": "TestPostSalesPrepaymentInvoiceNoCommit",
-    "scope": "BCApps"
+    "method": "TestPostSalesPrepaymentInvoiceNoCommit"
   },
   {
     "codeunitId": 134071,
@@ -1196,8 +1192,7 @@
   {
     "codeunitId": 134118,
     "codeunitName": "Price List Header UT",
-    "method": "VerifyUnitCostInJobJournalWhenUsingPurchasePriceList",
-    "scope": "BCApps"
+    "method": "VerifyUnitCostInJobJournalWhenUsingPurchasePriceList"
   },
   {
     "codeunitId": 134123,
@@ -2708,8 +2703,7 @@
   {
     "codeunitId": 134195,
     "codeunitName": "ERM Multiple Posting Groups",
-    "method": "CheckPurchInvoiceApplyUnapplyMultiplePostingGroups",
-    "scope": "BCApps"
+    "method": "CheckPurchInvoiceApplyUnapplyMultiplePostingGroups"
   },
   {
     "codeunitId": 134195,
@@ -5780,14 +5774,12 @@
   {
     "codeunitId": 138015,
     "codeunitName": "O365 Correct Sales Invoice",
-    "method": "CorrectInvoicePostedFromTwoShipmentsOfSingleOrder",
-    "scope": "BCApps"
+    "method": "CorrectInvoicePostedFromTwoShipmentsOfSingleOrder"
   },
   {
     "codeunitId": 138015,
     "codeunitName": "O365 Correct Sales Invoice",
-    "method": "CorrectInvoicePostedFromTwoShipmentsOfTwoOrders",
-    "scope": "BCApps"
+    "method": "CorrectInvoicePostedFromTwoShipmentsOfTwoOrders"
   },
   {
     "codeunitId": 138015,

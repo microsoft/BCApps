@@ -38,8 +38,7 @@
   {
     "codeunitId": 134043,
     "codeunitName": "ERM Additional Currency",
-    "method": "CustomerFCYFullApply",
-    "scope": "BCApps"
+    "method": "CustomerFCYFullApply"
   },
   {
     "codeunitId": 134043,
@@ -86,8 +85,7 @@
   {
     "codeunitId": 134043,
     "codeunitName": "ERM Additional Currency",
-    "method": "VendorFCYFullApply",
-    "scope": "BCApps"
+    "method": "VendorFCYFullApply"
   },
   {
     "codeunitId": 134078,
@@ -98,14 +96,12 @@
   {
     "codeunitId": 134078,
     "codeunitName": "ERM Currency With Ledger Entry",
-    "method": "CreditMemoCustomerLedgerEntry",
-    "scope": "BCApps"
+    "method": "CreditMemoCustomerLedgerEntry"
   },
   {
     "codeunitId": 134078,
     "codeunitName": "ERM Currency With Ledger Entry",
-    "method": "InvoiceAndCustomerLedgerEntry",
-    "scope": "BCApps"
+    "method": "InvoiceAndCustomerLedgerEntry"
   },
   {
     "codeunitId": 134078,
@@ -116,8 +112,7 @@
   {
     "codeunitId": 134078,
     "codeunitName": "ERM Currency With Ledger Entry",
-    "method": "OrderAndCustomerLedgerEntry",
-    "scope": "BCApps"
+    "method": "OrderAndCustomerLedgerEntry"
   },
   {
     "codeunitId": 134078,
@@ -1508,8 +1503,7 @@
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "AddTextforLanguageInReminderLevelCommunication",
-    "scope": "BCApps"
+    "method": "AddTextforLanguageInReminderLevelCommunication"
   },
   {
     "codeunitId": 134907,
@@ -1598,8 +1592,7 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelAlreadyCancelledFinChargeMemo",
-    "scope": "BCApps"
+    "method": "CancelAlreadyCancelledFinChargeMemo"
   },
   {
     "codeunitId": 134909,
@@ -1610,32 +1603,27 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelFinChargeMemoDontUseSameDocumentNo",
-    "scope": "BCApps"
+    "method": "CancelFinChargeMemoDontUseSameDocumentNo"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelFinChargeMemoSeveralInvoices",
-    "scope": "BCApps"
+    "method": "CancelFinChargeMemoSeveralInvoices"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelFinChargeMemoSunshine",
-    "scope": "BCApps"
+    "method": "CancelFinChargeMemoSunshine"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelFinChargeMemoUseNewPostingDate",
-    "scope": "BCApps"
+    "method": "CancelFinChargeMemoUseNewPostingDate"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelFinChargeMemoWhenCustLedgerEntryAlreadyApplied",
-    "scope": "BCApps"
+    "method": "CancelFinChargeMemoWhenCustLedgerEntryAlreadyApplied"
   },
   {
     "codeunitId": 134909,
@@ -1658,8 +1646,7 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelMultilevelReminderFirstLevel",
-    "scope": "BCApps"
+    "method": "CancelMultilevelReminderFirstLevel"
   },
   {
     "codeunitId": 134909,
@@ -1712,8 +1699,7 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CreateFinChargeMemoAfterCancel",
-    "scope": "BCApps"
+    "method": "CreateFinChargeMemoAfterCancel"
   },
   {
     "codeunitId": 134909,
@@ -1736,14 +1722,12 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "DocumentEntriesForIssuedFinanceChargeMemoInFCY",
-    "scope": "BCApps"
+    "method": "DocumentEntriesForIssuedFinanceChargeMemoInFCY"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "DocumentEntriesForIssuedFinanceChargeMemoInLCY",
-    "scope": "BCApps"
+    "method": "DocumentEntriesForIssuedFinanceChargeMemoInLCY"
   },
   {
     "codeunitId": 134909,
@@ -2042,8 +2026,7 @@
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "InterestAmountOnReminderStatistics",
-    "scope": "BCApps"
+    "method": "InterestAmountOnReminderStatistics"
   },
   {
     "codeunitId": 134986,
@@ -2282,14 +2265,12 @@
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "VendorPreReportPrintsPmtDiscAndPmtToleranceForCustomerPayment",
-    "scope": "BCApps"
+    "method": "VendorPreReportPrintsPmtDiscAndPmtToleranceForCustomerPayment"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "VendorPreReportPrintsPmtDiscAndPmtToleranceForVendorPayment",
-    "scope": "BCApps"
+    "method": "VendorPreReportPrintsPmtDiscAndPmtToleranceForVendorPayment"
   },
   {
     "codeunitId": 134992,
@@ -2714,31 +2695,28 @@
   {
     "codeunitId": 134998,
     "codeunitName": "Reminder - Add. Fee Setup",
-    "method": "AddFeeChartOnOpenPageUT"
-  },
-  {
-    "codeunitId": 134999,
-    "codeunitName": "ERM Excel Reports",
-    "method": "GeneralJournalTestTotalBalance",
+    "method": "AddFeeChartOnOpenPageUT",
     "scope": "BCApps"
   },
   {
     "codeunitId": 134999,
     "codeunitName": "ERM Excel Reports",
-    "method": "GenJournalTestReportOnRecurringGenJnlLinesWithPercentInDocNo",
-    "scope": "BCApps"
+    "method": "GeneralJournalTestTotalBalance"
   },
   {
     "codeunitId": 134999,
     "codeunitName": "ERM Excel Reports",
-    "method": "ZeroAmountWarningGeneralJournalTestEmptyGenPostingType",
-    "scope": "BCApps"
+    "method": "GenJournalTestReportOnRecurringGenJnlLinesWithPercentInDocNo"
   },
   {
     "codeunitId": 134999,
     "codeunitName": "ERM Excel Reports",
-    "method": "ZeroAmountWarningGeneralJournalTestNotEmptyGenPostingType",
-    "scope": "BCApps"
+    "method": "ZeroAmountWarningGeneralJournalTestEmptyGenPostingType"
+  },
+  {
+    "codeunitId": 134999,
+    "codeunitName": "ERM Excel Reports",
+    "method": "ZeroAmountWarningGeneralJournalTestNotEmptyGenPostingType"
   },
   {
     "codeunitId": 134987,

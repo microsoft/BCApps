@@ -2,37 +2,31 @@
   {
     "codeunitId": 139527,
     "codeunitName": "Recommended Apps Tests",
-    "method": "TestDeleteApp",
-    "scope": "BCApps"
+    "method": "TestDeleteApp"
   },
   {
     "codeunitId": 139527,
     "codeunitName": "Recommended Apps Tests",
-    "method": "TestGetApp",
-    "scope": "BCApps"
+    "method": "TestGetApp"
   },
   {
     "codeunitId": 139527,
     "codeunitName": "Recommended Apps Tests",
-    "method": "TestGetAppURL",
-    "scope": "BCApps"
+    "method": "TestGetAppURL"
   },
   {
     "codeunitId": 139527,
     "codeunitName": "Recommended Apps Tests",
-    "method": "TestGetAppURLWrongAppId",
-    "scope": "BCApps"
+    "method": "TestGetAppURLWrongAppId"
   },
   {
     "codeunitId": 139527,
     "codeunitName": "Recommended Apps Tests",
-    "method": "TestInsertAppWhenURLAppInfoAreWrong",
-    "scope": "BCApps"
+    "method": "TestInsertAppWhenURLAppInfoAreWrong"
   },
   {
     "codeunitId": 139527,
     "codeunitName": "Recommended Apps Tests",
-    "method": "TestRefreshImage",
-    "scope": "BCApps"
+    "method": "TestRefreshImage"
   }
 ]

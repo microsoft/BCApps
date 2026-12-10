@@ -344,8 +344,7 @@
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "CapacityCostPostedToGLForTwoItemsInOneProductionOrder",
-    "scope": "BCApps"
+    "method": "CapacityCostPostedToGLForTwoItemsInOneProductionOrder"
   },
   {
     "codeunitId": 137402,
@@ -548,14 +547,12 @@
   {
     "codeunitId": 137614,
     "codeunitName": "SCM Costing Rollup Sev 3",
-    "method": "B256325_PostOutputJournalFromRelProdOrder",
-    "scope": "BCApps"
+    "method": "B256325_PostOutputJournalFromRelProdOrder"
   },
   {
     "codeunitId": 137614,
     "codeunitName": "SCM Costing Rollup Sev 3",
-    "method": "B256325_PostOutputJournalWithAppliesToEntry",
-    "scope": "BCApps"
+    "method": "B256325_PostOutputJournalWithAppliesToEntry"
   },
   {
     "codeunitId": 137616,
@@ -626,34 +623,29 @@
   {
     "codeunitId": 137614,
     "codeunitName": "SCM Costing Rollup Sev 3",
-    "method": "B292993_GLEntriesAfterPostToGL",
-    "scope": "BCApps"
+    "method": "B292993_GLEntriesAfterPostToGL"
   },
   {
     "codeunitId": 137614,
     "codeunitName": "SCM Costing Rollup Sev 3",
-    "method": "B292993_PostInvCostToGLPerEntry",
-    "scope": "BCApps"
+    "method": "B292993_PostInvCostToGLPerEntry"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
     "method": "PurchasePostingDoesNotPropagateACYToSourceCurrencyOnGLEntry",
-    "bug": "RU: shared W1 test fails under RU base-app behavior in the merged RU build; runs+passes for W1/other countries. Disabled globally (low value, RU pipeline enablement).",
-    "scope": "BCApps"
+    "bug": "RU: shared W1 test fails under RU base-app behavior in the merged RU build; runs+passes for W1/other countries. Disabled globally (low value, RU pipeline enablement)."
   },
   {
     "codeunitId": 137289,
     "codeunitName": "SCM Inventory Costing IV",
     "method": "AdjustCostForDifferentCurrencyExchangeRate",
-    "bug": "RU: #9071 (b477d1fe9c) regresses ACY balancing in RU Purch.-Post -> G/L inconsistency. Shared W1 test, fails only in RU. Mirrors NAV App/DisabledTests/SCMInventoryCostingIV.DisabledTest.json (PR 250996, 2026-07-17).",
-    "scope": "BCApps"
+    "bug": "RU: #9071 (b477d1fe9c) regresses ACY balancing in RU Purch.-Post -> G/L inconsistency. Shared W1 test, fails only in RU. Mirrors NAV App/DisabledTests/SCMInventoryCostingIV.DisabledTest.json (PR 250996, 2026-07-17)."
   },
   {
     "codeunitId": 137289,
     "codeunitName": "SCM Inventory Costing IV",
     "method": "PostPurchOrderWithDiffCurrencyExchangeRate",
-    "bug": "RU: #9071 (b477d1fe9c) regresses ACY balancing in RU Purch.-Post -> G/L inconsistency. Shared W1 test, fails only in RU. Mirrors NAV App/DisabledTests/SCMInventoryCostingIV.DisabledTest.json (PR 250996, 2026-07-17).",
-    "scope": "BCApps"
+    "bug": "RU: #9071 (b477d1fe9c) regresses ACY balancing in RU Purch.-Post -> G/L inconsistency. Shared W1 test, fails only in RU. Mirrors NAV App/DisabledTests/SCMInventoryCostingIV.DisabledTest.json (PR 250996, 2026-07-17)."
   }
 ]

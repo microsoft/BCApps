@@ -644,8 +644,7 @@
   {
     "codeunitId": 134178,
     "codeunitName": "WF Demo Incoming Doc",
-    "method": "TestWorkflowInsert",
-    "scope": "BCApps"
+    "method": "TestWorkflowInsert"
   },
   {
     "codeunitId": 134179,
@@ -1382,49 +1381,41 @@
   {
     "codeunitId": 139027,
     "codeunitName": "Test Background Posting",
-    "method": "DataPrivacyWizardExportExcelActivityLogSuccess",
-    "scope": "BCApps"
+    "method": "DataPrivacyWizardExportExcelActivityLogSuccess"
   },
   {
     "codeunitId": 139027,
     "codeunitName": "Test Background Posting",
-    "method": "MailManagementSubscriptionInTwoSessions",
-    "scope": "BCApps"
+    "method": "MailManagementSubscriptionInTwoSessions"
   },
   {
     "codeunitId": 139027,
     "codeunitName": "Test Background Posting",
-    "method": "PostPurchOrderNotificationTest",
-    "scope": "BCApps"
+    "method": "PostPurchOrderNotificationTest"
   },
   {
     "codeunitId": 139027,
     "codeunitName": "Test Background Posting",
-    "method": "PostPurchOrderNotificationWithCalcInvDiscount",
-    "scope": "BCApps"
+    "method": "PostPurchOrderNotificationWithCalcInvDiscount"
   },
   {
     "codeunitId": 139027,
     "codeunitName": "Test Background Posting",
-    "method": "PostPurchOrderSameCategoryTest",
-    "scope": "BCApps"
+    "method": "PostPurchOrderSameCategoryTest"
   },
   {
     "codeunitId": 139027,
     "codeunitName": "Test Background Posting",
-    "method": "PostSalesOrderNotificationTest",
-    "scope": "BCApps"
+    "method": "PostSalesOrderNotificationTest"
   },
   {
     "codeunitId": 139027,
     "codeunitName": "Test Background Posting",
-    "method": "PostSalesOrderNotificationWithCalcInvDiscount",
-    "scope": "BCApps"
+    "method": "PostSalesOrderNotificationWithCalcInvDiscount"
   },
   {
     "codeunitId": 139027,
     "codeunitName": "Test Background Posting",
-    "method": "PostSalesOrderSameCategoryTest",
-    "scope": "BCApps"
+    "method": "PostSalesOrderSameCategoryTest"
   }
 ]

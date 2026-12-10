@@ -2,25 +2,21 @@
   {
     "codeunitId": 139500,
     "codeunitName": "MS - PayPal Standard Tests",
-    "method": "TestPaymentNotificationDoesNothingIfMissingInvoice",
-    "scope": "BCApps"
+    "method": "TestPaymentNotificationDoesNothingIfMissingInvoice"
   },
   {
     "codeunitId": 139500,
     "codeunitName": "MS - PayPal Standard Tests",
-    "method": "TestPaymentNotificationMarksInvoiceAsFullyPaid",
-    "scope": "BCApps"
+    "method": "TestPaymentNotificationMarksInvoiceAsFullyPaid"
   },
   {
     "codeunitId": 139500,
     "codeunitName": "MS - PayPal Standard Tests",
-    "method": "TestPaymentNotificationMarksInvoiceAsOverPaid",
-    "scope": "BCApps"
+    "method": "TestPaymentNotificationMarksInvoiceAsOverPaid"
   },
   {
     "codeunitId": 139500,
     "codeunitName": "MS - PayPal Standard Tests",
-    "method": "TestPaymentNotificationMarksInvoiceAsPartlyPaid",
-    "scope": "BCApps"
+    "method": "TestPaymentNotificationMarksInvoiceAsPartlyPaid"
   }
 ]

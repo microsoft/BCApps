@@ -908,8 +908,7 @@
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PostingPurchaseCreditMemoWithJobAndTracking",
-    "scope": "BCApps"
+    "method": "PostingPurchaseCreditMemoWithJobAndTracking"
   },
   {
     "codeunitId": 136309,
@@ -962,8 +961,7 @@
   {
     "codeunitId": 136309,
     "codeunitName": "Job Posting",
-    "method": "PurchaseCreditMemoWithTrackingAndJob",
-    "scope": "BCApps"
+    "method": "PurchaseCreditMemoWithTrackingAndJob"
   },
   {
     "codeunitId": 136309,

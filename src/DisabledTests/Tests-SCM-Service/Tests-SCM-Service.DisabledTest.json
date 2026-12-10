@@ -26,8 +26,7 @@
   {
     "codeunitId": 136100,
     "codeunitName": "Service Contract",
-    "method": "LockSignedContractWith100PctLineDisc",
-    "scope": "BCApps"
+    "method": "LockSignedContractWith100PctLineDisc"
   },
   {
     "codeunitId": 136100,
@@ -182,8 +181,7 @@
   {
     "codeunitId": 136101,
     "codeunitName": "Service Orders",
-    "method": "OutStandingAmountOnGLEntries",
-    "scope": "BCApps"
+    "method": "OutStandingAmountOnGLEntries"
   },
   {
     "codeunitId": 136101,
@@ -464,8 +462,7 @@
   {
     "codeunitId": 136101,
     "codeunitName": "Service Orders",
-    "method": "VATAmountOnGLEntryAfterPostingServiceOrder",
-    "scope": "BCApps"
+    "method": "VATAmountOnGLEntryAfterPostingServiceOrder"
   },
   {
     "codeunitId": 136101,
@@ -1166,8 +1163,7 @@
   {
     "codeunitId": 136103,
     "codeunitName": "Service Items",
-    "method": "DeletedOnlyTruePostedOrder",
-    "scope": "BCApps"
+    "method": "DeletedOnlyTruePostedOrder"
   },
   {
     "codeunitId": 136103,
@@ -1226,8 +1222,7 @@
   {
     "codeunitId": 136103,
     "codeunitName": "Service Items",
-    "method": "ServiceItemAfterPostingSalesReturnOrderWithExistingOpenServiceEntry",
-    "scope": "BCApps"
+    "method": "ServiceItemAfterPostingSalesReturnOrderWithExistingOpenServiceEntry"
   },
   {
     "codeunitId": 136103,
@@ -3236,14 +3231,12 @@
   {
     "codeunitId": 136114,
     "codeunitName": "Service Order Check",
-    "method": "PostingDateOnPostedServiceDocuments",
-    "scope": "BCApps"
+    "method": "PostingDateOnPostedServiceDocuments"
   },
   {
     "codeunitId": 136114,
     "codeunitName": "Service Order Check",
-    "method": "PostingDateOnUnpostedServiceLine",
-    "scope": "BCApps"
+    "method": "PostingDateOnUnpostedServiceLine"
   },
   {
     "codeunitId": 136114,
@@ -3272,8 +3265,7 @@
   {
     "codeunitId": 136114,
     "codeunitName": "Service Order Check",
-    "method": "ReportServiceInvoiceCheckPostedShipmentDates",
-    "scope": "BCApps"
+    "method": "ReportServiceInvoiceCheckPostedShipmentDates"
   },
   {
     "codeunitId": 136114,
@@ -4508,26 +4500,22 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeDiscountAmountCreditMemo",
-    "scope": "BCApps"
+    "method": "ChangeDiscountAmountCreditMemo"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeDiscountAmountCreditMemoNM",
-    "scope": "BCApps"
+    "method": "ChangeDiscountAmountCreditMemoNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeDiscountAmountInvoice",
-    "scope": "BCApps"
+    "method": "ChangeDiscountAmountInvoice"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeDiscountAmountInvoiceNM",
-    "scope": "BCApps"
+    "method": "ChangeDiscountAmountInvoiceNM"
   },
   {
     "codeunitId": 136130,
@@ -4556,14 +4544,12 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeDiscountAmountQuote",
-    "scope": "BCApps"
+    "method": "ChangeDiscountAmountQuote"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeDiscountAmountQuoteNM",
-    "scope": "BCApps"
+    "method": "ChangeDiscountAmountQuoteNM"
   },
   {
     "codeunitId": 136130,
@@ -4592,44 +4578,37 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeTotalVATCreditMemo",
-    "scope": "BCApps"
+    "method": "ChangeTotalVATCreditMemo"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeTotalVATCreditMemoNM",
-    "scope": "BCApps"
+    "method": "ChangeTotalVATCreditMemoNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeTotalVATInvoice",
-    "scope": "BCApps"
+    "method": "ChangeTotalVATInvoice"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeTotalVATInvoiceNM",
-    "scope": "BCApps"
+    "method": "ChangeTotalVATInvoiceNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeTotalVATQuote",
-    "scope": "BCApps"
+    "method": "ChangeTotalVATQuote"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ChangeTotalVATQuoteNM",
-    "scope": "BCApps"
+    "method": "ChangeTotalVATQuoteNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditLimitLCYOnPostedInvoice",
-    "scope": "BCApps"
+    "method": "CreditLimitLCYOnPostedInvoice"
   },
   {
     "codeunitId": 136130,
@@ -4640,8 +4619,7 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditLimitLCYOnPostedMemo",
-    "scope": "BCApps"
+    "method": "CreditLimitLCYOnPostedMemo"
   },
   {
     "codeunitId": 136130,
@@ -4652,62 +4630,52 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoStatisticsCost",
-    "scope": "BCApps"
+    "method": "CreditMemoStatisticsCost"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoStatisticsCostNM",
-    "scope": "BCApps"
+    "method": "CreditMemoStatisticsCostNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoStatisticsGLAccount",
-    "scope": "BCApps"
+    "method": "CreditMemoStatisticsGLAccount"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoStatisticsGLAccountNM",
-    "scope": "BCApps"
+    "method": "CreditMemoStatisticsGLAccountNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoStatisticsItem",
-    "scope": "BCApps"
+    "method": "CreditMemoStatisticsItem"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoStatisticsItemNM",
-    "scope": "BCApps"
+    "method": "CreditMemoStatisticsItemNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoStatisticsResource",
-    "scope": "BCApps"
+    "method": "CreditMemoStatisticsResource"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoStatisticsResourceNM",
-    "scope": "BCApps"
+    "method": "CreditMemoStatisticsResourceNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoWithInvoiceDiscount",
-    "scope": "BCApps"
+    "method": "CreditMemoWithInvoiceDiscount"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "CreditMemoWithInvoiceDiscountNM",
-    "scope": "BCApps"
+    "method": "CreditMemoWithInvoiceDiscountNM"
   },
   {
     "codeunitId": 136130,
@@ -4724,98 +4692,82 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceStatisticsCost",
-    "scope": "BCApps"
+    "method": "InvoiceStatisticsCost"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceStatisticsCostNM",
-    "scope": "BCApps"
+    "method": "InvoiceStatisticsCostNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceStatisticsGLAccount",
-    "scope": "BCApps"
+    "method": "InvoiceStatisticsGLAccount"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceStatisticsGLAccountNM",
-    "scope": "BCApps"
+    "method": "InvoiceStatisticsGLAccountNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceStatisticsItem",
-    "scope": "BCApps"
+    "method": "InvoiceStatisticsItem"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceStatisticsItemNM",
-    "scope": "BCApps"
+    "method": "InvoiceStatisticsItemNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceStatisticsResource",
-    "scope": "BCApps"
+    "method": "InvoiceStatisticsResource"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceStatisticsResourceNM",
-    "scope": "BCApps"
+    "method": "InvoiceStatisticsResourceNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceWithInvoiceDiscount",
-    "scope": "BCApps"
+    "method": "InvoiceWithInvoiceDiscount"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceWithInvoiceDiscountNM",
-    "scope": "BCApps"
+    "method": "InvoiceWithInvoiceDiscountNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceWithPriceIncludingVAT",
-    "scope": "BCApps"
+    "method": "InvoiceWithPriceIncludingVAT"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "InvoiceWithPriceIncludingVATNM",
-    "scope": "BCApps"
+    "method": "InvoiceWithPriceIncludingVATNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "MemoWithPriceIncludingVAT",
-    "scope": "BCApps"
+    "method": "MemoWithPriceIncludingVAT"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "MemoWithPriceIncludingVATNM",
-    "scope": "BCApps"
+    "method": "MemoWithPriceIncludingVATNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "OrderWithInvoiceDiscount",
-    "scope": "BCApps"
+    "method": "OrderWithInvoiceDiscount"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "OrderWithInvoiceDiscountNM",
-    "scope": "BCApps"
+    "method": "OrderWithInvoiceDiscountNM"
   },
   {
     "codeunitId": 136130,
@@ -4844,8 +4796,7 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "PostedCreditMemoStatistics",
-    "scope": "BCApps"
+    "method": "PostedCreditMemoStatistics"
   },
   {
     "codeunitId": 136130,
@@ -4856,8 +4807,7 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "PostedInvoiceStatistics",
-    "scope": "BCApps"
+    "method": "PostedInvoiceStatistics"
   },
   {
     "codeunitId": 136130,
@@ -4868,80 +4818,67 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteStatisticsCost",
-    "scope": "BCApps"
+    "method": "QuoteStatisticsCost"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteStatisticsCostNM",
-    "scope": "BCApps"
+    "method": "QuoteStatisticsCostNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteStatisticsGLAccount",
-    "scope": "BCApps"
+    "method": "QuoteStatisticsGLAccount"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteStatisticsGLAccountNM",
-    "scope": "BCApps"
+    "method": "QuoteStatisticsGLAccountNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteStatisticsItem",
-    "scope": "BCApps"
+    "method": "QuoteStatisticsItem"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteStatisticsItemNM",
-    "scope": "BCApps"
+    "method": "QuoteStatisticsItemNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteStatisticsResource",
-    "scope": "BCApps"
+    "method": "QuoteStatisticsResource"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteStatisticsResourceNM",
-    "scope": "BCApps"
+    "method": "QuoteStatisticsResourceNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteWithInvoiceDiscount",
-    "scope": "BCApps"
+    "method": "QuoteWithInvoiceDiscount"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteWithInvoiceDiscountNM",
-    "scope": "BCApps"
+    "method": "QuoteWithInvoiceDiscountNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteWithPriceIncludingVAT",
-    "scope": "BCApps"
+    "method": "QuoteWithPriceIncludingVAT"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "QuoteWithPriceIncludingVATNM",
-    "scope": "BCApps"
+    "method": "QuoteWithPriceIncludingVATNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "ServiceShipmentStatistics",
-    "scope": "BCApps"
+    "method": "ServiceShipmentStatistics"
   },
   {
     "codeunitId": 136130,
@@ -5996,26 +5933,22 @@
   {
     "codeunitId": 136145,
     "codeunitName": "Service Contracts II",
-    "method": "PostedServiceCrMemoFromContractForCustomerPricesExclVAT",
-    "scope": "BCApps"
+    "method": "PostedServiceCrMemoFromContractForCustomerPricesExclVAT"
   },
   {
     "codeunitId": 136145,
     "codeunitName": "Service Contracts II",
-    "method": "PostedServiceCrMemoFromContractForCustomerPricesInclVAT",
-    "scope": "BCApps"
+    "method": "PostedServiceCrMemoFromContractForCustomerPricesInclVAT"
   },
   {
     "codeunitId": 136145,
     "codeunitName": "Service Contracts II",
-    "method": "PostedServiceInvoiceFromContractForCustomerPricesExclVAT",
-    "scope": "BCApps"
+    "method": "PostedServiceInvoiceFromContractForCustomerPricesExclVAT"
   },
   {
     "codeunitId": 136145,
     "codeunitName": "Service Contracts II",
-    "method": "PostedServiceInvoiceFromContractForCustomerPricesInclVAT",
-    "scope": "BCApps"
+    "method": "PostedServiceInvoiceFromContractForCustomerPricesInclVAT"
   },
   {
     "codeunitId": 136145,
@@ -6110,8 +6043,7 @@
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "AvailabilityWarningAfterLotNoLookupOnItemTrackingPage",
-    "scope": "BCApps"
+    "method": "AvailabilityWarningAfterLotNoLookupOnItemTrackingPage"
   },
   {
     "codeunitId": 136146,
@@ -6134,8 +6066,7 @@
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "CreditMemosOnServiceHistSellToFactBox",
-    "scope": "BCApps"
+    "method": "CreditMemosOnServiceHistSellToFactBox"
   },
   {
     "codeunitId": 136146,
@@ -6164,8 +6095,7 @@
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "InvoiceOnServiceHistSellToFactBoxServiceOrder",
-    "scope": "BCApps"
+    "method": "InvoiceOnServiceHistSellToFactBoxServiceOrder"
   },
   {
     "codeunitId": 136146,
@@ -6194,26 +6124,22 @@
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "ItemTrackingNumberTypedManuallyWrongLotNo",
-    "scope": "BCApps"
+    "method": "ItemTrackingNumberTypedManuallyWrongLotNo"
   },
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "ItemTrackingValuesAfterLotNoLookup",
-    "scope": "BCApps"
+    "method": "ItemTrackingValuesAfterLotNoLookup"
   },
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "LotNoLookupOnItemTrackingPage",
-    "scope": "BCApps"
+    "method": "LotNoLookupOnItemTrackingPage"
   },
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "OrderOnServiceHistSellToFactBoxServiceOrder",
-    "scope": "BCApps"
+    "method": "OrderOnServiceHistSellToFactBoxServiceOrder"
   },
   {
     "codeunitId": 136146,
@@ -6224,20 +6150,17 @@
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "PostedServiceCreditMemosOnServiceHistSellToFactBox",
-    "scope": "BCApps"
+    "method": "PostedServiceCreditMemosOnServiceHistSellToFactBox"
   },
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "PostedServiceInvoicesOnServiceHistSellToFactBox",
-    "scope": "BCApps"
+    "method": "PostedServiceInvoicesOnServiceHistSellToFactBox"
   },
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "PostedServiceShipmentsOnServiceHistSellToFactBox",
-    "scope": "BCApps"
+    "method": "PostedServiceShipmentsOnServiceHistSellToFactBox"
   },
   {
     "codeunitId": 136146,
@@ -6290,8 +6213,7 @@
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "QuoteOnServiceHistSellToFactBoxServiceOrder",
-    "scope": "BCApps"
+    "method": "QuoteOnServiceHistSellToFactBoxServiceOrder"
   },
   {
     "codeunitId": 136146,
@@ -6308,20 +6230,17 @@
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "ServiceItemTrackingIsManagedByWhse",
-    "scope": "BCApps"
+    "method": "ServiceItemTrackingIsManagedByWhse"
   },
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "ServiceOrderWithItemTrackingAvailabilityWarning",
-    "scope": "BCApps"
+    "method": "ServiceOrderWithItemTrackingAvailabilityWarning"
   },
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "SkilledResourceOnServiceItemLineFactBoxServiceOrder",
-    "scope": "BCApps"
+    "method": "SkilledResourceOnServiceItemLineFactBoxServiceOrder"
   },
   {
     "codeunitId": 136146,
@@ -6362,8 +6281,7 @@
   {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
-    "method": "WarningWithChangedSerialNo",
-    "scope": "BCApps"
+    "method": "WarningWithChangedSerialNo"
   },
   {
     "codeunitId": 136147,
@@ -6746,26 +6664,22 @@
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "OrderStatisticsCost",
-    "scope": "BCApps"
+    "method": "OrderStatisticsCost"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "OrderWithPriceIncludingVAT",
-    "scope": "BCApps"
+    "method": "OrderWithPriceIncludingVAT"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "OrderStatisticsCostNM",
-    "scope": "BCApps"
+    "method": "OrderStatisticsCostNM"
   },
   {
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
-    "method": "OrderWithPriceIncludingVATNM",
-    "scope": "BCApps"
+    "method": "OrderWithPriceIncludingVATNM"
   },
   {
     "codeunitId": 136131,

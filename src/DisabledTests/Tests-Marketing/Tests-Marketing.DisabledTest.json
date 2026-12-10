@@ -254,7 +254,8 @@
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "InteractionLogEntryQuote"
+    "method": "InteractionLogEntryQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,

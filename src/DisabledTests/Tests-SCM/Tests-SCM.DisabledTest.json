@@ -242,12 +242,14 @@
   {
     "codeunitId": 137207,
     "codeunitName": "SCM Archive Orders",
-    "method": "SalesQuoteEmailDisabledArchiveSetup"
+    "method": "SalesQuoteEmailDisabledArchiveSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137207,
     "codeunitName": "SCM Archive Orders",
-    "method": "SalesQuoteEmailEnabledArchiveSetup"
+    "method": "SalesQuoteEmailEnabledArchiveSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137229,
@@ -498,14 +500,12 @@
   {
     "codeunitId": 137302,
     "codeunitName": "SCM Inventory Reports - II",
-    "method": "MultilevelPhantomBOMWithBOMVersion",
-    "scope": "BCApps"
+    "method": "MultilevelPhantomBOMWithBOMVersion"
   },
   {
     "codeunitId": 137302,
     "codeunitName": "SCM Inventory Reports - II",
-    "method": "MultilevelPhantomBOMWithDifferentUOM",
-    "scope": "BCApps"
+    "method": "MultilevelPhantomBOMWithDifferentUOM"
   },
   {
     "codeunitId": 137302,
@@ -582,8 +582,7 @@
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "InventoryValueOnInventoryValuationAfterAdjustCostItemEntries",
-    "scope": "BCApps"
+    "method": "InventoryValueOnInventoryValuationAfterAdjustCostItemEntries"
   },
   {
     "codeunitId": 137350,
@@ -594,20 +593,17 @@
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "ValueOfWIPAfterRunningInventoryValuationWIPReport",
-    "scope": "BCApps"
+    "method": "ValueOfWIPAfterRunningInventoryValuationWIPReport"
   },
   {
     "codeunitId": 137351,
     "codeunitName": "SCM Inventory Reports - IV",
-    "method": "ItemAgeCompositionReportAfterPostingSalesOrder",
-    "scope": "BCApps"
+    "method": "ItemAgeCompositionReportAfterPostingSalesOrder"
   },
   {
     "codeunitId": 137351,
     "codeunitName": "SCM Inventory Reports - IV",
-    "method": "ItemBudgetReportWithWholeAmountOptionTrue",
-    "scope": "BCApps"
+    "method": "ItemBudgetReportWithWholeAmountOptionTrue"
   },
   {
     "codeunitId": 137380,
@@ -828,20 +824,17 @@
   {
     "codeunitId": 137296,
     "codeunitName": "SCM Inventory Misc. IV",
-    "method": "DoNotUpdatePhysInvCountingPeriodOnPhysInventoryOutsideThePeriod",
-    "scope": "BCApps"
+    "method": "DoNotUpdatePhysInvCountingPeriodOnPhysInventoryOutsideThePeriod"
   },
   {
     "codeunitId": 137296,
     "codeunitName": "SCM Inventory Misc. IV",
-    "method": "NextPhysInvtCountingPeriodIsAfterLastInventoryDateDoneOutsidePeriod",
-    "scope": "BCApps"
+    "method": "NextPhysInvtCountingPeriodIsAfterLastInventoryDateDoneOutsidePeriod"
   },
   {
     "codeunitId": 137296,
     "codeunitName": "SCM Inventory Misc. IV",
-    "method": "PurchLineDiscForVendorWithPartialQty",
-    "scope": "BCApps"
+    "method": "PurchLineDiscForVendorWithPartialQty"
   },
   {
     "codeunitId": 137014,

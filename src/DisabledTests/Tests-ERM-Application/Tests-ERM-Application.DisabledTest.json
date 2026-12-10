@@ -650,8 +650,7 @@
   {
     "codeunitId": 134011,
     "codeunitName": "ERM Application Vendor",
-    "method": "ApplyRefundToCreditMemoInvoiceWithPaymentDisc",
-    "scope": "BCApps"
+    "method": "ApplyRefundToCreditMemoInvoiceWithPaymentDisc"
   },
   {
     "codeunitId": 134012,

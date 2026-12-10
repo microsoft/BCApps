@@ -14,8 +14,7 @@
   {
     "codeunitId": 134401,
     "codeunitName": "ERM KPI Web Service",
-    "method": "LastUpdatedEntryResetOnDeletingService",
-    "scope": "BCApps"
+    "method": "LastUpdatedEntryResetOnDeletingService"
   },
   {
     "codeunitId": 134401,
@@ -38,8 +37,7 @@
   {
     "codeunitId": 134401,
     "codeunitName": "ERM KPI Web Service",
-    "method": "TestDeleteWebService",
-    "scope": "BCApps"
+    "method": "TestDeleteWebService"
   },
   {
     "codeunitId": 134401,
@@ -98,8 +96,7 @@
   {
     "codeunitId": 134401,
     "codeunitName": "ERM KPI Web Service",
-    "method": "TestPublishWebService",
-    "scope": "BCApps"
+    "method": "TestPublishWebService"
   },
   {
     "codeunitId": 134401,
@@ -452,68 +449,57 @@
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestUrlsAreSet",
-    "scope": "BCApps"
+    "method": "TestUrlsAreSet"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithNoTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithNoTenantService"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestNonPublishedAppServiceWithMatchingPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestNonPublishedAppServiceWithMatchingPublishedTenantService"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingNonPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithMatchingNonPublishedTenantService"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingLessIDNonPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithMatchingLessIDNonPublishedTenantService"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingLessIDPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithMatchingLessIDPublishedTenantService"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestDisallowedAppServiceObject",
-    "scope": "BCApps"
+    "method": "TestDisallowedAppServiceObject"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedTenantService"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithPublishedTenantService"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithNonPublishedTenantService",
-    "scope": "BCApps"
+    "method": "TestPublishedAppServiceWithNonPublishedTenantService"
   },
   {
     "codeunitId": 139002,
@@ -524,20 +510,17 @@
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestModifyUnselectAllTenants",
-    "scope": "BCApps"
+    "method": "TestModifyUnselectAllTenants"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestModifyUnselectAllTenantsExistingTenantRecord",
-    "scope": "BCApps"
+    "method": "TestModifyUnselectAllTenantsExistingTenantRecord"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestModifySelectAllTenants",
-    "scope": "BCApps"
+    "method": "TestModifySelectAllTenants"
   },
   {
     "codeunitId": 139088,
@@ -674,20 +657,17 @@
   {
     "codeunitId": 139098,
     "codeunitName": "Power BI Synchronizer Tests",
-    "method": "TestAggregatorPendingDeployableReport",
-    "scope": "BCApps"
+    "method": "TestAggregatorPendingDeployableReport"
   },
   {
     "codeunitId": 139098,
     "codeunitName": "Power BI Synchronizer Tests",
-    "method": "TestAggregatorCompletedDeployableExcluded",
-    "scope": "BCApps"
+    "method": "TestAggregatorCompletedDeployableExcluded"
   },
   {
     "codeunitId": 139098,
     "codeunitName": "Power BI Synchronizer Tests",
-    "method": "TestAggregatorDeployableVersionUpgradeNotAutoPending",
-    "scope": "BCApps"
+    "method": "TestAggregatorDeployableVersionUpgradeNotAutoPending"
   },
   {
     "codeunitId": 139098,

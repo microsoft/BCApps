@@ -20,8 +20,7 @@
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "PurchasePrepmtLineAmountErrorOnPartialPostedInvoice",
-    "scope": "BCApps"
+    "method": "PurchasePrepmtLineAmountErrorOnPartialPostedInvoice"
   },
   {
     "codeunitId": 134101,
@@ -62,8 +61,7 @@
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesPrepmtLineAmountErrorOnPartialPostedInvoice",
-    "scope": "BCApps"
+    "method": "SalesPrepmtLineAmountErrorOnPartialPostedInvoice"
   },
   {
     "codeunitId": 134101,
@@ -638,61 +636,51 @@
   {
     "codeunitId": 134333,
     "codeunitName": "ERM Purchase Prepayments",
-    "method": "PostFCYPurchasePrepayment",
-    "scope": "BCApps"
+    "method": "PostFCYPurchasePrepayment"
   },
   {
     "codeunitId": 134333,
     "codeunitName": "ERM Purchase Prepayments",
-    "method": "PostFCYPurchPrepCreditMemo",
-    "scope": "BCApps"
+    "method": "PostFCYPurchPrepCreditMemo"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "PurchaseOrderConsequentCompressedPrepaymentPostingWithCommentLines",
-    "scope": "BCApps"
+    "method": "PurchaseOrderConsequentCompressedPrepaymentPostingWithCommentLines"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "PurchaseOrderConsequentCompressedPrepaymentPostingWithCommentLines_SetupDisabled",
-    "scope": "BCApps"
+    "method": "PurchaseOrderConsequentCompressedPrepaymentPostingWithCommentLines_SetupDisabled"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "PurchaseOrderConsequentPrepaymentPostingWithCommentLines",
-    "scope": "BCApps"
+    "method": "PurchaseOrderConsequentPrepaymentPostingWithCommentLines"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "PurchaseOrderConsequentPrepaymentPostingWithCommentLines_SetupDisabled",
-    "scope": "BCApps"
+    "method": "PurchaseOrderConsequentPrepaymentPostingWithCommentLines_SetupDisabled"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "SalesOrderConsequentCompressedPrepaymentPostingWithCommentLines",
-    "scope": "BCApps"
+    "method": "SalesOrderConsequentCompressedPrepaymentPostingWithCommentLines"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "SalesOrderConsequentCompressedPrepaymentPostingWithCommentLines_SetupDisabled",
-    "scope": "BCApps"
+    "method": "SalesOrderConsequentCompressedPrepaymentPostingWithCommentLines_SetupDisabled"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "SalesOrderConsequentPrepaymentPostingWithCommentLines",
-    "scope": "BCApps"
+    "method": "SalesOrderConsequentPrepaymentPostingWithCommentLines"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "SalesOrderConsequentPrepaymentPostingWithCommentLines_SetupDisabled",
-    "scope": "BCApps"
+    "method": "SalesOrderConsequentPrepaymentPostingWithCommentLines_SetupDisabled"
   }
 ]

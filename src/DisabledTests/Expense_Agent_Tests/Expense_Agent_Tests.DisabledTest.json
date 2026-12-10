@@ -116,8 +116,7 @@
   {
     "codeunitId": 148318,
     "codeunitName": "Expense Capabilities API Test",
-    "method": "CapabilitiesProjectsEnabledViaAPI",
-    "scope": "BCApps"
+    "method": "CapabilitiesProjectsEnabledViaAPI"
   },
   {
     "codeunitId": 148318,
@@ -128,8 +127,7 @@
   {
     "codeunitId": 148318,
     "codeunitName": "Expense Capabilities API Test",
-    "method": "CapabilitiesConsolidatedProjectsFollowsProjectFieldsViaAPI",
-    "scope": "BCApps"
+    "method": "CapabilitiesConsolidatedProjectsFollowsProjectFieldsViaAPI"
   },
   {
     "codeunitId": 148318,
@@ -182,8 +180,7 @@
   {
     "codeunitId": 148343,
     "codeunitName": "Expense Activity Log API Test",
-    "method": "E2EActivityLogScenario",
-    "scope": "BCApps"
+    "method": "E2EActivityLogScenario"
   },
   {
     "codeunitId": 148333,
@@ -314,56 +311,47 @@
   {
     "codeunitId": 148337,
     "codeunitName": "Expense Vendor Matching Test",
-    "method": "FindOrCreateExpenseVendor_VATMatchesBCVendor_CreatesMatchedExpenseVendor",
-    "scope": "BCApps"
+    "method": "FindOrCreateExpenseVendor_VATMatchesBCVendor_CreatesMatchedExpenseVendor"
   },
   {
     "codeunitId": 148337,
     "codeunitName": "Expense Vendor Matching Test",
-    "method": "Approve_UnmatchedVendor_CreatesBCVendorAndSetsApproved",
-    "scope": "BCApps"
+    "method": "Approve_UnmatchedVendor_CreatesBCVendorAndSetsApproved"
   },
   {
     "codeunitId": 148319,
     "codeunitName": "Cancel Posted Exp. Report Test",
-    "method": "CancelMarksPostedExpenseReportAsCanceled",
-    "scope": "BCApps"
+    "method": "CancelMarksPostedExpenseReportAsCanceled"
   },
   {
     "codeunitId": 148319,
     "codeunitName": "Cancel Posted Exp. Report Test",
-    "method": "CancelReversesExpenseLedgerEntries",
-    "scope": "BCApps"
+    "method": "CancelReversesExpenseLedgerEntries"
   },
   {
     "codeunitId": 148319,
     "codeunitName": "Cancel Posted Exp. Report Test",
-    "method": "CancelReversesGLEntriesAndSumsToZero",
-    "scope": "BCApps"
+    "method": "CancelReversesGLEntriesAndSumsToZero"
   },
   {
     "codeunitId": 148319,
     "codeunitName": "Cancel Posted Exp. Report Test",
-    "method": "CancelReleasesRelatedExpense",
-    "scope": "BCApps"
+    "method": "CancelReleasesRelatedExpense"
   },
   {
     "codeunitId": 148319,
     "codeunitName": "Cancel Posted Exp. Report Test",
-    "method": "CannotCancelAlreadyCanceledReport",
-    "scope": "BCApps"
+    "method": "CannotCancelAlreadyCanceledReport"
   },
   {
     "codeunitId": 148319,
     "codeunitName": "Cancel Posted Exp. Report Test",
-    "method": "CancelMultiLineReportGeneratesNewTransactionNoForReversedLines",
-    "scope": "BCApps"
+    "method": "CancelMultiLineReportGeneratesNewTransactionNoForReversedLines"
   },
   {
     "codeunitId": 148348,
     "codeunitName": "Expense VAT Spec. API Test",
-    "method": "AgentVATSpecificationIsInsertedThroughAPI",
-    "scope": "BCApps"
+    "method": "AgentVATSpecificationIsInsertedThroughAPI"
   },
   {
     "codeunitId": 148371,
@@ -440,7 +428,8 @@
   {
     "codeunitId": 148372,
     "codeunitName": "EA Corporate Cards API Tests",
-    "method": "CorporateCardsAPIReturnsConfiguredAndLegacyDigits"
+    "method": "CorporateCardsAPIReturnsConfiguredAndLegacyDigits",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148374,

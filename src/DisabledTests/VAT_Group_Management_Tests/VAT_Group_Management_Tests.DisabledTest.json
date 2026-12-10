@@ -2,8 +2,7 @@
   {
     "codeunitId": 139521,
     "codeunitName": "VAT Group Representative Logic",
-    "method": "TestIncludeVATGroupAmounts",
-    "scope": "BCApps"
+    "method": "TestIncludeVATGroupAmounts"
   },
   {
     "codeunitId": 139524,
@@ -14,26 +13,22 @@
   {
     "codeunitId": 139740,
     "codeunitName": "VAT Group Submit To Repr. Test",
-    "method": "TestFailureInSend",
-    "scope": "BCApps"
+    "method": "TestFailureInSend"
   },
   {
     "codeunitId": 139740,
     "codeunitName": "VAT Group Submit To Repr. Test",
-    "method": "TestFailureInSendMissingApprovedMember",
-    "scope": "BCApps"
+    "method": "TestFailureInSendMissingApprovedMember"
   },
   {
     "codeunitId": 139740,
     "codeunitName": "VAT Group Submit To Repr. Test",
-    "method": "TestSuccessfulSend",
-    "scope": "BCApps"
+    "method": "TestSuccessfulSend"
   },
   {
     "codeunitId": 139741,
     "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestButtonUpdateStatusVATReportPage",
-    "scope": "BCApps"
+    "method": "TestButtonUpdateStatusVATReportPage"
   },
   {
     "codeunitId": 139741,
@@ -44,8 +39,7 @@
   {
     "codeunitId": 139741,
     "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestUpdateSingleVATReportStatus",
-    "scope": "BCApps"
+    "method": "TestUpdateSingleVATReportStatus"
   },
   {
     "codeunitId": 139741,
@@ -56,14 +50,12 @@
   {
     "codeunitId": 139741,
     "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestVATGroupSubmissionStatusBatchRequest",
-    "scope": "BCApps"
+    "method": "TestVATGroupSubmissionStatusBatchRequest"
   },
   {
     "codeunitId": 139741,
     "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestVATGroupSubmissionStatusErrorSingleGETRequestInBatch",
-    "scope": "BCApps"
+    "method": "TestVATGroupSubmissionStatusErrorSingleGETRequestInBatch"
   },
   {
     "codeunitId": 139741,

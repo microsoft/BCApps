@@ -506,14 +506,12 @@
   {
     "codeunitId": 134557,
     "codeunitName": "ERM Cash Flow UnitTests",
-    "method": "TestConsiderCFPaymentTermsCheckboxOnCFCardIsNotVisibleAndNotEditable",
-    "scope": "BCApps"
+    "method": "TestConsiderCFPaymentTermsCheckboxOnCFCardIsNotVisibleAndNotEditable"
   },
   {
     "codeunitId": 134557,
     "codeunitName": "ERM Cash Flow UnitTests",
-    "method": "TestConsiderCFPaymentTermsCheckboxOnCFListIsNotVisibleAndNotEditable",
-    "scope": "BCApps"
+    "method": "TestConsiderCFPaymentTermsCheckboxOnCFListIsNotVisibleAndNotEditable"
   },
   {
     "codeunitId": 134558,

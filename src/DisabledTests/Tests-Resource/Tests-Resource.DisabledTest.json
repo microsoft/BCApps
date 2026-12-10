@@ -44,8 +44,7 @@
   {
     "codeunitId": 136503,
     "codeunitName": "RES Time Sheets Creation",
-    "method": "TimesheetManagerArchivePage",
-    "scope": "BCApps"
+    "method": "TimesheetManagerArchivePage"
   },
   {
     "codeunitId": 136907,

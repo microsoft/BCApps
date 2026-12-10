@@ -116,14 +116,12 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustCertainAndMultipleAmountMatch",
-    "scope": "BCApps"
+    "method": "TestCustCertainAndMultipleAmountMatch"
   },
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustCertainAndSingleAmountMatch",
-    "scope": "BCApps"
+    "method": "TestCustCertainAndSingleAmountMatch"
   },
   {
     "codeunitId": 134261,
@@ -134,14 +132,12 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustCertainMatchAndDocNoAndAmount",
-    "scope": "BCApps"
+    "method": "TestCustCertainMatchAndDocNoAndAmount"
   },
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustCertainMatchAndDocNoAndAmountWithAmountTolerance",
-    "scope": "BCApps"
+    "method": "TestCustCertainMatchAndDocNoAndAmountWithAmountTolerance"
   },
   {
     "codeunitId": 134261,
@@ -164,14 +160,12 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustDocAndMultipleAmountMatch",
-    "scope": "BCApps"
+    "method": "TestCustDocAndMultipleAmountMatch"
   },
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustDocAndSingleAmountMatch",
-    "scope": "BCApps"
+    "method": "TestCustDocAndSingleAmountMatch"
   },
   {
     "codeunitId": 134261,
@@ -254,8 +248,7 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustMultipleAmountMatch",
-    "scope": "BCApps"
+    "method": "TestCustMultipleAmountMatch"
   },
   {
     "codeunitId": 134261,
@@ -338,8 +331,7 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustomerMultipleMatchAllEntriesAppliedOneUnderPaid",
-    "scope": "BCApps"
+    "method": "TestCustomerMultipleMatchAllEntriesAppliedOneUnderPaid"
   },
   {
     "codeunitId": 134261,
@@ -428,8 +420,7 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustomerRunningWithoutApplicationIncludesEntriesAfterStatementDate",
-    "scope": "BCApps"
+    "method": "TestCustomerRunningWithoutApplicationIncludesEntriesAfterStatementDate"
   },
   {
     "codeunitId": 134261,
@@ -464,8 +455,7 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustSingleAmountMatch",
-    "scope": "BCApps"
+    "method": "TestCustSingleAmountMatch"
   },
   {
     "codeunitId": 134261,
@@ -482,8 +472,7 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestCustSingleAmountMatchWithAmountToleranceLowerRange",
-    "scope": "BCApps"
+    "method": "TestCustSingleAmountMatchWithAmountToleranceLowerRange"
   },
   {
     "codeunitId": 134261,
@@ -542,14 +531,12 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestSalesBankAccLedgerEntryMultipleAmountMatchWithAmountTolerance",
-    "scope": "BCApps"
+    "method": "TestSalesBankAccLedgerEntryMultipleAmountMatchWithAmountTolerance"
   },
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestSalesBankAccLedgerEntrySingleAmountMatch",
-    "scope": "BCApps"
+    "method": "TestSalesBankAccLedgerEntrySingleAmountMatch"
   },
   {
     "codeunitId": 134261,
@@ -908,8 +895,7 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestVendSingleAmountMatchWithAmountPercentageTolerance",
-    "scope": "BCApps"
+    "method": "TestVendSingleAmountMatchWithAmountPercentageTolerance"
   },
   {
     "codeunitId": 134261,
@@ -950,8 +936,7 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
-    "method": "TestVerifyApplyManuallyPageWithSuggestionsTurnedOff",
-    "scope": "BCApps"
+    "method": "TestVerifyApplyManuallyPageWithSuggestionsTurnedOff"
   },
   {
     "codeunitId": 134261,
@@ -1526,44 +1511,37 @@
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestApplyingOnMultipleLinesGivesTheDiscount",
-    "scope": "BCApps"
+    "method": "TestApplyingOnMultipleLinesGivesTheDiscount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestApplyingOnMultipleLinesGivesTheDiscountByTypingTheAmount",
-    "scope": "BCApps"
+    "method": "TestApplyingOnMultipleLinesGivesTheDiscountByTypingTheAmount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestApplyingPaymentWithDateBeforePostingDateShowsWarning",
-    "scope": "BCApps"
+    "method": "TestApplyingPaymentWithDateBeforePostingDateShowsWarning"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestApplyOnMultipleRecords",
-    "scope": "BCApps"
+    "method": "TestApplyOnMultipleRecords"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestApplyTransfersEntireAmountWhenAmountsAreMatching",
-    "scope": "BCApps"
+    "method": "TestApplyTransfersEntireAmountWhenAmountsAreMatching"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestApplyWhenAmountIsMissing",
-    "scope": "BCApps"
+    "method": "TestApplyWhenAmountIsMissing"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestApplyWithExcessAmount",
-    "scope": "BCApps"
+    "method": "TestApplyWithExcessAmount"
   },
   {
     "codeunitId": 134267,
@@ -1574,20 +1552,17 @@
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestChangingAppliedAmountUpdatesExistingEntries",
-    "scope": "BCApps"
+    "method": "TestChangingAppliedAmountUpdatesExistingEntries"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestChangingTheAmountRemovesTheDiscount",
-    "scope": "BCApps"
+    "method": "TestChangingTheAmountRemovesTheDiscount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestCreateFromAppliedEntry",
-    "scope": "BCApps"
+    "method": "TestCreateFromAppliedEntry"
   },
   {
     "codeunitId": 134267,
@@ -1598,38 +1573,32 @@
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestCreatingANewCustomerLine",
-    "scope": "BCApps"
+    "method": "TestCreatingANewCustomerLine"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestCreatingANewGLLine",
-    "scope": "BCApps"
+    "method": "TestCreatingANewGLLine"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestCreatingANewVendorLine",
-    "scope": "BCApps"
+    "method": "TestCreatingANewVendorLine"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestDecreasingCustomerDiscountKeepsAppliedDiscount",
-    "scope": "BCApps"
+    "method": "TestDecreasingCustomerDiscountKeepsAppliedDiscount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestDecreasingCustomerDiscountRemovesAppliedDiscount",
-    "scope": "BCApps"
+    "method": "TestDecreasingCustomerDiscountRemovesAppliedDiscount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestIncreasingCustomerDiscountOnAppliedAmountTakesRemainingAmount",
-    "scope": "BCApps"
+    "method": "TestIncreasingCustomerDiscountOnAppliedAmountTakesRemainingAmount"
   },
   {
     "codeunitId": 134267,
@@ -1646,14 +1615,12 @@
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestPaymentProposalFieldsMatchAppliedEntryFields",
-    "scope": "BCApps"
+    "method": "TestPaymentProposalFieldsMatchAppliedEntryFields"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestRemovingOfTransferingExcessAmountToCustomerAccount",
-    "scope": "BCApps"
+    "method": "TestRemovingOfTransferingExcessAmountToCustomerAccount"
   },
   {
     "codeunitId": 134267,
@@ -1664,32 +1631,27 @@
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestSelectingApplyDoesntSetDiscountIfAmountIsUnderExpectedAmount",
-    "scope": "BCApps"
+    "method": "TestSelectingApplyDoesntSetDiscountIfAmountIsUnderExpectedAmount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestSelectingApplySetsTheDiscountCustomerPaidDiscountAmount",
-    "scope": "BCApps"
+    "method": "TestSelectingApplySetsTheDiscountCustomerPaidDiscountAmount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestSelectingApplySetsTheDiscountCustomerPaidFullAmount",
-    "scope": "BCApps"
+    "method": "TestSelectingApplySetsTheDiscountCustomerPaidFullAmount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestSettingAppliedAmountOnMultipleRowsAppliesEntries",
-    "scope": "BCApps"
+    "method": "TestSettingAppliedAmountOnMultipleRowsAppliesEntries"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestSettingAppliedAmountOnSingleRowAppliesEntries",
-    "scope": "BCApps"
+    "method": "TestSettingAppliedAmountOnSingleRowAppliesEntries"
   },
   {
     "codeunitId": 134267,
@@ -1718,26 +1680,22 @@
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestSettingCustomerDiscountOnAppliedProposal",
-    "scope": "BCApps"
+    "method": "TestSettingCustomerDiscountOnAppliedProposal"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestSettingCustomerDiscountOnAppliedProposalSettlesAmount",
-    "scope": "BCApps"
+    "method": "TestSettingCustomerDiscountOnAppliedProposalSettlesAmount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestSettingTheDiscountAmountGivesTheDiscount",
-    "scope": "BCApps"
+    "method": "TestSettingTheDiscountAmountGivesTheDiscount"
   },
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestSettingTheFullAmountGivesTheDiscount",
-    "scope": "BCApps"
+    "method": "TestSettingTheFullAmountGivesTheDiscount"
   },
   {
     "codeunitId": 134267,
@@ -1748,8 +1706,7 @@
   {
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
-    "method": "TestTransferingExcessAmountToCustomerAccount",
-    "scope": "BCApps"
+    "method": "TestTransferingExcessAmountToCustomerAccount"
   },
   {
     "codeunitId": 134267,

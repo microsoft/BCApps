@@ -2,1045 +2,871 @@
     {
         "codeunitId":  137100,
         "codeunitName":  "CAL Costing suite",
-        "method":  "TstPurchasePricing",
-        "scope": "BCApps"
+        "method":  "TstPurchasePricing"
     },
     {
         "codeunitId":  137100,
         "codeunitName":  "CAL Costing suite",
-        "method":  "TstPurchLineDiscounting",
-        "scope": "BCApps"
+        "method":  "TstPurchLineDiscounting"
     },
     {
         "codeunitId":  137100,
         "codeunitName":  "CAL Costing suite",
-        "method":  "TstSalesLineDiscounting",
-        "scope": "BCApps"
+        "method":  "TstSalesLineDiscounting"
     },
     {
         "codeunitId":  137100,
         "codeunitName":  "CAL Costing suite",
-        "method":  "TstSalesPricing",
-        "scope": "BCApps"
+        "method":  "TstSalesPricing"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC1",
-        "scope": "BCApps"
+        "method":  "WMSTC1"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC10",
-        "scope": "BCApps"
+        "method":  "WMSTC10"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC11",
-        "scope": "BCApps"
+        "method":  "WMSTC11"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC12",
-        "scope": "BCApps"
+        "method":  "WMSTC12"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC13",
-        "scope": "BCApps"
+        "method":  "WMSTC13"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC14",
-        "scope": "BCApps"
+        "method":  "WMSTC14"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC15",
-        "scope": "BCApps"
+        "method":  "WMSTC15"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC16",
-        "scope": "BCApps"
+        "method":  "WMSTC16"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC17",
-        "scope": "BCApps"
+        "method":  "WMSTC17"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC18",
-        "scope": "BCApps"
+        "method":  "WMSTC18"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC19",
-        "scope": "BCApps"
+        "method":  "WMSTC19"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC2",
-        "scope": "BCApps"
+        "method":  "WMSTC2"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC20",
-        "scope": "BCApps"
+        "method":  "WMSTC20"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC21",
-        "scope": "BCApps"
+        "method":  "WMSTC21"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC22",
-        "scope": "BCApps"
+        "method":  "WMSTC22"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC23",
-        "scope": "BCApps"
+        "method":  "WMSTC23"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC24",
-        "scope": "BCApps"
+        "method":  "WMSTC24"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC25",
-        "scope": "BCApps"
+        "method":  "WMSTC25"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC26",
-        "scope": "BCApps"
+        "method":  "WMSTC26"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC27",
-        "scope": "BCApps"
+        "method":  "WMSTC27"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC28",
-        "scope": "BCApps"
+        "method":  "WMSTC28"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC29",
-        "scope": "BCApps"
+        "method":  "WMSTC29"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC3",
-        "scope": "BCApps"
+        "method":  "WMSTC3"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC30",
-        "scope": "BCApps"
+        "method":  "WMSTC30"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC31",
-        "scope": "BCApps"
+        "method":  "WMSTC31"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC32",
-        "scope": "BCApps"
+        "method":  "WMSTC32"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC33",
-        "scope": "BCApps"
+        "method":  "WMSTC33"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC34",
-        "scope": "BCApps"
+        "method":  "WMSTC34"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC35",
-        "scope": "BCApps"
+        "method":  "WMSTC35"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC36",
-        "scope": "BCApps"
+        "method":  "WMSTC36"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC37",
-        "scope": "BCApps"
+        "method":  "WMSTC37"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC38",
-        "scope": "BCApps"
+        "method":  "WMSTC38"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC39",
-        "scope": "BCApps"
+        "method":  "WMSTC39"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC4",
-        "scope": "BCApps"
+        "method":  "WMSTC4"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC40",
-        "scope": "BCApps"
+        "method":  "WMSTC40"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC42",
-        "scope": "BCApps"
+        "method":  "WMSTC42"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC43",
-        "scope": "BCApps"
+        "method":  "WMSTC43"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC44",
-        "scope": "BCApps"
+        "method":  "WMSTC44"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC45",
-        "scope": "BCApps"
+        "method":  "WMSTC45"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC46",
-        "scope": "BCApps"
+        "method":  "WMSTC46"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC47",
-        "scope": "BCApps"
+        "method":  "WMSTC47"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC48",
-        "scope": "BCApps"
+        "method":  "WMSTC48"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC49",
-        "scope": "BCApps"
+        "method":  "WMSTC49"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC5",
-        "scope": "BCApps"
+        "method":  "WMSTC5"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC50",
-        "scope": "BCApps"
+        "method":  "WMSTC50"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC51",
-        "scope": "BCApps"
+        "method":  "WMSTC51"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC52",
-        "scope": "BCApps"
+        "method":  "WMSTC52"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC53",
-        "scope": "BCApps"
+        "method":  "WMSTC53"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC54",
-        "scope": "BCApps"
+        "method":  "WMSTC54"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC55",
-        "scope": "BCApps"
+        "method":  "WMSTC55"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC56",
-        "scope": "BCApps"
+        "method":  "WMSTC56"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC57",
-        "scope": "BCApps"
+        "method":  "WMSTC57"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC58",
-        "scope": "BCApps"
+        "method":  "WMSTC58"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC59",
-        "scope": "BCApps"
+        "method":  "WMSTC59"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC6",
-        "scope": "BCApps"
+        "method":  "WMSTC6"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC60",
-        "scope": "BCApps"
+        "method":  "WMSTC60"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC61",
-        "scope": "BCApps"
+        "method":  "WMSTC61"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC62",
-        "scope": "BCApps"
+        "method":  "WMSTC62"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC65",
-        "scope": "BCApps"
+        "method":  "WMSTC65"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC66",
-        "scope": "BCApps"
+        "method":  "WMSTC66"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC7",
-        "scope": "BCApps"
+        "method":  "WMSTC7"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC71",
-        "scope": "BCApps"
+        "method":  "WMSTC71"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC72",
-        "scope": "BCApps"
+        "method":  "WMSTC72"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC8",
-        "scope": "BCApps"
+        "method":  "WMSTC8"
     },
     {
         "codeunitId":  137180,
         "codeunitName":  "Costing WMS",
-        "method":  "WMSTC9",
-        "scope": "BCApps"
+        "method":  "WMSTC9"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC1",
-        "scope": "BCApps"
+        "method":  "BWTC1"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC10",
-        "scope": "BCApps"
+        "method":  "BWTC10"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC11",
-        "scope": "BCApps"
+        "method":  "BWTC11"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC12",
-        "scope": "BCApps"
+        "method":  "BWTC12"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC13",
-        "scope": "BCApps"
+        "method":  "BWTC13"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC14",
-        "scope": "BCApps"
+        "method":  "BWTC14"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC15",
-        "scope": "BCApps"
+        "method":  "BWTC15"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC16",
-        "scope": "BCApps"
+        "method":  "BWTC16"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC17",
-        "scope": "BCApps"
+        "method":  "BWTC17"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC18",
-        "scope": "BCApps"
+        "method":  "BWTC18"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC19",
-        "scope": "BCApps"
+        "method":  "BWTC19"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC2",
-        "scope": "BCApps"
+        "method":  "BWTC2"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC20",
-        "scope": "BCApps"
+        "method":  "BWTC20"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC21",
-        "scope": "BCApps"
+        "method":  "BWTC21"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC22",
-        "scope": "BCApps"
+        "method":  "BWTC22"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC23",
-        "scope": "BCApps"
+        "method":  "BWTC23"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC24",
-        "scope": "BCApps"
+        "method":  "BWTC24"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC25",
-        "scope": "BCApps"
+        "method":  "BWTC25"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC26",
-        "scope": "BCApps"
+        "method":  "BWTC26"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC27",
-        "scope": "BCApps"
+        "method":  "BWTC27"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC28",
-        "scope": "BCApps"
+        "method":  "BWTC28"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC29",
-        "scope": "BCApps"
+        "method":  "BWTC29"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC3",
-        "scope": "BCApps"
+        "method":  "BWTC3"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC30",
-        "scope": "BCApps"
+        "method":  "BWTC30"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC31",
-        "scope": "BCApps"
+        "method":  "BWTC31"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC32",
-        "scope": "BCApps"
+        "method":  "BWTC32"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC33",
-        "scope": "BCApps"
+        "method":  "BWTC33"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC34",
-        "scope": "BCApps"
+        "method":  "BWTC34"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC35",
-        "scope": "BCApps"
+        "method":  "BWTC35"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC36",
-        "scope": "BCApps"
+        "method":  "BWTC36"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC37",
-        "scope": "BCApps"
+        "method":  "BWTC37"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC38",
-        "scope": "BCApps"
+        "method":  "BWTC38"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC39",
-        "scope": "BCApps"
+        "method":  "BWTC39"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC4",
-        "scope": "BCApps"
+        "method":  "BWTC4"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC40",
-        "scope": "BCApps"
+        "method":  "BWTC40"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC41",
-        "scope": "BCApps"
+        "method":  "BWTC41"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC42",
-        "scope": "BCApps"
+        "method":  "BWTC42"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC43",
-        "scope": "BCApps"
+        "method":  "BWTC43"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC44",
-        "scope": "BCApps"
+        "method":  "BWTC44"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC45",
-        "scope": "BCApps"
+        "method":  "BWTC45"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC5",
-        "scope": "BCApps"
+        "method":  "BWTC5"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC6",
-        "scope": "BCApps"
+        "method":  "BWTC6"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC7",
-        "scope": "BCApps"
+        "method":  "BWTC7"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC8",
-        "scope": "BCApps"
+        "method":  "BWTC8"
     },
     {
         "codeunitId":  137181,
         "codeunitName":  "Costing BW",
-        "method":  "BWTC9",
-        "scope": "BCApps"
+        "method":  "BWTC9"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC1_1",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC1_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC1_2",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC1_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC1_3",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC1_3"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC1_4",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC1_4"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC1_5",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC1_5"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC1_6",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC1_6"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC2_1",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC2_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC3_1",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC3_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC4_1",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC4_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_AdjCostCOGSTC5",
-        "scope": "BCApps"
+        "method":  "Corsica_AdjCostCOGSTC5"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ClosingInvPerTC2",
-        "scope": "BCApps"
+        "method":  "Corsica_ClosingInvPerTC2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ClosingInvPerTC5_1",
-        "scope": "BCApps"
+        "method":  "Corsica_ClosingInvPerTC5_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ClosingInvPerTC5_2",
-        "scope": "BCApps"
+        "method":  "Corsica_ClosingInvPerTC5_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ClosingInvPerTC6",
-        "scope": "BCApps"
+        "method":  "Corsica_ClosingInvPerTC6"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ClosingInvPerTC7_2",
-        "scope": "BCApps"
+        "method":  "Corsica_ClosingInvPerTC7_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC1_1",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC1_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC1_2",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC1_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC1_3",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC1_3"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC2_1",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC2_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC2_2",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC2_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC3_1",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC3_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC3_2",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC3_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC4",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC4"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC5",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC5"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC6",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC6"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC7",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC7"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC9_1_1",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC9_1_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC9_1_2",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC9_1_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC9_1_5",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC9_1_5"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC9_1_6",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC9_1_6"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC9_2_1",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC9_2_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC9_2_2",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC9_2_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC9_2_4",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC9_2_4"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ResiliencyTC9_2_5",
-        "scope": "BCApps"
+        "method":  "Corsica_ResiliencyTC9_2_5"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_TracingCostTC1",
-        "scope": "BCApps"
+        "method":  "Corsica_TracingCostTC1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_TracingCostTC3_1",
-        "scope": "BCApps"
+        "method":  "Corsica_TracingCostTC3_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_TracingCostTC3_2",
-        "scope": "BCApps"
+        "method":  "Corsica_TracingCostTC3_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_TracingCostTC3_3",
-        "scope": "BCApps"
+        "method":  "Corsica_TracingCostTC3_3"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_TracingCostTC4_1",
-        "scope": "BCApps"
+        "method":  "Corsica_TracingCostTC4_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_TracingCostTC4_2",
-        "scope": "BCApps"
+        "method":  "Corsica_TracingCostTC4_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_TracingCostTC4_3",
-        "scope": "BCApps"
+        "method":  "Corsica_TracingCostTC4_3"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC1",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC10",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC10"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC11",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC11"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC12",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC12"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC13",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC13"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC2",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC3",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC3"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC4",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC4"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC5",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC5"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC7",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC7"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_UpdateSalesStatTC9",
-        "scope": "BCApps"
+        "method":  "Corsica_UpdateSalesStatTC9"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ValInvAvgCostTC1_1",
-        "scope": "BCApps"
+        "method":  "Corsica_ValInvAvgCostTC1_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ValInvAvgCostTC1_2",
-        "scope": "BCApps"
+        "method":  "Corsica_ValInvAvgCostTC1_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ValInvAvgCostTC1_3",
-        "scope": "BCApps"
+        "method":  "Corsica_ValInvAvgCostTC1_3"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ValInvAvgCostTC1_4",
-        "scope": "BCApps"
+        "method":  "Corsica_ValInvAvgCostTC1_4"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ValInvAvgCostTC2_1",
-        "scope": "BCApps"
+        "method":  "Corsica_ValInvAvgCostTC2_1"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ValInvAvgCostTC2_2",
-        "scope": "BCApps"
+        "method":  "Corsica_ValInvAvgCostTC2_2"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ValInvAvgCostTC2_3",
-        "scope": "BCApps"
+        "method":  "Corsica_ValInvAvgCostTC2_3"
     },
     {
         "codeunitId":  137182,
         "codeunitName":  "Costing Corsica Features",
-        "method":  "Corsica_ValInvAvgCostTC3_1",
-        "scope": "BCApps"
+        "method":  "Corsica_ValInvAvgCostTC3_1"
     }
 ]

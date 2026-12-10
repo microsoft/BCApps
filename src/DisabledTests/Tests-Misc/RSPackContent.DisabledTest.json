@@ -182,8 +182,7 @@
   {
     "codeunitId": 138400,
     "codeunitName": "RS Pack Content - Evaluation",
-    "method": "ValidateItemSalesXML",
-    "scope": "BCApps"
+    "method": "ValidateItemSalesXML"
   },
   {
     "codeunitId": 138400,

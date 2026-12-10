@@ -8,14 +8,12 @@
   {
     "codeunitId": 139515,
     "codeunitName": "Digital Vouchers Tests",
-    "method": "PostBlankDocTypeWithGenerateAutomaticallyAndConsiderBlankDocType",
-    "scope": "BCApps"
+    "method": "PostBlankDocTypeWithGenerateAutomaticallyAndConsiderBlankDocType"
   },
   {
     "codeunitId": 139515,
     "codeunitName": "Digital Vouchers Tests",
-    "method": "PostMultipleGeneralJournalLinesWithGenerateAutomaticallyOption",
-    "scope": "BCApps"
+    "method": "PostMultipleGeneralJournalLinesWithGenerateAutomaticallyOption"
   },
   {
     "codeunitId": 139515,

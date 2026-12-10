@@ -248,7 +248,8 @@
   {
     "codeunitId": 139111,
     "codeunitName": "Mail Service Test",
-    "method": "SalesQuoteSendEmail"
+    "method": "SalesQuoteSendEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139111,

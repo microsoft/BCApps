@@ -2000,8 +2000,7 @@
   {
     "codeunitId": 134386,
     "codeunitName": "ERM Sales Documents II",
-    "method": "CustomerCreditLimitWithItemSalesPrices",
-    "scope": "BCApps"
+    "method": "CustomerCreditLimitWithItemSalesPrices"
   },
   {
     "codeunitId": 134386,

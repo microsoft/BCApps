@@ -513,41 +513,35 @@
     "bugId": 609445,
     "codeunitId": 144035,
     "codeunitName": "Test G/L Acc Sheet Reports",
-    "method": "GLSheetForeignCurrGLAccNoProvBal",
-    "scope": "BCApps"
+    "method": "GLSheetForeignCurrGLAccNoProvBal"
   },
   {
     "bugId": 609445,
     "codeunitId": 144035,
     "codeunitName": "Test G/L Acc Sheet Reports",
-    "method": "GLSheetForeignCurrGLAccProvBalAccBlank",
-    "scope": "BCApps"
+    "method": "GLSheetForeignCurrGLAccProvBalAccBlank"
   },
   {
     "bugId": 609445,
     "codeunitId": 144035,
     "codeunitName": "Test G/L Acc Sheet Reports",
-    "method": "GLSheetForeignCurrGLAccProvBalWithCorrection",
-    "scope": "BCApps"
+    "method": "GLSheetForeignCurrGLAccProvBalWithCorrection"
   },
   {
     "bugId": 609445,
     "codeunitId": 144035,
     "codeunitName": "Test G/L Acc Sheet Reports",
-    "method": "GLSheetForeignCurrLCYBalance",
-    "scope": "BCApps"
+    "method": "GLSheetForeignCurrLCYBalance"
   },
   {
     "bugId": 609445,
     "codeunitId": 144035,
     "codeunitName": "Test G/L Acc Sheet Reports",
-    "method": "GLSheetForeignCurrPrintDebitCreditCorrectlyForTemporaryPostings",
-    "scope": "BCApps"
+    "method": "GLSheetForeignCurrPrintDebitCreditCorrectlyForTemporaryPostings"
   },
   {
     "codeunitId": 144019,
     "codeunitName": "UT TAB Post Code",
-    "method": "*",
-    "scope": "BCApps"
+    "method": "*"
   }
 ]

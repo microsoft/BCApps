@@ -248,8 +248,7 @@
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "RunAllocateCostsForVariant",
-    "scope": "BCApps"
+    "method": "RunAllocateCostsForVariant"
   },
   {
     "codeunitId": 134813,
@@ -314,26 +313,22 @@
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyCABudgetToGLNoDimension",
-    "scope": "BCApps"
+    "method": "CopyCABudgetToGLNoDimension"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyCABudgetToGLWithBudgetDim",
-    "scope": "BCApps"
+    "method": "CopyCABudgetToGLWithBudgetDim"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyCABudgetToGLWithCCDim",
-    "scope": "BCApps"
+    "method": "CopyCABudgetToGLWithCCDim"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyCABudgetToGLWithCODim",
-    "scope": "BCApps"
+    "method": "CopyCABudgetToGLWithCODim"
   },
   {
     "codeunitId": 134814,

@@ -44,8 +44,7 @@
   {
     "codeunitId": 134161,
     "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
-    "method": "ExportAgainPmtJnlLineAutoApplied",
-    "scope": "BCApps"
+    "method": "ExportAgainPmtJnlLineAutoApplied"
   },
   {
     "codeunitId": 134161,
@@ -56,14 +55,12 @@
   {
     "codeunitId": 134161,
     "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
-    "method": "ExportPmtJnlLineManuallyApplied",
-    "scope": "BCApps"
+    "method": "ExportPmtJnlLineManuallyApplied"
   },
   {
     "codeunitId": 134161,
     "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
-    "method": "ExportPmtJnlLineNotApplied",
-    "scope": "BCApps"
+    "method": "ExportPmtJnlLineNotApplied"
   },
   {
     "codeunitId": 134161,

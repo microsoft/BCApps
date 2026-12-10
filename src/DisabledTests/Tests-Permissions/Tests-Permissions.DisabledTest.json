@@ -2,50 +2,42 @@
   {
     "codeunitId": 134612,
     "codeunitName": "Test Editing Permissions",
-    "method": "IsaacIdentifiedPermissionSetsToBeNonEditable",
-    "scope": "BCApps"
+    "method": "IsaacIdentifiedPermissionSetsToBeNonEditable"
   },
   {
     "codeunitId": 134612,
     "codeunitName": "Test Editing Permissions",
-    "method": "StanCanCopyPermissionSetsToNewTenantPermissionSets",
-    "scope": "BCApps"
+    "method": "StanCanCopyPermissionSetsToNewTenantPermissionSets"
   },
   {
     "codeunitId": 134612,
     "codeunitName": "Test Editing Permissions",
-    "method": "StanCanCopyPermissionSetsToNewTenantPermissionSetsWithoutCopyingLink",
-    "scope": "BCApps"
+    "method": "StanCanCopyPermissionSetsToNewTenantPermissionSetsWithoutCopyingLink"
   },
   {
     "codeunitId": 134612,
     "codeunitName": "Test Editing Permissions",
-    "method": "StanCanDeleteCopiedApplicationPermissionSets",
-    "scope": "BCApps"
+    "method": "StanCanDeleteCopiedApplicationPermissionSets"
   },
   {
     "codeunitId": 134612,
     "codeunitName": "Test Editing Permissions",
-    "method": "StanCannotCopyMultiplePermissionSetsSimultaneously",
-    "scope": "BCApps"
+    "method": "StanCannotCopyMultiplePermissionSetsSimultaneously"
   },
   {
     "codeunitId": 134612,
     "codeunitName": "Test Editing Permissions",
-    "method": "StanGetsNotifiedWhenHashOfPermissionSetChanges",
-    "scope": "BCApps"
+    "method": "StanGetsNotifiedWhenHashOfPermissionSetChanges"
   },
   {
     "codeunitId": 134612,
     "codeunitName": "Test Editing Permissions",
-    "method": "StanHasToSpecifyNewNameForCopiedPermissionSet",
-    "scope": "BCApps"
+    "method": "StanHasToSpecifyNewNameForCopiedPermissionSet"
   },
   {
     "codeunitId": 134612,
     "codeunitName": "Test Editing Permissions",
-    "method": "StanHasToUseUniqueNameForCopiedPermissionSet",
-    "scope": "BCApps"
+    "method": "StanHasToUseUniqueNameForCopiedPermissionSet"
   },
   {
     "codeunitId": 135404,
@@ -272,37 +264,31 @@
   {
     "method": "StanCanCreateNewTenantPermissionSets",
     "codeunitId": 134612,
-    "codeunitName": "Test Editing Permissions",
-    "scope": "BCApps"
+    "codeunitName": "Test Editing Permissions"
   },
   {
     "method": "StanCanCopyExtensionPermissionSetsToNewTenantPermissionSets",
     "codeunitId": 134612,
-    "codeunitName": "Test Editing Permissions",
-    "scope": "BCApps"
+    "codeunitName": "Test Editing Permissions"
   },
   {
     "method": "StanCanDeleteNewlyCreatedTenantPermissionSets",
     "codeunitId": 134612,
-    "codeunitName": "Test Editing Permissions",
-    "scope": "BCApps"
+    "codeunitName": "Test Editing Permissions"
   },
   {
     "method": "StanCanDeleteCopiedExtensionPermissionSets",
     "codeunitId": 134612,
-    "codeunitName": "Test Editing Permissions",
-    "scope": "BCApps"
+    "codeunitName": "Test Editing Permissions"
   },
   {
     "method": "RenameUserDefinedPermissionSet",
     "codeunitId": 134612,
-    "codeunitName": "Test Editing Permissions",
-    "scope": "BCApps"
+    "codeunitName": "Test Editing Permissions"
   },
   {
     "method": "RenameUserDefinedPermissionSetUsedUsersSettings",
     "codeunitId": 134612,
-    "codeunitName": "Test Editing Permissions",
-    "scope": "BCApps"
+    "codeunitName": "Test Editing Permissions"
   }
 ]

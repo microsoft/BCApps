@@ -1922,8 +1922,7 @@
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "UnreliazedGainLossEntrieAreClearWhenUsingMultiplePostingGroups",
-    "scope": "BCApps"
+    "method": "UnreliazedGainLossEntrieAreClearWhenUsingMultiplePostingGroups"
   },
   {
     "codeunitId": 134331,

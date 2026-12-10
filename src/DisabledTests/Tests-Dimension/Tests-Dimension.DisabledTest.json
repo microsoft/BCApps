@@ -560,8 +560,7 @@
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "DimensionOnInvoiceRounding",
-    "scope": "BCApps"
+    "method": "DimensionOnInvoiceRounding"
   },
   {
     "codeunitId": 134476,
@@ -650,56 +649,47 @@
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithNormalVATACYIsFCY",
-    "scope": "BCApps"
+    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithNormalVATACYIsFCY"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithNormalVATACYIsNotFCY",
-    "scope": "BCApps"
+    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithNormalVATACYIsNotFCY"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithReverseChargeVATACYIsFCY",
-    "scope": "BCApps"
+    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithReverseChargeVATACYIsFCY"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithReverseChargeVATACYIsNotFCY",
-    "scope": "BCApps"
+    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithReverseChargeVATACYIsNotFCY"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithNormalVAT",
-    "scope": "BCApps"
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithNormalVAT"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithNormalVATFCY",
-    "scope": "BCApps"
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithNormalVATFCY"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithReverseChargeVAT",
-    "scope": "BCApps"
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithReverseChargeVAT"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithReverseChargeVATACY",
-    "scope": "BCApps"
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithReverseChargeVATACY"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithReverseChargeVATFCY",
-    "scope": "BCApps"
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithReverseChargeVATFCY"
   },
   {
     "codeunitId": 134476,
@@ -980,7 +970,8 @@
   {
     "codeunitId": 134483,
     "codeunitName": "ERM Change Global Dimensions",
-    "method": "T113_ActionPrepareOpensSessionListPagefromNotification"
+    "method": "T113_ActionPrepareOpensSessionListPagefromNotification",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134483,
@@ -1064,28 +1055,24 @@
     "codeunitId": 134483,
     "codeunitName": "ERM Change Global Dimensions",
     "method": "T203_ListOfTablesIncludesAllTablesWithGlobalAndDefaultDimFields",
-    "bug": 609761,
-    "scope": "BCApps"
+    "bug": 609761
   },
   {
     "bugId": 609134,
     "codeunitId": 134483,
     "codeunitName": "ERM Change Global Dimensions",
-    "method": "T111_ActionPrepareFillsTableList",
-    "scope": "BCApps"
+    "method": "T111_ActionPrepareFillsTableList"
   },
   {
     "bugId": 609134,
     "codeunitId": 134483,
     "codeunitName": "ERM Change Global Dimensions",
-    "method": "T112_NewDimCodesAreRestoredOnPageReopen",
-    "scope": "BCApps"
+    "method": "T112_NewDimCodesAreRestoredOnPageReopen"
   },
   {
     "bugId": 609134,
     "codeunitId": 134483,
     "codeunitName": "ERM Change Global Dimensions",
-    "method": "T117_ActionPrepareDisabledIfLogEntriesAreInBlankStatus",
-    "scope": "BCApps"
+    "method": "T117_ActionPrepareDisabledIfLogEntriesAreInBlankStatus"
   }
 ]
