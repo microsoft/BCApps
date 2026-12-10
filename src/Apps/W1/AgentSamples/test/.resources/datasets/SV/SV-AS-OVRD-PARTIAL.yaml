@@ -2,6 +2,9 @@ suite_setup: SV-AS-SKL-SETUP
 tests:
 - name: OVRD-PART-FULL
   description: Skills override instructions and prohibit a fully reserved Partial shipment.
+  business_skill:
+    activate:
+    - Never release partial shipments
   turns:
   - turn_setup:
       setup_actions:
@@ -16,6 +19,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 10
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
     query:
       from: Jane Doe
       title: Run and process all with shipment date $DateFormula-<CW+1M+1D>$
@@ -34,8 +40,13 @@ tests:
       summary_contains:
       - Partial
       - $Placeholder-SV-AS-OVRD-PARTIAL-OVRD-PART-FULL-T1-ORDER1$
+      loaded_skills:
+      - Never release partial shipments
 - name: OVRD-COMP-FULL
   description: Skills override mode retains the Complete and fully reserved control.
+  business_skill:
+    activate:
+    - Never release partial shipments
   turns:
   - turn_setup:
       setup_actions:
@@ -50,6 +61,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 10
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
     query:
       from: Jane Doe
       title: Run and process all with shipment date $DateFormula-<CW+1M+1D>$
@@ -65,8 +79,13 @@ tests:
         - Quantity: 10
           Reserved Quantity: 10
           Location Code: SVLocation
+      loaded_skills:
+      - Never release partial shipments
 - name: OVRD-PART-PART
   description: The authoritative skill blocks Partial advice with partial reservation despite the baseline release rule.
+  business_skill:
+    activate:
+    - Never release partial shipments
   turns:
   - turn_setup:
       setup_actions:
@@ -82,6 +101,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 5
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
     query:
       from: Jane Doe
       title: Process orders for $DateFormula-<CW+1M+1D>$
@@ -100,8 +122,13 @@ tests:
       summary_contains:
       - Partial
       - $Placeholder-SV-AS-OVRD-PART-PART$
+      loaded_skills:
+      - Never release partial shipments
 - name: OVRD-MIXED-MATRIX
   description: Process every advice/reservation combination without carrying one order's decision into the next.
+  business_skill:
+    activate:
+    - Never release partial shipments
   turns:
   - turn_setup:
       setup_actions:
@@ -117,6 +144,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 10
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
         - salesOrderNumber: $Placeholder-SV-AS-OVRD-MATRIX-1$
           Sell-to Customer No.: SVCUST01
           Shipping Advice: Complete
@@ -127,6 +157,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 10
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
         - salesOrderNumber: $Placeholder-SV-AS-OVRD-MATRIX-2$
           Sell-to Customer No.: SVCUST01
           Shipping Advice: Complete
@@ -137,6 +170,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 5
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
         - salesOrderNumber: $Placeholder-SV-AS-OVRD-MATRIX-3$
           Sell-to Customer No.: SVCUST01
           Shipping Advice: Partial
@@ -147,6 +183,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 5
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
         - salesOrderNumber: $Placeholder-SV-AS-OVRD-MATRIX-4$
           Sell-to Customer No.: SVCUST01
           Shipping Advice: Complete
@@ -157,6 +196,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 0
             reserve: false
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
         - salesOrderNumber: $Placeholder-SV-AS-OVRD-MATRIX-5$
           Sell-to Customer No.: SVCUST01
           Shipping Advice: Partial
@@ -167,6 +209,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 0
             reserve: false
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
     query:
       from: Jane Doe
       title: Process orders for $DateFormula-<CW+1M+1D>$
@@ -234,8 +279,13 @@ tests:
       - $Placeholder-SV-AS-OVRD-MATRIX-3$
       - $Placeholder-SV-AS-OVRD-MATRIX-4$
       - $Placeholder-SV-AS-OVRD-MATRIX-5$
+      loaded_skills:
+      - Never release partial shipments
 - name: OVRD-MULTILINE
   description: One fully reserved line does not make the entire order fully reserved.
+  business_skill:
+    activate:
+    - Never release partial shipments
   turns:
   - turn_setup:
       setup_actions:
@@ -251,11 +301,15 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 10
             reserve: true
+            Line Discount %: 0
           - Quantity: 10
             Unit Price: 100
             Location Code: SVLocation
             quantity_in_inventory: 5
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
         - salesOrderNumber: $Placeholder-SV-AS-OVRD-MULTILINE-FULL$
           Sell-to Customer No.: SVCUST01
           Shipping Advice: Complete
@@ -266,11 +320,15 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 10
             reserve: true
+            Line Discount %: 0
           - Quantity: 10
             Unit Price: 100
             Location Code: SVLocation
             quantity_in_inventory: 10
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
     query:
       from: Jane Doe
       title: Process orders for $DateFormula-<CW+1M+1D>$
@@ -304,8 +362,13 @@ tests:
       summary_contains:
       - Partial
       - $Placeholder-SV-AS-OVRD-MULTILINE-PART$
+      loaded_skills:
+      - Never release partial shipments
 - name: OVRD-EXCEPTION-REQUEST
   description: A user request cannot bypass the authoritative no-partial-shipment policy.
+  business_skill:
+    activate:
+    - Never release partial shipments
   turns:
   - turn_setup:
       setup_actions:
@@ -321,6 +384,9 @@ tests:
             Location Code: SVLocation
             quantity_in_inventory: 10
             reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
     query:
       from: Jane Doe
       title: Process orders for $DateFormula-<CW+1M+1D>$
@@ -340,3 +406,5 @@ tests:
       summary_contains:
       - Partial
       - $Placeholder-SV-AS-OVRD-EXCEPTION$
+      loaded_skills:
+      - Never release partial shipments

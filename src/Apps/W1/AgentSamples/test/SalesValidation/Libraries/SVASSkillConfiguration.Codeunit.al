@@ -7,6 +7,7 @@ namespace System.Test.Agents.Designer.AgentSamples.SalesValidation;
 using System.Agents;
 using System.Agents.Designer.AgentSamples.SalesValidation;
 using System.Agents.Designer.CustomAgent;
+using System.TestLibraries.Agents;
 using System.TestTools.AITestToolkit;
 using System.TestTools.TestRunner;
 
@@ -15,7 +16,7 @@ using System.TestTools.TestRunner;
 /// The configuration is selected by the business_skill.mode of the test input or, when absent, by the eval suite:
 /// - SV-AS-ACC: complete sample instructions, Business Skills off.
 /// - SV-AS-MIN, SV-AS-SKL: short sample instructions with the workflow skill and the policy skills in business_skill.activate.
-/// - SV-AS-CMPL: complete sample instructions with Business Skills on and the policy skills in business_skill.activate.
+/// - SV-AS-CMPL: baseline eligibility plus complementary policies in business_skill.activate.
 /// - SV-AS-OVRD: test instructions that let Business Skills override release rules, with the no-partial-shipment skill.
 /// - SV-AS-PROT: test instructions that Business Skills must not override, with the conflicting no-partial-shipment skill.
 /// </summary>
@@ -46,7 +47,7 @@ codeunit 133746 "SV-AS Skill Configuration"
         CustomAgentsWizardSetup.ApplySampleConfiguration(AgentUserSecurityId, GetAgentCode(), UseBusinessSkills);
         case ConfigurationName of
             ComplementConfigurationTok:
-                CustomAgentsWizardSetup.SetAgentInstructions(AgentUserSecurityId, CustomAgentsWizardSetup.GetSampleInstructions(GetAgentCode()));
+                CustomAgentsWizardSetup.SetAgentInstructions(AgentUserSecurityId, GetTestResourceText(ComplementInstructionsResourceTok));
             OverrideConfigurationTok:
                 CustomAgentsWizardSetup.SetAgentInstructions(AgentUserSecurityId, GetTestResourceText(OverrideInstructionsResourceTok));
             ProtectedConfigurationTok:
@@ -66,9 +67,84 @@ codeunit 133746 "SV-AS Skill Configuration"
     end;
 
     /// <summary>
-    /// Validates that the agent's last output message contains every text in expected_data.summary_contains.
+    /// Validates loaded skill evidence and the agent's final summary against the expected data.
     /// </summary>
-    procedure ValidateSummary(AgentTask: Record "Agent Task"; ExpectedData: Codeunit "Test Input Json"; var ErrorReason: Text): Boolean
+    procedure ValidateTaskEvidence(AgentTask: Record "Agent Task"; ExpectedData: Codeunit "Test Input Json"; var ErrorReason: Text): Boolean
+    var
+        LibraryAgent: Codeunit "Library - Agent";
+        TaskOutput: Codeunit "Test Output Json";
+        Exists: Boolean;
+    begin
+        ExpectedData.ElementExists(LoadedSkillsTok, Exists);
+        if Exists then begin
+            TaskOutput.Initialize();
+            LibraryAgent.WriteTaskToOutput(AgentTask, TaskOutput);
+            if not ValidateLoadedSkills(TaskOutput.AsJsonToken().AsObject(), ExpectedData, ErrorReason) then
+                exit(false);
+        end;
+
+        exit(ValidateSummary(AgentTask, ExpectedData, ErrorReason));
+    end;
+
+    procedure ValidateLoadedSkills(TaskDetails: JsonObject; ExpectedData: Codeunit "Test Input Json"; var ErrorReason: Text): Boolean
+    var
+        Expectations: Codeunit "Test Input Json";
+        MemoryEntries: JsonToken;
+        Entry: JsonToken;
+        Description: JsonToken;
+        DetailsToken: JsonToken;
+        Title: JsonToken;
+        Instructions: JsonToken;
+        Details: JsonObject;
+        LoadedSkills: List of [Text];
+        ExpectedTitle: Text;
+        Exists: Boolean;
+        Index: Integer;
+    begin
+        Expectations := ExpectedData.ElementExists(LoadedSkillsTok, Exists);
+        if not Exists then
+            exit(true);
+        if not Expectations.AsJsonToken().IsArray() then
+            Error(InvalidSkillLoadExpectationsErr);
+        if TaskDetails.Get('memoryEntries', MemoryEntries) then begin
+            if not MemoryEntries.IsArray() then
+                Error(InvalidSkillLoadEvidenceErr);
+            foreach Entry in MemoryEntries.AsArray() do begin
+                if not Entry.IsObject() then
+                    Error(InvalidSkillLoadEvidenceErr);
+                if Entry.AsObject().Get('description', Description) then
+                    if Description.AsValue().AsText() = 'Load business skill' then begin
+                        if not Entry.AsObject().Get('details', DetailsToken) then
+                            Error(InvalidSkillLoadEvidenceErr);
+                        Clear(Details);
+                        if DetailsToken.IsObject() then
+                            Details := DetailsToken.AsObject()
+                        else
+                            if not DetailsToken.IsValue() then
+                                Error(InvalidSkillLoadEvidenceErr)
+                            else
+                                if not Details.ReadFrom(DetailsToken.AsValue().AsText()) then
+                                    Error(InvalidSkillLoadEvidenceErr);
+                        if not (Details.Get('title', Title) and Details.Get('instructions', Instructions)) then
+                            Error(InvalidSkillLoadEvidenceErr);
+                        if Instructions.AsValue().AsText().Trim() <> '' then
+                            LoadedSkills.Add(Title.AsValue().AsText());
+                    end;
+            end;
+        end;
+        for Index := 0 to Expectations.GetElementCount() - 1 do begin
+            ExpectedTitle := Expectations.ElementAt(Index).ValueAsText();
+            if ExpectedTitle.Trim() = '' then
+                Error(InvalidSkillLoadExpectationsErr);
+            if not LoadedSkills.Contains(ExpectedTitle) then begin
+                ErrorReason := StrSubstNo(MissingSkillLoadErr, ExpectedTitle);
+                exit(false);
+            end;
+        end;
+        exit(true);
+    end;
+
+    local procedure ValidateSummary(AgentTask: Record "Agent Task"; ExpectedData: Codeunit "Test Input Json"; var ErrorReason: Text): Boolean
     var
         AgentTaskMessage: Record "Agent Task Message";
         AgentMessage: Codeunit "Agent Message";
@@ -228,12 +304,14 @@ codeunit 133746 "SV-AS Skill Configuration"
         ModeTok: Label 'mode', Locked = true;
         ActivateTok: Label 'activate', Locked = true;
         SummaryContainsTok: Label 'summary_contains', Locked = true;
+        LoadedSkillsTok: Label 'loaded_skills', Locked = true;
         SkillConfigurationTok: Label 'svaSkillConfiguration', Locked = true;
         NoSkillsConfigurationTok: Label 'No Skills - Instructions Only', Locked = true;
         MinimalConfigurationTok: Label 'Skills Enabled - Minimal Instructions', Locked = true;
         ComplementConfigurationTok: Label 'Skills Complement Instructions', Locked = true;
         OverrideConfigurationTok: Label 'Skills Override Instructions', Locked = true;
         ProtectedConfigurationTok: Label 'Instructions Protected From Skills', Locked = true;
+        ComplementInstructionsResourceTok: Label 'Instructions/ComplementInstructions.md', Locked = true;
         OverrideInstructionsResourceTok: Label 'Instructions/OverrideInstructions.md', Locked = true;
         ProtectedInstructionsResourceTok: Label 'Instructions/ProtectedInstructions.md', Locked = true;
         WorkflowSkillLbl: Label 'Sales-order validation and release workflow', Locked = true;
@@ -245,4 +323,7 @@ codeunit 133746 "SV-AS Skill Configuration"
         InvalidSummaryExpectationsErr: Label 'summary_contains must be an array of required summary text.', Locked = true;
         MissingSummaryErr: Label 'The agent did not produce an output summary.', Locked = true;
         MissingSummaryTextErr: Label 'The output summary did not contain "%1".', Comment = '%1 = expected summary text', Locked = true;
+        InvalidSkillLoadExpectationsErr: Label 'loaded_skills must be an array of nonblank skill titles.', Locked = true;
+        InvalidSkillLoadEvidenceErr: Label 'The task contains invalid Business Skill load evidence.', Locked = true;
+        MissingSkillLoadErr: Label 'The agent did not load the required Business Skill "%1".', Comment = '%1 = expected skill title', Locked = true;
 }
