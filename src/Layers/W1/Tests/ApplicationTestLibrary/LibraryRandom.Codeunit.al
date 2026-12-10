@@ -14,11 +14,19 @@ codeunit 130440 "Library - Random" implements System.Testability.ITestHandler
         Seed: Integer;
         SeedSet: Boolean;
 
+    /// <summary>
+    /// Initializes the default random sequence before a native test procedure runs.
+    /// </summary>
+    /// <param name="Context">The native test lifecycle context.</param>
     procedure OnBeforeTestProcedureRun(Context: TestHandlerContext)
     begin
         SetSeed(1);
     end;
 
+    /// <summary>
+    /// Initializes the default random sequence before a native data-driven test case is provided and run.
+    /// </summary>
+    /// <param name="Context">The native test lifecycle context.</param>
     procedure OnBeforeTestCaseRun(Context: TestHandlerContext)
     begin
         SetSeed(1);
