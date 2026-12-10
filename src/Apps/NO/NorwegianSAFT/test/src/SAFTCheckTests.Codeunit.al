@@ -17,6 +17,7 @@ codeunit 148104 "SAF-T Check Tests"
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
+        Assert: Codeunit Assert;
         SAFTMappingType: Enum "SAF-T Mapping Type";
         IsInitialized: Boolean;
         MappingNotDoneErr: Label 'One or more G/L accounts do not have a mapping setup. Open the SAF-T Mapping Setup page for the selected mapping range and map each G/L account either to the  standard account or the grouping code.';
@@ -112,6 +113,45 @@ codeunit 148104 "SAF-T Check Tests"
         // [THEN] Error log shown with all the missed information
         // Handles by ErrorLogPageHandler 
         LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure ExportCheckLogsCurrenciesWithoutISOCodes()
+    var
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTMappingRange: Record "SAF-T Mapping Range";
+        Currency: array[3] of Record Currency;
+        TempErrorMessage: Record "Error Message" temporary;
+        ErrorMessageHandler: Codeunit "Error Message Handler";
+        ErrorMessageManagement: Codeunit "Error Message Management";
+        CurrencyIndex: Integer;
+    begin
+        // [SCENARIO] Export validation logs each currency without an ISO code and accepts populated ISO codes.
+        Initialize();
+        SetupSAFT(SAFTMappingRange, SAFTMappingType::"Four Digit Standard Account");
+        SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code);
+        for CurrencyIndex := 1 to ArrayLen(Currency) do begin
+            LibraryERM.CreateCurrency(Currency[CurrencyIndex]);
+            Currency[CurrencyIndex].Validate("ISO Code", '');
+            Currency[CurrencyIndex].Modify(true);
+        end;
+        Currency[3].Validate("ISO Code", 'USD');
+        Currency[3].Modify(true);
+
+        ErrorMessageManagement.Activate(ErrorMessageHandler);
+        Codeunit.Run(Codeunit::"SAF-T Export Check", SAFTExportHeader);
+        ErrorMessageHandler.AppendTo(TempErrorMessage);
+
+        for CurrencyIndex := 1 to 2 do begin
+            TempErrorMessage.SetRange("Record ID", Currency[CurrencyIndex].RecordId());
+            Assert.RecordCount(TempErrorMessage, 1);
+            TempErrorMessage.FindFirst();
+            TempErrorMessage.TestField("Field Number", Currency[CurrencyIndex].FieldNo("ISO Code"));
+            TempErrorMessage.TestField(
+                Message, StrSubstNo(FieldValueIsNotSpecifiedErr, Currency[CurrencyIndex].FieldCaption("ISO Code")));
+        end;
+        TempErrorMessage.SetRange("Record ID", Currency[3].RecordId());
+        Assert.RecordIsEmpty(TempErrorMessage);
     end;
 
     local procedure Initialize()

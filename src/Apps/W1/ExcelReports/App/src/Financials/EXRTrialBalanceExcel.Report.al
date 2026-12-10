@@ -38,12 +38,9 @@ report 4405 "EXR Trial Balance Excel"
 
             trigger OnAfterGetRecord()
             begin
-                if HideAccountsWithNoActivity then begin
-                    TrialBalanceData.SetRange("G/L Account No.", GLAccounts."No.");
-                    if TrialBalanceData.IsEmpty() then
+                if HideAccountsWithNoActivity then
+                    if not HasActivity(GLAccounts) then
                         CurrReport.Skip();
-                    TrialBalanceData.SetRange("G/L Account No.");
-                end;
 
                 IndentedAccountName := PadStr('', GLAccounts.Indentation * 2, ' ') + GLAccounts.Name;
             end;
@@ -107,7 +104,7 @@ report 4405 "EXR Trial Balance Excel"
                     {
                         ApplicationArea = All;
                         Caption = 'Hide Accounts with No Activity';
-                        ToolTip = 'Specifies whether to exclude G/L accounts that have no activity for the selected period. When enabled, only accounts with at least one non-zero value across opening balance, turnover, or closing balance are shown.';
+                        ToolTip = 'Specifies whether to exclude G/L accounts that have no activity for the selected period. When enabled, only accounts with at least one non-zero value across opening balance, turnover, or closing balance are shown. A Begin-Total account is shown when its End-Total account is shown.';
                     }
                     // Used to set the date filter on the report header across multiple languages
                     field(RequestDateFilter; DateFilter)
@@ -164,15 +161,38 @@ report 4405 "EXR Trial Balance Excel"
         ExcelReportsTelemetry.LogReportUsage(Report::"EXR Trial Balance Excel");
         TrialBalance.ConfigureTrialBalance(false, false);
         TrialBalance.InsertTrialBalanceReportData(GLAccounts, Dimension1, Dimension2, TrialBalanceData);
+        if HideAccountsWithNoActivity then
+            TrialBalance.GetEndTotalsOfBeginTotals(EndTotalOfBeginTotal);
     end;
 
     var
         ExcelReportsTelemetry: Codeunit "Excel Reports Telemetry";
         DateFilter: Text;
         HideAccountsWithNoActivity: Boolean;
+        EndTotalOfBeginTotal: Dictionary of [Code[20], Code[20]];
 
     protected var
         CompanyInformation: Record "Company Information";
         IndentedAccountName: Text;
+
+    local procedure HasActivity(var GLAccount: Record "G/L Account"): Boolean
+    var
+        EndTotalNo: Code[20];
+    begin
+        if HasTrialBalanceData(GLAccount."No.") then
+            exit(true);
+        // A Begin-Total has no data of its own, so it is shown together with the End-Total that closes its block.
+        if not EndTotalOfBeginTotal.Get(GLAccount."No.", EndTotalNo) then
+            exit(false);
+        exit(HasTrialBalanceData(EndTotalNo));
+    end;
+
+    local procedure HasTrialBalanceData(GLAccountNo: Code[20]) Result: Boolean
+    begin
+        // The filter is removed again before the TrialBalanceData data item is exported.
+        TrialBalanceData.SetRange("G/L Account No.", GLAccountNo);
+        Result := not TrialBalanceData.IsEmpty();
+        TrialBalanceData.SetRange("G/L Account No.");
+    end;
 
 }
