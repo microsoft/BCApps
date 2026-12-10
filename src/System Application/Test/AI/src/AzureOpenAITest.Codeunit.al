@@ -885,6 +885,7 @@ codeunit 132684 "Azure OpenAI Test"
         // [THEN] Supported preview deployments do not raise an error.
         AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT41MiniPreview());
         AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT56CeresPreview());
+        AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT6ChatPreview());
 #if not CLEAN30
 #pragma warning disable AL0432
         AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT55ChatPreview());
@@ -908,11 +909,11 @@ codeunit 132684 "Azure OpenAI Test"
         // [WHEN] Checking deployments without file-content support
         // [THEN] The error recommends supported preview deployments.
         asserterror AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT56CeresLatest());
-        LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview or GPT-5.6 Ceres preview deployment.');
+        LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview, GPT-5.6 Ceres preview, or GPT-6 chat preview deployment.');
         asserterror AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT41MiniLatest());
-        LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview or GPT-5.6 Ceres preview deployment.');
+        LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview, GPT-5.6 Ceres preview, or GPT-6 chat preview deployment.');
         asserterror AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, Format(DeploymentTxt));
-        LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview or GPT-5.6 Ceres preview deployment.');
+        LibraryAssert.ExpectedError('Use the GPT-4.1 mini preview, GPT-5.6 Ceres preview, or GPT-6 chat preview deployment.');
     end;
 
     [Test]
@@ -931,6 +932,7 @@ codeunit 132684 "Azure OpenAI Test"
 
         AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT56CeresLatest());
         AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT56CeresPreview());
+        AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, AOAIDeployments.GetGPT6ChatPreview());
         AzureOpenAITestLibrary.CheckAOAIChatMessagesCompatibilityWithModel(AOAIChatMessages, Format(DeploymentTxt));
     end;
 
