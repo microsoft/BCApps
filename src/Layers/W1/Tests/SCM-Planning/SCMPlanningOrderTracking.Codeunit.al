@@ -1641,7 +1641,7 @@
     var
         ReservationEntry: Record "Reservation Entry";
         ItemNo: Code[20];
-        ReservationEntryNo: Integer;
+        ReservationEntryNo: BigInteger;
     begin
         ItemNo := LibraryInventory.CreateItemNo();
         ReservationEntryNo := LibraryUtility.GetNewRecNo(ReservationEntry, ReservationEntry.FieldNo("Entry No."));
@@ -1649,7 +1649,7 @@
         InsertReservationEntry(ReservationEntryNo, ItemNo, -3, false);
     end;
 
-    local procedure InsertReservationEntry(ReservationEntryNo: Integer; ItemNo: Code[20]; Quantity: Integer; IsPositive: Boolean)
+    local procedure InsertReservationEntry(ReservationEntryNo: BigInteger; ItemNo: Code[20]; Quantity: Integer; IsPositive: Boolean)
     var
         ReservationEntry: Record "Reservation Entry";
     begin

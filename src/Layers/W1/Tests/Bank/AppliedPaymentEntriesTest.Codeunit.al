@@ -629,7 +629,7 @@ codeunit 134264 "Applied Payment Entries Test"
         PaymentReconciliationJournal.Close();
     end;
 
-    local procedure InvokeAutoApplyAndOpenPaymentApplicationsPage(BankAccRecon: Record "Bank Acc. Reconciliation"; var PaymentReconciliationJournal: TestPage "Payment Reconciliation Journal"; EntryNo: Integer)
+    local procedure InvokeAutoApplyAndOpenPaymentApplicationsPage(BankAccRecon: Record "Bank Acc. Reconciliation"; var PaymentReconciliationJournal: TestPage "Payment Reconciliation Journal"; EntryNo: BigInteger)
     begin
         InvokeAutoApply(BankAccRecon, PaymentReconciliationJournal);
         LibraryVariableStorage.Enqueue(EntryNo);
@@ -723,7 +723,7 @@ codeunit 134264 "Applied Payment Entries Test"
 
     local procedure InsertCustLedgerEntry(var CustLedgEntry: Record "Cust. Ledger Entry"; CustNo: Code[20]; Amt: Decimal)
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         CustLedgEntry.FindLast();
         LastEntryNo := CustLedgEntry."Entry No.";
@@ -738,10 +738,10 @@ codeunit 134264 "Applied Payment Entries Test"
         CustLedgEntry.CalcFields("Remaining Amount");
     end;
 
-    local procedure InsertDetailedCustLedgerEntry(CustLedgerEntryNo: Integer; Amt: Decimal)
+    local procedure InsertDetailedCustLedgerEntry(CustLedgerEntryNo: BigInteger; Amt: Decimal)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         DetailedCustLedgEntry.FindLast();
         LastEntryNo := DetailedCustLedgEntry."Entry No.";
@@ -808,7 +808,7 @@ codeunit 134264 "Applied Payment Entries Test"
         CustomerCard.Close();
     end;
 
-    local procedure VerifyAppliedPaymentEntryCount(BankAccRecon: Record "Bank Acc. Reconciliation"; ExpectedMatchedLineNo: Integer; ExpectedMatchedEntryNo: Integer; ExpectedMatchedAccType: Enum "Gen. Journal Account Type"; ExpectedMatchedAccNo: Code[50]; ExpectedAppliedAmount: Decimal; ExpectedCount: Integer)
+    local procedure VerifyAppliedPaymentEntryCount(BankAccRecon: Record "Bank Acc. Reconciliation"; ExpectedMatchedLineNo: Integer; ExpectedMatchedEntryNo: BigInteger; ExpectedMatchedAccType: Enum "Gen. Journal Account Type"; ExpectedMatchedAccNo: Code[50]; ExpectedAppliedAmount: Decimal; ExpectedCount: Integer)
     var
         AppliedPmtEntry: Record "Applied Payment Entry";
     begin
@@ -824,14 +824,14 @@ codeunit 134264 "Applied Payment Entries Test"
         Assert.AreEqual(ExpectedCount, AppliedPmtEntry.Count, 'Unexpected applied payment entry count.');
     end;
 
-    local procedure VerifyAppliedPaymentEntry(BankAccRecon: Record "Bank Acc. Reconciliation"; BankAccReconLineNo: Integer; ExpectedMatchedEntryNo: Integer; ExpectedMatchedAccType: Enum "Gen. Journal Account Type"; ExpectedMatchedAccNo: Code[50]; ExpectedAppliedAmount: Decimal)
+    local procedure VerifyAppliedPaymentEntry(BankAccRecon: Record "Bank Acc. Reconciliation"; BankAccReconLineNo: Integer; ExpectedMatchedEntryNo: BigInteger; ExpectedMatchedAccType: Enum "Gen. Journal Account Type"; ExpectedMatchedAccNo: Code[50]; ExpectedAppliedAmount: Decimal)
     begin
         VerifyAppliedPaymentEntryCount(
           BankAccRecon, BankAccReconLineNo,
           ExpectedMatchedEntryNo, ExpectedMatchedAccType, ExpectedMatchedAccNo, ExpectedAppliedAmount, 1);
     end;
 
-    local procedure VerifyNoAppliedPaymentEntry(BankAccRecon: Record "Bank Acc. Reconciliation"; BankAccReconLineNo: Integer; ExpectedMatchedEntryNo: Integer; ExpectedMatchedAccType: Enum "Gen. Journal Account Type"; ExpectedMatchedAccNo: Code[50]; ExpectedMatchedAmount: Decimal)
+    local procedure VerifyNoAppliedPaymentEntry(BankAccRecon: Record "Bank Acc. Reconciliation"; BankAccReconLineNo: Integer; ExpectedMatchedEntryNo: BigInteger; ExpectedMatchedAccType: Enum "Gen. Journal Account Type"; ExpectedMatchedAccNo: Code[50]; ExpectedMatchedAmount: Decimal)
     begin
         VerifyAppliedPaymentEntryCount(
           BankAccRecon, BankAccReconLineNo,

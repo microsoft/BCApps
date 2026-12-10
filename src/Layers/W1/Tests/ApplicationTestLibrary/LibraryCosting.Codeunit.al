@@ -26,7 +26,7 @@ codeunit 132200 "Library - Costing"
         AdjustCostItemEntriesReport.RunModal();
     end;
 
-    local procedure CalculateApplUnitCost(ItemLedgerEntryNo: BigInteger; PostingDate: Date; FirstOutboundValuePostingDate: Date; FirstOutboundValueEntryNo: Integer): Decimal
+    local procedure CalculateApplUnitCost(ItemLedgerEntryNo: BigInteger; PostingDate: Date; FirstOutboundValuePostingDate: Date; FirstOutboundValueEntryNo: BigInteger): Decimal
     var
         ValueEntry: Record "Value Entry";
         CostWithoutRevaluation: Decimal;
@@ -381,7 +381,7 @@ codeunit 132200 "Library - Costing"
         until (ValueEntry.Next() = 0);
     end;
 
-    local procedure FindLastValuationDate(ItemLedgerEntryNo: Integer) LastValuationDate: Date
+    local procedure FindLastValuationDate(ItemLedgerEntryNo: BigInteger) LastValuationDate: Date
     var
         ValueEntry: Record "Value Entry";
     begin

@@ -1716,7 +1716,7 @@ codeunit 137085 "Cost Adjustment Features"
         PostItemJournalLine(ItemNo, LocationCode, Quantity, UnitAmount, PostingDate, 0);
     end;
 
-    local procedure PostItemJournalLine(ItemNo: Code[20]; LocationCode: Code[10]; Quantity: Decimal; UnitAmount: Decimal; PostingDate: Date; AppliesToEntryNo: Integer)
+    local procedure PostItemJournalLine(ItemNo: Code[20]; LocationCode: Code[10]; Quantity: Decimal; UnitAmount: Decimal; PostingDate: Date; AppliesToEntryNo: BigInteger)
     var
         ItemJournalLine: Record "Item Journal Line";
     begin

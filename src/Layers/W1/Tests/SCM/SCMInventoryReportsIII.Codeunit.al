@@ -1207,8 +1207,8 @@ codeunit 137350 "SCM Inventory Reports - III"
     procedure CleanUpPostValueEntriesDeletesFullyPostedAndKeepsEntriesWithCostToPost()
     var
         ItemNo: Code[20];
-        PostedValueEntryNo: Integer;
-        PendingValueEntryNo: Integer;
+        PostedValueEntryNo: BigInteger;
+        PendingValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Report "Clean Up Post Value Entries" deletes entries whose actual cost is fully posted to G/L and keeps entries with actual cost still to post.
@@ -1236,7 +1236,7 @@ codeunit 137350 "SCM Inventory Reports - III"
     var
         ValueEntry: Record "Value Entry";
         ItemNo: Code[20];
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Report "Clean Up Post Value Entries" deletes entries whose value entry does not exist.
@@ -1260,7 +1260,7 @@ codeunit 137350 "SCM Inventory Reports - III"
     procedure CleanUpPostValueEntriesKeepsEntryWithActualCostToPostOnlyInACY()
     var
         ItemNo: Code[20];
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0] [ACY]
         // [SCENARIO] Report "Clean Up Post Value Entries" keeps entries whose actual cost is fully posted in LCY but not in additional reporting currency.
@@ -1284,7 +1284,7 @@ codeunit 137350 "SCM Inventory Reports - III"
     procedure CleanUpPostValueEntriesKeepsEntryWithExpectedCostToPostOnlyInACYWhenExpectedCostPostingEnabled()
     var
         ItemNo: Code[20];
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0] [ACY]
         // [SCENARIO] Report "Clean Up Post Value Entries" keeps entries whose expected cost is fully posted in LCY but not in additional reporting currency when "Expected Cost Posting to G/L" is enabled.
@@ -1311,7 +1311,7 @@ codeunit 137350 "SCM Inventory Reports - III"
     procedure CleanUpPostValueEntriesKeepsEntryWithExpectedCostToPostWhenExpectedCostPostingEnabled()
     var
         ItemNo: Code[20];
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Report "Clean Up Post Value Entries" keeps entries with expected cost still to post when "Expected Cost Posting to G/L" is enabled.
@@ -1337,7 +1337,7 @@ codeunit 137350 "SCM Inventory Reports - III"
     procedure CleanUpPostValueEntriesDeletesEntryWithExpectedCostWhenExpectedCostPostingDisabled()
     var
         ItemNo: Code[20];
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Report "Clean Up Post Value Entries" deletes entries with only expected cost not posted when "Expected Cost Posting to G/L" is disabled, as report "Post Inventory Cost to G/L" never posts that cost.
@@ -1363,7 +1363,7 @@ codeunit 137350 "SCM Inventory Reports - III"
     procedure CleanUpPostValueEntriesWithCountOnlyDoesNotDelete()
     var
         ItemNo: Code[20];
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Report "Clean Up Post Value Entries" with "Count only" does not delete fully posted entries.
@@ -1388,7 +1388,7 @@ codeunit 137350 "SCM Inventory Reports - III"
         ValueEntryToPostToGL: Record "Post Value Entry to G/L";
         ProcessedItemNo: Code[20];
         OtherItemNo: Code[20];
-        FirstValueEntryNo: Integer;
+        FirstValueEntryNo: BigInteger;
         NoOfEntriesPerItem: Integer;
         Index: Integer;
     begin
@@ -1505,8 +1505,8 @@ codeunit 137350 "SCM Inventory Reports - III"
     var
         ValueEntryToPostToGL: Record "Post Value Entry to G/L";
         ItemNo: Code[20];
-        PostedValueEntryNo: Integer;
-        OrphanValueEntryNo: Integer;
+        PostedValueEntryNo: BigInteger;
+        OrphanValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0] [Post Inventory Cost to GL]
         // [SCENARIO] Report "Post Inventory Cost to G/L" with "Post" = false does not delete "Post Value Entry to G/L" entries.
@@ -1537,7 +1537,7 @@ codeunit 137350 "SCM Inventory Reports - III"
     var
         ValueEntryToPostToGL: Record "Post Value Entry to G/L";
         ItemNo: Code[20];
-        OrphanValueEntryNo: Integer;
+        OrphanValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0] [Post Inventory Cost to GL]
         // [SCENARIO] Report "Post Inventory Cost to G/L" deletes a "Post Value Entry to G/L" entry whose value entry does not exist, without an error.
@@ -1562,7 +1562,7 @@ codeunit 137350 "SCM Inventory Reports - III"
     var
         ValueEntryToPostToGL: Record "Post Value Entry to G/L";
         ItemNo: Code[20];
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0] [Post Inventory Cost to GL]
         // [SCENARIO] Report "Post Inventory Cost to G/L" keeps the "Post Value Entry to G/L" entry of a skipped non-inventoriable value entry whose cost is not posted to G/L.
@@ -2189,11 +2189,11 @@ codeunit 137350 "SCM Inventory Reports - III"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"SCM Inventory Reports - III");
     end;
 
-    local procedure GetFirstFreeValueEntryNo(): Integer
+    local procedure GetFirstFreeValueEntryNo(): BigInteger
     var
         ValueEntry: Record "Value Entry";
         ValueEntryToPostToGL: Record "Post Value Entry to G/L";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         LastEntryNo := ValueEntry.GetLastEntryNo();
         if ValueEntryToPostToGL.FindLast() then
@@ -2202,7 +2202,7 @@ codeunit 137350 "SCM Inventory Reports - III"
         exit(LastEntryNo + 1);
     end;
 
-    local procedure MockValueEntryWithPostValueEntryToGL(ItemNo: Code[20]; CostAmountActual: Decimal; CostPostedToGL: Decimal; CostAmountExpected: Decimal; ExpectedCostPostedToGL: Decimal): Integer
+    local procedure MockValueEntryWithPostValueEntryToGL(ItemNo: Code[20]; CostAmountActual: Decimal; CostPostedToGL: Decimal; CostAmountExpected: Decimal; ExpectedCostPostedToGL: Decimal): BigInteger
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -2224,7 +2224,7 @@ codeunit 137350 "SCM Inventory Reports - III"
         exit(ValueEntry."Entry No.");
     end;
 
-    local procedure MockPostValueEntryToGL(ValueEntryNo: Integer; ItemNo: Code[20])
+    local procedure MockPostValueEntryToGL(ValueEntryNo: BigInteger; ItemNo: Code[20])
     var
         ValueEntryToPostToGL: Record "Post Value Entry to G/L";
     begin
@@ -2235,7 +2235,7 @@ codeunit 137350 "SCM Inventory Reports - III"
         ValueEntryToPostToGL.Insert();
     end;
 
-    local procedure MockItemValueEntryWithPostValueEntryToGL(ValueEntryNo: Integer; ItemNo: Code[20]; CostAmountActual: Decimal; CostPostedToGL: Decimal; Inventoriable: Boolean)
+    local procedure MockItemValueEntryWithPostValueEntryToGL(ValueEntryNo: BigInteger; ItemNo: Code[20]; CostAmountActual: Decimal; CostPostedToGL: Decimal; Inventoriable: Boolean)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -2284,7 +2284,7 @@ codeunit 137350 "SCM Inventory Reports - III"
         InventorySetup.Modify();
     end;
 
-    local procedure SetCostPostedToGLACY(ValueEntryNo: Integer; CostPostedToGLACY: Decimal; ExpCostPostedToGLACY: Decimal)
+    local procedure SetCostPostedToGLACY(ValueEntryNo: BigInteger; CostPostedToGLACY: Decimal; ExpCostPostedToGLACY: Decimal)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -2298,7 +2298,7 @@ codeunit 137350 "SCM Inventory Reports - III"
     var
         PostedPurchValueEntry: Record "Value Entry";
         ValueEntry: Record "Value Entry";
-        FirstValueEntryNo: Integer;
+        FirstValueEntryNo: BigInteger;
         Index: Integer;
     begin
         // Copies of a posted purchase value entry of item "X" with cost to post, so that more than 1,500 entries are posted.
@@ -2341,7 +2341,7 @@ codeunit 137350 "SCM Inventory Reports - III"
         LibraryVariableStorage.AssertEmpty();
     end;
 
-    local procedure VerifyPostValueEntryToGLExists(ValueEntryNo: Integer; ShouldExist: Boolean)
+    local procedure VerifyPostValueEntryToGLExists(ValueEntryNo: BigInteger; ShouldExist: Boolean)
     var
         ValueEntryToPostToGL: Record "Post Value Entry to G/L";
     begin
@@ -2761,7 +2761,7 @@ codeunit 137350 "SCM Inventory Reports - III"
         PostValueEntryToGL.Insert();
     end;
 
-    local procedure FindItemLedgerEntry(ItemNo: Code[20]; DocumentNo: Code[20]; EntryType: Enum "Item Ledger Document Type"): Integer
+    local procedure FindItemLedgerEntry(ItemNo: Code[20]; DocumentNo: Code[20]; EntryType: Enum "Item Ledger Document Type"): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

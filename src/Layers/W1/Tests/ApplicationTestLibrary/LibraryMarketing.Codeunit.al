@@ -280,7 +280,7 @@ codeunit 131900 "Library - Marketing"
 
     procedure CreateInteractionLogEntry(var InteractionLogEntry: Record "Interaction Log Entry"; DocumentType: Enum "Interaction Log Entry Document Type"; DocumentNo: Code[20])
     var
-        NextInteractLogEntryNo: Integer;
+        NextInteractLogEntryNo: BigInteger;
     begin
         NextInteractLogEntryNo := 1;
         if InteractionLogEntry.FindLast() then

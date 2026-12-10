@@ -6248,8 +6248,8 @@
         TempLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary;
         MatchBankPayments: Codeunit "Match Bank Payments";
         Amount: Decimal;
-        RecentEntryNo: Integer;
-        OldEntryNo: Integer;
+        RecentEntryNo: BigInteger;
+        OldEntryNo: BigInteger;
     begin
         // [FEATURE] [Candidate Lookback]
         // [SCENARIO] With a lookback configured, entries posted before the window are not loaded as candidates.
@@ -6284,8 +6284,8 @@
         TempLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary;
         MatchBankPayments: Codeunit "Match Bank Payments";
         Amount: Decimal;
-        RecentEntryNo: Integer;
-        OldEntryNo: Integer;
+        RecentEntryNo: BigInteger;
+        OldEntryNo: BigInteger;
     begin
         // [FEATURE] [Candidate Lookback]
         // [SCENARIO] With lookback disabled (0), entries are loaded regardless of how far back they were posted.
@@ -6321,8 +6321,8 @@
         MatchBankPayments: Codeunit "Match Bank Payments";
         Amount: Decimal;
         StartDate: Date;
-        OnBoundaryEntryNo: Integer;
-        BeforeBoundaryEntryNo: Integer;
+        OnBoundaryEntryNo: BigInteger;
+        BeforeBoundaryEntryNo: BigInteger;
     begin
         // [FEATURE] [Candidate Lookback]
         // [SCENARIO] The lookback lower bound is inclusive: an entry posted exactly on the boundary date is a candidate.
@@ -6357,8 +6357,8 @@
         LateLine: Record "Bank Acc. Reconciliation Line";
         Customer: Record Customer;
         Amount: Decimal;
-        InWindowEntryNo: Integer;
-        OutOfWindowEntryNo: Integer;
+        InWindowEntryNo: BigInteger;
+        OutOfWindowEntryNo: BigInteger;
     begin
         // [FEATURE] [Candidate Lookback]
         // [SCENARIO] For a multi-line journal the lookback window is measured from the earliest line's transaction date, so a later line can still see older entries.
@@ -6401,8 +6401,8 @@
         TempLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary;
         MatchBankPayments: Codeunit "Match Bank Payments";
         Amount: Decimal;
-        RecentEntryNo: Integer;
-        OldEntryNo: Integer;
+        RecentEntryNo: BigInteger;
+        OldEntryNo: BigInteger;
     begin
         // [FEATURE] [Candidate Lookback]
         // [SCENARIO] The lookback also limits vendor candidates: entries posted before the window are not loaded.
@@ -6436,7 +6436,7 @@
         BankPmtApplSettings.Modify();
     end;
 
-    local procedure PostCustomerInvoiceWithPostingDate(CustomerNo: Code[20]; Amount: Decimal; PostingDate: Date): Integer
+    local procedure PostCustomerInvoiceWithPostingDate(CustomerNo: Code[20]; Amount: Decimal; PostingDate: Date: BigInteger
     var
         Item: Record Item;
         SalesHeader: Record "Sales Header";
@@ -6463,7 +6463,7 @@
         exit(CustLedgerEntry."Entry No.");
     end;
 
-    local procedure PostVendorInvoiceWithPostingDate(VendorNo: Code[20]; Amount: Decimal; PostingDate: Date): Integer
+    local procedure PostVendorInvoiceWithPostingDate(VendorNo: Code[20]; Amount: Decimal; PostingDate: Date: BigInteger
     var
         Item: Record Item;
         PurchaseHeader: Record "Purchase Header";
@@ -6490,14 +6490,14 @@
         exit(VendorLedgerEntry."Entry No.");
     end;
 
-    local procedure BufferHasEntry(var TempLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary; EntryNo: Integer): Boolean
+    local procedure BufferHasEntry(var TempLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary; EntryNo: BigInteger): Boolean
     begin
         TempLedgerEntryMatchingBuffer.Reset();
         TempLedgerEntryMatchingBuffer.SetRange("Entry No.", EntryNo);
         exit(not TempLedgerEntryMatchingBuffer.IsEmpty());
     end;
 
-    local procedure CandidateExistsForLine(LineNo: Integer; EntryNo: Integer): Boolean
+    local procedure CandidateExistsForLine(LineNo: Integer; EntryNo: BigInteger): Boolean
     begin
         TempBankStatementMatchingBuffer.Reset();
         TempBankStatementMatchingBuffer.SetRange("Line No.", LineNo);
@@ -6567,7 +6567,7 @@
         TempBankStatementMatchingBuffer.DeleteAll();
     end;
 
-    local procedure MockAppliedPaymentEntry(var AppliedPaymentEntry: Record "Applied Payment Entry"; EntryNo: Integer; AccountType: Enum "Gen. Journal Account Type")
+    local procedure MockAppliedPaymentEntry(var AppliedPaymentEntry: Record "Applied Payment Entry"; EntryNo: BigInteger; AccountType: Enum "Gen. Journal Account Type")
     begin
         AppliedPaymentEntry.Init();
         AppliedPaymentEntry."Statement No." :=
@@ -6895,7 +6895,7 @@
         AppliedPaymentEntry.SetRange("Statement Line No.", BankAccReconciliationLine."Statement Line No.");
     end;
 
-    local procedure GetOneToOneBankStatementMatchingBuffer(var TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary; EntryNo: Integer)
+    local procedure GetOneToOneBankStatementMatchingBuffer(var TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary; EntryNo: BigInteger)
     begin
         TempBankStatementMatchingBuffer.Reset();
         TempBankStatementMatchingBuffer.SetRange("Account Type", TempBankStatementMatchingBuffer."Account Type");
@@ -7001,7 +7001,7 @@
           false, -1);
     end;
 
-    local procedure VerifyMatchDetailsData2(BankAccReconciliation: Record "Bank Acc. Reconciliation"; BankPmtApplRule: Record "Bank Pmt. Appl. Rule"; AccountType: Enum "Gen. Journal Account Type"; Amount: Decimal; Tolerance: Decimal; ToleranceType: Option; ExpectedNumberOfEntriesWithinTolerance: Integer; ExpectedNumberOfEntriesOutsideTolerance: Integer; GoToEntroNo: Boolean; EntryNo: Integer)
+    local procedure VerifyMatchDetailsData2(BankAccReconciliation: Record "Bank Acc. Reconciliation"; BankPmtApplRule: Record "Bank Pmt. Appl. Rule"; AccountType: Enum "Gen. Journal Account Type"; Amount: Decimal; Tolerance: Decimal; ToleranceType: Option; ExpectedNumberOfEntriesWithinTolerance: Integer; ExpectedNumberOfEntriesOutsideTolerance: Integer; GoToEntroNo: Boolean; EntryNo: BigInteger)
     var
         PaymentReconciliationJournal: TestPage "Payment Reconciliation Journal";
     begin
@@ -7333,7 +7333,7 @@
         Assert.IsTrue(BankStmtMultipleMatchLine.IsEmpty, 'No permanent lines should be inserted in BankStmtMultipleMatchLine table');
     end;
 
-    local procedure VerifyOneToOneBankStatementMatchingBufferLine(var TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary; EntryNo: Integer)
+    local procedure VerifyOneToOneBankStatementMatchingBufferLine(var TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary; EntryNo: BigInteger)
     begin
         TempBankStatementMatchingBuffer.SetRange("Entry No.", EntryNo);
         TempBankStatementMatchingBuffer.SetRange("One to Many Match", false);
@@ -7371,7 +7371,7 @@
             Assert.AreEqual(BankAccReconciliationLine."Match Quality", Quality, 'Match Quality is not set correctly')
     end;
 
-    local procedure VerifyMultipleApplicationsAppliedEntries(AppliedPaymentEntry: Record "Applied Payment Entry"; Quality: Integer; ExpectedAppliedAmount: Decimal; ExpectedAppliesToEntryNo: Integer)
+    local procedure VerifyMultipleApplicationsAppliedEntries(AppliedPaymentEntry: Record "Applied Payment Entry"; Quality: Integer; ExpectedAppliedAmount: Decimal; ExpectedAppliesToEntryNo: BigInteger)
     begin
         Assert.AreEqual(AppliedPaymentEntry."Applied Amount", ExpectedAppliedAmount, 'Wrong amount set');
         Assert.AreEqual(AppliedPaymentEntry."Applies-to Entry No.", ExpectedAppliesToEntryNo, 'Wrong Applies-to Entry No. value is set');

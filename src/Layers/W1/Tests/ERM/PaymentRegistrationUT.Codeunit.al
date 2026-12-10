@@ -105,7 +105,7 @@ codeunit 134700 "Payment Registration UT"
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempPaymentRegistrationBuffer: Record "Payment Registration Buffer" temporary;
-        FirstEntryNo: Integer;
+        FirstEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -563,7 +563,7 @@ codeunit 134700 "Payment Registration UT"
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempPaymentRegistrationBuffer: Record "Payment Registration Buffer" temporary;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -597,7 +597,7 @@ codeunit 134700 "Payment Registration UT"
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempPaymentRegistrationBuffer: Record "Payment Registration Buffer" temporary;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -655,7 +655,7 @@ codeunit 134700 "Payment Registration UT"
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempPaymentRegistrationBuffer: Record "Payment Registration Buffer" temporary;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -1950,7 +1950,7 @@ codeunit 134700 "Payment Registration UT"
         exit(BankAccount."No.")
     end;
 
-    local procedure CreateCustomerLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; DocumentType: Enum "Gen. Journal Document Type"; IsOpen: Boolean): Integer
+    local procedure CreateCustomerLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; DocumentType: Enum "Gen. Journal Document Type"; IsOpen: Boolean: BigInteger
     begin
         if CustLedgerEntry.FindLast() then;
         CustLedgerEntry.Init();
@@ -1984,7 +1984,7 @@ codeunit 134700 "Payment Registration UT"
         exit(Customer."No.")
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(EntryNo: Integer)
+    local procedure CreateDetailedCustomerLedgerEntry(EntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -2035,7 +2035,7 @@ codeunit 134700 "Payment Registration UT"
 
     local procedure CreateGLEntry(var GLEntry: Record "G/L Entry"; BalAccNo: Code[20]; Amount: Decimal)
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         GLEntry.FindLast();
         EntryNo := GLEntry."Entry No.";
@@ -2048,7 +2048,7 @@ codeunit 134700 "Payment Registration UT"
 
     local procedure CreateBankAccLedgerEntry(var BankAccLedgerEntry: Record "Bank Account Ledger Entry"; BalAccNo: Code[20]; Amount: Decimal)
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         BankAccLedgerEntry.FindLast();
         EntryNo := BankAccLedgerEntry."Entry No.";

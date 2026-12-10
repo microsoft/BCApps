@@ -321,7 +321,7 @@ codeunit 132560 "Exp. Workflow Gen. Jnl. UT"
         GenJnlBatch.Modify(true);
     end;
 
-    local procedure CreateVendPmtJournalLineWithMultiApplies(GenJnlBatch: Record "Gen. Journal Batch"; VendorNo: Code[20]; DataExchEntryNo: Integer; AppliesCount: Integer)
+    local procedure CreateVendPmtJournalLineWithMultiApplies(GenJnlBatch: Record "Gen. Journal Batch"; VendorNo: Code[20]; DataExchEntryNo: BigInteger; AppliesCount: Integer)
     var
         GenJnlLine: Record "Gen. Journal Line";
         i: Integer;

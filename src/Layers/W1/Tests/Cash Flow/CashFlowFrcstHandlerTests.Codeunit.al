@@ -144,7 +144,7 @@ codeunit 135201 "Cash Flow Frcst. Handler Tests"
     local procedure CreateVATEntry(DocumentDate: Date; IsSales: Boolean)
     var
         VATEntry: Record "VAT Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if VATEntry.FindLast() then;
         EntryNo := VATEntry."Entry No." + 1;
@@ -162,7 +162,7 @@ codeunit 135201 "Cash Flow Frcst. Handler Tests"
     local procedure CreateCustomerLedgerEntry(DueDate: Date)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if CustLedgerEntry.FindLast() then;
         EntryNo := CustLedgerEntry."Entry No." + 1;
@@ -177,7 +177,7 @@ codeunit 135201 "Cash Flow Frcst. Handler Tests"
     local procedure CreateVendorLedgerEntry(DueDate: Date)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if VendorLedgerEntry.FindLast() then;
         EntryNo := VendorLedgerEntry."Entry No." + 1;

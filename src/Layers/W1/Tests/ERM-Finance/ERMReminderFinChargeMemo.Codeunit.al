@@ -689,7 +689,7 @@ codeunit 134909 "ERM Reminder/Fin.Charge Memo"
     var
         IssuedReminderHeader: Record "Issued Reminder Header";
         ReminderNo: Code[20];
-        ReminderCustLedgerEntryNo: Integer;
+        ReminderCustLedgerEntryNo: BigInteger;
     begin
         // [FEATURE] [Cancel Reminder]
         // [SCENARIO 287121] User cannot cancel issued reminder if reminder customer ledger entry is already applied
@@ -1000,7 +1000,7 @@ codeunit 134909 "ERM Reminder/Fin.Charge Memo"
     var
         FinanceChargeMemoHeader: Record "Finance Charge Memo Header";
         IssuedFinChargeMemoHeader: Record "Issued Fin. Charge Memo Header";
-        ReminderCustLedgerEntryNo: Integer;
+        ReminderCustLedgerEntryNo: BigInteger;
     begin
         // [FEATURE] [Cancel Finance Charge Memo]
         // [SCENARIO 287121] User cannot cancel issued fin. charge memo if interest customer ledger entry is already applied

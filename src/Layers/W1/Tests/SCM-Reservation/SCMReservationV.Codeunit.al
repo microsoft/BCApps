@@ -941,7 +941,7 @@ codeunit 137272 "SCM Reservation V"
         ItemNo: Code[20];
         DocNo: Code[20];
         LotNo: Code[10];
-        ItemEntryNo: Integer;
+        ItemEntryNo: BigInteger;
         Quantity: Decimal;
     begin
         // [FEATURE] [Item Tracking] [Apply]

@@ -32,7 +32,7 @@ codeunit 134345 "External Document No. Tests"
         VendorMgt: Codeunit "Vendor Mgt.";
         VendNo: Code[20];
         ExtDocNo: Text;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [UT]
         // [SCENARIO 295702] A reversed Vendor Ledger Entry does not consider when calling function SetFilterForExternalDocNoFunction
@@ -206,7 +206,7 @@ codeunit 134345 "External Document No. Tests"
         exit(MaxStrLen(VendorLedgerEntry."External Document No."));
     end;
 
-    local procedure MockVendorLedgerEntry(VendNo: Code[20]; DocumentDate: Date; ExtDocNo: Text; Reversed: Boolean): Integer
+    local procedure MockVendorLedgerEntry(VendNo: Code[20]; DocumentDate: Date; ExtDocNo: Text; Reversed: Boolean: BigInteger
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin

@@ -1324,7 +1324,7 @@ codeunit 136305 "Job Journal"
     local procedure VerifyGLEntriesOnJobLedgerEntry(DocumentNo: Code[20]; JobNo: Code[20]; AccountNo: Code[20])
     var
         JobLedgerEntry: Record "Job Ledger Entry";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         FindJobLedgerEntry(JobLedgerEntry, DocumentNo, JobNo, JobLedgerEntry.Type::"G/L Account", AccountNo);
         Assert.IsTrue(JobLedgerEntry.Count > 1, 'Ledger Entry Count is 1');

@@ -4630,7 +4630,7 @@ codeunit 137056 "SCM Warehouse-V"
         WarehouseActivityHeader.FindFirst();
     end;
 
-    local procedure FindItemLedgEntryNo(DocumentNo: Code[20]): Integer
+    local procedure FindItemLedgEntryNo(DocumentNo: Code[20]): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
@@ -5747,7 +5747,7 @@ codeunit 137056 "SCM Warehouse-V"
     local procedure MockInventory(LocationCode: Code[10]; ZoneCode: Code[10]; BinCode: Code[20]; ItemNo: Code[20]; UOMCode: Code[10]; QtyPerUOM: Decimal; QtyToSet: Decimal)
     var
         WarehouseEntry: Record "Warehouse Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         WarehouseEntry.FindLast();
         EntryNo := WarehouseEntry."Entry No." + 1;

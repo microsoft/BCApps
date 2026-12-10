@@ -1863,7 +1863,7 @@ codeunit 132207 "Library - Assembly"
             until StockkeepingUnit.Next() = 0;
     end;
 
-    procedure VerifytAsmReservationEntryATO(AssemblyHeader: Record "Assembly Header"): Integer
+    procedure VerifytAsmReservationEntryATO(AssemblyHeader: Record "Assembly Header": BigInteger
     var
         ReservationEntry: Record "Reservation Entry";
     begin
@@ -1906,7 +1906,7 @@ codeunit 132207 "Library - Assembly"
           ATOLink.GetFilters);
     end;
 
-    procedure VerifySaleReservationEntryATO(SalesLine: Record "Sales Line"): Integer
+    procedure VerifySaleReservationEntryATO(SalesLine: Record "Sales Line": BigInteger
     var
         ReservationEntry: Record "Reservation Entry";
     begin

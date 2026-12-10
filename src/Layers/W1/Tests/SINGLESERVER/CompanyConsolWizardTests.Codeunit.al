@@ -120,7 +120,7 @@ codeunit 139317 "Company Consol. Wizard Tests"
         DefaultDimension: Record "Default Dimension";
         DimSetEntry: Record "Dimension Set Entry";
         DimSetID: Integer;
-        GLEntryNo: Integer;
+        GLEntryNo: BigInteger;
     begin
         // [FEATURE] [Reports]
         // [SCENARIO 372262] "G/L Account No." should be printed in "Consolidation - Test Database" report if related G/L Entry exists
@@ -320,7 +320,7 @@ codeunit 139317 "Company Consol. Wizard Tests"
         GLAccount.Modify(true);
     end;
 
-    local procedure InsertGLEntry(GLAccNo: Code[20]): Integer
+    local procedure InsertGLEntry(GLAccNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin

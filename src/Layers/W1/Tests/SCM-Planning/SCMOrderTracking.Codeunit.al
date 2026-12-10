@@ -1156,7 +1156,7 @@ codeunit 137066 "SCM Order Tracking"
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, ItemNo, Quantity);
     end;
 
-    local procedure PostConsumption(ProductionOrder: Record "Production Order"; ConsumptionQty: Decimal; AppliedToEntryNo: Integer)
+    local procedure PostConsumption(ProductionOrder: Record "Production Order"; ConsumptionQty: Decimal; AppliedToEntryNo: BigInteger)
     var
         ItemJournalLine: Record "Item Journal Line";
         ProdOrderComponent: Record "Prod. Order Component";
@@ -1175,7 +1175,7 @@ codeunit 137066 "SCM Order Tracking"
         LibraryManufacturing.PostConsumptionJournal();
     end;
 
-    local procedure PostOutput(ProductionOrder: Record "Production Order"; OutputQty: Decimal): Integer
+    local procedure PostOutput(ProductionOrder: Record "Production Order"; OutputQty: Decimal): BigInteger
     var
         ItemJournalLine: Record "Item Journal Line";
         ItemLedgerEntry: Record "Item Ledger Entry";

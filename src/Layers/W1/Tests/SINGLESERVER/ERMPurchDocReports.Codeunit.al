@@ -2337,7 +2337,7 @@ codeunit 134335 "ERM Purch. Doc. Reports"
         MockInitialDtldVendLedgEntry(VendorNo, VendorLedgerEntry."Entry No.", EntryAmount, PostingDate);
     end;
 
-    local procedure MockInitialDtldVendLedgEntry(VendorNo: Code[20]; VendLedgEntryNo: Integer; EntryAmount: Decimal; PostingDate: Date)
+    local procedure MockInitialDtldVendLedgEntry(VendorNo: Code[20]; VendLedgEntryNo: BigInteger; EntryAmount: Decimal; PostingDate: Date)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -2346,7 +2346,7 @@ codeunit 134335 "ERM Purch. Doc. Reports"
           VendorNo, VendLedgEntryNo, DetailedVendorLedgEntry."Entry Type"::"Initial Entry", EntryAmount, false, PostingDate);
     end;
 
-    local procedure MockDtldVendLedgEntry(VendorNo: Code[20]; VendLedgEntryNo: Integer; EntryAmount: Decimal; UnappliedEntry: Boolean; PostingDate: Date)
+    local procedure MockDtldVendLedgEntry(VendorNo: Code[20]; VendLedgEntryNo: BigInteger; EntryAmount: Decimal; UnappliedEntry: Boolean; PostingDate: Date)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -2355,7 +2355,7 @@ codeunit 134335 "ERM Purch. Doc. Reports"
           VendorNo, VendLedgEntryNo, DetailedVendorLedgEntry."Entry Type"::Application, EntryAmount, UnappliedEntry, PostingDate);
     end;
 
-    local procedure MockDtldVLE(var DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry"; VendorNo: Code[20]; VendLedgEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type"; EntryAmount: Decimal; UnappliedEntry: Boolean; PostingDate: Date)
+    local procedure MockDtldVLE(var DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry"; VendorNo: Code[20]; VendLedgEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type"; EntryAmount: Decimal; UnappliedEntry: Boolean; PostingDate: Date)
     begin
         DetailedVendorLedgEntry.Init();
         DetailedVendorLedgEntry."Entry No." := LibraryUtility.GetNewRecNo(DetailedVendorLedgEntry, DetailedVendorLedgEntry.FieldNo("Entry No."));
@@ -2633,7 +2633,7 @@ codeunit 134335 "ERM Purch. Doc. Reports"
         GeneralLedgerSetup.Modify(true);
     end;
 
-    local procedure UpdateOpenOnVendLedgerEntry(EntryNo: Integer)
+    local procedure UpdateOpenOnVendLedgerEntry(EntryNo: BigInteger)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -2643,7 +2643,7 @@ codeunit 134335 "ERM Purch. Doc. Reports"
         VendorLedgerEntry.Modify();
     end;
 
-    local procedure MockCloseVendorLedgerEntry(EntryNo: Integer; ClosedByEntryNo: Integer)
+    local procedure MockCloseVendorLedgerEntry(EntryNo: BigInteger; ClosedByEntryNo: BigInteger)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin

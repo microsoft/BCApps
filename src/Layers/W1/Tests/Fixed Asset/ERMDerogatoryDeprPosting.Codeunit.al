@@ -697,7 +697,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
         NormalDeprBookCode: Code[10];
         TaxDeprBookCode: Code[10];
         ExpectedBookValue: Decimal;
-        LastFALedgerEntryNo: Integer;
+        LastFALedgerEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] Reverse an additional acquisition for FA with G/L integration
@@ -765,7 +765,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
         NormalDeprBookCode: Code[10];
         TaxDeprBookCode: Code[10];
         ExpectedBookValue: Decimal;
-        LastFALedgerEntryNo: Integer;
+        LastFALedgerEntryNo: BigInteger;
         TransactionNo: Integer;
     begin
         // [FEATURE] [AI test 1.0]
@@ -2628,7 +2628,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
         FALedgerEntry.FindLast();
     end;
 
-    local procedure FindLinkedFAEntry(var FALedgerEntry: Record "FA Ledger Entry"; SourceEntryNo: Integer; DepreciationBookCode: Code[10])
+    local procedure FindLinkedFAEntry(var FALedgerEntry: Record "FA Ledger Entry"; SourceEntryNo: BigInteger; DepreciationBookCode: Code[10])
     begin
         FALedgerEntry.SetRange("Derogatory Source Entry No.", SourceEntryNo);
         FALedgerEntry.SetRange("Depreciation Book Code", DepreciationBookCode);
@@ -2636,7 +2636,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
         FALedgerEntry.FindFirst();
     end;
 
-    local procedure FindLinkedMaintenanceEntry(var MaintenanceLedgerEntry: Record "Maintenance Ledger Entry"; SourceEntryNo: Integer; DepreciationBookCode: Code[10])
+    local procedure FindLinkedMaintenanceEntry(var MaintenanceLedgerEntry: Record "Maintenance Ledger Entry"; SourceEntryNo: BigInteger; DepreciationBookCode: Code[10])
     begin
         MaintenanceLedgerEntry.SetRange("Derogatory Source Entry No.", SourceEntryNo);
         MaintenanceLedgerEntry.SetRange("Depreciation Book Code", DepreciationBookCode);
@@ -2784,7 +2784,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
     local procedure ReverseFAEntry(FALedgerEntry: Record "FA Ledger Entry"; var ReversingFALedgerEntry: Record "FA Ledger Entry")
     var
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         FAInsertLedgerEntry.InsertReverseEntry(0, 1, FALedgerEntry."Entry No.", NewEntryNo, 0);
         ReversingFALedgerEntry.Get(NewEntryNo);
@@ -2803,7 +2803,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
     local procedure ReverseMaintenanceEntry(MaintenanceLedgerEntry: Record "Maintenance Ledger Entry"; var ReversingMaintenanceLedgerEntry: Record "Maintenance Ledger Entry")
     var
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         FAInsertLedgerEntry.InsertReverseEntry(0, 2, MaintenanceLedgerEntry."Entry No.", NewEntryNo, 0);
         ReversingMaintenanceLedgerEntry.Get(NewEntryNo);
@@ -2907,7 +2907,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
         DeprBook.Modify(true);
     end;
 
-    local procedure VerifyAllFALedgEntriesReversed(LastFALedgerEntryNo: Integer)
+    local procedure VerifyAllFALedgEntriesReversed(LastFALedgerEntryNo: BigInteger)
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin
@@ -3167,7 +3167,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"FA Jnl.-Post Line", 'OnBeforeGenJnlPostLine', '', false, false)]
-    local procedure MutateDescriptionBeforeGenJnlPostLine(var GenJournalLine: Record "Gen. Journal Line"; var FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry"; FAAmount: Decimal; VATAmount: Decimal; NextTransactionNo: Integer; NextGLEntryNo: Integer; GLRegisterNo: Integer; var IsHandled: Boolean)
+    local procedure MutateDescriptionBeforeGenJnlPostLine(var GenJournalLine: Record "Gen. Journal Line"; var FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry"; FAAmount: Decimal; VATAmount: Decimal; NextTransactionNo: Integer; NextGLEntryNo: BigInteger; GLRegisterNo: Integer; var IsHandled: Boolean)
     begin
         if GenJournalLine.Description <> GenJnlPostLineEventMarkerLbl then
             exit;

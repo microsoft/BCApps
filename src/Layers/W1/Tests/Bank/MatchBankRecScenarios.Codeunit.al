@@ -295,7 +295,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         MatchBankRecLines: Codeunit "Match Bank Rec. Lines";
         BankAccountNo: Code[20];
         StatementLineNo: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         BankAccLedgerEntryNos: List of [Integer];
         BankAccReconStmtLineNos: List of [Integer];
         UnappliedBankAccLedgerEntries: List of [Integer];
@@ -404,7 +404,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         BankAccLedgerEntry: Record "Bank Account Ledger Entry";
         MatchBankRecLines: Codeunit "Match Bank Rec. Lines";
         BankAccountNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         BankAccLedgerEntryNos: List of [Integer];
         BankAccReconStmtLineNos: List of [Integer];
         CheckLedgerEntryNos: List of [Integer];
@@ -452,7 +452,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         MatchBankRecLines: Codeunit "Match Bank Rec. Lines";
         BankAccountNo: Code[20];
         StatementLineNo: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         BankAccLedgerEntryNos: List of [Integer];
         UnappliedBankAccLedgerEntry: List of [Integer];
         BankAccReconStmtLineNos: List of [Integer];
@@ -513,7 +513,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         BankAccLedgerEntry: Record "Bank Account Ledger Entry";
         MatchBankRecLines: Codeunit "Match Bank Rec. Lines";
         BankAccountNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         BankAccLedgerEntryNos: List of [Integer];
         BankAccReconStmtLineNos: List of [Integer];
         CheckLedgerEntryNos: List of [Integer];
@@ -850,7 +850,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
         CheckEntrySetReconNo: Codeunit "Check Entry Set Recon.-No.";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         foreach EntryNo in CheckLedgerEntryNos do begin
             CheckLedgerEntry.Get(EntryNo);
@@ -984,7 +984,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         BankAccountLedgerEntry.FindFirst();
     end;
 
-    local procedure FindCheckLedgerEntry(var CheckLedgerEntry: Record "Check Ledger Entry"; BankAccountNo: Code[20]; BankAccLedgerEntryNo: Integer)
+    local procedure FindCheckLedgerEntry(var CheckLedgerEntry: Record "Check Ledger Entry"; BankAccountNo: Code[20]; BankAccLedgerEntryNo: BigInteger)
     begin
         CheckLedgerEntry.SetRange("Bank Account No.", BankAccountNo);
         CheckLedgerEntry.SetRange("Bank Account Ledger Entry No.", BankAccLedgerEntryNo);
@@ -1140,7 +1140,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
     local procedure VerifyEntriesUnapplied(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; CheckLedgerEntryNos: List of [Integer])
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         BankAccReconciliationLine.FindSet();
         repeat
@@ -1160,7 +1160,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
     local procedure VerifyEntryApplied(BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; CheckLedgerEntryNos: List of [Integer])
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         AppliedEntries: Integer;
         AppliedAmount: Decimal;
     begin
@@ -1185,7 +1185,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
     local procedure VerifyEntryPartiallyApplied(BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; AppliedCheckLedgerEntryNos: List of [Integer]; UnppliedCheckLedgerEntryNos: List of [Integer])
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         AppliedEntries: Integer;
         AppliedAmount: Decimal;
     begin

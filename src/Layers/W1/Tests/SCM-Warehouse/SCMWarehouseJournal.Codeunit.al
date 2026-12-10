@@ -4184,7 +4184,7 @@ codeunit 137153 "SCM Warehouse - Journal"
         LotNo: Code[50];
         ExpirationDate: Date;
         Quantity: Decimal;
-        LastWhseEntryNo: Integer;
+        LastWhseEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO] Warehouse entries clear expiration date when item is reclassified with blank New Expiration Date
@@ -4286,7 +4286,7 @@ codeunit 137153 "SCM Warehouse - Journal"
         LibraryWarehouse.PostWhseAdjustment(Item);
     end;
 
-    local procedure AddTwoLotsToTrackingSpecification(var TrackingSpecification: Record "Tracking Specification"; LotNo: array[2] of Code[50]; QtyLot1: Integer; QtyLot2: Integer; EntryNo: Integer; ItemNo: Code[20])
+    local procedure AddTwoLotsToTrackingSpecification(var TrackingSpecification: Record "Tracking Specification"; LotNo: array[2] of Code[50]; QtyLot1: Integer; QtyLot2: Integer; EntryNo: BigInteger; ItemNo: Code[20])
     begin
         TrackingSpecification.Init();
         TrackingSpecification."Entry No." := EntryNo;
@@ -6978,7 +6978,7 @@ codeunit 137153 "SCM Warehouse - Journal"
         Assert.IsTrue((WarehouseJournalLine."Expiration Date" = ExpDate), '');
     end;
 
-    local procedure VerifyWhseEntryExpirationDate(LastWhseEntryNo: Integer; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Quantity: Decimal; ExpectedExpirationDate: Date)
+    local procedure VerifyWhseEntryExpirationDate(LastWhseEntryNo: BigInteger; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Quantity: Decimal; ExpectedExpirationDate: Date)
     var
         WarehouseEntry: Record "Warehouse Entry";
     begin

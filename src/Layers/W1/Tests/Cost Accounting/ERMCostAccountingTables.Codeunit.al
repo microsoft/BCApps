@@ -749,7 +749,7 @@ codeunit 134819 "ERM Cost Accounting - Tables"
     procedure CostAccSetupValidateAutotransferFromGLConfirmNo()
     var
         CostEntry: Record "Cost Entry";
-        GLEntryNo: Integer;
+        GLEntryNo: BigInteger;
     begin
         // Setup:
         Initialize();
@@ -769,7 +769,7 @@ codeunit 134819 "ERM Cost Accounting - Tables"
     procedure CostAccSetupValidateAutotransferFromGLConfirmYes()
     var
         CostEntry: Record "Cost Entry";
-        GLEntryNo: Integer;
+        GLEntryNo: BigInteger;
     begin
         // Setup:
         Initialize();
@@ -1266,8 +1266,8 @@ codeunit 134819 "ERM Cost Accounting - Tables"
     procedure TestCostBudgetEntryCompressBudgetEntries()
     var
         CostBudgetEntry: Record "Cost Budget Entry";
-        FromEntryNo: Integer;
-        ToEntryNo: Integer;
+        FromEntryNo: BigInteger;
+        ToEntryNo: BigInteger;
         TotalAmount: Decimal;
         j: Integer;
     begin
@@ -1291,8 +1291,8 @@ codeunit 134819 "ERM Cost Accounting - Tables"
     procedure TestCostBudgetEntryCompressBudgetEntriesAmountZeroOneGroup()
     var
         CostBudgetEntry: Record "Cost Budget Entry";
-        FromEntryNo: Integer;
-        ToEntryNo: Integer;
+        FromEntryNo: BigInteger;
+        ToEntryNo: BigInteger;
         TotalAmount: Decimal;
         j: Integer;
     begin
@@ -1317,9 +1317,9 @@ codeunit 134819 "ERM Cost Accounting - Tables"
     var
         CostBudgetEntry: Record "Cost Budget Entry";
         BudgetName: Code[10];
-        FromEntryNo: Integer;
-        FirstEntryNo: Integer;
-        ToEntryNo: Integer;
+        FromEntryNo: BigInteger;
+        FirstEntryNo: BigInteger;
+        ToEntryNo: BigInteger;
         TotalAmount: Decimal;
         i: Integer;
     begin
@@ -2616,8 +2616,8 @@ codeunit 134819 "ERM Cost Accounting - Tables"
     procedure TransferGLEntriesToCAWithCombinedCostCenterAndCostObjectDimensions()
     var
         TransferGLEntriesToCA: Codeunit "Transfer GL Entries to CA";
-        CostCenterDimGLEntryNo: Integer;
-        CostObjectDimGLEntryNo: Integer;
+        CostCenterDimGLEntryNo: BigInteger;
+        CostObjectDimGLEntryNo: BigInteger;
     begin
         Initialize();
         // Validate GL entries are inserted to CA in case of combined entry's dimensions
@@ -2788,7 +2788,7 @@ codeunit 134819 "ERM Cost Accounting - Tables"
         CostAllocationTarget.Insert(true);
     end;
 
-    local procedure CreateCostBudgetEntry(var CostBudgetEntry: Record "Cost Budget Entry"; EntryNo: Integer; BudgetName: Code[10]; CostTypeNo: Code[20]; NewDate: Date; CostCenterCode: Code[20]; CostObjectCode: Code[20]; NewAmount: Decimal; OnInsert: Boolean)
+    local procedure CreateCostBudgetEntry(var CostBudgetEntry: Record "Cost Budget Entry"; EntryNo: BigInteger; BudgetName: Code[10]; CostTypeNo: Code[20]; NewDate: Date; CostCenterCode: Code[20]; CostObjectCode: Code[20]; NewAmount: Decimal; OnInsert: Boolean)
     begin
         FillCostBudgetEntry(CostBudgetEntry, EntryNo, BudgetName, CostTypeNo, NewDate, CostCenterCode, CostObjectCode, NewAmount);
         CostBudgetEntry.Insert(OnInsert)
@@ -2880,7 +2880,7 @@ codeunit 134819 "ERM Cost Accounting - Tables"
         CostType.Insert();
     end;
 
-    local procedure CreateGLEntryWithCostCenterDim(): Integer
+    local procedure CreateGLEntryWithCostCenterDim(): BigInteger
     var
         CostAccSetup: Record "Cost Accounting Setup";
         CostCenter: Record "Cost Center";
@@ -2892,7 +2892,7 @@ codeunit 134819 "ERM Cost Accounting - Tables"
         exit(CreateGLEntry(DimSetID));
     end;
 
-    local procedure CreateGLEntryWithCostObjectDim(): Integer
+    local procedure CreateGLEntryWithCostObjectDim(): BigInteger
     var
         CostAccSetup: Record "Cost Accounting Setup";
         CostObject: Record "Cost Object";
@@ -2904,7 +2904,7 @@ codeunit 134819 "ERM Cost Accounting - Tables"
         exit(CreateGLEntry(DimSetID));
     end;
 
-    local procedure CreateGLEntry(DimSetID: Integer): Integer
+    local procedure CreateGLEntry(DimSetID: Integer): BigInteger
     var
         GLEntry: Record "G/L Entry";
         GLAccount: Record "G/L Account";
@@ -2935,7 +2935,7 @@ codeunit 134819 "ERM Cost Accounting - Tables"
         CostBudgetEntry.Insert(OnInsert)
     end;
 
-    local procedure FillCostBudgetEntry(var CostBudgetEntry: Record "Cost Budget Entry"; EntryNo: Integer; BudgetName: Code[10]; CostTypeNo: Code[20]; NewDate: Date; CostCenterCode: Code[20]; CostObjectCode: Code[20]; NewAmount: Decimal)
+    local procedure FillCostBudgetEntry(var CostBudgetEntry: Record "Cost Budget Entry"; EntryNo: BigInteger; BudgetName: Code[10]; CostTypeNo: Code[20]; NewDate: Date; CostCenterCode: Code[20]; CostObjectCode: Code[20]; NewAmount: Decimal)
     begin
         if EntryNo = 0 then begin
             if CostBudgetEntry.FindLast() then
@@ -2986,7 +2986,7 @@ codeunit 134819 "ERM Cost Accounting - Tables"
         LibraryCostAccounting.SetAlignment(CostAccountingSetup.FieldNo("Align G/L Account"), AlignGLAccount);
     end;
 
-    local procedure InsertCostBudgetEntriesToCompress(var CostBudgetEntry: Record "Cost Budget Entry"; var FromEntryNo: Integer; var ToEntryNo: Integer; FillAmount: Boolean; var TotalAmount: Decimal)
+    local procedure InsertCostBudgetEntriesToCompress(var CostBudgetEntry: Record "Cost Budget Entry"; var FromEntryNo: BigInteger; var ToEntryNo: BigInteger; FillAmount: Boolean; var TotalAmount: Decimal)
     var
         i: Integer;
     begin
@@ -3163,7 +3163,7 @@ codeunit 134819 "ERM Cost Accounting - Tables"
         CostType.TestField("Modified By", ModifiedBy);
     end;
 
-    local procedure VerifyCostEntry(GLEntryNo: Integer)
+    local procedure VerifyCostEntry(GLEntryNo: BigInteger)
     var
         CostEntry: Record "Cost Entry";
     begin

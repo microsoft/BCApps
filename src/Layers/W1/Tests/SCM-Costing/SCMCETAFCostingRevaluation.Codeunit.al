@@ -1308,7 +1308,7 @@ codeunit 137603 "SCM CETAF Costing Revaluation"
         TempItemLedgerEntry.Insert();
     end;
 
-    local procedure CreateAndPostItemJnlLine(ItemNo: Code[20]; LocationCode: Code[10]; Qty: Decimal; UnitAmount: Decimal): Integer
+    local procedure CreateAndPostItemJnlLine(ItemNo: Code[20]; LocationCode: Code[10]; Qty: Decimal; UnitAmount: Decimal): BigInteger
     var
         ItemJournalLine: Record "Item Journal Line";
         ItemLedgerEntry: Record "Item Ledger Entry";
@@ -1322,7 +1322,7 @@ codeunit 137603 "SCM CETAF Costing Revaluation"
         exit(ItemLedgerEntry."Entry No.");
     end;
 
-    local procedure CreateAndPostReclassJnlLine(ItemNo: Code[20]; LocationCode: Code[10]; NewLocationCode: Code[10]; Qty: Decimal): Integer
+    local procedure CreateAndPostReclassJnlLine(ItemNo: Code[20]; LocationCode: Code[10]; NewLocationCode: Code[10]; Qty: Decimal): BigInteger
     var
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";
@@ -1342,7 +1342,7 @@ codeunit 137603 "SCM CETAF Costing Revaluation"
         exit(ItemLedgerEntry."Entry No.");
     end;
 
-    local procedure CreateAndPostRevaluationJnlLine(ItemNo: Code[20]; AppliesToEntryNo: Integer; UnitCostRevalued: Decimal)
+    local procedure CreateAndPostRevaluationJnlLine(ItemNo: Code[20]; AppliesToEntryNo: BigInteger; UnitCostRevalued: Decimal)
     var
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";

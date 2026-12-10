@@ -465,7 +465,7 @@ codeunit 130090 "ERM Cash Flow Chart Adapter"
 
     local procedure InsertCFLedgerEntry(CFNo: Code[20]; SourceType: Enum "Cash Flow Source Type"; CFDate: Date; Amount: Decimal)
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if CFForecastEntry.FindLast() then
             EntryNo := CFForecastEntry."Entry No.";

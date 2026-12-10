@@ -944,7 +944,7 @@ codeunit 138027 "O365 Aged Accounts"
         DetailedCustLedgEntry.Insert();
     end;
 
-    local procedure GetCustLedgEntryNo(): Integer
+    local procedure GetCustLedgEntryNo(): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -953,7 +953,7 @@ codeunit 138027 "O365 Aged Accounts"
         exit(1);
     end;
 
-    local procedure GetDetailedCustLedgEntryNo(): Integer
+    local procedure GetDetailedCustLedgEntryNo(): BigInteger
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -977,7 +977,7 @@ codeunit 138027 "O365 Aged Accounts"
         CreateDetailedVendLedgEntry(VendLedgEntry."Entry No.", AmountLCY, DueDate);
     end;
 
-    local procedure CreateDetailedVendLedgEntry(VendLedgEntryNo: Integer; AmountLCY: Decimal; PostingDate: Date)
+    local procedure CreateDetailedVendLedgEntry(VendLedgEntryNo: BigInteger; AmountLCY: Decimal; PostingDate: Date)
     var
         DetailedVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -990,7 +990,7 @@ codeunit 138027 "O365 Aged Accounts"
         DetailedVendLedgEntry.Insert();
     end;
 
-    local procedure GetVendLedgEntryNo(): Integer
+    local procedure GetVendLedgEntryNo(): BigInteger
     var
         VendLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -999,7 +999,7 @@ codeunit 138027 "O365 Aged Accounts"
         exit(1);
     end;
 
-    local procedure GetDetailedVendLedgEntryNo(): Integer
+    local procedure GetDetailedVendLedgEntryNo(): BigInteger
     var
         DetailedVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

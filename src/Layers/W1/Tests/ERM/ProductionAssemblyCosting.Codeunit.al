@@ -1080,7 +1080,7 @@ codeunit 137617 "Production & Assembly Costing"
         LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
     end;
 
-    local procedure PostSalesItemJournalWithCostApplication(ItemNo: Code[20]; EntryNo: Integer; PostingDate: Date)
+    local procedure PostSalesItemJournalWithCostApplication(ItemNo: Code[20]; EntryNo: BigInteger; PostingDate: Date)
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";
