@@ -165,7 +165,7 @@ report 5692 "Calculate Depreciation"
                 NeedCommit: Boolean;
             begin
 #if not CLEAN30
-                SyncObsoletePostingDescription();
+                MergeObsoletePostingDescription();
 #endif
                 if TempFAJnlLine.Find('-') then begin
                     NeedCommit := true;
@@ -377,18 +377,17 @@ report 5692 "Calculate Depreciation"
                             Caption = 'Document No.';
                             ToolTip = 'Specifies, if you leave the field empty, the next available number on the resulting journal line. If a number series is not set up, enter the document number that you want assigned to the resulting journal line.';
                         }
+#if not CLEAN30
+#pragma warning disable AL0432
+                        field(PostingDescription; PostingDescriptionTxt)
+#pragma warning restore AL0432
+#else
                         field(PostingDescription; PostingDescription)
+#endif
                         {
                             ApplicationArea = FixedAssets;
                             Caption = 'Posting Description';
                             ToolTip = 'Specifies the posting date to be used by the batch job as a filter.';
-#if not CLEAN30
-
-                            trigger OnValidate()
-                            begin
-                                SyncObsoletePostingDescription();
-                            end;
-#endif
                         }
                     }
                     group("Anticipated Depreciation")
@@ -521,6 +520,9 @@ report 5692 "Calculate Depreciation"
 
     trigger OnPreReport()
     begin
+#if not CLEAN30
+        MergeObsoletePostingDescription();
+#endif
         ErrorNo := 0;
         Custom1ErrorNo := 0;
         ActivateErrorMessageHandling("Fixed Asset");
@@ -560,9 +562,6 @@ report 5692 "Calculate Depreciation"
               DeprBook.Code);
         if GuiAllowed() then
             Window.Open(Text003 + Text004 + Text005);
-#if not CLEAN30
-        SyncObsoletePostingDescription();
-#endif
     end;
 
     var
@@ -637,7 +636,7 @@ report 5692 "Calculate Depreciation"
         FADeprBookBonusDepreciationApplied: Dictionary of [RecordId, Boolean];
         FADeprBookBonusDepreciationAmount: Dictionary of [RecordId, Decimal];
 #if not CLEAN30
-        LastSyncedPostingDescription: Text[100];
+        PostingDescriptionAtLastMerge: Text[100];
 #endif
 
     protected var
@@ -646,14 +645,14 @@ report 5692 "Calculate Depreciation"
         UseForceNoOfDays: Boolean;
         DaysInPeriod: Integer;
         PostingDate: Date;
-#pragma warning disable AS0108
+#pragma warning disable AS0108, AA0204
         DocumentNo: Code[20];
         PostingDescription: Text[100];
 #if not CLEAN30
         [Obsolete('Use PostingDescription instead.', '30.0')]
         PostingDescriptionTxt: Text[100];
 #endif
-#pragma warning restore AS0108
+#pragma warning restore AS0108, AA0204
         BalAccount: Boolean;
 
     procedure InitializeRequest(DeprBookCodeFrom: Code[10]; DeprUntilDateFrom: Date; UseForceNoOfDaysFrom: Boolean; DaysInPeriodFrom: Integer; PostingDateFrom: Date; DocumentNoFrom: Code[20]; PostingDescriptionFrom: Text[100]; BalAccountFrom: Boolean)
@@ -667,21 +666,22 @@ report 5692 "Calculate Depreciation"
         PostingDescription := PostingDescriptionFrom;
         BalAccount := BalAccountFrom;
 #if not CLEAN30
-        SyncObsoletePostingDescription();
+#pragma warning disable AL0432
+        PostingDescriptionTxt := PostingDescriptionFrom;
+#pragma warning restore AL0432
+        PostingDescriptionAtLastMerge := PostingDescription;
 #endif
     end;
 
 #if not CLEAN30
 #pragma warning disable AL0432
-    local procedure SyncObsoletePostingDescription()
+    local procedure MergeObsoletePostingDescription()
     begin
-        // Keeps the obsolete PostingDescriptionTxt in sync with PostingDescription, so that extensions using either name keep working.
-        if PostingDescription <> LastSyncedPostingDescription then
-            PostingDescriptionTxt := PostingDescription
-        else
-            if PostingDescriptionTxt <> LastSyncedPostingDescription then
-                PostingDescription := PostingDescriptionTxt;
-        LastSyncedPostingDescription := PostingDescription;
+        // Temporary bridge for code that still uses the obsolete PostingDescriptionTxt (the request page field and older report extensions).
+        // PostingDescriptionTxt is only read here. A value set through PostingDescription wins; otherwise a changed PostingDescriptionTxt is taken over.
+        if PostingDescription = PostingDescriptionAtLastMerge then
+            PostingDescription := PostingDescriptionTxt;
+        PostingDescriptionAtLastMerge := PostingDescription;
     end;
 #pragma warning restore AL0432
 #endif
