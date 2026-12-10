@@ -1,5 +1,11 @@
 Import-Module (Join-Path $PSScriptRoot "EnlistmentHelperFunctions.psm1" -Resolve)
 
+<#
+.SYNOPSIS
+    Gets BCApps disabled-test entries for an app.
+.PARAMETER AppName
+    Application name used to locate its DisabledTests folder.
+#>
 function Get-DisabledTests {
     param(
         [Parameter(Mandatory = $true)]
