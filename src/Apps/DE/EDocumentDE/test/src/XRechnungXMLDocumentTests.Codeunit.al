@@ -73,6 +73,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         IncorrectValueErr: Label 'Incorrect value for %1', Locked = true;
         MissingCustomerIdentifierErr: Label 'You must specify either GLN or VAT Registration No. for Customer %1.', Locked = true;
         AttributeNotFoundErr: Label 'Attribute %1 not found for node: %2', Locked = true, Comment = '%1 = XML attribute name, %2 = XML element XPath';
+        UnitOfMeasureWithoutISOCodeErr: Label 'The unit of measure %1 has no International Standard Code.', Locked = true;
         SellerContactReasonErr: Label 'must be filled in. It is required for the seller contact (BG-6) of the electronic document', Locked = true;
         UnexpectedNodeErr: Label 'Node %1 must not exist.', Locked = true;
         DocumentAllowanceChargeTok: Label '/ubl:Invoice/cac:AllowanceCharge', Locked = true;
@@ -4038,6 +4039,86 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := InvoiceLineTok + '/cbc:InvoicedQuantity';
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimalUnlimited(ItemSalesInvoiceLine.Quantity), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         Assert.AreEqual(ExportXRechnungDocument.GetUoMCode(ItemSalesInvoiceLine."Unit of Measure Code"), GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyGLAccountLineWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        // [SCENARIO 14626] An invoice line of type G/L Account without a unit of measure is exported with the unit code C62, never with an empty unit code (BR-23)
+        Initialize();
+
+        // [GIVEN] A posted sales invoice with a G/L Account line that has no unit of measure
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::"G/L Account", false));
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
+        SalesInvoiceLine.FindFirst();
+        SalesInvoiceLine."Unit of Measure Code" := '';
+        SalesInvoiceLine.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The invoiced quantity carries the unit code C62
+        Path := InvoiceLineTok + '/cbc:InvoicedQuantity';
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyGLAccountLineWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        // [SCENARIO 14626] A credit memo line of type G/L Account without a unit of measure is exported with the unit code C62, never with an empty unit code (BR-23)
+        Initialize();
+
+        // [GIVEN] A posted sales credit memo with a G/L Account line that has no unit of measure
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::"G/L Account", false));
+        SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
+        SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::"G/L Account");
+        SalesCrMemoLine.FindFirst();
+        SalesCrMemoLine."Unit of Measure Code" := '';
+        SalesCrMemoLine.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The credited quantity carries the unit code C62
+        Path := CrMemoLineTok + '/cbc:CreditedQuantity';
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyUnitOfMeasureWithoutInternationalStandardCodeFails()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 14626] A unit of measure that is specified but has no International Standard Code is not exported as the BC code (BR-CL-23) and not silently replaced by C62
+        Initialize();
+
+        // [GIVEN] A posted sales invoice whose line has a unit of measure without an International Standard Code
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.FindFirst();
+        UnitOfMeasure.Get(SalesInvoiceLine."Unit of Measure Code");
+        UnitOfMeasure."International Standard Code" := '';
+        UnitOfMeasure.Modify(true);
+
+        // [WHEN] Export XRechnung Electronic Document.
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The export fails and names the unit of measure
+        Assert.ExpectedError(StrSubstNo(UnitOfMeasureWithoutISOCodeErr, SalesInvoiceLine."Unit of Measure Code"));
     end;
 
     [Test]
