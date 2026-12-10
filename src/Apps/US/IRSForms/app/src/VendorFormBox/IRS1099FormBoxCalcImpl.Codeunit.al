@@ -56,8 +56,10 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         if Vendor.IsEmpty() then
             error(NoVendorsGivenFilterErr);
         GetAppliedVendorEntries(TempIRS1099VendEntryBuffer, TempIRS1099Form, IRS1099CalcParameters."Vendor No.", IRSReportingPeriod);
-        TransferVengLedgEntryBufferToVendFormBoxBuffer(TempVendFormBoxBuffer, TempIRS1099VendEntryBuffer, EntryNo, IRS1099CalcParameters."Period No.");
-        FinalizeVendFormBoxBuffer(TempVendFormBoxBuffer, EntryNo, IRSReportingPeriod."No.");
+        TransferVengLedgEntryBufferToVendFormBoxBuffer(
+            TempVendFormBoxBuffer, TempIRS1099VendEntryBuffer, EntryNo, IRS1099CalcParameters."Period No.",
+            IRSFormsSetup."Collect Details For Line" or IRS1099CalcParameters."Collect Details");
+        FinalizeVendFormBoxBuffer(TempVendFormBoxBuffer, EntryNo, IRS1099CalcParameters);
     end;
 
     local procedure GetAppliedVendorEntries(var IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; var TempIRS1099Form: Record "IRS 1099 Form" temporary;
@@ -114,7 +116,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
     local procedure FindRelatedApplicationDetailedVendorLedgerEntries(var DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry"; VendLedgEntry: Record "Vendor Ledger Entry"; RelatedDtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry")
     begin
         DtldVendLedgEntry.SetCurrentKey("Application No.", "Vendor No.", "Entry Type");
-        DtldVendLedgEntry.SetLoadFields("Vendor Ledger Entry No.", "Entry Type", "Vendor No.", "Transaction No.", "Application No.", Amount, "Amount (LCY)");
+        DtldVendLedgEntry.SetLoadFields("Vendor Ledger Entry No.", "Entry Type", "Vendor No.", "Transaction No.", "Application No.", Amount, "Amount (LCY)", "Currency Code");
         DtldVendLedgEntry.SetFilter("Vendor Ledger Entry No.", '<>%1', VendLedgEntry."Entry No.");
         DtldVendLedgEntry.SetRange("Entry Type", DtldVendLedgEntry."Entry Type"::Application);
         DtldVendLedgEntry.SetRange("Vendor No.", VendLedgEntry."Vendor No.");
@@ -130,6 +132,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         AmountToApply: Decimal;
     begin
         AmountToApply := -InvDtldVendLedgEntry."Amount (LCY)";
+        InvVendLedgEntry.SetLoadFields("Document Type", "IRS 1099 Form No.", "IRS 1099 Form Box No.", "IRS 1099 Reporting Amount", "IRS 1099 Subject For Reporting");
         InvVendLedgEntry.Get(InvDtldVendLedgEntry."Vendor Ledger Entry No.");
         if not (InvVendLedgEntry."Document Type" in [InvVendLedgEntry."Document Type"::Invoice, InvVendLedgEntry."Document Type"::"Credit Memo"]) or
             (InvVendLedgEntry."IRS 1099 Form No." = '') or
@@ -157,6 +160,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
             IRS1099VendEntryBuffer."IRS 1099 Reporting Amount" := InvVendLedgEntry."IRS 1099 Reporting Amount";
 
             if PmtVendLedgEntry."Closed by Entry No." <> 0 then begin
+                ClosingVendLedgEntry.SetLoadFields("Closed by Entry No.");
                 ClosingVendLedgEntry.Get(InvDtldVendLedgEntry."Vendor Ledger Entry No.");
                 if ClosingVendLedgEntry."Closed by Entry No." <> IRS1099VendEntryBuffer."Entry No." then
                     IRS1099VendEntryBuffer."Pmt. Disc. Rcd.(LCY)" := 0;
@@ -170,7 +174,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         end;
     end;
 
-    local procedure TransferVengLedgEntryBufferToVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; var EntryNo: Integer; PeriodNo: Code[20])
+    local procedure TransferVengLedgEntryBufferToVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; var EntryNo: Integer; PeriodNo: Code[20]; CollectDetails: Boolean)
     var
         CalculatedAmount: Decimal;
     begin
@@ -185,20 +189,24 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
             CalculatedAmount := -IRS1099VendEntryBuffer."Amount to Apply" * IRS1099VendEntryBuffer."IRS 1099 Reporting Amount" / IRS1099VendEntryBuffer.Amount;
             TempVendFormBoxBuffer.Amount += CalculatedAmount;
             TempVendFormBoxBuffer.Modify();
-            if IRSFormsSetup."Collect Details For Line" then
+            if CollectDetails then
                 InsertVendEntryIntoBuffer(TempVendFormBoxBuffer, EntryNo, IRS1099VendEntryBuffer."Entry No.", CalculatedAmount);
         until IRS1099VendEntryBuffer.Next() = 0;
     end;
 
-    local procedure AddAdjustmentsToVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: Integer; PeriodNo: Code[20]): Boolean
+    local procedure AddAdjustmentsToVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: Integer; IRS1099CalcParameters: Record "IRS 1099 Calc. Params"): Boolean
     var
         IRS1099VendorFormBoxAdj: Record "IRS 1099 Vendor Form Box Adj.";
     begin
-        IRS1099VendorFormBoxAdj.SetRange("Period No.", PeriodNo);
+        IRS1099VendorFormBoxAdj.SetRange("Period No.", IRS1099CalcParameters."Period No.");
+        if IRS1099CalcParameters."Vendor No." <> '' then
+            IRS1099VendorFormBoxAdj.SetRange("Vendor No.", IRS1099CalcParameters."Vendor No.");
+        if IRS1099CalcParameters."Form No." <> '' then
+            IRS1099VendorFormBoxAdj.SetRange("Form No.", IRS1099CalcParameters."Form No.");
         if not IRS1099VendorFormBoxAdj.FindSet() then
             exit(false);
         TempVendFormBoxBuffer.Reset();
-        TempVendFormBoxBuffer.SetRange("Period No.", PeriodNo);
+        TempVendFormBoxBuffer.SetRange("Period No.", IRS1099CalcParameters."Period No.");
         repeat
             TempVendFormBoxBuffer.SetRange("Vendor No.", IRS1099VendorFormBoxAdj."Vendor No.");
             TempVendFormBoxBuffer.SetRange("Form No.", IRS1099VendorFormBoxAdj."Form No.");
@@ -207,7 +215,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
                 TempVendFormBoxBuffer.Init();
                 EntryNo += 1;
                 TempVendFormBoxBuffer."Entry No." := EntryNo;
-                TempVendFormBoxBuffer."Period No." := PeriodNo;
+                TempVendFormBoxBuffer."Period No." := IRS1099CalcParameters."Period No.";
                 TempVendFormBoxBuffer."Vendor No." := IRS1099VendorFormBoxAdj."Vendor No.";
                 TempVendFormBoxBuffer."Form No." := IRS1099VendorFormBoxAdj."Form No.";
                 TempVendFormBoxBuffer."Form Box No." := IRS1099VendorFormBoxAdj."Form Box No.";
@@ -217,11 +225,11 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         exit(true);
     end;
 
-    local procedure FinalizeVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: Integer; PeriodNo: Code[20])
+    local procedure FinalizeVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: Integer; IRS1099CalcParameters: Record "IRS 1099 Calc. Params")
     var
         Supplemental: Codeunit "IRS 1099 Supplemental";
     begin
-        AddAdjustmentsToVendFormBoxBuffer(TempVendFormBoxBuffer, EntryNo, PeriodNo);
+        AddAdjustmentsToVendFormBoxBuffer(TempVendFormBoxBuffer, EntryNo, IRS1099CalcParameters);
         TempVendFormBoxBuffer.Reset();
         TempVendFormBoxBuffer.SetRange("Buffer Type", TempVendFormBoxBuffer."Buffer Type"::Amount);
         TempVendFormBoxBuffer.SetAutoCalcFields("Adjustment Amount", "Minimum Reportable Amount");
