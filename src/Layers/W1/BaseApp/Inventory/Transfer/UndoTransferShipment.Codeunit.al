@@ -64,6 +64,7 @@ codeunit 9030 "Undo Transfer Shipment"
         AlreadyReceivedErr: Label 'This shipment has already been received. Undo Shipment can only be applied to posted, but not received Transfer Lines.';
         NoDerivedTransOrderLineNoErr: Label 'The Transfer Shipment Line is missing a value in the field Derived Trans. Order Line No. This is automatically populated when posting new Transfer Shipments';
         NoTransOrderLineNoErr: Label 'The Transfer Shipment Line is missing a value in the field Trans. Order Line No. This is automatically populated when posting new Transfer Shipments';
+        NoLinesToReverseErr: Label 'No lines with a quantity available for reversal were found among the selected lines. Select a line with a quantity that has not already been reversed, and try again.';
 
     procedure SetHideDialog(NewHideDialog: Boolean)
     begin
@@ -76,7 +77,7 @@ codeunit 9030 "Undo Transfer Shipment"
         TransferLine: Record "Transfer Line";
         WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line";
         Window: Dialog;
-        ItemShptEntryNo: Integer;
+        ItemShptEntryNo: BigInteger;
         DocLineNo: Integer;
         Direction: Enum "Transfer Direction";
         PostedWhseShptLineFound: Boolean;
@@ -86,9 +87,9 @@ codeunit 9030 "Undo Transfer Shipment"
         TransShptLine.SetFilter(Quantity, '<>0');
         TransShptLine.SetRange("Correction Line", false);
         OnCodeOnAfterTransShptLineSetFilters(TransShptLine);
-
         if TransShptLine.IsEmpty() then
-            Error(AlreadyReversedErr);
+            Error(NoLinesToReverseErr);
+
         TransShptLine.FindSet();
         repeat
             if not HideDialog then
@@ -193,7 +194,7 @@ codeunit 9030 "Undo Transfer Shipment"
         OnAfterGetCorrectionLineNo(TransferShptLine, Result);
     end;
 
-    local procedure PostItemJnlLine(TransShptLine: Record "Transfer Shipment Line"; var DocLineNo: Integer): Integer
+    local procedure PostItemJnlLine(TransShptLine: Record "Transfer Shipment Line"; var DocLineNo: Integer): BigInteger
     var
         ItemJnlLine: Record "Item Journal Line";
         TransShptHeader: Record "Transfer Shipment Header";
@@ -298,7 +299,7 @@ codeunit 9030 "Undo Transfer Shipment"
         until ItemLedgEntry.Next() = 0;
     end;
 
-    local procedure InsertNewShipmentLine(OldTransShptLine: Record "Transfer Shipment Line"; ItemShptEntryNo: Integer; DocLineNo: Integer)
+    local procedure InsertNewShipmentLine(OldTransShptLine: Record "Transfer Shipment Line"; ItemShptEntryNo: BigInteger; DocLineNo: Integer)
     var
         NewTransShptLine: Record "Transfer Shipment Line";
     begin

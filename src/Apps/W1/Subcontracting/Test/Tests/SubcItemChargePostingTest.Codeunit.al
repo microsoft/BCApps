@@ -9,11 +9,14 @@ using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
+using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
+using Microsoft.Manufacturing.MachineCenter;
 using Microsoft.Manufacturing.ProductionBOM;
 using Microsoft.Manufacturing.Routing;
 using Microsoft.Manufacturing.Subcontracting;
@@ -21,6 +24,7 @@ using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
+using System.Environment.Configuration;
 using System.TestLibraries.Utilities;
 
 codeunit 149917 "Subc. Item Charge Posting Test"
@@ -49,11 +53,14 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         SubcontractingMgmtLibrary: Codeunit "Subc. Management Library";
+        SubcWarehouseLibrary: Codeunit "Subc. Warehouse Library";
         SubSetupLibrary: Codeunit "Subc. Setup Library";
         IsInitialized: Boolean;
         UnitCostCalculation: Option Time,Units;
         SerialNoMustHaveValueEntryLbl: Label 'Serial number %1 from the first receipt must have its own value entry.', Comment = '%1 = Serial No.';
         SerialNoSecondRcptMustHaveValueEntryLbl: Label 'Serial number %1 from the second receipt must have its own value entry.', Comment = '%1 = Serial No.';
+        AssignToWIPTransferRcptLineErr: Label 'You cannot assign the item charge to transfer receipt %1, line %2, because the line transfers a WIP item.', Comment = '%1 = Transfer Receipt No., %2 = Transfer Receipt Line No.';
+        TransferRcptLineOfferedLbl: Label 'Get Transfer Receipt Lines offered transfer receipt %1, line %2 (Transfer WIP Item = %3): %4.', Comment = '%1 = Transfer Receipt No., %2 = Line No., %3 = Transfer WIP Item, %4 = Offered';
 
     [Test]
     [HandlerFunctions('ConfirmHandler,HandlePurchaseOrderPage')]
@@ -116,7 +123,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
 
         // [GIVEN] The receipt is posted; serial number tracking flows automatically from the production order reservation entries
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
@@ -133,7 +140,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", Qty);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
 
         // [GIVEN] The item charge is assigned to the subcontracting receipt line
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLine, Qty, PurchaseLineCharge."Direct Unit Cost");
@@ -239,7 +246,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
 
         PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
@@ -253,7 +260,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", Qty);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLine, Qty, PurchaseLineCharge."Direct Unit Cost" * Qty);
 
         // [WHEN] Post the purchase invoice
@@ -339,7 +346,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
 
         PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
@@ -353,7 +360,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", Qty);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLine, Qty, PurchaseLineCharge."Direct Unit Cost");
 
         // [WHEN] Post the purchase invoice
@@ -438,7 +445,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
 
         // [GIVEN] First partial receipt: SN[1] and SN[2] (qty = 2)
         PurchaseLine.Validate("Qty. to Receive", QtyPerReceipt);
@@ -468,7 +475,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", QtyPerReceipt);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLineFirst, QtyPerReceipt, PurchaseLineCharge."Direct Unit Cost" * QtyPerReceipt);
 
         // [WHEN] Post the purchase invoice
@@ -552,7 +559,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
 
         // [GIVEN] First partial receipt: SN[1] and SN[2] (qty = 2)
         PurchaseLine.Validate("Qty. to Receive", QtyPerReceipt);
@@ -583,7 +590,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", QtyPerReceipt);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLineSecond, QtyPerReceipt, PurchaseLineCharge."Direct Unit Cost" * QtyPerReceipt);
 
         // [WHEN] Post the purchase invoice
@@ -655,7 +662,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
 
         // [GIVEN] First partial receipt (qty = 3)
         PurchaseLine.Validate("Qty. to Receive", QtyFirstRcpt);
@@ -675,7 +682,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", QtyFirstRcpt);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLineFirst, QtyFirstRcpt, PurchaseLineCharge."Direct Unit Cost" * QtyFirstRcpt);
 
         // [WHEN] Post the purchase invoice
@@ -740,7 +747,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
 
         // [GIVEN] First partial receipt (qty = 3)
         PurchaseLine.Validate("Qty. to Receive", QtyFirstRcpt);
@@ -761,7 +768,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", QtyLastRcpt);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLineLast, QtyLastRcpt, PurchaseLineCharge."Direct Unit Cost" * QtyLastRcpt);
 
         // [WHEN] Post the purchase invoice
@@ -837,7 +844,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
         LibraryVariableStorage.Enqueue(Qty);
         PurchaseLine.OpenItemTrackingLines();
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
@@ -853,7 +860,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", Qty);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLine, Qty, PurchaseLineCharge."Direct Unit Cost" * Qty);
 
         // [WHEN] Post the purchase invoice
@@ -946,7 +953,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
 
         // [GIVEN] First partial receipt (qty = 3, lot = LotNo)
         PurchaseLine.Validate("Qty. to Receive", QtyFirstRcpt);
@@ -971,7 +978,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", QtyFirstRcpt);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLineFirst, QtyFirstRcpt, PurchaseLineCharge."Direct Unit Cost" * QtyFirstRcpt);
 
         // [WHEN] Post the purchase invoice
@@ -1049,7 +1056,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
 
         // [GIVEN] First partial receipt (qty = 3, lot = LotNo)
         PurchaseLine.Validate("Qty. to Receive", QtyFirstRcpt);
@@ -1074,7 +1081,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", QtyLastRcpt);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLineLast, QtyLastRcpt, PurchaseLineCharge."Direct Unit Cost" * QtyLastRcpt);
 
         // [WHEN] Post the purchase invoice
@@ -1146,7 +1153,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
 
         PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
@@ -1160,7 +1167,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", Qty);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLine, Qty, PurchaseLineCharge."Direct Unit Cost");
 
         // [WHEN] Post the purchase invoice
@@ -1248,7 +1255,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
 #pragma warning restore AA0210
         PurchaseLine.FindFirst();
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
 
         PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
@@ -1262,7 +1269,7 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         LibraryPurchase.CreatePurchaseLine(PurchaseLineCharge, PurchaseHeaderInvoice, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", Qty);
         PurchaseLineCharge.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 50, 2));
         PurchaseLineCharge.Modify(true);
-        EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLineCharge."Gen. Bus. Posting Group", PurchaseLineCharge."Gen. Prod. Posting Group");
         AssignItemChargeToReceiptLine(PurchaseLineCharge, PurchRcptLine, Qty, PurchaseLineCharge."Direct Unit Cost");
 
         // [WHEN] Post the purchase invoice
@@ -1292,6 +1299,232 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         Assert.AreEqual(PurchaseLineCharge."Direct Unit Cost", ValueEntry."Cost Amount (Actual)",
             'Value entry cost amount should match the item charge direct unit cost.');
         Assert.AreEqual(Qty, ValueEntry."Valued Quantity", 'Value entry valued quantity should match the invoiced quantity.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CancelInvoiceConfirmHandler')]
+    procedure CancelInvoiceWithSubcontractingItemChargeIsBlocked()
+    var
+        Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        SubcWorkCenter: Record "Work Center";
+        SubcPurchaseHeader: Record "Purchase Header";
+        SubcPurchaseLine: Record "Purchase Line";
+        SubcPurchRcptLine: Record "Purch. Rcpt. Line";
+        ItemCharge: Record "Item Charge";
+        ItemChargeInvHeader: Record "Purchase Header";
+        ItemChargeInvLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
+        PostedInvoiceNo: Code[20];
+    begin
+        // [SCENARIO 637502] Cancelling a Posted Purchase Invoice whose Item Charge is assigned to a subcontracting service
+        // receipt line must be blocked. Letting the cancel run today silently skips the capacity portion (Value Entry has
+        // Item Ledger Entry No. = 0) and redistributes it to inventory, corrupting cost. Until a proper reversal path exists,
+        // the Subcontracting App blocks the cancel with a clear error so the user creates a corrective credit memo manually.
+
+        // [GIVEN] Subcontracting setup with a routing whose subcontracting operation is not the last operation, so the
+        // item charge is booked against the work center capacity
+        Initialize();
+        UnitCostCalculation := UnitCostCalculation::Units;
+        CreateItemWithTwoOperationsFirstSubcontracting(Item, SubcWorkCenter);
+        SubcontractingMgmtLibrary.UpdateVendorWithSubcontractingLocationCode(SubcWorkCenter);
+
+        // [GIVEN] Released production order and a subcontracting purchase order received in full
+        SubcontractingMgmtLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::Released, ProductionOrder."Source Type"::Item, Item."No.", LibraryRandom.RandIntInRange(5, 10));
+        LibraryMfgManagement.CreateSubcontractingReqWkshTemplateAndNameAndUpdateSetup();
+        SubcontractingMgmtLibrary.CreateSubcontractingOrderFromProdOrderRtngPage(Item."Routing No.", SubcWorkCenter."No.");
+
+        SubcPurchaseLine.SetRange("Document Type", SubcPurchaseLine."Document Type"::Order);
+        SubcPurchaseLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        SubcPurchaseLine.SetRange("Work Center No.", SubcWorkCenter."No.");
+#pragma warning restore AA0210
+        SubcPurchaseLine.FindFirst();
+        SubcPurchaseHeader.Get(SubcPurchaseLine."Document Type", SubcPurchaseLine."Document No.");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(SubcPurchaseLine."Gen. Bus. Posting Group", SubcPurchaseLine."Gen. Prod. Posting Group");
+
+        LibraryPurchase.PostPurchaseDocument(SubcPurchaseHeader, true, false);
+
+        SubcPurchRcptLine.SetRange("Order No.", SubcPurchaseHeader."No.");
+        SubcPurchRcptLine.SetRange("Order Line No.", SubcPurchaseLine."Line No.");
+        SubcPurchRcptLine.FindFirst();
+
+        // [GIVEN] A separate purchase invoice with a single Item Charge line assigned to the subcontracting receipt line
+        LibraryInventory.CreateItemCharge(ItemCharge);
+        LibraryPurchase.CreatePurchHeader(ItemChargeInvHeader, ItemChargeInvHeader."Document Type"::Invoice, '');
+        LibraryPurchase.CreatePurchaseLine(ItemChargeInvLine, ItemChargeInvHeader, ItemChargeInvLine.Type::"Charge (Item)", ItemCharge."No.", 1);
+        ItemChargeInvLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(100, 200, 2));
+        ItemChargeInvLine.Modify(true);
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(ItemChargeInvLine."Gen. Bus. Posting Group", ItemChargeInvLine."Gen. Prod. Posting Group");
+
+        AssignItemChargeToReceiptLine(ItemChargeInvLine, SubcPurchRcptLine, 1, ItemChargeInvLine."Direct Unit Cost");
+
+        // [GIVEN] The invoice is posted
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(ItemChargeInvHeader, false, true);
+        PurchInvHeader.Get(PostedInvoiceNo);
+        Commit();
+
+        // [WHEN] The user tries to cancel the posted invoice
+        asserterror CorrectPostedPurchInvoice.CancelPostedInvoice(PurchInvHeader);
+
+        // [THEN] The Subcontracting App blocks the cancel with the dedicated error
+        Assert.ExpectedError('contains item charges assigned to a subcontracting order receipt');
+    end;
+
+    [Test]
+    procedure AssignItemChargeToUndoneSubcontractingReceiptIsBlocked()
+    var
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        ItemChargeAssignmentPurch: Record "Item Charge Assignment (Purch)";
+        ItemChargeAssgntPurch: Codeunit "Item Charge Assgnt. (Purch.)";
+        LibraryUtility: Codeunit "Library - Utility";
+    begin
+        // [SCENARIO 637503] Assigning an item charge to a subcontracting receipt line that has been undone must be blocked,
+        // otherwise posting it would book the capacity cost onto the original entry while the undo entry stays at 0.
+
+        // [GIVEN] An undone subcontracting receipt line
+        Initialize();
+        MockSubcontractingPurchRcptLine(PurchRcptLine, true);
+
+        // [GIVEN] An item charge assignment context on a purchase invoice line
+        ItemChargeAssignmentPurch."Document Type" := ItemChargeAssignmentPurch."Document Type"::Invoice;
+        ItemChargeAssignmentPurch."Document No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(ItemChargeAssignmentPurch."Document No."));
+        ItemChargeAssignmentPurch."Document Line No." := 10000;
+        ItemChargeAssignmentPurch."Line No." := 10000;
+
+        // [WHEN] Assigning the item charge to the undone receipt line
+        PurchRcptLine.SetRecFilter();
+        asserterror ItemChargeAssgntPurch.CreateRcptChargeAssgnt(PurchRcptLine, ItemChargeAssignmentPurch);
+
+        // [THEN] It is blocked
+        Assert.ExpectedError('has been undone');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,HandleTransferOrder,ItemChargeAssignmentGetTransferRcptLinesHandler,PostedTransferReceiptLinesGoToKeyHandler')]
+    procedure GetTransferReceiptLinesExcludesWIPTransferReceiptLine()
+    var
+        ComponentTransferRcptLine: Record "Transfer Receipt Line";
+        WIPTransferRcptLine: Record "Transfer Receipt Line";
+        ItemChargeInvLine: Record "Purchase Line";
+        Offered: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 660064] Get Transfer Receipt Lines does not offer a subcontracting WIP transfer receipt line for an item charge.
+        Initialize();
+
+        // [GIVEN] A posted subcontracting transfer receipt with a component line and a WIP line
+        CreateAndPostComponentAndWIPTransfer(ComponentTransferRcptLine, WIPTransferRcptLine);
+
+        // [GIVEN] A purchase invoice with an item charge line
+        CreatePurchaseInvoiceWithItemChargeLine(ItemChargeInvLine);
+
+        // [WHEN] Get Transfer Receipt Lines is run from the item charge assignment of the invoice line
+        LibraryVariableStorage.Enqueue(WIPTransferRcptLine."Document No.");
+        LibraryVariableStorage.Enqueue(WIPTransferRcptLine."Line No.");
+        ItemChargeInvLine.ShowItemChargeAssgnt();
+
+        // [THEN] The WIP transfer receipt line is not offered
+        Offered := LibraryVariableStorage.DequeueBoolean();
+        Assert.IsFalse(Offered, StrSubstNo(TransferRcptLineOfferedLbl, WIPTransferRcptLine."Document No.", WIPTransferRcptLine."Line No.", WIPTransferRcptLine."Transfer WIP Item", Offered));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,HandleTransferOrder,ItemChargeAssignmentGetTransferRcptLinesHandler,PostedTransferReceiptLinesGoToKeyHandler')]
+    procedure GetTransferReceiptLinesOffersComponentTransferReceiptLine()
+    var
+        ComponentTransferRcptLine: Record "Transfer Receipt Line";
+        WIPTransferRcptLine: Record "Transfer Receipt Line";
+        ItemChargeInvLine: Record "Purchase Line";
+        Offered: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 660064] Get Transfer Receipt Lines still offers the component line of a subcontracting transfer receipt for an item charge.
+        Initialize();
+
+        // [GIVEN] A posted subcontracting transfer receipt with a component line and a WIP line
+        CreateAndPostComponentAndWIPTransfer(ComponentTransferRcptLine, WIPTransferRcptLine);
+
+        // [GIVEN] A purchase invoice with an item charge line
+        CreatePurchaseInvoiceWithItemChargeLine(ItemChargeInvLine);
+
+        // [WHEN] Get Transfer Receipt Lines is run from the item charge assignment of the invoice line
+        LibraryVariableStorage.Enqueue(ComponentTransferRcptLine."Document No.");
+        LibraryVariableStorage.Enqueue(ComponentTransferRcptLine."Line No.");
+        ItemChargeInvLine.ShowItemChargeAssgnt();
+
+        // [THEN] The component transfer receipt line is offered
+        Offered := LibraryVariableStorage.DequeueBoolean();
+        Assert.IsTrue(Offered, StrSubstNo(TransferRcptLineOfferedLbl, ComponentTransferRcptLine."Document No.", ComponentTransferRcptLine."Line No.", ComponentTransferRcptLine."Transfer WIP Item", Offered));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder')]
+    procedure PostItemChargeAssignedToWIPTransferReceiptLineIsBlocked()
+    var
+        ComponentTransferRcptLine: Record "Transfer Receipt Line";
+        WIPTransferRcptLine: Record "Transfer Receipt Line";
+        ItemChargeInvHeader: Record "Purchase Header";
+        ItemChargeInvLine: Record "Purchase Line";
+        HalfAmount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 660064] Posting an item charge assigned to a subcontracting WIP transfer receipt line fails with a clear error instead of a division by zero.
+        Initialize();
+
+        // [GIVEN] A posted subcontracting transfer receipt with a component line and a WIP line
+        CreateAndPostComponentAndWIPTransfer(ComponentTransferRcptLine, WIPTransferRcptLine);
+
+        // [GIVEN] A purchase invoice with an item charge line of quantity 1
+        CreatePurchaseInvoiceWithItemChargeLine(ItemChargeInvLine);
+        ItemChargeInvHeader.Get(ItemChargeInvLine."Document Type", ItemChargeInvLine."Document No.");
+
+        // [GIVEN] The item charge is split equally between the component line and the WIP line
+        HalfAmount := Round(ItemChargeInvLine."Line Amount" / 2);
+        AssignItemChargeToTransferReceiptLine(ItemChargeInvLine, ComponentTransferRcptLine, 0.5, HalfAmount);
+        AssignItemChargeToTransferReceiptLine(ItemChargeInvLine, WIPTransferRcptLine, 0.5, ItemChargeInvLine."Line Amount" - HalfAmount);
+
+        // [WHEN] The invoice is posted
+        asserterror LibraryPurchase.PostPurchaseDocument(ItemChargeInvHeader, false, true);
+
+        // [THEN] Posting is blocked with an error that names the WIP transfer receipt line
+        Assert.ExpectedError(StrSubstNo(AssignToWIPTransferRcptLineErr, WIPTransferRcptLine."Document No.", WIPTransferRcptLine."Line No."));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder')]
+    procedure PostItemChargeAssignedToComponentTransferReceiptLine()
+    var
+        ComponentTransferRcptLine: Record "Transfer Receipt Line";
+        WIPTransferRcptLine: Record "Transfer Receipt Line";
+        ItemChargeInvHeader: Record "Purchase Header";
+        ItemChargeInvLine: Record "Purchase Line";
+        ValueEntry: Record "Value Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 660064] An item charge assigned only to the component line of a subcontracting transfer receipt posts.
+        Initialize();
+
+        // [GIVEN] A posted subcontracting transfer receipt with a component line and a WIP line
+        CreateAndPostComponentAndWIPTransfer(ComponentTransferRcptLine, WIPTransferRcptLine);
+
+        // [GIVEN] A purchase invoice with an item charge line of quantity 1, fully assigned to the component line
+        CreatePurchaseInvoiceWithItemChargeLine(ItemChargeInvLine);
+        ItemChargeInvHeader.Get(ItemChargeInvLine."Document Type", ItemChargeInvLine."Document No.");
+        AssignItemChargeToTransferReceiptLine(ItemChargeInvLine, ComponentTransferRcptLine, 1, ItemChargeInvLine."Line Amount");
+
+        // [WHEN] The invoice is posted
+        LibraryPurchase.PostPurchaseDocument(ItemChargeInvHeader, false, true);
+
+        // [THEN] A value entry for the item charge is posted to the component item
+        ValueEntry.SetRange("Item Charge No.", ItemChargeInvLine."No.");
+        ValueEntry.SetRange("Item No.", ComponentTransferRcptLine."Item No.");
+        Assert.RecordIsNotEmpty(ValueEntry);
     end;
 
     local procedure AddLotTrackingToItem(var Item: Record Item; var LotNoSeriesCode: Code[20])
@@ -1467,22 +1700,165 @@ codeunit 149917 "Subc. Item Charge Posting Test"
             NextLineNo);
     end;
 
-    local procedure EnsureGeneralPostingSetupIsValid(GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20])
+    local procedure CreateAndPostComponentAndWIPTransfer(var ComponentTransferRcptLine: Record "Transfer Receipt Line"; var WIPTransferRcptLine: Record "Transfer Receipt Line")
     var
-        GeneralPostingSetup: Record "General Posting Setup";
+        Item: Record Item;
+        InTransitLocation: Record Location;
+        ItemJournalLine: Record "Item Journal Line";
+        Location: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        TransferRoute: Record "Transfer Route";
+        Vendor: Record Vendor;
+        WorkCenter: array[2] of Record "Work Center";
+        ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
+        PurchaseOrder: TestPage "Purchase Order";
     begin
-        if GeneralPostingSetup.Get(GenBusPostingGroup, GenProdPostingGroup) then begin
-            if GeneralPostingSetup.Blocked then begin
-                GeneralPostingSetup.Blocked := false;
-                GeneralPostingSetup.Modify();
-            end;
-            exit;
-        end;
-        GeneralPostingSetup.Init();
-        GeneralPostingSetup."Gen. Bus. Posting Group" := GenBusPostingGroup;
-        GeneralPostingSetup."Gen. Prod. Posting Group" := GenProdPostingGroup;
-        GeneralPostingSetup.Insert();
-        GeneralPostingSetup.SuggestSetupAccounts();
+        LibraryApplicationArea.EnablePremiumSetup();
+        ApplicationAreaMgmtFacade.RefreshExperienceTierCurrentCompany();
+        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, true);
+        SubcWarehouseLibrary.CreateItemForProductionIncludeRoutingAndProdBOM(Item, WorkCenter, MachineCenter);
+        SetTransferWIPItemOnRoutingLine(Item."Routing No.", WorkCenter[2]."No.");
+        SubcWarehouseLibrary.UpdateProdBomAndRoutingWithRoutingLink(Item, WorkCenter[2]."No.");
+        SubcontractingMgmtLibrary.UpdateProdBomWithComponentSupplyMethod(Item, "Component Supply Method"::"Transfer to Vendor");
+        SubcontractingMgmtLibrary.UpdateVendorWithSubcontractingLocationCode(WorkCenter[2]);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        Vendor.Get(WorkCenter[2]."Subcontractor No.");
+        LibraryWarehouse.CreateInTransitLocation(InTransitLocation);
+        LibraryWarehouse.CreateAndUpdateTransferRoute(TransferRoute, Location.Code, Vendor."Subc. Location Code", InTransitLocation.Code, '', '');
+
+        SubcontractingMgmtLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::Released, ProductionOrder."Source Type"::Item,
+            Item."No.", LibraryRandom.RandIntInRange(5, 10), Location.Code);
+        ProdOrderComponent.SetRange(Status, ProductionOrder.Status);
+        ProdOrderComponent.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        ProdOrderComponent.SetRange("Component Supply Method", "Component Supply Method"::"Transfer to Vendor");
+#pragma warning restore AA0210
+        ProdOrderComponent.FindSet(true);
+        repeat
+            ProdOrderComponent.Validate("Location Code", Location.Code);
+            ProdOrderComponent.Modify(true);
+        until ProdOrderComponent.Next() = 0;
+
+        SubcWarehouseLibrary.CreateSubcontractingOrderFromProdOrderRouting(Item."Routing No.", WorkCenter[2]."No.", ProductionOrder."No.", PurchaseLine);
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        PurchaseOrder.OpenView();
+        PurchaseOrder.GoToRecord(PurchaseHeader);
+        PurchaseOrder.CreateTransfOrdToSubcontractor.Invoke();
+        PurchaseOrder.Close();
+
+        TransferHeader.SetRange("Subcontr. Purch. Order No.", PurchaseHeader."No.");
+#pragma warning disable AA0210
+        TransferHeader.SetRange("Subc. Return Order", false);
+#pragma warning restore AA0210
+        TransferHeader.FindFirst();
+        TransferLine.SetRange("Document No.", TransferHeader."No.");
+        TransferLine.SetRange("Derived From Line No.", 0);
+#pragma warning disable AA0210
+        TransferLine.SetRange("Transfer WIP Item", false);
+#pragma warning restore AA0210
+        TransferLine.FindSet();
+        repeat
+            LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, TransferLine."Item No.", Location.Code, '', TransferLine.Quantity);
+            LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        until TransferLine.Next() = 0;
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+
+        ComponentTransferRcptLine.SetRange("Transfer Order No.", TransferHeader."No.");
+#pragma warning disable AA0210
+        ComponentTransferRcptLine.SetRange("Transfer WIP Item", false);
+#pragma warning restore AA0210
+        ComponentTransferRcptLine.FindFirst();
+        WIPTransferRcptLine.SetRange("Transfer Order No.", TransferHeader."No.");
+#pragma warning disable AA0210
+        WIPTransferRcptLine.SetRange("Transfer WIP Item", true);
+#pragma warning restore AA0210
+        WIPTransferRcptLine.FindFirst();
+    end;
+
+    local procedure SetTransferWIPItemOnRoutingLine(RoutingNo: Code[20]; WorkCenterNo: Code[20])
+    var
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+    begin
+        RoutingHeader.Get(RoutingNo);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::New);
+        RoutingHeader.Modify(true);
+        RoutingLine.SetRange("Routing No.", RoutingHeader."No.");
+        RoutingLine.SetRange(Type, RoutingLine.Type::"Work Center");
+        RoutingLine.SetRange("No.", WorkCenterNo);
+        RoutingLine.FindFirst();
+        RoutingLine.Validate("Transfer WIP Item", true);
+        RoutingLine.Modify(true);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+        RoutingHeader.Modify(true);
+    end;
+
+    local procedure CreatePurchaseInvoiceWithItemChargeLine(var ItemChargeInvLine: Record "Purchase Line")
+    var
+        ItemCharge: Record "Item Charge";
+        ItemChargeInvHeader: Record "Purchase Header";
+    begin
+        LibraryInventory.CreateItemCharge(ItemCharge);
+        LibraryPurchase.CreatePurchHeader(ItemChargeInvHeader, ItemChargeInvHeader."Document Type"::Invoice, '');
+        LibraryPurchase.CreatePurchaseLine(ItemChargeInvLine, ItemChargeInvHeader, ItemChargeInvLine.Type::"Charge (Item)", ItemCharge."No.", 1);
+        ItemChargeInvLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(100, 200, 2));
+        ItemChargeInvLine.Modify(true);
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(ItemChargeInvLine."Gen. Bus. Posting Group", ItemChargeInvLine."Gen. Prod. Posting Group");
+    end;
+
+    local procedure AssignItemChargeToTransferReceiptLine(PurchaseLine: Record "Purchase Line"; TransferReceiptLine: Record "Transfer Receipt Line"; QtyToAssign: Decimal; AmountToAssign: Decimal)
+    var
+        ItemChargeAssignmentPurch: Record "Item Charge Assignment (Purch)";
+        ItemChargeAssgntPurch: Codeunit "Item Charge Assgnt. (Purch.)";
+        NextLineNo: Integer;
+    begin
+        ItemChargeAssignmentPurch.SetRange("Document Type", PurchaseLine."Document Type");
+        ItemChargeAssignmentPurch.SetRange("Document No.", PurchaseLine."Document No.");
+        ItemChargeAssignmentPurch.SetRange("Document Line No.", PurchaseLine."Line No.");
+        NextLineNo := 10000;
+        if ItemChargeAssignmentPurch.FindLast() then
+            NextLineNo := ItemChargeAssignmentPurch."Line No." + 10000;
+
+        ItemChargeAssignmentPurch.Init();
+        ItemChargeAssignmentPurch."Document Type" := PurchaseLine."Document Type";
+        ItemChargeAssignmentPurch."Document No." := PurchaseLine."Document No.";
+        ItemChargeAssignmentPurch."Document Line No." := PurchaseLine."Line No.";
+        ItemChargeAssignmentPurch."Item Charge No." := PurchaseLine."No.";
+        ItemChargeAssignmentPurch."Unit Cost" := PurchaseLine."Direct Unit Cost";
+
+        ItemChargeAssgntPurch.InsertItemChargeAssignmentWithValues(
+            ItemChargeAssignmentPurch, "Purchase Applies-to Document Type"::"Transfer Receipt",
+            TransferReceiptLine."Document No.", TransferReceiptLine."Line No.",
+            TransferReceiptLine."Item No.", TransferReceiptLine.Description,
+            QtyToAssign, AmountToAssign, NextLineNo);
+    end;
+
+    local procedure MockSubcontractingPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line"; Undone: Boolean)
+    var
+        Item: Record Item;
+        LibraryUtility: Codeunit "Library - Utility";
+    begin
+        LibraryInventory.CreateItem(Item);
+        PurchRcptLine.Init();
+        PurchRcptLine."Document No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchRcptLine."Document No."));
+        PurchRcptLine."Line No." := 10000;
+        PurchRcptLine.Type := PurchRcptLine.Type::Item;
+        PurchRcptLine."No." := Item."No.";
+        PurchRcptLine."Prod. Order No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchRcptLine."Prod. Order No."));
+        PurchRcptLine."Routing No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchRcptLine."Routing No."));
+        PurchRcptLine."Operation No." := '10';
+        PurchRcptLine.Quantity := LibraryRandom.RandIntInRange(5, 10);
+        PurchRcptLine."Qty. Rcd. Not Invoiced" := PurchRcptLine.Quantity;
+        PurchRcptLine.Correction := Undone;
+        PurchRcptLine.Insert();
     end;
 
     local procedure Initialize()
@@ -1519,10 +1895,47 @@ codeunit 149917 "Subc. Item Charge Posting Test"
         Reply := true;
     end;
 
+    [ConfirmHandler]
+    procedure CancelInvoiceConfirmHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(Question);
+        case true of
+            Question.Contains('Do you really want to change Inventory Account although value entries exist?'),
+            Question.Contains('Do you want to create a production order from'),
+            Question.Contains('Do you really want to change Inventory Account (Interim) although value entries exist?'):
+                Reply := true;
+            else
+                Reply := false;
+        end;
+    end;
+
     [PageHandler]
     procedure HandlePurchaseOrderPage(var PurchaseOrderPage: TestPage "Purchase Order")
     begin
         PurchaseOrderPage.Close();
+    end;
+
+    [PageHandler]
+    procedure HandleTransferOrder(var TransferOrder: TestPage "Transfer Order")
+    begin
+        TransferOrder.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ItemChargeAssignmentGetTransferRcptLinesHandler(var ItemChargeAssignmentPurch: TestPage "Item Charge Assignment (Purch)")
+    begin
+        ItemChargeAssignmentPurch.GetTransferReceiptLines.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure PostedTransferReceiptLinesGoToKeyHandler(var PostedTransferReceiptLines: TestPage "Posted Transfer Receipt Lines")
+    var
+        DocumentNo: Code[20];
+        LineNo: Integer;
+    begin
+        DocumentNo := CopyStr(LibraryVariableStorage.DequeueText(), 1, MaxStrLen(DocumentNo));
+        LineNo := LibraryVariableStorage.DequeueInteger();
+        LibraryVariableStorage.Enqueue(PostedTransferReceiptLines.GoToKey(DocumentNo, LineNo));
     end;
 
     [ModalPageHandler]

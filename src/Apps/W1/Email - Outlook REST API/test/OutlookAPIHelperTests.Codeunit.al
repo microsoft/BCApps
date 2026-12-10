@@ -8,11 +8,63 @@ codeunit 139752 "Outlook API Helper Tests"
     Subtype = Test;
     TestHttpRequestPolicy = BlockOutboundRequests;
     Permissions = tabledata "Email - Outlook Account" = rimd,
-                    tabledata "Email Inbox" = rimd;
+                    tabledata "Email Inbox" = rimd,
+                    tabledata "Email - Outlook API Setup" = rimd;
 
     var
         LibraryAssert: Codeunit "Library Assert";
         SendEmailExternalUserErr: Label 'Could not send the email, because the user is delegated or external.';
+        AttachmentsExpanded: Boolean;
+
+    [Test]
+    procedure DefaultRedirectUrlIsAllowed()
+    var
+        EmailOAuthClient: Codeunit "Email - OAuth Client";
+        OAuth2: Codeunit OAuth2;
+        DefaultRedirectUrl: Text;
+    begin
+        // [FEATURE] [AI test 0.4]
+        OAuth2.GetDefaultRedirectUrl(DefaultRedirectUrl);
+
+        EmailOAuthClient.ValidateRedirectUrl(DefaultRedirectUrl);
+    end;
+
+    [Test]
+    procedure NonDefaultRedirectUrlIsBlocked()
+    var
+        EmailOAuthClient: Codeunit "Email - OAuth Client";
+    begin
+        // [FEATURE] [AI test 0.4]
+        asserterror EmailOAuthClient.ValidateRedirectUrl('https://contoso.example/oauth/callback');
+
+        LibraryAssert.ExpectedError('The redirect URL must be');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure RestoreDefaultRedirectUrlResetsSetupToDefault()
+    var
+        Setup: Record "Email - Outlook API Setup";
+        EmailOAuthClient: Codeunit "Email - OAuth Client";
+        OAuth2: Codeunit OAuth2;
+        RedirectUrlErrorInfo: ErrorInfo;
+        DefaultRedirectUrl: Text;
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [GIVEN] A setup record holding a non-default redirect URL
+        if not Setup.Get() then
+            Setup.Insert();
+        Setup.RedirectURL := 'https://contoso.example/oauth/callback';
+        Setup.Modify();
+
+        // [WHEN] The Restore default redirect URL recovery action runs
+        EmailOAuthClient.RestoreDefaultRedirectUrl(RedirectUrlErrorInfo);
+
+        // [THEN] The stored redirect URL is reset to the environment default
+        OAuth2.GetDefaultRedirectUrl(DefaultRedirectUrl);
+        Setup.Get();
+        LibraryAssert.AreEqual(CopyStr(DefaultRedirectUrl, 1, MaxStrLen(Setup.RedirectURL)), Setup.RedirectURL, 'Redirect URL should be reset to the environment default.');
+    end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
@@ -160,6 +212,136 @@ codeunit 139752 "Outlook API Helper Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveEmailsInlineAttachmentsOnlyHandler')]
+    procedure TestRetrieveEmailWithInlineAttachmentsWhenHasAttachmentsFalse()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        EmailInbox: Record "Email Inbox";
+        TempFilters: Record "Email Retrieval Filters" temporary;
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        EmailMessage: Codeunit "Email Message";
+        EmailOutlookAPIHelper: Codeunit "Email - Outlook API Helper";
+        InStream: InStream;
+        AttachmentContent: Text;
+    begin
+        // [SCENARIO] Microsoft Graph reports hasAttachments=false when an email has only inline
+        // attachments. Those attachments must still be imported into the email message.
+
+        // [GIVEN] An Outlook account exists
+        OutlookAccount.Init();
+        OutlookAccount.Id := CreateGuid();
+        OutlookAccount."Email Address" := 'testuser@test.com';
+        OutlookAccount.Name := 'Test User';
+        OutlookAccount."Outlook API Email Connector" := Enum::"Email Connector"::"Test Outlook REST API";
+        OutlookAccount.Insert();
+
+        // [GIVEN] OAuth token request is skipped
+        BindSubscription(SkipTokenRequest);
+        SkipTokenRequest.SetSkipTokenRequest(true);
+
+        // [GIVEN] Filters are set to load attachments
+        TempFilters.Init();
+        TempFilters."Load Attachments" := true;
+        TempFilters."Max No. of Emails" := 10;
+        TempFilters."Body Type" := TempFilters."Body Type"::HTML;
+
+        // [WHEN] Emails are retrieved (response has hasAttachments=false but includes inline attachments)
+        EmailInbox.Init();
+        EmailOutlookAPIHelper.RetrieveEmails(OutlookAccount.Id, EmailInbox, TempFilters);
+
+        // [THEN] An email inbox record was created
+        EmailInbox.MarkedOnly(true);
+        LibraryAssert.IsTrue(EmailInbox.FindFirst(), 'Expected an email inbox record to be created');
+        LibraryAssert.AreEqual('Test Inline Only Attachments', EmailInbox.Description, 'Unexpected email subject');
+
+        // [THEN] The inline attachment is imported despite hasAttachments=false
+        EmailMessage.Get(EmailInbox."Message Id");
+        LibraryAssert.IsTrue(EmailMessage.Attachments_First(), 'Expected the inline attachment to be imported');
+        LibraryAssert.AreEqual('inline.txt', EmailMessage.Attachments_GetName(), 'Unexpected attachment name');
+        LibraryAssert.AreEqual('text/plain', EmailMessage.Attachments_GetContentType(), 'Unexpected content type');
+        LibraryAssert.IsTrue(EmailMessage.Attachments_IsInline(), 'Attachment should be inline');
+        LibraryAssert.AreEqual('cid456', EmailMessage.Attachments_GetContentId(), 'Unexpected contentId for inline attachment');
+
+        EmailMessage.Attachments_GetContent(InStream);
+        InStream.ReadText(AttachmentContent);
+        LibraryAssert.AreEqual('InlineContent', AttachmentContent, 'Unexpected inline attachment content');
+
+        LibraryAssert.AreEqual(0, EmailMessage.Attachments_Next(), 'Only the inline attachment should have been imported');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveEmailsInlineAttachmentsBackfillHandler')]
+    procedure TestBackfillInlineAttachmentsOnPreviouslyRetrievedEmail()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        EmailInbox: Record "Email Inbox";
+        TempFilters: Record "Email Retrieval Filters" temporary;
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        EmailMessage: Codeunit "Email Message";
+        EmailOutlookAPIHelper: Codeunit "Email - Outlook API Helper";
+        MessageId: Guid;
+    begin
+        // [SCENARIO] An email that was first retrieved without attachments gets its inline-only attachment
+        // when it is retrieved again with Load Attachments enabled, and further retrievals do not duplicate it.
+
+        // [GIVEN] An Outlook account exists
+        OutlookAccount.Init();
+        OutlookAccount.Id := CreateGuid();
+        OutlookAccount."Email Address" := 'testuser@test.com';
+        OutlookAccount.Name := 'Test User';
+        OutlookAccount."Outlook API Email Connector" := Enum::"Email Connector"::"Test Outlook REST API";
+        OutlookAccount.Insert();
+
+        // [GIVEN] OAuth token request is skipped
+        BindSubscription(SkipTokenRequest);
+        SkipTokenRequest.SetSkipTokenRequest(true);
+
+        // [GIVEN] The email was retrieved with Load Attachments = false (no attachments in the response)
+        TempFilters.Init();
+        TempFilters."Load Attachments" := false;
+        TempFilters."Max No. of Emails" := 10;
+        TempFilters."Body Type" := TempFilters."Body Type"::HTML;
+        AttachmentsExpanded := false;
+        EmailInbox.Init();
+        EmailOutlookAPIHelper.RetrieveEmails(OutlookAccount.Id, EmailInbox, TempFilters);
+
+        EmailInbox.MarkedOnly(true);
+        LibraryAssert.IsTrue(EmailInbox.FindFirst(), 'Expected an email inbox record to be created');
+        MessageId := EmailInbox."Message Id";
+        EmailMessage.Get(MessageId);
+        LibraryAssert.IsFalse(EmailMessage.Attachments_First(), 'No attachments are expected after the first retrieval');
+
+        // [WHEN] The same email is retrieved again with Load Attachments = true (response has hasAttachments=false and inline attachments)
+        TempFilters."Load Attachments" := true;
+        AttachmentsExpanded := true;
+        Clear(EmailInbox);
+        EmailInbox.Init();
+        EmailOutlookAPIHelper.RetrieveEmails(OutlookAccount.Id, EmailInbox, TempFilters);
+
+        // [THEN] No second inbox entry is created and the inline attachment is added to the existing message
+        EmailInbox.Reset();
+        EmailInbox.SetRange("Account Id", OutlookAccount.Id);
+        LibraryAssert.AreEqual(1, EmailInbox.Count(), 'The email should not have been retrieved twice');
+        EmailMessage.Get(MessageId);
+        LibraryAssert.IsTrue(EmailMessage.Attachments_First(), 'Expected the inline attachment to be loaded');
+        LibraryAssert.AreEqual('inline.txt', EmailMessage.Attachments_GetName(), 'Unexpected attachment name');
+        LibraryAssert.IsTrue(EmailMessage.Attachments_IsInline(), 'Attachment should be inline');
+        LibraryAssert.AreEqual(0, EmailMessage.Attachments_Next(), 'Only one attachment is expected after the backfill');
+
+        // [WHEN] The same email is retrieved a third time
+        Clear(EmailInbox);
+        EmailInbox.Init();
+        EmailOutlookAPIHelper.RetrieveEmails(OutlookAccount.Id, EmailInbox, TempFilters);
+
+        // [THEN] The attachment is not duplicated
+        EmailMessage.Get(MessageId);
+        LibraryAssert.IsTrue(EmailMessage.Attachments_First(), 'Expected the inline attachment to still be present');
+        LibraryAssert.AreEqual(0, EmailMessage.Attachments_Next(), 'The attachment should not have been duplicated');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
     [HandlerFunctions('GraphRetrieveEmailsNullContentIdHandler')]
     procedure TestRetrieveEmailWithNullContentId()
     var
@@ -210,6 +392,66 @@ codeunit 139752 "Outlook API Helper Tests"
         LibraryAssert.AreNotEqual(0, EmailMessage.Attachments_Next(), 'Expected a second attachment');
         LibraryAssert.AreEqual('doc.pdf', EmailMessage.Attachments_GetName(), 'Unexpected attachment name');
         LibraryAssert.AreEqual('', EmailMessage.Attachments_GetContentId(), 'Null contentId must parse as empty and not leak the previous value');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('GraphRetrieveEmailsNonFileAttachmentsHandler')]
+    procedure TestRetrieveEmailWithNonFileAttachments()
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        EmailInbox: Record "Email Inbox";
+        TempFilters: Record "Email Retrieval Filters" temporary;
+        SkipTokenRequest: Codeunit "Skip Outlook API Token Request";
+        EmailMessage: Codeunit "Email Message";
+        EmailOutlookAPIHelper: Codeunit "Email - Outlook API Helper";
+        InStream: InStream;
+        AttachmentContent: Text;
+    begin
+        // [SCENARIO] An email whose attachments include item/reference attachments (which Microsoft Graph
+        // returns without a 'contentBytes' property, e.g. bounce/NDR notifications) must not abort the batch.
+        // Only file attachments must be imported; the others are skipped gracefully.
+
+        // [GIVEN] An Outlook account exists
+        OutlookAccount.Init();
+        OutlookAccount.Id := CreateGuid();
+        OutlookAccount."Email Address" := 'testuser@test.com';
+        OutlookAccount.Name := 'Test User';
+        OutlookAccount."Outlook API Email Connector" := Enum::"Email Connector"::"Test Outlook REST API";
+        OutlookAccount.Insert();
+
+        // [GIVEN] OAuth token request is skipped
+        BindSubscription(SkipTokenRequest);
+        SkipTokenRequest.SetSkipTokenRequest(true);
+
+        // [GIVEN] Filters are set to load attachments
+        TempFilters.Init();
+        TempFilters."Load Attachments" := true;
+        TempFilters."Max No. of Emails" := 10;
+        TempFilters."Body Type" := TempFilters."Body Type"::HTML;
+
+        // [WHEN] Emails are retrieved (response has an item attachment and a reference attachment
+        // without contentBytes, followed by a regular file attachment)
+        EmailInbox.Init();
+        EmailOutlookAPIHelper.RetrieveEmails(OutlookAccount.Id, EmailInbox, TempFilters);
+
+        // [THEN] The email is imported instead of the whole batch failing with a missing 'contentBytes' error
+        EmailInbox.MarkedOnly(true);
+        LibraryAssert.IsTrue(EmailInbox.FindFirst(), 'Expected an email inbox record to be created');
+        LibraryAssert.AreEqual('Test Bounce With Item Attachment', EmailInbox.Description, 'Unexpected email subject');
+
+        // [THEN] Only the file attachment is present; the item and reference attachments were skipped
+        EmailMessage.Get(EmailInbox."Message Id");
+        LibraryAssert.IsTrue(EmailMessage.Attachments_First(), 'Expected the file attachment to be imported');
+        LibraryAssert.AreEqual('report.txt', EmailMessage.Attachments_GetName(), 'Unexpected attachment name');
+        LibraryAssert.AreEqual('text/plain', EmailMessage.Attachments_GetContentType(), 'Unexpected content type');
+
+        EmailMessage.Attachments_GetContent(InStream);
+        InStream.ReadText(AttachmentContent);
+        LibraryAssert.AreEqual('RegularContent', AttachmentContent, 'Unexpected file attachment content');
+
+        // [THEN] There are no further attachments (item and reference attachments were not imported)
+        LibraryAssert.AreEqual(0, EmailMessage.Attachments_Next(), 'Only the file attachment should have been imported');
     end;
 
     [Test]
@@ -446,9 +688,43 @@ codeunit 139752 "Outlook API Helper Tests"
     end;
 
     [HttpClientHandler]
+    procedure GraphRetrieveEmailsInlineAttachmentsOnlyHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        RetrieveEmailFileTok: Label 'RetrieveEmailWithInlineAttachmentsOnly.txt', Locked = true;
+    begin
+        Response.Content.WriteFrom(NavApp.GetResourceAsText(RetrieveEmailFileTok, TextEncoding::UTF8));
+        Response.HttpStatusCode := 200;
+        exit(false);
+    end;
+
+    [HttpClientHandler]
+    procedure GraphRetrieveEmailsInlineAttachmentsBackfillHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        WithAttachmentsFileTok: Label 'RetrieveEmailWithInlineAttachmentsOnly.txt', Locked = true;
+        WithoutAttachmentsFileTok: Label 'RetrieveEmailWithoutAttachmentsExpanded.txt', Locked = true;
+    begin
+        if AttachmentsExpanded then
+            Response.Content.WriteFrom(NavApp.GetResourceAsText(WithAttachmentsFileTok, TextEncoding::UTF8))
+        else
+            Response.Content.WriteFrom(NavApp.GetResourceAsText(WithoutAttachmentsFileTok, TextEncoding::UTF8));
+        Response.HttpStatusCode := 200;
+        exit(false);
+    end;
+
+    [HttpClientHandler]
     procedure GraphRetrieveEmailsNullContentIdHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
     var
         RetrieveEmailFileTok: Label 'RetrieveEmailWithNullContentId.txt', Locked = true;
+    begin
+        Response.Content.WriteFrom(NavApp.GetResourceAsText(RetrieveEmailFileTok, TextEncoding::UTF8));
+        Response.HttpStatusCode := 200;
+        exit(false);
+    end;
+
+    [HttpClientHandler]
+    procedure GraphRetrieveEmailsNonFileAttachmentsHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    var
+        RetrieveEmailFileTok: Label 'RetrieveEmailWithNonFileAttachments.txt', Locked = true;
     begin
         Response.Content.WriteFrom(NavApp.GetResourceAsText(RetrieveEmailFileTok, TextEncoding::UTF8));
         Response.HttpStatusCode := 200;

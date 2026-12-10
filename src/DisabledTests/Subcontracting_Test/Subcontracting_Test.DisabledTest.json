@@ -3,13 +3,15 @@
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "TestPostItemChargeAssignedToSubcontractingLing_ValueEntryWithCapacityRelation"
+    "method": "TestPostItemChargeAssignedToSubcontractingLing_ValueEntryWithCapacityRelation",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "TestPostItemChargeAssignedToSubcontractingLingValueEntryWithCapacityRelation"
+    "method": "TestPostItemChargeAssignedToSubcontractingLingValueEntryWithCapacityRelation",
+    "scope": "BCApps"
   },
   {
     "bug": "638702",
@@ -18,9 +20,87 @@
     "method": "CancelInvoiceWithSubcontractingItemChargeIsBlocked"
   },
   {
-    "bug": "641388",
-    "codeunitId": 149911,
-    "codeunitName": "Subc. WIP Trans. Create Test",
-    "method": "WIPTransferRemainderCreatedWhenOpenLineQuantityReduced"
+    "bug": "617432",
+    "codeunitId": 139981,
+    "codeunitName": "Subc. Location Handler Test",
+    "method": "DirectTransferFromRequireShipmentLocationPostsShipmentAndReceipt",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139981,
+    "codeunitName": "Subc. Location Handler Test",
+    "method": "DirectTransferFromRequirePickLocationPostsShipmentAndReceipt",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139981,
+    "codeunitName": "Subc. Location Handler Test",
+    "method": "DirectTransferFromDirectedWarehousePostsShipmentAndReceipt",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139981,
+    "codeunitName": "Subc. Location Handler Test",
+    "method": "TestTransferOrderCreation_PostAndRecreate",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139989,
+    "codeunitName": "Subc. Subcontracting Test",
+    "method": "CheckTransferOrderFromSubcontrAndReturnTransferOrderFromSubcontractorPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139989,
+    "codeunitName": "Subc. Subcontracting Test",
+    "method": "SubcontractingFieldsPopulatedOnIleAfterSubcontractingPurchaseReceipt",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139989,
+    "codeunitName": "Subc. Subcontracting Test",
+    "method": "ProdOFactboxMgmtResolvesProductionOrderForIleFromSubcontractingPurchaseReceipt",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139989,
+    "codeunitName": "Subc. Subcontracting Test",
+    "method": "CreateReturnTransferOrderAfterPartialShipOfOutboundDirectTransfer",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139989,
+    "codeunitName": "Subc. Subcontracting Test",
+    "method": "PurchLineFactboxTransferOrderCountIsZeroWhenOnlyReturnExists",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139991,
+    "codeunitName": "Subc. Purch. Subcont. Test",
+    "method": "SubcReturnTransferPreservesManuallyChangedComponentFlushingMethod",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139991,
+    "codeunitName": "Subc. Purch. Subcont. Test",
+    "method": "SubcTransferPartialConsumptionAndReturnFlow",
+    "scope": "BCApps"
+  },
+  {
+    "bug": "617432",
+    "codeunitId": 139991,
+    "codeunitName": "Subc. Purch. Subcont. Test",
+    "method": "SecondReturnTransferSucceedsAfterPartialReceiptAndReturn",
+    "scope": "BCApps"
   }
 ]

@@ -63,6 +63,7 @@ codeunit 136145 "Service Contracts II"
         DescriptionMustMatchErr: Label 'Description must match.';
         WrongCountErr: Label 'Worong number of Service Line are created';
         ServiceLineStartDateErr: Label 'Service line for item C must start on its own starting date (03/01), not on the earliest new line date (02/01)';
+        ItemAInvoicedToDateErr: Label 'Item A "Invoiced to Date" must retain the posted invoice period end date after deleting the retrospective invoice.';
         ItemBInvoicedToDateErr: Label 'Item B "Invoiced to Date" must be 0D after deleting the retrospective invoice.';
         ItemCInvoicedToDateErr: Label 'Item C "Invoiced to Date" must be 0D after deleting the retrospective invoice.';
 
@@ -1819,6 +1820,75 @@ codeunit 136145 "Service Contracts II"
     [HandlerFunctions('SelectServiceContractTemplateListHandler,ServiceContractConfirmHandler,MessageHandler')]
     [Scope('OnPrem')]
     procedure CreateServInvoiceLineFromContractWithYearForPrepaidServContractWithExpDate()
+    begin
+        // [SCENARIO 498661] When creating a Service Invoice from a Prepaid Service Contract, the values are wrong only when the Contract has ‘Contract Lines on Invoice’ = FALSE
+        Initialize();
+
+        CreateServInvoiceFromPrepaidYearContractWithExpDateAndVerifyLines(
+            LibraryRandom.RandDateFromInRange(CalcDate('<CM>', WorkDate()), 10, 20));
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectServiceContractTemplateListHandler,ServiceContractConfirmHandler,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure CreateServInvoiceLineFromPrepaidServContractWithExpDateInLeapFebruary()
+    begin
+        // [SCENARIO 661437] The last invoice line of a prepaid contract expiring in a leap-year February is prorated the same way as a separately calculated February
+        Initialize();
+
+        // [GIVEN] Contract from 12.02.2027 to 12.02.2028 (leap-year February)
+        WorkDate(20270115D);
+
+        // [WHEN] Create Service Invoice
+        // [THEN] Last line amount for 01.02.2028..12.02.2028 is based on a 28-day February, consistent with the separately calculated last month
+        CreateServInvoiceFromPrepaidYearContractWithExpDateAndVerifyLines(20270212D);
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectServiceContractTemplateListHandler,ServiceContractConfirmHandler,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure CreateServInvoiceLineFromPrepaidServContractWithExpDateInNonLeapFebruary()
+    begin
+        // [SCENARIO 661437] The last invoice line of a prepaid contract expiring in a non-leap-year February is prorated the same way as a separately calculated February
+        Initialize();
+
+        // [GIVEN] Contract from 12.02.2026 to 12.02.2027 (non-leap-year February)
+        WorkDate(20260115D);
+
+        // [WHEN] Create Service Invoice
+        // [THEN] Line amounts match the separately calculated first, second and last months
+        CreateServInvoiceFromPrepaidYearContractWithExpDateAndVerifyLines(20260212D);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure NoOfMonthsAndMPartsInPeriodProratesEachMonthByItsOwnLength()
+    var
+        ServContractManagement: Codeunit ServContractManagement;
+    begin
+        // [FEATURE] [UT]
+        // [SCENARIO 661437] Partial months are prorated by the length of the month they belong to, regardless of the period start date
+
+        // [THEN] A leap-year February at the end of a longer period counts as 28 days, the same as when calculated separately
+        Assert.AreNearlyEqual(
+            11 + 12 / 28, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20270301D, 20280212D), 0.000001, 'Period ending in leap-year February');
+        Assert.AreNearlyEqual(
+            12 / 28, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20280201D, 20280212D), 0.000001, 'Leap-year February only');
+
+        // [THEN] A period starting in a leap-year February prorates later partial months by their own length
+        Assert.AreNearlyEqual(
+            23 / 28 + 15 / 31, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20240206D, 20240315D), 0.000001, 'Period from leap-year February to March');
+        Assert.AreNearlyEqual(
+            12, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20240206D, 20250205D), 0.000001, 'One year from leap-year February');
+
+        // [THEN] Non-leap-year February and full months are unchanged
+        Assert.AreNearlyEqual(
+            11 + 12 / 28, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20260301D, 20270212D), 0.000001, 'Period ending in non-leap-year February');
+        Assert.AreNearlyEqual(
+            12, ServContractManagement.NoOfMonthsAndMPartsInPeriod(20270301D, 20280229D), 0.000001, 'Full months through leap-year February');
+    end;
+
+    local procedure CreateServInvoiceFromPrepaidYearContractWithExpDateAndVerifyLines(ContractStartingDate: Date)
     var
         Customer: Record Customer;
         ServiceItem: Record "Service Item";
@@ -1831,19 +1901,12 @@ codeunit 136145 "Service Contracts II"
         ServiceLine: Record "Service Line";
         SignServContractDoc: Codeunit SignServContractDoc;
         ServiceContract: TestPage "Service Contract";
-        ContractStartingDate: Date;
         ContractExpirationDate: Date;
         DefaultContractValue: Decimal;
         FirstMonthExpectedAmount: Decimal;
         SecondMonthExpectedAmount: Decimal;
         LastMonthExpectedAmount: Decimal;
     begin
-        // [SCENARIO 498661] When creating a Service Invoice from a Prepaid Service Contract, the values are wrong only when the Contract has ‘Contract Lines on Invoice’ = FALSE
-        Initialize();
-
-        // [GIVEN] Generate and Save Contract Starting date in a Variable.
-        ContractStartingDate := LibraryRandom.RandDateFromInRange(CalcDate('<CM>', WorkDate()), 10, 20);
-
         // [GIVEN] Generate and Save Contract Expiration date in a Variable.
         ContractExpirationDate := CalcDate('<1Y>', ContractStartingDate);
 
@@ -2341,7 +2404,7 @@ codeunit 136145 "Service Contracts II"
     end;
 
     [Test]
-    [HandlerFunctions('DequeueReplyConfirmHandler,MessageHandler')]
+    [HandlerFunctions('DequeueReplyConfirmHandler')]
     [Scope('OnPrem')]
     procedure RetrospectiveServiceLineStartDateIsPerLineNotEarliestForPrepaidContract()
     var
@@ -2371,19 +2434,20 @@ codeunit 136145 "Service Contracts II"
         MarEnd := CalcDate('<CM>', MarFirst);
         WorkDate(JanFirst);
         LibraryVariableStorage.Enqueue(false);  // "Create contract using template?" No (to allow Prepaid=true)
-        CreatePrepaidQuarterlyContractAndSignForBug629850(ServiceContractHeader, ServiceContractLineA);
+        CreatePrepaidQuarterlyContractAndSignForBug629850(ServiceContractHeader, ServiceContractLineA, false);
 
         // [GIVEN] Item B added at 02/01, user declines to create an invoice.
         WorkDate(FebFirst);
-        LibraryVariableStorage.Enqueue(true);   // "Do you want to open service contract...?" Yes
         LibraryVariableStorage.Enqueue(true);   // "New lines have been added..." Yes
         LibraryVariableStorage.Enqueue(true);   // "Next Planned Service Date is 0D" Yes
         LibraryVariableStorage.Enqueue(false);  // "Create invoice for period...?" No
         AddLineAndLockPrepaidContractForBug629850(ServiceContractHeader, ServiceContractLineB);
 
         // [GIVEN] Item C added at 03/01, user declines to create an invoice.
-        // Note: Contract remains Open after declining invoice, so no confirms fire for Item C
         WorkDate(MarFirst);
+        LibraryVariableStorage.Enqueue(true);   // "New lines have been added..." Yes
+        LibraryVariableStorage.Enqueue(true);   // "Next Planned Service Date is 0D" Yes
+        LibraryVariableStorage.Enqueue(false);  // "Create invoice for period...?" No
         AddLineAndLockPrepaidContractForBug629850(ServiceContractHeader, ServiceContractLineC);
 
         // [WHEN] At 04/01 the retrospective invoice is created covering 02/01..03/31.
@@ -2395,6 +2459,7 @@ codeunit 136145 "Service Contracts II"
             ServiceContractHeader.Modify();
         end;
         ServContractManagement.InitCodeUnit();
+        LibraryVariableStorage.Enqueue(true);  // "Create service invoice for period...?" Yes
         ServContractManagement.CreateInvoice(ServiceContractHeader);
 
         // [THEN] The service line for item C has description '03/01 - 03/31', not '02/01 - 03/31'.
@@ -2415,7 +2480,7 @@ codeunit 136145 "Service Contracts II"
     end;
 
     [Test]
-    [HandlerFunctions('DequeueReplyConfirmHandler,MessageHandler')]
+    [HandlerFunctions('DequeueReplyConfirmHandler')]
     [Scope('OnPrem')]
     procedure InvoicedToDateResetForNewPrepaidContractItemsAfterDeletingRetrospectiveInvoice()
     var
@@ -2444,19 +2509,20 @@ codeunit 136145 "Service Contracts II"
         MarEnd := CalcDate('<CM>', MarFirst);
         WorkDate(JanFirst);
         LibraryVariableStorage.Enqueue(false);  // "Create contract using template?" No (to allow Prepaid=true)
-        CreatePrepaidQuarterlyContractAndSignForBug629850(ServiceContractHeader, ServiceContractLineA);
+        CreatePrepaidQuarterlyContractAndSignForBug629850(ServiceContractHeader, ServiceContractLineA, false);
 
         // [GIVEN] Item B added at 02/01, user declines to create an invoice.
         WorkDate(FebFirst);
-        LibraryVariableStorage.Enqueue(true);   // "Do you want to open service contract...?" Yes
         LibraryVariableStorage.Enqueue(true);   // "New lines have been added..." Yes
         LibraryVariableStorage.Enqueue(true);   // "Next Planned Service Date is 0D" Yes
         LibraryVariableStorage.Enqueue(false);  // "Create invoice for period...?" No
         AddLineAndLockPrepaidContractForBug629850(ServiceContractHeader, ServiceContractLineB);
 
         // [GIVEN] Item C added at 03/01, user declines to create an invoice.
-        // Note: Contract remains Open after declining invoice, so no confirms fire for Item C
         WorkDate(MarFirst);
+        LibraryVariableStorage.Enqueue(true);   // "New lines have been added..." Yes
+        LibraryVariableStorage.Enqueue(true);   // "Next Planned Service Date is 0D" Yes
+        LibraryVariableStorage.Enqueue(false);  // "Create invoice for period...?" No
         AddLineAndLockPrepaidContractForBug629850(ServiceContractHeader, ServiceContractLineC);
 
         // [GIVEN] At 04/01 the retrospective invoice is created covering 02/01..03/31.
@@ -2468,6 +2534,7 @@ codeunit 136145 "Service Contracts II"
             ServiceContractHeader.Modify();
         end;
         ServContractManagement.InitCodeUnit();
+        LibraryVariableStorage.Enqueue(true);  // "Create service invoice for period...?" Yes
         ServContractManagement.CreateInvoice(ServiceContractHeader);
 
         // [WHEN] The retrospective invoice is deleted.
@@ -2482,6 +2549,99 @@ codeunit 136145 "Service Contracts II"
             ServiceHeader.Delete(true);
 
         // [THEN] Items B and C have "Invoiced to Date" = 0D.
+        ServiceContractLineB.Get(ServiceContractLineB."Contract Type", ServiceContractLineB."Contract No.", ServiceContractLineB."Line No.");
+        Assert.AreEqual(0D, ServiceContractLineB."Invoiced to Date", ItemBInvoicedToDateErr);
+
+        ServiceContractLineC.Get(ServiceContractLineC."Contract Type", ServiceContractLineC."Contract No.", ServiceContractLineC."Line No.");
+        Assert.AreEqual(0D, ServiceContractLineC."Invoiced to Date", ItemCInvoicedToDateErr);
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('DequeueReplyConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure InvoicedToDateResetAfterDeletingRecreatedRetrospectiveInvoiceSecondTime()
+    var
+        ServiceContractHeader: Record "Service Contract Header";
+        ServiceContractLineA: Record "Service Contract Line";
+        ServiceContractLineB: Record "Service Contract Line";
+        ServiceContractLineC: Record "Service Contract Line";
+        ServiceHeader: Record "Service Header";
+        ServContractManagement: Codeunit ServContractManagement;
+        RetrospectiveInvoiceNo: Code[20];
+        Year: Integer;
+        JanFirst: Date;
+        FebFirst: Date;
+        MarFirst: Date;
+        MarEnd: Date;
+    begin
+        // [FEATURE] [AI test]
+        // [SCENARIO 647165] Deleting the retrospective invoice a second time, after it was deleted and recreated, still resets "Invoiced to Date" to 0D for newly added prepaid contract items.
+
+        Initialize();
+
+        // [GIVEN] Quarterly prepaid contract starting Jan 1, with item A, signed silently.
+        Year := Date2DMY(WorkDate(), 3);
+        JanFirst := DMY2Date(1, 1, Year);
+        FebFirst := DMY2Date(1, 2, Year);
+        MarFirst := DMY2Date(1, 3, Year);
+        MarEnd := CalcDate('<CM>', MarFirst);
+        WorkDate(JanFirst);
+        LibraryVariableStorage.Enqueue(false);  // "Create contract using template?" No (to allow Prepaid=true)
+        CreatePrepaidQuarterlyContractAndSignForBug629850(ServiceContractHeader, ServiceContractLineA, true);
+
+        // [GIVEN] The initial Q1 invoice for item A is posted.
+        ServiceHeader.SetRange("Document Type", ServiceHeader."Document Type"::Invoice);
+        ServiceHeader.SetRange("Contract No.", ServiceContractHeader."Contract No.");
+        ServiceHeader.FindFirst();
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        // [GIVEN] Item B added at 02/01, user declines to create an invoice.
+        WorkDate(FebFirst);
+        LibraryVariableStorage.Enqueue(true);   // "New lines have been added..." Yes
+        LibraryVariableStorage.Enqueue(true);   // "Next Planned Service Date is 0D" Yes
+        LibraryVariableStorage.Enqueue(false);  // "Create invoice for period...?" No
+        AddLineAndLockPrepaidContractForBug629850(ServiceContractHeader, ServiceContractLineB);
+
+        // [GIVEN] Item C added at 03/01, user declines to create an invoice.
+        WorkDate(MarFirst);
+        LibraryVariableStorage.Enqueue(true);   // "New lines have been added..." Yes
+        LibraryVariableStorage.Enqueue(true);   // "Next Planned Service Date is 0D" Yes
+        LibraryVariableStorage.Enqueue(false);  // "Create invoice for period...?" No
+        AddLineAndLockPrepaidContractForBug629850(ServiceContractHeader, ServiceContractLineC);
+
+        // [GIVEN] At 04/01 the retrospective invoice covering 02/01..03/31 is created and then deleted (dates restored correctly the first time).
+        WorkDate(CalcDate('<CM+1D>', MarEnd));
+        ServiceContractHeader.Find();
+        if ServiceContractHeader."Change Status" = ServiceContractHeader."Change Status"::Open then begin
+            ServiceContractHeader."Change Status" := ServiceContractHeader."Change Status"::Locked;
+            ServiceContractHeader.Modify();
+        end;
+        ServContractManagement.InitCodeUnit();
+        LibraryVariableStorage.Enqueue(true);  // "Create service invoice for period...?" Yes
+        RetrospectiveInvoiceNo := ServContractManagement.CreateInvoice(ServiceContractHeader);
+
+        ServiceHeader.Get(ServiceHeader."Document Type"::Invoice, RetrospectiveInvoiceNo);
+        LibraryVariableStorage.Enqueue(true);  // "Deleting will restore previous invoice dates..." Yes
+        ServiceHeader.Delete(true);
+
+        // [GIVEN] The invoice is created a second time (Feb & Mar recalculated for items B and C).
+        ServiceContractHeader.Find();
+        ServContractManagement.InitCodeUnit();
+        LibraryVariableStorage.Enqueue(true);  // "Create service invoice for period...?" Yes
+        RetrospectiveInvoiceNo := ServContractManagement.CreateInvoice(ServiceContractHeader);
+
+        // [WHEN] This second, recreated retrospective invoice is also deleted.
+        ServiceHeader.Get(ServiceHeader."Document Type"::Invoice, RetrospectiveInvoiceNo);
+        LibraryVariableStorage.Enqueue(true);  // "Deleting will restore previous invoice dates..." Yes
+        ServiceHeader.Delete(true);
+
+        // [THEN] Item A retains its posted Q1 "Invoiced to Date".
+        ServiceContractLineA.Get(ServiceContractLineA."Contract Type", ServiceContractLineA."Contract No.", ServiceContractLineA."Line No.");
+        Assert.AreEqual(MarEnd, ServiceContractLineA."Invoiced to Date", ItemAInvoicedToDateErr);
+
+        // [THEN] Items B and C have "Invoiced to Date" = 0D (previously stuck at 03/31).
         ServiceContractLineB.Get(ServiceContractLineB."Contract Type", ServiceContractLineB."Contract No.", ServiceContractLineB."Line No.");
         Assert.AreEqual(0D, ServiceContractLineB."Invoiced to Date", ItemBInvoicedToDateErr);
 
@@ -3686,7 +3846,8 @@ codeunit 136145 "Service Contracts II"
 
     local procedure CreatePrepaidQuarterlyContractAndSignForBug629850(
         var ServiceContractHeader: Record "Service Contract Header";
-        var ServiceContractLine: Record "Service Contract Line")
+        var ServiceContractLine: Record "Service Contract Line";
+        CreateInitialInvoice: Boolean)
     var
         ServiceItem: Record "Service Item";
     begin
@@ -3712,6 +3873,8 @@ codeunit 136145 "Service Contracts II"
 
         UpdateAnnualAmountInServiceContract(ServiceContractHeader);
         ServiceContractHeader.Validate("Starting Date");
+        if CreateInitialInvoice then
+            ServiceContractHeader."Next Invoice Date" := CalcDate('<CQ+1D>', WorkDate());
         ServiceContractHeader.Modify(true);
 
         SignContractSilent(ServiceContractHeader);

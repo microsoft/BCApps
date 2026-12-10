@@ -185,8 +185,7 @@ table 4 Currency
         /// </summary>
         field(10; "Invoice Rounding Precision"; Decimal)
         {
-            AutoFormatExpression = Code;
-            AutoFormatType = 1;
+            AutoFormatType = 0;
             DecimalPlaces = 2 : 5;
             Caption = 'Invoice Rounding Precision';
             ToolTip = 'Specifies the size of the interval to be used when rounding amounts in this currency. You can specify invoice rounding for each currency in the Currency table.';
@@ -223,8 +222,7 @@ table 4 Currency
             DecimalPlaces = 2 : 5;
             InitValue = 0.01;
             MinValue = 0;
-            AutoFormatType = 1;
-            AutoFormatExpression = Code;
+            AutoFormatType = 0;
 
             trigger OnValidate()
             begin
@@ -745,6 +743,7 @@ table 4 Currency
             Caption = 'Currency Symbol Position';
             ToolTip = 'Specifies the position of the currency symbol in relation to the amount.';
             DataClassification = SystemMetadata;
+            InitValue = Default;
         }
 #if not CLEANSCHEMA26
         field(720; "Coupled to CRM"; Boolean)
@@ -901,6 +900,30 @@ table 4 Currency
         Symbol := '$';
 
         OnAfterInitRoundingPrecision(Rec, xRec, GLSetup);
+    end;
+
+    /// <summary>
+    /// Retrieves the most recent exchange rate for the actual currency, based on 1FCY.
+    /// If no exchange rate is specified, it returns 1
+    /// </summary>
+    /// <param name="ConversionDate"></param>
+    /// <returns></returns>
+    procedure GetExchangeRate(ConversionDate: Date): Decimal
+    var
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+    begin
+        if Rec.Code = '' then
+            exit(100);
+        CurrencyExchangeRate.SetRange("Currency Code", Rec.Code);
+        CurrencyExchangeRate.SetFilter("Starting Date", '<=%1', ConversionDate);
+        if not CurrencyExchangeRate.FindLast() then begin
+            CurrencyExchangeRate.SetRange("Starting Date");
+            if not CurrencyExchangeRate.FindLast() then
+                exit(1);
+        end;
+        if CurrencyExchangeRate."Exchange Rate Amount" <> 0 then
+            exit(Round(CurrencyExchangeRate."Relational Exch. Rate Amount" / CurrencyExchangeRate."Exchange Rate Amount", Rec."Amount Rounding Precision"));
+        exit(1);
     end;
 
     /// <summary>

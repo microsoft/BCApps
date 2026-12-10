@@ -26,6 +26,7 @@ codeunit 139913 "Vendor Deferrals Test"
         BillingLine: Record "Billing Line";
         BillingTemplate: Record "Billing Template";
         CurrExchRate: Record "Currency Exchange Rate";
+        LineGLAccount: Record "G/L Account";
         GLSetup: Record "General Ledger Setup";
         GeneralPostingSetup: Record "General Posting Setup";
         Item: Record Item;
@@ -59,12 +60,39 @@ codeunit 139913 "Vendor Deferrals Test"
         FirstMonthDefBaseAmount: Decimal;
         LastMonthDefBaseAmount: Decimal;
         MonthlyDefBaseAmount: Decimal;
+        NegativeQtyContractLineNo: Integer;
+        PositiveQtyContractLineNo: Integer;
         PrevGLEntry: Integer;
         TotalNumberOfMonths: Integer;
         VendorDeferralsCount: Integer;
         IsInitialized: Boolean;
         ReleasedContractDeferralErr: Label 'Released Contract Deferrals were not reversed properly';
         AmountNotMovedFromDeferralsAccountErr: Label 'Amount was not moved from Deferrals Account to Contract Account';
+        CostNotPostedToLineGLAccountErr: Label 'The cost must be posted directly to the G/L account selected on the contract line when no contract deferrals are created.';
+        DeferralsMissingLineGLAccountErr: Label 'Every deferral entry must carry the G/L account from the contract line.';
+        ReleasedAmountNotPostedToLineGLAccountErr: Label 'Releasing the contract deferrals must post to the G/L account selected on the contract line.';
+        AmountMismatchErr: Label 'Amount should equal Deferral Base Amount.';
+        FirstPartialMonthDaysMismatchErr: Label 'First partial month Number of Days mismatch.';
+        FirstPartialMonthRemainingDaysMismatchErr: Label 'First partial month Number of Days should equal remaining days in January.';
+        FullMonthDaysMismatchErr: Label 'Full month Number of Days should equal calendar days in that month.';
+        LastPartialMonthDaysMismatchErr: Label 'Last partial month Number of Days mismatch.';
+        LastPartialMonthDaysOfEndDateMismatchErr: Label 'Last partial month Number of Days should equal day-of-month of end date.';
+        MultipleDeferralPeriodsExpectedErr: Label 'Expected multiple deferral periods.';
+        MultiplePartialDeferralPeriodsExpectedErr: Label 'Expected at least 3 deferral periods for partial-full-partial scenario.';
+        SingleDeferralFullMonthExpectedErr: Label 'Expected a single deferral period for full month billing.';
+        SingleDeferralMidToEndExpectedErr: Label 'Expected a single deferral period for mid-to-end-of-month billing.';
+        SingleDeferralMidToMidExpectedErr: Label 'Expected a single deferral period for mid-to-mid-month billing.';
+        SingleDeferralStartToMidExpectedErr: Label 'Expected a single deferral period for start-to-mid-month billing.';
+        NumberOfDaysFullMonthMismatchErr: Label 'Number of Days should equal full month days.';
+        NumberOfDaysRemainingMismatchErr: Label 'Number of Days should equal remaining days in month.';
+        NumberOfDaysScheduleMismatchErr: Label 'Number of Days should equal actual schedule days, not full month.';
+        NumberOfDaysDateRangeMismatchErr: Label 'Number of Days should equal actual date range days.';
+        ContractAccountAmountMismatchErr: Label 'The released deferrals must post the cost of each line with its own sign to the contract account.';
+        DeferralAccountNotClearedErr: Label 'The contract deferral account must net to zero once all deferrals are released.';
+        DeferralsNotOffsetErr: Label 'The credit memo deferrals must offset the invoice deferrals of the same contract line.';
+        NegativeLineDeferralSignErr: Label 'The deferrals of the negative-quantity line must be negative.';
+        PositiveLineDeferralSignErr: Label 'The deferrals of the positive line must be positive.';
+        UnexpectedDocumentTypeErr: Label 'Unexpected type of the created billing document.';
 
     #region Tests
 
@@ -334,6 +362,127 @@ codeunit 139913 "Vendor Deferrals Test"
     end;
 
     [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure DeferralsFollowLineSignOnCreditMemoWithNegativeQuantityLine()
+    var
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+    begin
+        // [SCENARIO] A contract credit memo created because the negative-quantity line outweighs the positive line creates deferrals with the sign of each line, and releasing them posts matching G/L entries
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] Vendor contract with a positive line and a negative-quantity line with a higher Calculation Base Amount
+        CreateVendorContractWithPositiveAndNegativeQuantityLines(2);
+
+        // [WHEN] The contract billing document is created and posted
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        Assert.AreEqual(PurchaseHeader."Document Type"::"Credit Memo", PurchaseHeader."Document Type", UnexpectedDocumentTypeErr);
+        ContractTestLibrary.SetReasonCode(PurchaseHeader);
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The positive line has positive deferrals and the negative-quantity line has negative deferrals
+        VerifyVendorDeferralSignsPerContractLine(PostedDocumentNo);
+
+        // [WHEN] All deferrals of the credit memo are released
+        ReleaseVendorContractDeferralsOfDocument(PostedDocumentNo);
+
+        // [THEN] The deferral account is cleared and the contract account carries the cost of both lines with their sign
+        PurchCrMemoLine.SetRange("Document No.", PostedDocumentNo);
+        PurchCrMemoLine.CalcSums(Amount);
+        VerifyVendorDeferralGLEntries(PostedDocumentNo, -PurchCrMemoLine.Amount);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure DeferralsFollowLineSignOnInvoiceWithNegativeQuantityLine()
+    begin
+        // [SCENARIO] A contract invoice with a positive and a negative-quantity line creates deferrals with the sign of each line, and releasing them posts matching G/L entries
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] Vendor contract with a positive line and a negative-quantity line with a lower Calculation Base Amount
+        CreateVendorContractWithPositiveAndNegativeQuantityLines(0.5);
+
+        // [WHEN] The contract invoice is created and posted
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        Assert.AreEqual(PurchaseHeader."Document Type"::Invoice, PurchaseHeader."Document Type", UnexpectedDocumentTypeErr);
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The positive line has positive deferrals and the negative-quantity line has negative deferrals
+        VerifyVendorDeferralSignsPerContractLine(PostedDocumentNo);
+
+        // [WHEN] All deferrals of the invoice are released
+        ReleaseVendorContractDeferralsOfDocument(PostedDocumentNo);
+
+        // [THEN] The deferral account is cleared and the contract account carries the cost of both lines with their sign
+        PurchInvLine.SetRange("Document No.", PostedDocumentNo);
+        PurchInvLine.CalcSums(Amount);
+        VerifyVendorDeferralGLEntries(PostedDocumentNo, PurchInvLine.Amount);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure DeferralsOfCopiedCreditMemoOffsetInvoiceWithNegativeQuantityLine()
+    begin
+        // [SCENARIO] A credit memo copied from a posted contract invoice with a negative-quantity line, posted without a link to the invoice, creates deferrals that offset the invoice deferrals line by line
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] Posted contract invoice for a positive line and a negative-quantity line
+        CreateVendorContractWithPositiveAndNegativeQuantityLines(0.5);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostPurchDocumentAndGetPurchInvoice();
+
+        // [WHEN] A credit memo copied from the posted invoice is posted without Applies-to Doc. No.
+        CorrectPostedPurchaseInvoice.CreateCreditMemoCopyDocument(PurchaseInvoiceHeader, PurchaseCrMemoHeader);
+        PurchaseCrMemoHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
+        PurchaseCrMemoHeader."Applies-to Doc. Type" := PurchaseCrMemoHeader."Applies-to Doc. Type"::" ";
+        PurchaseCrMemoHeader."Applies-to Doc. No." := '';
+        PurchaseCrMemoHeader.Modify(false);
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
+        ClearCorrectionDocumentNoFromBillingLines(PurchaseCrMemoHeader."No.");
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        CorrectedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
+
+        // [THEN] Invoice and credit memo deferrals net to zero for each contract line
+        VerifyVendorDeferralsOffsetPerContractLine(PostedDocumentNo, CorrectedDocumentNo);
+
+        // [WHEN] All deferrals of both documents are released
+        ReleaseVendorContractDeferralsOfDocument(PostedDocumentNo + '|' + CorrectedDocumentNo);
+
+        // [THEN] Both the deferral account and the contract account net to zero for the two documents
+        VerifyVendorDeferralGLEntries(PostedDocumentNo + '|' + CorrectedDocumentNo, 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure DeferralsOfCorrectiveCreditMemoOffsetInvoiceWithNegativeQuantityLine()
+    begin
+        // [SCENARIO] A corrective credit memo for a posted contract invoice with a negative-quantity line reverses the invoice deferrals line by line
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] Posted contract invoice for a positive line and a negative-quantity line
+        CreateVendorContractWithPositiveAndNegativeQuantityLines(0.5);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostPurchDocumentAndGetPurchInvoice();
+
+        // [WHEN] The corrective credit memo is posted
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostPurchCreditMemo();
+
+        // [THEN] Invoice and credit memo deferrals net to zero for each contract line
+        VerifyVendorDeferralsOffsetPerContractLine(PostedDocumentNo, CorrectedDocumentNo);
+
+        // [THEN] Both the deferral account and the contract account net to zero for the two documents
+        VerifyVendorDeferralGLEntries(PostedDocumentNo + '|' + CorrectedDocumentNo, 0);
+    end;
+
+    [Test]
     [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler,ContractDeferralsReleaseRequestPageHandler')]
     procedure ExpectAmountOnContractDeferralAccountToBeZero()
     var
@@ -544,6 +693,96 @@ codeunit 139913 "Vendor Deferrals Test"
         CopyDocumentMgt.CopyPurchDoc(Enum::"Purchase Document Type From"::"Posted Invoice", PurchaseInvoiceHeader."No.", PurchaseCrMemoHeader);
         CorrectedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
         asserterror FetchVendorContractDeferrals(CorrectedDocumentNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure GLAccountContractLinePostsToLineGLAccountWithoutDeferrals()
+    var
+        GLEntry: Record "G/L Entry";
+        ExpectedAmount: Decimal;
+    begin
+        // [SCENARIO] When a contract line of type G/L Account is invoiced without contract deferrals,
+        // the cost is posted directly to the G/L account selected on the contract line instead of
+        // the Vendor Subscription Contract Account from the General Posting Setup.
+        Initialize();
+
+        // [GIVEN] A vendor contract with a G/L Account contract line and contract deferrals disabled
+        CreateVendorContractWithGLAccountLine('<2M-CM>');
+        ContractTestLibrary.DisableDeferralsForVendorContract(VendorContract, false);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+
+        // [GIVEN] The Vendor Subscription Contract Account is not set in the General Posting Setup
+        GeneralPostingSetup.Get(Vendor."Gen. Bus. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
+        GeneralPostingSetup."Vend. Sub. Contract Account" := '';
+        GeneralPostingSetup.Modify(false);
+
+        // [WHEN] The contract invoice is posted
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::"G/L Account");
+        PurchaseLine.CalcSums(Amount);
+        ExpectedAmount := PurchaseLine.Amount;
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] No deferrals are created and the cost is posted to the G/L account from the contract line
+        VendorContractDeferral.SetRange("Document No.", PostedDocumentNo);
+        Assert.RecordIsEmpty(VendorContractDeferral);
+        GLEntry.SetRange("Document No.", PostedDocumentNo);
+        GLEntry.SetRange("G/L Account No.", LineGLAccount."No.");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(ExpectedAmount, GLEntry.Amount, CostNotPostedToLineGLAccountErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
+    procedure GLAccountContractLineReleasesDeferralsToLineGLAccount()
+    var
+        GLEntry: Record "G/L Entry";
+        ContractDeferralsRelease: Report "Contract Deferrals Release";
+        TotalDeferralCount: Integer;
+    begin
+        // [SCENARIO] When a contract line of type G/L Account is invoiced with contract deferrals,
+        // the deferral entries carry the G/L account from the contract line and releasing them posts
+        // to that account instead of the Vendor Subscription Contract Account from the General Posting Setup.
+        Initialize();
+        SetPostingAllowTo(0D);
+
+        // [GIVEN] A vendor contract with a G/L Account contract line and contract deferrals enabled
+        CreateVendorContractWithGLAccountLine('<2M-CM>');
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+
+        // [GIVEN] The Vendor Subscription Contract Account is not set in the General Posting Setup
+        GeneralPostingSetup.Get(Vendor."Gen. Bus. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
+        GeneralPostingSetup."Vend. Sub. Contract Account" := '';
+        GeneralPostingSetup.Modify(false);
+
+        // [WHEN] The contract invoice is posted
+        PostPurchDocumentAndFetchDeferrals();
+
+        // [THEN] Every deferral entry carries the G/L account from the contract line
+        TotalDeferralCount := VendorContractDeferral.Count();
+        VendorContractDeferral.SetRange("G/L Account No.", LineGLAccount."No.");
+        Assert.RecordCount(VendorContractDeferral, TotalDeferralCount);
+        Assert.AreNotEqual(0, TotalDeferralCount, DeferralsMissingLineGLAccountErr);
+        VendorContractDeferral.FindFirst();
+
+        // [THEN] The invoice posting does not post to the G/L account from the contract line
+        GLEntry.SetRange("Document No.", PostedDocumentNo);
+        GLEntry.SetRange("G/L Account No.", LineGLAccount."No.");
+        Assert.RecordIsEmpty(GLEntry);
+
+        // [WHEN] The contract deferrals are released for the first deferral posting date
+        PostingDate := VendorContractDeferral."Posting Date";
+        Commit(); // close transaction before report is called
+        ContractDeferralsRelease.Run(); // ContractDeferralsReleaseRequestPageHandler
+
+        // [THEN] The released amount is posted to the G/L account from the contract line
+        VendorContractDeferral.SetRange("G/L Account No.");
+        VendorContractDeferral.SetRange(Released, true);
+        VendorContractDeferral.CalcSums(Amount);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(VendorContractDeferral.Amount, GLEntry.Amount, ReleasedAmountNotPostedToLineGLAccountErr);
+        Assert.AreNotEqual(0, GLEntry.Amount, ReleasedAmountNotPostedToLineGLAccountErr);
     end;
 
     [Test]
@@ -906,8 +1145,7 @@ codeunit 139913 "Vendor Deferrals Test"
         // [GIVEN] All deferral amounts are set to 0 (simulating zero-amount service commitments)
         VendorContractDeferral.Reset();
         VendorContractDeferral.SetRange("Document No.", PostedDocumentNo);
-        VendorContractDeferral.ModifyAll(Amount, 0, false);
-        VendorContractDeferral.ModifyAll("Discount Amount", 0, false);
+        VendorContractDeferral.ModifyAll(Amount, 0, "Discount Amount", 0, false);
         VendorContractDeferral.FindFirst();
 
         // [WHEN] Release deferrals is run
@@ -948,6 +1186,236 @@ codeunit 139913 "Vendor Deferrals Test"
         // [THEN] An error is raised preventing double deferrals
         asserterror PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
         Assert.ExpectedError(DeferralCodeCannotBeUsedWithContractDeferralsErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure SinglePeriodDeferralFullMonthHasCorrectDays()
+    var
+        FirstDayOfBillingPeriod: Date;
+        LastDayOfBillingPeriod: Date;
+        ExpectedNumberOfDays: Integer;
+    begin
+        // [SCENARIO 10097] When billing covers a full calendar month (1st to last day), the single deferral period has Number of Days equal to the calendar days in that month
+        Initialize();
+
+        // [GIVEN] A vendor contract with deferrals starting on the 1st of the month
+        CreateVendorContractWithDeferrals('<-CY>', true);
+
+        // [WHEN] Billing covers start of the month to end of the month and the document is posted
+        CreateBillingProposalAndCreateBillingDocuments('<-CY>', '<-CY+CM>');
+        PostPurchDocumentAndFetchDeferrals();
+
+        // [THEN] Exactly 1 deferral period is created with Number of Days equal to the days in the month and Amount equal to Deferral Base Amount
+        FirstDayOfBillingPeriod := CalcDate('<-CY>', WorkDate());
+        LastDayOfBillingPeriod := CalcDate('<-CY+CM>', WorkDate());
+        ExpectedNumberOfDays := LastDayOfBillingPeriod - FirstDayOfBillingPeriod + 1;
+        Assert.AreEqual(1, VendorContractDeferral.Count(), SingleDeferralFullMonthExpectedErr);
+        Assert.AreEqual(ExpectedNumberOfDays, VendorContractDeferral."Number of Days", NumberOfDaysFullMonthMismatchErr);
+        Assert.AreEqual(VendorContractDeferral."Deferral Base Amount", VendorContractDeferral.Amount, AmountMismatchErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure SinglePeriodDeferralMidToEndOfMonthHasCorrectDays()
+    var
+        FirstDayOfBillingPeriod: Date;
+        LastDayOfBillingPeriod: Date;
+        ExpectedNumberOfDays: Integer;
+    begin
+        // [SCENARIO 10097] When billing starts mid-month and ends at the last day of the month, the single deferral period has Number of Days equal to the remaining days.
+        Initialize();
+
+        // [GIVEN] A vendor contract with deferrals starting mid-month.
+        CreateVendorContractWithDeferrals('<-CY+14D>', true);
+
+        // [WHEN] Billing covers mid-month to last day of the month and the document is posted.
+        CreateBillingProposalAndCreateBillingDocuments('<-CY+14D>', '<-CY+CM>');
+        PostPurchDocumentAndFetchDeferrals();
+
+        // [THEN] Verify exactly 1 deferral period is created with Number of Days equal to the remaining days in the month and Amount equal to Deferral Base Amount.
+        FirstDayOfBillingPeriod := CalcDate('<-CY+14D>', WorkDate());
+        LastDayOfBillingPeriod := CalcDate('<-CY+CM>', WorkDate());
+        ExpectedNumberOfDays := LastDayOfBillingPeriod - FirstDayOfBillingPeriod + 1;
+        Assert.AreEqual(1, VendorContractDeferral.Count(), SingleDeferralMidToEndExpectedErr);
+        Assert.AreEqual(ExpectedNumberOfDays, VendorContractDeferral."Number of Days", NumberOfDaysRemainingMismatchErr);
+        Assert.AreEqual(VendorContractDeferral."Deferral Base Amount", VendorContractDeferral.Amount, AmountMismatchErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure SinglePeriodDeferralStartToMidMonthHasCorrectDays()
+    var
+        FirstDayOfBillingPeriod: Date;
+        LastDayOfBillingPeriod: Date;
+        ExpectedNumberOfDays: Integer;
+    begin
+        // [SCENARIO 10097] When billing starts on the 1st and ends mid-month, the single deferral period has Number of Days equal to the actual schedule days, not full calendar month days.
+        Initialize();
+
+        // [GIVEN] A vendor contract with deferrals starting on the 1st of the month.
+        CreateVendorContractWithDeferrals('<-CY>', true);
+
+        // [WHEN] Billing starts on the 1st and ends mid-month and the document is posted.
+        CreateBillingProposalAndCreateBillingDocuments('<-CY>', '<-CY+14D>');
+        PostPurchDocumentAndFetchDeferrals();
+
+        // [THEN] Verify exactly 1 deferral period is created with Number of Days = 15 and Amount equal to Deferral Base Amount.
+        FirstDayOfBillingPeriod := CalcDate('<-CY>', WorkDate());
+        LastDayOfBillingPeriod := CalcDate('<-CY+14D>', WorkDate());
+        ExpectedNumberOfDays := LastDayOfBillingPeriod - FirstDayOfBillingPeriod + 1;
+        Assert.AreEqual(1, VendorContractDeferral.Count(), SingleDeferralStartToMidExpectedErr);
+        Assert.AreEqual(ExpectedNumberOfDays, VendorContractDeferral."Number of Days", NumberOfDaysScheduleMismatchErr);
+        Assert.AreEqual(VendorContractDeferral."Deferral Base Amount", VendorContractDeferral.Amount, AmountMismatchErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure SinglePeriodDeferralMidToMidMonthHasCorrectDays()
+    var
+        FirstDayOfBillingPeriod: Date;
+        LastDayOfBillingPeriod: Date;
+        ExpectedNumberOfDays: Integer;
+    begin
+        // [SCENARIO 10097] When billing starts mid-month and ends mid-month, the single deferral period has Number of Days equal to the date range, not partial month days.
+        Initialize();
+
+        // [GIVEN] A vendor contract with deferrals starting mid-month.
+        CreateVendorContractWithDeferrals('<-CY+14D>', true);
+
+        // [WHEN] Billing starts mid-month and ends mid-month and the document is posted.
+        CreateBillingProposalAndCreateBillingDocuments('<-CY+14D>', '<-CY+24D>');
+        PostPurchDocumentAndFetchDeferrals();
+
+        // [THEN] Verify exactly 1 deferral period is created with Number of Days = 11 and Amount equal to Deferral Base Amount
+        FirstDayOfBillingPeriod := CalcDate('<-CY+14D>', WorkDate());
+        LastDayOfBillingPeriod := CalcDate('<-CY+24D>', WorkDate());
+        ExpectedNumberOfDays := LastDayOfBillingPeriod - FirstDayOfBillingPeriod + 1;
+        Assert.AreEqual(1, VendorContractDeferral.Count(), SingleDeferralMidToMidExpectedErr);
+        Assert.AreEqual(ExpectedNumberOfDays, VendorContractDeferral."Number of Days", NumberOfDaysDateRangeMismatchErr);
+        Assert.AreEqual(VendorContractDeferral."Deferral Base Amount", VendorContractDeferral.Amount, AmountMismatchErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure MultiPeriodFirstPartialMonthDeferralHasCorrectDays()
+    var
+        FirstDayOfBillingPeriod: Date;
+        ExpectedFirstMonthDays: Integer;
+    begin
+        // [SCENARIO 10097] When billing starts mid-month and spans multiple months, the first deferral period has Number of Days equal to the remaining days in the start month
+        Initialize();
+
+        // [GIVEN] A vendor contract with deferrals starting mid-month.
+        CreateVendorContractWithDeferrals('<-CY+14D>', true);
+
+        // [WHEN] Billing starts mid-month and spans multiple months and the document is posted.
+        CreateBillingProposalAndCreateBillingDocuments('<-CY+14D>', '<CY>');
+        PostPurchDocumentAndFetchDeferrals();
+
+        // [THEN] Verify multiple deferral periods are created and the first one has Number of Days equal to the remaining days in January
+        FirstDayOfBillingPeriod := CalcDate('<-CY+14D>', WorkDate());
+        ExpectedFirstMonthDays := CalcDate('<CM>', FirstDayOfBillingPeriod) - FirstDayOfBillingPeriod + 1;
+        Assert.IsTrue(VendorContractDeferral.Count() > 1, MultipleDeferralPeriodsExpectedErr);
+        Assert.AreEqual(ExpectedFirstMonthDays, VendorContractDeferral."Number of Days", FirstPartialMonthRemainingDaysMismatchErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure MultiPeriodLastPartialMonthDeferralHasCorrectDays()
+    var
+        LastDayOfBillingPeriod: Date;
+        ExpectedLastMonthDays: Integer;
+    begin
+        // [SCENARIO 10097] When billing starts on 1st and ends mid-month in a later month, the last deferral period has Number of Days equal to the day-of-month of the end date.
+        Initialize();
+
+        // [GIVEN] A vendor contract with deferrals starting on 1st.
+        CreateVendorContractWithDeferrals('<-CY>', true);
+
+        // [WHEN] Billing covers 1st to mid-month in a later month and the document is posted.
+        CreateBillingProposalAndCreateBillingDocuments('<-CY>', '<-CY+6M+19D>');
+        PostPurchDocumentAndFetchDeferrals();
+
+        // [THEN] Verify the last deferral period has Number of Days equal to the day-of-month of the billing end date.
+        LastDayOfBillingPeriod := CalcDate('<-CY+6M+19D>', WorkDate());
+        ExpectedLastMonthDays := Date2DMY(LastDayOfBillingPeriod, 1);
+        VendorContractDeferral.FindLast();
+        Assert.AreEqual(ExpectedLastMonthDays, VendorContractDeferral."Number of Days", LastPartialMonthDaysOfEndDateMismatchErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure MultiPeriodFullMonthsDeferralHasCorrectDays()
+    var
+        DeferralCount: Integer;
+        i: Integer;
+    begin
+        // [SCENARIO 10097] When billing spans multiple full months (1st to last day), every deferral period has Number of Days equal to the calendar days in its respective month.
+        Initialize();
+
+        // [GIVEN] A vendor contract with deferrals starting on 1st.
+        CreateVendorContractWithDeferrals('<-CY>', true);
+
+        // [WHEN] Billing covers 1st to last day of a later month (full months only) and the document is posted.
+        CreateBillingProposalAndCreateBillingDocuments('<-CY>', '<-CY+5M+CM>');
+        PostPurchDocumentAndFetchDeferrals();
+
+        // [THEN] Verify each deferral period has Number of Days equal to the calendar days in that month.
+        DeferralCount := VendorContractDeferral.Count();
+        Assert.IsTrue(DeferralCount > 1, MultipleDeferralPeriodsExpectedErr);
+        for i := 1 to DeferralCount do begin
+            Assert.AreEqual(
+                Date2DMY(CalcDate('<CM>', VendorContractDeferral."Posting Date"), 1),
+                VendorContractDeferral."Number of Days",
+                FullMonthDaysMismatchErr);
+            if i < DeferralCount then
+                VendorContractDeferral.Next();
+        end;
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure MultiPeriodBothPartialMonthsDeferralHasCorrectDays()
+    var
+        FirstDayOfBillingPeriod: Date;
+        LastDayOfBillingPeriod: Date;
+        ExpectedFirstMonthDays: Integer;
+        ExpectedLastMonthDays: Integer;
+        DeferralCount: Integer;
+        i: Integer;
+    begin
+        // [SCENARIO 10097] When billing starts mid-month and ends mid-month in a later month, the first period uses remaining days, middle periods use full calendar days, and the last period uses day-of-month of end date.
+        Initialize();
+
+        // [GIVEN] A vendor contract with deferrals starting mid-month.
+        CreateVendorContractWithDeferrals('<-CY+14D>', true);
+
+        // [WHEN] Billing covers partial first and last months and the document is posted.
+        CreateBillingProposalAndCreateBillingDocuments('<-CY+14D>', '<-CY+6M+19D>');
+        PostPurchDocumentAndFetchDeferrals();
+
+        // [THEN] Verify first partial month has Number of Days equal to remaining days in the month.
+        FirstDayOfBillingPeriod := CalcDate('<-CY+14D>', WorkDate());
+        LastDayOfBillingPeriod := CalcDate('<-CY+6M+19D>', WorkDate());
+        ExpectedFirstMonthDays := CalcDate('<CM>', FirstDayOfBillingPeriod) - FirstDayOfBillingPeriod + 1;
+        ExpectedLastMonthDays := Date2DMY(LastDayOfBillingPeriod, 1);
+        DeferralCount := VendorContractDeferral.Count();
+        Assert.IsTrue(DeferralCount > 2, MultiplePartialDeferralPeriodsExpectedErr);
+        Assert.AreEqual(ExpectedFirstMonthDays, VendorContractDeferral."Number of Days", FirstPartialMonthDaysMismatchErr);
+        VendorContractDeferral.Next();
+
+        // [THEN] Verify middle full months have Number of Days equal to calendar days in each month.
+        for i := 2 to DeferralCount - 1 do begin
+            Assert.AreEqual(
+                Date2DMY(CalcDate('<CM>', VendorContractDeferral."Posting Date"), 1),
+                VendorContractDeferral."Number of Days",
+                FullMonthDaysMismatchErr);
+            VendorContractDeferral.Next();
+        end;
+
+        // [THEN] Verify last partial month has Number of Days equal to day-of-month of the end date.
+        Assert.AreEqual(ExpectedLastMonthDays, VendorContractDeferral."Number of Days", LastPartialMonthDaysMismatchErr);
     end;
 
     [Test]
@@ -1207,6 +1675,56 @@ codeunit 139913 "Vendor Deferrals Test"
         ContractTestLibrary.CreateVendorContractAndCreateContractLinesForItems(VendorContract, ServiceObject, Vendor."No.");
     end;
 
+    local procedure CreateVendorContractWithGLAccountLine(BillingDateFormula: Text)
+    var
+        TempServiceCommitment: Record "Subscription Line" temporary;
+    begin
+        ContractTestLibrary.CreateVendorInLCY(Vendor);
+        LineGLAccount.Get(LibraryERM.CreateGLAccountWithPurchSetup());
+        ContractTestLibrary.CreateServiceObjectForGLAccountWithServiceCommitments(ServiceObject, LineGLAccount, 0, 1, '<1M>', '<1M>', CalcDate(BillingDateFormula, WorkDate()), 1200);
+
+        ContractTestLibrary.CreateVendorContract(VendorContract, Vendor."No.");
+        ContractTestLibrary.FillTempServiceCommitmentForVendor(TempServiceCommitment, ServiceObject, VendorContract);
+        ContractTestLibrary.CreateVendorContractLinesFromServiceCommitments(VendorContract, TempServiceCommitment);
+        ContractTestLibrary.SetGeneralPostingSetup(Vendor."Gen. Bus. Posting Group", LineGLAccount."Gen. Prod. Posting Group", false, Enum::"Service Partner"::Vendor);
+        GeneralPostingSetup.Get(Vendor."Gen. Bus. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
+        if GeneralPostingSetup."Purch. Line Disc. Account" = '' then begin
+            GeneralPostingSetup."Purch. Line Disc. Account" := LibraryERM.CreateGLAccountNo();
+            GeneralPostingSetup.Modify(false);
+        end;
+    end;
+
+    local procedure CreateVendorContractWithPositiveAndNegativeQuantityLines(NegativeLineCalculationBaseFactor: Decimal)
+    var
+        NegativeQtyServiceObject: Record "Subscription Header";
+        SubscriptionLine: Record "Subscription Line";
+        TempSubscriptionLine: Record "Subscription Line" temporary;
+        CalculationBaseAmount: Decimal;
+    begin
+        CreateVendorContractWithDeferrals('<2M-CM>', true);
+        SubscriptionLine.SetRange("Subscription Header No.", ServiceObject."No.");
+        SubscriptionLine.SetRange(Partner, SubscriptionLine.Partner::Vendor);
+        SubscriptionLine.FindFirst();
+        CalculationBaseAmount := SubscriptionLine."Calculation Base Amount";
+        PositiveQtyContractLineNo := SubscriptionLine."Subscription Contract Line No.";
+
+        ContractTestLibrary.CreateServiceObjectForItem(NegativeQtyServiceObject, Item."No.");
+        // Quantity validation rejects negative values; such subscriptions exist from contract extensions made before the Extend Contract page enforced it
+        NegativeQtyServiceObject.Quantity := -1;
+        NegativeQtyServiceObject.Modify(false);
+        NegativeQtyServiceObject.InsertServiceCommitmentsFromServCommPackage(CalcDate('<2M-CM>', WorkDate()), ServiceCommitmentPackage);
+
+        SubscriptionLine.SetRange("Subscription Header No.", NegativeQtyServiceObject."No.");
+        SubscriptionLine.FindFirst();
+        SubscriptionLine.Validate("Calculation Base Amount", Round(CalculationBaseAmount * NegativeLineCalculationBaseFactor, GLSetup."Amount Rounding Precision"));
+        SubscriptionLine.Modify(false);
+
+        ContractTestLibrary.FillTempServiceCommitmentForVendor(TempSubscriptionLine, NegativeQtyServiceObject, VendorContract);
+        ContractTestLibrary.CreateVendorContractLinesFromServiceCommitments(VendorContract, TempSubscriptionLine);
+        SubscriptionLine.Get(SubscriptionLine."Entry No.");
+        NegativeQtyContractLineNo := SubscriptionLine."Subscription Contract Line No.";
+    end;
+
     local procedure FetchAndTestUpdatedVendorContractDeferral()
     var
         UpdatedVendorContractDeferral: Record "Vend. Sub. Contract Deferral";
@@ -1313,6 +1831,7 @@ codeunit 139913 "Vendor Deferrals Test"
         CorrectPostedPurchaseInvoice.CreateCreditMemoCopyDocument(PurchaseInvoiceHeader, PurchaseCrMemoHeader);
         PurchaseCrMemoHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
         PurchaseCrMemoHeader.Modify(false);
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
         CorrectedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
     end;
 
@@ -1333,6 +1852,19 @@ codeunit 139913 "Vendor Deferrals Test"
     begin
         PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
         PurchaseInvoiceHeader.Get(PostedDocumentNo);
+    end;
+
+    local procedure ReleaseVendorContractDeferralsOfDocument(DocumentNoFilter: Text)
+    var
+        DocumentDeferral: Record "Vend. Sub. Contract Deferral";
+        ContractDeferralsRelease: Report "Contract Deferrals Release";
+    begin
+        DocumentDeferral.SetFilter("Document No.", DocumentNoFilter);
+        DocumentDeferral.SetCurrentKey("Posting Date");
+        DocumentDeferral.FindLast();
+        PostingDate := DocumentDeferral."Posting Date";
+        Commit(); // close transaction before report is called
+        ContractDeferralsRelease.Run(); // ContractDeferralsReleaseRequestPageHandler
     end;
 
     local procedure SetPostingAllowTo(PostingTo: Date)
@@ -1382,6 +1914,55 @@ codeunit 139913 "Vendor Deferrals Test"
         VendorContractDeferral.TestField("Vendor No.", PurchaseHeader."Buy-from Vendor No.");
         VendorContractDeferral.TestField("Pay-to Vendor No.", PurchaseHeader."Pay-to Vendor No.");
         VendorContractDeferral.TestField("Document Posting Date", PurchaseHeader."Posting Date");
+    end;
+
+    local procedure VerifyVendorDeferralGLEntries(DocumentNoFilter: Text; ExpectedContractAccountAmount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GeneralPostingSetup.Get(Vendor."Gen. Bus. Posting Group", Item."Gen. Prod. Posting Group");
+        GLEntry.SetFilter("Document No.", DocumentNoFilter);
+        GLEntry.SetRange("G/L Account No.", GeneralPostingSetup."Vend. Sub. Contr. Def. Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, DeferralAccountNotClearedErr);
+        GLEntry.SetRange("G/L Account No.", GeneralPostingSetup."Vend. Sub. Contract Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(ExpectedContractAccountAmount, GLEntry.Amount, ContractAccountAmountMismatchErr);
+    end;
+
+    local procedure VerifyVendorDeferralSignsPerContractLine(DocumentNo: Code[20])
+    var
+        DocumentDeferral: Record "Vend. Sub. Contract Deferral";
+    begin
+        DocumentDeferral.SetRange("Document No.", DocumentNo);
+        DocumentDeferral.SetRange("Subscription Contract Line No.", PositiveQtyContractLineNo);
+        Assert.RecordIsNotEmpty(DocumentDeferral);
+        DocumentDeferral.SetFilter(Amount, '<=0');
+        Assert.IsTrue(DocumentDeferral.IsEmpty(), PositiveLineDeferralSignErr);
+
+        DocumentDeferral.SetRange(Amount);
+        DocumentDeferral.SetRange("Subscription Contract Line No.", NegativeQtyContractLineNo);
+        Assert.RecordIsNotEmpty(DocumentDeferral);
+        DocumentDeferral.SetFilter(Amount, '>=0');
+        Assert.IsTrue(DocumentDeferral.IsEmpty(), NegativeLineDeferralSignErr);
+    end;
+
+    local procedure VerifyVendorDeferralsOffsetForContractLine(InvoiceNo: Code[20]; CreditMemoNo: Code[20]; ContractLineNo: Integer)
+    var
+        DocumentDeferral: Record "Vend. Sub. Contract Deferral";
+    begin
+        DocumentDeferral.SetRange("Subscription Contract Line No.", ContractLineNo);
+        DocumentDeferral.SetRange("Document No.", CreditMemoNo);
+        Assert.RecordIsNotEmpty(DocumentDeferral);
+        DocumentDeferral.SetFilter("Document No.", '%1|%2', InvoiceNo, CreditMemoNo);
+        DocumentDeferral.CalcSums(Amount);
+        Assert.AreEqual(0, DocumentDeferral.Amount, DeferralsNotOffsetErr);
+    end;
+
+    local procedure VerifyVendorDeferralsOffsetPerContractLine(InvoiceNo: Code[20]; CreditMemoNo: Code[20])
+    begin
+        VerifyVendorDeferralsOffsetForContractLine(InvoiceNo, CreditMemoNo, PositiveQtyContractLineNo);
+        VerifyVendorDeferralsOffsetForContractLine(InvoiceNo, CreditMemoNo, NegativeQtyContractLineNo);
     end;
 
     local procedure SetJournalTemplateNameMandatory(NewValue: Boolean)

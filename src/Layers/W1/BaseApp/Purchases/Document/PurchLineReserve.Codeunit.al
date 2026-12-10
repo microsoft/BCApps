@@ -6,6 +6,7 @@ namespace Microsoft.Purchases.Document;
 
 using Microsoft.Foundation.Navigate;
 using Microsoft.Foundation.UOM;
+using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
@@ -13,6 +14,7 @@ using Microsoft.Inventory.Planning;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Purchases.History;
 using Microsoft.Sales.Document;
+using Microsoft.Warehouse.Document;
 
 codeunit 99000834 "Purch. Line-Reserve"
 {
@@ -307,10 +309,22 @@ codeunit 99000834 "Purch. Line-Reserve"
             ReservationEntry.ModifyAll("Planning Flexibility", PurchaseLine."Planning Flexibility");
     end;
 
+    internal procedure SynchronizeApplToItemEntry(PurchaseLine: Record "Purchase Line"; PreviousApplToItemEntry: BigInteger)
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        PurchaseLine.SetReservationFilters(ReservationEntry);
+        ReservationEntry.SetRange(Positive, false);
+        ReservationEntry.SetFilter(
+            "Appl.-to Item Entry", '%1|%2', 0, PreviousApplToItemEntry);
+        ReservationEntry.ModifyAll("Appl.-to Item Entry", PurchaseLine."Appl.-to Item Entry");
+    end;
+
     procedure TransferPurchLineToItemJnlLine(var PurchaseLine: Record "Purchase Line"; var ItemJournalLine: Record "Item Journal Line"; TransferQty: Decimal; var CheckApplToItemEntry: Boolean) Result: Decimal
     var
         OldReservationEntry: Record "Reservation Entry";
         OppositeReservationEntry: Record "Reservation Entry";
+        ApplyToItemEntryNo: BigInteger;
         NotFullyReserved: Boolean;
         IsHandled: Boolean;
     begin
@@ -353,16 +367,21 @@ codeunit 99000834 "Purch. Line-Reserve"
                 OldReservationEntry.TestItemFields(PurchaseLine."No.", PurchaseLine."Variant Code", PurchaseLine."Location Code");
 
                 if CheckApplToItemEntry then begin
+                    ApplyToItemEntryNo := OldReservationEntry."Appl.-to Item Entry";
                     if OldReservationEntry."Reservation Status" = OldReservationEntry."Reservation Status"::Reservation then begin
                         OppositeReservationEntry.Get(OldReservationEntry."Entry No.", not OldReservationEntry.Positive);
                         if OppositeReservationEntry."Source Type" <> Database::"Item Ledger Entry" then
-                            NotFullyReserved := true;
+                            NotFullyReserved := true
+                        else
+                            if ApplyToItemEntryNo = 0 then
+                                ApplyToItemEntryNo := OppositeReservationEntry."Source Ref. No.";
                     end else
                         NotFullyReserved := true;
 
                     if OldReservationEntry."Item Tracking" <> OldReservationEntry."Item Tracking"::None then begin
-                        OldReservationEntry.TestField("Appl.-to Item Entry");
-                        CreateReservEntry.SetApplyToEntryNo(OldReservationEntry."Appl.-to Item Entry");
+                        if ApplyToItemEntryNo = 0 then
+                            OldReservationEntry.TestField("Appl.-to Item Entry");
+                        CreateReservEntry.SetApplyToEntryNo(ApplyToItemEntryNo);
                         CheckApplToItemEntry := false;
                     end;
                 end;
@@ -519,6 +538,8 @@ codeunit 99000834 "Purch. Line-Reserve"
         ItemTrackingLines: Page "Item Tracking Lines";
     begin
         InitFromPurchLine(TrackingSpecification, PurchaseLine);
+        if SecondSourceQuantityArray[1] = Database::"Warehouse Shipment Line" then
+            TrackingSpecification."Bin Code" := '';
         ItemTrackingLines.SetSourceSpec(TrackingSpecification, PurchaseLine."Expected Receipt Date");
         ItemTrackingLines.SetSecondSourceQuantity(SecondSourceQuantityArray);
         OnCallItemTrackingOnBeforeItemTrackingFormRunModal(PurchaseLine, ItemTrackingLines);
@@ -687,12 +708,16 @@ codeunit 99000834 "Purch. Line-Reserve"
     local procedure SetReservSourceFor(SourceRecordRef: RecordRef; var ReservationEntry: Record "Reservation Entry"; var CaptionText: Text)
     var
         PurchaseLine: Record "Purchase Line";
+        Item: Record Item;
     begin
         SourceRecordRef.SetTable(PurchaseLine);
         PurchaseLine.TestField("Job No.", '');
         PurchaseLine.TestField("Drop Shipment", false);
         PurchaseLine.TestField(Type, PurchaseLine.Type::Item);
         PurchaseLine.TestField("Expected Receipt Date");
+        Item.SetLoadFields(Reserve);
+        Item.Get(PurchaseLine."No.");
+        Item.TestField(Reserve);
 
         PurchaseLine.SetReservationEntry(ReservationEntry);
 
@@ -704,7 +729,7 @@ codeunit 99000834 "Purch. Line-Reserve"
         exit(Enum::"Reservation Summary Type"::"Purchase Quote".AsInteger());
     end;
 
-    local procedure MatchThisEntry(EntryNo: Integer): Boolean
+    local procedure MatchThisEntry(EntryNo: BigInteger): Boolean
     begin
         exit(EntryNo in [Enum::"Reservation Summary Type"::"Purchase Quote".AsInteger() ..
                          Enum::"Reservation Summary Type"::"Purchase Return Order".AsInteger()]);
@@ -934,7 +959,7 @@ codeunit 99000834 "Purch. Line-Reserve"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reservation Management", 'OnAfterAutoReserveOneLine', '', false, false)]
-    local procedure OnAfterAutoReserveOneLine(ReservSummEntryNo: Integer; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; Search: Text[1]; NextStep: Integer; CalcReservEntry: Record "Reservation Entry"; CalcReservEntry2: Record "Reservation Entry"; Positive: Boolean; var sender: Codeunit "Reservation Management")
+    local procedure OnAfterAutoReserveOneLine(ReservSummEntryNo: BigInteger; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; Search: Text[1]; NextStep: Integer; CalcReservEntry: Record "Reservation Entry"; CalcReservEntry2: Record "Reservation Entry"; Positive: Boolean; var sender: Codeunit "Reservation Management")
     begin
         if MatchThisEntry(ReservSummEntryNo) then
             AutoReservePurchLine(
@@ -942,7 +967,7 @@ codeunit 99000834 "Purch. Line-Reserve"
                 Description, AvailabilityDate, Search, NextStep, Positive);
     end;
 
-    local procedure AutoReservePurchLine(var CalcReservEntry: Record "Reservation Entry"; var sender: Codeunit "Reservation Management"; ReservSummEntryNo: Integer; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; Search: Text[1]; NextStep: Integer; Positive: Boolean)
+    local procedure AutoReservePurchLine(var CalcReservEntry: Record "Reservation Entry"; var sender: Codeunit "Reservation Management"; ReservSummEntryNo: BigInteger; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; Search: Text[1]; NextStep: Integer; Positive: Boolean)
     var
         CallTrackingSpecification: Record "Tracking Specification";
         PurchLine: Record "Purchase Line";
@@ -1106,7 +1131,7 @@ codeunit 99000834 "Purch. Line-Reserve"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeAutoReservePurchLine(ReservSummEntryNo: Integer; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; var IsReserved: Boolean; var Search: Text[1]; var NextStep: Integer; CalcReservEntry: Record "Reservation Entry")
+    local procedure OnBeforeAutoReservePurchLine(ReservSummEntryNo: BigInteger; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; var IsReserved: Boolean; var Search: Text[1]; var NextStep: Integer; CalcReservEntry: Record "Reservation Entry")
     begin
     end;
 
@@ -1116,7 +1141,7 @@ codeunit 99000834 "Purch. Line-Reserve"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterAutoReservePurchLine(var PurchLine: Record "Purchase Line"; ReservSummEntryNo: Integer; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date)
+    local procedure OnAfterAutoReservePurchLine(var PurchLine: Record "Purchase Line"; ReservSummEntryNo: BigInteger; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date)
     begin
     end;
 
@@ -1153,13 +1178,6 @@ codeunit 99000834 "Purch. Line-Reserve"
             ActionMessageEntry."Source Type" := Database::"Purchase Line";
     end;
 
-#if not CLEAN27
-    [Obsolete('This event is never raised.', '27.0')]
-    [IntegrationEvent(false, false)]
-    local procedure OnSetSourceForReservationOnBeforeUpdateReservation(var ReservEntry: Record "Reservation Entry"; PurchLine: Record "Purchase Line")
-    begin
-    end;
-#endif
     // codeunit Create Reserv. Entry
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Create Reserv. Entry", 'OnCheckSourceTypeSubtype', '', false, false)]
@@ -1208,6 +1226,8 @@ codeunit 99000834 "Purch. Line-Reserve"
     end;
 
     procedure InitFromPurchLine(var TransactionSpecification: Record "Tracking Specification"; PurchLine: Record "Purchase Line")
+    var
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
     begin
         TransactionSpecification.Init();
         TransactionSpecification.SetItemData(
@@ -1215,6 +1235,10 @@ codeunit 99000834 "Purch. Line-Reserve"
           PurchLine."Qty. per Unit of Measure", PurchLine."Qty. Rounding Precision (Base)");
         TransactionSpecification.SetSource(
           Database::"Purchase Line", PurchLine."Document Type".AsInteger(), PurchLine."Document No.", PurchLine."Line No.", '', 0);
+        if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
+            PurchLine."No.", PurchLine."Appl.-to Item Entry")
+        then
+            TransactionSpecification."Appl.-to Item Entry" := PurchLine."Appl.-to Item Entry";
         if PurchLine.IsCreditDocType() then
             TransactionSpecification.SetQuantities(
               PurchLine."Quantity (Base)", PurchLine."Return Qty. to Ship", PurchLine."Return Qty. to Ship (Base)",

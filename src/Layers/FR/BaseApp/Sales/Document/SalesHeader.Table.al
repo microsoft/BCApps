@@ -1433,6 +1433,7 @@ table 36 "Sales Header"
             trigger OnValidate()
             var
                 Customer: Record Customer;
+                CustomerToValidate: Record Customer;
                 VATRegistrationLog: Record "VAT Registration Log";
                 VATRegistrationNoFormat: Record "VAT Registration No. Format";
                 VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
@@ -1469,7 +1470,6 @@ table 36 "Sales Header"
                 if not VATRegistrationNoFormat.Test("VAT Registration No.", ApplicableCountryCode, Customer."No.", DATABASE::Customer) then
                     exit;
 
-                ApplicableCountryCode := Customer."Country/Region Code";
                 if ApplicableCountryCode = '' then
                     ApplicableCountryCode := VATRegistrationNoFormat."Country/Region Code";
 
@@ -1481,8 +1481,11 @@ table 36 "Sales Header"
                     exit;
                 end;
 
+                // Validate the number entered on the document, not the one stored on the customer card.
+                CustomerToValidate := Customer;
+                CustomerToValidate."VAT Registration No." := "VAT Registration No.";
                 VATRegistrationLogMgt.CheckVIESForVATNo(
-                    ResultRecRef, VATRegistrationLog, Customer, Customer."No.",
+                    ResultRecRef, VATRegistrationLog, CustomerToValidate, Customer."No.",
                     ApplicableCountryCode, VATRegistrationLog."Account Type"::Customer.AsInteger());
 
                 if VATRegistrationLog.Status = VATRegistrationLog.Status::Valid then begin
@@ -2105,13 +2108,7 @@ table 36 "Sales Header"
         /// <summary>
         /// Specifies the package tracking number from the shipping agent.
         /// </summary>
-#if not CLEAN27
-#pragma warning disable AS0086
-#endif
         field(106; "Package Tracking No."; Text[50])
-#if not CLEAN27
-#pragma warning restore AS0086
-#endif
         {
             Caption = 'Package Tracking No.';
             ToolTip = 'Specifies the shipping agent''s package number.';
@@ -2733,7 +2730,7 @@ table 36 "Sales Header"
         /// <summary>
         /// Specifies the entry number of the incoming document that created this sales document.
         /// </summary>
-        field(165; "Incoming Document Entry No."; Integer)
+        field(165; "Incoming Document Entry No."; BigInteger)
         {
             Caption = 'Incoming Document Entry No.';
             ToolTip = 'Specifies the number of the incoming document that this sales document is created for.';
@@ -3646,10 +3643,20 @@ table 36 "Sales Header"
                       RespCenter.TableCaption(), UserSetupMgt.GetSalesFilter("Assigned User ID"));
             end;
         }
+#if not CLEANSCHEMA33
         field(10801; "VAT Paid on Debits"; Boolean)
         {
             Caption = 'VAT Paid on Debits';
+            ObsoleteReason = 'Moved to Sales FR app.';
+#if CLEAN30
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#else
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#endif
         }
+#endif
     }
 
     keys
@@ -4606,7 +4613,10 @@ table 36 "Sales Header"
         ShouldCreateSalsesLine := not TempSalesLine.IsExtendedText();
         OnRecreateSalesLinesHandleSupplementTypesOnAfterCalcShouldCreateSalsesLine(TempSalesLine, ShouldCreateSalsesLine, SalesLine);
         if ShouldCreateSalsesLine then begin
-            CreateSalesLine(TempSalesLine);
+            IsHandled := false;
+            OnBeforeRecreateSalesLine(IsHandled, SalesLine, TempSalesLine, Rec);
+            if not IsHandled then
+                CreateSalesLine(TempSalesLine);
             ExtendedTextAdded := false;
             OnAfterRecreateSalesLine(SalesLine, TempSalesLine, Rec);
 
@@ -6342,7 +6352,7 @@ table 36 "Sales Header"
         OnAfterGetStatusStyleText(Rec, StatusStyleText);
     end;
 
-    local procedure CreateTempAdjmtValueEntries(var TempValueEntry: Record "Value Entry" temporary; ItemLedgEntryNo: Integer)
+    local procedure CreateTempAdjmtValueEntries(var TempValueEntry: Record "Value Entry" temporary; ItemLedgEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -7975,7 +7985,10 @@ table 36 "Sales Header"
         end else
             "Payment Method Code" := BillToCustomer."Payment Method Code";
 
-        AltCustVATRegFacade.UpdateSetupOnBillToCustomerChangeInSalesHeader(Rec, xRec, BillToCustomer);
+        IsHandled := false;
+        OnBeforeUpdateSetupOnBillToCustomerChangeInSalesHeader(Rec, BillToCustomer, IsHandled);
+        if not IsHandled then
+            AltCustVATRegFacade.UpdateSetupOnBillToCustomerChangeInSalesHeader(Rec, xRec, BillToCustomer);
 
         "Customer Posting Group" := BillToCustomer."Customer Posting Group";
         "Currency Code" := BillToCustomer."Currency Code";
@@ -9950,6 +9963,18 @@ table 36 "Sales Header"
     end;
 
     /// <summary>
+    /// Raised before a sales line is recreated from temporary storage, allowing subscribers to replace the standard sales line creation.
+    /// </summary>
+    /// <param name="IsHandled">Set to true to skip the standard CreateSalesLine call.</param>
+    /// <param name="SalesLine">The sales line record being recreated.</param>
+    /// <param name="TempSalesLine">The temporary sales line used as source.</param>
+    /// <param name="SalesHeader">The parent sales header record.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeRecreateSalesLine(var IsHandled: Boolean; var SalesLine: Record "Sales Line"; var TempSalesLine: Record "Sales Line" temporary; var SalesHeader: Record "Sales Header")
+    begin
+    end;
+
+    /// <summary>
     /// Raised after a sales line is recreated from temporary storage.
     /// </summary>
     /// <param name="SalesLine">The recreated sales line record.</param>
@@ -10357,6 +10382,17 @@ table 36 "Sales Header"
     /// <param name="CUrrentFieldNo">The field number that triggered the update.</param>
     [IntegrationEvent(false, false)]
     local procedure OnAfterSetFieldsBilltoCustomer(var SalesHeader: Record "Sales Header"; Customer: Record Customer; xSalesHeader: Record "Sales Header"; SkipBillToContact: Boolean; CUrrentFieldNo: Integer)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised before updating the VAT registration setup on a bill-to customer change in the sales header.
+    /// </summary>
+    /// <param name="SalesHeader">The sales header record being modified.</param>
+    /// <param name="BillToCustomer">The bill-to customer record.</param>
+    /// <param name="IsHandled">Set to true to skip the standard update of the VAT registration setup.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeUpdateSetupOnBillToCustomerChangeInSalesHeader(var SalesHeader: Record "Sales Header"; BillToCustomer: Record Customer; var IsHandled: Boolean)
     begin
     end;
 
@@ -12867,20 +12903,6 @@ table 36 "Sales Header"
     begin
     end;
 
-#if not CLEAN27
-    /// <summary>
-    /// Raised before validating the bill-to name.
-    /// </summary>
-    /// <param name="SalesHeader">The sales header record being validated.</param>
-    /// <param name="Customer">The customer record.</param>
-    /// <param name="IsHandled">Set to true to skip the default validation logic.</param>
-    /// <param name="xSalesHeader">The previous version of the sales header record.</param>
-    [Obsolete('This event is never raised.', '27.0')]
-    [IntegrationEvent(false, false)]
-    local procedure OnBeforeValidateBillToName(var SalesHeader: Record "Sales Header"; var Customer: Record Customer; var IsHandled: Boolean; xSalesHeader: Record "Sales Header")
-    begin
-    end;
-#endif
     /// <summary>
     /// Raised before validating tax liable when validating the ship-to code.
     /// </summary>
@@ -13836,19 +13858,6 @@ table 36 "Sales Header"
     begin
     end;
 
-#if not CLEAN27
-    /// <summary>
-    /// Raised before checking if the document is not fully cancelled.
-    /// </summary>
-    /// <param name="SalesCrMemoHeader">The sales credit memo header record.</param>
-    /// <param name="Result">The result indicating whether the document is not fully cancelled.</param>
-    /// <param name="IsHandled">Set to true to skip the default check logic.</param>
-    [Obsolete('Removed Not used anymore.', '27.0')]
-    [IntegrationEvent(false, false)]
-    local procedure OnBeforeIsNotFullyCancelled(var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var Result: Boolean; var IsHandled: Boolean)
-    begin
-    end;
-#endif
 
     /// <summary>
     /// Raised after the credit limit check.
@@ -13913,17 +13922,6 @@ table 36 "Sales Header"
     end;
 
 
-#if not CLEAN27
-    /// <summary>
-    /// Raised after setting sales line filters when calculating outstanding quantity base.
-    /// </summary>
-    /// <param name="SalesLine">The sales line record with filters applied.</param>
-    [Obsolete('Not used anymore due to new implementation that uses Query. Replaced by OnBeforeCalculateReservableOutstandingQuantityBase.', '27.0')]
-    [IntegrationEvent(false, false)]
-    local procedure OnCalcOutstandingQuantityBaseOnAfterSalesLineSetFilters(var SalesLine: Record "Sales Line")
-    begin
-    end;
-#endif
 
     /// <summary>
     /// Raised before calculating the reservable outstanding quantity base.

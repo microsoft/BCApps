@@ -2044,11 +2044,24 @@ codeunit 6516 "Package Management"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnAfterTestFirstApplyItemLedgerEntryTracking', '', false, false)]
     local procedure ItemJnlPostLineOnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry: Record "Item Ledger Entry"; OldItemLedgEntry: Record "Item Ledger Entry"; ItemTrackingCode: Record "Item Tracking Code")
+    var
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
     begin
+        if ItemTrackingCodeChangeMgt.IsReturnApplicationAcrossTrackingPeriods(
+             ItemLedgEntry, OldItemLedgEntry, OldItemLedgEntry."Entry No.")
+        then
+            exit;
+
         if ItemTrackingCode."Package Specific Tracking" then
             OldItemLedgEntry.TestField("Package No.", ItemLedgEntry."Package No.");
         if ItemLedgEntry."Drop Shipment" and (OldItemLedgEntry."Package No." <> '') then
             OldItemLedgEntry.TestField("Package No.", ItemLedgEntry."Package No.");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnAfterSetTrackingSetupForTransfer', '', false, false)]
+    local procedure ItemJnlPostLineOnAfterSetTrackingSetupForTransfer(var ItemTrackingSetup: Record "Item Tracking Setup"; GlobalItemTrackingSetup: Record "Item Tracking Setup")
+    begin
+        ItemTrackingSetup."Package No. Required" := GlobalItemTrackingSetup."Package No. Required";
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnInitTransValueEntryOnBeforeCalcCostAmounts', '', false, false)]

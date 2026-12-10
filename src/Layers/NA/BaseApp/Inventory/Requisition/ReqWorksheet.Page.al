@@ -703,6 +703,30 @@ page 291 "Req. Worksheet"
                         Rec.ShowReservation();
                     end;
                 }
+                action(AcceptAllActionMessages)
+                {
+                    ApplicationArea = Planning;
+                    Caption = 'Accept all action messages';
+                    Image = Approve;
+                    ToolTip = 'Select Accept Action Message on the selected lines. If only one line is selected, all lines that match the filters in the current worksheet batch are updated.';
+
+                    trigger OnAction()
+                    begin
+                        SetAcceptActionMessages(true);
+                    end;
+                }
+                action(ClearAllAcceptances)
+                {
+                    ApplicationArea = Planning;
+                    Caption = 'Clear all acceptances';
+                    Image = ClearFilter;
+                    ToolTip = 'Clear Accept Action Message on the selected lines. If only one line is selected, all lines that match the filters in the current worksheet batch are updated.';
+
+                    trigger OnAction()
+                    begin
+                        SetAcceptActionMessages(false);
+                    end;
+                }
                 action(CarryOutActionMessage)
                 {
                     ApplicationArea = Planning;
@@ -947,7 +971,6 @@ page 291 "Req. Worksheet"
                 //The property 'PromotedCategory' can only be set if the property 'Promoted' is set to 'true'
                 //PromotedCategory = "Report";
                 RunObject = Report "Inventory Order Details";
-                ToolTip = 'View a list of the orders that have not yet been shipped or received and the items in the orders. It shows the order number, customer''s name, shipment date, order quantity, quantity on back order, outstanding quantity and unit price, as well as possible discount percentage and amount. The quantity on back order and outstanding quantity and amount are totaled for each item. The list can be used to find out whether there are currently shipment problems or any can be expected.';
             }
             action("Inventory Purchase Orders")
             {
@@ -964,6 +987,12 @@ page 291 "Req. Worksheet"
             {
                 Caption = 'Process', Comment = 'Generated from the PromotedActionCategories property index 1.';
 
+                actionref(AcceptAllActionMessages_Promoted; AcceptAllActionMessages)
+                {
+                }
+                actionref(ClearAllAcceptances_Promoted; ClearAllAcceptances)
+                {
+                }
                 actionref(CarryOutActionMessage_Promoted; CarryOutActionMessage)
                 {
                 }
@@ -1172,6 +1201,8 @@ page 291 "Req. Worksheet"
             SetControlAppearanceFromWkshBatch();
             exit;
         end;
+        if GetCurrentJnlBatchName() then
+            exit;
         OnBeforeTemplateSelection(Rec, CurrentJnlBatchName);
         ReqJnlManagement.WkshTemplateSelection(
             PAGE::"Req. Worksheet", false, Enum::"Req. Worksheet Template Type"::"Req.", Rec, JnlSelected);
@@ -1226,6 +1257,20 @@ page 291 "Req. Worksheet"
         CurrPage.Update(false);
     end;
 
+    local procedure SetAcceptActionMessages(Accept: Boolean)
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        CurrPage.SaveRecord();
+        CurrPage.SetSelectionFilter(RequisitionLine);
+        if RequisitionLine.Count() <= 1 then
+            RequisitionLine.Copy(Rec);
+        if ReqJnlManagement.SetAcceptActionMessages(RequisitionLine, Accept) then begin
+            ApprovalMgmt.CleanRequisitionWkshApprovalStatus(Rec, RequisitionWkshBatchApprovalStatus);
+            CurrPage.Update(false);
+        end;
+    end;
+
     local procedure CarryOutActionMsg()
     var
         CarryOutActionMsgReq: Report "Carry Out Action Msg. - Req.";
@@ -1250,6 +1295,20 @@ page 291 "Req. Worksheet"
 
         ShowWorkflowStatusOnBatch := CurrPage.WorkflowStatusBatch.Page.SetFilterOnWorkflowRecord(RequisitionWkshName.RecordId());
         RequisitionWkshName.SetApprovalStateForWkshBatch(RequisitionWkshName, Rec, OpenApprovalEntriesExistForCurrUser, OpenApprovalEntriesOnWkshBatchExist, CanCancelApprovalForWkshBatch, CanRequestFlowApprovalForWkshBatch, CanCancelFlowApprovalForWkshBatch, ApprovalEntriesExistSentByCurrentUser, EnabledWkshBatchWorkflowsExist);
+    end;
+
+    local procedure GetCurrentJnlBatchName(): boolean
+    begin
+       if (Rec."Journal Batch Name" = '') or (Rec."Worksheet Template Name" = '') then
+            exit(false);
+
+        CurrentJnlBatchName := Rec."Journal Batch Name";
+        Rec.FilterGroup := 2;
+        Rec.SetRange("Worksheet Template Name", Rec."Worksheet Template Name");
+        Rec.FilterGroup := 0;
+        ReqJnlManagement.OpenJnl(CurrentJnlBatchName, Rec);
+        SetControlAppearanceFromWkshBatch();
+        exit(true);
     end;
 
     [IntegrationEvent(false, false)]

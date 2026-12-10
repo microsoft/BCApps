@@ -11,6 +11,7 @@ using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Posting;
+using Microsoft.Purchases.Vendor;
 using System.Telemetry;
 using System.Text;
 
@@ -18,6 +19,64 @@ codeunit 5826 "Matched Order Line Mgmt."
 {
     Access = Public;
     Permissions = TableData "Posted Matched Order Line" = RIMD;
+
+    internal procedure ApplyVendorsReceiptOnInvoicePolicy(var PurchaseHeader: Record "Purchase Header")
+    var
+        Vendor: Record Vendor;
+        NewReceiptOnInvoice: Boolean;
+        ResetReceiptOnInvoiceQst: Label 'The vendor''s receipt on invoice policy disables %1, which is currently enabled on this document. Do you want to reset it on the document and its lines?', Comment = '%1 = Receipt on Invoice field caption';
+    begin
+        if not Vendor.Get(PurchaseHeader."Buy-from Vendor No.") then
+            exit;
+        case Vendor."Receipt on Invoice Policy" of
+            Vendor."Receipt on Invoice Policy"::Automatic:
+                NewReceiptOnInvoice := true;
+            Vendor."Receipt on Invoice Policy"::Manual:
+                NewReceiptOnInvoice := false;
+            else
+                exit;
+        end;
+        if PurchaseHeader."Receipt on Invoice" = NewReceiptOnInvoice then
+            exit;
+        if PurchaseHeader."Receipt on Invoice" and not NewReceiptOnInvoice then
+            if GuiAllowed() then
+                if not Confirm(ResetReceiptOnInvoiceQst, false, PurchaseHeader.FieldCaption("Receipt on Invoice")) then
+                    exit;
+
+        PurchaseHeader."Receipt on Invoice" := NewReceiptOnInvoice;
+        ApplyReceiptOnInvoiceToEligibleLines(PurchaseHeader);
+    end;
+
+    internal procedure ApplyReceiptOnInvoiceToLines(PurchaseHeader: Record "Purchase Header")
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        if PurchaseLine.FindSet() then
+            repeat
+                PurchaseLine.Validate("Receipt on Invoice", PurchaseHeader."Receipt on Invoice");
+                PurchaseLine.Modify();
+            until PurchaseLine.Next() = 0;
+    end;
+
+    local procedure ApplyReceiptOnInvoiceToEligibleLines(PurchaseHeader: Record "Purchase Header")
+    var
+        PurchaseLine: Record "Purchase Line";
+        LineReceiptOnInvoice: Boolean;
+        ErrorMessage: Text;
+    begin
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        if PurchaseLine.FindSet() then
+            repeat
+                LineReceiptOnInvoice := PurchaseHeader."Receipt on Invoice";
+                if LineReceiptOnInvoice and not IsLineReceiptOnInvoiceAllowed(PurchaseLine, ErrorMessage) then
+                    LineReceiptOnInvoice := false;
+                PurchaseLine.Validate("Receipt on Invoice", LineReceiptOnInvoice);
+                PurchaseLine.Modify();
+            until PurchaseLine.Next() = 0;
+    end;
 
     internal procedure ProcessMatchedReceiptOnInvoice(var PurchaseLine: Record "Purchase Line")
     var
@@ -38,8 +97,10 @@ codeunit 5826 "Matched Order Line Mgmt."
                     repeat
                         PurchaseLineOrder.GetBySystemId(MatchedOrderLine."Matched Order Line SystemId");
 
+                        PurchaseLineOrder.TestField("Receipt on Invoice");
+                        if not IsReceiptOnInvoiceAllowedForLine(PurchaseLineOrder) then
+                            Error(GetReceiptOnInvoiceLocationErrorText(PurchaseLineOrder));
                         PurchaseHeaderOrder.Get(PurchaseLineOrder."Document Type", PurchaseLineOrder."Document No.");
-                        PurchaseHeaderOrder.TestField("Receipt on Invoice");
                         TempPurchaseHeader := PurchaseHeaderOrder;
                         if TempPurchaseHeader.Insert() then;
 
@@ -51,11 +112,12 @@ codeunit 5826 "Matched Order Line Mgmt."
                     until MatchedOrderLine.Next() = 0;
             until PurchaseLine.Next() = 0;
 
-        if TempPurchaseHeader.FindSet() then
+        if TempPurchaseHeader.FindSet() then begin
             repeat
                 PurchaseHeaderOrder.Get(TempPurchaseHeader."Document Type", TempPurchaseHeader."No.");
                 PurchaseHeaderOrder.Receive := true;
                 PurchaseHeaderOrder.Invoice := false;
+                ExcludeUnmatchedOrderLinesFromReceipt(PurchaseHeaderOrder);
 
                 PurchPost.SetSuppressCommit(true);
                 PurchPost.Run(PurchaseHeaderOrder);
@@ -66,8 +128,30 @@ codeunit 5826 "Matched Order Line Mgmt."
                 PurchaseLineOrder.ModifyAll("Invoicing From Line SystemId", NullGuid);
             until TempPurchaseHeader.Next() = 0;
 
-        FeatureTelemetry.LogUsage('0000SIY', MatchedOrderLinesTok, ReceiptOnInvoiceLbl);
+            FeatureTelemetry.LogUsage('0000SIY', MatchedOrderLinesTok, ReceiptOnInvoiceLbl);
+        end;
         PurchaseLine.SetLoadFields();
+    end;
+
+    /// <summary>
+    /// Sets Qty. to Receive to 0 on the order lines that are not received from the matched invoice being posted.
+    /// The quantity to receive is restored on these lines when the receipt of the order is posted.
+    /// </summary>
+    /// <param name="PurchaseHeaderOrder">The purchase order that is auto-received from the matched invoice.</param>
+    local procedure ExcludeUnmatchedOrderLinesFromReceipt(PurchaseHeaderOrder: Record "Purchase Header")
+    var
+        PurchaseLineOrder: Record "Purchase Line";
+    begin
+        PurchaseLineOrder.SetRange("Document Type", PurchaseHeaderOrder."Document Type");
+        PurchaseLineOrder.SetRange("Document No.", PurchaseHeaderOrder."No.");
+        PurchaseLineOrder.SetRange("Invoicing From Line SystemId", NullGuid);
+        if PurchaseLineOrder.FindSet() then
+            repeat
+                if PurchaseLineOrder."Qty. to Receive" <> 0 then begin
+                    PurchaseLineOrder.Validate("Qty. to Receive", 0);
+                    PurchaseLineOrder.Modify(true);
+                end;
+            until PurchaseLineOrder.Next() = 0;
     end;
 
     internal procedure InsertMatchedOrderLineReceipt(PurchaseLineOrder: Record "Purchase Line"; var PurchRcptLine: Record "Purch. Rcpt. Line")
@@ -97,8 +181,8 @@ codeunit 5826 "Matched Order Line Mgmt."
             exit;
 
         if PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::Order then
-            if PurchaseHeader."Receipt on Invoice" and IsNullGuid(PurchaseLine."Invoicing From Line SystemId") then
-                Error(ReceiptOnInvoicePostFromMatchedInvoiceErr, PurchaseHeader.FieldCaption("Receipt on Invoice"));
+            if PurchaseLine."Receipt on Invoice" and IsNullGuid(PurchaseLine."Invoicing From Line SystemId") and (PurchaseLine."Qty. to Receive" <> 0) then
+                Error(ReceiptOnInvoicePostFromMatchedInvoiceErr, PurchaseLine.FieldCaption("Receipt on Invoice"));
 
         if PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::Invoice then begin
             if not PurchaseLine.IsMatchedToOrder() then
@@ -250,6 +334,12 @@ codeunit 5826 "Matched Order Line Mgmt."
         MatchedOrderLine.SetRange("Document Line SystemId", PurchaseLine.SystemId);
         MatchedOrderLine.SetFilter("Matched Rcpt./Shpt. Line SysId", '<> %1', NullGuid);
         exit(not MatchedOrderLine.IsEmpty());
+    end;
+
+    internal procedure CheckLineCanBeMatched(PurchaseLine: Record "Purchase Line")
+    begin
+        if PurchaseLine."Receipt No." <> '' then
+            Error(LineCreatedFromReceiptErr, PurchaseLine."Line No.");
     end;
 
     internal procedure IsLineMatched(PurchaseLine: Record "Purchase Line"; ShowError: Boolean): Boolean
@@ -640,6 +730,7 @@ codeunit 5826 "Matched Order Line Mgmt."
         PurchaseLines: Page "Purchase Lines";
     begin
         PurchaseLineInvoice.GetBySystemId(DetailedMatchedOrderLine."Document Line SystemId");
+        CheckLineCanBeMatched(PurchaseLineInvoice);
         PurchaseLineOrder.FilterGroup(-1);
         PurchaseLineOrder.SetFilter("Outstanding Quantity", '<>0');
         PurchaseLineOrder.SetFilter("Qty. Rcd. Not Invoiced", '<>0');
@@ -669,7 +760,7 @@ codeunit 5826 "Matched Order Line Mgmt."
                     if PurchaseHeaderOrder."No." <> PurchaseLineOrder."Document No." then
                         PurchaseHeaderOrder.Get(PurchaseLineOrder."Document Type", PurchaseLineOrder."Document No.");
 
-                    InsertMatchedOrderLine(PurchaseLineInvoice.SystemId, PurchaseLineOrder.SystemId, NullGuid, PurchaseLineOrder."Qty. Rcd. Not Invoiced", PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)", PurchaseHeaderOrder."Receipt on Invoice");
+                    InsertMatchedOrderLine(PurchaseLineInvoice.SystemId, PurchaseLineOrder.SystemId, NullGuid, PurchaseLineOrder."Qty. Rcd. Not Invoiced", PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)", PurchaseLineOrder."Receipt on Invoice");
 
                     PurchRcptLine.SetRange("Order No.", PurchaseLineOrder."Document No.");
                     PurchRcptLine.SetRange("Order Line No.", PurchaseLineOrder."Line No.");
@@ -710,6 +801,7 @@ codeunit 5826 "Matched Order Line Mgmt."
         GetReceiptLines: Page "Get Receipt Lines";
     begin
         PurchaseLineInvoice.GetBySystemId(DetailedMatchedOrderLine."Document Line SystemId");
+        CheckLineCanBeMatched(PurchaseLineInvoice);
         PurchRcptLine.FilterGroup(2);
         if IsNullGuid(DetailedMatchedOrderLine."Matched Order Line SystemId") then begin
             PurchRcptLine.SetRange("Buy-from Vendor No.", PurchaseLineInvoice."Buy-from Vendor No.");
@@ -737,7 +829,7 @@ codeunit 5826 "Matched Order Line Mgmt."
                     if IsNullGuid(DetailedMatchedOrderLine."Matched Order Line SystemId") then begin
                         PurchaseLineOrder.Get(PurchaseLineOrder."Document Type"::Order, PurchRcptLine."Order No.", PurchRcptLine."Order Line No.");
                         PurchaseHeaderOrder.Get(PurchaseLineOrder."Document Type", PurchaseLineOrder."Document No.");
-                        InsertMatchedOrderLine(PurchaseLineInvoice.SystemId, PurchaseLineOrder.SystemId, NullGuid, PurchaseLineOrder."Qty. Rcd. Not Invoiced", PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)", PurchaseHeaderOrder."Receipt on Invoice");
+                        InsertMatchedOrderLine(PurchaseLineInvoice.SystemId, PurchaseLineOrder.SystemId, NullGuid, PurchaseLineOrder."Qty. Rcd. Not Invoiced", PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)", PurchaseLineOrder."Receipt on Invoice");
                     end;
                     ItemTrackingMgt.CopyMatchedItemTrkgToPurchLine(
                         PurchaseLineOrder,
@@ -953,6 +1045,7 @@ codeunit 5826 "Matched Order Line Mgmt."
                     PurchaseLineInvoice."Description 2" := PurchaseLineOrder."Description 2";
                     PurchaseLineInvoice.Validate("Direct Unit Cost", PurchaseLineOrder."Direct Unit Cost");
                     PurchaseLineInvoice.Validate("Location Code", PurchaseLineOrder."Location Code");
+                    PurchaseLineInvoice.Validate("Dimension Set ID", PurchaseLineOrder."Dimension Set ID");
                     OnGetPurchaseOrderLinesOnBeforeInsertPurchaseLineInvoice(PurchaseLineInvoice, PurchaseLineOrder);
                     PurchaseLineInvoice.Insert(true);
 
@@ -967,7 +1060,7 @@ codeunit 5826 "Matched Order Line Mgmt."
                         QtyBase := PurchaseLineOrder."Outstanding Qty. (Base)";
                     end;
 
-                    InsertMatchedOrderLine(PurchaseLineInvoice.SystemId, PurchaseLineOrder.SystemId, NullGuid, Qty, QtyBase, PurchaseHeaderOrder."Receipt on Invoice");
+                    InsertMatchedOrderLine(PurchaseLineInvoice.SystemId, PurchaseLineOrder.SystemId, NullGuid, Qty, QtyBase, PurchaseLineOrder."Receipt on Invoice");
 
                     PurchRcptLine.SetRange("Order No.", PurchaseLineOrder."Document No.");
                     PurchRcptLine.SetRange("Order Line No.", PurchaseLineOrder."Line No.");
@@ -999,79 +1092,112 @@ codeunit 5826 "Matched Order Line Mgmt."
 
     internal procedure CheckReceiptOnInvoiceAllowed(PurchaseHeader: Record "Purchase Header")
     var
-        Item: Record Item;
-        ItemTrackingCode: record "Item Tracking Code";
-        Location: Record Location;
         PurchaseLine: Record "Purchase Line";
-        PurchRcptLine: Record "Purch. Rcpt. Line";
     begin
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
         PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
-        PurchaseLine.SetLoadFields(Type, "No.", "Location Code");
+        PurchaseLine.SetLoadFields(Type, "No.", "Location Code", "Drop Shipment");
         if PurchaseLine.FindSet() then
             repeat
-                if Location.Get(PurchaseLine."Location Code") and Location."Directed Put-away and Pick" then
-                    Error(ReceiptOnInvoiceLocationErr, PurchaseHeader.FieldCaption("Receipt on Invoice"), PurchaseLine."Location Code", PurchaseLine."Line No.");
-                if PurchaseLine.Type = PurchaseLine.Type::Item then
-                    if Item.Get(PurchaseLine."No.") and (Item."Item Tracking Code" <> '') then
-                        if ItemTrackingCode.Get(Item."Item Tracking Code") and (ItemTrackingCode."SN Specific Tracking" or ItemTrackingCode."Lot Specific Tracking" or ItemTrackingCode."Package Specific Tracking") then
-                            Error(ReceiptOnInvoiceItemTrackingErr, PurchaseHeader.FieldCaption("Receipt on Invoice"), PurchaseLine."No.", PurchaseLine."Line No.");
-
-                PurchRcptLine.SetRange("Order No.", PurchaseLine."Document No.");
-                PurchRcptLine.SetRange("Order Line No.", PurchaseLine."Line No.");
-                if not PurchRcptLine.IsEmpty() then
-                    Error(ReceiptOnInvoicePostedReceiptErr, PurchaseHeader.FieldCaption("Receipt on Invoice"), PurchaseLine."Line No.");
+                CheckLineReceiptOnInvoiceAllowed(PurchaseLine);
             until PurchaseLine.Next() = 0;
+    end;
+
+    internal procedure CheckLineReceiptOnInvoiceAllowed(PurchaseLine: Record "Purchase Line")
+    var
+        ErrorMessage: Text;
+    begin
+        if not IsLineReceiptOnInvoiceAllowed(PurchaseLine, ErrorMessage) then
+            Error(ErrorMessage);
+    end;
+
+    internal procedure IsLineReceiptOnInvoiceAllowed(PurchaseLine: Record "Purchase Line"; var ErrorMessage: Text): Boolean
+    var
+        Item: Record Item;
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        ReceiptOnInvoiceCaption: Text;
+    begin
+        ReceiptOnInvoiceCaption := PurchaseLine.FieldCaption("Receipt on Invoice");
+        if not IsReceiptOnInvoiceAllowedForLine(PurchaseLine) then begin
+            ErrorMessage := GetReceiptOnInvoiceLocationErrorText(PurchaseLine);
+            exit(false);
+        end;
+        if (PurchaseLine.Type = PurchaseLine.Type::Item) and Item.Get(PurchaseLine."No.") then
+            if not IsReceiptOnInvoiceAllowedForItem(Item) then begin
+                ErrorMessage := StrSubstNo(ReceiptOnInvoiceItemTrackingErr, ReceiptOnInvoiceCaption, PurchaseLine."No.", PurchaseLine."Line No.");
+                exit(false);
+            end;
+        PurchRcptLine.SetRange("Order No.", PurchaseLine."Document No.");
+        PurchRcptLine.SetRange("Order Line No.", PurchaseLine."Line No.");
+        if not PurchRcptLine.IsEmpty() then begin
+            ErrorMessage := StrSubstNo(ReceiptOnInvoicePostedReceiptErr, ReceiptOnInvoiceCaption, PurchaseLine."Line No.");
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    internal procedure IsReceiptOnInvoiceAllowedForItem(Item: Record Item): Boolean
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        if Item."Item Tracking Code" = '' then
+            exit(true);
+        if ItemTrackingCode.Get(Item."Item Tracking Code") then
+            if ItemTrackingCode."SN Specific Tracking" or ItemTrackingCode."Lot Specific Tracking" or ItemTrackingCode."Package Specific Tracking" then
+                exit(false);
+        exit(true);
+    end;
+
+    internal procedure IsReceiptOnInvoiceAllowedForLocation(LocationCode: Code[10]): Boolean
+    var
+        Location: Record Location;
+    begin
+        Location.GetLocationSetup(LocationCode, Location);
+        exit(not Location."Require Receive");
+    end;
+
+    /// <summary>
+    /// Checks whether the location of the purchase line allows Receipt on Invoice.
+    /// Lines that are not inventory items, and drop shipment lines, are never received through a warehouse receipt, so the location is not checked for them.
+    /// </summary>
+    /// <param name="PurchaseLine">The purchase line to check.</param>
+    /// <returns>True if Receipt on Invoice is allowed for the location of the line.</returns>
+    internal procedure IsReceiptOnInvoiceAllowedForLine(PurchaseLine: Record "Purchase Line"): Boolean
+    begin
+        if (not PurchaseLine.IsInventoriableItem()) or PurchaseLine."Drop Shipment" then
+            exit(true);
+        exit(IsReceiptOnInvoiceAllowedForLocation(PurchaseLine."Location Code"));
+    end;
+
+    local procedure GetReceiptOnInvoiceLocationErrorText(PurchaseLine: Record "Purchase Line"): Text
+    var
+        DocumentLine: Text;
+    begin
+        DocumentLine := StrSubstNo(DocumentLineLbl, PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        if PurchaseLine."Location Code" = '' then
+            exit(StrSubstNo(ReceiptOnInvoiceBlankLocationErr, PurchaseLine.FieldCaption("Receipt on Invoice"), DocumentLine));
+        exit(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLine.FieldCaption("Receipt on Invoice"), PurchaseLine."Location Code", DocumentLine));
+    end;
+
+    internal procedure ApplyPurchaseLineReceiptSettingToMatches(PurchaseLine: Record "Purchase Line")
+    var
+        MatchedOrderLine: Record "Matched Order Line";
+    begin
+        MatchedOrderLine.SetRange("Matched Order Line SystemId", PurchaseLine.SystemId);
+        MatchedOrderLine.ModifyAll("Receipt on Invoice", PurchaseLine."Receipt on Invoice");
     end;
 
     internal procedure RefreshMatchedOrderLineReceipt(PurchaseHeader: Record "Purchase Header")
     var
         PurchaseLine: Record "Purchase Line";
-        PurchaseLineSystemIDFilter: Text;
-        FilterValueCount: Integer;
     begin
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
         PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
-        PurchaseLine.SetLoadFields(SystemId);
+        PurchaseLine.SetLoadFields("Receipt on Invoice");
         if PurchaseLine.FindSet() then
             repeat
-                PurchaseLineSystemIDFilter += Format(PurchaseLine.SystemId) + '|';
-                FilterValueCount += 1;
-                if FilterValueCount = MaxFilterValues() then begin
-                    RefreshMatchedOrderLinesBatch(PurchaseLineSystemIDFilter, PurchaseHeader."Receipt on Invoice");
-                    Clear(PurchaseLineSystemIDFilter);
-                    FilterValueCount := 0;
-                end;
+                ApplyPurchaseLineReceiptSettingToMatches(PurchaseLine);
             until PurchaseLine.Next() = 0;
-
-        if PurchaseLineSystemIDFilter <> '' then
-            RefreshMatchedOrderLinesBatch(PurchaseLineSystemIDFilter, PurchaseHeader."Receipt on Invoice");
-    end;
-
-    local procedure RefreshMatchedOrderLinesBatch(SystemIDFilter: Text; ReceiptOnInvoice: Boolean)
-    var
-        MatchedOrderLine: Record "Matched Order Line";
-    begin
-        MatchedOrderLine.SetFilter("Matched Order Line SystemId", CopyStr(SystemIDFilter, 1, StrLen(SystemIDFilter) - 1));
-        MatchedOrderLine.ModifyAll("Receipt on Invoice", ReceiptOnInvoice);
-    end;
-
-    internal procedure CheckReceiptOnInvoiceAllowedForItem(Item: Record Item; PurchHeader: Record "Purchase Header")
-    var
-        ItemTrackingCode: Record "Item Tracking Code";
-    begin
-        if PurchHeader."Receipt on Invoice" and (Item."Item Tracking Code" <> '') then
-            if ItemTrackingCode.Get(Item."Item Tracking Code") and (ItemTrackingCode."SN Specific Tracking" or ItemTrackingCode."Lot Specific Tracking" or ItemTrackingCode."Package Specific Tracking") then
-                Error(ReceiptOnInvoiceItemTrackingLineValidationErr, Item."No.", PurchHeader.FieldCaption("Receipt on Invoice"));
-    end;
-
-    internal procedure CheckReceiptOnInvoiceAllowedForLocation("Location Code": Code[10]; PurchHeader: Record "Purchase Header")
-    var
-        Location: Record Location;
-    begin
-        if PurchHeader."Receipt on Invoice" then
-            if Location.Get("Location Code") and Location."Directed Put-away and Pick" then
-                Error(ReceiptOnInvoiceLocationLineValidationErr, "Location Code", PurchHeader.FieldCaption("Receipt on Invoice"));
     end;
 
     internal procedure LineCanBeDeleted(var DetailedMatchedOrderLine: Record "Detailed Matched Order Line"; SourceIsOpenDocument: Boolean): Boolean
@@ -1174,15 +1300,16 @@ codeunit 5826 "Matched Order Line Mgmt."
         PrepaymentNotSupportedErr: Label 'Matched order lines are not supported for prepayment lines. Order No.: %1, Line No.: %2', Comment = '%1 = Order No., %2 = Line No.';
         PurchaseInvoiceLineMatchedErr: Label 'The line is matched to an order line and cannot be modified.';
         PurchaseOrderLineMatchedErr: Label 'The line is matched to an invoice line and cannot be modified.';
+        LineCreatedFromReceiptErr: Label 'Matched order lines are not supported for lines created with the Get Receipt Lines function. Line No.: %1', Comment = '%1 = Line No.';
         InvoiceLineLbl: Label 'Invoice %1 Line %2', Comment = '%1 = Document No., %2 = Line No.';
         OrderLineLbl: Label 'Order %1 Line %2', Comment = '%1 = Document No., %2 = Line No.';
         RcptLineLbl: Label 'Receipt %1 Line %2', Comment = '%1 = Document No., %2 = Line No.';
         GreaterThanErr: Label 'The %1 (%2) cannot be greater than the %3 (%4).', Comment = ' %1 = Qty. To Invoice field name, %2 = Qty. To Invoice value, %3 = Qty. Rcd. Not Invoiced field name, %4 = Qty. Rcd. Not Invoiced value';
         MustBeMatchedToReceiptErr: Label 'Line No. %1 must be matched to at least one receipt or shipment line.', Comment = ' %1 = Line No.';
-        ReceiptOnInvoiceLocationErr: Label 'You cannot use %1 Directed Put-away and Pick Location %2 on Line %3.', Comment = '%1 = Receipt on Invoice field name, %2 = Location Code, %3 = Line No.';
+        ReceiptOnInvoiceLocationErr: Label 'You cannot use %1 with Location %2 on %3 because the location requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Location Code, %3 = Document type, document number and line number, e.g. Order 106001, Line 10000';
+        ReceiptOnInvoiceBlankLocationErr: Label 'You cannot use %1 on %2 without a location because Warehouse Setup requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Document type, document number and line number, e.g. Order 106001, Line 10000';
+        DocumentLineLbl: Label '%1 %2, Line %3', Comment = '%1 = Document Type, %2 = Document No., %3 = Line No.';
         ReceiptOnInvoiceItemTrackingErr: Label 'You cannot use %1 because Item %2 on Line %3 requires item tracking.', Comment = '%1 = Receipt on Invoice field name, %2 = Item No., %3 = Line No.';
-        ReceiptOnInvoiceLocationLineValidationErr: Label 'You cannot use Directed Put-away and Pick location %1 on purchase orders with %2 enabled.', Comment = '%1 = Location Code, %2 = Receipt on Invoice field name';
-        ReceiptOnInvoiceItemTrackingLineValidationErr: Label 'You cannot use item %1 with specific tracking on purchase orders with %2 enabled.', Comment = '%1 = Item No., %2 = Receipt on Invoice field name';
         ReceiptOnInvoicePostedReceiptErr: Label 'You cannot use %1 because Line %2 already has posted receipts.', Comment = '%1 = Receipt on Invoice field name, %2 = Line No.';
         ReceiptOnInvoicePostFromMatchedInvoiceErr: Label 'Purchase Order with %1 selected can only be posted from matched purchase invoice', Comment = '%1 = Receipt on Invoice field name';
         DeletePostedLinesErr: Label 'You cannot delete posted document lines.';

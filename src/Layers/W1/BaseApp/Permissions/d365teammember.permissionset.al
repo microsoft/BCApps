@@ -380,7 +380,11 @@ permissionset 7931 "D365 TEAM MEMBER"
                   tabledata "Analysis View Filter" = RM,
                   tabledata "API Data Upgrade" = RIMD,
                   tabledata "API Entities Setup" = RIMD,
+#if not CLEAN30
+#pragma warning disable AL0432
                   tabledata "API Extension Upload" = rimd,
+#pragma warning restore AL0432
+#endif
                   tabledata "Application Area Buffer" = RM,
                   tabledata "Application Area Setup" = RM,
                   tabledata "Applied Payment Entry" = RIMD,
@@ -755,9 +759,7 @@ permissionset 7931 "D365 TEAM MEMBER"
                   tabledata "Exchange Folder" = RM,
                   tabledata "Exchange Object" = RM,
                   tabledata "Exchange Service Setup" = RM,
-#if not CLEAN28
                   tabledata "Exchange Sync" = RM,
-#endif
                   tabledata "Exp. Invt. Order Tracking" = RM,
                   tabledata "Experience Tier Buffer" = RM,
                   tabledata "Experience Tier Setup" = RM,
@@ -815,6 +817,7 @@ permissionset 7931 "D365 TEAM MEMBER"
                   tabledata "G/L Entry - VAT Entry Link" = Rimd,
                   tabledata "G/L Entry" = Rimd,
                   tabledata "G/L Register" = Rimd,
+                  tabledata "G/L Transaction" = Rimd,
                   tabledata "Gen. Business Posting Group" = RM,
                   tabledata "Gen. Jnl. Allocation" = RM,
                   tabledata "Gen. Jnl. Dim. Filter" = RM,
@@ -1372,6 +1375,9 @@ permissionset 7931 "D365 TEAM MEMBER"
                   tabledata "Source Code" = RM,
                   tabledata "Source Code Setup" = RM,
                   tabledata "Special Equipment" = RM,
+                  tabledata Microsoft.Finance.SpendRequest."Spend Request" = Rimd,
+                  tabledata Microsoft.Finance.SpendRequest."Spend Request Detail" = Rimd,
+                  tabledata Microsoft.Finance.SpendRequest."Spend Request To G/L Link" = Rimd,
                   tabledata "Standard Address" = Rm,
                   tabledata Microsoft.Manufacturing.StandardCost."Standard Cost Worksheet" = RM,
                   tabledata Microsoft.Manufacturing.StandardCost."Standard Cost Worksheet Name" = RM,
