@@ -380,7 +380,10 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         FAPostingGroup: Record "FA Posting Group";
         FALedgerEntry: Record "FA Ledger Entry";
     begin
-        // Only fixed assets with acquisition cost are exported in SAF-T 2.1, with the acquisition cost account of their posting group
+        // Only fixed assets with acquisition cost are exported in SAF-T 2.1, with the acquisition cost account of their posting group.
+        // The account is only exported in the Assets section.
+        if not IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Assets) then
+            exit;
         FixedAsset.SetLoadFields("No.", "FA Posting Group");
         FixedAsset.SetFilter("FA Posting Group", '<>%1', '');
         if not FixedAsset.FindSet() then
