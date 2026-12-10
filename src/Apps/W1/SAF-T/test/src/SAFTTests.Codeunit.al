@@ -168,6 +168,102 @@ codeunit 139511 "SAF-T Tests"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
+    procedure AssetValuationsHaveDepreciationAndBookValueOfTheirDepreciationBookInPeriod()
+    var
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        AuditFileExportHeader: Record "Audit File Export Header";
+        FixedAsset: Record "Fixed Asset";
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+        TempBlob: Codeunit "Temp Blob";
+        DepreciationBookCode: Code[10];
+        ValuationXPath: Text;
+    begin
+        // [FEATURE] [Assets]
+        // [SCENARIO 663758] The valuation of an asset has the depreciation and the book value of its depreciation book in the export period
+        Initialize();
+        ClearSourceCode();
+
+        // [GIVEN] Export of assets is enabled
+        AuditExportDataTypeSetup.InsertRecord(
+            Enum::"Audit File Export Format"::SAFT, Enum::"Audit File Export Data Type"::Assets, Enum::"Audit File Export Data Class"::MasterData, true);
+
+        // [GIVEN] Asset "A" with acquisition cost 1000 before the period, depreciation -100 in the period and -50 after the period in depreciation book "D"
+        // [GIVEN] The depreciations have no general posting type, as when they are posted in the fixed asset journal
+        DepreciationBookCode := CreateFixedAssetWithDepreciationBook(FixedAsset);
+        MockFALedgerEntry(FixedAsset."No.", DepreciationBookCode, Enum::"FA Ledger Entry FA Posting Type"::"Acquisition Cost", CalcDate('<-1Y>', WorkDate()), 1000, Enum::"General Posting Type"::Purchase);
+        MockFALedgerEntry(FixedAsset."No.", DepreciationBookCode, Enum::"FA Ledger Entry FA Posting Type"::Depreciation, WorkDate(), -100, Enum::"General Posting Type"::" ");
+        MockFALedgerEntry(FixedAsset."No.", DepreciationBookCode, Enum::"FA Ledger Entry FA Posting Type"::Depreciation, CalcDate('<1M>', WorkDate()), -50, Enum::"General Posting Type"::" ");
+
+        // [GIVEN] Acquisition cost 500 of "A" in another depreciation book
+        MockFALedgerEntry(FixedAsset."No.", CopyStr(LibraryUtility.GenerateGUID(), 1, 10), Enum::"FA Ledger Entry FA Posting Type"::"Acquisition Cost", CalcDate('<-1Y>', WorkDate()), 500, Enum::"General Posting Type"::Purchase);
+
+        // [GIVEN] G/L Account Mapping which has all G/L Accounts mapped and Audit File Export document
+        SAFTTestsHelper.CreateGLAccMappingWithLine(GLAccountMappingLine);
+        SAFTTestsHelper.CreateAuditFileExportDoc(AuditFileExportHeader, WorkDate(), WorkDate(), false);
+        VerifyDataCheckPassed(AuditFileExportHeader);
+
+        // [WHEN] Start export
+        SAFTTestsHelper.StartExport(AuditFileExportHeader);
+
+        // [THEN] The valuation of "A" in "D" has the acquisition cost 1000, the depreciation -100 and the book values 1000 and 900
+        GetAuditFileContent(AuditFileExportHeader.ID, 1, TempBlob);
+        InitializeXmlReader(TempBlob);
+        ValuationXPath := '/AuditFile/MasterFiles/Assets/Asset[ns:AssetID="' + FixedAsset."No." + '"]/Valuations/Valuation';
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(ValuationXPath, 1);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(ValuationXPath + '/AcquisitionAndProductionCostsEnd', GetSAFTMonetaryDecimal(1000));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(ValuationXPath + '/DepreciationForPeriod', GetSAFTMonetaryDecimal(-100));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(ValuationXPath + '/AccumulatedDepreciation', GetSAFTMonetaryDecimal(-100));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(ValuationXPath + '/BookValueBegin', GetSAFTMonetaryDecimal(1000));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(ValuationXPath + '/BookValueEnd', GetSAFTMonetaryDecimal(900));
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
+    procedure AssetWithoutAcquisitionDoesNotTakeOverAcquisitionOfPreviousAsset()
+    var
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        AuditFileExportHeader: Record "Audit File Export Header";
+        AcquiredFixedAsset: Record "Fixed Asset";
+        FixedAsset: Record "Fixed Asset";
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+        TempBlob: Codeunit "Temp Blob";
+        DepreciationBookCode: Code[10];
+        AssetXPath: Text;
+    begin
+        // [FEATURE] [Assets]
+        // [SCENARIO 663758] An asset without acquisition is exported without the acquisition date of the previous asset
+        Initialize();
+        ClearSourceCode();
+
+        // [GIVEN] Export of assets is enabled
+        AuditExportDataTypeSetup.InsertRecord(
+            Enum::"Audit File Export Format"::SAFT, Enum::"Audit File Export Data Type"::Assets, Enum::"Audit File Export Data Class"::MasterData, true);
+
+        // [GIVEN] Asset "A" with acquisition cost, followed by asset "B" without acquisition cost
+        DepreciationBookCode := CreateFixedAssetWithDepreciationBook(AcquiredFixedAsset);
+        MockFALedgerEntry(AcquiredFixedAsset."No.", DepreciationBookCode, Enum::"FA Ledger Entry FA Posting Type"::"Acquisition Cost", WorkDate(), 1000, Enum::"General Posting Type"::Purchase);
+        CreateFixedAssetWithDepreciationBook(FixedAsset);
+
+        // [GIVEN] G/L Account Mapping which has all G/L Accounts mapped and Audit File Export document
+        SAFTTestsHelper.CreateGLAccMappingWithLine(GLAccountMappingLine);
+        SAFTTestsHelper.CreateAuditFileExportDoc(AuditFileExportHeader, WorkDate(), WorkDate(), false);
+        VerifyDataCheckPassed(AuditFileExportHeader);
+
+        // [WHEN] Start export
+        SAFTTestsHelper.StartExport(AuditFileExportHeader);
+
+        // [THEN] "A" has its acquisition date and "B" has no acquisition date
+        GetAuditFileContent(AuditFileExportHeader.ID, 1, TempBlob);
+        InitializeXmlReader(TempBlob);
+        AssetXPath := '/AuditFile/MasterFiles/Assets/Asset[ns:AssetID="' + AcquiredFixedAsset."No." + '"]';
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(AssetXPath + '/DateOfAcquisition', Format(WorkDate(), 0, 9));
+        AssetXPath := '/AuditFile/MasterFiles/Assets/Asset[ns:AssetID="' + FixedAsset."No." + '"]';
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(AssetXPath, 1);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(AssetXPath + '/DateOfAcquisition', 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes,MessageHandler')]
     procedure ExportGeneralLedgerEntries()
     var
         GLAccountMappingLine: Record "G/L Account Mapping Line";
@@ -1058,6 +1154,42 @@ codeunit 139511 "SAF-T Tests"
     begin
         NavApp.GetModuleInfo(SAFTAppIdTxt, SAFTAppInfo);
         exit(StrSubstNo('%1.%2', SAFTAppInfo.AppVersion.Major(), SAFTAppInfo.AppVersion.Minor()));
+    end;
+
+    local procedure CreateFixedAssetWithDepreciationBook(var FixedAsset: Record "Fixed Asset") DepreciationBookCode: Code[10]
+    var
+        FADepreciationBook: Record "FA Depreciation Book";
+        LibraryFixedAsset: Codeunit "Library - Fixed Asset";
+    begin
+        LibraryFixedAsset.CreateFAWithPostingGroup(FixedAsset);
+        DepreciationBookCode := LibraryFixedAsset.GetDefaultDeprBook();
+        if not FADepreciationBook.Get(FixedAsset."No.", DepreciationBookCode) then
+            LibraryFixedAsset.CreateFADepreciationBook(FADepreciationBook, FixedAsset."No.", DepreciationBookCode);
+        FADepreciationBook."FA Posting Group" := FixedAsset."FA Posting Group";
+        FADepreciationBook.Modify();
+    end;
+
+    local procedure MockFALedgerEntry(FANo: Code[20]; DepreciationBookCode: Code[10]; FAPostingType: Enum "FA Ledger Entry FA Posting Type"; PostingDate: Date; Amount: Decimal; GenPostingType: Enum "General Posting Type")
+    var
+        FALedgerEntry: Record "FA Ledger Entry";
+        EntryNo: Integer;
+    begin
+        if FALedgerEntry.FindLast() then
+            EntryNo := FALedgerEntry."Entry No.";
+        FALedgerEntry.Init();
+        FALedgerEntry."Entry No." := EntryNo + 1;
+        FALedgerEntry."FA No." := FANo;
+        FALedgerEntry."Depreciation Book Code" := DepreciationBookCode;
+        FALedgerEntry."FA Posting Type" := FAPostingType;
+        FALedgerEntry."Posting Date" := PostingDate;
+        FALedgerEntry."FA Posting Date" := PostingDate;
+        FALedgerEntry."Document Date" := PostingDate;
+        FALedgerEntry."Document No." := LibraryUtility.GenerateGUID();
+        FALedgerEntry.Amount := Amount;
+        FALedgerEntry."Amount (LCY)" := Amount;
+        FALedgerEntry."Gen. Posting Type" := GenPostingType;
+        FALedgerEntry."Part of Book Value" := true;
+        FALedgerEntry.Insert();
     end;
 
     local procedure InitializeXmlReader(var TempBlob: Codeunit "Temp Blob")

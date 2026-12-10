@@ -497,6 +497,8 @@ codeunit 5280 "SAF-T Data Mgt."
 
     internal procedure GetFixedAssetAcquisitionLedgerEntry(var AcquisitionFALedgerEntry: Record "FA Ledger Entry"; FixedAssetNo: Code[20])
     begin
+        // The record is reused for several assets, so the entry of the previous asset must not remain when the asset has no acquisition entry
+        Clear(AcquisitionFALedgerEntry);
         AcquisitionFALedgerEntry.SetLoadFields("FA No.", "FA Posting Type", "Document No.", "Posting Date", "Document Date", "Depreciation Starting Date");
         AcquisitionFALedgerEntry.SetRange("FA No.", FixedAssetNo);
         AcquisitionFALedgerEntry.SetRange("FA Posting Type", "FA Ledger Entry FA Posting Type"::"Acquisition Cost");

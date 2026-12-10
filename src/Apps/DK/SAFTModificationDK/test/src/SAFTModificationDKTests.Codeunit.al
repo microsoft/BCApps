@@ -1442,6 +1442,74 @@ codeunit 148057 "SAF-T Modification DK Tests"
     end;
 
     [Test]
+    procedure DataCheckIgnoresCustomerDataWhenCustomersAreNotExportedInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        Customer: Record Customer;
+        CustomerPostingGroup: Record "Customer Posting Group";
+        CustomerBankAccount: Record "Customer Bank Account";
+        Assert: Codeunit Assert;
+        LibraryUtility: Codeunit "Library - Utility";
+        GLAccountMappingCode: Code[20];
+        DataCheckErrors: Text;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Data check does not report the receivables account, the address and the bank account of a customer when no section exports them
+        InitializeSAFTExport();
+
+        // [GIVEN] Customer "C" with a posted sales invoice in the period
+        Customer.Get(CreateDanishCustomer());
+        PostSalesInvoice(Customer."No.", '');
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+
+        // [GIVEN] "C" has an unmapped receivables account "R", no city and bank account "B" without IBAN and bank branch number
+        CreateCustomerPostingGroupWithNewAccount(CustomerPostingGroup);
+        Customer."Customer Posting Group" := CustomerPostingGroup.Code;
+        Customer.City := '';
+        Customer.Modify();
+        CustomerBankAccount.Init();
+        CustomerBankAccount."Customer No." := Customer."No.";
+        CustomerBankAccount.Code := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(CustomerBankAccount.Code));
+        CustomerBankAccount.Insert();
+
+        // [GIVEN] Export of customers, sales invoices and payments is disabled
+        SetExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Customers, false);
+        SetExportDataTypeEnabled(Enum::"Audit File Export Data Type"::SalesInvoices, false);
+        SetExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Payments, false);
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
+        DataCheckErrors := GetDataCheckErrors(AuditFileExportHeader);
+
+        // [THEN] Data check does not report "R", the city of "C" and "B"
+        Assert.IsFalse(
+            DataCheckErrors.Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, CustomerPostingGroup."Receivables Account")),
+            'Data check must not report the receivables account when it is not exported.');
+        Assert.IsFalse(
+            DataCheckErrors.Contains(StrSubstNo(AddressFieldMissingTxt, Customer.FieldCaption(City), Customer.TableCaption(), Customer."No.")),
+            'Data check must not report the address of the customer when it is not exported.');
+        Assert.IsFalse(
+            DataCheckErrors.Contains(StrSubstNo(BankAccountSortCodeMissingTxt, CustomerBankAccount.Code)),
+            'Data check must not report the bank account of the customer when it is not exported.');
+
+        // [WHEN] Export of customers is enabled
+        SetExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Customers, true);
+        DataCheckErrors := GetDataCheckErrors(AuditFileExportHeader);
+
+        // [THEN] Data check reports "R", the city of "C" and "B"
+        Assert.IsTrue(
+            DataCheckErrors.Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, CustomerPostingGroup."Receivables Account")),
+            'Data check must report the unmapped receivables account.');
+        Assert.IsTrue(
+            DataCheckErrors.Contains(StrSubstNo(AddressFieldMissingTxt, Customer.FieldCaption(City), Customer.TableCaption(), Customer."No.")),
+            'Data check must report the missing city of the customer.');
+        Assert.IsTrue(
+            DataCheckErrors.Contains(StrSubstNo(BankAccountSortCodeMissingTxt, CustomerBankAccount.Code)),
+            'Data check must report the bank account of the customer.');
+    end;
+
+    [Test]
     procedure DataCheckIgnoresUnmappedAccountOfPostingGroupNotExportedInSAFTVersion21()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
@@ -2854,6 +2922,15 @@ codeunit 148057 "SAF-T Modification DK Tests"
         exit(GLAccountMappingHeader.Code);
     end;
 
+    local procedure SetExportDataTypeEnabled(ExportDataType: Enum "Audit File Export Data Type"; Enabled: Boolean)
+    var
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+    begin
+        AuditExportDataTypeSetup.Get(Enum::"Audit File Export Format"::SAFT, ExportDataType);
+        AuditExportDataTypeSetup."Export Enabled" := Enabled;
+        AuditExportDataTypeSetup.Modify();
+    end;
+
     local procedure CreateCustomerPostingGroupWithNewAccount(var CustomerPostingGroup: Record "Customer Posting Group")
     var
         LibraryERM: Codeunit "Library - ERM";
@@ -3211,6 +3288,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AddressFieldMissingTxt: Label '%1 must be specified for %2 %3, because', Locked = true;
         VATPostingSetupMissingTxt: Label 'VAT posting setup %1 %2 does not exist. It is used by document %3', Locked = true;
         ReferencedGLAccountNotMappedTxt: Label 'G/L account %1 of ', Locked = true;
+        BankAccountSortCodeMissingTxt: Label 'Bank account %1 must have either an IBAN', Locked = true;
         InvoiceLineAccountNotMappedTxt: Label 'G/L account %1 is exported as the account of line %2 of document %3 ', Locked = true;
         DataCheckFailedErr: Label 'Data check failed: %1', Comment = '%1 - error messages';
         AuditFilesNotCreatedErr: Label 'Expected %1 audit files but %2 were created. %3', Comment = '%1 - expected number, %2 - actual number, %3 - export errors';
