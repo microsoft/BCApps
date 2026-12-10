@@ -24,6 +24,7 @@ codeunit 137037 "SCM Inventory Adjustment"
         ProductionOrderNo: Code[20];
         RandomConsumptionQty: Integer;
         ErrMsgAmounts: Label 'The Amounts must match.';
+        PostingDateNotAllowedErr: Label 'The Posting Date is not within your range of allowed posting dates.';
         RandomScrapQty: Integer;
 
     [Test]
@@ -631,6 +632,39 @@ codeunit 137037 "SCM Inventory Adjustment"
 
         // [THEN] The cost adjustment of the negative adjustment is posted on "D1".
         VerifyNegativeAdjmtCostAdjmtPostingDate(Item."No.", AllowPostingFrom);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure AdjustCostFailsForEntryAfterAllowedRangeFromGLSetupDateFormula()
+    var
+        Item: Record Item;
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        // [FEATURE] [Adjust Cost Item Entries] [Allowed Posting Dates]
+        // [SCENARIO] Adjust cost raises the posting date error instead of moving the adjustment back when the original entry is dated after the range calculated from the G/L Setup date formula.
+        Initialize();
+
+        // [GIVEN] Automatic Cost Adjustment = Never. No allowed posting dates in G/L Setup and no User Setup for the current user.
+        LibraryInventory.SetAutomaticCostAdjmtNever();
+        ClearAllowedPostingDates();
+
+        // [GIVEN] Negative adjustment of an item on date "D0" = one month after the current week, with a purchase cost change that requires cost adjustment.
+        CreateNegativeAdjmtWithCostChange(Item, CalcDate('<CW+1M>', Today()));
+
+        // [GIVEN] G/L Setup "Allow Posting From DateFormula" = "-CW-1D" and "Allow Posting To DateFormula" = "CW+1D", "Allow Posting From" and "Allow Posting To" are empty.
+        GeneralLedgerSetup.Get();
+        Evaluate(GeneralLedgerSetup."Allow Posting From DateFormula", '<-CW-1D>');
+        GeneralLedgerSetup.Validate("Allow Posting From DateFormula");
+        Evaluate(GeneralLedgerSetup."Allow Posting To DateFormula", '<CW+1D>');
+        GeneralLedgerSetup.Validate("Allow Posting To DateFormula");
+        GeneralLedgerSetup.Modify(true);
+
+        // [WHEN] Run Adjust Cost - Item Entries.
+        asserterror LibraryCosting.AdjustCostItemEntries(Item."No.", '');
+
+        // [THEN] The posting date error is raised.
+        LibraryAssert.ExpectedError(PostingDateNotAllowedErr);
     end;
 
     local procedure Initialize()

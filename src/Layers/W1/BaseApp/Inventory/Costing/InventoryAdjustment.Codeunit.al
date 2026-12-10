@@ -37,6 +37,7 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         Item: Record Item;
         FilterItem: Record Item;
         GLSetup: Record "General Ledger Setup";
+        AllowedPostingRangeGLSetup: Record "General Ledger Setup";
         Currency: Record Currency;
         InvtSetup: Record "Inventory Setup";
         SourceCodeSetup: Record "Source Code Setup";
@@ -231,20 +232,18 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
 
     local procedure GetFirstAllowedPostingDate(): Date
     var
-        GeneralLedgerSetup: Record "General Ledger Setup";
         UserSetupManagement: Codeunit "User Setup Management";
         AllowPostingTo: Date;
     begin
-        if not GLSetupAllowPostingDatesEmpty() then
-            exit(GLSetup.FirstAllowedPostingDate());
-
-        GeneralLedgerSetup := GLSetup;
-        AllowPostingTo := GeneralLedgerSetup."Allow Posting To";
-        UserSetupManagement.GetDateRange(
-            GeneralLedgerSetup."Allow Posting From", AllowPostingTo,
-            GeneralLedgerSetup."Allow Posting From DateFormula", GeneralLedgerSetup."Allow Posting To DateFormula",
-            GeneralLedgerSetup.RecordId());
-        exit(GeneralLedgerSetup.FirstAllowedPostingDate());
+        AllowedPostingRangeGLSetup := GLSetup;
+        if GLSetupAllowPostingDatesEmpty() then begin
+            AllowPostingTo := AllowedPostingRangeGLSetup."Allow Posting To";
+            UserSetupManagement.GetDateRange(
+                AllowedPostingRangeGLSetup."Allow Posting From", AllowPostingTo,
+                AllowedPostingRangeGLSetup."Allow Posting From DateFormula", AllowedPostingRangeGLSetup."Allow Posting To DateFormula",
+                AllowedPostingRangeGLSetup.RecordId());
+        end;
+        exit(AllowedPostingRangeGLSetup.FirstAllowedPostingDate());
     end;
 
     local procedure GLSetupAllowPostingDatesEmpty(): Boolean
@@ -2035,7 +2034,6 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
     local procedure PostItemJnlLine(ItemJnlLine: Record "Item Journal Line"; OrigValueEntry: Record "Value Entry"; NewAdjustedCost: Decimal; NewAdjustedCostACY: Decimal)
     var
         InventoryPeriod: Record "Inventory Period";
-        UserSetupManagement: Codeunit "User Setup Management";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -2046,10 +2044,8 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         ItemJnlLine."Item No." := OrigValueEntry."Item No.";
         ItemJnlLine."Location Code" := OrigValueEntry."Location Code";
         ItemJnlLine."Variant Code" := OrigValueEntry."Variant Code";
-        if GLSetup.IsPostingAllowed(OrigValueEntry."Posting Date") and
-           (not GLSetupAllowPostingDatesEmpty() or UserSetupManagement.IsPostingDateValid(OrigValueEntry."Posting Date")) and
-           InventoryPeriod.IsValidDate(OrigValueEntry."Posting Date")
-        then
+        // Only dates before the allowed range or in a closed inventory period are moved; later dates keep the original date so posting raises the existing error.
+        if AllowedPostingRangeGLSetup.IsPostingAllowed(OrigValueEntry."Posting Date") and InventoryPeriod.IsValidDate(OrigValueEntry."Posting Date") then
             ItemJnlLine."Posting Date" := OrigValueEntry."Posting Date"
         else
             ItemJnlLine."Posting Date" := PostingDateForClosedPeriod;
