@@ -4,10 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.GeneralLedger.Account;
 
-using Microsoft.Finance.GeneralLedger.Reports;
 #if not CLEAN30
-using Microsoft.Localization.FI;
+using Microsoft.Finance.Core;
 #endif
+using Microsoft.Finance.GeneralLedger.Reports;
 
 pageextension 13513 "G/L Account Card FI" extends "G/L Account Card"
 {

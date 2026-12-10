@@ -5,7 +5,7 @@
 namespace Microsoft.Finance.GeneralLedger.Reports;
 
 #if not CLEAN30
-using Microsoft.Localization.FI;
+using Microsoft.Finance.Core;
 #endif
 
 codeunit 13519 "FI G/L Register Launcher"

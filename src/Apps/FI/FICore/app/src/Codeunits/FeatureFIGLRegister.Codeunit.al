@@ -5,7 +5,7 @@
 namespace Microsoft.Finance.GeneralLedger.Reports;
 
 #if not CLEAN30
-using Microsoft.Localization.FI;
+using Microsoft.Finance.Core;
 using System.Environment.Configuration;
 using System.Upgrade;
 

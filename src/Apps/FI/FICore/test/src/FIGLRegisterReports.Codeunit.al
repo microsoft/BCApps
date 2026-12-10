@@ -4,6 +4,9 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.GeneralLedger.Reports;
 
+#if not CLEAN30
+using Microsoft.Finance.Core;
+#endif
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
@@ -12,9 +15,6 @@ using Microsoft.Finance.RoleCenters;
 using Microsoft.Finance.VAT.Reporting;
 #endif
 using Microsoft.Foundation.Company;
-#if not CLEAN30
-using Microsoft.Localization.FI;
-#endif
 using Microsoft.RoleCenters;
 using System.Utilities;
 

@@ -4,7 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Reporting;
 
-using Microsoft.Localization.FI;
+using Microsoft.Finance.Core;
 
 codeunit 13420 "FICore VIES Decl. Feature"
 {

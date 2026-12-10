@@ -4,7 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.GeneralLedger.Reports;
 
-using Microsoft.Localization.FI;
+using Microsoft.Finance.Core;
 using System.Security.AccessControl;
 
 permissionsetextension 13524 "FI G/L Register" extends "D365 FINANCIAL REP."

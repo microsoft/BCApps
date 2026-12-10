@@ -5,12 +5,12 @@
 
 namespace Microsoft.Finance.GeneralLedger.Reports;
 
+#if not CLEAN30
+using Microsoft.Finance.Core;
+#endif
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Foundation.Company;
-#if not CLEAN30
-using Microsoft.Localization.FI;
-#endif
 
 report 13511 "FI G/L Register"
 {
