@@ -392,6 +392,65 @@ separate gates. The presence of matching fields in other legacy `TransferFields`
 callers is not evidence that those paths are integrated. New setup choices stay
 unavailable.
 
+### Stage 2 purchase posted-header increment
+
+The sales posted-header increment is committed. The next bounded source
+increment applies the same preservation contract to ordinary purchase posting
+in codeunit 90 `Purch.-Post`, without changing financial formulas:
+
+- Field 211 `Payment Discount Context ID` on purchase receipt, invoice, credit
+  memo, and return shipment headers receives the exact source reference through
+  the existing native `TransferFields` paths. Posting does not initialize or
+  replace a snapshot.
+- Purchase posting checks the source against its persisted header before date
+  validation and calculations. Immediately before each native posted-header
+  insert, after the before-insert events, it checks the exact transferred
+  reference again. Equivalent but distinct contexts cannot be substituted.
+- Partial receipt/return shipment and invoicing retain the source reference for
+  subsequent posting. Separate receipt and later invoicing from the same
+  purchase order also retain it. Get Receipt Lines and other cross-document
+  consolidation paths are not integrated by this increment.
+- Initialized purchase documents reject current-setup drift until financial
+  consumers can use captured inputs. A stale posting buffer cannot clear or
+  replace the persisted context. Legacy null-context posting stays unchanged
+  and does not invent a historical snapshot.
+- Posted purchase references cannot be replaced, cleared, or backfilled from
+  blank, including through `Modify(false)` and rename. Non-null references must
+  exist. Unrelated posted metadata updates and normal deletion remain allowed.
+- Posted-source Copy Document explicitly rejects a purchase source carrying a
+  context before target deletion or header copy, including when the target is
+  uninitialized. This prevents the newly matching field from implicitly
+  initializing a legacy target. Both-null legacy copies remain unchanged.
+
+Ten additional source tests cover direct invoice/credit-memo posting, two
+successive partial order and return-order postings, separate receipt/invoicing,
+actual setup drift rejection, exact-reference enforcement, stale buffers,
+legacy null handling, the four posted-header locks and missing references,
+and the posted-source copy gate. Posting cases assert references and unchanged
+net amounts of 100. Successive partial postings use distinct vendor document
+numbers. These tests have not been compiled or executed; author validation
+remains required. No publishing, container tests, or service changes are part
+of this increment.
+
+Scoped `Invoke-Miapp -SkipSync -SkipResolve` propagated the fields to all 31
+existing posted purchase header copies, the posting checks to all 10
+`Purch.-Post` copies, and the copy gate to all six `Copy Document Mgt.` copies.
+The 59 conflict regions in 14 country files were resolved without unrelated
+country changes, preserving localized events, NA tax declarations, and IT
+prepayment calculations. Unrelated existing W1 documentation pulled in by the
+merge was excluded. Source comparison confirms identical requested deltas in
+every copy. `Invoke-MiSnapApp -Files` over the 50 changed paths reports no missing
+dependencies. Staged/unstaged whitespace checks and source integrity checks
+pass; no conflict markers or unmerged entries remain.
+
+Stage 2 remains incomplete. Service posting, journal/ledger transfer,
+cross-document consolidation and posted-source copying, drop shipments,
+prepayments, corrections/cancellation, conversions, upgrade-tagged
+open-document migration, automatic initialization, and financial-consumer
+snapshot routing remain separate gates. Matching fields in other legacy
+`TransferFields` callers do not prove integration. New setup choices stay
+unavailable.
+
 ## Goals and boundaries
 
 - Make the existing W1, BE, and ES calculation behaviors available through
