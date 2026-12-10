@@ -1635,7 +1635,8 @@ codeunit 5289 "Generate File SAF-T"
         StandardTaxCode: Text;
     begin
         // A missing VAT posting setup is reported by the data check of the SAF-T modification
-        VATPostingSetup.SetLoadFields("Sales Tax Code SAF-T", "Sale VAT Reporting Code", "Purchase Tax Code SAF-T", "Purch. VAT Reporting Code");
+        VATPostingSetup.SetLoadFields(
+            "Sales Tax Code SAF-T", "Sale VAT Reporting Code", "Purchase Tax Code SAF-T", "Purch. VAT Reporting Code", "VAT Calculation Type", "VAT %");
         if not VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
             exit;
 
@@ -1645,6 +1646,11 @@ codeunit 5289 "Generate File SAF-T"
         end else begin
             TaxCode := VATPostingSetup."Purchase Tax Code SAF-T";
             StandardTaxCode := VATPostingSetup."Purch. VAT Reporting Code";
+            // Purchase lines with reverse charge VAT have no VAT amount and no VAT percentage, but the VAT is posted with the VAT percentage of the setup
+            if VATPostingSetup."VAT Calculation Type" = VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT" then begin
+                VATPercentage := VATPostingSetup."VAT %";
+                TaxAmount := TaxBase * VATPercentage / 100;
+            end;
         end;
 
         if TaxBases.ContainsKey(TaxCode) then begin

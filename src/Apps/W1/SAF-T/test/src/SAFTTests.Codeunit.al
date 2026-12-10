@@ -152,17 +152,18 @@ codeunit 139511 "SAF-T Tests"
         SAFTTestsHelper.StartExport(AuditFileExportHeader);
 
         // [THEN] The product of "I" has its valuation method and barcode
+        // The XPath reader adds its namespace prefix only to path steps, so the element in the predicate has the prefix "ns" of the reader
         GetAuditFileContent(AuditFileExportHeader.ID, 1, TempBlob);
         InitializeXmlReader(TempBlob);
-        InventoryProductXPath := '/AuditFile/MasterFiles/Products/Product[ProductCode="' + InventoryItem."No." + '"]';
+        InventoryProductXPath := '/AuditFile/MasterFiles/Products/Product[ns:ProductCode="' + InventoryItem."No." + '"]';
         LibraryXPathXMLReader.VerifyNodeValueByXPath(InventoryProductXPath + '/ProductNumberCode', ItemReference."Reference No.");
         LibraryXPathXMLReader.VerifyNodeCountByXPath(InventoryProductXPath + '/ValuationMethod', 1);
 
         // [THEN] The product of "S" has no valuation method and no barcode
-        ServiceProductXPath := '/AuditFile/MasterFiles/Products/Product[ProductCode="' + ServiceItem."No." + '"]';
+        ServiceProductXPath := '/AuditFile/MasterFiles/Products/Product[ns:ProductCode="' + ServiceItem."No." + '"]';
         LibraryXPathXMLReader.VerifyNodeCountByXPath(ServiceProductXPath, 1);
-        LibraryXPathXMLReader.VerifyNodeAbsence(ServiceProductXPath + '/ValuationMethod');
-        LibraryXPathXMLReader.VerifyNodeAbsence(ServiceProductXPath + '/ProductNumberCode');
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(ServiceProductXPath + '/ValuationMethod', 0);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(ServiceProductXPath + '/ProductNumberCode', 0);
     end;
 
     [Test]
