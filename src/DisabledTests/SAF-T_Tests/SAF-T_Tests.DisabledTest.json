@@ -2,66 +2,79 @@
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "CreditBalanceForPurchInvoice"
+    "method": "CreditBalanceForPurchInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "CurrencyAmountForFCYPayment"
+    "method": "CurrencyAmountForFCYPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "DebitBalanceForPurchCrMemo"
+    "method": "DebitBalanceForPurchCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "DebitCreditAmountWhenPaymentReversed"
+    "method": "DebitCreditAmountWhenPaymentReversed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "ExportGeneralLedgerEntries"
+    "method": "ExportGeneralLedgerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "ExportGLAccountWithExtendedCategory"
+    "method": "ExportGLAccountWithExtendedCategory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "ExportGLAccountWithExtendedGroupingCode"
+    "method": "ExportGLAccountWithExtendedGroupingCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "ExportGLAccountWithRegularCategory"
+    "method": "ExportGLAccountWithRegularCategory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "ExportGLAccountWithRegularGroupingCode"
+    "method": "ExportGLAccountWithRegularGroupingCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "ExportMasterFiles"
+    "method": "ExportMasterFiles",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "ExportSourceDocuments"
+    "method": "ExportSourceDocuments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "GLEntriesGroupedByDocNoAndPostingDate"
+    "method": "GLEntriesGroupedByDocNoAndPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
-    "method": "GLEntryTotalsContainValuesFromAllPeriods"
+    "method": "GLEntryTotalsContainValuesFromAllPeriods",
+    "scope": "BCApps"
   }
 ]
