@@ -2157,7 +2157,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         Initialize();
         LibraryVariableStorage.Clear();
 
-        // [GIVEN] "P1" has two production lines; "P2" first creates a return for the first line.
+        // [GIVEN] "P1" has two production lines; "P2" reserves half the first line's WIP on a return.
         CreateReturnNavigationPurchaseOrder(PurchaseHeader, 2);
         LibraryPurchase.CreatePurchHeader(OtherPurchaseHeader, OtherPurchaseHeader."Document Type"::Order, PurchaseHeader."Buy-from Vendor No.");
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
@@ -2174,6 +2174,8 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         TransferLine.SetRange("Subc. Return Order", true);
         TransferLine.FindFirst();
         ReusedReturnNo := TransferLine."Document No.";
+        TransferLine.Validate(Quantity, 5);
+        TransferLine.Modify(true);
         CreateOutboundNavigationDecoy(PurchaseHeader);
 
         // [WHEN] "P1" creates its returns, reusing the existing open header.
@@ -2186,6 +2188,8 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
         TransferLine.SetRange("Document No.", ReusedReturnNo);
         Assert.RecordCount(TransferLine, 1);
+        TransferLine.FindFirst();
+        Assert.AreEqual(5, TransferLine.Quantity, 'The reused return must reserve only the five WIP units not already promised to the other purchase.');
 
         // [THEN] Both distinct return numbers appear in the list, excluding the outbound order.
         VerifyReturnNavigation(PurchaseHeader, 2, 'List');

@@ -198,9 +198,9 @@ report 20501 "Subc. Create Transf. Order"
         Clear(SelectionViews);
         SelectedHeader.CopyFilters("Purchase Header");
         SelectedHeader.ReadIsolation := IsolationLevel::ReadCommitted;
+        SelectedHeader.SetAutoCalcFields("Subc. Order");
         if SelectedHeader.FindSet() then
             repeat
-                SelectedHeader.CalcFields("Subc. Order");
                 if not SelectedHeader."Subc. Order" then
                     Error(OrderNoIsNotSubcontractorErr, SelectedHeader."No.");
                 CanCreateHeaders.Add(SelectedHeader."No.", false);

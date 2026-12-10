@@ -112,14 +112,17 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         BeforeComponents: Text;
     begin
         // [SCENARIO 654802] A replacement using the existing consignment location is allowed without component writes.
+        // [GIVEN] Both vendors use the existing consignment component's location.
         CreateVendorRoutingFixture(0, 12);
         CreatePreconfiguredConsignmentComponent(Component);
         MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
         BeforeComponent := Component;
         BeforeComponents := VendorRoutingComponentState();
 
+        // [WHEN] The worksheet vendor change is accepted.
         ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
 
+        // [THEN] The operation changes vendor without rewriting its consignment component.
         VerifyWorksheetVendor(VRVendor[2]."No.", VRMain.Code);
         VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
         VerifyPreconfiguredConsignmentComponent(Component, BeforeComponent, VRVendor[1]."Subc. Location Code");
@@ -2808,7 +2811,80 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure ForwardRespectsConfiguredUOMPrecision()
+    var
+        PrecursorPurchase: Record "Purchase Header";
+        SuccessorPurchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ItemUOM: Record "Item Unit of Measure";
+        Transfer: Record "Transfer Header";
+    begin
+        // [FEATURE] [AI test 1.0] [Subcontracting] [WIP]
+        // [SCENARIO 654802] Eight available base units can supply one whole six-unit case.
+        Initialize();
+
+        // [GIVEN] The purchase requests two cases, but only eight base units are at the predecessor.
+        PrepareNativeUOMSerial(8, PrecursorPurchase, SuccessorPurchase, PurchaseLine);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUOM, VRItem."No.", 6);
+        ItemUOM.Validate("Qty. Rounding Precision", 1);
+        ItemUOM.Modify(true);
+        PurchaseLine.Validate("Unit of Measure Code", ItemUOM.Code);
+        PurchaseLine.Validate(Quantity, 2);
+        PurchaseLine.Modify(true);
+
+        // [WHEN] The native action creates and posts the representable whole-case transfer.
+        CreateVendorRoutingForward(SuccessorPurchase);
+        VerifyNativeForwardUOM(PurchaseLine, '10', PrecursorPurchase."Subc. Location Code", ItemUOM.Code, 1, 6, 6);
+        FindVendorRoutingTransfer(SuccessorPurchase, PrecursorPurchase."Subc. Location Code", false, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+
+        // [THEN] Six base units move and the two unrepresentable base units stay at the source.
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 2);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 6);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure ReturnRespectsConfiguredUOMPrecision()
+    var
+        ProductionLine: Record "Prod. Order Line";
+        PrecursorPurchase: Record "Purchase Header";
+        SuccessorPurchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PrecursorLine: Record "Purchase Line";
+        ItemUOM: Record "Item Unit of Measure";
+        Transfer: Record "Transfer Header";
+    begin
+        // [FEATURE] [AI test 1.0] [Subcontracting] [WIP]
+        // [SCENARIO 654802] A return uses the production UOM's whole-case precision without spending the remainder.
+        Initialize();
+
+        // [GIVEN] Eight base units remain at the subcontractor and production uses six-unit cases.
+        PrepareNativeUOMSerial(8, PrecursorPurchase, SuccessorPurchase, PurchaseLine);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUOM, VRItem."No.", 6);
+        ItemUOM.Validate("Qty. Rounding Precision", 1);
+        ItemUOM.Modify(true);
+        ProductionLine.Get(VRProdOrder.Status, VRProdOrder."No.", VendorRoutingProductionLineNo(VRRouting[1]));
+        ProductionLine.Validate("Unit of Measure Code", ItemUOM.Code);
+        ProductionLine.Validate(Quantity, 2);
+        ProductionLine.Modify(true);
+        FindVendorRoutingPurchase(VRRouting[1], PrecursorPurchase, PrecursorLine);
+
+        // [WHEN] The native action creates and posts a whole-case return.
+        CreateVendorRoutingReturn(PrecursorPurchase);
+        VerifyNativeReturnUOM(PrecursorLine, PrecursorPurchase."Subc. Location Code", ItemUOM.Code, 1, 6, 6);
+        FindVendorRoutingTransfer(PrecursorPurchase, PrecursorPurchase."Subc. Location Code", true, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+
+        // [THEN] Only six base units are returned; the remaining two are not claimed or spent.
+        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 2);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure MixedOriginalOwnUOMKeepsFullCoverageFlow()
     var
         PrecursorPurchase: Record "Purchase Header";
@@ -2900,7 +2976,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure NonbaseForwardThenMasterClearedReturnFlow()
     var
         PrecursorPurchase: Record "Purchase Header";
@@ -2935,7 +3011,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure NativeReturnIgnoresOtherOperationClaim()
     var
         PrecursorPurchase: Record "Purchase Header";
@@ -2971,7 +3047,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure NativeReturnIgnoresOtherOrderCommitment()
     var
         PrecursorPurchase: Record "Purchase Header";
@@ -3012,7 +3088,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure NativeReturnIgnoresOtherLineVariantClaim()
     var
         ProductionLine: Record "Prod. Order Line";
@@ -7995,7 +8071,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         WIPSourceEvidenceErr: Label 'Cannot verify WIP availability for operation %1 of production order %2 at location %3, document %4. Retain the source documents and reconcile the WIP evidence before creating another transfer.', Comment = '%1 = operation number, %2 = production order number, %3 = source location, %4 = evidence document number';
         PurchaseArtifactCountsTok: Label '|PH%1|PL%2', Locked = true, Comment = '%1 = purchase header count, %2 = purchase line count';
         ChangeRoutingVendorQst: Label 'Do you want to update the subcontractor on operation %1 of production order %2 from %3 to %4?', Comment = '%1 = operation number, %2 = production order number, %3 = previous vendor number, %4 = new vendor number';
-        TransferArtifactCountsTok: Label '|H%1|L%2|S%3|R%4|D%5|W%6|I%7', Locked = true;
+        TransferArtifactCountsTok: Label '|H%1|L%2|S%3|R%4|D%5|W%6|I%7', Locked = true, Comment = '%1 = transfer header count, %2 = transfer line count, %3 = transfer shipment line count, %4 = transfer receipt line count, %5 = direct transfer line count, %6 = subcontractor WIP ledger entry count, %7 = item ledger entry count';
         ActionNotExistMsg: Label 'Action %1 does not exist on page %2.', Comment = '%1 = action name, %2 = page number';
         ActionTargetUnexpectedMsg: Label 'Action %1 does not run page %2.', Comment = '%1 = action name, %2 = target page number';
         ControlNotExistMsg: Label 'Control %1 does not exist.', Comment = '%1 = field caption';

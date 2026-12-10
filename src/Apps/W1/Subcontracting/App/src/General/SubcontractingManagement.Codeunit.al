@@ -290,9 +290,9 @@ codeunit 20505 "Subcontracting Management"
             ItemUOM.Get(Item."No.", UOMCode);
         Factor := UOMManagement.GetQtyPerUnitOfMeasure(Item, UOMCode);
         if Factor <> 0 then
-            DocumentQuantity := Round(RequestedBase / Factor, UOMManagement.QtyRndPrecision())
+            DocumentQuantity := UOMManagement.RoundQty(RequestedBase / Factor, ItemUOM."Qty. Rounding Precision")
         else
-            DocumentQuantity := Round(RequestedBase, UOMManagement.QtyRndPrecision());
+            DocumentQuantity := UOMManagement.RoundQty(RequestedBase, ItemUOM."Qty. Rounding Precision");
         ActualBase := UOMManagement.CalcBaseQty(DocumentQuantity, Factor);
         if ActualBase > PhysicalCap then
             Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, '');
