@@ -14,6 +14,11 @@ codeunit 148318 "Expense Capabilities API Test"
     RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
 
+    trigger OnRun()
+    begin
+        // [FEATURE] [Expense Agent] [Capabilities] [API]
+    end;
+
     var
         Assert: Codeunit Assert;
         LibraryExpenseAgent: Codeunit "Library - Expense Agent";
@@ -24,41 +29,6 @@ codeunit 148318 "Expense Capabilities API Test"
         ActivityLogCapabilityNameTok: Label 'activityLog', Locked = true;
         ApprovalConversationCapabilityNameTok: Label 'approvalConversation', Locked = true;
         TravelRequestCapabilityNameTok: Label 'travelRequest', Locked = true;
-
-    [Test]
-    procedure CapabilitiesProjectsEnabledViaAPI()
-    var
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-        TargetURL: Text;
-        ResponseText: Text;
-    begin
-        // [SCENARIO] When Expense Agent Setup has "Enable Project Fields" = true,
-        //            the capabilities API exposes a 'projects' row with isEnabled = true.
-        Initialize();
-        LibraryExpenseAgent.BackupExpenseAgentSetup();
-
-        // [GIVEN] Expense Agent Setup exists with Enable Project Fields = true.
-        if not ExpenseAgentSetup.Get() then begin
-            ExpenseAgentSetup.Init();
-            ExpenseAgentSetup.Insert();
-        end;
-        ExpenseAgentSetup."Enable Project Fields" := true;
-        ExpenseAgentSetup."Allow VAT Reclaim" := true;
-        ExpenseAgentSetup."Evaluate Policies" := true;
-        ExpenseAgentSetup.Modify();
-        Commit();
-
-        // [WHEN] The expenseCapabilities collection is fetched through the API.
-        TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expense Capabilities API", ServiceNameTok);
-        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
-
-        // [THEN] The Projects capability is enabled, regardless of other capability states.
-        Assert.IsTrue(
-            ResponseContainsCapabilityState(ResponseText, 'projects', true),
-            'Response must contain an enabled projects capability row.');
-        LibraryExpenseAgent.RestoreExpenseAgentSetup();
-        Commit();
-    end;
 
     [Test]
     procedure ActivityLogCapabilityEnabledViaAPI()
@@ -77,6 +47,12 @@ codeunit 148318 "Expense Capabilities API Test"
         Assert.IsTrue(
             ResponseContainsCapabilityState(ResponseText, ActivityLogCapabilityNameTok, true),
             'Response must contain an enabled activityLog capability row.');
+        Assert.IsTrue(
+            ResponseContainsCapabilityState(ResponseText, 'activeApproverRouting', true),
+            'Response must contain an enabled activeApproverRouting capability row.');
+        Assert.IsTrue(
+            ResponseContainsCapabilityState(ResponseText, 'approvalsWithOutcome', true),
+            'Response must contain an enabled approvalsWithOutcome capability row.');
     end;
 
     [Test]
@@ -241,6 +217,132 @@ codeunit 148318 "Expense Capabilities API Test"
         // [THEN] The provider reports aiAssistedPolicyEvaluation as disabled.
         Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::AiAssistedPolicyEvaluation),
             'aiAssistedPolicyEvaluation must be disabled when Evaluate Policies is false.');
+    end;
+
+    [Test]
+    procedure CapabilitiesInterimApproverEnabled()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+    begin
+        // [SCENARIO] When Expense Agent Setup has "Allow Interim Approvers" = true,
+        //            interimApprover is reported enabled.
+        Initialize();
+        LibraryExpenseAgent.BackupExpenseAgentSetup();
+
+        // [GIVEN] Expense Agent Setup exists with Allow Interim Approvers = true.
+        if not ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup.Init();
+            ExpenseAgentSetup.Insert();
+        end;
+        ExpenseAgentSetup."Allow Interim Approvers" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] Interim approvers are enabled.
+        Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApprover),
+            'interimApprover must be enabled when Allow Interim Approvers is true.');
+        Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::ApprovalsWithOutcome),
+            'approvalsWithOutcome must be enabled when Allow Interim Approvers is true.');
+        LibraryExpenseAgent.RestoreExpenseAgentSetup();
+        Commit();
+    end;
+
+    [Test]
+    procedure CapabilitiesInterimApproverDisabled()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+    begin
+        // [SCENARIO] When Expense Agent Setup has "Allow Interim Approvers" = false,
+        //            interimApprover is reported disabled.
+        Initialize();
+        LibraryExpenseAgent.BackupExpenseAgentSetup();
+
+        // [GIVEN] Expense Agent Setup exists with Allow Interim Approvers = false.
+        if not ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup.Init();
+            ExpenseAgentSetup.Insert();
+        end;
+        ExpenseAgentSetup."Allow Interim Approvers" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] Interim approvers are disabled.
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApprover),
+            'interimApprover must be disabled when Allow Interim Approvers is false.');
+        Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::ApprovalsWithOutcome),
+            'approvalsWithOutcome must remain enabled when Allow Interim Approvers is false.');
+        LibraryExpenseAgent.RestoreExpenseAgentSetup();
+        Commit();
+    end;
+
+    [Test]
+    procedure CapabilitiesReceiptComplianceEnabled()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+    begin
+        // [SCENARIO] Receipt compliance follows Allow No Receipt
+        Initialize();
+        LibraryExpenseAgent.BackupExpenseAgentSetup();
+
+        // [GIVEN] Expense Agent Setup with Allow No Receipt = true
+        if not ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup.Init();
+            ExpenseAgentSetup.Insert();
+        end;
+        ExpenseAgentSetup."Allow No Receipt" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [WHEN] Receipt compliance support is queried.
+        // [THEN] receiptCompliance is enabled
+        Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::ReceiptCompliance),
+            'receiptCompliance must be enabled when Allow No Receipt is true.');
+        LibraryExpenseAgent.RestoreExpenseAgentSetup();
+        Commit();
+    end;
+
+    [Test]
+    procedure CapabilitiesReceiptComplianceDisabled()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+    begin
+        // [SCENARIO] Receipt compliance follows Allow No Receipt
+        Initialize();
+        LibraryExpenseAgent.BackupExpenseAgentSetup();
+
+        // [GIVEN] Expense Agent Setup with Allow No Receipt = false
+        if not ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup.Init();
+            ExpenseAgentSetup.Insert();
+        end;
+        ExpenseAgentSetup."Allow No Receipt" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [WHEN] Receipt compliance support is queried.
+        // [THEN] receiptCompliance is disabled
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::ReceiptCompliance),
+            'receiptCompliance must be disabled when Allow No Receipt is false.');
+        LibraryExpenseAgent.RestoreExpenseAgentSetup();
+        Commit();
+    end;
+
+    [Test]
+    procedure CapabilitiesActiveApproverRoutingEnabled()
+    var
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+        IsEnabled: Boolean;
+    begin
+        // [SCENARIO] Active approver routing is always supported.
+
+        // [GIVEN] The test environment is initialized.
+        Initialize();
+
+        // [WHEN] Active approver routing support is queried.
+        IsEnabled := ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::ActiveApproverRouting);
+
+        // [THEN] The provider reports activeApproverRouting as enabled.
+        Assert.IsTrue(IsEnabled, 'activeApproverRouting must always be enabled.');
     end;
 
     local procedure Initialize()

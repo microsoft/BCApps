@@ -48,6 +48,12 @@
       "version": "30.0.0.0"
     },
     {
+      "id": "5c2cb86b-321c-421b-8a76-f9ff768492d6",
+      "name": "User Permission Test Library",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
       "id": "0846d207-5dec-4c1b-afd8-6a25e1e14b9d",
       "name": "Base64 Convert",
       "publisher": "Microsoft",
@@ -59,7 +65,7 @@
   "idRanges": [
     {
       "from": 132683,
-      "to": 132690
+      "to": 132691
     }
   ],
   "target": "OnPrem"
