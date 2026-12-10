@@ -42,6 +42,8 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     TestType = Uncategorized;
     Permissions = tabledata "Sales Cr.Memo Header" = m,
                   tabledata "Sales Invoice Header" = im,
+                  tabledata "Sales Invoice Line" = m,
+                  tabledata "Sales Cr.Memo Line" = m,
                   tabledata "Service Invoice Header" = im,
                   tabledata "Service Cr.Memo Header" = m;
 
@@ -94,6 +96,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ShipToTradePartyTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty', Locked = true;
         ApplicableHeaderTradeDeliveryTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery', Locked = true;
         ActualDeliveryDateTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString', Locked = true;
+        BillingPeriodTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:BillingSpecifiedPeriod', Locked = true;
         IsInitialized: Boolean;
         OriginalCompanyGLN: Code[13];
         OriginalCompanyUsesGLN: Boolean;
@@ -1458,6 +1461,119 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [THEN] ZUGFeRD Electronic Document is created with 2 invoice lines
         VerifyInvoiceLine(SalesInvoiceHeader, TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceUsesRecurringBillingPeriod()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 663854] Recurring billing dates take precedence over shipment date.
+        Initialize();
+        CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 20261101D, 20261130D, 20271201D);
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        VerifyBillingPeriod(TempXMLBuffer, 20261101D, 20261130D);
+        Assert.AreEqual(FormatDate(SalesInvoiceHeader."Shipment Date"), GetNodeByPathWithError(TempXMLBuffer, ActualDeliveryDateTok), StrSubstNo(IncorrectValueErr, ActualDeliveryDateTok));
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceUsesRecurringBillingPeriodWithoutShipmentDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 663854] A recurring billing period is exported even without a line shipment date.
+        Initialize();
+        CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 20261101D, 20261130D, 0D);
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        VerifyBillingPeriod(TempXMLBuffer, 20261101D, 20261130D);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithOnlyRecurringBillingStartDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 663854] A missing recurring end date is not replaced with shipment date.
+        Initialize();
+        CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 20261101D, 0D, 20271201D);
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        VerifyBillingPeriod(TempXMLBuffer, 20261101D, 0D);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithOnlyRecurringBillingEndDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 663854] A missing recurring start date is not replaced with shipment date.
+        Initialize();
+        CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 0D, 20261130D, 20271201D);
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        VerifyBillingPeriod(TempXMLBuffer, 0D, 20261130D);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceFallsBackToShipmentDateWithoutRecurringDates()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 663854] Shipment date remains the fallback when both recurring dates are empty.
+        Initialize();
+        CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 0D, 0D, 20271201D);
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        VerifyBillingPeriod(TempXMLBuffer, 20271201D, 20271201D);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceOmitsBillingPeriodWithoutDates()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 663854] No empty billing period is exported when all line dates are empty.
+        Initialize();
+        CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 0D, 0D, 0D);
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        VerifyNodeDoesNotExist(TempXMLBuffer, BillingPeriodTok);
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoUsesRecurringBillingPeriod()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 663854] Credit memo lines use the same recurring billing period mapping as invoice lines.
+        Initialize();
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
+        SalesCrMemoLine.FindFirst();
+        SalesCrMemoLine."Recurring Billing from" := 20261101D;
+        SalesCrMemoLine."Recurring Billing to" := 20261130D;
+        SalesCrMemoLine."Shipment Date" := 20271201D;
+        SalesCrMemoLine.Modify();
+
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        VerifyBillingPeriod(TempXMLBuffer, 20261101D, 20261130D);
     end;
 
     [Test]
@@ -5099,6 +5215,40 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(
             CountryRegion."ISO Code", GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/ram:PostalTradeAddress/ram:CountryID'),
             'The existing domestic buyer postal country must be retained.');
+    end;
+
+    local procedure CreatePostedInvoiceWithBillingPeriod(var SalesInvoiceHeader: Record "Sales Invoice Header"; StartDate: Date; EndDate: Date; ShipmentDate: Date)
+    var
+        SalesInvoiceLine: Record "Sales Invoice Line";
+    begin
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.FindFirst();
+        SalesInvoiceLine."Recurring Billing from" := StartDate;
+        SalesInvoiceLine."Recurring Billing to" := EndDate;
+        SalesInvoiceLine."Shipment Date" := ShipmentDate;
+        SalesInvoiceLine.Modify();
+    end;
+
+    local procedure VerifyBillingPeriod(var TempXMLBuffer: Record "XML Buffer" temporary; StartDate: Date; EndDate: Date)
+    var
+        Path: Text;
+    begin
+        Path := BillingPeriodTok + '/ram:StartDateTime';
+        if StartDate = 0D then
+            VerifyNodeDoesNotExist(TempXMLBuffer, Path)
+        else begin
+            Path += '/udt:DateTimeString';
+            Assert.AreEqual(FormatDate(StartDate), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        end;
+
+        Path := BillingPeriodTok + '/ram:EndDateTime';
+        if EndDate = 0D then
+            VerifyNodeDoesNotExist(TempXMLBuffer, Path)
+        else begin
+            Path += '/udt:DateTimeString';
+            Assert.AreEqual(FormatDate(EndDate), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        end;
     end;
 
     local procedure CreateAndPostSalesDocument(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
