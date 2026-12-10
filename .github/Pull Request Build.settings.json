@@ -8,13 +8,11 @@
         "pull_request"
       ],
       "projects": [
-        "build/projects/Apps *",
-        "build\\projects\\Apps *",
-        "build/projects/System Application Modules",
-        "build\\projects\\System Application Modules"
+        "build/projects/Apps W1",
+        "build\\projects\\Apps W1"
       ],
       "settings": {
-        "gitHubRunner": "GitHub-BCAppsSwecFast2"
+        "gitHubRunner": "GitHub-BCAppsSwecFast"
       }
     },
     {
