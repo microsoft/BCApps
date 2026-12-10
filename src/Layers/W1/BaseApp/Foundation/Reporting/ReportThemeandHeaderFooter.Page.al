@@ -257,16 +257,19 @@ page 9666 "Report Theme and Header/Footer"
         NewThemeVisible := (not LookupSubtypeSet) or (LookupSubtype = LookupSubtype::Theme);
         NewHeaderFooterVisible := (not LookupSubtypeSet) or (LookupSubtype = LookupSubtype::HeaderFooter);
 
-        Rec.FilterGroup(2);
         if LookupSubtypeSet then begin
-            Rec.SetRange("Layout Subtype", LookupSubtype);
-        end else
+            LookupHelper.SetPartLookupScope(Rec, LookupReportID, LookupCompany, LookupSubtype);
+        end else begin
+            Rec.FilterGroup(2);
             Rec.SetFilter("Layout Subtype", '%1|%2', Rec."Layout Subtype"::HeaderFooter, Rec."Layout Subtype"::Theme);
+        end;
         Rec.FilterGroup(0);
     end;
 
-    internal procedure SetLookupSubtype(Subtype: Enum "Report Layout Subtype")
+    internal procedure SetLookupScope(ReportID: Integer; AssignmentCompany: Text; Subtype: Enum "Report Layout Subtype")
     begin
+        LookupReportID := ReportID;
+        LookupCompany := AssignmentCompany;
         LookupSubtype := Subtype;
         LookupSubtypeSet := true;
     end;
@@ -296,6 +299,8 @@ page 9666 "Report Theme and Header/Footer"
             ReturnReportID,
             ReturnLayoutName);
 
+        if LookupSubtypeSet then
+            LookupHelper.SetPartLookupScope(Rec, LookupReportID, LookupCompany, LookupSubtype);
         SetFocusedRecord(ReturnReportID, ReturnLayoutName);
     end;
 
@@ -487,6 +492,8 @@ page 9666 "Report Theme and Header/Footer"
         ReportLayoutsImpl: Codeunit "Report Layouts Impl.";
         LookupHelper: Codeunit "Composite Layout Lookup Helper";
         LookupSubtype: Enum "Report Layout Subtype";
+        LookupReportID: Integer;
+        LookupCompany: Text;
         EmptyGuid: Guid;
         LookupSubtypeSet: Boolean;
         NewThemeVisible: Boolean;

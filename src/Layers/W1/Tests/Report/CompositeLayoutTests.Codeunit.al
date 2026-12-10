@@ -7,6 +7,7 @@ codeunit 134619 "Composite Layout Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -30,6 +31,9 @@ codeunit 134619 "Composite Layout Tests"
         BodyReportID: Integer;
         PartsReportID: Integer;
         DocReportExpWasEnabled: Boolean;
+        CleanupSubscriber: Codeunit "Composite Layout Tests";
+        CleanupSubscriberBound: Boolean;
+        TestLayoutDescriptionTok: Label 'Composite Layout Tests - owned fixture', Locked = true;
 
     [Test]
     [Scope('OnPrem')]
@@ -276,7 +280,7 @@ codeunit 134619 "Composite Layout Tests"
         Initialize();
         EnableDocumentReportExperience();
 
-        // [GIVEN] A tenant part created with a description (CreatePart stores Description = name).
+        // [GIVEN] A tenant part with a description distinct from its name.
         PartName := 'HFWithDesc';
         CreatePart(PartName, Enum::"Report Layout Subtype"::HeaderFooter);
 
@@ -286,7 +290,7 @@ codeunit 134619 "Composite Layout Tests"
         Assert.IsTrue(ReportThemePage.First(), 'The created part should be shown on the page.');
 
         // [THEN] The Description column shows the part's description.
-        Assert.AreEqual(PartName, ReportThemePage.Description.Value(), 'The Description column should show the part description.');
+        Assert.AreEqual(TestLayoutDescriptionTok, ReportThemePage.Description.Value(), 'The Description column should show the part description.');
 
         ReportThemePage.Close();
         RestoreDocumentReportExperience();
@@ -1487,25 +1491,106 @@ codeunit 134619 "Composite Layout Tests"
 
     [Test]
     [Scope('OnPrem')]
-    procedure ClearingSharedPartPreservesSameNamedLocalPartAssignments()
+    procedure ClearingSharedPartPreservesReportWideLocalPartAssignments()
     var
         SharedPart: Record "Report Layout List";
         Cfg: Record "Tenant Report Layout Cfg";
         Composite: Text;
-        BodyKey: Text;
     begin
         Initialize();
-        Composite := CreatePart('ScopedTheme', Enum::"Report Layout Subtype"::Theme);
-        CreateLayoutOnReport(BodyReportID, 'ScopedTheme', Enum::"Report Layout Subtype"::Theme);
-        BodyKey := CreateLayoutOnReport(BodyReportID, 'ScopedBody', Enum::"Report Layout Subtype"::Body);
-        InsertCfg(0, '', '', '', Composite);
-        InsertCfg(BodyReportID, BodyKey, '', '', Composite);
-        FindLayout(PartsReportID, 'ScopedTheme', SharedPart);
+        CreatePart('ScopedSharedTheme', Enum::"Report Layout Subtype"::Theme);
+        Composite := CreateLayoutOnReport(BodyReportID, 'ScopedLocalTheme', Enum::"Report Layout Subtype"::Theme);
+        InsertCfg(BodyReportID, '', '', '', Composite);
+        FindLayout(PartsReportID, 'ScopedSharedTheme', SharedPart);
+        InsertCfg(0, '', '', '', LookupHelper.CompositeLayoutKey(SharedPart));
 
         Assert.AreEqual(1, LookupHelper.CountPartAssignments(SharedPart), 'The report-local part must not count as a reference to the shared part.');
         Assert.AreEqual(1, LookupHelper.ClearPartAssignments(SharedPart), 'Only references to the shared part must be cleared.');
-        Cfg.Get(BodyReportID, BodyKey, '');
-        Assert.AreEqual(Composite, Cfg."Theme Part Name", 'A same-named local part must keep its assignment.');
+        Cfg.Get(BodyReportID, '', '');
+        Assert.AreEqual(Composite, Cfg."Theme Part Name", 'A report-wide local part must keep its assignment.');
+        Assert.IsTrue(LookupHelper.FindPartReference(BodyReportID, '', Composite, Enum::"Report Layout Subtype"::Theme, SharedPart), 'Report-wide validation must find the local part.');
+        FindLayout(BodyReportID, 'ScopedLocalTheme', SharedPart);
+        Assert.AreEqual(1, LookupHelper.CountPartAssignments(SharedPart), 'Report-wide assignments must count toward local-part deletion impact.');
+        Assert.AreEqual(1, LookupHelper.ClearPartAssignments(SharedPart), 'Report-wide local assignments must be cleared.');
+        Cfg.Get(BodyReportID, '', '');
+        Assert.AreEqual('', Cfg."Theme Part Name", 'Local-part deletion must clear the report-wide reference.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SharedAndLocalTenantPartIdentityCollisionIsRejected()
+    begin
+        Initialize();
+        CreatePart('CollidingScopeTheme', Enum::"Report Layout Subtype"::Theme);
+        asserterror CreateLayoutOnReport(BodyReportID, 'CollidingScopeTheme', Enum::"Report Layout Subtype"::Theme);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PartLookupProtectsReportAndAssignmentCompanyScope()
+    var
+        Part: Record "Report Layout List";
+        TenantLayout: Record "Tenant Report Layout";
+        EmptyAppId: Guid;
+    begin
+        Initialize();
+        CreatePart('AllCompanyScopeTheme', Enum::"Report Layout Subtype"::Theme);
+        CreateLayoutOnReport(BodyReportID, 'CompanyPrivateTheme', Enum::"Report Layout Subtype"::Theme);
+        TenantLayout.Get(BodyReportID, 'CompanyPrivateTheme', EmptyAppId);
+        TenantLayout."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(TenantLayout."Company Name"));
+        TenantLayout.Modify(true);
+        FindLayout(BodyReportID, 'CompanyPrivateTheme', Part);
+        Assert.IsTrue(LookupHelper.IsPartInScope(Part, BodyReportID, CompanyName(), Enum::"Report Layout Subtype"::Theme), 'A company row can select its own private part.');
+        Assert.IsFalse(LookupHelper.IsPartInScope(Part, BodyReportID, '', Enum::"Report Layout Subtype"::Theme), 'An all-company row cannot select a company-private part.');
+        Assert.IsFalse(LookupHelper.IsPartInScope(Part, BodyReportID, ActingCompanyTok, Enum::"Report Layout Subtype"::Theme), 'Another company cannot select the editing company''s private part.');
+        Assert.IsFalse(LookupHelper.IsPartInScope(Part, 0, CompanyName(), Enum::"Report Layout Subtype"::Theme), 'A global row cannot select a local part.');
+        Assert.IsFalse(LookupHelper.IsPartInScope(Part, BodyReportID, CompanyName(), Enum::"Report Layout Subtype"::HeaderFooter), 'A theme cannot be selected as a header/footer part.');
+
+        Part.Reset();
+        LookupHelper.SetPartLookupScope(Part, BodyReportID, '', Enum::"Report Layout Subtype"::Theme);
+        Part.FilterGroup(0);
+        Part.SetRange("Report ID");
+        Part.SetRange("Layout Subtype");
+        Part.SetRange(Name, 'CompanyPrivateTheme');
+        Assert.IsTrue(Part.IsEmpty(), 'Clearing user filters cannot expose a part outside the assignment company.');
+        Part.SetRange(Name, 'AllCompanyScopeTheme');
+        Assert.IsFalse(Part.IsEmpty(), 'All-company shared parts remain available.');
+        Part.SetRange(Name);
+        Part.SetRange("Report ID", TestReportID);
+        Assert.IsTrue(Part.IsEmpty(), 'User filters cannot widen the protected report scope.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ResolutionFailureIsDisplayedWithoutPoisoningTheNextRow()
+    var
+        HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource: Text;
+    begin
+        Initialize();
+        LookupHelper.GetResolvedPartDisplays(-1, '', HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        Assert.IsTrue(StrPos(HeaderDisplay, 'Unable to resolve layout parts:') > 0, 'Resolution errors must be shown rather than breaking the page.');
+        Assert.AreEqual(HeaderDisplay, ThemeDisplay, 'A failed resolution must not display partial or stale values.');
+        Assert.AreEqual('', HeaderSource, 'An error has no resolved source.');
+        LookupHelper.GetResolvedPartDisplays(BodyReportID, CreateLayoutOnReport(BodyReportID, 'AfterFailureBody', Enum::"Report Layout Subtype"::Body), HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
+        Assert.AreEqual(NoneTok, HeaderDisplay, 'The next valid row must resolve normally.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ShowLayoutPartsRequiresTheCurrentCompany()
+    var
+        SelectionPage: TestPage "Report Layout Selection";
+    begin
+        Initialize();
+        EnableDocumentReportExperience();
+        SelectionPage.OpenEdit();
+        SelectionPage.Filter.SetFilter("Report ID", Format(BodyReportID));
+        Assert.IsTrue(SelectionPage.First(), 'The test report must be listed.');
+        SelectionPage.SelectedCompany.SetValue('');
+        asserterror SelectionPage.ShowLayoutParts.Invoke();
+        Assert.ExpectedError('Select the current company');
+        SelectionPage.Close();
+        RestoreDocumentReportExperience();
     end;
 
     [Test]
@@ -1590,6 +1675,7 @@ codeunit 134619 "Composite Layout Tests"
         AssertLabelBodyOptsOut(Report::"Reference No Label");
         AssertLabelBodyOptsOut(Report::"SN Label");
         AssertLabelBodyOptsOut(Report::"Lot No Label");
+        AssertLabelBodyOptsOut(Report::"Output Item Label");
     end;
 
     [Test]
@@ -1608,8 +1694,12 @@ codeunit 134619 "Composite Layout Tests"
         BodyLayout.Get(Report::"Notification Email", 'WordBody', BaseAppId);
         Assert.AreEqual(BodyLayout."Layout Subtype"::Body, BodyLayout."Layout Subtype", 'Notification email must ship a genuine Body layout.');
         ThemeLayout.Get(PartsReportID, 'DefaultTheme', BaseAppId);
+        InsertCfg(0, '', '', CreatePart('EmailInheritedHF', Enum::"Report Layout Subtype"::HeaderFooter), '');
+        InsertCfg(0, '', ThisCompany(), CreatePart('EmailCompanyHF', Enum::"Report Layout Subtype"::HeaderFooter), '');
 
         ReportLayoutParts.Resolve(Report::"Notification Email", LookupHelper.CompositeLayoutKey(BodyLayout), HeaderPart, ThemePart, HeaderSource, ThemeSource);
+        Assert.AreEqual('::none', HeaderPart, 'Notification emails must not inherit tenant or company header/footer parts.');
+        Assert.AreEqual(HeaderSource::ReportAL, HeaderSource, 'The email header/footer opt-out must come from the report declaration.');
         Assert.AreEqual(LookupHelper.CompositeLayoutKey(ThemeLayout), ThemePart, 'Notification email must use the shared default theme.');
         Assert.AreEqual(ThemeSource::ReportAL, ThemeSource, 'The notification theme must come from the report declaration.');
     end;
@@ -1643,6 +1733,10 @@ codeunit 134619 "Composite Layout Tests"
     var
         TenantReportLayoutCfg: Record "Tenant Report Layout Cfg";
     begin
+        if not CleanupSubscriberBound then begin
+            BindSubscription(CleanupSubscriber);
+            CleanupSubscriberBound := true;
+        end;
         LibraryVariableStorage.Clear();
         TestReportID := 50000;
         BodyReportID := Report::TestReportLayoutsReport;
@@ -1663,6 +1757,25 @@ codeunit 134619 "Composite Layout Tests"
         ClearTestReportLayouts();
         ClearWildcardCfg('');                                                                     // global default: report 0, all companies
         ClearWildcardCfg(CopyStr(CompanyName(), 1, MaxStrLen(TenantReportLayoutCfg."Company Name"))); // company default: report 0, this company
+        ClearSharedTestParts();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Test Proxy", 'OnAfterTestFunctionRun', '', false, false)]
+    local procedure CleanupSharedPartsAfterTest(CodeunitID: Integer)
+    begin
+        if CodeunitID = Codeunit::"Composite Layout Tests" then
+            ClearSharedTestParts();
+    end;
+
+    local procedure ClearSharedTestParts()
+    var
+        TenantLayout: Record "Tenant Report Layout";
+        ReportLayoutsImpl: Codeunit "Report Layouts Impl.";
+    begin
+        TenantLayout.SetRange("Report ID", 2000000001);
+        TenantLayout.SetRange(Description, TestLayoutDescriptionTok);
+        while TenantLayout.FindFirst() do
+            ReportLayoutsImpl.DeleteReportLayout(TenantLayout);
     end;
 
     local procedure ClearTestReportLayouts()
@@ -1867,6 +1980,11 @@ codeunit 134619 "Composite Layout Tests"
             ReportLayoutsImpl.DeleteReportLayout(TenantReportLayout);
 
         ReportLayoutsImpl.InsertNewLayout(ReportID, CopyStr(LayoutName, 1, 250), CopyStr(LayoutName, 1, 250), ReportLayoutList."Layout Format"::Word, true, true, ExcelSheetConfiguration::Default, Subtype, ReturnReportID, ReturnLayoutName);
+        if ReportID = PartsReportID then begin
+            TenantReportLayout.Get(ReturnReportID, ReturnLayoutName, EmptyAppId);
+            TenantReportLayout.Description := TestLayoutDescriptionTok;
+            TenantReportLayout.Modify(true);
+        end;
 
         ReportLayoutList.SetRange("Report ID", ReportID);
         ReportLayoutList.SetRange("Name", CopyStr(LayoutName, 1, 250));

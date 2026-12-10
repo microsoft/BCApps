@@ -173,11 +173,8 @@ page 9667 "Header/Footer Theme Assignment"
     local procedure SetHeaderPart()
     var
         Composite: Text;
-        LookupReportID: Integer;
     begin
-        if LayoutName <> '' then
-            LookupReportID := ReportID;
-        if not LookupHelper.LookupCompositePart(LookupReportID, Enum::"Report Layout Subtype"::HeaderFooter, Composite) then
+        if not LookupHelper.LookupCompositePart(ReportID, '', Enum::"Report Layout Subtype"::HeaderFooter, Composite) then
             exit;
         Rec."Header Part Name" := CopyStr(Composite, 1, MaxStrLen(Rec."Header Part Name"));
         HeaderPartDisplay := LookupHelper.PartAssignmentDisplay(Composite);
@@ -188,11 +185,8 @@ page 9667 "Header/Footer Theme Assignment"
     local procedure SetThemePart()
     var
         Composite: Text;
-        LookupReportID: Integer;
     begin
-        if LayoutName <> '' then
-            LookupReportID := ReportID;
-        if not LookupHelper.LookupCompositePart(LookupReportID, Enum::"Report Layout Subtype"::Theme, Composite) then
+        if not LookupHelper.LookupCompositePart(ReportID, '', Enum::"Report Layout Subtype"::Theme, Composite) then
             exit;
         Rec."Theme Part Name" := CopyStr(Composite, 1, MaxStrLen(Rec."Theme Part Name"));
         ThemePartDisplay := LookupHelper.PartAssignmentDisplay(Composite);

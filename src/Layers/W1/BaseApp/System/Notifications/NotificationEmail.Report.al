@@ -20,6 +20,7 @@ report 1320 "Notification Email"
 {
     Caption = 'Notification Email';
     DefaultRenderingLayout = WordBody;
+    DefaultHeaderFooterPart = None;
     DefaultThemePart = DefaultTheme;
 
     dataset

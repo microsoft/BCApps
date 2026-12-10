@@ -730,7 +730,6 @@ codeunit 9660 "Report Layouts Impl."
     var
         TenantReportLayoutCfg: Record "Tenant Report Layout Cfg";
         Warnings: TextBuilder;
-        PartReportID: Integer;
         PartNotFoundTxt: Label 'Header/Footer part "%1" was not found in Report Layout List.', Comment = '%1 = composite part name';
         ThemeNotFoundTxt: Label 'Theme part "%1" was not found in Report Layout List.', Comment = '%1 = composite part name';
         PartObsoleteTxt: Label 'Header/Footer part "%1" is marked as obsolete.', Comment = '%1 = composite part name';
@@ -743,18 +742,15 @@ codeunit 9660 "Report Layouts Impl."
                 exit('');
         end;
         repeat
-            PartReportID := 0;
-            if TenantReportLayoutCfg."Layout Name" <> '' then
-                PartReportID := TenantReportLayoutCfg."Report ID";
             if TenantReportLayoutCfg."Header Part Name" <> '' then
                 ValidatePartReference(
-                    PartReportID,
+                    TenantReportLayoutCfg."Report ID", TenantReportLayoutCfg."Company Name",
                     TenantReportLayoutCfg."Header Part Name",
                     Enum::"Report Layout Subtype"::HeaderFooter,
                     PartNotFoundTxt, PartObsoleteTxt, Warnings);
             if TenantReportLayoutCfg."Theme Part Name" <> '' then
                 ValidatePartReference(
-                    PartReportID,
+                    TenantReportLayoutCfg."Report ID", TenantReportLayoutCfg."Company Name",
                     TenantReportLayoutCfg."Theme Part Name",
                     Enum::"Report Layout Subtype"::Theme,
                     ThemeNotFoundTxt, ThemeObsoleteTxt, Warnings);
@@ -763,7 +759,7 @@ codeunit 9660 "Report Layouts Impl."
         exit(Warnings.ToText());
     end;
 
-    local procedure ValidatePartReference(ReportID: Integer; CompositeName: Text; ExpectedSubtype: Enum "Report Layout Subtype"; NotFoundFormat: Text; ObsoleteFormat: Text; var Warnings: TextBuilder)
+    local procedure ValidatePartReference(ReportID: Integer; AssignmentCompany: Text; CompositeName: Text; ExpectedSubtype: Enum "Report Layout Subtype"; NotFoundFormat: Text; ObsoleteFormat: Text; var Warnings: TextBuilder)
     var
         ReportLayoutList: Record "Report Layout List";
         LookupHelper: Codeunit "Composite Layout Lookup Helper";
@@ -772,7 +768,7 @@ codeunit 9660 "Report Layouts Impl."
         if CompositeName = '::none' then
             exit;
         LayoutName := LookupHelper.DecodeLayoutName(CompositeName);
-        if not LookupHelper.FindPartReference(ReportID, CompositeName, ExpectedSubtype, ReportLayoutList) then begin
+        if not LookupHelper.FindPartReference(ReportID, AssignmentCompany, CompositeName, ExpectedSubtype, ReportLayoutList) then begin
             if Warnings.Length > 0 then
                 Warnings.Append('\');
             Warnings.Append(StrSubstNo(NotFoundFormat, LayoutName));

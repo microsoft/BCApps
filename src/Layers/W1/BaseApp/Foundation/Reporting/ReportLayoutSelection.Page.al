@@ -305,6 +305,7 @@ page 9652 "Report Layout Selection"
         ShowLayoutPartsMsg: Label 'Header/Footer Part: %1\Theme Part: %2', Comment = '%1 = resolved header/footer part, %2 = resolved theme part';
         PartWithSourceTxt: Label '%1 (from %2)', Comment = '%1 = part name, %2 = where the part is resolved from';
         SelectReportFirstErr: Label 'Select a report before using this action.';
+        SwitchCompanyForPartsErr: Label 'Select the current company (%1) to show effective layout parts. To inspect another company, switch to that company first.', Comment = '%1 = current company name';
 
     procedure UpdateRec()
     begin
@@ -565,6 +566,9 @@ page 9652 "Report Layout Selection"
     begin
         if Rec."Report ID" = 0 then
             Error(SelectReportFirstErr);
+
+        if SelectedCompany <> CompanyName() then
+            Error(SwitchCompanyForPartsErr, CompanyName());
 
         LookupHelper.GetReportLevelPartDisplays(Rec."Report ID", HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource);
 
