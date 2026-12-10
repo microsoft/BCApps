@@ -46,6 +46,7 @@ using Microsoft.Integration.SyncEngine;
 using Microsoft.Intercompany.Inbox;
 using Microsoft.Intercompany.Journal;
 using Microsoft.Intercompany.Outbox;
+using Microsoft.Intercompany.Partner;
 using Microsoft.Inventory.Analysis;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -234,6 +235,7 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeICGLAccountNoInPostedGenJournalLine();
         UpgradeBankExportImportSetup();
         UpgradePurchasesPayablesAndSalesReceivablesSetups();
+        UpgradeRestoreOrderQtyOnReturnInSalesAndPurchasesSetup();
         UpgradeLocationBinPolicySetups();
         UpgradeInventorySetupAllowInvtAdjmt();
 #if not CLEAN29       
@@ -262,6 +264,7 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeDepreciationBooksGLIntegration();
         UpgradePurchaseLineReceiptOnInvoice();
         UpgradeWarehouseActivitySourceTypeForJobPlanningLine();
+        DisableICPartnerCodeIndexesIfICNotUsed();
     end;
 
     local procedure ClearTemporaryTables()
@@ -3494,6 +3497,28 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetPurchasesPayablesAndSalesReceivablesSetupsUpgradeTag());
     end;
 
+    local procedure UpgradeRestoreOrderQtyOnReturnInSalesAndPurchasesSetup()
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetRestoreOrderQtyOnReturnInSalesAndPurchasesSetupUpgradeTag()) then
+            exit;
+
+        if PurchasesPayablesSetup.Get() then begin
+            PurchasesPayablesSetup.Validate("Restore Order Qty. on Return", true);
+            PurchasesPayablesSetup.Modify();
+        end;
+        if SalesReceivablesSetup.Get() then begin
+            SalesReceivablesSetup.Validate("Restore Order Qty. on Return", true);
+            SalesReceivablesSetup.Modify();
+        end;
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetRestoreOrderQtyOnReturnInSalesAndPurchasesSetupUpgradeTag());
+    end;
+
     local procedure UpgradeLocationBinPolicySetups()
     var
         Location: Record Location;
@@ -3600,8 +3625,14 @@ codeunit 104000 "Upgrade - BaseApp"
         if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDirectTransferOnTransferOrderUpgradeTag()) then
             exit;
 
-        InventorySetup.GetRecordOnce();
-        DirectTransferPostingType := InventorySetup."Direct Transfer Posting Type";
+        TransferHeader.SetRange("Direct Transfer", true);
+        if TransferHeader.IsEmpty() then begin
+            UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDirectTransferOnTransferOrderUpgradeTag());
+            exit;
+        end;
+
+        if InventorySetup.Get() then
+            DirectTransferPostingType := InventorySetup."Direct Transfer Posting Type";
         if DirectTransferPostingType = DirectTransferPostingType::" " then
             DirectTransferPostingType := DirectTransferPostingType::"Shipment and Receipt";
 
@@ -4267,6 +4298,20 @@ codeunit 104000 "Upgrade - BaseApp"
             until WarehouseRequest.Next() = 0;
 
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetWarehouseActivitySourceTypeForJobPlanningLineUpgradeTag());
+    end;
+
+    local procedure DisableICPartnerCodeIndexesIfICNotUsed()
+    var
+        ICPartner: Record "IC Partner";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag()) then
+            exit;
+
+        ICPartner.DisableICPartnerCodeIndexesIfICNotUsed();
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag());
     end;
 
     local procedure SEPACAMT05300108(): Code[20]
