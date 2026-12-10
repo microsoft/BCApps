@@ -198,6 +198,22 @@ codeunit 6908 "Expense Event Subscriber"
         AutoApproveSpendRequestWhenAgentDisabled(SpendRequest);
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Release Spend Request", OnAfterReopen, '', false, false)]
+    local procedure OnAfterReopenSpendRequest(var SpendRequest: Record "Spend Request")
+    var
+        TravelRequestApproval: Codeunit "Travel Request Approval";
+    begin
+        TravelRequestApproval.ClearApprovalRoutingOnReopen(SpendRequest);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Release Spend Request", OnAfterClose, '', false, false)]
+    local procedure OnAfterCloseSpendRequest(var SpendRequest: Record "Spend Request")
+    var
+        TravelRequestApproval: Codeunit "Travel Request Approval";
+    begin
+        TravelRequestApproval.LogTravelRequestClosed(SpendRequest, '');
+    end;
+
     internal procedure IsSourceExpense(SourceCode: Code[10]): Boolean
     var
         SourceCodeSetup: Record "Source Code Setup";
@@ -315,6 +331,7 @@ codeunit 6908 "Expense Event Subscriber"
         end;
         SpendRequest.CheckExpenseLocation();
         SpendRequest.CheckActualDateTimes();
+        SpendRequest.CheckPerDiemRuleOnTripStart();
 
         Traveler.SetRange("Spend Request No.", SpendRequest."No.");
         if Traveler.IsEmpty() then

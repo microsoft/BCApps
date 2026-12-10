@@ -108,6 +108,7 @@ codeunit 927 "Assembly Header Invt. Profile"
                         (AssemblyHeader.Status = AssemblyHeader.Status::Released)
                     then begin
                         AcceptActionMsg := false;
+                        DummyInventoryProfileTrackBuffer."Warning Level" := DummyInventoryProfileTrackBuffer."Warning Level"::Attention;
                         PlanningTransparency.LogWarning(
                             0, RequisitionLine, DummyInventoryProfileTrackBuffer."Warning Level",
                             StrSubstNo(

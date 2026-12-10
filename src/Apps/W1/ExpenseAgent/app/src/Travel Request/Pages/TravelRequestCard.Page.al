@@ -256,6 +256,17 @@ page 7129 "Travel Request Card"
                 }
             }
         }
+        area(FactBoxes)
+        {
+            part(Activity; "Expense Activity Log FactBox")
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'History';
+                SubPageLink = "Source Table ID" = const(Database::"Spend Request"),
+                              "Source Record System ID" = field(SystemId);
+                Visible = Rec."No." <> '';
+            }
+        }
     }
     actions
     {
@@ -269,9 +280,9 @@ page 7129 "Travel Request Card"
                 action(Release)
                 {
                     Caption = 'Release';
-                    ToolTip = 'Set the status field to Released so that it can be processed for approval.';
+                    ToolTip = 'Release the travel request when the Expense Agent is disabled.';
                     ApplicationArea = Basic, Suite;
-                    Enabled = Rec.Status <> Rec.Status::Released;
+                    Enabled = (Rec.Status <> Rec.Status::Released) and not AgentEnabled;
                     Image = ReleaseDoc;
 
                     trigger OnAction()
@@ -342,6 +353,36 @@ page 7129 "Travel Request Card"
                 RunObject = page "Travelers";
                 RunPageLink = "Spend Request No." = field("No.");
             }
+            action(ExpenseReports)
+            {
+                Image = Document;
+                Caption = 'Expense Reports';
+                ToolTip = 'View the unposted expense reports that are linked to this travel request on the report or on any of its lines.';
+                ApplicationArea = Basic, Suite;
+                Enabled = Rec."No." <> '';
+
+                trigger OnAction()
+                var
+                    TravelReqLinkedReports: Codeunit "Travel Req. Linked Reports";
+                begin
+                    TravelReqLinkedReports.ShowExpenseReports(Rec."No.");
+                end;
+            }
+            action(PostedExpenseReports)
+            {
+                Image = PostedOrder;
+                Caption = 'Posted Expense Reports';
+                ToolTip = 'View the posted expense reports that are linked to this travel request on the report or on any of its lines. Canceled reports are not included.';
+                ApplicationArea = Basic, Suite;
+                Enabled = Rec."No." <> '';
+
+                trigger OnAction()
+                var
+                    TravelReqLinkedReports: Codeunit "Travel Req. Linked Reports";
+                begin
+                    TravelReqLinkedReports.ShowPostedExpenseReports(Rec."No.");
+                end;
+            }
         }
         area(Promoted)
         {
@@ -375,6 +416,12 @@ page 7129 "Travel Request Card"
                 actionref(Travelers_Promoted; Travelers)
                 {
                 }
+                actionref(ExpenseReports_Promoted; ExpenseReports)
+                {
+                }
+                actionref(PostedExpenseReports_Promoted; PostedExpenseReports)
+                {
+                }
             }
         }
     }
@@ -383,4 +430,15 @@ page 7129 "Travel Request Card"
     begin
         Rec."Document Type" := Rec."Document Type"::"Travel Request";
     end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.GetRecordOnce();
+        AgentEnabled := ExpenseAgentSetup."Enable Agent";
+    end;
+
+    var
+        AgentEnabled: Boolean;
 }
