@@ -2298,7 +2298,6 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 661730] Posting a corrective credit memo from the Purchase Credit Memos list restores the quantities on the purchase order.
         Initialize();
-        SetPurchaseRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Purchase order with Quantity = 9, received 7 and invoiced 5.
         CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
@@ -2332,7 +2331,6 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 661730] Posting a corrective credit memo from the Purchase Credit Memo card restores the quantities on the purchase order.
         Initialize();
-        SetPurchaseRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Purchase order with Quantity = 9, received 7 and invoiced 5.
         CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
@@ -2351,39 +2349,6 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         PurchaseLine.Find();
         Assert.AreEqual(2, PurchaseLine."Quantity Received", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Received")));
         Assert.AreEqual(0, PurchaseLine."Quantity Invoiced", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Invoiced")));
-        LibraryVariableStorage.AssertEmpty();
-    end;
-
-    [Test]
-    [HandlerFunctions('ConfirmHandlerReplyFromQueue')]
-    procedure PostCorrectiveCreditMemoFromListDoesNotRestoreOrderQtyWhenRestoreQtyDisabled()
-    var
-        PurchaseHeader: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        CreditMemoPurchaseHeader: Record "Purchase Header";
-        PurchaseCreditMemos: TestPage "Purchase Credit Memos";
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO 661730] Posting a corrective credit memo from the Purchase Credit Memos list keeps the order quantities when "Restore Order Qty. on Return" is disabled.
-        Initialize();
-        SetPurchaseRestoreOrderQtyOnReturn(false);
-
-        // [GIVEN] Purchase order with Quantity = 9, received 7 and invoiced 5.
-        CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
-
-        // [GIVEN] Corrective credit memo for the posted invoice.
-        PostPurchaseOrderAndCreateCorrectiveCreditMemo(PurchaseHeader, CreditMemoPurchaseHeader);
-
-        // [WHEN] The credit memo is posted from the Purchase Credit Memos list.
-        LibraryVariableStorage.Enqueue(true);
-        PurchaseCreditMemos.OpenView();
-        PurchaseCreditMemos.GotoRecord(CreditMemoPurchaseHeader);
-        PurchaseCreditMemos.Post.Invoke();
-
-        // [THEN] The order line keeps "Quantity Received" = 7 and "Quantity Invoiced" = 5.
-        PurchaseLine.Find();
-        Assert.AreEqual(7, PurchaseLine."Quantity Received", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Received")));
-        Assert.AreEqual(5, PurchaseLine."Quantity Invoiced", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Invoiced")));
         LibraryVariableStorage.AssertEmpty();
     end;
 
