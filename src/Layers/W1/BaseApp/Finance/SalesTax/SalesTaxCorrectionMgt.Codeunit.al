@@ -79,7 +79,7 @@ codeunit 10023 "Sales Tax Correction Mgt."
                 end;
                 TempLine.Insert();
             until SalesLine.Next() = 0;
-        CheckTotals(Binding, TempTotal);
+        CheckTotals(Binding, TempTotal, false);
         LoadTaxes(Binding, TempTaxLine);
         if TempLine.FindSet() then
             repeat
@@ -153,7 +153,7 @@ codeunit 10023 "Sales Tax Correction Mgt."
                 end;
                 TempLine.Insert();
             until PurchaseLine.Next() = 0;
-        CheckTotals(Binding, TempTotal);
+        CheckTotals(Binding, TempTotal, false);
         LoadTaxes(Binding, TempTaxLine);
         if TempLine.FindSet() then
             repeat
@@ -287,7 +287,7 @@ codeunit 10023 "Sales Tax Correction Mgt."
         TempRemainder.Modify();
     end;
 
-    local procedure CheckTotals(Binding: Record "Sales Tax Document Snapshot"; var TempTotal: Record "Sales Tax Document Snapshot" temporary; PrepaymentsOnly: Boolean = false)
+    local procedure CheckTotals(Binding: Record "Sales Tax Document Snapshot"; var TempTotal: Record "Sales Tax Document Snapshot" temporary; PrepaymentsOnly: Boolean)
     var
         Source: Record "Sales Tax Document Snapshot";
     begin
@@ -332,7 +332,7 @@ codeunit 10023 "Sales Tax Correction Mgt."
     end;
 
     procedure SavePosted(
-        Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; PostedDocumentNo: Code[20];
+        DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; PostedDocumentNo: Code[20];
         TaxAreaCode: Code[20]; CurrencyCode: Code[10]; CurrencyFactor: Decimal;
         var TempTaxLine: Record "Sales Tax Amount Line" temporary)
     var
@@ -343,18 +343,18 @@ codeunit 10023 "Sales Tax Correction Mgt."
         EntryNo: Integer;
         PostedDocumentType: Integer;
     begin
-        if GetCorrectiveBinding(Binding, Area, DocumentType, DocumentNo) then begin
+        if GetCorrectiveBinding(Binding, DocumentArea, DocumentType, DocumentNo) then begin
             Source.LockTable();
-            Source.Get(true, Area, 2, Binding."Source Invoice No.", Source."Entry Type"::Document, 0);
+            Source.Get(true, DocumentArea, 2, Binding."Source Invoice No.", Source."Entry Type"::Document, 0);
             CheckNotReversed(Source);
             ReversePrepayments(Source);
             Source."Reversed By Doc. No." := PostedDocumentNo;
             Source.Modify();
         end else
-            if IsReplacement(Area, DocumentType, DocumentNo) then begin
-                Binding.Get(false, Area, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0);
+            if IsReplacement(DocumentArea, DocumentType, DocumentNo) then begin
+                Binding.Get(false, DocumentArea, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0);
                 Source.LockTable();
-                Source.Get(true, Area, 2, Binding."Source Invoice No.", Source."Entry Type"::Document, 0);
+                Source.Get(true, DocumentArea, 2, Binding."Source Invoice No.", Source."Entry Type"::Document, 0);
                 CheckPrepaymentReuse(Source);
                 Source."Reused By Doc. No." := PostedDocumentNo;
                 Source.Modify();
@@ -363,7 +363,7 @@ codeunit 10023 "Sales Tax Correction Mgt."
         if DocumentType in [3, 5] then
             PostedDocumentType := 3;
         TaxArea.Get(TaxAreaCode);
-        InitSnapshot(Snapshot, true, Area, PostedDocumentType, PostedDocumentNo, 0, 0);
+        InitSnapshot(Snapshot, true, DocumentArea, PostedDocumentType, PostedDocumentNo, 0, 0);
         Snapshot."Tax Area Code" := TaxAreaCode;
         Snapshot."Currency Code" := CurrencyCode;
         Snapshot."Currency Factor" := CurrencyFactor;
@@ -375,27 +375,27 @@ codeunit 10023 "Sales Tax Correction Mgt."
         if TempTaxLine.FindSet() then
             repeat
                 EntryNo += 1;
-                InitSnapshot(Snapshot, true, Area, PostedDocumentType, PostedDocumentNo, 1, EntryNo);
+                InitSnapshot(Snapshot, true, DocumentArea, PostedDocumentType, PostedDocumentNo, 1, EntryNo);
                 Snapshot.TransferFields(TempTaxLine, false);
                 Snapshot.Insert();
             until TempTaxLine.Next() = 0;
-        MoveConsumption(Area, DocumentType, DocumentNo, PostedDocumentNo);
+        MoveConsumption(DocumentArea, DocumentType, DocumentNo, PostedDocumentNo);
     end;
 
-    local procedure GetCorrectiveBinding(var Binding: Record "Sales Tax Document Snapshot"; Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
+    local procedure GetCorrectiveBinding(var Binding: Record "Sales Tax Document Snapshot"; DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
     begin
         if DocumentType <> 3 then
             exit(false);
-        if not Binding.Get(false, Area, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0) then
+        if not Binding.Get(false, DocumentArea, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0) then
             exit(false);
         exit(Binding.Ready);
     end;
 
-    procedure IsCorrection(Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
+    procedure IsCorrection(DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
     var
         Binding: Record "Sales Tax Document Snapshot";
     begin
-        exit(GetCorrectiveBinding(Binding, Area, DocumentType, DocumentNo));
+        exit(GetCorrectiveBinding(Binding, DocumentArea, DocumentType, DocumentNo));
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", 'OnBeforeInvoiceRounding', '', false, false)]
@@ -474,12 +474,12 @@ codeunit 10023 "Sales Tax Correction Mgt."
     end;
 
     procedure CheckEditableTaxLines(
-        Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20];
+        DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20];
         var TempTaxLine: Record "Sales Tax Amount Line" temporary)
     var
         Corrective: Boolean;
     begin
-        Corrective := IsCorrection(Area, DocumentType, DocumentNo);
+        Corrective := IsCorrection(DocumentArea, DocumentType, DocumentNo);
         TempTaxLine.Reset();
         TempTaxLine.SetRange(Modified, true);
         if TempTaxLine.FindSet() then
@@ -498,12 +498,12 @@ codeunit 10023 "Sales Tax Correction Mgt."
             Error(AlreadyReversedErr, Source."Document No.", Source."Reversed By Doc. No.");
     end;
 
-    local procedure Bind(Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; SourceInvoiceNo: Code[20]; TaxAreaCode: Code[20])
+    local procedure Bind(DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; SourceInvoiceNo: Code[20]; TaxAreaCode: Code[20])
     var
         Snapshot: Record "Sales Tax Document Snapshot";
     begin
-        if not Snapshot.Get(true, Area, 2, SourceInvoiceNo, Snapshot."Entry Type"::Document, 0) then begin
-            if SharedTaxEnabled(TaxAreaCode) and HasPostedSalesTax(Area, SourceInvoiceNo) then
+        if not Snapshot.Get(true, DocumentArea, 2, SourceInvoiceNo, Snapshot."Entry Type"::Document, 0) then begin
+            if SharedTaxEnabled(TaxAreaCode) and HasPostedSalesTax(DocumentArea, SourceInvoiceNo) then
                 Error(MissingHistoryErr, SourceInvoiceNo);
             exit;
         end;
@@ -512,24 +512,24 @@ codeunit 10023 "Sales Tax Correction Mgt."
         else begin
             if (DocumentType <> 2) or (Snapshot."Reversed By Doc. No." = '') then
                 exit;
-            SetScope(Snapshot, true, Area, 2, SourceInvoiceNo, 3);
+            SetScope(Snapshot, true, DocumentArea, 2, SourceInvoiceNo, 3);
             if Snapshot.IsEmpty() then
                 exit;
         end;
-        SetScope(Snapshot, false, Area, DocumentType, DocumentNo, -1);
+        SetScope(Snapshot, false, DocumentArea, DocumentType, DocumentNo, -1);
         Snapshot.DeleteAll();
-        InitSnapshot(Snapshot, false, Area, DocumentType, DocumentNo, 0, 0);
+        InitSnapshot(Snapshot, false, DocumentArea, DocumentType, DocumentNo, 0, 0);
         Snapshot."Source Invoice No." := SourceInvoiceNo;
         Snapshot.Insert();
     end;
 
-    procedure IsReplacement(Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
+    procedure IsReplacement(DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
     var
         Binding: Record "Sales Tax Document Snapshot";
     begin
         if DocumentType <> 2 then
             exit(false);
-        if not Binding.Get(false, Area, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0) then
+        if not Binding.Get(false, DocumentArea, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0) then
             exit(false);
         exit(Binding.Ready);
     end;
@@ -821,7 +821,7 @@ codeunit 10023 "Sales Tax Correction Mgt."
     end;
 
     procedure CaptureConsumption(
-        Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20];
+        DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20];
         var TempAllocation: Record "Sales Tax Prepayment Buffer" temporary;
         var TempScope: Record "Sales Tax Prepayment Buffer" temporary)
     var
@@ -829,7 +829,7 @@ codeunit 10023 "Sales Tax Correction Mgt."
         EntryNo: Integer;
         FirstAllocation: Boolean;
     begin
-        SetScope(Snapshot, false, Area, DocumentType, DocumentNo, 3);
+        SetScope(Snapshot, false, DocumentArea, DocumentType, DocumentNo, 3);
         Snapshot.DeleteAll();
         TempScope.Reset();
         if TempScope.FindSet() then
@@ -841,7 +841,7 @@ codeunit 10023 "Sales Tax Correction Mgt."
                 if TempAllocation.FindSet() then
                     repeat
                         EntryNo += 1;
-                        InitSnapshot(Snapshot, false, Area, DocumentType, DocumentNo, 3, EntryNo);
+                        InitSnapshot(Snapshot, false, DocumentArea, DocumentType, DocumentNo, 3, EntryNo);
                         CopyAllocationToSnapshot(TempAllocation, Snapshot);
                         if FirstAllocation then begin
                             Snapshot."Prepayment Amount" := TempScope."Tax Base Amount FCY";
@@ -855,12 +855,12 @@ codeunit 10023 "Sales Tax Correction Mgt."
         TempAllocation.Reset();
     end;
 
-    local procedure MoveConsumption(Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; PostedDocumentNo: Code[20])
+    local procedure MoveConsumption(DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; PostedDocumentNo: Code[20])
     var
         Working: Record "Sales Tax Document Snapshot";
         PostedSnapshot: Record "Sales Tax Document Snapshot";
     begin
-        SetScope(Working, false, Area, DocumentType, DocumentNo, 3);
+        SetScope(Working, false, DocumentArea, DocumentType, DocumentNo, 3);
         if Working.FindSet() then
             repeat
                 PostedSnapshot := Working;
@@ -963,15 +963,15 @@ codeunit 10023 "Sales Tax Correction Mgt."
         end;
     end;
 
-    procedure HasReversedPrepayments(Area: Enum "Sales Tax Document Area"; InvoiceNo: Code[20]): Boolean
+    procedure HasReversedPrepayments(DocumentArea: Enum "Sales Tax Document Area"; InvoiceNo: Code[20]): Boolean
     var
         Source: Record "Sales Tax Document Snapshot";
     begin
-        if not Source.Get(true, Area, 2, InvoiceNo, Source."Entry Type"::Document, 0) then
+        if not Source.Get(true, DocumentArea, 2, InvoiceNo, Source."Entry Type"::Document, 0) then
             exit(false);
         if Source."Reversed By Doc. No." = '' then
             exit(false);
-        SetScope(Source, true, Area, 2, InvoiceNo, 3);
+        SetScope(Source, true, DocumentArea, 2, InvoiceNo, 3);
         exit(not Source.IsEmpty());
     end;
 
@@ -1004,21 +1004,21 @@ codeunit 10023 "Sales Tax Correction Mgt."
         Snapshot.DeleteAll();
     end;
 
-    local procedure MapLine(Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; LineNo: Integer; SourceLineNo: Integer)
+    local procedure MapLine(DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; LineNo: Integer; SourceLineNo: Integer)
     var
         Binding: Record "Sales Tax Document Snapshot";
         Mapping: Record "Sales Tax Document Snapshot";
     begin
-        if not Binding.Get(false, Area, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0) or Binding.Ready then
+        if not Binding.Get(false, DocumentArea, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0) or Binding.Ready then
             exit;
-        InitSnapshot(Mapping, false, Area, DocumentType, DocumentNo, 2, LineNo);
+        InitSnapshot(Mapping, false, DocumentArea, DocumentType, DocumentNo, 2, LineNo);
         Mapping."Source Line No." := SourceLineNo;
         Mapping.Insert();
     end;
 
-    local procedure SetReady(var Binding: Record "Sales Tax Document Snapshot"; Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
+    local procedure SetReady(var Binding: Record "Sales Tax Document Snapshot"; DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
     begin
-        if not Binding.Get(false, Area, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0) or Binding.Ready then
+        if not Binding.Get(false, DocumentArea, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0) or Binding.Ready then
             exit(false);
         Binding.Ready := true;
         Binding.Modify();
@@ -1035,12 +1035,12 @@ codeunit 10023 "Sales Tax Correction Mgt."
         exit(TaxArea.IsDocumentTaxModeConfigurable() and (TaxArea.GetSalesTaxCalculationMode() <> "Sales Tax Calculation Mode"::Legacy));
     end;
 
-    local procedure HasPostedSalesTax(Area: Enum "Sales Tax Document Area"; InvoiceNo: Code[20]): Boolean
+    local procedure HasPostedSalesTax(DocumentArea: Enum "Sales Tax Document Area"; InvoiceNo: Code[20]): Boolean
     var
         SalesInvoiceLine: Record "Sales Invoice Line";
         PurchaseInvoiceLine: Record "Purch. Inv. Line";
     begin
-        if Area = "Sales Tax Document Area"::Sales then begin
+        if DocumentArea = "Sales Tax Document Area"::Sales then begin
             SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
             SalesInvoiceLine.SetRange("VAT Calculation Type", SalesInvoiceLine."VAT Calculation Type"::"Sales Tax");
             exit(not SalesInvoiceLine.IsEmpty());
@@ -1050,12 +1050,12 @@ codeunit 10023 "Sales Tax Correction Mgt."
         exit(not PurchaseInvoiceLine.IsEmpty());
     end;
 
-    local procedure HasSourceDocumentTax(Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
+    local procedure HasSourceDocumentTax(DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]): Boolean
     var
         SalesLine: Record "Sales Line";
         PurchaseLine: Record "Purchase Line";
     begin
-        if Area = "Sales Tax Document Area"::Sales then begin
+        if DocumentArea = "Sales Tax Document Area"::Sales then begin
             SalesLine.SetRange("Document Type", DocumentType);
             SalesLine.SetRange("Document No.", DocumentNo);
             SalesLine.SetRange("VAT Calculation Type", SalesLine."VAT Calculation Type"::"Sales Tax");
@@ -1067,22 +1067,22 @@ codeunit 10023 "Sales Tax Correction Mgt."
         exit(not PurchaseLine.IsEmpty());
     end;
 
-    local procedure SetScope(var Snapshot: Record "Sales Tax Document Snapshot"; Posted: Boolean; Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; EntryType: Integer)
+    local procedure SetScope(var Snapshot: Record "Sales Tax Document Snapshot"; Posted: Boolean; DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; EntryType: Integer)
     begin
         Snapshot.Reset();
         Snapshot.SetRange(Posted, Posted);
-        Snapshot.SetRange("Document Area", Area);
+        Snapshot.SetRange("Document Area", DocumentArea);
         Snapshot.SetRange("Document Type", DocumentType);
         Snapshot.SetRange("Document No.", DocumentNo);
         if EntryType >= 0 then
             Snapshot.SetRange("Entry Type", EntryType);
     end;
 
-    local procedure InitSnapshot(var Snapshot: Record "Sales Tax Document Snapshot"; Posted: Boolean; Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; EntryType: Integer; EntryNo: Integer)
+    local procedure InitSnapshot(var Snapshot: Record "Sales Tax Document Snapshot"; Posted: Boolean; DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; EntryType: Integer; EntryNo: Integer)
     begin
         Snapshot.Init();
         Snapshot.Posted := Posted;
-        Snapshot."Document Area" := Area;
+        Snapshot."Document Area" := DocumentArea;
         Snapshot."Document Type" := DocumentType;
         Snapshot."Document No." := DocumentNo;
         Snapshot."Entry Type" := EntryType;
@@ -1247,15 +1247,15 @@ codeunit 10023 "Sales Tax Correction Mgt."
         IsHandled := true;
     end;
 
-    local procedure GetPrepaymentBinding(var Binding: Record "Sales Tax Document Snapshot"; Area: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; var Sign: Integer): Boolean
+    local procedure GetPrepaymentBinding(var Binding: Record "Sales Tax Document Snapshot"; DocumentArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20]; var Sign: Integer): Boolean
     begin
         Sign := -1;
-        if GetCorrectiveBinding(Binding, Area, DocumentType, DocumentNo) then
+        if GetCorrectiveBinding(Binding, DocumentArea, DocumentType, DocumentNo) then
             exit(true);
-        if not IsReplacement(Area, DocumentType, DocumentNo) then
+        if not IsReplacement(DocumentArea, DocumentType, DocumentNo) then
             exit(false);
         Sign := 1;
-        Binding.Get(false, Area, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0);
+        Binding.Get(false, DocumentArea, DocumentType, DocumentNo, Binding."Entry Type"::Document, 0);
         exit(true);
     end;
 
