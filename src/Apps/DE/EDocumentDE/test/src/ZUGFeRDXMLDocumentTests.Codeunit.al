@@ -144,7 +144,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
-    procedure UnitOfMeasureWithoutInternationalCodeUsesFallbackUnitCode()
+    procedure UnitOfMeasureWithoutInternationalCodeRaisesError()
     var
         UnitOfMeasure: Record "Unit of Measure";
     begin
@@ -154,11 +154,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         UnitOfMeasure."International Standard Code" := '';
         UnitOfMeasure.Modify(true);
 
-        Assert.AreEqual(UnitCodeOneTok, ExportZUGFeRDDocument.GetUoMCode(UnitOfMeasure.Code), StrSubstNo(IncorrectValueErr, UnitOfMeasure.FieldCaption("International Standard Code")));
+        asserterror ExportZUGFeRDDocument.GetUoMCode(UnitOfMeasure.Code);
+        Assert.ExpectedTestFieldError(UnitOfMeasure.FieldCaption("International Standard Code"), '');
     end;
 
     [Test]
-    procedure MissingUnitOfMeasureUsesFallbackUnitCode()
+    procedure MissingUnitOfMeasureRaisesError()
     var
         UnitOfMeasure: Record "Unit of Measure";
     begin
@@ -167,7 +168,8 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
         UnitOfMeasure.Delete(true);
 
-        Assert.AreEqual(UnitCodeOneTok, ExportZUGFeRDDocument.GetUoMCode(UnitOfMeasure.Code), StrSubstNo(IncorrectValueErr, UnitOfMeasure.FieldCaption(Code)));
+        asserterror ExportZUGFeRDDocument.GetUoMCode(UnitOfMeasure.Code);
+        Assert.ExpectedErrorCode('DB:RecordNotFound');
     end;
 
     [Test]

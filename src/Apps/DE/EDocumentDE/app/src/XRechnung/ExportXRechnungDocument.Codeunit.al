@@ -881,7 +881,7 @@ codeunit 13916 "Export XRechnung Document"
         InvoiceLineElement.Add(
             XmlElement.Create(
                 'InvoicedQuantity', XmlNamespaceCBC,
-                XmlAttribute.Create('unitCode', GetUoMCode(SalesInvLine."Unit of Measure Code")),
+                XmlAttribute.Create('unitCode', GetUoMCode(SalesInvLine)),
                 FormatDecimalUnlimited(SalesInvLine.Quantity)));
     end;
 
@@ -899,7 +899,7 @@ codeunit 13916 "Export XRechnung Document"
         CrMemoLineElement.Add(
             XmlElement.Create(
                 'CreditedQuantity', XmlNamespaceCBC,
-                XmlAttribute.Create('unitCode', GetUoMCode(SalesCrMemoLine."Unit of Measure Code")),
+                XmlAttribute.Create('unitCode', GetUoMCode(SalesCrMemoLine)),
                 FormatDecimalUnlimited(SalesCrMemoLine.Quantity)));
     end;
 
@@ -2319,13 +2319,30 @@ codeunit 13916 "Export XRechnung Document"
     var
         UnitofMeasure: Record "Unit of Measure";
     begin
-        if UoMCode = '' then
+        UnitofMeasure.Get(UoMCode);
+        UnitofMeasure.TestField("International Standard Code");
+        exit(UnitofMeasure."International Standard Code");
+    end;
+
+    local procedure GetUoMCode(SalesInvLine: Record "Sales Invoice Line"): Text
+    begin
+        if IsUoMCodeOptional(SalesInvLine.Type, SalesInvLine."Unit of Measure Code") then
             exit(UnitCodeOneTok);
-        if not UnitofMeasure.Get(UoMCode) then
+        SalesInvLine.TestField("Unit of Measure Code");
+        exit(GetUoMCode(SalesInvLine."Unit of Measure Code"));
+    end;
+
+    local procedure GetUoMCode(SalesCrMemoLine: Record "Sales Cr.Memo Line"): Text
+    begin
+        if IsUoMCodeOptional(SalesCrMemoLine.Type, SalesCrMemoLine."Unit of Measure Code") then
             exit(UnitCodeOneTok);
-        if UnitofMeasure."International Standard Code" <> '' then
-            exit(UnitofMeasure."International Standard Code");
-        exit(UnitCodeOneTok);
+        SalesCrMemoLine.TestField("Unit of Measure Code");
+        exit(GetUoMCode(SalesCrMemoLine."Unit of Measure Code"));
+    end;
+
+    local procedure IsUoMCodeOptional(LineType: Enum "Sales Line Type"; UoMCode: Code[10]): Boolean
+    begin
+        exit((UoMCode = '') and (LineType in [LineType::"G/L Account", LineType::"Fixed Asset"]));
     end;
 
     local procedure GetTotalTaxAmount(var SalesInvLine: Record "Sales Invoice Line"): Decimal
