@@ -190,25 +190,29 @@ codeunit 137935 "SCM Zone Item Journal"
     procedure ManufacturingEntriesCanUseDisabledZoneBin()
     var
         ItemJournalLine: Record "Item Journal Line";
+        ManufacturingBin: Record Bin;
+        BinTypeCode: Code[10];
     begin
         Initialize();
+        BinTypeCode := LibraryWarehouse.SelectBinType(false, false, true, false);
+        LibraryWarehouse.CreateBin(ManufacturingBin, Location.Code, 'MFG-BIN', DisabledBin."Zone Code", BinTypeCode);
 
         ItemJournalLine."Entry Type" := ItemJournalLine."Entry Type"::Consumption;
         ItemJournalLine."Item No." := Item."No.";
         ItemJournalLine."Location Code" := Location.Code;
-        ItemJournalLine.Validate("Bin Code", DisabledBin.Code);
-        ItemJournalLine.TestField("Bin Code", DisabledBin.Code);
+        ItemJournalLine.Validate("Bin Code", ManufacturingBin.Code);
+        ItemJournalLine.TestField("Bin Code", ManufacturingBin.Code);
 
         Clear(ItemJournalLine);
         ItemJournalLine."Entry Type" := ItemJournalLine."Entry Type"::Output;
         ItemJournalLine."Item No." := Item."No.";
         ItemJournalLine."Location Code" := Location.Code;
-        ItemJournalLine.Validate("Bin Code", DisabledBin.Code);
-        ItemJournalLine.TestField("Bin Code", DisabledBin.Code);
+        ItemJournalLine.Validate("Bin Code", ManufacturingBin.Code);
+        ItemJournalLine.TestField("Bin Code", ManufacturingBin.Code);
     end;
 
     [Test]
-    procedure ManufacturingConsumptionCanUseAdjustmentBin()
+    procedure ManufacturingConsumptionCannotUseAdjustmentBin()
     var
         ItemJournalLine: Record "Item Journal Line";
         AdjustmentBin: Record Bin;
@@ -223,8 +227,8 @@ codeunit 137935 "SCM Zone Item Journal"
         ItemJournalLine."Entry Type" := ItemJournalLine."Entry Type"::Consumption;
         ItemJournalLine."Item No." := Item."No.";
         ItemJournalLine."Location Code" := Location.Code;
-        ItemJournalLine.Validate("Bin Code", Location."Adjustment Bin Code");
-        ItemJournalLine.TestField("Bin Code", Location."Adjustment Bin Code");
+        asserterror ItemJournalLine.Validate("Bin Code", Location."Adjustment Bin Code");
+        Assert.ExpectedError('Adjustment Bin Code');
     end;
 
     [Test]
@@ -2292,20 +2296,22 @@ codeunit 137935 "SCM Zone Item Journal"
     end;
 
     [Test]
-    procedure DirectedLocationWithoutEnabledZoneRejectsDirectPosting()
+    procedure DirectedLocationWithoutEnabledZoneUsesAdjustmentBin()
     var
         ItemJournalLine: Record "Item Journal Line";
+        AdjustmentBin: Record Bin;
     begin
         Initialize();
         SetZoneEnabled(EnabledBin, false);
         CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 10, '');
         Commit();
 
-        asserterror PostJournal(ItemJournalLine);
+        PostJournal(ItemJournalLine);
 
-        Assert.ExpectedError('Bin Code');
-        VerifyInventory(0, 0, 0);
-        Assert.IsTrue(ItemJournalLine.Get(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name", ItemJournalLine."Line No."), 'Rejected line must remain editable.');
+        Location.TestField("Adjustment Bin Code");
+        AdjustmentBin.Get(Location.Code, Location."Adjustment Bin Code");
+        Assert.AreEqual(10, LedgerQuantity(Location.Code), 'Legacy item posting must remain supported.');
+        Assert.AreEqual(10, BinQuantity(AdjustmentBin), 'Legacy warehouse adjustment-bin posting must remain supported.');
     end;
 
     [Test]
