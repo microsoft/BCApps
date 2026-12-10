@@ -451,6 +451,71 @@ snapshot routing remain separate gates. Matching fields in other legacy
 `TransferFields` callers do not prove integration. New setup choices stay
 unavailable.
 
+### Stage 2 service posted-header increment
+
+On 2026-12-10, the author reported that the purchase increment compiled
+successfully. It is committed. This is author-reported compilation, not a
+runtime test result or validation of the service changes below.
+
+The next bounded source increment preserves existing references through
+ordinary service posting, without changing financial formulas:
+
+- Field 211 `Payment Discount Context ID` on service shipment, invoice, and
+  credit memo headers receives the exact source reference through native
+  `TransferFields` and temporary-to-persistent `Copy` paths. Posting does not
+  initialize or replace snapshots.
+- `Service-Post.PostWithLines` validates the source against persistence and
+  effective current legacy setup before date validation, initialization,
+  number allocation/commit, and calculations. `Serv-Documents Mgt.` also checks
+  its initialization boundary.
+- Service posting stages posted headers in temporary tables. Exact-reference
+  checks run after the before-insert events both when preparing temporary
+  headers and immediately before inserting the three persistent history
+  headers. The posting guard deliberately checks through a nontemporary source
+  buffer, so modifying both temporary source and posted GUIDs cannot bypass
+  the persisted source lock.
+- Partial shipment/invoicing and separate shipment followed by invoicing from
+  the same service order retain the original reference. Partial consumption
+  preserves it on the remaining order and resulting shipment; this does not
+  implement context fields or financial routing on service ledger entries.
+- Initialized documents reject current-setup drift until financial consumers
+  can use captured inputs. Legacy null-context posting remains unchanged and
+  does not invent a historical snapshot.
+- Posted references cannot be replaced, cleared, or backfilled from blank,
+  including through `Modify(false)` and rename. Non-null references must exist.
+  Unrelated posted metadata updates and normal deletion remain allowed.
+
+Ten focused source tests cover direct invoice/credit-memo posting, two
+successive partial order postings, separate shipment/invoicing, partial
+consumption, setup drift rejection, exact-reference enforcement, stale buffers,
+temporary-source mutation, legacy null handling, and all three posted-header
+locks and missing references. Invoice and credit memo cases assert unchanged
+net amounts of 100. Compilation and runtime execution remain for author
+validation; no publishing, container tests, or service changes are performed.
+
+There is no ordinary posted-service Copy Document entry point analogous to
+sales/purchases in the inspected source: report `Copy Service Document` copies
+service contracts, not posted invoices or shipments, and is unchanged. Get
+Service Shipment Lines and cross-document consolidation remain separate gates;
+matching header fields do not establish that those paths are integrated.
+
+Scoped `Invoke-Miapp -SkipSync -SkipResolve` completed without conflicts.
+Source comparison confirms identical requested deltas in all four existing
+posted-header copies and all three copies of each posting codeunit, preserving
+country-specific source. `Invoke-MiSnapApp -Files` over the 13 changed paths
+reports no missing dependencies. Source checks confirm the six temporary/final
+insert guards in each `Serv-Documents Mgt.` copy, the early posting guards,
+unique field IDs, ten added tests with unique procedure names, and all nine
+historical table-event subscriptions. Staged/unstaged whitespace checks pass;
+no conflict markers or unmerged entries remain.
+
+Stage 2 remains incomplete. Journal/ledger transfer, cross-document
+consolidation and historical-source reuse, drop shipments, prepayments,
+corrections/cancellation, document-deletion placeholders, conversions,
+upgrade-tagged open-document migration, automatic initialization, and
+financial-consumer snapshot routing remain separate gates. New setup choices
+stay unavailable.
+
 ## Goals and boundaries
 
 - Make the existing W1, BE, and ES calculation behaviors available through
