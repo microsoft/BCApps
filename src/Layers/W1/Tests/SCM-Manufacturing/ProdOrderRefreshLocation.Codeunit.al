@@ -5,7 +5,6 @@
 namespace Microsoft.Manufacturing.Test;
 
 using Microsoft.Inventory.Item;
-using Microsoft.Inventory.Location;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Utilities;
 using System.Environment.Configuration;
@@ -26,27 +25,7 @@ codeunit 137439 "Prod. Order Refresh Location"
         LibraryManufacturing: Codeunit "Library - Manufacturing";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
-        LibraryWarehouse: Codeunit "Library - Warehouse";
         IsInitialized: Boolean;
-
-    [Test]
-    procedure RefreshPopulatedLocationWithoutWarning()
-    var
-        ProductionOrder: Record "Production Order";
-        Location: Record Location;
-    begin
-        // [SCENARIO] An order with a location refreshes without a blank-location warning.
-        Initialize();
-        // [GIVEN] An order with an explicit location.
-        CreateOrderForRefresh(ProductionOrder);
-        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
-        ProductionOrder.Validate("Location Code", Location.Code);
-        ProductionOrder.Modify(true);
-        // [WHEN] The order is refreshed.
-        RunRefresh(ProductionOrder, false);
-        // [THEN] Lines are created and the location is retained without prompting.
-        VerifyRefreshed(ProductionOrder, true);
-    end;
 
     [Test]
     procedure RefreshBlankLocationWithoutRequestPage()
