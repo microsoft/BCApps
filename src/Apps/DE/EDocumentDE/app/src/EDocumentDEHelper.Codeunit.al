@@ -186,8 +186,11 @@ codeunit 11038 "E-Document DE Helper"
     /// <param name="SourceDocumentHeader">A RecordRef pointing to a supported document header.</param>
     internal procedure CheckBuyerElectronicAddressMandatory(EDocumentService: Record "E-Document Service"; SourceDocumentHeader: RecordRef)
     var
+        Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        MissingBuyerElectronicAddressErrorInfo: ErrorInfo;
         RecordVariant: Variant;
+        BillToCustomerNo: Code[20];
         EndpointID: Text;
         SchemeID: Text;
     begin
@@ -198,10 +201,17 @@ codeunit 11038 "E-Document DE Helper"
         if GetBuyerElectronicAddress(RecordVariant, EDocumentService, EndpointID, SchemeID) then
             exit;
 
-        Error(
-            MissingBuyerElectronicAddressErr,
-            SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("No.")).Value(),
-            SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("Bill-to Customer No.")).Value());
+        BillToCustomerNo := SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("Bill-to Customer No.")).Value();
+        MissingBuyerElectronicAddressErrorInfo.Title := MissingBuyerElectronicAddressTitleLbl;
+        MissingBuyerElectronicAddressErrorInfo.Message := StrSubstNo(MissingBuyerElectronicAddressErr, SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("No.")).Value(), BillToCustomerNo);
+        MissingBuyerElectronicAddressErrorInfo.DataClassification := DataClassification::CustomerContent;
+        Customer.SetLoadFields("No.");
+        if Customer.Get(BillToCustomerNo) then begin
+            MissingBuyerElectronicAddressErrorInfo.RecordId := Customer.RecordId();
+            MissingBuyerElectronicAddressErrorInfo.PageNo := Page::"Customer Card";
+            MissingBuyerElectronicAddressErrorInfo.AddNavigationAction(ShowCustomerLbl);
+        end;
+        Error(MissingBuyerElectronicAddressErrorInfo);
     end;
 
     local procedure SetElectronicAddress(Value: Text; ValueSchemeID: Text; var EndpointID: Text; var SchemeID: Text): Boolean
@@ -634,6 +644,8 @@ codeunit 11038 "E-Document DE Helper"
         CheckDigitVerifyErr: Label 'The check digit verification failed (Mod 97-10). The E-Invoice Routing No. may contain a typo.';
         SellerContactReasonErr: Label 'must be filled in. It is required for the seller contact (BG-6) of the electronic document';
         MissingBuyerElectronicAddressErr: Label 'The buyer electronic address (BT-49) is missing for document %1. Specify an e-mail address for the document or for bill-to customer %2, or specify an E-Invoice Routing No. (Leitweg-ID) for the customer.', Comment = '%1 = Document No., %2 = Bill-to Customer No.';
+        MissingBuyerElectronicAddressTitleLbl: Label 'The buyer electronic address is missing';
+        ShowCustomerLbl: Label 'Show Customer';
         EMailSchemeIDTok: Label 'EM', Locked = true;
         RoutingNoSchemeIDTok: Label '0204', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;

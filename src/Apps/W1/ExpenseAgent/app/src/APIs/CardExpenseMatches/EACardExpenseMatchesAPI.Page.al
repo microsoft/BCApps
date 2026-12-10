@@ -23,7 +23,7 @@ page 7425 "EA Card Expense Matches API"
     DeleteAllowed = false;
     Extensible = false;
     AboutTitle = 'Card Expense Matches';
-    AboutText = 'Matches extracted receipt data to a corporate card expense of an expense user that is still waiting for a receipt. It only reads data and never changes an expense.';
+    AboutText = 'Matches extracted receipt data to a corporate card expense of an expense user that is still waiting for a receipt. With an expense ID and replaceReceipt, the expense may also have a receipt that can be replaced. It only reads data and never changes an expense.';
 
     layout
     {
@@ -54,11 +54,15 @@ page 7425 "EA Card Expense Matches API"
                 }
                 field(cardLast4; Rec."Card Last 4")
                 {
-                    Caption = 'Card Last 4';
+                    Caption = 'Card Identification Digits';
                 }
                 field(expenseId; Rec."Expense SystemId")
                 {
                     Caption = 'Expense Id';
+                }
+                field(replaceReceipt; Rec."Replace Receipt")
+                {
+                    Caption = 'Replace Receipt';
                 }
             }
         }
@@ -82,7 +86,7 @@ page 7425 "EA Card Expense Matches API"
                 Rec."Expense User SystemId", Rec."Expense Date", Rec.Amount, Rec."Currency Code", Rec."Merchant Name", Rec."Card Last 4")
         else
             Rec."Expense SystemId" := ReceiptExpenseMatch.CheckMatchingExpense(
-                Rec."Expense User SystemId", Rec."Expense SystemId", Rec."Expense Date", Rec.Amount, Rec."Currency Code", Rec."Card Last 4");
+                Rec."Expense User SystemId", Rec."Expense SystemId", Rec."Expense Date", Rec.Amount, Rec."Currency Code", Rec."Card Last 4", Rec."Replace Receipt");
         Rec.Insert();
         exit(false);
     end;

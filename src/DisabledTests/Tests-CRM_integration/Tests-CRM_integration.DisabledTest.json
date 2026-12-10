@@ -2,851 +2,1021 @@
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestContactFilterByCompanyName"
+    "method": "TestContactFilterByCompanyName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestContactFilterMultipleCriteria"
+    "method": "TestContactFilterMultipleCriteria",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestProcessBidirectionalSync_EmptyQueue"
+    "method": "TestProcessBidirectionalSync_EmptyQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestProcessBidirectionalSync_SuppressedUI_LargeBatch"
+    "method": "TestProcessBidirectionalSync_SuppressedUI_LargeBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestProcessBidirectionalSync_SuppressedUI_SyncToBCWithValidContacts"
+    "method": "TestProcessBidirectionalSync_SuppressedUI_SyncToBCWithValidContacts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestProcessBidirectionalSyncToBCDirection"
+    "method": "TestProcessBidirectionalSyncToBCDirection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestProcessBidirectionalSyncToM365Direction"
+    "method": "TestProcessBidirectionalSyncToM365Direction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestSyncQueueCopyFromBCContact"
+    "method": "TestSyncQueueCopyFromBCContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestSyncQueueCopyFromO365Contact"
+    "method": "TestSyncQueueCopyFromO365Contact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "ActionSyncJobs"
+    "method": "ActionSyncJobs",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "AllJobsActive"
+    "method": "AllJobsActive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "AutoCreateSalesOrdersEditableIfOrdersIntegrationEnabled"
+    "method": "AutoCreateSalesOrdersEditableIfOrdersIntegrationEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "AutoCreateSalesOrdersJobQueueEntryCreatedOnResetConfiguration"
+    "method": "AutoCreateSalesOrdersJobQueueEntryCreatedOnResetConfiguration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "AutoCreateSalesOrdersJobQueueEntryIsNotCreatedOnResetConfiguration"
+    "method": "AutoCreateSalesOrdersJobQueueEntryIsNotCreatedOnResetConfiguration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "AutoCreateSalesOrdersNotEditableIfOrdersIntegrationDisabled"
+    "method": "AutoCreateSalesOrdersNotEditableIfOrdersIntegrationDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "AutoProcessSalesQuotesJobQueueEntryCreatedOnResetConfiguration"
+    "method": "AutoProcessSalesQuotesJobQueueEntryCreatedOnResetConfiguration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "AutoProcessSalesQuotesJobQueueEntryIsNotCreatedOnResetConfiguration"
+    "method": "AutoProcessSalesQuotesJobQueueEntryIsNotCreatedOnResetConfiguration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "CanTestConnectionWhenNotIsEnabled"
+    "method": "CanTestConnectionWhenNotIsEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "CRMStatJobExcludedIfSolutionNotInstalled"
+    "method": "CRMStatJobExcludedIfSolutionNotInstalled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "CRMVersionNotValid"
+    "method": "CRMVersionNotValid",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "CRMVersionValid"
+    "method": "CRMVersionValid",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "DataEncryptionMgtPageShownIfPwdFilled"
+    "method": "DataEncryptionMgtPageShownIfPwdFilled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "DisableCRMJobQueueEntriesOnDisableCRMConnection"
+    "method": "DisableCRMJobQueueEntriesOnDisableCRMConnection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "DisablingAutoCreateSalesOrdersMakesJobQueueEntryDeleted"
+    "method": "DisablingAutoCreateSalesOrdersMakesJobQueueEntryDeleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "DisablingAutoProcessSalesQuotesMakesJobQueueEntryDeleted"
+    "method": "DisablingAutoProcessSalesQuotesMakesJobQueueEntryDeleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "EnableConnectionShouldFailIfBaseCurrencyNotEqualLCY"
+    "method": "EnableConnectionShouldFailIfBaseCurrencyNotEqualLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "EnableDisableConnectionUpdatesBaseCurrencyData"
+    "method": "EnableDisableConnectionUpdatesBaseCurrencyData",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "EnableDisableCRMItemAvailabilityWebService"
+    "method": "EnableDisableCRMItemAvailabilityWebService",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "EnablingAutoCreateSalesOrdersMakesJobQueueEntryCreated"
+    "method": "EnablingAutoCreateSalesOrdersMakesJobQueueEntryCreated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "EnablingAutoProcessSalesQuotesMakesJobQueueEntryCreated"
+    "method": "EnablingAutoProcessSalesQuotesMakesJobQueueEntryCreated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "IntTableUIDFieldTypeShowsTypeOnListPage"
+    "method": "IntTableUIDFieldTypeShowsTypeOnListPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "InvokeResetConfigurationCreatesNewMappings"
+    "method": "InvokeResetConfigurationCreatesNewMappings",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "IsCRMIntegrationEnabled"
+    "method": "IsCRMIntegrationEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "IsSOIntegrationEnabledDrillDownNotConfirmed"
+    "method": "IsSOIntegrationEnabledDrillDownNotConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "JobQueueEntriesDescription"
+    "method": "JobQueueEntriesDescription",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "NAVSolutionIsInstalledDrillDown"
+    "method": "NAVSolutionIsInstalledDrillDown",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "NAVSolutionIsNotInstalledDrillDown"
+    "method": "NAVSolutionIsNotInstalledDrillDown",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "NoActiveJobs"
+    "method": "NoActiveJobs",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "NotAllJobsActive"
+    "method": "NotAllJobsActive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "RegisterConnection"
+    "method": "RegisterConnection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "ResetWebClientURLAction"
+    "method": "ResetWebClientURLAction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "ServerAddressRequiredToEnable"
+    "method": "ServerAddressRequiredToEnable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "SynchronizeNowNotConfirmed"
+    "method": "SynchronizeNowNotConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "TestConnectionAction"
+    "method": "TestConnectionAction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "UnregisterConnection"
+    "method": "UnregisterConnection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "UrlValidationIsNotCaseSensitive"
+    "method": "UrlValidationIsNotCaseSensitive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "UrlValidationWhenMissingHTTPS"
+    "method": "UrlValidationWhenMissingHTTPS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "UserNameRequiredToEnable"
+    "method": "UserNameRequiredToEnable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "WorkingConnectionRequiredToEnable"
+    "method": "WorkingConnectionRequiredToEnable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139161,
     "codeunitName": "CRM Integration Record Test",
-    "method": "RemovalOfCoupledSalesHeaderWithLinesIsNotBlocked"
+    "method": "RemovalOfCoupledSalesHeaderWithLinesIsNotBlocked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "CoupleMultiplePostedSalesInvoicesToCRM"
+    "method": "CoupleMultiplePostedSalesInvoicesToCRM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "CouplePostedSalesInvoiceCreatedInNAVToCRM"
+    "method": "CouplePostedSalesInvoiceCreatedInNAVToCRM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "CouplePostedSalesInvoiceInFCYCreatedInNAVToCRM"
+    "method": "CouplePostedSalesInvoiceInFCYCreatedInNAVToCRM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "CreateNewRecordInCRM"
+    "method": "CreateNewRecordInCRM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "CreateNewRecordsInCRMForMany"
+    "method": "CreateNewRecordsInCRMForMany",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "CreateNewRecordsInCRMMixedForMany"
+    "method": "CreateNewRecordsInCRMMixedForMany",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "ExtendedAmountIsCopiedToCRMInvoiceLine"
+    "method": "ExtendedAmountIsCopiedToCRMInvoiceLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "SendCoupledAndPostedFCYSalesOrderToCRM"
+    "method": "SendCoupledAndPostedFCYSalesOrderToCRM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "SyncNAVInvoiceWithBlockedItem"
+    "method": "SyncNAVInvoiceWithBlockedItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139162,
     "codeunitName": "CRM Integration Mgt Test",
-    "method": "SyncNAVInvoiceWithBlockedResource"
+    "method": "SyncNAVInvoiceWithBlockedResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139165,
     "codeunitName": "Integration Table Synch. Test",
-    "method": "NoFalsePositiveConflictWhenFromIntegrationTableSyncAfterUnidirectionalFieldChange"
+    "method": "NoFalsePositiveConflictWhenFromIntegrationTableSyncAfterUnidirectionalFieldChange",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139165,
     "codeunitName": "Integration Table Synch. Test",
-    "method": "NoFalsePositiveConflictWhenFromIntegrationTableSyncAfterUnmappedFieldChange"
+    "method": "NoFalsePositiveConflictWhenFromIntegrationTableSyncAfterUnmappedFieldChange",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139165,
     "codeunitName": "Integration Table Synch. Test",
-    "method": "SynchNewRecord"
+    "method": "SynchNewRecord",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139173,
     "codeunitName": "CRM Synch. Helper Test",
-    "method": "TestUpdateCRMInvoiceStateActive"
+    "method": "TestUpdateCRMInvoiceStateActive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139173,
     "codeunitName": "CRM Synch. Helper Test",
-    "method": "TestUpdateCRMInvoiceStatePaid"
+    "method": "TestUpdateCRMInvoiceStatePaid",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139173,
     "codeunitName": "CRM Synch. Helper Test",
-    "method": "TestUpdateCRMInvoiceStatePartial"
+    "method": "TestUpdateCRMInvoiceStatePartial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139173,
     "codeunitName": "CRM Synch. Helper Test",
-    "method": "TestUpdateCRMInvoiceWithCreateBillsPaymentMethod"
+    "method": "TestUpdateCRMInvoiceWithCreateBillsPaymentMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "BidirectionalSalesOrderCreatesArchive"
+    "method": "BidirectionalSalesOrderCreatesArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "BidirectionalSalesOrderFulfillOrder"
+    "method": "BidirectionalSalesOrderFulfillOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrderLCYWithExternalDocNoCanBePosted"
+    "method": "CRMSalesOrderLCYWithExternalDocNoCanBePosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrdersStateInvoicedAfterFullyInvoicedNAVOrdersByOneInvoice"
+    "method": "CRMSalesOrdersStateInvoicedAfterFullyInvoicedNAVOrdersByOneInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrderStateInvoicedAfterFullyInvoicedNAVOrder"
+    "method": "CRMSalesOrderStateInvoicedAfterFullyInvoicedNAVOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrderStateSubmittedAfterNAVOrderShippedOnly"
+    "method": "CRMSalesOrderStateSubmittedAfterNAVOrderShippedOnly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrderStateSubmittedAfterPartlyInvoicedNAVOrder"
+    "method": "CRMSalesOrderStateSubmittedAfterPartlyInvoicedNAVOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "DoNotPostToAccountWhenCreditMemoIsPosted"
+    "method": "DoNotPostToAccountWhenCreditMemoIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "DontPostToAccountWhenUncoupledInvoiceIsPosted"
+    "method": "DontPostToAccountWhenUncoupledInvoiceIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "FreighLineOfSalesInvoiceCopiedToCRMInvoice"
+    "method": "FreighLineOfSalesInvoiceCopiedToCRMInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "PostSalesOrderCoupledToDeletedCRMSalesOrder"
+    "method": "PostSalesOrderCoupledToDeletedCRMSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "PostToAccountWhenAccountDeleted"
+    "method": "PostToAccountWhenAccountDeleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "PostToAccountWhenSalesOrderIsPosted"
+    "method": "PostToAccountWhenSalesOrderIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "PostToCRMSalesOrderWhenSalesOrderIsShipped"
+    "method": "PostToCRMSalesOrderWhenSalesOrderIsShipped",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139179,
     "codeunitName": "CRM Statistics Job Test",
-    "method": "JobQueueFailsIfCRMConnectionDisabled"
+    "method": "JobQueueFailsIfCRMConnectionDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139182,
     "codeunitName": "CRM Coupling Test",
-    "method": "CoupleContactAndCustomerWithPrimaryContactBothAsCreateNew"
+    "method": "CoupleContactAndCustomerWithPrimaryContactBothAsCreateNew",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139186,
     "codeunitName": "CRM Synch. Skipped Records",
-    "method": "T138_CannotRemoveReferencedJobEntry"
+    "method": "T138_CannotRemoveReferencedJobEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139187,
     "codeunitName": "CRM Full Synchronization",
-    "method": "T170_ParentMappingGetsSyncModifiedOnFilters"
+    "method": "T170_ParentMappingGetsSyncModifiedOnFilters",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139194,
     "codeunitName": "CDS Connection Wizard Tests",
-    "method": "VerifyStatusNotCompletedWhenExitRightAway"
+    "method": "VerifyStatusNotCompletedWhenExitRightAway",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139194,
     "codeunitName": "CDS Connection Wizard Tests",
-    "method": "VerifyStatusNotCompletedWhenNotFinished"
+    "method": "VerifyStatusNotCompletedWhenNotFinished",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139194,
     "codeunitName": "CDS Connection Wizard Tests",
-    "method": "VerifyWizardEmptyCDSServerAddress"
+    "method": "VerifyWizardEmptyCDSServerAddress",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "ActivateConnectionFailed"
+    "method": "ActivateConnectionFailed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "ActivateConnectionSucceed"
+    "method": "ActivateConnectionSucceed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "ActivateNotRegisteredConnection"
+    "method": "ActivateNotRegisteredConnection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "CheckBaseSolutionInstalled"
+    "method": "CheckBaseSolutionInstalled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "CheckBaseSolutionNotInstalled"
+    "method": "CheckBaseSolutionNotInstalled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "CheckCompanyId"
+    "method": "CheckCompanyId",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "CheckOwningTeam"
+    "method": "CheckOwningTeam",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "CheckOwningUserSkipBusinessUnitCheck"
+    "method": "CheckOwningUserSkipBusinessUnitCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "CheckOwningUserWithBusinessUnitCheck"
+    "method": "CheckOwningUserWithBusinessUnitCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "CheckSolutionInstalled"
+    "method": "CheckSolutionInstalled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "CheckSolutionNotInstalled"
+    "method": "CheckSolutionNotInstalled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "DeleteBusinessUnitCoupling"
+    "method": "DeleteBusinessUnitCoupling",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "GetBaseSolutionVersion"
+    "method": "GetBaseSolutionVersion",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "GetCDSCompany"
+    "method": "GetCDSCompany",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "GetCoupledBusinessUnit"
+    "method": "GetCoupledBusinessUnit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "GetSolutionVersion"
+    "method": "GetSolutionVersion",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "InsertBusinessUnitCoupling"
+    "method": "InsertBusinessUnitCoupling",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "InsertBusinessUnitCouplingFailure"
+    "method": "InsertBusinessUnitCouplingFailure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "IsConnectionActivated"
+    "method": "IsConnectionActivated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "IsIntegrationEnabledWhenDisabled"
+    "method": "IsIntegrationEnabledWhenDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "IsIntegrationEnabledWhenEnabled"
+    "method": "IsIntegrationEnabledWhenEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "IsIntegrationEnabledWhenMissing"
+    "method": "IsIntegrationEnabledWhenMissing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "IsIntegrationEnabledWhenNotConfigured"
+    "method": "IsIntegrationEnabledWhenNotConfigured",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "ModifyBusinessUnitCoupling"
+    "method": "ModifyBusinessUnitCoupling",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "RegisterConnectionCloseExisting"
+    "method": "RegisterConnectionCloseExisting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "RegisterConnectionFailed"
+    "method": "RegisterConnectionFailed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "RegisterConnectionKeepExisting"
+    "method": "RegisterConnectionKeepExisting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "RegisterConnectionSucceed"
+    "method": "RegisterConnectionSucceed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "SetCompanyId"
+    "method": "SetCompanyId",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "SetOwningTeam"
+    "method": "SetOwningTeam",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "SetOwningUserSkipBusinessUnitCheck"
+    "method": "SetOwningUserSkipBusinessUnitCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "SetOwningUserWithBusinessUnitCheck"
+    "method": "SetOwningUserWithBusinessUnitCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "TestActiveConnectionWhenActive"
+    "method": "TestActiveConnectionWhenActive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "TestActiveConnectionWhenNotActive"
+    "method": "TestActiveConnectionWhenNotActive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "TestConnectionWhenDisabled"
+    "method": "TestConnectionWhenDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "TestConnectionWhenEnabled"
+    "method": "TestConnectionWhenEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "TestConnectionWhenMissing"
+    "method": "TestConnectionWhenMissing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "TestConnectionWhenNotConfigured"
+    "method": "TestConnectionWhenNotConfigured",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139195,
     "codeunitName": "CDS Integration Mgt Test",
-    "method": "UnregisterConnection"
+    "method": "UnregisterConnection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionIntegrationSolutions"
+    "method": "ActionIntegrationSolutions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionIntegrationSolutionsDisabled"
+    "method": "ActionIntegrationSolutionsDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionIntegrationUserRoles"
+    "method": "ActionIntegrationUserRoles",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionIntegrationUserRolesDisabled"
+    "method": "ActionIntegrationUserRolesDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionIOwningTeamRoles"
+    "method": "ActionIOwningTeamRoles",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionIOwningTeamRolesDisabled"
+    "method": "ActionIOwningTeamRolesDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionSyncJobs"
+    "method": "ActionSyncJobs",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionTestConnectionWhenIntegrationDisabled"
+    "method": "ActionTestConnectionWhenIntegrationDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionTestConnectionWhenIntegrationEnabled"
+    "method": "ActionTestConnectionWhenIntegrationEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "DataEncryptionMgtPageShownIfPasswordFilled"
+    "method": "DataEncryptionMgtPageShownIfPasswordFilled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "DefaultCoupledBusinessUnitOnChangeServerAddress"
+    "method": "DefaultCoupledBusinessUnitOnChangeServerAddress",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "DefaultCoupledBusinessUnitOnOpenPage"
+    "method": "DefaultCoupledBusinessUnitOnOpenPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "DefaultOwnershipModelOnOpenPage"
+    "method": "DefaultOwnershipModelOnOpenPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "DefaultProxyVersionOnOpenPage"
+    "method": "DefaultProxyVersionOnOpenPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "DisableJobQueueEntriesOnDisableConnection"
+    "method": "DisableJobQueueEntriesOnDisableConnection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "EmptyCoupledBusinessUnitOnClearServerAddress"
+    "method": "EmptyCoupledBusinessUnitOnClearServerAddress",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "EmptyCoupledBusinessUnitOnOpenPage"
+    "method": "EmptyCoupledBusinessUnitOnOpenPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "InvokeResetConfigurationCreatesNewMappings"
+    "method": "InvokeResetConfigurationCreatesNewMappings",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "SavedCoupledBusinessUnitOnOpenPage"
+    "method": "SavedCoupledBusinessUnitOnOpenPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "SavedOwnershipModelOnOpenPage"
+    "method": "SavedOwnershipModelOnOpenPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "SavedProxyVersionOnOpenPage"
+    "method": "SavedProxyVersionOnOpenPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ServerAddressRequiredToEnable"
+    "method": "ServerAddressRequiredToEnable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "ServerAddressRequiredToEnableO365"
+    "method": "ServerAddressRequiredToEnableO365",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "SolutionVersionDrillDownNotInstalled"
+    "method": "SolutionVersionDrillDownNotInstalled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "SynchronizeNowNotConfirmed"
+    "method": "SynchronizeNowNotConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "UrlValidationIsNotCaseSensitive"
+    "method": "UrlValidationIsNotCaseSensitive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
-    "method": "UrlValidationWhenMissingHTTPS"
+    "method": "UrlValidationWhenMissingHTTPS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139199,
     "codeunitName": "CDS Match Based Coupling",
-    "method": "IntegarionTableMappingListCoupleMultipleInBackground"
+    "method": "IntegarionTableMappingListCoupleMultipleInBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139199,
     "codeunitName": "CDS Match Based Coupling",
-    "method": "IntegarionTableMappingListCoupleSingleInBackground"
+    "method": "IntegarionTableMappingListCoupleSingleInBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139199,
     "codeunitName": "CDS Match Based Coupling",
-    "method": "MasterDataListCoupleMultipleErrorNoMatch"
+    "method": "MasterDataListCoupleMultipleErrorNoMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139199,
     "codeunitName": "CDS Match Based Coupling",
-    "method": "MasterDataListCoupleMultipleInBackground"
+    "method": "MasterDataListCoupleMultipleInBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139199,
     "codeunitName": "CDS Match Based Coupling",
-    "method": "MasterDataListCoupleSingleInBackground"
+    "method": "MasterDataListCoupleSingleInBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
-    "method": "CRMConnectionSetupEnableCRMConnectionFromWizard"
+    "method": "CRMConnectionSetupEnableCRMConnectionFromWizard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
-    "method": "CRMConnectionSetupUpdateFromWizard"
+    "method": "CRMConnectionSetupUpdateFromWizard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
-    "method": "VerifyStatusNotCompletedWhenExitRightAway"
+    "method": "VerifyStatusNotCompletedWhenExitRightAway",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
-    "method": "VerifyStatusNotCompletedWhenNotFinished"
+    "method": "VerifyStatusNotCompletedWhenNotFinished",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
-    "method": "VerifyWizardEmptyCRMServerAddress"
+    "method": "VerifyWizardEmptyCRMServerAddress",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
-    "method": "VerifyWizardNotExitedWhenConfirmIsNo"
+    "method": "VerifyWizardNotExitedWhenConfirmIsNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
-    "method": "VerifyWizardWithExistedSetup"
+    "method": "VerifyWizardWithExistedSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
-    "method": "VerifyWizardWithExistedSetupCommonFieldsFalse"
+    "method": "VerifyWizardWithExistedSetupCommonFieldsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
-    "method": "VerifyWizardWithExistedSetupCommonFieldsTrue"
+    "method": "VerifyWizardWithExistedSetupCommonFieldsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "method": "SyncFromCRMKeepsReleasedStatusWhenPrepaymentFullyInvoiced",
-    "codeunitName": "CRM Sales Order Integr. Test"
+    "codeunitName": "CRM Sales Order Integr. Test",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "method": "SyncFromCRMReopensOrderWhenPrepaymentOutstanding",
-    "codeunitName": "CRM Sales Order Integr. Test"
+    "codeunitName": "CRM Sales Order Integr. Test",
+    "scope": "BCApps"
   }
 ]

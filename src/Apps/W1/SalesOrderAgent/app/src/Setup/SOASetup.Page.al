@@ -270,7 +270,7 @@ page 4400 "SOA Setup"
             }
             group(BusinessIQCard)
             {
-                Caption = 'Contextual intelligence (preview)';
+                Caption = 'Business Skills (preview)';
                 InstructionalText = 'Let the agent use available business skills that are relevant to its tasks. Your existing settings and review requirements still apply.';
 
                 field(UseBusinessIQ; Rec."Use Business IQ")
@@ -281,7 +281,6 @@ page 4400 "SOA Setup"
                     trigger OnValidate()
                     begin
                         ConfigUpdated();
-                        NotifyBusinessSkillsModeChange();
                     end;
                 }
                 field(ViewBusinessSkills; ViewBusinessSkillsLbl)
@@ -706,23 +705,6 @@ page 4400 "SOA Setup"
         ArchivedNotification.Message(AgentArchivedNotificationMsg);
         ArchivedNotification.Scope(NotificationScope::LocalScope);
         ArchivedNotification.Send();
-    end;
-
-    local procedure NotifyBusinessSkillsModeChange()
-    var
-        BusinessSkillsNotification: Notification;
-        BusinessSkillsNotificationIdTok: Label '790c9bc8-09c2-42f8-b724-018b5c7d8ac2', Locked = true;
-        BusinessSkillsActivationMsg: Label 'Business Skills will replace standard SOA instructions. Choose Update to activate Business Skills.';
-    begin
-        BusinessSkillsNotification.Id(BusinessSkillsNotificationIdTok);
-        if BusinessSkillsNotification.Recall() then;
-        if not Rec."Use Business IQ" then
-            exit;
-
-        BusinessSkillsNotification.Message(BusinessSkillsActivationMsg);
-        BusinessSkillsNotification.Scope(NotificationScope::LocalScope);
-        BusinessSkillsNotification.AddAction(ViewBusinessSkillsLbl, Codeunit::"SOA Setup", 'OpenBusinessSkills');
-        BusinessSkillsNotification.Send();
     end;
 
     local procedure UpdateControls()

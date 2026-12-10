@@ -32,6 +32,7 @@ codeunit 13920 "ZUGFeRD Format" implements "E-Document"
     var
         CompanyInformation: Record "Company Information";
         DEContext: Codeunit "PEPPOL30 DE Context";
+        SkipCustomerVATRegNoCheck: Boolean;
     begin
         OnBeforeCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
         CheckCompanyInfoMandatory(CompanyInformation);
@@ -42,8 +43,10 @@ codeunit 13920 "ZUGFeRD Format" implements "E-Document"
         EDocumentDEHelper.CheckBuyerReferenceMandatory(SourceDocumentHeader);
         EDocumentDEHelper.CheckBuyerElectronicAddressMandatory(EDocumentService, SourceDocumentHeader);
         DEPaymentMeansHelper.CheckPaymentDataAvailable(SourceDocumentHeader);
+        SkipCustomerVATRegNoCheck := EDocumentDEHelper.HasRoutingNo(SourceDocumentHeader);
+        OnCheckOnBeforeSetSkipCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
         DEContext.Start();
-        DEContext.SetSkipCustomerVATRegNoCheck(EDocumentDEHelper.HasRoutingNo(SourceDocumentHeader));
+        DEContext.SetSkipCustomerVATRegNoCheck(SkipCustomerVATRegNoCheck);
         // The buyer contact e-mail (BT-58) is optional. The buyer electronic address (BT-49) is checked above.
         DEContext.SetSkipSellToEMailCheck(true);
         EDocPEPPOLBIS30.Check(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
@@ -230,6 +233,11 @@ codeunit 13920 "ZUGFeRD Format" implements "E-Document"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeCheck(var SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum Microsoft.eServices.EDocument."E-Document Processing Phase")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCheckOnBeforeSetSkipCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
     end;
 

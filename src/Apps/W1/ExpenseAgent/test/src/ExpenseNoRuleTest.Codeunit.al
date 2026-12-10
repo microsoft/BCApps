@@ -539,7 +539,7 @@ codeunit 148311 "Expense No Rule Test"
         asserterror ExpensesAPI.CreateNoReceiptDeclaration(ActionContext, '   ', true);
         Assert.ExpectedError('Enter the reason the original receipt is unavailable.');
         asserterror ExpensesAPI.CreateNoReceiptDeclaration(ActionContext, 'Receipt was lost', false);
-        Assert.ExpectedError('Confirm the declaration before creating the no receipt document.');
+        Assert.ExpectedError('Confirm the declaration before creating the lost receipt document.');
         Expense.Get(Expense."No.");
         Assert.IsTrue(IsNullGuid(Expense."No Receipt Declaration ID"), 'Rejected requests must not create a declaration.');
     end;
@@ -707,7 +707,7 @@ codeunit 148311 "Expense No Rule Test"
         ExpensesAPI.SetRecord(Expense);
         Commit();
         asserterror ExpensesAPI.CreateNoReceiptDeclaration(ActionContext, 'Receipt was lost', true);
-        Assert.ExpectedError('No receipt declarations are not allowed');
+        Assert.ExpectedError('Lost receipt declarations are not allowed');
 
         SetAllowNoReceipt(true);
         Expense."Expense Report No." := 'REPORT';
