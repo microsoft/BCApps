@@ -36,7 +36,7 @@ codeunit 148373 "EA Card Report Line Tests"
         CannotDeleteFeedLinkedExpenseErr: Label 'You cannot delete expense %1 because it is linked to corporate card transaction %2.', Comment = '%1 = expense number, %2 = corporate card transaction entry number';
         NotCardLineErr: Label 'A no receipt declaration can only be created on expense report %1, line %2 when the line is linked to a corporate card transaction.', Comment = '%1 = Expense Report No., %2 = Line No.';
         OriginalReceiptExistsOnLineErr: Label 'Expense report %1, line %2 already has an original receipt.', Comment = '%1 = Expense Report No., %2 = Line No.';
-        NoReceiptNotAllowedErr: Label 'Lost receipt declarations are not allowed by the current expense policy.';
+        NoReceiptNotAllowedErr: Label 'No receipt declarations are not allowed by the current expense policy.';
         LostReceiptReasonTok: Label 'Receipt was lost', Locked = true;
         NoReceiptDeclarationNotCurrentErr: Label 'The no receipt declaration for expense %1 is missing or no longer current.', Comment = '%1 = Expense No.';
         OnePixelPngBase64Tok: Label 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=', Locked = true;
@@ -561,7 +561,7 @@ codeunit 148373 "EA Card Report Line Tests"
         // [WHEN] Its receipt is declared lost.
         asserterror NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, LostReceiptReasonTok, true);
 
-        // [THEN] An error says lost receipt declarations are not allowed.
+        // [THEN] An error says no receipt declarations are not allowed.
         Assert.ExpectedError(NoReceiptNotAllowedErr);
     end;
 
