@@ -1233,7 +1233,6 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         ReqWkshTemplate: Record "Req. Wksh. Template";
         Batch: Record "Requisition Wksh. Name";
         ReqLine: Record "Requisition Line";
-        LibraryPlanning: Codeunit "Library - Planning";
         LibraryUtility: Codeunit "Library - Utility";
         ReqJnlManagement: Codeunit ReqJnlManagement;
         Worksheet: TestPage "Req. Worksheet";
