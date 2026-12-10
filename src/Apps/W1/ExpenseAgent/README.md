@@ -29,7 +29,12 @@ and continues recording with the supplied ID. A blank stored ID doesn't prevent
 recording.
 The System Application `Copilot Quota.CanConsume(Guid)` overload is scoped to
 OnPrem and evaluates paid quota in the active pipeline. The parameterless
-overload retains its legacy session-based behavior.
+overload retains session-based identity resolution. Both overloads use V2 quota
+when it is active and fall back to V1 only while V2 is inactive and V1 is still
+supported. A legacy allowance can't override an active V2 denial.
+`Copilot Quota.CanAgentConsume(Guid)` uses an agent's BC user security ID, not
+an expense user's Entra principal ID. All three entry points share quota-result
+evaluation, but their identity inputs aren't interchangeable.
 The new production billing methods and the consumption API entry points are
 marked `NonDebuggable`. Identity-mismatch telemetry remains publisher-only.
 

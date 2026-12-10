@@ -5,33 +5,44 @@
 namespace System.AI;
 
 using System;
+using System.Security.AccessControl;
 
 codeunit 7786 "Copilot Quota Impl."
 {
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
+    Permissions = tabledata User = r;
 
     var
         CopilotCapabilityImpl: Codeunit "Copilot Capability Impl";
         InvalidUsageTypeErr: Label 'The value "%1" is not a valid Copilot Quota Usage Type.', Comment = '%1=a value such as "AI response" or "5"';
+        NotAnAgentErr: Label 'The user with security ID %1 is not an agent.', Comment = '%1 = the user security ID';
         CapabilityNotRegisteredTelemetryMsg: Label 'Capability "%1" is not registered in the system but is logging usage.', Locked = true;
         LoggingUsageTelemetryMsg: Label 'Capability "%1" is logging %2 usage of type %3, excluded from billing: %4.', Locked = true;
+#if not CLEAN30
+        UnableToRetrieveQuotaDetailsLbl: Label 'Unable to retrieve quota details for tenant', Locked = true;
+#endif
+        IsTenantAllowedToConsumeQuotaLbl: Label 'Is tenant allowed to consume quota: %1', Locked = true, Comment = '%1 = true/false';
+        UnableToRetrieveAIConsumptionQuotaLbl: Label 'Unable to retrieve the AI consumption quota', Locked = true;
+        IsAllowedToConsumeAIConsumptionQuotaLbl: Label 'AI consumption V2 is active. Is consumption allowed: %1, no billable user: %2', Locked = true, Comment = '%1 = true/false, %2 = true/false';
+        AICreditLimitUnavailableLbl: Label 'AI consumption V2 is active and allows consumption without billing, but no AI credit limit is available. No quota used percentage is reported.', Locked = true;
 
     trigger OnRun()
     var
-        ALCopilotFunctions: DotNet ALCopilotFunctions;
-        ALCopilotQuotaDetails: Dotnet ALCopilotQuotaDetails;
         Results: Dictionary of [Text, Text];
+        CanConsumeQuota: Boolean;
+        HasSetupBilling: Boolean;
+        HasQuotaUsedPercentage: Boolean;
+        QuotaUsedPercentage: Decimal;
     begin
-        ALCopilotQuotaDetails := ALCopilotFunctions.GetCopilotQuotaDetails();
-
-        if IsNull(ALCopilotQuotaDetails) then
+        if not GetQuotaNotificationState(CanConsumeQuota, HasSetupBilling, QuotaUsedPercentage, HasQuotaUsedPercentage) then
             exit;
 
-        Results.Add('CanConsume', Format(ALCopilotQuotaDetails.CanConsume()));
-        Results.Add('HasSetupBilling', Format(ALCopilotQuotaDetails.HasSetupBilling()));
-        Results.Add('QuotaUsedPercentage', Format(ALCopilotQuotaDetails.QuotaUsedPercentage()));
+        Results.Add('CanConsume', Format(CanConsumeQuota));
+        Results.Add('HasSetupBilling', Format(HasSetupBilling));
+        if HasQuotaUsedPercentage then
+            Results.Add('QuotaUsedPercentage', Format(QuotaUsedPercentage));
 
         Page.SetBackgroundTaskResult(Results);
     end;
@@ -47,65 +58,131 @@ codeunit 7786 "Copilot Quota Impl."
 
     procedure CanConsume(): Boolean
     var
-        ConsumptionEntraPrincipalId: Guid;
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+        AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
     begin
-        exit(CanConsume(ConsumptionEntraPrincipalId, true));
+        AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota();
+        exit(EvaluateCanConsume(AIConsumptionQuotaResult));
     end;
 
     [NonDebuggable]
     procedure CanConsume(ConsumptionEntraPrincipalId: Guid): Boolean
+    var
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+        AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
     begin
-        exit(CanConsume(ConsumptionEntraPrincipalId, false));
+        AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota(ConsumptionEntraPrincipalId);
+        exit(EvaluateCanConsume(AIConsumptionQuotaResult));
     end;
 
-    [NonDebuggable]
-    local procedure CanConsume(ConsumptionEntraPrincipalId: Guid; UseSessionPrincipal: Boolean): Boolean
+    procedure CanAgentConsume(AgentUserSecurityId: Guid): Boolean
+    var
+        User: Record User;
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+        AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
+    begin
+        if not User.Get(AgentUserSecurityId) then
+            Error(NotAnAgentErr, AgentUserSecurityId);
+        if User."License Type" <> User."License Type"::Agent then
+            Error(NotAnAgentErr, AgentUserSecurityId);
+
+        AIConsumptionQuotaResult := ALCopilotFunctions.GetAgentAIConsumptionQuota(AgentUserSecurityId);
+        exit(EvaluateCanConsume(AIConsumptionQuotaResult));
+    end;
+
+    /// <summary>
+    /// Gets the quota state that drives the Copilot credits capacity notifications.
+    /// The V2 quota is evaluated first. The V1 quota is used only when V2 isn't active.
+    /// </summary>
+    /// <returns>False if the quota state could not be retrieved.</returns>
+    procedure GetQuotaNotificationState(var CanConsumeQuota: Boolean; var HasSetupBilling: Boolean; var QuotaUsedPercentage: Decimal; var HasQuotaUsedPercentage: Boolean): Boolean
     var
         ALCopilotFunctions: DotNet ALCopilotFunctions;
         AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
 #if not CLEAN30
-        ALCopilotQuotaDetails: Dotnet ALCopilotQuotaDetails;
+        ALCopilotQuotaDetails: DotNet ALCopilotQuotaDetails;
+#endif
+    begin
+        CanConsumeQuota := false;
+        HasSetupBilling := false;
+        QuotaUsedPercentage := 0;
+        HasQuotaUsedPercentage := false;
+
+        AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota();
+        if IsNull(AIConsumptionQuotaResult) then begin
+            Session.LogMessage('0000WV2', UnableToRetrieveAIConsumptionQuotaLbl, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
+            exit(false);
+        end;
+
+        if AIConsumptionQuotaResult.IsActive() then begin
+            CanConsumeQuota := AIConsumptionQuotaResult.CanConsume();
+            HasSetupBilling := AIConsumptionQuotaResult.HasBillingPolicy();
+            // The credit limit and the consumed credits are -1 when unknown or not applicable, for example beyond the monthly trial.
+            if AIConsumptionQuotaResult.AICreditLimit() > 0 then
+                if AIConsumptionQuotaResult.ConsumedAICredits() >= 0 then begin
+                    QuotaUsedPercentage := AIConsumptionQuotaResult.ConsumedAICredits() / AIConsumptionQuotaResult.AICreditLimit() * 100;
+                    HasQuotaUsedPercentage := true;
+                end;
+            if not HasQuotaUsedPercentage then
+                if CanConsumeQuota and not HasSetupBilling then
+                    Session.LogMessage('0000WV3', AICreditLimitUnavailableLbl, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
+            exit(true);
+        end;
+
+#if not CLEAN30
+        ALCopilotQuotaDetails := ALCopilotFunctions.GetCopilotQuotaDetails();
+        if IsNull(ALCopilotQuotaDetails) then
+            exit(false);
+
+        CanConsumeQuota := ALCopilotQuotaDetails.CanConsume();
+        HasSetupBilling := ALCopilotQuotaDetails.HasSetupBilling();
+        QuotaUsedPercentage := ALCopilotQuotaDetails.QuotaUsedPercentage();
+        HasQuotaUsedPercentage := true;
+        exit(true);
+#else
+        exit(false);
+#endif
+    end;
+
+    local procedure EvaluateCanConsume(AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult): Boolean
+    var
+#if not CLEAN30
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+        ALCopilotQuotaDetails: DotNet ALCopilotQuotaDetails;
 #endif
         CanConsumeQuota: Boolean;
-        V2CanConsumeQuota: Boolean;
-        V2IsActive: Boolean;
-        UnableToRetrieveQuotaDetailsLbl: Label 'Unable to retrieve quota details for tenant', locked = true;
-        IsTenantAllowedToConsumeQuotaLbl: Label 'Is tenant allowed to consume quota: %1', locked = true, Comment = '%1 = true/false';
     begin
+        if IsNull(AIConsumptionQuotaResult) then begin
+            Session.LogMessage('0000WV0', UnableToRetrieveAIConsumptionQuotaLbl, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
+            exit(false);
+        end;
+
+        if AIConsumptionQuotaResult.IsActive() then begin
+            CanConsumeQuota := AIConsumptionQuotaResult.CanConsume();
+            Session.LogMessage('0000WV1', StrSubstNo(IsAllowedToConsumeAIConsumptionQuotaLbl, Format(CanConsumeQuota), Format(AIConsumptionQuotaResult.NoBillableUser())), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
+            exit(SelectQuotaDecision(false, CanConsumeQuota, true));
+        end;
+
 #if not CLEAN30
         ALCopilotQuotaDetails := ALCopilotFunctions.GetCopilotQuotaDetails();
 
-        if IsNull(ALCopilotQuotaDetails) then
-            Session.LogMessage('0000P7N', UnableToRetrieveQuotaDetailsLbl, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory())
-        else
-            CanConsumeQuota := ALCopilotQuotaDetails.CanConsume();
-#endif
-
-        if UseSessionPrincipal then
-            AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota()
-        else
-            AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota(ConsumptionEntraPrincipalId);
-        if IsNull(AIConsumptionQuotaResult) then
-            Session.LogMessage('0000P7N', UnableToRetrieveQuotaDetailsLbl, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory())
-        else begin
-            V2CanConsumeQuota := AIConsumptionQuotaResult.CanConsume();
-            V2IsActive := AIConsumptionQuotaResult.IsActive();
+        if IsNull(ALCopilotQuotaDetails) then begin
+            Session.LogMessage('0000P7N', UnableToRetrieveQuotaDetailsLbl, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
+            exit(false);
         end;
 
-        CanConsumeQuota := SelectQuotaDecision(UseSessionPrincipal, CanConsumeQuota, V2CanConsumeQuota, V2IsActive);
-
+        CanConsumeQuota := ALCopilotQuotaDetails.CanConsume();
+#endif
         Session.LogMessage('0000P7O', StrSubstNo(IsTenantAllowedToConsumeQuotaLbl, Format(CanConsumeQuota)), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
 
-        exit(CanConsumeQuota);
+        exit(SelectQuotaDecision(CanConsumeQuota, false, false));
     end;
 
-    internal procedure SelectQuotaDecision(UseSessionPrincipal: Boolean; V1CanConsume: Boolean; V2CanConsume: Boolean; V2IsActive: Boolean): Boolean
+    internal procedure SelectQuotaDecision(V1CanConsume: Boolean; V2CanConsume: Boolean; V2IsActive: Boolean): Boolean
     begin
 #if CLEAN30
         V1CanConsume := false;
 #endif
-        if UseSessionPrincipal then
-            exit(V1CanConsume or V2CanConsume);
         if V2IsActive then
             exit(V2CanConsume);
         exit(V1CanConsume);

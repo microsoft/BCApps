@@ -2,12 +2,14 @@ namespace System.Test.AI;
 
 using System.AI;
 using System.TestLibraries.AI;
+using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 // [FEATURE] [Copilot]
 codeunit 132683 "Copilot Test"
 {
     Subtype = Test;
+    TestPermissions = Disabled;
 
     var
         CopilotCapability: Codeunit "Copilot Capability";
@@ -21,6 +23,7 @@ codeunit 132683 "Copilot Test"
         ConsumptionIdMustBeSpecifiedErr: Label 'The consumption ID must be specified.';
         TrialIdMustBeSpecifiedErr: Label 'The trial ID must be specified.';
         QuotaLimitsMustBeNonNegativeErr: Label 'All trial quota limits must be non-negative.';
+        NotAnAgentErr: Label 'The user with security ID %1 is not an agent.', Comment = '%1 = the user security ID';
 
     [Test]
     procedure TestRegisterCapability()
@@ -378,107 +381,126 @@ codeunit 132683 "Copilot Test"
     end;
 
     [Test]
-    procedure SessionQuotaDeniesWhenBothPipelinesDeny()
+    procedure ActiveV2QuotaDeniesWhenBothPipelinesDeny()
     begin
-        // [SCENARIO] Session quota denies consumption when neither pipeline permits it.
+        // [SCENARIO] Active V2 denies consumption when both pipelines deny it.
         // [GIVEN] Both quota results deny consumption and V2 is active.
-        // [WHEN] [THEN] Selecting quota for the session denies consumption.
-        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(true, false, false, true), 'Both denials must deny session consumption.');
+        // [WHEN] [THEN] The shared quota decision denies consumption.
+        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(false, false, true), 'Both denials must deny consumption.');
     end;
 
     [Test]
-    procedure SessionQuotaDeniesWithoutQuotaResults()
+    procedure InactiveV2QuotaDeniesWithoutLegacyAllowance()
     begin
-        // [SCENARIO] Missing quota snapshots leave the session denied.
-        // [GIVEN] Both allowances and V2 activation retain their defaults after missing results.
-        // [WHEN] [THEN] Selecting quota for the session denies consumption.
-        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(true, false, false, false), 'Missing quota snapshots must not permit session consumption.');
+        // [SCENARIO] Inactive V2 can't permit consumption when legacy quota denies it.
+        // [GIVEN] Both allowances and V2 activation are false.
+        // [WHEN] [THEN] The shared quota decision denies consumption.
+        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(false, false, false), 'An inactive pipeline without legacy allowance must deny consumption.');
     end;
 
     [Test]
-    procedure PrincipalQuotaDeniesWithoutQuotaResults()
+    procedure ActiveV2QuotaDenialOverridesLegacyAllowance()
     begin
-        // [SCENARIO] Missing quota snapshots leave an explicit principal denied.
-        // [GIVEN] Both allowances and V2 activation retain their defaults after missing results.
-        // [WHEN] [THEN] Selecting quota for the supplied principal denies consumption.
-        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(false, false, false, false), 'Missing quota snapshots must not permit principal consumption.');
+        // [SCENARIO] No caller can bypass an active V2 denial using legacy quota.
+        // [GIVEN] Legacy quota allows consumption and active V2 denies it.
+        // [WHEN] [THEN] The shared quota decision denies consumption.
+        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(true, false, true), 'Active V2 must override a conflicting legacy allowance.');
     end;
 
     [Test]
-    procedure SessionQuotaUsesLegacyAllowanceBeforeClean30()
+    procedure InactiveV2QuotaUsesLegacyAllowanceBeforeClean30()
     var
         ExpectedAllowance: Boolean;
     begin
-        // [SCENARIO] A legacy allowance permits session consumption only while V1 is supported.
-        // [GIVEN] V1 allows consumption and active V2 denies it.
+        // [SCENARIO] An inactive V2 pipeline permits legacy fallback only while V1 is supported.
+        // [GIVEN] Legacy quota allows consumption and V2 is inactive.
 #if CLEAN30
         ExpectedAllowance := false;
 #else
         ExpectedAllowance := true;
 #endif
-        // [WHEN] [THEN] The session combines supported pipeline allowances.
-        LibraryAssert.AreEqual(ExpectedAllowance, CopilotTestLibrary.SelectQuotaDecision(true, true, false, true), 'CLEAN30 must exclude the legacy allowance.');
+        // [WHEN] [THEN] The shared decision uses only a supported legacy allowance.
+        LibraryAssert.AreEqual(ExpectedAllowance, CopilotTestLibrary.SelectQuotaDecision(true, false, false), 'CLEAN30 must exclude the legacy allowance.');
     end;
 
     [Test]
-    procedure SessionQuotaUsesV2AllowanceWhenLegacyDenies()
+    procedure ActiveV2QuotaAllowanceOverridesLegacyDenial()
     begin
-        // [SCENARIO] A V2 allowance permits session consumption when V1 denies it.
+        // [SCENARIO] An active V2 allowance permits consumption when legacy quota denies it.
         // [GIVEN] V1 denies consumption and active V2 allows it.
-        // [WHEN] [THEN] Selecting quota for the session permits consumption.
-        LibraryAssert.IsTrue(CopilotTestLibrary.SelectQuotaDecision(true, false, true, true), 'A V2 allowance must permit session consumption.');
+        // [WHEN] [THEN] The shared quota decision permits consumption.
+        LibraryAssert.IsTrue(CopilotTestLibrary.SelectQuotaDecision(false, true, true), 'An active V2 allowance must permit consumption.');
     end;
 
     [Test]
-    procedure SessionQuotaAllowsWhenBothPipelinesAllow()
+    procedure ActiveV2QuotaAllowsWhenBothPipelinesAllow()
     begin
-        // [SCENARIO] Matching allowances permit session consumption.
+        // [SCENARIO] Matching allowances permit consumption while V2 is active.
         // [GIVEN] Both quota results allow consumption and V2 is active.
-        // [WHEN] [THEN] Selecting quota for the session permits consumption.
-        LibraryAssert.IsTrue(CopilotTestLibrary.SelectQuotaDecision(true, true, true, true), 'Matching allowances must permit consumption.');
+        // [WHEN] [THEN] The shared quota decision permits consumption.
+        LibraryAssert.IsTrue(CopilotTestLibrary.SelectQuotaDecision(true, true, true), 'Matching allowances must permit consumption.');
     end;
 
     [Test]
-    procedure PrincipalQuotaUsesActiveV2DenialOverLegacyAllowance()
-    begin
-        // [SCENARIO] Explicit-principal quota doesn't bypass an active V2 denial using V1.
-        // [GIVEN] V1 allows consumption and active V2 denies it.
-        // [WHEN] [THEN] Selecting quota for the supplied principal denies consumption.
-        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(false, true, false, true), 'Active V2 must override a conflicting legacy allowance.');
-    end;
-
-    [Test]
-    procedure PrincipalQuotaUsesActiveV2AllowanceOverLegacyDenial()
-    begin
-        // [SCENARIO] Explicit-principal quota uses the active V2 allowance.
-        // [GIVEN] V1 denies consumption and active V2 allows it.
-        // [WHEN] [THEN] Selecting quota for the supplied principal permits consumption.
-        LibraryAssert.IsTrue(CopilotTestLibrary.SelectQuotaDecision(false, false, true, true), 'Active V2 must supply the principal quota decision.');
-    end;
-
-    [Test]
-    procedure PrincipalQuotaFallsBackToLegacyBeforeClean30()
+    procedure InactiveV2QuotaIgnoresV2AllowanceBeforeClean30()
     var
         ExpectedAllowance: Boolean;
     begin
-        // [SCENARIO] Explicit-principal quota falls back to V1 only while V1 is supported.
-        // [GIVEN] V1 allows consumption and V2 is inactive.
+        // [SCENARIO] An inactive V2 allowance doesn't replace the supported legacy decision.
+        // [GIVEN] Both allowances are true but V2 is inactive.
 #if CLEAN30
         ExpectedAllowance := false;
 #else
         ExpectedAllowance := true;
 #endif
         // [WHEN] [THEN] Legacy quota applies before CLEAN30; afterward consumption is denied.
-        LibraryAssert.AreEqual(ExpectedAllowance, CopilotTestLibrary.SelectQuotaDecision(false, true, false, false), 'Inactive V2 must use only a supported legacy allowance.');
+        LibraryAssert.AreEqual(ExpectedAllowance, CopilotTestLibrary.SelectQuotaDecision(true, true, false), 'An inactive V2 allowance must not bypass CLEAN30.');
     end;
 
     [Test]
-    procedure PrincipalQuotaIgnoresInactiveV2Allowance()
+    procedure InactiveV2QuotaAllowanceDoesNotOverrideLegacyDenial()
     begin
-        // [SCENARIO] An inactive V2 result can't override legacy quota for an explicit principal.
+        // [SCENARIO] An inactive V2 allowance can't override legacy denial.
         // [GIVEN] V1 denies consumption and V2 is inactive, regardless of its allowance value.
-        // [WHEN] [THEN] Selecting quota for the supplied principal denies consumption.
-        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(false, false, true, false), 'Inactive V2 must not supply a principal quota decision.');
+        // [WHEN] [THEN] The shared quota decision denies consumption.
+        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(false, true, false), 'Inactive V2 must not supply the quota decision.');
+    end;
+
+    [Test]
+    procedure TestCanAgentConsumeRejectsNonAgent()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        UserSecurityId: Guid;
+    begin
+        // [SCENARIO] Checking the quota of a user that is not an agent fails with a clear error
+
+        // [GIVEN] A user security ID that does not belong to an agent
+        UserSecurityId := CreateGuid();
+
+        // [WHEN] CanAgentConsume is called
+        asserterror CopilotQuota.CanAgentConsume(UserSecurityId);
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(StrSubstNo(NotAnAgentErr, UserSecurityId));
+    end;
+
+    [Test]
+    procedure TestCanAgentConsumeRejectsExistingNonAgentUser()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        UserPermissionsLibrary: Codeunit "User Permissions Library";
+        UserSecurityId: Guid;
+    begin
+        // [SCENARIO] Checking the quota of an existing user that is not an agent fails with a clear error
+
+        // [GIVEN] An existing user that is not an agent
+        UserSecurityId := UserPermissionsLibrary.CreateSuperUser('COPILOTQUOTANONAGENT');
+
+        // [WHEN] CanAgentConsume is called
+        asserterror CopilotQuota.CanAgentConsume(UserSecurityId);
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(StrSubstNo(NotAnAgentErr, UserSecurityId));
     end;
 
     local procedure Initialize()
