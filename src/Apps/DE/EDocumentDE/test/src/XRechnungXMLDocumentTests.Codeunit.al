@@ -7612,16 +7612,15 @@ codeunit 13918 "XRechnung XML Document Tests"
     var
         CustomReportSelection: Record "Custom Report Selection";
     begin
-        CustomReportSelection.Init();
-        CustomReportSelection."Source Type" := Database::Customer;
-        CustomReportSelection."Source No." := CustomerNo;
-        CustomReportSelection.Usage := ReportUsage;
-        CustomReportSelection.Sequence := 1;
-        CustomReportSelection."Report ID" := ReportID;
-        CustomReportSelection."Use for Email Attachment" := true;
-        CustomReportSelection."Use for Email Body" := true;
-        CustomReportSelection."Send To Email" := SendToEmail;
-        CustomReportSelection.Insert();
+        LibrarySales.CreateCustomerDocumentLayout(CustomerNo, ReportUsage, ReportID, '', SendToEmail);
+
+        // Business Central only uses the "Send To Email" of a document layout when the layout is used for the e-mail body.
+        CustomReportSelection.SetRange("Source Type", Database::Customer);
+        CustomReportSelection.SetRange("Source No.", CustomerNo);
+        CustomReportSelection.SetRange(Usage, ReportUsage);
+        CustomReportSelection.FindFirst();
+        CustomReportSelection.Validate("Use for Email Body", true);
+        CustomReportSelection.Modify(true);
     end;
 
     local procedure VerifyBuyerEndpoint(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedEndpointID: Text; ExpectedSchemeID: Text)
