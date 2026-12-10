@@ -38,9 +38,7 @@ codeunit 6941 "EA Http Client"
         ErpConfigUserNotFoundErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to add you to Agent Access Control in Expense Management Setup with Can Configure Agent turned on, and to make sure that the authentication email of your user matches the account you sign in with.';
         ErpConfigTenantMismatchErr: Label 'You can''t enable or disable Expense Agent because the Microsoft Entra organization you''re signed in with doesn''t match the organization of this Business Central environment. Sign in with an account from this organization. Guest users and external administrators can''t set up Expense Agent.';
         ErpConfigAppPermissionDeniedErr: Label 'The Expense Agent application doesn''t have the permissions it needs. Ask your administrator to add the missing permissions to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs them.';
-        ErpConfigAppPermissionDeniedDetailErr: Label 'The Expense Agent application doesn''t have %1 permission on %2 %3 "%4". Ask your administrator to add this permission to the Expense Agent application in Microsoft Entra Applications, or contact the developer of the extension that needs it.', Comment = '%1 = permission, such as Read or Execute; %2 = object type, such as TableData or Codeunit; %3 = object number; %4 = object name';
         ErpConfigAppEntitlementRequiredErr: Label 'One of your installed apps doesn''t grant the necessary entitlements to the Expense Agent application. If a marketplace or custom extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support. This can''t be fixed by manually assigning permission sets.';
-        ErpConfigAppEntitlementRequiredDetailErr: Label 'One of your installed apps doesn''t grant the necessary entitlements to the Expense Agent application (%1 permission on %2 %3 "%4"). If a marketplace or custom extension needs this access, for example in code that runs when a company is opened, contact the developer of that extension. Otherwise, contact your administrator or Microsoft support. This can''t be fixed by manually assigning permission sets.', Comment = '%1 = permission, such as Read or Execute; %2 = object type, such as TableData or Codeunit; %3 = object number; %4 = object name';
         OpenExpenseAgentApplicationLbl: Label 'Open Expense Agent application';
         ErpConfigAppPermissionOtherExtensionTxt: Label 'The missing permission can also be needed by another extension, for example by code that runs when a company is opened. In that case, the developer of that extension can add the permission to the extension or change its code.';
         ErpConfigAccessDeniedErr: Label 'You don''t have access to set up Expense Agent. Contact your administrator.';
@@ -54,16 +52,8 @@ codeunit 6941 "EA Http Client"
         ErpConfigureAppPermissionDeniedCodeTok: Label 'ERP_CONFIGURE_APP_PERMISSION_DENIED', Locked = true;
         ErpConfigureAppEntitlementRequiredCodeTok: Label 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', Locked = true;
         AuthFailedCodeTok: Label 'AUTH_FAILED', Locked = true;
-        ServiceParamsPropertyTok: Label 'params', Locked = true;
-        ObjectTypeParamTok: Label 'objectType', Locked = true;
-        ObjectIdParamTok: Label 'objectId', Locked = true;
-        ObjectNameParamTok: Label 'objectName', Locked = true;
-        PermissionParamTok: Label 'permission', Locked = true;
-        KnownObjectTypesTok: Label 'TableData,Table,Page,Report,Codeunit,XMLport,Query,System', Locked = true;
-        DigitsTok: Label '0123456789', Locked = true;
-        KnownPermissionsTok: Label 'Read,Insert,Modify,Delete,Execute,IndirectRead,IndirectInsert,IndirectModify,IndirectDelete', Locked = true;
-        ObjectNameForbiddenCharactersTok: Label '<>"%{}[]\/:;|`', Locked = true;
         ServiceErrorCodePropertyTok: Label 'errorCode', Locked = true;
+        ServiceErpMessagePropertyTok: Label 'erpMessage', Locked = true;
         ServiceErrorCodeCharactersTok: Label 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_', Locked = true;
         HttpMethodDimensionTok: Label 'HttpMethod', Locked = true;
         HttpStatusCodeDimensionTok: Label 'HttpStatusCode', Locked = true;
@@ -659,7 +649,7 @@ codeunit 6941 "EA Http Client"
                     ErpConfigureAppPermissionDeniedCodeTok:
                         SetErpConfigAppPermissionError(FailureErrorInfo, ResponseBody);
                     ErpConfigureAppEntitlementRequiredCodeTok:
-                        FailureErrorInfo.Message := GetErpConfigAppEntitlementMessage(ResponseBody);
+                        FailureErrorInfo.Message := AddServiceErpMessage(ErpConfigAppEntitlementRequiredErr, ResponseBody);
                     AuthFailedCodeTok:
                         FailureErrorInfo.Message := CouldNotGetAccessTokenErr;
                     else
@@ -687,16 +677,9 @@ codeunit 6941 "EA Http Client"
     var
         AadApplication: Record "AAD Application";
         ExpenseAgentEntraApp: Codeunit "Expense Agent Entra App Mgt.";
-        ObjectType: Text;
-        ObjectId: Text;
-        ObjectName: Text;
-        Permission: Text;
         LineBreak: Char;
     begin
-        if GetDeniedPermission(ResponseBody, ObjectType, ObjectId, ObjectName, Permission) then
-            FailureErrorInfo.Message := StrSubstNo(ErpConfigAppPermissionDeniedDetailErr, Permission, ObjectType, ObjectId, ObjectName)
-        else
-            FailureErrorInfo.Message := ErpConfigAppPermissionDeniedErr;
+        FailureErrorInfo.Message := AddServiceErpMessage(ErpConfigAppPermissionDeniedErr, ResponseBody);
         LineBreak := 10;
         FailureErrorInfo.DetailedMessage := ErpConfigAppPermissionOtherExtensionTxt + Format(LineBreak) + FailureErrorInfo.DetailedMessage;
 
@@ -710,75 +693,36 @@ codeunit 6941 "EA Http Client"
         FailureErrorInfo.AddNavigationAction(OpenExpenseAgentApplicationLbl);
     end;
 
-    local procedure GetErpConfigAppEntitlementMessage(ResponseBody: Text): Text
-    var
-        ObjectType: Text;
-        ObjectId: Text;
-        ObjectName: Text;
-        Permission: Text;
-    begin
-        if GetDeniedPermission(ResponseBody, ObjectType, ObjectId, ObjectName, Permission) then
-            exit(StrSubstNo(ErpConfigAppEntitlementRequiredDetailErr, Permission, ObjectType, ObjectId, ObjectName));
-        exit(ErpConfigAppEntitlementRequiredErr);
-    end;
-
     /// <summary>
-    /// Reads the denied object permission from the params of a problem response.
-    /// Every part must be well-formed; otherwise nothing is returned so that free text never reaches the UI.
+    /// Adds the service's erpMessage, the sanitized permission text reported by Business Central, as a second line.
+    /// The text is shown as-is only if it is short and has no control characters; otherwise only the message is returned.
     /// </summary>
-    local procedure GetDeniedPermission(ResponseBody: Text; var ObjectType: Text; var ObjectId: Text; var ObjectName: Text; var Permission: Text): Boolean
+    local procedure AddServiceErpMessage(Message: Text; ResponseBody: Text): Text
     var
-        ControlCharacters: Text;
+        ErpMessage: Text;
+        LineBreak: Char;
     begin
-        if not TryReadDeniedPermission(ResponseBody, ObjectType, ObjectId, ObjectName, Permission) then
-            exit(false);
-        if not KnownObjectTypesTok.Split(',').Contains(ObjectType) then
-            exit(false);
-        if (ObjectId = '') or (StrLen(ObjectId) > 10) or (DelChr(ObjectId, '=', DigitsTok) <> '') then
-            exit(false);
-        if not IsKnownPermission(Permission) then
-            exit(false);
-        ObjectName := DelChr(ObjectName, '<>', ' ');
-        if (ObjectName = '') or (StrLen(ObjectName) > 120) then
-            exit(false);
-        ControlCharacters := GetControlCharacters();
-        if DelChr(ObjectName, '=', ObjectNameForbiddenCharactersTok + ControlCharacters) <> ObjectName then
-            exit(false);
-        exit(true);
+        if not TryReadServiceErpMessage(ResponseBody, ErpMessage) then
+            exit(Message);
+        ErpMessage := DelChr(ErpMessage, '<>', ' ');
+        if (ErpMessage = '') or (StrLen(ErpMessage) > 300) then
+            exit(Message);
+        if DelChr(ErpMessage, '=', GetControlCharacters()) <> ErpMessage then
+            exit(Message);
+        LineBreak := 10;
+        exit(Message + Format(LineBreak) + ErpMessage);
     end;
 
     [TryFunction]
-    local procedure TryReadDeniedPermission(ResponseBody: Text; var ObjectType: Text; var ObjectId: Text; var ObjectName: Text; var Permission: Text)
+    local procedure TryReadServiceErpMessage(ResponseBody: Text; var ErpMessage: Text)
     var
         ResponseJson: JsonObject;
-        ParamsToken: JsonToken;
-        ParamsJson: JsonObject;
+        ErpMessageToken: JsonToken;
     begin
+        ErpMessage := '';
         ResponseJson.ReadFrom(ResponseBody);
-        ResponseJson.Get(ServiceParamsPropertyTok, ParamsToken);
-        ParamsJson := ParamsToken.AsObject();
-        ObjectType := GetParamText(ParamsJson, ObjectTypeParamTok);
-        ObjectId := GetParamText(ParamsJson, ObjectIdParamTok);
-        ObjectName := GetParamText(ParamsJson, ObjectNameParamTok);
-        Permission := GetParamText(ParamsJson, PermissionParamTok);
-    end;
-
-    local procedure GetParamText(ParamsJson: JsonObject; ParamName: Text): Text
-    var
-        ParamToken: JsonToken;
-    begin
-        if not ParamsJson.Get(ParamName, ParamToken) then
-            exit('');
-        if not ParamToken.IsValue() then
-            exit('');
-        if ParamToken.AsValue().IsNull() then
-            exit('');
-        exit(ParamToken.AsValue().AsText());
-    end;
-
-    local procedure IsKnownPermission(Permission: Text): Boolean
-    begin
-        exit(KnownPermissionsTok.Split(',').Contains(Permission));
+        ResponseJson.Get(ServiceErpMessagePropertyTok, ErpMessageToken);
+        ErpMessage := ErpMessageToken.AsValue().AsText();
     end;
 
     local procedure GetControlCharacters() ControlCharacters: Text
@@ -791,7 +735,6 @@ codeunit 6941 "EA Http Client"
             ControlCharacters += Format(Character);
         end;
     end;
-
     local procedure GetErpConfigGenericFailureMessage(HttpMethod: Text): Text
     begin
         if HttpMethod = 'DELETE' then
