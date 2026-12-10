@@ -6,21 +6,19 @@ This document proposes an implementation plan for consolidating W1, Belgian
 (BE), and Spanish (ES) payment-discount functionality into configurable W1
 capabilities. It is a design document, not a description of completed functionality.
 
-The starting point is [PR #14004](https://github.com/microsoft/BCApps/pull/14004),
-which introduces discount-posting abstractions and a payment-discount policy.
-That PR is a compatibility refactor, not the complete globalization. It depends
-on the ES extraction in
-[PR #13976](https://github.com/microsoft/BCApps/pull/13976).
-Resolve the dependency and refresh the comparison baseline before extending it.
+The branch is based on `main`, not on
+[PR #14004](https://github.com/microsoft/BCApps/pull/14004). Useful
+discount-policy consolidation changes from that PR were brought into this
+branch independently. The policy refactor is not the complete globalization.
 
 Object names, field names, enum values, and API shapes below are proposed unless
 explicitly identified as existing. Allocate object and field IDs during implementation.
 
 ### First implementation slice
 
-The successor branch `feature/global-payment-discount-baseline` starts from
-PR #14004's head. It adds characterization tests only; production calculation,
-setup, and migration behavior are unchanged.
+The initial slice of `feature/global-payment-discount-baseline` added
+characterization tests only. Subsequent increments added production context
+and posting changes, described below.
 
 | Coverage | Boundary protected |
 | --- | --- |
@@ -515,6 +513,30 @@ corrections/cancellation, document-deletion placeholders, conversions,
 upgrade-tagged open-document migration, automatic initialization, and
 financial-consumer snapshot routing remain separate gates. New setup choices
 stay unavailable.
+
+### Stage 2 journal/ledger source increment
+
+The current source increment restores the W1 context foundation, its tests,
+the Foundation UI permission, and ES capture/replay policy subscribers that
+were lost while incorporating PR #14004. It also restores ES/NA context-aware
+Copy Document guards without replacing their country-specific logic.
+
+Field 211 `Payment Discount Context ID` carries the document reference to
+sales, purchase, and service journal lines and then to customer/vendor ledger
+entries. W1 and country posting paths use an in-memory copy of setup with
+captured discount inputs for the initial payment-discount base calculation;
+unrelated setup, including the grace period, remains live. ES and IT keep
+their distinct calculation paths. Null-context journal lines continue to use
+legacy setup. Focused source tests check ledger-reference transfer and
+captured-versus-live journal discount bases.
+
+This is not a completed financial-consumer migration. Settlement/application,
+VAT adjustment, other document calculations, prepayments, historical-source
+reuse, and open-document migration still need captured-input routing and
+runtime validation. Initialized documents continue to reject setup drift;
+the new setup choices remain unavailable. Compilation and runtime tests for
+this increment are left to the author; source-level checks alone cannot
+establish posting behavior.
 
 ## Goals and boundaries
 

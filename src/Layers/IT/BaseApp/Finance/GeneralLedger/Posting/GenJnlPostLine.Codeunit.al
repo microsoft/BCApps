@@ -1511,6 +1511,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
     local procedure PostCust(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean)
     var
+        CapturedGLSetup: Record "General Ledger Setup";
         LineFeeNoteOnReportHist: Record "Line Fee Note on Report Hist.";
         Cust: Record Customer;
         CustPostingGr: Record "Customer Posting Group";
@@ -1519,6 +1520,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TempDtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer" temporary;
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         SalesSetup: Record "Sales & Receivables Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         ReceivablesAccount: Code[20];
         DtldLedgEntryInserted: Boolean;
         ShouldCheckDocNo: Boolean;
@@ -1641,7 +1643,10 @@ codeunit 12 "Gen. Jnl.-Post Line"
                 OnPostCustOnAfterCopyCVLedgEntryBuf(CVLedgEntryBuf, GenJournalLine, Cust, CustLedgEntry, TempDtldCVLedgEntryBuf);
 
                 if EntryAmountLCY <> 0 then begin
-                    if GLSetup."Pmt. Disc. Excl. VAT" then begin
+                    CapturedGLSetup := GLSetup;
+                    if not IsNullGuid(GenJournalLine."Payment Discount Context ID") then
+                        PaymentDiscountContextMgt.ApplyToSetup(GenJournalLine."Payment Discount Context ID", CapturedGLSetup);
+                    if CapturedGLSetup."Pmt. Disc. Excl. VAT" then begin
                         if EntrySalesPurchLCY = 0 then
                             CVLedgEntryBuf."Original Pmt. Disc. Possible" :=
                             (EntryAmountLCY + TotalVATAmountOnJnlLines(GenJournalLine)) * EntryAmount / EntryAmountLCY
@@ -1706,6 +1711,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
     local procedure PostVend(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean)
     var
+        CapturedGLSetup: Record "General Ledger Setup";
         Vend: Record Vendor;
         VendPostingGr: Record "Vendor Posting Group";
         VendLedgEntry: Record "Vendor Ledger Entry";
@@ -1713,6 +1719,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TempDtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer" temporary;
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         PurchSetup: Record "Purchases & Payables Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         PayablesAccount: Code[20];
         DtldLedgEntryInserted: Boolean;
         CheckExtDocNoHandled: Boolean;
@@ -1828,7 +1835,10 @@ codeunit 12 "Gen. Jnl.-Post Line"
             OnPostVendOnAfterCopyCVLedgEntryBuf(CVLedgEntryBuf, GenJournalLine);
 
             if EntryAmountLCY <> 0 then begin
-                if GLSetup."Pmt. Disc. Excl. VAT" then begin
+                CapturedGLSetup := GLSetup;
+                if not IsNullGuid(GenJournalLine."Payment Discount Context ID") then
+                    PaymentDiscountContextMgt.ApplyToSetup(GenJournalLine."Payment Discount Context ID", CapturedGLSetup);
+                if CapturedGLSetup."Pmt. Disc. Excl. VAT" then begin
                     if GenJournalLine."Sales/Purch. (LCY)" = 0 then
                         CVLedgEntryBuf."Original Pmt. Disc. Possible" :=
                           (EntryAmountLCY + TotalVATAmountOnJnlLines(GenJournalLine)) * EntryAmount / EntryAmountLCY

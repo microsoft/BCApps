@@ -1363,6 +1363,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
     local procedure PostCust(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean)
     var
         LineFeeNoteOnReportHist: Record "Line Fee Note on Report Hist.";
+        CapturedGLSetup: Record "General Ledger Setup";
         Cust: Record Customer;
         CustPostingGr: Record "Customer Posting Group";
         CustLedgEntry: Record "Cust. Ledger Entry";
@@ -1370,6 +1371,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TempDtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer" temporary;
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         SalesSetup: Record "Sales & Receivables Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         ReceivablesAccount: Code[20];
         DtldLedgEntryInserted: Boolean;
         ShouldCheckDocNo: Boolean;
@@ -1420,11 +1422,14 @@ codeunit 12 "Gen. Jnl.-Post Line"
                     GenJournalLine, CustLedgEntry."Pmt. Discount Date", CustLedgEntry."Pmt. Disc. Tolerance Date",
                     CustLedgEntry."Max. Payment Tolerance");
 
-            if GLSetup.ShouldCalculatePaymentDiscountOnLines() then
+            CapturedGLSetup := GLSetup;
+            if not IsNullGuid(GenJournalLine."Payment Discount Context ID") then
+                PaymentDiscountContextMgt.ApplyToSetup(GenJournalLine."Payment Discount Context ID", CapturedGLSetup);
+            if CapturedGLSetup.ShouldCalculatePaymentDiscountOnLines() then
                 CustLedgEntry."Pmt. Disc. Given (LCY)" := GenJournalLine."Pmt. Discount Given/Rec. (LCY)"
             else
                 if GenJournalLine."Amount (LCY)" <> 0 then begin
-                    CustLedgEntry."Original Pmt. Disc. Possible" := GLSetup.CalculatePaymentDiscountBase(GenJournalLine, 0);
+                    CustLedgEntry."Original Pmt. Disc. Possible" := CapturedGLSetup.CalculatePaymentDiscountBase(GenJournalLine, 0);
                     CustLedgEntry."Original Pmt. Disc. Possible" :=
                     Round(
                         CustLedgEntry."Original Pmt. Disc. Possible" * GenJournalLine."Payment Discount %" / 100, AmountRoundingPrecision);
@@ -1523,6 +1528,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
     local procedure PostVend(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean)
     var
+        CapturedGLSetup: Record "General Ledger Setup";
         Vend: Record Vendor;
         VendPostingGr: Record "Vendor Posting Group";
         VendLedgEntry: Record "Vendor Ledger Entry";
@@ -1530,6 +1536,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TempDtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer" temporary;
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         PurchSetup: Record "Purchases & Payables Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         PayablesAccount: Code[20];
         DtldLedgEntryInserted: Boolean;
         CheckExtDocNoHandled: Boolean;
@@ -1579,11 +1586,14 @@ codeunit 12 "Gen. Jnl.-Post Line"
                 GenJournalLine, VendLedgEntry."Pmt. Discount Date", VendLedgEntry."Pmt. Disc. Tolerance Date",
                 VendLedgEntry."Max. Payment Tolerance");
 
-        if GLSetup.ShouldCalculatePaymentDiscountOnLines() then
+        CapturedGLSetup := GLSetup;
+        if not IsNullGuid(GenJournalLine."Payment Discount Context ID") then
+            PaymentDiscountContextMgt.ApplyToSetup(GenJournalLine."Payment Discount Context ID", CapturedGLSetup);
+        if CapturedGLSetup.ShouldCalculatePaymentDiscountOnLines() then
             VendLedgEntry."Pmt. Disc. Rcd.(LCY)" := GenJournalLine."Pmt. Discount Given/Rec. (LCY)"
         else
             if GenJournalLine."Amount (LCY)" <> 0 then begin
-                VendLedgEntry."Original Pmt. Disc. Possible" := GLSetup.CalculatePaymentDiscountBase(GenJournalLine, 0);
+                VendLedgEntry."Original Pmt. Disc. Possible" := CapturedGLSetup.CalculatePaymentDiscountBase(GenJournalLine, 0);
                 VendLedgEntry."Original Pmt. Disc. Possible" :=
                   Round(
                     VendLedgEntry."Original Pmt. Disc. Possible" * GenJournalLine."Payment Discount %" / 100, AmountRoundingPrecision);

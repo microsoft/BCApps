@@ -617,6 +617,13 @@ table 25 "Vendor Ledger Entry"
             ToolTip = 'Specifies the date when the vendor''s invoice was received.';
 
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the payment discount context captured for the posted document.';
+        }
         field(288; "Recipient Bank Account"; Code[20])
         {
             Caption = 'Recipient Bank Account';
@@ -1010,6 +1017,7 @@ table 25 "Vendor Ledger Entry"
 
     procedure CopyFromGenJnlLine(GenJnlLine: Record "Gen. Journal Line")
     begin
+        "Payment Discount Context ID" := GenJnlLine."Payment Discount Context ID";
         "Vendor No." := GenJnlLine."Account No.";
         "Posting Date" := GenJnlLine."Posting Date";
         "Document Date" := GenJnlLine."Document Date";

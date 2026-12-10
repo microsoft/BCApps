@@ -181,6 +181,7 @@ permissionset 6946 "Foundation UI"
                   tabledata Opportunity = r,
                   tabledata "Opportunity Entry" = r,
                   tabledata "Order Promising Setup" = R,
+                  tabledata "Payment Discount Context" = Ri,
                   tabledata "Payment Registration Setup" = Rim,
                   tabledata "Picture Entity" = RIMD,
                   tabledata "Post Code" = Ri,

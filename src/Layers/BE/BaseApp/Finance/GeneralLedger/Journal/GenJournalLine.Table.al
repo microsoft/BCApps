@@ -2705,6 +2705,13 @@ table 81 "Gen. Journal Line"
             Caption = 'Keep Description';
             Editable = false;
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the payment discount context captured for this document.';
+        }
         /// <summary>
         /// Bank account code of the payment recipient for electronic payment routing and processing.
         /// </summary>
@@ -7234,6 +7241,7 @@ table 81 "Gen. Journal Line"
 
     procedure CopyFromPurchHeader(PurchHeader: Record "Purchase Header")
     begin
+        "Payment Discount Context ID" := PurchHeader."Payment Discount Context ID";
         "Source Currency Code" := PurchHeader."Currency Code";
         "Currency Factor" := PurchHeader."Currency Factor";
         Correction := PurchHeader.Correction;
@@ -7349,6 +7357,7 @@ table 81 "Gen. Journal Line"
 
     procedure CopyFromSalesHeader(SalesHeader: Record "Sales Header")
     begin
+        "Payment Discount Context ID" := SalesHeader."Payment Discount Context ID";
         "Source Currency Code" := SalesHeader."Currency Code";
         "Currency Factor" := SalesHeader."Currency Factor";
         "VAT Base Discount %" := SalesHeader."VAT Base Discount %";

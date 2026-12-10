@@ -5576,6 +5576,7 @@ table 5900 "Service Header"
     /// <param name="GenJournalLine">Destination general journal line. </param>
     procedure CopyToGenJournalLine(var GenJournalLine: Record "Gen. Journal Line")
     begin
+        GenJournalLine."Payment Discount Context ID" := "Payment Discount Context ID";
         GenJournalLine."Source Currency Code" := "Currency Code";
         GenJournalLine.Correction := Correction;
         GenJournalLine."VAT Base Discount %" := "VAT Base Discount %";

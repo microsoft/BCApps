@@ -2744,6 +2744,8 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
     local procedure CalcPmtDiscPossible(GenJnlLine: Record "Gen. Journal Line"; var CVLedgEntryBuf: Record "CV Ledger Entry Buffer")
     var
+        CapturedGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         PaymentDiscountDateWithGracePeriod: Date;
         VATAmountLCY: Decimal;
         IsHandled: Boolean;
@@ -2756,15 +2758,18 @@ codeunit 12 "Gen. Jnl.-Post Line"
         if GenJnlLine."Amount (LCY)" <> 0 then begin
             PaymentDiscountDateWithGracePeriod := CVLedgEntryBuf."Pmt. Discount Date";
             GLSetup.GetRecordOnce();
+            CapturedGLSetup := GLSetup;
+            if not IsNullGuid(GenJnlLine."Payment Discount Context ID") then
+                PaymentDiscountContextMgt.ApplyToSetup(GenJnlLine."Payment Discount Context ID", CapturedGLSetup);
             if PaymentDiscountDateWithGracePeriod <> 0D then
                 PaymentDiscountDateWithGracePeriod :=
                   CalcDate(GLSetup."Payment Discount Grace Period", PaymentDiscountDateWithGracePeriod);
             if (PaymentDiscountDateWithGracePeriod >= CVLedgEntryBuf."Posting Date") or
                (PaymentDiscountDateWithGracePeriod = 0D)
             then begin
-                if GLSetup."Pmt. Disc. Excl. VAT" and (GenJnlLine."Sales/Purch. (LCY)" = 0) then
+                if CapturedGLSetup."Pmt. Disc. Excl. VAT" and (GenJnlLine."Sales/Purch. (LCY)" = 0) then
                     VATAmountLCY := TotalVATAmountOnJnlLines(GenJnlLine);
-                CVLedgEntryBuf."Original Pmt. Disc. Possible" := GLSetup.CalculatePaymentDiscountBase(GenJnlLine, VATAmountLCY);
+                CVLedgEntryBuf."Original Pmt. Disc. Possible" := CapturedGLSetup.CalculatePaymentDiscountBase(GenJnlLine, VATAmountLCY);
                 OnCalcPmtDiscPossibleOnBeforeOriginalPmtDiscPossible(GenJnlLine, CVLedgEntryBuf, AmountRoundingPrecision);
                 CVLedgEntryBuf."Original Pmt. Disc. Possible" :=
                     Round(CVLedgEntryBuf."Original Pmt. Disc. Possible" * GenJnlLine."Payment Discount %" / 100, AmountRoundingPrecision);
