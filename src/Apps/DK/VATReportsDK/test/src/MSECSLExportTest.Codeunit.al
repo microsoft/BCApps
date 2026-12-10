@@ -158,6 +158,7 @@ codeunit 148040 "MS - ECSL Export Test"
         ReportTxt: Text;
         DownloadedText: Text;
         DownloadedByte: Byte;
+        ExpectedLineFeed: Byte;
         ByteIndex: Integer;
     begin
         InitPrerequisites();
@@ -187,7 +188,8 @@ codeunit 148040 "MS - ECSL Export Test"
         Assert.AreEqual(ExpectedLastVATByte, DownloadedByte, 'The last VAT registration character must retain its MS-DOS byte encoding.');
         while not InStrm.EOS() do
             InStrm.Read(DownloadedByte);
-        Assert.AreEqual(10, DownloadedByte, 'The download must end with the final report line feed, not a null terminator.');
+        ExpectedLineFeed := 10;
+        Assert.AreEqual(ExpectedLineFeed, DownloadedByte, 'The download must end with the final report line feed, not a null terminator.');
         UnbindSubscription(LibraryFileMgtHandler);
     end;
 
@@ -200,7 +202,7 @@ codeunit 148040 "MS - ECSL Export Test"
         Linetxt: Text;
     begin
         TempBlob.CreateOutStream(OutStrm, TextEncoding::MSDos);
-        OutStrm.WRITETEXT(ReportTxt);
+        OutStrm.WriteText(ReportTxt);
         TempBlob.CreateInStream(InStrm, TextEncoding::MSDos);
 
         while InStrm.ReadText(Linetxt) <> 0 do
@@ -226,7 +228,7 @@ codeunit 148040 "MS - ECSL Export Test"
         Linetxt: Text;
     begin
         TempBlob.CreateOutStream(OutStrm, TextEncoding::MSDos);
-        OutStrm.WRITETEXT(ReportTxt);
+        OutStrm.WriteText(ReportTxt);
         TempBlob.CreateInStream(InStrm, TextEncoding::MSDos);
         LineNo := 0;
 

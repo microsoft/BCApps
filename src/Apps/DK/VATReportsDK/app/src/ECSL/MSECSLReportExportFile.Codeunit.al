@@ -111,7 +111,7 @@ codeunit 13690 "MS - ECSL Report Export File"
         InStrm: InStream;
     begin
         TempBlob.CreateOutStream(OutStrm, TextEncoding::MSDos);
-        OutStrm.WRITETEXT(ReportTxt);
+        OutStrm.WriteText(ReportTxt);
         TempBlob.CreateInStream(InStrm, TextEncoding::MSDos);
         FileManagement.DownloadFromStreamHandler(InStrm, '', '', '', FileName);
     end;
