@@ -14,6 +14,12 @@ if (-not (Get-Command Write-Log -ErrorAction SilentlyContinue)) {
 }
 Import-Module (Join-Path $PSScriptRoot "ALAppBuild.psm1" -Resolve)
 
+<#
+.SYNOPSIS
+    Gets disabled test entries for an app.
+.PARAMETER AppName
+    Application name used to locate its DisabledTests folder.
+#>
 function Get-DisabledTestsForApp {
     param(
         [Parameter(Mandatory=$true)]
