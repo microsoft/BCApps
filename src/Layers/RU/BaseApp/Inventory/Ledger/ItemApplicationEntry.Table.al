@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Inventory.Ledger;
- 
+
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.Costing;
 using Microsoft.Inventory.Setup;
@@ -137,7 +137,7 @@ table 339 "Item Application Entry"
             ToolTip = 'Specifies that the cost of the related outbound item entry is already updated. If the field is selected, then the cost adjustment routine will not try to update any previous related outbound entries.';
             InitValue = false;
         }
-        field(17200; "Batch Item Ledger Entry No."; Integer)
+        field(17200; "Batch Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Batch Item Ledger Entry No.';
         }
@@ -241,7 +241,7 @@ table 339 "Item Application Entry"
 
 #if not CLEAN28
     [Obsolete('Replaced with namesake procedure with "Item Application Entries Outb." as parameter.', '28.0')]
-    procedure AppliedOutbndEntryExists(var ItemApplicationEntries: Query "Item Application Entries"; InbndItemLedgEntryNo: Integer; IsCostApplication: Boolean; FilterOnOnlyCostNotAdjusted: Boolean): Boolean
+    procedure AppliedOutbndEntryExists(var ItemApplicationEntries: Query "Item Application Entries"; InbndItemLedgEntryNo: BigInteger; IsCostApplication: Boolean; FilterOnOnlyCostNotAdjusted: Boolean): Boolean
     begin
         ItemApplicationEntries.SetRange(Inbound_Item_Entry_No, InbndItemLedgEntryNo);
         ItemApplicationEntries.SetFilter(Item_Ledger_Entry_No, '<>%1', InbndItemLedgEntryNo);
@@ -316,7 +316,7 @@ table 339 "Item Application Entry"
 
 #if not CLEAN28
     [Obsolete('Replaced with namesake procedure with "Item Application Entries Inb." as parameter.', '28.0')]
-    procedure AppliedInbndEntryExists(var ItemApplicationEntries: Query "Item Application Entries"; OutbndItemLedgEntryNo: Integer; IsCostApplication: Boolean): Boolean
+    procedure AppliedInbndEntryExists(var ItemApplicationEntries: Query "Item Application Entries"; OutbndItemLedgEntryNo: BigInteger; IsCostApplication: Boolean): Boolean
     begin
         ItemApplicationEntries.SetRange(Outbound_Item_Entry_No, OutbndItemLedgEntryNo);
         ItemApplicationEntries.SetFilter(Item_Ledger_Entry_No, '<>%1', OutbndItemLedgEntryNo);
