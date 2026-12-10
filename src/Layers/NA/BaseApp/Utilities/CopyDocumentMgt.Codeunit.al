@@ -8137,6 +8137,8 @@ codeunit 6620 "Copy Document Mgt."
             ToPurchLine."Tax To Be Expensed" := PurchLineBeforeJobFields."Tax To Be Expensed";
             RefreshOutstandingAmountsFromLineAmounts(ToPurchLine);
             ToPurchLine.UpdateUnitCost();
+            if ToPurchLine."Deferral Code" <> '' then
+                ToPurchLine.UpdateDeferralAmounts();
         end;
         ToPurchLine.Validate("Job Unit Price", FromPurchLine."Job Unit Price");
         ToPurchLine.Validate("Job Total Price", FromPurchLine."Job Total Price");

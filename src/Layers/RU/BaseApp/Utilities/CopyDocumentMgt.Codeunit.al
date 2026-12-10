@@ -8093,6 +8093,8 @@ codeunit 6620 "Copy Document Mgt."
             ToPurchLine."Non-Deductible VAT Diff." := PurchLineBeforeJobFields."Non-Deductible VAT Diff.";
             ToPurchLine.InitOutstandingAmount();
             ToPurchLine.UpdateUnitCost();
+            if ToPurchLine."Deferral Code" <> '' then
+                ToPurchLine.UpdateDeferralAmounts();
         end;
         ToPurchLine.Validate("Job Unit Price", FromPurchLine."Job Unit Price");
         ToPurchLine.Validate("Job Total Price", FromPurchLine."Job Total Price");
