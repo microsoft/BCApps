@@ -68,7 +68,6 @@ page 4302 "Agent AI Consumption"
                     Caption = 'Created at';
                     ToolTip = 'Specifies the date and time when the consumption was created.';
                 }
-                // TODO: Define the final caption for AI credits ("Copilot credits" or "AI credits").
                 field(Credits; Rec."AI Credits")
                 {
                     AutoFormatType = 0;
@@ -347,6 +346,7 @@ page 4302 "Agent AI Consumption"
     var
         Agent: Record Agent;
         AgentsFilter: TextBuilder;
+        EmptyGuid: Guid;
     begin
         if Agent.FindSet() then
             repeat
@@ -357,9 +357,9 @@ page 4302 "Agent AI Consumption"
                 end;
             until Agent.Next() = 0;
 
-        // A new GUID never matches an agent, so no entries are shown when the user cannot use any agent.
+        // An empty filter would remove the restriction; this expression matches no GUID.
         if AgentsFilter.Length() = 0 then
-            exit(Format(CreateGuid()));
+            exit(StrSubstNo('%1&<>%1', EmptyGuid));
 
         exit(AgentsFilter.ToText());
     end;
