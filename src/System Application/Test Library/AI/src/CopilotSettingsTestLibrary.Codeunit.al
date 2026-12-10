@@ -8,7 +8,9 @@ using System.AI;
 
 codeunit 132934 "Copilot Settings Test Library"
 {
-    Permissions = tabledata "Copilot Settings" = rimd;
+    Permissions = tabledata "Copilot Settings" = rimd,
+                  tabledata "Copilot Chat Env. Setting" = rimd,
+                  tabledata "Copilot Chat User Setting" = rimd;
 
     var
         CopilotSettings: Record "Copilot Settings";
@@ -67,5 +69,104 @@ codeunit 132934 "Copilot Settings Test Library"
     procedure DeleteAll()
     begin
         CopilotSettings.DeleteAll();
+    end;
+
+    /// <summary>
+    /// Registers the Copilot Chat capability with the given status. Required privacy notices must be approved separately.
+    /// </summary>
+    procedure SetCopilotChatStatus(Status: Enum "Copilot Status")
+    var
+        ChatCopilotSettings: Record "Copilot Settings";
+        CopilotChatSettingsImpl: Codeunit "Copilot Chat Settings Impl.";
+    begin
+        if not ChatCopilotSettings.Get(Enum::"Copilot Capability"::Chat, CopilotChatSettingsImpl.GetChatMasterAppId()) then begin
+            ChatCopilotSettings.Init();
+            ChatCopilotSettings.Capability := Enum::"Copilot Capability"::Chat;
+            ChatCopilotSettings."App Id" := CopilotChatSettingsImpl.GetChatMasterAppId();
+            ChatCopilotSettings.Status := Status;
+            ChatCopilotSettings.Insert();
+        end else begin
+            ChatCopilotSettings.Status := Status;
+            ChatCopilotSettings.Modify();
+        end;
+    end;
+
+    procedure DeleteCopilotChatSettings()
+    var
+        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
+        CopilotChatUserSetting: Record "Copilot Chat User Setting";
+    begin
+        CopilotChatEnvSetting.DeleteAll();
+        CopilotChatUserSetting.DeleteAll();
+    end;
+
+    procedure SetCopilotChatEnvironmentDefaults(Read: Boolean; Edit: Boolean; BusinessSkills: Boolean)
+    var
+        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
+    begin
+        if not CopilotChatEnvSetting.Get() then begin
+            CopilotChatEnvSetting.Init();
+            CopilotChatEnvSetting.Insert();
+        end;
+        CopilotChatEnvSetting.Read := Read;
+        CopilotChatEnvSetting.Edit := Edit;
+        CopilotChatEnvSetting."Business Skills" := BusinessSkills;
+        CopilotChatEnvSetting.Modify();
+    end;
+
+    /// <remarks>The values are the ordinals of the "Copilot Chat Setting Value" enum: 0 = Use environment default, 1 = On, 2 = Off.</remarks>
+    procedure SetCopilotChatUserSetting(UserSecurityId: Guid; Read: Integer; Edit: Integer; BusinessSkills: Integer)
+    var
+        CopilotChatUserSetting: Record "Copilot Chat User Setting";
+    begin
+        if not CopilotChatUserSetting.Get(UserSecurityId) then begin
+            CopilotChatUserSetting.Init();
+            CopilotChatUserSetting."User Security ID" := UserSecurityId;
+            CopilotChatUserSetting.Insert();
+        end;
+        CopilotChatUserSetting.Read := Enum::"Copilot Chat Setting Value".FromInteger(Read);
+        CopilotChatUserSetting.Edit := Enum::"Copilot Chat Setting Value".FromInteger(Edit);
+        CopilotChatUserSetting."Business Skills" := Enum::"Copilot Chat Setting Value".FromInteger(BusinessSkills);
+        CopilotChatUserSetting.Modify();
+    end;
+
+    procedure GetCopilotChatUserSetting(UserSecurityId: Guid; var Read: Integer; var Edit: Integer; var BusinessSkills: Integer): Boolean
+    var
+        CopilotChatUserSetting: Record "Copilot Chat User Setting";
+    begin
+        if not CopilotChatUserSetting.Get(UserSecurityId) then
+            exit(false);
+        Read := CopilotChatUserSetting.Read.AsInteger();
+        Edit := CopilotChatUserSetting.Edit.AsInteger();
+        BusinessSkills := CopilotChatUserSetting."Business Skills".AsInteger();
+        exit(true);
+    end;
+
+    procedure GetCopilotChatEnvironmentDefaults(var Read: Boolean; var Edit: Boolean; var BusinessSkills: Boolean): Boolean
+    var
+        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
+    begin
+        if not CopilotChatEnvSetting.Get() then
+            exit(false);
+        Read := CopilotChatEnvSetting.Read;
+        Edit := CopilotChatEnvSetting.Edit;
+        BusinessSkills := CopilotChatEnvSetting."Business Skills";
+        exit(true);
+    end;
+
+    procedure InsertCopilotChatUserSettingWithTrigger(UserSecurityId: Guid)
+    var
+        CopilotChatUserSetting: Record "Copilot Chat User Setting";
+    begin
+        CopilotChatUserSetting.Init();
+        CopilotChatUserSetting."User Security ID" := UserSecurityId;
+        CopilotChatUserSetting.Insert(true);
+    end;
+
+    procedure InitializeCopilotChatSettings()
+    var
+        CopilotCapabilityInstall: Codeunit "Copilot Capability Install";
+    begin
+        CopilotCapabilityInstall.InitializeCopilotChatSettings();
     end;
 }
