@@ -233,6 +233,112 @@ codeunit 148370 EAReceiptMatchTests
     end;
 
     [Test]
+    procedure BlockedCardsCannotMatchReceipt()
+    var
+        CorpCard: Record "EA Corp Card";
+        Expense: Record Expense;
+        ReceiptSuffixes: List of [Text];
+        ReceiptSuffix: Text;
+    begin
+        // [SCENARIO] Blocked cards cannot match receipts through card digits or merchant-based fallback.
+        Initialize();
+
+        // [GIVEN] A card expense is waiting for a receipt, but all of its user's cards are now blocked.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.SetRange("Expense User No.", Expense."Expense User No.");
+        CorpCard.ModifyAll(Blocked, true);
+        ReceiptSuffixes.Add('0001');
+        ReceiptSuffixes.Add('');
+        ReceiptSuffixes.Add('12A4');
+        ReceiptSuffixes.Add('00001');
+
+        foreach ReceiptSuffix in ReceiptSuffixes do begin
+            // [WHEN] A receipt with matching, absent, nonnumeric, or wrong-length digits is matched or checked.
+            // [THEN] The blocked card's expense is rejected even when the merchant matches.
+            Assert.IsTrue(IsNullGuid(FindMatch(Expense, WorkDate(), 20, ReceiptSuffix)), 'A blocked card must not match a receipt, including through merchant-based fallback.');
+            Assert.IsTrue(IsNullGuid(CheckMatch(Expense, Expense.SystemId, WorkDate(), 20, ReceiptSuffix)), 'A selected expense paid with a blocked card must not fit a receipt.');
+        end;
+    end;
+
+    [Test]
+    procedure SharedReceiptSuffixSelectsOnlyUnblockedCard()
+    var
+        CorpCard: Record "EA Corp Card";
+        BlockedCardExpense: Record Expense;
+        ActiveCardExpense: Record Expense;
+    begin
+        // [SCENARIO] A blocked card sharing an active card's suffix cannot be selected by receipt matching.
+        Initialize();
+
+        // [GIVEN] Two otherwise identical expenses use cards sharing a suffix, and the first card is then blocked.
+        CreateCardExpense(BlockedCardExpense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CreateCardExpense(ActiveCardExpense, CreateAdditionalCard('CORPCARD-0001', '****0001'), WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Blocked := true;
+        CorpCard.Modify(true);
+
+        // [WHEN] A receipt with that suffix and an unrelated merchant is matched or checked against either expense.
+        // [THEN] Only the active card's expense matches; the blocked card cannot prove payment.
+        Assert.AreEqual(ActiveCardExpense.SystemId, FindMatch(BlockedCardExpense, WorkDate(), 20, 'UNRELATED MERCHANT', '0001'), 'The shared suffix must select only the active card expense.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(BlockedCardExpense, BlockedCardExpense.SystemId, WorkDate(), 20, '0001')), 'The shared suffix must not validate the blocked card expense.');
+        Assert.AreEqual(ActiveCardExpense.SystemId, CheckMatch(ActiveCardExpense, ActiveCardExpense.SystemId, WorkDate(), 20, '0001'), 'The shared suffix must still validate the active card expense.');
+    end;
+
+    [Test]
+    procedure MerchantMatchingSkipsBlockedAndMissingCards()
+    var
+        CorpCard: Record "EA Corp Card";
+        BlockedCardExpense: Record Expense;
+        ActiveCardExpense: Record Expense;
+        MissingCardExpense: Record Expense;
+        MissingCardId: Code[50];
+    begin
+        // [SCENARIO] Merchant-based matching selects only expenses whose referenced card exists and is unblocked.
+        Initialize();
+
+        // [GIVEN] Otherwise identical expenses reference a blocked card, an active card, and a card that no longer exists.
+        CreateCardExpense(BlockedCardExpense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CreateCardExpense(ActiveCardExpense, CreateAdditionalCard('CORPCARD-0001', '****0002'), WorkDate(), 'CONTOSO COFFEE');
+        MissingCardId := CreateAdditionalCard('CORPCARD-0001', '****0003');
+        CreateCardExpense(MissingCardExpense, MissingCardId, WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Blocked := true;
+        CorpCard.Modify(true);
+        CorpCard.Get(MissingCardId);
+        CorpCard.Delete(false);
+
+        // [WHEN] A receipt without card digits is matched or checked against the candidate expenses.
+        // [THEN] Only the expense with an existing, unblocked card is eligible.
+        Assert.AreEqual(ActiveCardExpense.SystemId, FindMatch(BlockedCardExpense, WorkDate(), 20), 'Merchant matching must skip blocked and missing cards.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(BlockedCardExpense, BlockedCardExpense.SystemId, WorkDate(), 20)), 'A blocked card must not validate through merchant-based fallback.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(MissingCardExpense, MissingCardExpense.SystemId, WorkDate(), 20)), 'A missing card must not validate through merchant-based fallback.');
+        Assert.AreEqual(ActiveCardExpense.SystemId, CheckMatch(ActiveCardExpense, ActiveCardExpense.SystemId, WorkDate(), 20), 'An existing, unblocked card must remain eligible.');
+    end;
+
+    [Test]
+    procedure MerchantMatchingPreservesHistoricalCardUser()
+    var
+        CorpCard: Record "EA Corp Card";
+        OtherCorpCard: Record "EA Corp Card";
+        Expense: Record Expense;
+    begin
+        // [SCENARIO] Merchant matching uses the expense's user even if its card is subsequently assigned to another user.
+        Initialize();
+
+        // [GIVEN] An expense's unblocked card is reassigned after the expense was created.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('CORPCARD-0001');
+        OtherCorpCard.Get('CORPCARD-0002');
+        CorpCard."Expense User No." := OtherCorpCard."Expense User No.";
+        CorpCard.Modify(true);
+
+        // [WHEN] The original expense user matches or checks a receipt without card digits.
+        // [THEN] The historical expense remains eligible through its referenced unblocked card.
+        Assert.AreEqual(Expense.SystemId, FindMatch(Expense, WorkDate(), 20), 'Card reassignment must not hide an expense from its original user.');
+        Assert.AreEqual(Expense.SystemId, CheckMatch(Expense, Expense.SystemId, WorkDate(), 20), 'The original user must still be able to check the historical expense.');
+    end;
+
+    [Test]
     procedure ReceiptMerchantMatchesStatementNameWithSuffix()
     var
         Expense: Record Expense;
@@ -2165,6 +2271,127 @@ codeunit 148370 EAReceiptMatchTests
         ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
         ExpenseReportRuleViolation.SetFilter(Description, '@*' + DescriptionPart + '*');
         exit(not ExpenseReportRuleViolation.IsEmpty());
+    end;
+
+    [Test]
+    procedure FiveDigitReceiptSelectsCardSharingLastFour()
+    begin
+        // [SCENARIO] Five identification digits distinguish cards sharing their last four digits.
+        // [GIVEN] A five-digit provider has cards ending in 00001 and 10001, each with a matching expense.
+        // [WHEN] Receipts are matched using the full suffix or only the last four digits.
+        // [THEN] The full suffix identifies the correct card, while a wrong-length suffix requires merchant matching.
+        CheckConfiguredReceiptSuffix(Enum::"EA Corp Card ID Length"::"5", '00001', '10001');
+    end;
+
+    [Test]
+    procedure SixDigitReceiptSelectsCardSharingLastFour()
+    begin
+        // [SCENARIO] Six identification digits distinguish cards sharing their last four digits.
+        // [GIVEN] A six-digit provider has cards ending in 000001 and 100001, each with a matching expense.
+        // [WHEN] Receipts are matched using the full suffix or only the last four digits.
+        // [THEN] The full suffix identifies the correct card, while a wrong-length suffix requires merchant matching.
+        CheckConfiguredReceiptSuffix(Enum::"EA Corp Card ID Length"::"6", '000001', '100001');
+    end;
+
+    [Test]
+    procedure ReceiptUsesEachProvidersIdentificationLength()
+    var
+        FiveDigitExpense: Record Expense;
+        SixDigitExpense: Record Expense;
+    begin
+        // [SCENARIO] Receipt matching uses each card provider's configured identification length.
+        Initialize();
+
+        // [GIVEN] One employee has expenses on five-digit and six-digit providers with overlapping card suffixes.
+        CreateExpensesWithDifferentProviderLengths(FiveDigitExpense, SixDigitExpense);
+
+        // [WHEN] Receipts identify either card using its provider's configured number of digits.
+        // [THEN] Each receipt finds its own expense, and five digits cannot identify the six-digit card.
+        Assert.AreEqual(FiveDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '23456'), 'Five digits must identify only cards whose provider uses five digits.');
+        Assert.AreEqual(SixDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '123456'), 'Six digits must identify only cards whose provider uses six digits.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '23456')), 'A valid suffix for another provider must not match only the trailing part of this card.');
+    end;
+
+    [Test]
+    procedure BlockedProviderCardDoesNotMatchAnotherProvider()
+    var
+        CorpCard: Record "EA Corp Card";
+        FiveDigitExpense: Record Expense;
+        SixDigitExpense: Record Expense;
+    begin
+        // [SCENARIO] A blocked card's suffix does not fall back to matching an active card from another provider.
+        Initialize();
+
+        // [GIVEN] One employee has expenses on five-digit and six-digit providers with overlapping card suffixes.
+        CreateExpensesWithDifferentProviderLengths(FiveDigitExpense, SixDigitExpense);
+
+        // [GIVEN] The user's only five-digit card is blocked while the six-digit card remains active.
+        CorpCard.Get(FiveDigitExpense."Corporate Card Id");
+        CorpCard.Blocked := true;
+        CorpCard.Modify(true);
+
+        // [WHEN] Receipts are matched using the providers' configured identification digits.
+        // [THEN] Five digits match neither expense, even though merchant, date, and amount match the active six-digit expense.
+        Assert.IsTrue(IsNullGuid(FindMatch(FiveDigitExpense, WorkDate(), 20, '23456')), 'A blocked card suffix must not fall back to merchant matching on another provider.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '23456')), 'A blocked five-digit card must keep the suffix constraint active when checking a six-digit expense.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(FiveDigitExpense, FiveDigitExpense.SystemId, WorkDate(), 20, '23456')), 'The applicable suffix must not validate the blocked card expense.');
+
+        // [THEN] The active six-digit card still matches its full suffix.
+        Assert.AreEqual(SixDigitExpense.SystemId, FindMatch(SixDigitExpense, WorkDate(), 20, '', '123456'), 'Blocking another provider card must not prevent a full six-digit match.');
+        Assert.AreEqual(SixDigitExpense.SystemId, CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '123456'), 'The active six-digit expense must still validate with its own suffix.');
+    end;
+
+    local procedure CreateExpensesWithDifferentProviderLengths(var FiveDigitExpense: Record Expense; var SixDigitExpense: Record Expense)
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"5";
+        CorpCardProvider.Modify();
+        CorpCardProvider.Get('CORPCARDXML');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Masked Card No." := '****23456';
+        CorpCard.Modify();
+        CreateCardExpense(FiveDigitExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('XML-CARD-SAMPLE');
+        CorpCard."Expense User No." := FiveDigitExpense."Expense User No.";
+        CorpCard."Masked Card No." := '****123456';
+        CorpCard.Modify();
+        CreateCardExpense(SixDigitExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
+    end;
+
+    local procedure CheckConfiguredReceiptSuffix(IdentificationLength: Enum "EA Corp Card ID Length"; FirstSuffix: Text[6]; SecondSuffix: Text[6])
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        FirstExpense: Record Expense;
+        SecondExpense: Record Expense;
+    begin
+        Initialize();
+
+        // [GIVEN] Two cards share their last four digits and have expenses with the same date, amount, and merchant.
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."No. of Identification Digits" := IdentificationLength;
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Masked Card No." := CopyStr('****' + FirstSuffix, 1, MaxStrLen(CorpCard."Masked Card No."));
+        CorpCard.Modify();
+        CreateCardExpense(FirstExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
+        CreateCardExpense(SecondExpense, CreateAdditionalCard(CorpCard."Card Id", CopyStr('****' + SecondSuffix, 1, 30)), WorkDate(), 'CONTOSO COFFEE');
+
+        // [WHEN] A receipt identifies the second card using the full configured suffix.
+        // [THEN] Only its expense matches, including when checking a selected expense.
+        Assert.AreEqual(SecondExpense.SystemId, FindMatch(FirstExpense, WorkDate(), 20, '', SecondSuffix), 'The configured suffix must select only the card it identifies.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(FirstExpense, FirstExpense.SystemId, WorkDate(), 20, SecondSuffix)), 'A receipt identifying another card must not fit the selected expense.');
+        Assert.AreEqual(SecondExpense.SystemId, CheckMatch(SecondExpense, SecondExpense.SystemId, WorkDate(), 20, SecondSuffix), 'The configured suffix must fit the matching selected expense.');
+
+        // [WHEN] A receipt supplies only four digits instead of the configured length.
+        // [THEN] Matching requires the merchant; the partial suffix alone does not establish a card match.
+        Assert.AreEqual(FirstExpense.SystemId, FindMatch(FirstExpense, WorkDate(), 20, '0001'), 'A wrong-length suffix must preserve merchant-based matching.');
+        Assert.IsTrue(IsNullGuid(FindMatch(FirstExpense, WorkDate(), 20, 'UNRELATED MERCHANT', '0001')), 'A wrong-length suffix must not prove a card payment.');
     end;
 
     local procedure Initialize()
