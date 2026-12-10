@@ -144,6 +144,7 @@ codeunit 147305 "Cartera Posting"
         FieldErr: Label '%1 value is wrong in %2';
         JournalMustBePostedMsg: Label 'Please, post the journal lines. Otherwise, inconsistences can appear in your data.';
         CarteraJournalErr: Label 'Cartera Journal cannot be posted.';
+        EntryInfoTxt: Label '[%1: %2 %3 reg %4]', Comment = '%1 = G/L Entry No., %2 = G/L Account No., %3 = Amount, %4 = G/L Register No.', Locked = true;
         isInitialized: Boolean;
 
     [Test]
@@ -1817,7 +1818,7 @@ codeunit 147305 "Cartera Posting"
         GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
         if GLEntry.FindSet() then
             repeat
-                EntriesText += StrSubstNo('[%1: %2 %3 reg %4]', GLEntry."Entry No.", GLEntry."G/L Account No.", GLEntry.Amount, GLEntry."G/L Register No.");
+                EntriesText += StrSubstNo(EntryInfoTxt, GLEntry."Entry No.", GLEntry."G/L Account No.", GLEntry.Amount, GLEntry."G/L Register No.");
             until GLEntry.Next() = 0;
         GLEntry.SetRange("G/L Account No.", GLAccountNo);
         GLEntry.CalcSums(Amount);
@@ -1835,7 +1836,7 @@ codeunit 147305 "Cartera Posting"
         AltVendorPostingGroup."Alt. Vendor Posting Group" := AltCode;
         AltVendorPostingGroup.Insert();
     end;
-    
+
     local procedure Initialize()
     begin
         LibraryVariableStorage.Clear();
