@@ -5,14 +5,14 @@
 namespace System.AI;
 
 using System;
-using System.Agents;
+using System.Security.AccessControl;
 
 codeunit 7786 "Copilot Quota Impl."
 {
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata Agent = r;
+    Permissions = tabledata User = r;
 
     var
         CopilotCapabilityImpl: Codeunit "Copilot Capability Impl";
@@ -20,7 +20,9 @@ codeunit 7786 "Copilot Quota Impl."
         NotAnAgentErr: Label 'The user with security ID %1 is not an agent.', Comment = '%1 = the user security ID';
         CapabilityNotRegisteredTelemetryMsg: Label 'Capability "%1" is not registered in the system but is logging usage.', Locked = true;
         LoggingUsageTelemetryMsg: Label 'Capability "%1" is logging %2 usage of type %3, excluded from billing: %4.', Locked = true;
+#if not CLEAN30
         UnableToRetrieveQuotaDetailsLbl: Label 'Unable to retrieve quota details for tenant', Locked = true;
+#endif
         IsTenantAllowedToConsumeQuotaLbl: Label 'Is tenant allowed to consume quota: %1', Locked = true, Comment = '%1 = true/false';
         UnableToRetrieveAIConsumptionQuotaLbl: Label 'Unable to retrieve the AI consumption quota', Locked = true;
         IsAllowedToConsumeAIConsumptionQuotaLbl: Label 'AI consumption V2 is active. Is consumption allowed: %1, no billable user: %2', Locked = true, Comment = '%1 = true/false, %2 = true/false';
@@ -65,11 +67,13 @@ codeunit 7786 "Copilot Quota Impl."
 
     procedure CanAgentConsume(AgentUserSecurityId: Guid): Boolean
     var
-        Agent: Record Agent;
+        User: Record User;
         ALCopilotFunctions: DotNet ALCopilotFunctions;
         AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
     begin
-        if not Agent.Get(AgentUserSecurityId) then
+        if not User.Get(AgentUserSecurityId) then
+            Error(NotAnAgentErr, AgentUserSecurityId);
+        if User."License Type" <> User."License Type"::Agent then
             Error(NotAnAgentErr, AgentUserSecurityId);
 
         AIConsumptionQuotaResult := ALCopilotFunctions.GetAgentAIConsumptionQuota(AgentUserSecurityId);
@@ -104,10 +108,12 @@ codeunit 7786 "Copilot Quota Impl."
             CanConsumeQuota := AIConsumptionQuotaResult.CanConsume();
             HasSetupBilling := AIConsumptionQuotaResult.HasBillingPolicy();
             // The credit limit and the consumed credits are -1 when unknown or not applicable, for example beyond the monthly trial.
-            if (AIConsumptionQuotaResult.AICreditLimit() > 0) and (AIConsumptionQuotaResult.ConsumedAICredits() >= 0) then begin
-                QuotaUsedPercentage := AIConsumptionQuotaResult.ConsumedAICredits() / AIConsumptionQuotaResult.AICreditLimit() * 100;
-                HasQuotaUsedPercentage := true;
-            end else
+            if AIConsumptionQuotaResult.AICreditLimit() > 0 then
+                if AIConsumptionQuotaResult.ConsumedAICredits() >= 0 then begin
+                    QuotaUsedPercentage := AIConsumptionQuotaResult.ConsumedAICredits() / AIConsumptionQuotaResult.AICreditLimit() * 100;
+                    HasQuotaUsedPercentage := true;
+                end;
+            if not HasQuotaUsedPercentage then
                 if CanConsumeQuota and not HasSetupBilling then
                     Session.LogMessage('0000WV3', AICreditLimitUnavailableLbl, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
             exit(true);

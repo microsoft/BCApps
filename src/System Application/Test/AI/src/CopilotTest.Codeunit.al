@@ -2,11 +2,13 @@ namespace System.Test.AI;
 
 using System.AI;
 using System.TestLibraries.AI;
+using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 codeunit 132683 "Copilot Test"
 {
     Subtype = Test;
+    TestPermissions = Disabled;
 
     var
         CopilotCapability: Codeunit "Copilot Capability";
@@ -387,6 +389,25 @@ codeunit 132683 "Copilot Test"
 
         // [GIVEN] A user security ID that does not belong to an agent
         UserSecurityId := CreateGuid();
+
+        // [WHEN] CanAgentConsume is called
+        asserterror CopilotQuota.CanAgentConsume(UserSecurityId);
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(StrSubstNo(NotAnAgentErr, UserSecurityId));
+    end;
+
+    [Test]
+    procedure TestCanAgentConsumeRejectsExistingNonAgentUser()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        UserPermissionsLibrary: Codeunit "User Permissions Library";
+        UserSecurityId: Guid;
+    begin
+        // [SCENARIO] Checking the quota of an existing user that is not an agent fails with a clear error
+
+        // [GIVEN] An existing user that is not an agent
+        UserSecurityId := UserPermissionsLibrary.CreateSuperUser('COPILOTQUOTANONAGENT');
 
         // [WHEN] CanAgentConsume is called
         asserterror CopilotQuota.CanAgentConsume(UserSecurityId);

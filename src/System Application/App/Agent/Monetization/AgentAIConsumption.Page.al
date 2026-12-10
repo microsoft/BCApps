@@ -97,11 +97,6 @@ page 4302 "Agent AI Consumption"
                     Caption = 'User name';
                     ToolTip = 'Specifies the name of the user who performed the operation.';
                 }
-                field(Description; DescriptionTxt)
-                {
-                    Caption = 'Description';
-                    ToolTip = 'Specifies the description of the operation.';
-                }
                 field(AppName; Rec."App Name")
                 {
                     Caption = 'App name';
@@ -319,7 +314,7 @@ page 4302 "Agent AI Consumption"
 
     trigger OnAfterGetRecord()
     begin
-        UpdateRowValues();
+        AgentDisplayName := GetAgentDisplayName(Rec."Executing User Security Id");
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -367,17 +362,6 @@ page 4302 "Agent AI Consumption"
             exit(Format(CreateGuid()));
 
         exit(AgentsFilter.ToText());
-    end;
-
-    local procedure UpdateRowValues()
-    var
-        DescriptionInStream: InStream;
-    begin
-        Clear(DescriptionTxt);
-        Rec.CalcFields(Description);
-        Rec.Description.CreateInStream(DescriptionInStream, TextEncoding::UTF8);
-        DescriptionInStream.ReadText(DescriptionTxt);
-        AgentDisplayName := GetAgentDisplayName(Rec."Executing User Security Id");
     end;
 
     local procedure GetAgentDisplayName(AgentUserSecurityId: Guid): Text
@@ -566,7 +550,6 @@ page 4302 "Agent AI Consumption"
         ChangedDateRangeFilters: Boolean;
         StartDate: Date;
         EndDate: Date;
-        DescriptionTxt: Text;
         AgentDisplayName: Text;
         TotalEntriesCount: Integer;
         TaskNameTxt: Text;

@@ -125,13 +125,10 @@ codeunit 4333 "Agent Consumption Overview"
 
     local procedure GetAICreditsConsumed(TaskId: BigInteger): Decimal
     var
-        AgentTask: Record "Agent Task";
         AIConsumptionLogEntry: Record "AI Consumption Log Entry";
     begin
-        // Mirrors the platform check for the old consumption model: only tasks the user can read are reported.
-        if not AgentTask.Get(TaskId) then
-            exit(0);
-
+        // As in the old consumption model, the task total does not depend on the company or on the agents the user can access,
+        // so totals across companies and users, such as the AI evaluation credit limits, include every task.
         if not AIConsumptionLogEntry.ReadPermission() then
             exit(0);
 
