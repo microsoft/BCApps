@@ -73,6 +73,7 @@
                        "../../../src/Apps/W1/OnboardingSignals/app",
                        "../../../src/Apps/W1/Onprem Permissions/app",
                        "../../../src/Apps/W1/PayablesAgent/app",
+                       "../../../src/Apps/W1/PayablesAgent/dev",
                        "../../../src/Apps/W1/PaymentPractices/App",
                        "../../../src/Apps/W1/PayPalPaymentsStandard/app",
                        "../../../src/Apps/W1/PEPPOL/App",
