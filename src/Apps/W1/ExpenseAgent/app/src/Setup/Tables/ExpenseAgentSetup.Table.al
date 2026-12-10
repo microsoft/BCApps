@@ -26,7 +26,8 @@ table 6930 "Expense Agent Setup"
     InherentEntitlements = RIMDX;
     InherentPermissions = rimdX;
     DataClassification = CustomerContent;
-    Permissions = tabledata "Expense Agent Setup" = ri;
+    Permissions = tabledata "Expense Agent Setup" = ri,
+                  tabledata "Access Control" = r;
 
     fields
     {
@@ -1122,6 +1123,71 @@ table 6930 "Expense Agent Setup"
         if User."Full Name" <> '' then
             exit(User."Full Name");
         exit(User."User Name");
+    end;
+
+    /// <summary>
+    /// Returns the Expense Agent that belongs to the current company, or a null GUID when the company has none.
+    /// The Agent table is system-wide, so an agent belongs to this company only when it can access it. The stored
+    /// pointer is preferred. Otherwise an Expense Agent that was set up in this company and can access it is recovered,
+    /// so a lost pointer does not lead to a duplicate. An agent from another company, including a deleted one or one
+    /// that was also granted access to this company, is never adopted.
+    /// </summary>
+    internal procedure GetCurrentCompanyAgentUserSecurityID(): Guid
+    var
+        Agent: Record Agent;
+    begin
+        if not IsNullGuid(Rec."User Security ID") then
+            if CanAgentAccessCurrentCompany(Rec."User Security ID") then
+                exit(Rec."User Security ID");
+
+        Agent.SetRange("Agent Metadata Provider", "Agent Metadata Provider"::"Expense Agent");
+        if Agent.FindSet() then
+            repeat
+                if IsAgentFromCurrentCompany(Agent."User Security ID") then
+                    if CanUserAccessCurrentCompany(Agent."User Security ID") then
+                        exit(Agent."User Security ID");
+            until Agent.Next() = 0;
+    end;
+
+    /// <summary>
+    /// Specifies whether the user is an Expense Agent that can access the current company.
+    /// </summary>
+    local procedure CanAgentAccessCurrentCompany(AgentUserSecurityID: Guid): Boolean
+    var
+        Agent: Record Agent;
+    begin
+        if not Agent.Get(AgentUserSecurityID) then
+            exit(false);
+        if Agent."Agent Metadata Provider" <> "Agent Metadata Provider"::"Expense Agent" then
+            exit(false);
+        exit(CanUserAccessCurrentCompany(AgentUserSecurityID));
+    end;
+
+    /// <summary>
+    /// Specifies whether the agent was set up in the current company. The agent's user settings hold its originating
+    /// company; a blank company reports the current one, so callers must also check access.
+    /// </summary>
+    local procedure IsAgentFromCurrentCompany(AgentUserSecurityID: Guid): Boolean
+    var
+        TempUserSettings: Record "User Settings" temporary;
+        AgentCU: Codeunit Agent;
+    begin
+        AgentCU.GetUserSettings(AgentUserSecurityID, TempUserSettings);
+        exit(TempUserSettings.Company = CopyStr(CompanyName(), 1, MaxStrLen(TempUserSettings.Company)));
+    end;
+
+    /// <summary>
+    /// Specifies whether the user has permissions in the current company. Agents get company access only through their
+    /// own Access Control rows, so the rows are read directly rather than through the platform's allowed-companies
+    /// lookup, which caches its result and would miss changes made earlier in the same transaction.
+    /// </summary>
+    local procedure CanUserAccessCurrentCompany(UserSecurityID: Guid): Boolean
+    var
+        AccessControl: Record "Access Control";
+    begin
+        AccessControl.SetRange("User Security ID", UserSecurityID);
+        AccessControl.SetFilter("Company Name", '%1|%2', CompanyName(), '');
+        exit(not AccessControl.IsEmpty());
     end;
 
     local procedure RaiseHttpClientErrorIfBlocked()
