@@ -12,7 +12,6 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using System.Agents;
-using System.AI.BusinessSkills;
 using System.Azure.Identity;
 using System.Email;
 using System.Environment;
@@ -114,11 +113,6 @@ codeunit 4400 "SOA Setup"
     internal procedure GetAgentSummary(): Text
     begin
         exit(SOASummaryLbl);
-    end;
-
-    internal procedure OpenBusinessSkills(BusinessSkillsNotification: Notification)
-    begin
-        Page.Run(Page::"Business Skills");
     end;
 
     internal procedure AllowCreateNewSOAgent(): Boolean
@@ -305,7 +299,7 @@ codeunit 4400 "SOA Setup"
         EnsureAgentIdentityDefaults(TempSOASetup);
 
         if TempSOASetup."Use Business IQ" then
-            SOAInstructions.UpdateBusinessSkills(true);
+            SOAInstructions.UpdateBusinessSkills(IsNullGuid(AgentSetupBuffer."User Security ID"));
 
         if IsNullGuid(AgentSetupBuffer."User Security ID") then
             CreateAgent(AgentSetupBuffer, TempSOASetup)
