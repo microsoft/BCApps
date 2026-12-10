@@ -1320,6 +1320,55 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
+    procedure TaxTotalsOfPurchaseDocumentsWithReverseChargeVATAreRoundedWithAmountRoundingPrecision()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        LibraryERM: Codeunit "Library - ERM";
+        VendorNo: Code[20];
+        ItemNo: Code[20];
+        DocumentNo: Code[20];
+        DocumentNos: List of [Code[20]];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Reverse charge VAT in the tax totals of purchase documents without VAT entries is rounded with the amount rounding precision of the local currency
+        InitializeSAFTExport();
+
+        // [GIVEN] Amount rounding precision 0.05 of the local currency
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Amount Rounding Precision" := 0.05;
+        GeneralLedgerSetup.Modify();
+
+        // [GIVEN] VAT posting setup "S" with reverse charge VAT of 25 %
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT", 25);
+        VATPostingSetup.Validate("Reverse Chrg. VAT Acc.", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Modify(true);
+        SetupVATPostingSetupsForSAFT();
+        VATPostingSetup.Get(VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+
+        // [GIVEN] Posted purchase invoice and credit memo with "S" and amount 100.05, posted with VAT 25.00, without VAT entries
+        VendorNo := CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        ItemNo := CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group");
+        DocumentNos.Add(PostPurchaseDocumentWithDirectUnitCost(Enum::"Purchase Document Type"::Invoice, VendorNo, ItemNo, 100.05));
+        DocumentNos.Add(PostPurchaseDocumentWithDirectUnitCost(Enum::"Purchase Document Type"::"Credit Memo", VendorNo, ItemNo, 100.05));
+        foreach DocumentNo in DocumentNos do
+            DeleteVATEntriesOfDocument(DocumentNo);
+
+        // [WHEN] Export the audit file
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The tax totals of both documents have the tax base 100.05 and the posted VAT 25.00 instead of 25.01
+        foreach DocumentNo in DocumentNos do begin
+            VerifyAuditFileNodeDecimalValue(
+                AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(DocumentNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxBase', 100.05);
+            VerifyAuditFileNodeDecimalValue(
+                AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(DocumentNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxAmount/n:Amount', 25);
+        end;
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
     procedure TaxTotalsOfPurchaseDocumentsWithReverseChargeVATWithoutVATEntriesInSAFTVersion21()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
@@ -2556,6 +2605,25 @@ codeunit 148057 "SAF-T Modification DK Tests"
         PurchaseLine.Validate("Direct Unit Cost", 80);
         PurchaseLine.Modify(true);
         exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+    end;
+
+    local procedure PostPurchaseDocumentWithDirectUnitCost(DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; ItemNo: Code[20]; DirectUnitCost: Decimal): Code[20]
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        LibraryPurchase: Codeunit "Library - Purchase";
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, DocumentType, VendorNo);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, Enum::"Purchase Line Type"::Item, ItemNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", DirectUnitCost);
+        PurchaseLine.Modify(true);
+        exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+    end;
+
+    local procedure GetPurchaseTaxTotalsXPath(DocumentNo: Code[20]; TaxCode: Code[9]): Text
+    begin
+        exit(
+            '/n:AuditFile/n:SourceDocuments/n:PurchaseInvoices/n:Invoice[n:InvoiceNo="' + DocumentNo + '"]/n:DocumentTotals/n:TaxInformationTotals[n:TaxCode="' + TaxCode + '"]');
     end;
 
     local procedure PostPurchaseInvoiceWithLot(VendorNo: Code[20]; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Quantity: Decimal)
