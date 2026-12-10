@@ -14,7 +14,8 @@ enumextension 37400 "PEPPOL 3.0 Format DE" extends "PEPPOL 3.0 Format"
         Implementation = "PEPPOL30 Validation" = "PEPPOL30 DE Sales Validation",
                          "PEPPOL Posted Document Iterator" = "PEPPOL30 Sales Iterator",
                          "PEPPOL Document Info Provider" = "PEPPOL30 DE Doc Info",
-                         "PEPPOL Party Info Provider" = "PEPPOL30 DE Party Info";
+                         "PEPPOL Party Info Provider" = "PEPPOL30 DE Party Info",
+                         "PEPPOL Delivery Info Provider" = "PEPPOL30 DE Delivery Info";
     }
     value(37401; "PEPPOL 3.0 - Service DE")
     {
