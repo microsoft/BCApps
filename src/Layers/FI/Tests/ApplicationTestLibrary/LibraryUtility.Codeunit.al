@@ -49,14 +49,14 @@ codeunit 131000 "Library - Utility"
         LibraryNoSeries.CreateNoSeriesRelationship(Code, SeriesCode);
     end;
 
-    procedure CreateRecordLink(RecVar: Variant): Integer
+    procedure CreateRecordLink(RecVar: Variant): BigInteger
     var
         RecordLink: Record "Record Link";
     begin
         exit(CreateRecordLink(RecVar, RecordLink.Type::Note));
     end;
 
-    procedure CreateRecordLink(RecVar: Variant; LinkType: Option): Integer
+    procedure CreateRecordLink(RecVar: Variant; LinkType: Option): BigInteger
     var
         RecordLink: Record "Record Link";
         PageManagement: Codeunit "Page Management";
@@ -185,7 +185,7 @@ codeunit 131000 "Library - Utility"
         exit(FieldRef.Length);
     end;
 
-    procedure GetLastTransactionNo(): Integer
+    procedure GetLastTransactionNo(): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -195,7 +195,7 @@ codeunit 131000 "Library - Utility"
         exit(0);
     end;
 
-    procedure GetNewRecNo(RecVariant: Variant; FieldNo: Integer): Integer
+    procedure GetNewRecNo(RecVariant: Variant; FieldNo: Integer): BigInteger
     var
         RecRef: RecordRef;
     begin
@@ -203,7 +203,7 @@ codeunit 131000 "Library - Utility"
         exit(GetNewLineNo(RecRef, FieldNo));
     end;
 
-    procedure GetNewLineNo(RecRef: RecordRef; FieldNo: Integer): Integer
+    procedure GetNewLineNo(RecRef: RecordRef; FieldNo: Integer): BigInteger
     var
         RecRef2: RecordRef;
         FieldRef: FieldRef;

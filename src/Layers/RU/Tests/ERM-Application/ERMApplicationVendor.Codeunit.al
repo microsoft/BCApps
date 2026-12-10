@@ -1191,7 +1191,7 @@
         MockDtldLedgEntry(VendLedgerEntry."Entry No.");
     end;
 
-    local procedure MockDtldLedgEntry(VendLedgEntryNo: Integer)
+    local procedure MockDtldLedgEntry(VendLedgEntryNo: BigInteger)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -1353,7 +1353,7 @@
         GLAccount.Modify();
     end;
 
-    local procedure GetLastTransactionNo(): Integer
+    local procedure GetLastTransactionNo(): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -1440,7 +1440,7 @@
         exit(Amount * PaymentTerms."Discount %" / 100);
     end;
 
-    local procedure RunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"): Integer
+    local procedure RunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"): BigInteger
     var
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
     begin
@@ -1539,10 +1539,10 @@
         until VendorLedgerEntry.Next() = 0;
     end;
 
-    local procedure FindLastApplEntry(VendLedgEntryNo: Integer): Integer
+    local procedure FindLastApplEntry(VendLedgEntryNo: BigInteger): BigInteger
     var
         DtldVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        ApplicationEntryNo: Integer;
+        ApplicationEntryNo: BigInteger;
     begin
         DtldVendorLedgEntry.SetCurrentKey("Vendor Ledger Entry No.", "Entry Type");
         DtldVendorLedgEntry.SetRange("Vendor Ledger Entry No.", VendLedgEntryNo);

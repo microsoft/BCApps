@@ -357,7 +357,7 @@ codeunit 132549 "Import XML Gen Jnl Line"
         TempBlobUTF8: Codeunit "Temp Blob";
         OutStream: OutStream;
         Encoding: DotNet Encoding;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         LineNo: Integer;
         DocNo: Code[20];
     begin
@@ -418,7 +418,7 @@ codeunit 132549 "Import XML Gen Jnl Line"
     procedure DeleteRelatedInfoMultipleImports()
     var
         GenJnlLine: Record "Gen. Journal Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -443,7 +443,7 @@ codeunit 132549 "Import XML Gen Jnl Line"
     procedure DeleteRelatedInfoMultipleImportsByLine()
     var
         GenJnlLine: Record "Gen. Journal Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -494,7 +494,7 @@ codeunit 132549 "Import XML Gen Jnl Line"
     var
         GLAccount: Record "G/L Account";
         GenJnlLine: Record "Gen. Journal Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -972,7 +972,7 @@ codeunit 132549 "Import XML Gen Jnl Line"
         GenJnlLineTemplate.SetRange("Journal Batch Name", GenJnlBatch.Name);
     end;
 
-    local procedure CreateLineExt(var TempGenJnlLine: Record "Gen. Journal Line" temporary; GenJnlLineTemplate: Record "Gen. Journal Line"; DataExchEntryNo: Integer; DataExchLineNo: Integer; LineNo: Integer; DocumentNo: Code[20]; PostingDate: Date; Description: Text[50]; PayerInfo: Text[50]; TransactionInfo: Text[50]; Amount: Decimal; CurrencyCode: Code[10])
+    local procedure CreateLineExt(var TempGenJnlLine: Record "Gen. Journal Line" temporary; GenJnlLineTemplate: Record "Gen. Journal Line"; DataExchEntryNo: BigInteger; DataExchLineNo: Integer; LineNo: Integer; DocumentNo: Code[20]; PostingDate: Date; Description: Text[50]; PayerInfo: Text[50]; TransactionInfo: Text[50]; Amount: Decimal; CurrencyCode: Code[10])
     begin
         TempGenJnlLine.Copy(GenJnlLineTemplate);
         TempGenJnlLine.Validate("Data Exch. Entry No.", DataExchEntryNo);
@@ -988,7 +988,7 @@ codeunit 132549 "Import XML Gen Jnl Line"
         TempGenJnlLine.Insert();
     end;
 
-    local procedure CreateLine(var TempGenJnlLine: Record "Gen. Journal Line" temporary; GenJnlLineTemplate: Record "Gen. Journal Line"; DataExchEntryNo: Integer; DataExchLineNo: Integer; LineNo: Integer; DocumentNo: Code[20]; PostingDate: Date; Description: Text[50]; PayerInfo: Text[50]; TransactionInfo: Text[50]; Amount: Decimal; CurrencyCode: Code[10])
+    local procedure CreateLine(var TempGenJnlLine: Record "Gen. Journal Line" temporary; GenJnlLineTemplate: Record "Gen. Journal Line"; DataExchEntryNo: BigInteger; DataExchLineNo: Integer; LineNo: Integer; DocumentNo: Code[20]; PostingDate: Date; Description: Text[50]; PayerInfo: Text[50]; TransactionInfo: Text[50]; Amount: Decimal; CurrencyCode: Code[10])
     begin
         CreateLineExt(TempGenJnlLine, GenJnlLineTemplate, DataExchEntryNo, DataExchLineNo, LineNo,
           DocumentNo, PostingDate, Description, PayerInfo, TransactionInfo, Amount, CurrencyCode);
@@ -1020,7 +1020,7 @@ codeunit 132549 "Import XML Gen Jnl Line"
     local procedure PrepareImportedDataValidation(var TempExpdGenJnlLine: Record "Gen. Journal Line" temporary; GenJnlLineTemplate: Record "Gen. Journal Line"; CurrencyCode: Code[10])
     var
         DataExch: Record "Data Exch.";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         LineNo: Integer;
         DocNo: Code[20];
     begin

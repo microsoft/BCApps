@@ -1610,7 +1610,7 @@ codeunit 134761 "Test Custom Reports"
           CustLedgerEntry."Entry No.", CustomerNo, CustLedgerEntry."Document No.", EntryAmount, PostingDate);
     end;
 
-    local procedure InsertDetailedCustLedgerEntry(CustLedgerEntryNo: Integer; CustomerNo: Code[20]; DocumentNo: Code[20]; EntryAmount: Decimal; PostingDate: Date)
+    local procedure InsertDetailedCustLedgerEntry(CustLedgerEntryNo: BigInteger; CustomerNo: Code[20]; DocumentNo: Code[20]; EntryAmount: Decimal; PostingDate: Date)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

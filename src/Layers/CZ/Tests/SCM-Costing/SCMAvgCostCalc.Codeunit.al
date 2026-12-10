@@ -904,7 +904,7 @@ codeunit 137070 "SCM Avg. Cost Calc."
         ValueEntry.Insert();
     end;
 
-    local procedure MockItemApplicationEntry(ItemLedgEntryNo: Integer; InbndItemLedgEntryNo: Integer; OutbndItemLedgEntryNo: Integer; Qty: Decimal)
+    local procedure MockItemApplicationEntry(ItemLedgEntryNo: BigInteger; InbndItemLedgEntryNo: BigInteger; OutbndItemLedgEntryNo: BigInteger; Qty: Decimal)
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin
@@ -1045,7 +1045,7 @@ codeunit 137070 "SCM Avg. Cost Calc."
         ItemLedgerEntry.TestField("Cost Amount (Actual)", CostAmt);
     end;
 
-    local procedure VerifyCostApplication(OutboundEntryNo: Integer)
+    local procedure VerifyCostApplication(OutboundEntryNo: BigInteger)
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin

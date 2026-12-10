@@ -3711,7 +3711,7 @@
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
         ItemLedgerEntry: Record "Item Ledger Entry";
-        ItemLedgerEntryNo: Integer;
+        ItemLedgerEntryNo: BigInteger;
         LocationFromCode, LocationTOCode : Code[10];
         OldCost, NewCost : Decimal;
     begin
@@ -3781,7 +3781,7 @@
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
         PurchRcptLine: Record "Purch. Rcpt. Line";
-        ItemLedgerEntryNo: Integer;
+        ItemLedgerEntryNo: BigInteger;
         PurchaseReceiptNo: Code[20];
         TransferOrder: TestPage "Transfer Order";
     begin
@@ -5471,7 +5471,7 @@
         ItemLedgerEntry.FindFirst();
     end;
 
-    local procedure FindLastILENo(ItemNo: Code[20]): Integer
+    local procedure FindLastILENo(ItemNo: Code[20]): BigInteger
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin
@@ -5529,7 +5529,7 @@
         Assert.AreEqual(ReceiptDateOnHeader, ReceiptDateOnLine, TransferOrderSubpageNotUpdatedErr);
     end;
 
-    local procedure VerifyItemApplicationEntry(ItemNo: Code[20]; AppliedToEntryNo: Integer)
+    local procedure VerifyItemApplicationEntry(ItemNo: Code[20]; AppliedToEntryNo: BigInteger)
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin

@@ -447,7 +447,7 @@ codeunit 134129 "ERM Reverse For Cust/Vendor"
         UpdateVATPostingSetupPmtDisc(GLAccount);
     end;
 
-    local procedure GetPmtVATTransactionNo(var VATEntry: Record "VAT Entry"; DocumentNo: Code[20]): Integer
+    local procedure GetPmtVATTransactionNo(var VATEntry: Record "VAT Entry"; DocumentNo: Code[20]): BigInteger
     begin
         VATEntry.SetRange("Document Type", VATEntry."Document Type"::Payment);
         VATEntry.SetRange("Document No.", DocumentNo);
@@ -455,7 +455,7 @@ codeunit 134129 "ERM Reverse For Cust/Vendor"
         exit(VATEntry."Transaction No.");
     end;
 
-    local procedure GetCustPmtTransactionNo(var CustLedgerEntry: Record "Cust. Ledger Entry"; DocumentNo: Code[20]): Integer
+    local procedure GetCustPmtTransactionNo(var CustLedgerEntry: Record "Cust. Ledger Entry"; DocumentNo: Code[20]): BigInteger
     begin
         CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::Payment);
         CustLedgerEntry.SetRange("Document No.", DocumentNo);
@@ -463,7 +463,7 @@ codeunit 134129 "ERM Reverse For Cust/Vendor"
         exit(CustLedgerEntry."Transaction No.");
     end;
 
-    local procedure GetVendPmtTransactionNo(var VendLedgerEntry: Record "Vendor Ledger Entry"; DocumentNo: Code[20]): Integer
+    local procedure GetVendPmtTransactionNo(var VendLedgerEntry: Record "Vendor Ledger Entry"; DocumentNo: Code[20]): BigInteger
     begin
         VendLedgerEntry.SetRange("Document Type", VendLedgerEntry."Document Type"::Payment);
         VendLedgerEntry.SetRange("Document No.", DocumentNo);
@@ -471,7 +471,7 @@ codeunit 134129 "ERM Reverse For Cust/Vendor"
         exit(VendLedgerEntry."Transaction No.");
     end;
 
-    local procedure ReverseEntry(): Integer
+    local procedure ReverseEntry(): BigInteger
     var
         ReversalEntry: Record "Reversal Entry";
         GLRegister: Record "G/L Register";
