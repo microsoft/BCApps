@@ -261,8 +261,8 @@ decision before their target-line deletion/commit and header-copy paths:
 
 At this increment, posted and archived headers were unknown sources and could
 not be copied into an initialized target, even with recalculation selected.
-The archive increment below adds known archive sources; posted-source context
-transfer remains pending. Lower-level line-copy APIs, service document
+The increments below add known archive sources and sales posted-header
+persistence; posted-source copying remains gated. Lower-level line-copy APIs, service document
 conversions, posting, and open-document migration are not declared integrated
 by these ordinary-copy entry-point guards.
 
@@ -327,10 +327,70 @@ NA's sales-tax declarations. `Invoke-MiSnapApp -Files` over the 30 changed paths
 reports no missing dependencies. Staged/unstaged whitespace checks pass, and
 there are no unresolved git entries or conflict markers. Scratch files were removed.
 
-Stage 2 remains incomplete. Posted headers, journals/ledgers, partial invoicing,
+Gates recorded for this increment (sales posting update below): posted headers,
+journals/ledgers, partial invoicing,
 conversions, prepayments, corrections/cancellation, upgrade-tagged open-document
 migration, automatic initialization, and financial-consumer snapshot routing
 remain separate integration gates. New setup choices stay unavailable.
+
+### Stage 2 sales posted-header increment
+
+The next bounded source increment preserves existing references through ordinary
+sales posting in codeunit 80 `Sales-Post`, without changing financial formulas:
+
+- Field 211 `Payment Discount Context ID` on sales shipment, invoice, credit memo,
+  and return receipt headers receives the source's exact reference through the
+  existing native `TransferFields` paths. No snapshot is created during posting.
+- Sales posting validates the source against its persisted header before date
+  validation and calculations. Immediately before each native posted-header
+  insert, after the existing before-insert events, it verifies the exact source
+  reference again. Equivalent but distinct GUIDs cannot be substituted during
+  posting.
+- Partial shipment/receipt and invoicing retain the same source reference for
+  subsequent posting. Separate shipment and later invoicing from the same sales
+  order also preserve it. This does not claim integration of Get Shipment Lines
+  or other cross-document consolidation paths.
+- Legacy posting consumers still read current setup. Until they are routed
+  through captured inputs, initialized sales documents can post only when their
+  captured inputs and resolved method/combination match effective current
+  legacy setup. Drift is rejected before native posting calculations; it does
+  not refresh the context or recalculate from newer setup. A null source
+  reference retains the legacy posting path and produces no invented snapshot.
+- Posted references cannot be replaced, cleared, or backfilled from blank,
+  including through `Modify(false)` and rename. Non-null references must exist.
+  Other posted metadata updates and normal record deletion remain available.
+- Posted-source Copy Document is not integrated by this increment. An explicit
+  entry guard rejects a posted sales source carrying a context before target
+  deletion, even for an uninitialized target. This prevents the newly matching
+  field ID from implicitly initializing that target through `TransferFields`.
+  Existing both-null legacy copies remain unchanged.
+
+Nine additional source tests cover direct invoice/credit-memo posting, two
+successive partial order and return-order postings, separate shipment/invoicing,
+actual setup drift rejection, exact-reference enforcement, legacy null handling,
+all four posted-header locks and missing references, and the posted-source copy
+gate. Posting cases assert captured references and unchanged net amounts of 100.
+These are source additions: compilation and runtime execution remain for author
+validation. No compilation, publishing, container tests, or service changes were
+performed for this increment.
+
+Scoped `Invoke-Miapp -SkipSync -SkipResolve` propagated the fields to all 31
+existing posted-header copies, the posting checks to all 12 `Sales-Post` copies,
+and the copy gate to all six `Copy Document Mgt.` copies. Merge conflicts were
+resolved while preserving committed country-specific event and tax declarations;
+source comparison confirms identical requested deltas in every copy. Miapp's
+French header final-newline changes were removed. `Invoke-MiSnapApp -Files` over
+the 52 changed paths reports no missing dependencies. Staged/unstaged whitespace
+checks pass; there are no unresolved git entries or conflict markers. Scratch
+files were removed.
+
+Stage 2 remains incomplete. Purchase/service posting, journal/ledger transfer,
+cross-document consolidation and posted-source copying, prepayments,
+corrections/cancellation, conversions, upgrade-tagged open-document migration,
+automatic initialization, and financial-consumer snapshot routing remain
+separate gates. The presence of matching fields in other legacy `TransferFields`
+callers is not evidence that those paths are integrated. New setup choices stay
+unavailable.
 
 ## Goals and boundaries
 

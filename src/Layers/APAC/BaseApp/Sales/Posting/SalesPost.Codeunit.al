@@ -190,6 +190,7 @@ codeunit 80 "Sales-Post"
         ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
         SalesLineReserve: Codeunit "Sales Line-Reserve";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         WhseJnlPostLine: Codeunit "Whse. Jnl.-Register Line";
         WhsePostRcpt: Codeunit "Whse.-Post Receipt";
@@ -322,6 +323,7 @@ codeunit 80 "Sales-Post"
             exit;
 
         GetSalesHeader(SalesHeader2);
+        PaymentDiscountContextMgt.CheckSalesPostingContext(SalesHeader2);
 
         if not GuiAllowed() then
             LockTimeout(false);
@@ -7319,6 +7321,7 @@ codeunit 80 "Sales-Post"
             ReturnRcptHeader."User ID" := CopyStr(UserId(), 1, MaxStrLen(ReturnRcptHeader."User ID"));
             ReturnRcptHeader."No. Printed" := 0;
             OnBeforeReturnRcptHeaderInsert(ReturnRcptHeader, SalesHeader, SuppressCommit, TempWhseRcptHeader, WhseReceive, TempWhseShptHeader, WhseShip);
+            PaymentDiscountContextMgt.CheckSalesPostingContext(SalesHeader, ReturnRcptHeader."Payment Discount Context ID");
             ReturnRcptHeader.Insert(true);
             OnAfterReturnRcptHeaderInsert(ReturnRcptHeader, SalesHeader, SuppressCommit, WhseShip, WhseReceive, TempWhseShptHeader, TempWhseRcptHeader);
 
@@ -12144,6 +12147,7 @@ codeunit 80 "Sales-Post"
         if IsHandled then
             exit;
 
+        PaymentDiscountContextMgt.CheckSalesPostingContext(SalesHeader, SalesInvHeader."Payment Discount Context ID");
         SalesInvHeader.Insert(true);
 
         OnAfterSalesInvHeaderInsert(SalesInvHeader, SalesHeader, SuppressCommit, WhseShip, WhseReceive, TempWhseShptHeader, TempWhseRcptHeader, PreviewMode);
@@ -12158,6 +12162,7 @@ codeunit 80 "Sales-Post"
         if IsHandled then
             exit;
 
+        PaymentDiscountContextMgt.CheckSalesPostingContext(SalesHeader, SalesShptHeader."Payment Discount Context ID");
         SalesShptHeader.Insert(true);
 
         OnAfterSalesShptHeaderInsert(SalesShptHeader, SalesHeader, SuppressCommit, WhseShip, WhseReceive, TempWhseShptHeader, TempWhseRcptHeader, PreviewMode);
@@ -12172,6 +12177,7 @@ codeunit 80 "Sales-Post"
         if IsHandled then
             exit;
 
+        PaymentDiscountContextMgt.CheckSalesPostingContext(SalesHeader, SalesCrMemoHeader."Payment Discount Context ID");
         SalesCrMemoHeader.Insert(true);
 
         OnAfterSalesCrMemoHeaderInsert(SalesCrMemoHeader, SalesHeader, SuppressCommit, WhseShip, WhseReceive, TempWhseShptHeader, TempWhseRcptHeader);

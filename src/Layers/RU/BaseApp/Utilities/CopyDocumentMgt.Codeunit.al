@@ -79,6 +79,7 @@ codeunit 6620 "Copy Document Mgt."
         RecalculateLines: Boolean;
         MoveNegLines: Boolean;
         ContextRecalculationLineErr: Label 'The source document contains system-created lines that cannot be recalculated for a different payment discount context. Copy from a document with a compatible context instead.';
+        PostedSalesContextCopyErr: Label 'Copying a posted sales document with a captured payment discount context is not supported until its historical-source calculation path is integrated.';
 #pragma warning disable AA0074
         Text008: Label 'There are no negative sales lines to move.';
 #pragma warning disable AA0470
@@ -323,6 +324,13 @@ codeunit 6620 "Copy Document Mgt."
              FromSalesHeaderArchive)
         then
             exit;
+
+        if not IsNullGuid(FromSalesShptHeader."Payment Discount Context ID") or
+           not IsNullGuid(FromSalesInvHeader."Payment Discount Context ID") or
+           not IsNullGuid(FromReturnRcptHeader."Payment Discount Context ID") or
+           not IsNullGuid(FromSalesCrMemoHeader."Payment Discount Context ID")
+        then
+            Error(PostedSalesContextCopyErr);
 
         if FromDocType in
            [FromDocType::Quote, FromDocType::"Blanket Order", FromDocType::Order,
