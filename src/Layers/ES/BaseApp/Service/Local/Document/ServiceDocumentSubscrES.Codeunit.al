@@ -107,9 +107,10 @@ codeunit 10763 "Service Document Subscr. ES"
         GeneralLedgerSetup: Record "General Ledger Setup";
         PaymentTerms: Record "Payment Terms";
         DueDateAdjust: Codeunit "Due Date-Adjust";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsDueDateValidationHandled: Boolean;
     begin
-        GeneralLedgerSetup.GetRecordOnce();
+        GeneralLedgerSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
         if (ServiceHeader."Document Type" <> ServiceHeader."Document Type"::"Credit Memo") or
            GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines()
         then
@@ -246,9 +247,10 @@ codeunit 10763 "Service Document Subscr. ES"
         GLAcc: Record "G/L Account";
         GLSetup: Record "General Ledger Setup";
         TempServiceLine: Record "Service Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         InvAllow: Boolean;
     begin
-        GLSetup.Get();
+        GLSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
         if not GLSetup.ShouldCalculatePaymentDiscountOnLines() then
             ServiceLine.SetRange("Allow Invoice Disc.", true);
         if ServiceLine.Find('-') then begin

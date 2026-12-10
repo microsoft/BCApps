@@ -58,6 +58,7 @@ codeunit 70 "Purch.-Calc.Discount"
         TempPurchLine: Record "Purchase Line" temporary;
         PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
         DiscountNotificationMgt: Codeunit "Discount Notification Mgt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
     begin
         PurchSetup.Get();
@@ -179,7 +180,7 @@ codeunit 70 "Purch.-Calc.Discount"
 
         OnCalculateInvoiceDiscountOnBeforeGetGLSetup(VendInvDisc, PurchHeader);
 
-        GLSetup.Get();
+        GLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(PurchHeader);
         if not GLSetup.ShouldCalculatePaymentDiscountOnLines() then
             PurchLine2.SetRange("Allow Invoice Disc.", true);
         if PurchLine2.Find('-') then

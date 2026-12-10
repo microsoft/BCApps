@@ -757,8 +757,7 @@ table 36 "Sales Header"
                         OnValidatePaymentTermsCodeOnBeforeCalcPmtDiscDate(Rec, xRec, FieldNo("Payment Terms Code"), CurrFieldNo, IsHandled);
                         if not IsHandled then
                             "Pmt. Discount Date" := CalcDate(PaymentTerms."Discount Date Calculation", "Document Date");
-                        GLSetup.Get();
-                        if GLSetup.ShouldCalculatePaymentDiscountOnLines() then
+                        if ShouldCalculateCapturedPaymentDiscountOnLines() then
                             Validate("Prepmt. Payment Discount %", 0)
                         else
                             if not UpdateDocumentDate then
@@ -820,6 +819,8 @@ table 36 "Sales Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -829,11 +830,11 @@ table 36 "Sales Header"
 
                 if not (CurrFieldNo in [0, FieldNo("Posting Date"), FieldNo("Document Date")]) then
                     TestStatusOpen();
-                GLSetup.Get();
-                if "Payment Discount %" < GLSetup."VAT Tolerance %" then
+                DiscountGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(Rec);
+                if "Payment Discount %" < DiscountGLSetup."VAT Tolerance %" then
                     "VAT Base Discount %" := "Payment Discount %"
                 else
-                    "VAT Base Discount %" := GLSetup."VAT Tolerance %";
+                    "VAT Base Discount %" := DiscountGLSetup."VAT Tolerance %";
                 Validate("VAT Base Discount %");
             end;
         }
@@ -2333,6 +2334,8 @@ table 36 "Sales Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -2342,13 +2345,13 @@ table 36 "Sales Header"
 
                 if not (CurrFieldNo in [0, FieldNo("Posting Date"), FieldNo("Document Date")]) then
                     TestStatusOpen();
-                GLSetup.Get();
-                if "VAT Base Discount %" > GLSetup."VAT Tolerance %" then
+                DiscountGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(Rec);
+                if "VAT Base Discount %" > DiscountGLSetup."VAT Tolerance %" then
                     Error(
                       Text007,
                       FieldCaption("VAT Base Discount %"),
-                      GLSetup.FieldCaption("VAT Tolerance %"),
-                      GLSetup.TableCaption());
+                      DiscountGLSetup.FieldCaption("VAT Tolerance %"),
+                      DiscountGLSetup.TableCaption());
 
                 if ("VAT Base Discount %" = xRec."VAT Base Discount %") and (CurrFieldNo <> 0) then
                     exit;
@@ -2638,8 +2641,7 @@ table 36 "Sales Header"
                         OnValidatePaymentTermsCodeOnBeforeCalcPmtDiscDate(Rec, xRec, FieldNo("Prepmt. Payment Terms Code"), CurrFieldNo, IsHandled);
                         if not IsHandled then
                             "Prepmt. Pmt. Discount Date" := CalcDate(PaymentTerms."Discount Date Calculation", "Document Date");
-                        GLSetup.Get();
-                        if GLSetup.ShouldCalculatePaymentDiscountOnLines() then
+                        if ShouldCalculateCapturedPaymentDiscountOnLines() then
                             Validate("Prepmt. Payment Discount %", 0)
                         else
                             if not UpdateDocumentDate then
@@ -2670,19 +2672,22 @@ table 36 "Sales Header"
             MinValue = 0;
 
             trigger OnValidate()
+            var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
             begin
                 if not (CurrFieldNo in [0, FieldNo("Posting Date"), FieldNo("Document Date")]) then
                     TestStatusOpen();
-                GLSetup.Get();
+                DiscountGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(Rec);
                 if not ("Prepmt. Payment Discount %" = 0) and
-                   GLSetup.ShouldCalculatePaymentDiscountOnLines()
+                   DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines()
                 then
-                    Error(Text10700, FieldCaption("Prepmt. Payment Discount %"), GLSetup.FieldCaption("Payment Discount Type"),
-                      GLSetup."Payment Discount Type");
-                if "Payment Discount %" < GLSetup."VAT Tolerance %" then
+                    Error(Text10700, FieldCaption("Prepmt. Payment Discount %"), DiscountGLSetup.FieldCaption("Payment Discount Type"),
+                      DiscountGLSetup."Payment Discount Type");
+                if "Payment Discount %" < DiscountGLSetup."VAT Tolerance %" then
                     "VAT Base Discount %" := "Payment Discount %"
                 else
-                    "VAT Base Discount %" := GLSetup."VAT Tolerance %";
+                    "VAT Base Discount %" := DiscountGLSetup."VAT Tolerance %";
                 Validate("VAT Base Discount %");
             end;
         }
@@ -6768,12 +6773,20 @@ table 36 "Sales Header"
         end;
     end;
 
+    local procedure ShouldCalculateCapturedPaymentDiscountOnLines(): Boolean
+    var
+        DiscountGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        DiscountGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(Rec);
+        exit(DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines());
+    end;
+
     [Scope('OnPrem')]
     procedure ValidatePaymentTerms()
     begin
-        GLSetup.Get();
         if ("Document Type" <> "Document Type"::"Credit Memo") or
-           GLSetup.ShouldCalculatePaymentDiscountOnLines()
+           ShouldCalculateCapturedPaymentDiscountOnLines()
         then
             if ("Payment Terms Code" <> '') and ("Document Date" <> 0D) then begin
                 PaymentTerms.Get("Payment Terms Code");

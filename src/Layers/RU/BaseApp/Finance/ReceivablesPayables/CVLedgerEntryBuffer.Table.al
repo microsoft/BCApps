@@ -671,6 +671,11 @@ table 382 "CV Ledger Entry Buffer"
             Caption = 'Prepayment';
             DataClassification = SystemMetadata;
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = SystemMetadata;
+        }
         /// <summary>
         /// Identifier linking to the dimension set for this ledger entry.
         /// </summary>
@@ -766,6 +771,7 @@ table 382 "CV Ledger Entry Buffer"
         Open := VendLedgEntry.Open;
         "Due Date" := VendLedgEntry."Due Date";
         "Pmt. Discount Date" := VendLedgEntry."Pmt. Discount Date";
+        "Payment Discount Context ID" := VendLedgEntry."Payment Discount Context ID";
         "Original Pmt. Disc. Possible" := VendLedgEntry."Original Pmt. Disc. Possible";
         "Orig. Pmt. Disc. Possible(LCY)" := VendLedgEntry."Orig. Pmt. Disc. Possible(LCY)";
         "Remaining Pmt. Disc. Possible" := VendLedgEntry."Remaining Pmt. Disc. Possible";

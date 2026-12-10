@@ -67,6 +67,7 @@ codeunit 60 "Sales-Calc. Discount"
         TempSalesLine: Record "Sales Line" temporary;
         SalesCalcDiscountByType: Codeunit "Sales - Calc Discount By Type";
         DiscountNotificationMgt: Codeunit "Discount Notification Mgt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         TotalChargeItemLineAmount: Decimal;
         ShouldGetCustInvDisc: Boolean;
         IsHandled: Boolean;
@@ -185,7 +186,7 @@ codeunit 60 "Sales-Calc. Discount"
 
         OnCalculateInvoiceDiscountOnBeforeGetGLSetup(CustInvDisc, SalesHeader);
 
-        GLSetup.Get();
+        GLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader);
         if not GLSetup.ShouldCalculatePaymentDiscountOnLines() then
             SalesLine2.SetRange("Allow Invoice Disc.", true);
         if SalesLine2.Find('-') then begin

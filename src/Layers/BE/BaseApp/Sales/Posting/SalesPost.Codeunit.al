@@ -3357,6 +3357,7 @@ codeunit 80 "Sales-Post"
 
     local procedure DivideAmount(SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; QtyType: Option General,Invoicing,Shipping; SalesLineQty: Decimal; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary; IncludePrepayments: Boolean)
     var
+        DiscountGLSetup: Record "General Ledger Setup";
         PmtDiscountBase: Decimal;
         OriginalDeferralAmount: Decimal;
         IsHandled: Boolean;
@@ -3370,6 +3371,7 @@ codeunit 80 "Sales-Post"
         if IsHandled then
             exit;
 
+        DiscountGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader);
         if (SalesLineQty = 0) or (SalesLine."Unit Price" = 0) then begin
             SalesLine."Line Amount" := 0;
             SalesLine."Line Discount Amount" := 0;
@@ -3481,7 +3483,7 @@ codeunit 80 "Sales-Post"
                     end;
 
             if TempVATAmountLine.CalcLineAmount() <> 0 then begin
-                if GLSetup."Adjust for Payment Disc." then
+                if DiscountGLSetup."Adjust for Payment Disc." then
                     PmtDiscountBase := TempVATAmountLine."Amount Including VAT"
                 else
                     PmtDiscountBase := TempVATAmountLine."VAT Base";

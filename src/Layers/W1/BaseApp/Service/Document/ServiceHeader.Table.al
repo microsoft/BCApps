@@ -673,12 +673,15 @@ table 5900 "Service Header"
             MinValue = 0;
 
             trigger OnValidate()
+            var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
             begin
-                GeneralLedgerSetup.GetRecordOnce();
-                if "Payment Discount %" < GeneralLedgerSetup."VAT Tolerance %" then
+                DiscountGLSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(Rec);
+                if "Payment Discount %" < DiscountGLSetup."VAT Tolerance %" then
                     "VAT Base Discount %" := "Payment Discount %"
                 else
-                    "VAT Base Discount %" := GeneralLedgerSetup."VAT Tolerance %";
+                    "VAT Base Discount %" := DiscountGLSetup."VAT Tolerance %";
                 Validate("VAT Base Discount %");
             end;
         }
@@ -1595,15 +1598,17 @@ table 5900 "Service Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
-                GeneralLedgerSetup.GetRecordOnce();
-                if "VAT Base Discount %" > GeneralLedgerSetup."VAT Tolerance %" then
+                DiscountGLSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(Rec);
+                if "VAT Base Discount %" > DiscountGLSetup."VAT Tolerance %" then
                     Error(
                       Text011,
                       FieldCaption("VAT Base Discount %"),
-                      GeneralLedgerSetup.FieldCaption("VAT Tolerance %"),
-                      GeneralLedgerSetup.TableCaption());
+                      DiscountGLSetup.FieldCaption("VAT Tolerance %"),
+                      DiscountGLSetup.TableCaption());
 
                 if ("VAT Base Discount %" = xRec."VAT Base Discount %") and
                    (CurrFieldNo <> 0)

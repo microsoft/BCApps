@@ -13,7 +13,9 @@ codeunit 71 "Purch.-Disc. (Yes/No)"
 
     trigger OnRun()
     var
+        PurchaseHeader: Record "Purchase Header";
         ConfirmManagement: Codeunit "Confirm Management";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -21,7 +23,10 @@ codeunit 71 "Purch.-Disc. (Yes/No)"
         if IsHandled then
             exit;
 
-        GLSetup.Get();
+        if PurchaseHeader.Get(Rec."Document Type", Rec."Document No.") then
+            GLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(PurchaseHeader)
+        else
+            GLSetup.Get();
         if not GLSetup.ShouldCalculatePaymentDiscountOnLines() then begin
             if ConfirmManagement.GetResponseOrDefault(Text000, true) then
                 CODEUNIT.Run(CODEUNIT::"Purch.-Calc.Discount", Rec);

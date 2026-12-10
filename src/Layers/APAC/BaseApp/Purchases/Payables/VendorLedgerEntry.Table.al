@@ -1163,6 +1163,7 @@ table 25 "Vendor Ledger Entry"
         Open := CVLedgerEntryBuffer.Open;
         "Due Date" := CVLedgerEntryBuffer."Due Date";
         "Pmt. Discount Date" := CVLedgerEntryBuffer."Pmt. Discount Date";
+        "Payment Discount Context ID" := CVLedgerEntryBuffer."Payment Discount Context ID";
         "Original Pmt. Disc. Possible" := CVLedgerEntryBuffer."Original Pmt. Disc. Possible";
         "Orig. Pmt. Disc. Possible(LCY)" := CVLedgerEntryBuffer."Orig. Pmt. Disc. Possible(LCY)";
         "Remaining Pmt. Disc. Possible" := CVLedgerEntryBuffer."Remaining Pmt. Disc. Possible";

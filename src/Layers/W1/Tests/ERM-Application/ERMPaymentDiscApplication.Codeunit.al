@@ -89,6 +89,176 @@ codeunit 134914 "ERM Payment Disc Application"
     end;
 
     [Test]
+    procedure VendorApplicationUsesEachInvoiceContextRatherThanPaymentContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        CapturedGLSetup: Record "General Ledger Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PaymentTerms: Record "Payment Terms";
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+        GLEntry: Record "G/L Entry";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        InvoiceNo: array[3] of Code[20];
+        ContextID: array[3] of Guid;
+        VendorNo: Code[20];
+        PaymentNo: Code[20];
+        PaymentAmount: Decimal;
+        i: Integer;
+    begin
+        Initialize();
+        LibraryPmtDiscSetup.SetAdjustForPaymentDisc(true);
+        GLSetup.Get();
+        ContextID[1] := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        CapturedGLSetup := GLSetup;
+        CapturedGLSetup."Adjust for Payment Disc." := false;
+        ContextID[2] := PaymentDiscountContextMgt.CreateLegacyContext(CapturedGLSetup);
+        CreateVATPostingSetupWithGivenPct(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        VendorNo := LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        CreatePaymentTermsDiscount(PaymentTerms, 2);
+
+        for i := 1 to ArrayLen(InvoiceNo) do begin
+            CreatePostPurchaseInvoiceWithContext(GenJournalLine, VATPostingSetup, VendorNo, PaymentTerms.Code, ContextID[i]);
+            InvoiceNo[i] := GenJournalLine."Document No.";
+            LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice, InvoiceNo[i]);
+            VendorLedgerEntry.TestField("Payment Discount Context ID", ContextID[i]);
+            PaymentAmount += GenJournalLine.Amount - Round(GenJournalLine.Amount * PaymentTerms."Discount %" / 100);
+        end;
+
+        LibraryJournals.CreateGenJournalLineWithBatch(
+            GenJournalLine, GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, VendorNo, PaymentAmount);
+        GenJournalLine."Payment Discount Context ID" := ContextID[2];
+        GenJournalLine.Modify(true);
+        PaymentNo := GenJournalLine."Document No.";
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Payment, PaymentNo);
+        VendorLedgerEntry.TestField("Payment Discount Context ID", ContextID[2]);
+        LibraryPmtDiscSetup.SetAdjustForPaymentDisc(false);
+
+        ApplyVendorPmtToSevDocs(VendorNo, PaymentNo, InvoiceNo);
+
+        DetailedVendorLedgEntry.SetRange("Document No.", PaymentNo);
+        DetailedVendorLedgEntry.SetRange("Entry Type", DetailedVendorLedgEntry."Entry Type"::"Payment Discount (VAT Excl.)");
+        Assert.AreEqual(1, DetailedVendorLedgEntry.Count(), 'Only the invoice with captured VAT adjustment must generate discount VAT entries.');
+
+        UnapplyVendorLedgerEntry(VendorNo, PaymentNo);
+        DetailedVendorLedgEntry.FindFirst();
+        DetailedVendorLedgEntry.TestField(Unapplied, true);
+        GLEntry.SetRange("Document No.", PaymentNo);
+        GLEntry.SetRange("G/L Account No.", VATPostingSetup."Purchase VAT Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, 'Unapplication must reverse historical VAT adjustment despite changed live setup.');
+    end;
+
+    [Test]
+    procedure LegacyVendorApplicationUsesLiveVATAdjustment()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PaymentTerms: Record "Payment Terms";
+        GenJournalLine: Record "Gen. Journal Line";
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+        VendorNo: Code[20];
+        InvoiceNo: Code[20];
+        PaymentAmount: Decimal;
+        BlankContextID: Guid;
+    begin
+        Initialize();
+        LibraryPmtDiscSetup.SetAdjustForPaymentDisc(true);
+        CreateVATPostingSetupWithGivenPct(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        VendorNo := LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        CreatePaymentTermsDiscount(PaymentTerms, 2);
+        CreatePostPurchaseInvoiceWithContext(GenJournalLine, VATPostingSetup, VendorNo, PaymentTerms.Code, BlankContextID);
+        InvoiceNo := GenJournalLine."Document No.";
+        PaymentAmount := GenJournalLine.Amount - Round(GenJournalLine.Amount * PaymentTerms."Discount %" / 100);
+
+        CreateApplyAndPostGenJournalLine(GenJournalLine, GenJournalLine."Account Type"::Vendor, VendorNo, PaymentAmount, InvoiceNo);
+
+        DetailedVendorLedgEntry.SetRange("Document No.", GenJournalLine."Document No.");
+        DetailedVendorLedgEntry.SetRange("Entry Type", DetailedVendorLedgEntry."Entry Type"::"Payment Discount (VAT Excl.)");
+        Assert.IsFalse(DetailedVendorLedgEntry.IsEmpty(), 'Legacy invoices must still use live VAT adjustment setup.');
+    end;
+
+    [Test]
+    procedure CustomerApplicationUsesInvoiceContextInsteadOfPaymentContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        CapturedGLSetup: Record "General Ledger Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PaymentTerms: Record "Payment Terms";
+        GenJournalLine: Record "Gen. Journal Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        CustomerNo: Code[20];
+        InvoiceNo: Code[20];
+        InvoiceContextID: Guid;
+        PaymentContextID: Guid;
+        PaymentAmount: Decimal;
+    begin
+        Initialize();
+        LibraryPmtDiscSetup.SetAdjustForPaymentDisc(true);
+        GLSetup.Get();
+        PaymentContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        CapturedGLSetup := GLSetup;
+        CapturedGLSetup."Adjust for Payment Disc." := false;
+        InvoiceContextID := PaymentDiscountContextMgt.CreateLegacyContext(CapturedGLSetup);
+        CreateVATPostingSetupWithGivenPct(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        CustomerNo := LibrarySales.CreateCustomerWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        CreatePaymentTermsDiscount(PaymentTerms, 2);
+        InvoiceNo := CreatePostSalesInvoiceWithOneLine(VATPostingSetup, CustomerNo, PaymentTerms.Code, 1000);
+        LibraryERM.FindCustomerLedgerEntry(CustLedgerEntry, CustLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        CustLedgerEntry."Payment Discount Context ID" := InvoiceContextID;
+        CustLedgerEntry.Modify();
+        CustLedgerEntry.CalcFields("Remaining Amount");
+        PaymentAmount := -CustLedgerEntry."Remaining Amount" +
+            Round(CustLedgerEntry."Remaining Amount" * PaymentTerms."Discount %" / 100);
+
+        LibraryJournals.CreateGenJournalLineWithBatch(
+            GenJournalLine, GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Customer, CustomerNo, PaymentAmount);
+        GenJournalLine.Validate("Applies-to Doc. Type", GenJournalLine."Applies-to Doc. Type"::Invoice);
+        GenJournalLine.Validate("Applies-to Doc. No.", InvoiceNo);
+        GenJournalLine."Payment Discount Context ID" := PaymentContextID;
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        DetailedCustLedgEntry.SetRange("Document No.", GenJournalLine."Document No.");
+        DetailedCustLedgEntry.SetRange("Entry Type", DetailedCustLedgEntry."Entry Type"::"Payment Discount");
+        Assert.IsFalse(DetailedCustLedgEntry.IsEmpty(), 'The invoice discount must be applied.');
+        DetailedCustLedgEntry.SetRange("Entry Type", DetailedCustLedgEntry."Entry Type"::"Payment Discount (VAT Excl.)");
+        Assert.IsTrue(DetailedCustLedgEntry.IsEmpty(), 'The payment context must not enable VAT adjustment for this invoice.');
+    end;
+
+    [Test]
+    procedure VendorApplicationRejectsMissingInvoiceContext()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PaymentTerms: Record "Payment Terms";
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorNo: Code[20];
+        InvoiceNo: Code[20];
+        PaymentAmount: Decimal;
+        BlankContextID: Guid;
+    begin
+        Initialize();
+        LibraryPmtDiscSetup.SetAdjustForPaymentDisc(true);
+        CreateVATPostingSetupWithGivenPct(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        VendorNo := LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        CreatePaymentTermsDiscount(PaymentTerms, 2);
+        CreatePostPurchaseInvoiceWithContext(GenJournalLine, VATPostingSetup, VendorNo, PaymentTerms.Code, BlankContextID);
+        InvoiceNo := GenJournalLine."Document No.";
+        PaymentAmount := GenJournalLine.Amount - Round(GenJournalLine.Amount * PaymentTerms."Discount %" / 100);
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        VendorLedgerEntry."Payment Discount Context ID" := CreateGuid();
+        VendorLedgerEntry.Modify();
+
+        asserterror CreateApplyAndPostGenJournalLine(
+            GenJournalLine, GenJournalLine."Account Type"::Vendor, VendorNo, PaymentAmount, InvoiceNo);
+        Assert.ExpectedError('Payment discount context');
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure PurchaseInvDiscApplication()
     var
@@ -1012,6 +1182,13 @@ codeunit 134914 "ERM Payment Disc Application"
 
     local procedure CreatePostPurchaseInvoice(var GenJournalLine: Record "Gen. Journal Line"; VATPostingSetup: Record "VAT Posting Setup"; VendorNo: Code[20]; PaymentTermsCode: Code[10])
     var
+        BlankContextID: Guid;
+    begin
+        CreatePostPurchaseInvoiceWithContext(GenJournalLine, VATPostingSetup, VendorNo, PaymentTermsCode, BlankContextID);
+    end;
+
+    local procedure CreatePostPurchaseInvoiceWithContext(var GenJournalLine: Record "Gen. Journal Line"; VATPostingSetup: Record "VAT Posting Setup"; VendorNo: Code[20]; PaymentTermsCode: Code[10]; ContextID: Guid)
+    var
         GenJournalBatch: Record "Gen. Journal Batch";
         GLAccount: Record "G/L Account";
     begin
@@ -1022,6 +1199,7 @@ codeunit 134914 "ERM Payment Disc Application"
         LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, GLAccount."Gen. Posting Type"::Purchase),
             GenJournalLine."Bal. Account Type"::Vendor, VendorNo, LibraryRandom.RandDecInRange(1000, 2000, 2));
         GenJournalLine.Validate("Payment Terms Code", PaymentTermsCode);
+        GenJournalLine."Payment Discount Context ID" := ContextID;
         GenJournalLine.Modify(true);
         UpdateGeneralPostingSetup(GenJournalLine."Gen. Bus. Posting Group", GenJournalLine."Gen. Prod. Posting Group");
         LibraryERM.PostGeneralJnlLine(GenJournalLine);

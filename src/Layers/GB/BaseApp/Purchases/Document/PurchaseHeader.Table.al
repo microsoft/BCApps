@@ -688,6 +688,8 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -697,11 +699,11 @@ table 38 "Purchase Header"
 
                 if not (CurrFieldNo in [0, FieldNo("Posting Date"), FieldNo("Document Date")]) then
                     TestStatusOpen();
-                GLSetup.Get();
-                if "Payment Discount %" < GLSetup."VAT Tolerance %" then
+                DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
+                if "Payment Discount %" < DiscountGLSetup."VAT Tolerance %" then
                     "VAT Base Discount %" := "Payment Discount %"
                 else
-                    "VAT Base Discount %" := GLSetup."VAT Tolerance %";
+                    "VAT Base Discount %" := DiscountGLSetup."VAT Tolerance %";
                 Validate("VAT Base Discount %");
             end;
         }
@@ -1864,10 +1866,12 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
-                GLSetup.Get();
-                if "VAT Base Discount %" > GLSetup."VAT Tolerance %" then begin
+                DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
+                if "VAT Base Discount %" > DiscountGLSetup."VAT Tolerance %" then begin
                     if GetHideValidationDialog() or not GuiAllowed then
                         Confirmed := true
                     else begin
@@ -1879,8 +1883,8 @@ table 38 "Purchase Header"
                                 Text007 +
                                 Text008, false,
                                 FieldCaption("VAT Base Discount %"),
-                                GLSetup.FieldCaption("VAT Tolerance %"),
-                                GLSetup.TableCaption());
+                                DiscountGLSetup.FieldCaption("VAT Tolerance %"),
+                                DiscountGLSetup.TableCaption());
                     end;
 
                     if not Confirmed then
@@ -2154,6 +2158,8 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -2163,11 +2169,11 @@ table 38 "Purchase Header"
 
                 if not (CurrFieldNo in [0, FieldNo("Posting Date"), FieldNo("Document Date")]) then
                     TestStatusOpen();
-                GLSetup.Get();
-                if "Payment Discount %" < GLSetup."VAT Tolerance %" then
+                DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
+                if "Payment Discount %" < DiscountGLSetup."VAT Tolerance %" then
                     "VAT Base Discount %" := "Payment Discount %"
                 else
-                    "VAT Base Discount %" := GLSetup."VAT Tolerance %";
+                    "VAT Base Discount %" := DiscountGLSetup."VAT Tolerance %";
                 Validate("VAT Base Discount %");
             end;
         }

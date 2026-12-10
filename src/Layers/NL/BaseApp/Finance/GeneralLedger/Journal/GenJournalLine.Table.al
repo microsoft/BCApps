@@ -7099,6 +7099,7 @@ table 81 "Gen. Journal Line"
         "Shortcut Dimension 2 Code" := CustLedgerEntry."Global Dimension 2 Code";
         "Dimension Set ID" := CustLedgerEntry."Dimension Set ID";
         "Posting Group" := CustLedgerEntry."Customer Posting Group";
+        "Payment Discount Context ID" := CustLedgerEntry."Payment Discount Context ID";
         "Source Type" := "Source Type"::Customer;
         "Source No." := CustLedgerEntry."Customer No.";
 
@@ -7113,6 +7114,7 @@ table 81 "Gen. Journal Line"
         "Shortcut Dimension 2 Code" := VendorLedgerEntry."Global Dimension 2 Code";
         "Dimension Set ID" := VendorLedgerEntry."Dimension Set ID";
         "Posting Group" := VendorLedgerEntry."Vendor Posting Group";
+        "Payment Discount Context ID" := VendorLedgerEntry."Payment Discount Context ID";
         "Source Type" := "Source Type"::Vendor;
         "Source No." := VendorLedgerEntry."Vendor No.";
 
@@ -7475,6 +7477,7 @@ table 81 "Gen. Journal Line"
         "Shortcut Dimension 2 Code" := CustLedgEntry."Global Dimension 2 Code";
         "Dimension Set ID" := CustLedgEntry."Dimension Set ID";
         "Posting Group" := CustLedgEntry."Customer Posting Group";
+        "Payment Discount Context ID" := CustLedgEntry."Payment Discount Context ID";
         "Source Type" := "Source Type"::Customer;
         "Source No." := CustLedgEntry."Customer No.";
         "Source Currency Code" := CustLedgEntry."Currency Code";
@@ -7497,6 +7500,7 @@ table 81 "Gen. Journal Line"
         "Shortcut Dimension 2 Code" := VendLedgEntry."Global Dimension 2 Code";
         "Dimension Set ID" := VendLedgEntry."Dimension Set ID";
         "Posting Group" := VendLedgEntry."Vendor Posting Group";
+        "Payment Discount Context ID" := VendLedgEntry."Payment Discount Context ID";
         "Source Type" := "Source Type"::Vendor;
         "Source No." := VendLedgEntry."Vendor No.";
         "Source Currency Code" := VendLedgEntry."Currency Code";

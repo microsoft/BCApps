@@ -108,6 +108,52 @@ codeunit 134936 "ERM Payment Discount Context"
     end;
 
     [Test]
+    procedure DocumentDiscountValidationRetainsCapturedVATTolerance()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        GLSetup.Get();
+        GLSetup."VAT Tolerance %" := 2;
+        GLSetup.Modify(true);
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        SalesHeader.Modify(true);
+        PurchaseHeader.Modify(true);
+        ServiceHeader.Modify(true);
+
+        GLSetup."VAT Tolerance %" := 5;
+        GLSetup.Modify(true);
+        SalesHeader.Validate("Payment Discount %", 10);
+        PurchaseHeader.Validate("Payment Discount %", 10);
+        ServiceHeader.Validate("Payment Discount %", 10);
+
+        SalesHeader.TestField("VAT Base Discount %", 2);
+        PurchaseHeader.TestField("VAT Base Discount %", 2);
+        ServiceHeader.TestField("VAT Base Discount %", 2);
+
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        SalesHeader.Validate("Payment Discount %", 10);
+        PurchaseHeader.Validate("Payment Discount %", 10);
+        ServiceHeader.Validate("Payment Discount %", 10);
+        SalesHeader.TestField("VAT Base Discount %", 5);
+        PurchaseHeader.TestField("VAT Base Discount %", 5);
+        ServiceHeader.TestField("VAT Base Discount %", 5);
+    end;
+
+    [Test]
     procedure PaymentDiscountContextsRemainIndependent()
     var
         GLSetup: Record "General Ledger Setup";

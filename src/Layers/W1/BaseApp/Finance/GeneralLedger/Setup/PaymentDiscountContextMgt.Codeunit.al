@@ -228,6 +228,30 @@ codeunit 354 "Payment Discount Context Mgt."
         ApplyToSetup(ServiceHeader."Payment Discount Context ID", GLSetup);
     end;
 
+    procedure GetSalesDiscountSetup(SalesHeader: Record "Sales Header") GLSetup: Record "General Ledger Setup"
+    begin
+        GLSetup.Get();
+        CheckSalesHeader(SalesHeader);
+        if not IsNullGuid(SalesHeader."Payment Discount Context ID") then
+            ApplyToSetup(SalesHeader."Payment Discount Context ID", GLSetup);
+    end;
+
+    procedure GetPurchaseDiscountSetup(PurchaseHeader: Record "Purchase Header") GLSetup: Record "General Ledger Setup"
+    begin
+        GLSetup.Get();
+        CheckPurchaseHeader(PurchaseHeader);
+        if not IsNullGuid(PurchaseHeader."Payment Discount Context ID") then
+            ApplyToSetup(PurchaseHeader."Payment Discount Context ID", GLSetup);
+    end;
+
+    procedure GetServiceDiscountSetup(ServiceHeader: Record "Service Header") GLSetup: Record "General Ledger Setup"
+    begin
+        GLSetup.Get();
+        CheckServiceHeader(ServiceHeader);
+        if not IsNullGuid(ServiceHeader."Payment Discount Context ID") then
+            ApplyToSetup(ServiceHeader."Payment Discount Context ID", GLSetup);
+    end;
+
     procedure CheckContextChange(ContextID: Guid; PreviousContextID: Guid)
     var
         PaymentDiscountContext: Record "Payment Discount Context";

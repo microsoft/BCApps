@@ -146,6 +146,7 @@ codeunit 5987 "Serv-Posting Journals Mgt."
 
         ItemJnlLine.Init();
         ServiceHeader.CopyToItemJnlLine(ItemJnlLine);
+        ItemJnlLine."Payment Discount Context ID" := ServiceHeader."Payment Discount Context ID";
         ServiceLine.CopyToItemJnlLine(ItemJnlLine);
         ItemJnlLine.CopyTrackingFromSpec(TrackingSpecification);
         if GenJnlLineExtDocNo = '' then

@@ -72,8 +72,9 @@ codeunit 10789 "Service Posting Subscr. ES"
         GeneralLedgerSetup: Record "General Ledger Setup";
         PaymentTerms: Record "Payment Terms";
         DueDateAdjust: Codeunit "Due Date-Adjust";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
     begin
-        GeneralLedgerSetup.GetRecordOnce();
+        GeneralLedgerSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
         if (ServiceHeader."Document Type" <> ServiceHeader."Document Type"::"Credit Memo") or
            GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines()
         then
@@ -236,8 +237,9 @@ codeunit 10789 "Service Posting Subscr. ES"
         PaymentTerms: Record "Payment Terms";
         GeneralLedgerSetup: Record "General Ledger Setup";
         AdjustDueDate: Codeunit "Due Date-Adjust";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
     begin
-        GeneralLedgerSetup.GetRecordOnce();
+        GeneralLedgerSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
         if (ServiceHeader."Document Type" <> ServiceHeader."Document Type"::"Credit Memo") or
            GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines()
         then

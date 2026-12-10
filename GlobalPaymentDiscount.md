@@ -538,6 +538,36 @@ the new setup choices remain unavailable. Compilation and runtime tests for
 this increment are left to the author; source-level checks alone cannot
 establish posting behavior.
 
+### Stage 2 captured-consumer source increment
+
+The next source increment routes the identified payment-discount consumers
+through the context of the document or applied entry that owns the calculation:
+
+- Sales, purchase, and service discount validation uses the captured VAT
+  tolerance. Sales/purchase VAT-line updates use a document-specific setup
+  buffer rather than changing the shared setup record.
+- BE sales/purchase allocation uses captured VAT-adjustment settings while
+  retaining its document/VAT-group arithmetic.
+- ES sales, purchase, and service discount calculations, VAT buffers, and
+  prepayment option decisions use the source header's captured ES options.
+  ES item journal lines carry the source context into item-charge cost
+  calculation. The VAT buffer stores its own context, including across
+  filtered temporary rows, rather than relying on a global current document.
+- Application evaluates VAT adjustment for each applied invoice's ledger
+  context, not the payment's context. Application and payment-void journal
+  lines retain the source ledger reference; unapplication recognizes the
+  historically posted VAT adjustment even after a setup change. Null contexts
+  continue to use live legacy setup.
+
+Focused source tests cover captured-versus-live journal and document inputs,
+ES formulas and VAT-buffer attribution, and application with different invoice
+contexts. Compilation and runtime execution of this increment remain for
+author validation. Posting, Copy Document, and archive guards still reject
+setup drift where other lifecycle paths are not yet integrated; routing a
+consumer does not by itself enable the new setup methods or migrate open
+documents. Cross-document consolidation, historical posted-source reuse,
+corrections, and upgrade-tagged migration remain separate gates.
+
 ## Goals and boundaries
 
 - Make the existing W1, BE, and ES calculation behaviors available through

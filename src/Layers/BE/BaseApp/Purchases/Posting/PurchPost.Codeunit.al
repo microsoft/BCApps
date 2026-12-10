@@ -3333,6 +3333,7 @@ codeunit 90 "Purch.-Post"
     /// <param name="TempVATAmountLineRemainder">Temporary record storing not yet divided VAT information related to purchase line</param>
     procedure DivideAmount(PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; PurchLineQty: Decimal; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary)
     var
+        DiscountGLSetup: Record "General Ledger Setup";
         PmtDiscountBase: Decimal;
         OriginalDeferralAmount: Decimal;
         IsHandled: Boolean;
@@ -3345,6 +3346,7 @@ codeunit 90 "Purch.-Post"
         if IsHandled then
             exit;
 
+        DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(PurchHeader);
         if (PurchLineQty = 0) or (PurchLine."Direct Unit Cost" = 0) then begin
             PurchLine."Line Amount" := 0;
             PurchLine."Line Discount Amount" := 0;
@@ -3449,7 +3451,7 @@ codeunit 90 "Purch.-Post"
             OnDivideAmountOnBeforeCalcPmtDiscountAmount(PurchHeader, PurchLine, TempVATAmountLine, TempVATAmountLineRemainder, Currency, IsHandled);
             if not IsHandled then
                 if TempVATAmountLine.CalcLineAmount() <> 0 then begin
-                    if GLSetup."Adjust for Payment Disc." then
+                    if DiscountGLSetup."Adjust for Payment Disc." then
                         PmtDiscountBase := TempVATAmountLine."Amount Including VAT"
                     else
                         PmtDiscountBase := TempVATAmountLine."VAT Base";

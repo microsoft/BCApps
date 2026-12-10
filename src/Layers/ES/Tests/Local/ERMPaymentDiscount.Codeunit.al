@@ -255,6 +255,142 @@ codeunit 144076 "ERM Payment Discount"
     end;
 
     [Test]
+    procedure VATInvoiceDiscountUsesCapturedDocumentContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        Initialize();
+        LibraryERM.CreateCurrency(Currency);
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        CreateDiscountVATAmountLine(TempVATAmountLine, 'A', 100, 20);
+        CreateDiscountVATAmountLine(TempVATAmountLine, 'B', 100, 20);
+        TempVATAmountLine.SetRange("VAT Identifier", 'A');
+        TempVATAmountLine.SetPaymentDiscountContext(ContextID);
+        TempVATAmountLine.SetRange("VAT Identifier", 'B');
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Payment Discount Context ID", ContextID);
+        TempVATAmountLine.Reset();
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+
+        TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Invoice Discount Amount", 12);
+
+        TempVATAmountLine.DeleteAll();
+        CreateDiscountVATAmountLine(TempVATAmountLine, 'A', 100, 20);
+        TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Invoice Discount Amount", 10);
+
+        TempVATAmountLine.SetPaymentDiscountContext(CreateGuid());
+        asserterror TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+        Assert.ExpectedError('does not exist');
+    end;
+
+    [Test]
+    procedure SalesDocumentDiscountUsesCapturedContextAfterSetupChange()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        ItemJnlLine: Record "Item Journal Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        Initialize();
+        SetupPaymentDiscountOnLines();
+        GLSetup.Get();
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        SalesHeader.Validate("Payment Discount %", 5);
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        ItemJnlLine.CopyFromSalesHeader(SalesHeader);
+        ItemJnlLine.TestField("Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
+
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+        CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
+
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField("Pmt. Discount Amount", 5);
+        SalesLine.CalcVATAmountLines(0, SalesHeader, SalesLine, TempVATAmountLine);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
+    end;
+
+    [Test]
+    procedure PurchaseDocumentDiscountUsesCapturedContextAfterSetupChange()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        ItemJnlLine: Record "Item Journal Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        Initialize();
+        SetupPaymentDiscountOnLines();
+        GLSetup.Get();
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, LibraryPurchase.CreateVendorNo());
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PurchaseHeader.Validate("Payment Discount %", 5);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+        ItemJnlLine.CopyFromPurchHeader(PurchaseHeader);
+        ItemJnlLine.TestField("Payment Discount Context ID", PurchaseHeader."Payment Discount Context ID");
+
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+        CODEUNIT.Run(CODEUNIT::"Purch.-Calc.Discount", PurchaseLine);
+
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Pmt. Discount Amount", 5);
+        PurchaseLine.CalcVATAmountLines(0, PurchaseHeader, PurchaseLine, TempVATAmountLine);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Payment Discount Context ID", PurchaseHeader."Payment Discount Context ID");
+    end;
+
+    [Test]
+    procedure ServiceDocumentDiscountUsesCapturedContextAfterSetupChange()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        Initialize();
+        SetupPaymentDiscountOnLines();
+        GLSetup.Get();
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ServiceHeader.Validate("Payment Discount %", 5);
+        ServiceHeader.Modify(true);
+        LibraryService.CreateServiceLine(ServiceLine, ServiceHeader, ServiceLine.Type::Item, LibraryInventory.CreateItemNo());
+        ServiceLine.Validate(Quantity, 1);
+        ServiceLine.Validate("Unit Price", 100);
+        ServiceLine.Modify(true);
+
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+        CODEUNIT.Run(CODEUNIT::"Service-Calc. Discount", ServiceLine);
+
+        ServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.");
+        ServiceLine.TestField("Pmt. Discount Amount", 5);
+        ServiceLine.CalcVATAmountLines(0, ServiceHeader, ServiceLine, TempVATAmountLine, false);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Payment Discount Context ID", ServiceHeader."Payment Discount Context ID");
+    end;
+
+    [Test]
     procedure ESContextWithoutCapturedLegacyOptionsFailsExplicitly()
     var
         GLSetup: Record "General Ledger Setup";
