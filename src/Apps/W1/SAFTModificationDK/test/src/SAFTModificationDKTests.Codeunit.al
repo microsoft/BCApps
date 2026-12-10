@@ -1355,6 +1355,10 @@ codeunit 148057 "SAF-T Modification DK Tests"
         foreach DocumentNo in DocumentNos do
             DeleteVATEntriesOfDocument(DocumentNo);
 
+        // [GIVEN] The reverse charge VAT account of "S" is changed, so the posted VAT is not found and is calculated from the tax base
+        VATPostingSetup."Reverse Chrg. VAT Acc." := LibraryERM.CreateGLAccountNo();
+        VATPostingSetup.Modify();
+
         // [WHEN] Export the audit file
         ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
 
@@ -1365,6 +1369,51 @@ codeunit 148057 "SAF-T Modification DK Tests"
             VerifyAuditFileNodeDecimalValue(
                 AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(DocumentNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxAmount/n:Amount', 25);
         end;
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure TaxTotalsOfPurchaseDocumentsWithReverseChargeVATHavePostedVATAfterVATRateChange()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+        VendorNo: Code[20];
+        ItemNo: Code[20];
+        InvoiceNo: Code[20];
+        CreditMemoNo: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Tax totals of purchase documents with reverse charge VAT and without VAT entries have the posted VAT also when the VAT percentage of the setup was changed afterwards
+        InitializeSAFTExport();
+
+        // [GIVEN] VAT posting setup "S" with reverse charge VAT of 25 %
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT", 25);
+        VATPostingSetup.Validate("Reverse Chrg. VAT Acc.", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Modify(true);
+        SetupVATPostingSetupsForSAFT();
+        VATPostingSetup.Get(VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+
+        // [GIVEN] Posted purchase invoice with base 320 and VAT 80 and credit memo with base 80 and VAT 20, with "S" and without VAT entries
+        VendorNo := CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        ItemNo := CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group");
+        InvoiceNo := PostPurchaseDocument(Enum::"Purchase Document Type"::Invoice, VendorNo, ItemNo, WorkDate(), '');
+        CreditMemoNo := PostPurchaseDocument(Enum::"Purchase Document Type"::"Credit Memo", VendorNo, ItemNo, WorkDate(), '');
+        DeleteVATEntriesOfDocument(InvoiceNo);
+        DeleteVATEntriesOfDocument(CreditMemoNo);
+
+        // [GIVEN] The VAT percentage of "S" is changed to 20 % afterwards
+        VATPostingSetup."VAT %" := 20;
+        VATPostingSetup.Modify();
+
+        // [WHEN] Export the audit file
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The tax totals of both documents have the posted VAT and the VAT percentage 25
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(InvoiceNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxAmount/n:Amount', 80);
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(InvoiceNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxPercentage', 25);
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(CreditMemoNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxAmount/n:Amount', 20);
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(CreditMemoNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxPercentage', 25);
     end;
 
     [Test]
