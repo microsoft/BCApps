@@ -1679,12 +1679,16 @@ codeunit 5289 "Generate File SAF-T"
 
     local procedure ExportTaxInfoTotalsWithoutVATEntries(var TaxBases: Dictionary of [Text, Decimal]; var TaxAmounts: Dictionary of [Text, Decimal]; var TaxPercentages: Dictionary of [Text, Decimal]; var StandardTaxCodes: Dictionary of [Text, Text])
     var
+        GeneralLedgerSetup: Record "General Ledger Setup";
         TaxCode: Text;
     begin
+        // The VAT is posted with the amount rounding precision of the local currency
+        GeneralLedgerSetup.SetLoadFields("Amount Rounding Precision");
+        GeneralLedgerSetup.Get();
         foreach TaxCode in TaxBases.Keys() do
             ExportTaxInformation(
                 TaxInformationTotalsTxt, CopyStr(TaxCode, 1, 9), CopyStr(StandardTaxCodes.Get(TaxCode), 1, 20),
-                TaxPercentages.Get(TaxCode), TaxBases.Get(TaxCode), TaxAmounts.Get(TaxCode));
+                TaxPercentages.Get(TaxCode), TaxBases.Get(TaxCode), Round(TaxAmounts.Get(TaxCode), GeneralLedgerSetup."Amount Rounding Precision"));
     end;
 
     local procedure ExportAmountInfo(ParentNodeName: Text; Amount: Decimal)
