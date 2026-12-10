@@ -1261,8 +1261,11 @@ codeunit 5289 "Generate File SAF-T"
 
         XmlHelper.AddNewXmlNode('Valuations', '');
         repeat
+            FALedgerEntry.Reset();
             FALedgerEntry.SetRange("FA No.", FADepreciationBook."FA No.");
+            FALedgerEntry.SetRange("Depreciation Book Code", FADepreciationBook."Depreciation Book Code");
 
+            // The acquisition costs are the purchases of the asset
             FALedgerEntry.SetRange("FA Posting Type", "FA Ledger Entry FA Posting Type"::"Acquisition Cost");
             FALedgerEntry.SetRange("Gen. Posting Type", "General Posting Type"::Purchase);
             FALedgerEntry.SetFilter("Posting Date", '<%1', AuditFileExportHeader."Starting Date");
@@ -1273,6 +1276,16 @@ codeunit 5289 "Generate File SAF-T"
             FALedgerEntry.SetFilter("Posting Date", '<=%1', AuditFileExportHeader."Ending Date");
             FALedgerEntry.CalcSums("Amount (LCY)");
             AcquisitionCostEnd := FALedgerEntry."Amount (LCY)";
+
+            FALedgerEntry.SetRange("FA Posting Type");
+            FALedgerEntry.SetRange("Posting Date");
+            FALedgerEntry.SetFilter("Amount (LCY)", '>%1', 0);
+            FALedgerEntry.CalcSums("Amount (LCY)");
+            InvestmentSupport := FALedgerEntry."Amount (LCY)";
+            FALedgerEntry.SetRange("Amount (LCY)");
+
+            // Disposals, depreciations, appreciations and book values include the entries of all general posting types
+            FALedgerEntry.SetRange("Gen. Posting Type");
 
             FALedgerEntry.SetRange("FA Posting Type", "FA Ledger Entry FA Posting Type"::"Proceeds on Disposal");
             FALedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
@@ -1285,7 +1298,7 @@ codeunit 5289 "Generate File SAF-T"
             DepreciationForPeriod := FALedgerEntry."Amount (LCY)";
 
             FALedgerEntry.SetRange("FA Posting Type", "FA Ledger Entry FA Posting Type"::Depreciation);
-            FALedgerEntry.SetRange("Posting Date");
+            FALedgerEntry.SetFilter("Posting Date", '<=%1', AuditFileExportHeader."Ending Date");
             FALedgerEntry.CalcSums("Amount (LCY)");
             AccumulatedDepreciation := FALedgerEntry."Amount (LCY)";
 
@@ -1295,20 +1308,14 @@ codeunit 5289 "Generate File SAF-T"
             AppreciationForPeriod := FALedgerEntry."Amount (LCY)";
 
             FALedgerEntry.SetRange("FA Posting Type");
+            FALedgerEntry.SetRange("Part of Book Value", true);
             FALedgerEntry.SetFilter("Posting Date", '<%1', AuditFileExportHeader."Starting Date");
             FALedgerEntry.CalcSums("Amount (LCY)");
             BookValueBegin := FALedgerEntry."Amount (LCY)";
 
-            FALedgerEntry.SetRange("FA Posting Type");
             FALedgerEntry.SetFilter("Posting Date", '<=%1', AuditFileExportHeader."Ending Date");
             FALedgerEntry.CalcSums("Amount (LCY)");
             BookValueEnd := FALedgerEntry."Amount (LCY)";
-
-            FALedgerEntry.SetRange("FA Posting Type");
-            FALedgerEntry.SetRange("Posting Date");
-            FALedgerEntry.SetFilter("Amount (LCY)", '>%1', 0);
-            FALedgerEntry.CalcSums("Amount (LCY)");
-            InvestmentSupport := FALedgerEntry."Amount (LCY)";
 
             DepreciationPercentage := 0;
             if (FADepreciationBook."Depreciation Method" = "FA Depreciation Method"::"Straight-Line") and
