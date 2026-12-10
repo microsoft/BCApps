@@ -97,6 +97,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ApplicableHeaderTradeDeliveryTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery', Locked = true;
         ActualDeliveryDateTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString', Locked = true;
         BillingPeriodTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:BillingSpecifiedPeriod', Locked = true;
+        MissingRecurringBillingFieldsErr: Label 'Subscription Billing must be installed to test the recurring billing period export.', Locked = true;
         IsInitialized: Boolean;
         OriginalCompanyGLN: Code[13];
         OriginalCompanyUsesGLN: Boolean;
@@ -1471,10 +1472,14 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     begin
         // [SCENARIO 663854] Recurring billing dates take precedence over shipment date.
         Initialize();
+
+        // [GIVEN] A posted invoice line with a recurring billing period and a different shipment date.
         CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 20261101D, 20261130D, 20271201D);
 
+        // [WHEN] The invoice is exported and its embedded XML is extracted.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
+        // [THEN] The line uses the recurring billing period and the header retains its delivery date.
         VerifyBillingPeriod(TempXMLBuffer, 20261101D, 20261130D);
         Assert.AreEqual(FormatDate(SalesInvoiceHeader."Shipment Date"), GetNodeByPathWithError(TempXMLBuffer, ActualDeliveryDateTok), StrSubstNo(IncorrectValueErr, ActualDeliveryDateTok));
     end;
@@ -1485,12 +1490,16 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
-        // [SCENARIO 663854] A recurring billing period is exported even without a line shipment date.
+        // [SCENARIO 663854] A recurring billing period is exported without a line shipment date.
         Initialize();
+
+        // [GIVEN] A posted invoice line with recurring billing dates and no shipment date.
         CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 20261101D, 20261130D, 0D);
 
+        // [WHEN] The invoice is exported and its embedded XML is extracted.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
+        // [THEN] Both recurring billing dates are exported.
         VerifyBillingPeriod(TempXMLBuffer, 20261101D, 20261130D);
     end;
 
@@ -1502,10 +1511,14 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     begin
         // [SCENARIO 663854] A missing recurring end date is not replaced with shipment date.
         Initialize();
+
+        // [GIVEN] A posted invoice line with only a recurring start date and a different shipment date.
         CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 20261101D, 0D, 20271201D);
 
+        // [WHEN] The invoice is exported and its embedded XML is extracted.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
+        // [THEN] Only the recurring start date is exported.
         VerifyBillingPeriod(TempXMLBuffer, 20261101D, 0D);
     end;
 
@@ -1517,10 +1530,14 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     begin
         // [SCENARIO 663854] A missing recurring start date is not replaced with shipment date.
         Initialize();
+
+        // [GIVEN] A posted invoice line with only a recurring end date and a different shipment date.
         CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 0D, 20261130D, 20271201D);
 
+        // [WHEN] The invoice is exported and its embedded XML is extracted.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
+        // [THEN] Only the recurring end date is exported.
         VerifyBillingPeriod(TempXMLBuffer, 0D, 20261130D);
     end;
 
@@ -1530,12 +1547,16 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
-        // [SCENARIO 663854] Shipment date remains the fallback when both recurring dates are empty.
+        // [SCENARIO 663854] Shipment date is the fallback when both recurring dates are empty.
         Initialize();
+
+        // [GIVEN] A posted invoice line with a shipment date and no recurring billing dates.
         CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 0D, 0D, 20271201D);
 
+        // [WHEN] The invoice is exported and its embedded XML is extracted.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
+        // [THEN] Both billing period dates use the shipment date.
         VerifyBillingPeriod(TempXMLBuffer, 20271201D, 20271201D);
     end;
 
@@ -1545,12 +1566,16 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
-        // [SCENARIO 663854] No empty billing period is exported when all line dates are empty.
+        // [SCENARIO 663854] An empty billing period is not exported.
         Initialize();
+
+        // [GIVEN] A posted invoice line with no recurring billing dates or shipment date.
         CreatePostedInvoiceWithBillingPeriod(SalesInvoiceHeader, 0D, 0D, 0D);
 
+        // [WHEN] The invoice is exported and its embedded XML is extracted.
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
+        // [THEN] No billing period element is exported.
         VerifyNodeDoesNotExist(TempXMLBuffer, BillingPeriodTok);
     end;
 
@@ -1561,18 +1586,19 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
-        // [SCENARIO 663854] Credit memo lines use the same recurring billing period mapping as invoice lines.
+        // [SCENARIO 663854] Credit memo lines use their recurring billing period.
         Initialize();
-        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
-        SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
-        SalesCrMemoLine.FindFirst();
-        SalesCrMemoLine."Recurring Billing from" := 20261101D;
-        SalesCrMemoLine."Recurring Billing to" := 20261130D;
-        SalesCrMemoLine."Shipment Date" := 20271201D;
-        SalesCrMemoLine.Modify();
 
+        // [GIVEN] A posted credit memo line with recurring billing dates and a different shipment date.
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        GetItemCrMemoLine(SalesCrMemoHeader, SalesCrMemoLine);
+        SalesCrMemoLine."Shipment Date" := 20271201D;
+        SetPostedLineBillingPeriod(SalesCrMemoLine, 20261101D, 20261130D);
+
+        // [WHEN] The credit memo is exported and its embedded XML is extracted.
         ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
 
+        // [THEN] The line uses the recurring billing dates instead of the shipment date.
         VerifyBillingPeriod(TempXMLBuffer, 20261101D, 20261130D);
     end;
 
@@ -5222,12 +5248,23 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesInvoiceLine: Record "Sales Invoice Line";
     begin
         SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
-        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
-        SalesInvoiceLine.FindFirst();
-        SalesInvoiceLine."Recurring Billing from" := StartDate;
-        SalesInvoiceLine."Recurring Billing to" := EndDate;
+        GetItemInvoiceLine(SalesInvoiceHeader, SalesInvoiceLine);
         SalesInvoiceLine."Shipment Date" := ShipmentDate;
-        SalesInvoiceLine.Modify();
+        SetPostedLineBillingPeriod(SalesInvoiceLine, StartDate, EndDate);
+    end;
+
+    local procedure SetPostedLineBillingPeriod(SourceLine: Variant; StartDate: Date; EndDate: Date)
+    var
+        SourceLineRef: RecordRef;
+        BillingDateField: FieldRef;
+    begin
+        SourceLineRef.GetTable(SourceLine);
+        Assert.IsTrue(SourceLineRef.FieldExist(8053) and SourceLineRef.FieldExist(8054), MissingRecurringBillingFieldsErr);
+        BillingDateField := SourceLineRef.Field(8053);
+        BillingDateField.Value := StartDate;
+        BillingDateField := SourceLineRef.Field(8054);
+        BillingDateField.Value := EndDate;
+        SourceLineRef.Modify();
     end;
 
     local procedure VerifyBillingPeriod(var TempXMLBuffer: Record "XML Buffer" temporary; StartDate: Date; EndDate: Date)
