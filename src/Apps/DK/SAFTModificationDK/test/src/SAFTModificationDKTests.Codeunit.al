@@ -1371,6 +1371,56 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
+    procedure TaxTotalsOfPurchaseDocumentsWithReverseChargeVATOnPurchaseVATAccountHavePostedVAT()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+        BankAccountNo: Code[20];
+        VendorNo: Code[20];
+        ItemNo: Code[20];
+        InvoiceNo: Code[20];
+        CreditMemoNo: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] The posted reverse charge VAT of purchase documents without VAT entries only includes the reverse charge VAT of their posting, also when it is posted to the purchase VAT account
+        BankAccountNo := InitializeSAFTExport();
+
+        // [GIVEN] VAT posting setup "S" with reverse charge VAT of 25 % posted to its purchase VAT account "A"
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT", 25);
+        VATPostingSetup.Validate("Reverse Chrg. VAT Acc.", VATPostingSetup."Purchase VAT Account");
+        VATPostingSetup.Modify(true);
+        SetupVATPostingSetupsForSAFT();
+        VATPostingSetup.Get(VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+
+        // [GIVEN] Posted purchase invoice with VAT 80 and credit memo with VAT 20, with "S" and without VAT entries
+        VendorNo := CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        ItemNo := CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group");
+        InvoiceNo := PostPurchaseDocument(Enum::"Purchase Document Type"::Invoice, VendorNo, ItemNo, WorkDate(), '');
+        CreditMemoNo := PostPurchaseDocument(Enum::"Purchase Document Type"::"Credit Memo", VendorNo, ItemNo, WorkDate(), '');
+        DeleteVATEntriesOfDocument(InvoiceNo);
+        DeleteVATEntriesOfDocument(CreditMemoNo);
+
+        // [GIVEN] G/L journal postings to "A" with the document numbers, types and posting date of both documents
+        PostGLJournalLineWithDocumentNo(BankAccountNo, Enum::"Gen. Journal Document Type"::Invoice, InvoiceNo, VATPostingSetup."Purchase VAT Account", -50);
+        PostGLJournalLineWithDocumentNo(BankAccountNo, Enum::"Gen. Journal Document Type"::"Credit Memo", CreditMemoNo, VATPostingSetup."Purchase VAT Account", 50);
+
+        // [GIVEN] The VAT percentage of "S" is changed to 20 % afterwards
+        VATPostingSetup."VAT %" := 20;
+        VATPostingSetup.Modify();
+
+        // [WHEN] Export the audit file
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The tax totals of both documents have the posted reverse charge VAT and the VAT percentage 25
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(InvoiceNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxAmount/n:Amount', 80);
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(InvoiceNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxPercentage', 25);
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(CreditMemoNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxAmount/n:Amount', 20);
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(CreditMemoNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxPercentage', 25);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
     procedure TaxTotalsOfPurchaseDocumentsWithReverseChargeVATHavePostedVATAfterVATRateChange()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
@@ -2987,6 +3037,25 @@ codeunit 148057 "SAF-T Modification DK Tests"
             Enum::"Gen. Journal Document Type"::" ", Enum::"Gen. Journal Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo(), 250);
         GenJournalLine.Validate(
             "Dimension Set ID", LibraryDimension.CreateDimSet(GenJournalLine."Dimension Set ID", DimensionValue."Dimension Code", DimensionValue.Code));
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
+    local procedure PostGLJournalLineWithDocumentNo(BankAccountNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; GLAccountNo: Code[20]; Amount: Decimal)
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        CreateGenJournalBatch(GenJournalBatch, BankAccountNo);
+        LibraryERM.CreateGeneralJnlLine(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+            DocumentType, Enum::"Gen. Journal Account Type"::"G/L Account", GLAccountNo, Amount);
+        GenJournalLine.Validate("Posting Date", WorkDate());
+        GenJournalLine.Validate("Document No.", DocumentNo);
+        GenJournalLine.Validate("Gen. Posting Type", GenJournalLine."Gen. Posting Type"::" ");
+        GenJournalLine.Validate("VAT Bus. Posting Group", '');
+        GenJournalLine.Validate("VAT Prod. Posting Group", '');
         GenJournalLine.Modify(true);
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
