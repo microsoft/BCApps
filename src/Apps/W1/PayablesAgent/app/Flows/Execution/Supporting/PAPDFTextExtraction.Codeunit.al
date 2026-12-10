@@ -49,7 +49,7 @@ codeunit 3336 "PA PDF Text Extraction"
             Error(ExtractionFailedErr);
         TempBlob.CreateInStream(PdfInStream);
 
-        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT56CeresPreview());
+        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT6ChatPreview());
         AzureOpenAI.SetCopilotCapability(Enum::"Copilot Capability"::"Payables Agent");
 
         AOAIChatCompletionParams.SetTemperature(0);
