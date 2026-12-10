@@ -1,4 +1,4 @@
-param([string]$ALGoSettingsModulePath, [string]$BcContainerHelperSourcePath, [string]$ALGoRunPipelinePath)
+param([string]$ALGoSettingsModulePath, [string]$BcContainerHelperSourcePath, [string]$ALGoRunPipelinePath, [string]$SyncInventoryPath)
 
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '..\NstPublishExperiment.psm1') -Force
@@ -470,20 +470,23 @@ Describe 'NST remote batch contract' {
     BeforeAll {
         New-Module -Name Microsoft.BusinessCentral.Apps.Management -ScriptBlock {
             function Publish-NAVApp { [CmdletBinding()]param($ServerInstance, $Path, $ThrottleLimit, [switch]$UseDefaultCredentials, [switch]$SkipVerification, [switch]$PassThru) }
-            function Get-NAVAppInfo { [CmdletBinding()]param($ServerInstance, $Path, [switch]$UseDefaultCredentials) }
+            function Get-NAVAppInfo { [CmdletBinding()]param($ServerInstance, $Path, $Tenant, [switch]$TenantSpecificProperties, [switch]$UseDefaultCredentials) }
             function Sync-NAVApp { [CmdletBinding()]param($ServerInstance, $Tenant, $AppId, $Name, $Publisher, $Version, $Mode, [switch]$Force, [switch]$UseDefaultCredentials) }
         } | Import-Module -Force
         New-Module -Name Microsoft.BusinessCentral.Management -ScriptBlock {
             function Sync-NAVTenant { [CmdletBinding()]param($ServerInstance, $Tenant, [switch]$Force, [switch]$UseDefaultCredentials) }
         } | Import-Module -Force
         $script:remote = [scriptblock]::Create((& $script:module { $script:PublishBatch }).ToString())
+        if ($SyncInventoryPath) { $script:inventories = Get-Content -LiteralPath $SyncInventoryPath -Raw | ConvertFrom-Json }
     }
     BeforeEach {
         $script:events = [Collections.Generic.List[string]]::new()
         $script:apps = @(
-            [pscustomobject]@{ AppId = 'child'; Name = 'Child'; Publisher = 'Microsoft'; Version = '1.0.0.0'; Dependencies = @([pscustomobject]@{ AppId = 'parent'; Name = 'Parent'; MinVersion = '1.0.0.0' }) },
-            [pscustomobject]@{ AppId = 'parent'; Name = 'Parent'; Publisher = 'Microsoft'; Version = '1.0.0.0'; Dependencies = @() }
+            [pscustomobject]@{ AppId = 'child'; Name = 'Child'; Publisher = 'Microsoft'; Version = '1.0.0.0'; Scope = 'Global'; SyncState = 'NotSynced'; Dependencies = @([pscustomobject]@{ AppId = 'parent'; Name = 'Parent'; MinVersion = '1.0.0.0' }) },
+            [pscustomobject]@{ AppId = 'parent'; Name = 'Parent'; Publisher = 'Microsoft'; Version = '1.0.0.0'; Scope = 'Global'; SyncState = 'NotSynced'; Dependencies = @() }
         )
+        $script:catalogApps = $script:apps
+        $script:existing = @()
         $script:published = $false
         $script:inputJson = '[{"Name":"0.app","Source":"child.app","SHA256":"hash"},{"Name":"1.app","Source":"parent.app","SHA256":"hash"}]'
         Mock Import-Module {}
@@ -500,7 +503,7 @@ Describe 'NST remote batch contract' {
         Mock 'Microsoft.BusinessCentral.Apps.Management\Get-NAVAppInfo' {
             if ($Path) {
                 if ($Path -like '*0.app') { $script:apps[0] } else { $script:apps[1] }
-            } elseif ($script:published) { $script:apps }
+            } elseif ($script:published) { $script:catalogApps; $script:existing } else { $script:existing }
         }
         Mock 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' {
             $script:events.Add('publish')
@@ -519,6 +522,36 @@ Describe 'NST remote batch contract' {
         Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' -Times 2 -Exactly -ParameterFilter {
             $UseDefaultCredentials -and $Tenant -eq 'tenant1' -and $Mode -eq 'Add'
         }
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Get-NAVAppInfo' -Times 1 -Exactly -ParameterFilter {
+            $TenantSpecificProperties -and $Tenant -eq 'tenant1' -and $UseDefaultCredentials
+        }
+    }
+    It 'orders catalog-only Application dependencies instead of the incomplete local-file graph' {
+        $script:apps[0].Name = 'A consumer'
+        $script:apps[0].Dependencies = @()
+        $script:apps[1].Name = 'Application'
+        $script:catalogApps = $script:apps | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+        $script:catalogApps[0].Dependencies = @([pscustomobject]@{
+            AppId = '00000000-0000-0000-0000-000000000000'; Name = 'Application'; Publisher = 'Microsoft'; MinVersion = '1.0.0.0'
+        })
+        & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'tenant1' $true
+        ($script:events -join ',') | Should -Be 'publish,tenant,Application,tenant,A consumer'
+    }
+    It 'rejects unsynchronized dependencies from an earlier batch without trying to install them' {
+        $script:existing = @([pscustomobject]@{
+            AppId = 'application'; Name = 'Application'; Publisher = 'Microsoft'; Version = '1.0.0.0'; Scope = 'Global'; SyncState = 'NotSynced'
+        })
+        $script:catalogApps[0].Dependencies = @([pscustomobject]@{
+            AppId = 'application'; Name = 'Application'; Publisher = 'Microsoft'; MinVersion = '1.0.0.0'
+        })
+        { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*outside this batch is not synchronized*'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' -Times 0
+    }
+    It 'rejects catalog version drift before synchronization' {
+        $script:catalogApps = $script:apps | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+        $script:catalogApps[1].Version = '2.0.0.0'
+        { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*catalog entry* mismatched*'
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' -Times 0
     }
     It 'propagates publication failures and never syncs or falls back' {
         Mock 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' { throw 'publish failed' }
@@ -555,7 +588,43 @@ Describe 'NST remote batch contract' {
     It 'fails diagnostically on an unresolved dependency' {
         $script:apps[0].Dependencies[0].AppId = 'missing'
         { & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $false } | Should -Throw '*Missing, ambiguous*'
-        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' -Times 0
+        Should -Invoke 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' -Times 0
+    }
+    It 'respects every independent manifest edge across actual production/test inventories' -Skip:(-not $SyncInventoryPath) {
+        Mock 'Microsoft.BusinessCentral.Management\Sync-NAVTenant' {}
+        foreach ($inventory in $script:inventories) {
+            $script:existing = @()
+            $script:syncedIds = @{}
+            foreach ($phase in $inventory.Phases) {
+                $script:published = $false
+                $script:apps = @($phase.LocalApps)
+                $script:catalogApps = @($phase.CatalogApps)
+                $script:expectedEdges = $phase.Edges
+                $script:events.Clear()
+                $script:inputJson = $phase.Inputs | ConvertTo-Json -Depth 5 -Compress
+                Mock Get-ChildItem { $script:apps | ForEach-Object { $_.FileName } }
+                Mock Get-FileHash { @{ Hash = 'hash' } }
+                Mock 'Microsoft.BusinessCentral.Apps.Management\Get-NAVAppInfo' {
+                    if ($Path) { $script:apps | Where-Object FileName -eq ([IO.Path]::GetFileName($Path)) }
+                    elseif ($script:published) { $script:catalogApps; $script:existing } else { $script:existing }
+                }
+                Mock 'Microsoft.BusinessCentral.Apps.Management\Publish-NAVApp' {
+                    $script:published = $true
+                    $script:apps | ForEach-Object { [pscustomobject]@{ status = 'Succeeded' } }
+                }
+                Mock 'Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp' {
+                    foreach ($edge in @($script:expectedEdges | Where-Object AppId -eq "$AppId")) {
+                        $script:syncedIds.ContainsKey($edge.DependencyId) | Should -BeTrue -Because "$Name depends on $($edge.DependencyId)"
+                    }
+                    $script:syncedIds["$AppId"] = $true
+                    $script:events.Add("$AppId")
+                }
+                & $script:remote 'C:\root' 'C:\batch' $script:inputJson 'default' $true
+                $script:events.Count | Should -Be $phase.LocalApps.Count
+                foreach ($app in $script:catalogApps) { $app.SyncState = 'Synced' }
+                $script:existing += $script:catalogApps
+            }
+        }
     }
 }
 

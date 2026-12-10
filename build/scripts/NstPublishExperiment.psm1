@@ -267,32 +267,6 @@ $script:PublishBatch = {
         }
         $byId[$id] = $app
     }
-    # Keep sync serial and dependency-first, including the implicit Application edge.
-    $ordered = [Collections.Generic.List[object]]::new()
-    $done = @{}
-    while ($ordered.Count -lt $byId.Count) {
-        $previousCount = $ordered.Count
-        foreach ($app in $byId.Values) {
-            $id = "$($app.AppId)"
-            if ($done.ContainsKey($id)) { continue }
-            $ready = $true
-            foreach ($dependency in $app.Dependencies) {
-                $dependencyId = "$($dependency.AppId)"
-                if ($dependencyId -eq '8874ed3a-0643-4247-9ced-7a7002f7135d') { continue }
-                $candidates = @(@($byId.Values) + $catalog | Where-Object {
-                    "$($_.AppId)" -eq $dependencyId -or
-                    ($dependencyId -eq '00000000-0000-0000-0000-000000000000' -and $dependency.Name -eq 'Application' -and $_.Name -eq 'Application')
-                })
-                if ($candidates.Count -ne 1 -or [version]$candidates[0].Version -lt [version]$dependency.MinVersion) {
-                    throw "Missing, ambiguous or insufficient dependency '$($dependency.Name)' for '$($app.Name)'."
-                }
-                $dependencyId = "$($candidates[0].AppId)"
-                if ($byId.ContainsKey($dependencyId) -and -not $done.ContainsKey($dependencyId)) { $ready = $false }
-            }
-            if ($ready) { $ordered.Add($app); $done[$id] = $true }
-        }
-        if ($ordered.Count -eq $previousCount) { throw 'Cannot resolve serial sync order: dependency cycle.' }
-    }
     Write-Host "NST batch: inputPackages=$($inputs.Count) throttle=4 CPUs=$([Environment]::ProcessorCount) tenant=$tenant skipVerification=$skipVerification"
     $watch = [Diagnostics.Stopwatch]::StartNew()
     try {
@@ -304,15 +278,52 @@ $script:PublishBatch = {
     } finally {
         Write-Host "NST batch: inputPackages=$($inputs.Count) publishSeconds=$($watch.Elapsed.TotalSeconds)"
     }
-    $published = @(Microsoft.BusinessCentral.Apps.Management\Get-NAVAppInfo -ServerInstance $instance -UseDefaultCredentials -ErrorAction Stop)
-    foreach ($app in $ordered) {
-        if (@($published | Where-Object { $_.AppId -eq $app.AppId -and [version]$_.Version -eq [version]$app.Version }).Count -ne 1) {
-            throw "Published catalog entry missing or ambiguous: $($app.Name)."
+    $catalog = @(Microsoft.BusinessCentral.Apps.Management\Get-NAVAppInfo -ServerInstance $instance `
+        -Tenant $tenant -TenantSpecificProperties -UseDefaultCredentials -ErrorAction Stop)
+    foreach ($id in @($byId.Keys)) {
+        $match = @($catalog | Where-Object { "$($_.AppId)" -eq $id })
+        if ($match.Count -ne 1 -or [version]$match[0].Version -ne [version]$byId[$id].Version -or $match[0].Scope -ne 'Global') {
+            throw "Published catalog entry missing, ambiguous or mismatched: $($byId[$id].Name)."
         }
+        $byId[$id] = $match[0]
+    }
+    Write-Host "NST publication verified: succeeded=$($outcomes.Count) catalogMatches=$($byId.Count)"
+    # Local -Path metadata omits implicit Application dependencies; use the NST's published graph.
+    $ordered = [Collections.Generic.List[object]]::new()
+    $done = @{}
+    while ($ordered.Count -lt $byId.Count) {
+        $previousCount = $ordered.Count
+        foreach ($app in ($byId.Values | Sort-Object Name, AppId)) {
+            $id = "$($app.AppId)"
+            if ($done.ContainsKey($id)) { continue }
+            $ready = $true
+            foreach ($dependency in $app.Dependencies) {
+                $dependencyId = "$($dependency.AppId)"
+                if ($dependencyId -eq '8874ed3a-0643-4247-9ced-7a7002f7135d') { continue }
+                $candidates = @($catalog | Where-Object {
+                    "$($_.AppId)" -eq $dependencyId -or
+                    ($dependencyId -eq '00000000-0000-0000-0000-000000000000' -and
+                        $dependency.Name -eq 'Application' -and $_.Name -eq 'Application' -and $_.Publisher -eq $dependency.Publisher)
+                })
+                if ($candidates.Count -ne 1 -or [version]$candidates[0].Version -lt [version]$dependency.MinVersion) {
+                    throw "Missing, ambiguous or insufficient dependency '$($dependency.Name)' for '$($app.Name)'."
+                }
+                $dependencyId = "$($candidates[0].AppId)"
+                if ($byId.ContainsKey($dependencyId) -and -not $done.ContainsKey($dependencyId)) { $ready = $false }
+                if (-not $byId.ContainsKey($dependencyId) -and "$($candidates[0].SyncState)" -ne 'Synced') {
+                    throw "Dependency '$($dependency.Name)' outside this batch is not synchronized on tenant '$tenant'."
+                }
+            }
+            if ($ready) { $ordered.Add($app); $done[$id] = $true }
+        }
+        if ($ordered.Count -eq $previousCount) { throw 'Cannot resolve serial sync order: dependency cycle.' }
     }
     $watch.Restart()
     try {
+        $syncIndex = 0
         foreach ($app in $ordered) {
+            $syncIndex++
+            Write-Host "NST sync $syncIndex/$($ordered.Count): $($app.Name) AppId=$($app.AppId) version=$($app.Version) tenant=$tenant"
             Microsoft.BusinessCentral.Management\Sync-NAVTenant -ServerInstance $instance -Tenant $tenant -Force -UseDefaultCredentials -ErrorAction Stop | Out-Null
             Microsoft.BusinessCentral.Apps.Management\Sync-NAVApp -ServerInstance $instance -Tenant $tenant `
                 -AppId $app.AppId -Name $app.Name -Publisher $app.Publisher -Version $app.Version `
