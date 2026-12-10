@@ -332,36 +332,38 @@ page 4302 "Agent AI Consumption"
     local procedure SetAccessFilters()
     var
         AgentSystemPermissions: Codeunit "Agent System Permissions";
+        AgentsFilter: Text;
     begin
         Rec.FilterGroup(2);
         Rec.SetRange("Reporting State", Rec."Reporting State"::Completed);
         Rec.SetFilter("Agent Task Id", '<>0');
         Rec.SetRange("Company Name", CompanyName());
-        if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
-            Rec.SetFilter("Executing User Security Id", GetAccessibleAgentsFilter());
+        if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then begin
+            if not GetAccessibleAgentsFilter(AgentsFilter) then
+                Error(NoAccessibleAgentsErr);
+
+            Rec.SetFilter("Executing User Security Id", AgentsFilter);
+        end;
         Rec.FilterGroup(0);
     end;
 
-    local procedure GetAccessibleAgentsFilter(): Text
+    local procedure GetAccessibleAgentsFilter(var AgentsFilter: Text): Boolean
     var
         Agent: Record Agent;
-        AgentsFilter: TextBuilder;
-        EmptyGuid: Guid;
+        AgentsFilterBuilder: TextBuilder;
     begin
+        Clear(AgentsFilter);
         if Agent.FindSet() then
             repeat
                 if Agent."Can Current User Use Agent" then begin
-                    if AgentsFilter.Length() > 0 then
-                        AgentsFilter.Append('|');
-                    AgentsFilter.Append(Format(Agent."User Security ID"));
+                    if AgentsFilterBuilder.Length() > 0 then
+                        AgentsFilterBuilder.Append('|');
+                    AgentsFilterBuilder.Append(Format(Agent."User Security ID"));
                 end;
             until Agent.Next() = 0;
 
-        // An empty filter would remove the restriction; this expression matches no GUID.
-        if AgentsFilter.Length() = 0 then
-            exit(StrSubstNo('%1&<>%1', EmptyGuid));
-
-        exit(AgentsFilter.ToText());
+        AgentsFilter := AgentsFilterBuilder.ToText();
+        exit(AgentsFilter <> '');
     end;
 
     local procedure GetAgentDisplayName(AgentUserSecurityId: Guid): Text
@@ -565,5 +567,6 @@ page 4302 "Agent AI Consumption"
         TheEndDateIsTodayMsg: Label 'The end date is already set to today. You cannot move the date range filter further.';
         NonAdminDisclaimerMsg: Label 'Consumption data is limited to agents you have access to. To view data for all agents, contact a user with the Agent Admin role in all companies.';
         YouDoNotHaveAccessToTheAgentErr: Label 'You do not have permission to view consumption data for this agent.';
+        NoAccessibleAgentsErr: Label 'You do not have access to any agents.';
         StartDateTok: Label '<-CM>', Locked = true;
 }
