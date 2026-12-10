@@ -92,7 +92,8 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         CheckExportDataTypeEnabled(AuditFileExportHeader, Enum::"Audit File Export Data Type"::GeneralLedgerAccounts);
         CheckExportDataTypeEnabled(AuditFileExportHeader, Enum::"Audit File Export Data Type"::TaxTable);
         CheckStandardAccountType(AuditFileExportHeader);
-        CheckSourceCodes();
+        if IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::GeneralLedgerEntries) then
+            CheckSourceCodes();
         CheckGLAccountsMapped(AuditFileExportHeader);
         CheckReferencedGLAccountsMapped(AuditFileExportHeader);
         CheckVATPostingSetupsOfDocumentsWithoutVATEntries(AuditFileExportHeader);
@@ -146,19 +147,28 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
             CompanyInformation, CompanyInformation.Address, CompanyInformation."Address 2", CompanyInformation.City,
             CompanyInformation.FieldNo(Address), CompanyInformation.FieldNo(City), CompanyInformation.TableCaption(), CompanyInformation.Name);
 
-        // Only the customers and vendors with an incomplete address are read, because there can be many of them without entries in the period
-        Customer.SetLoadFields("No.", Address, "Address 2", City);
-        Customer.FilterGroup(-1);
-        Customer.SetRange(Address, '');
-        Customer.SetRange(City, '');
-        if Customer.FindSet() then
-            repeat
-                if CustomerHasEntriesInPeriod(Customer."No.", AuditFileExportHeader) then
-                    CheckAddress(
-                        Customer, Customer.Address, Customer."Address 2", Customer.City,
-                        Customer.FieldNo(Address), Customer.FieldNo(City), Customer.TableCaption(), Customer."No.");
-            until Customer.Next() = 0;
+        // Only the customers and vendors with an incomplete address are read, because there can be many of them without entries in the period.
+        // Their addresses are exported in the master data and as the billing address of their invoices and credit memos.
+        if IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Customers) or
+           IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::SalesInvoices)
+        then begin
+            Customer.SetLoadFields("No.", Address, "Address 2", City);
+            Customer.FilterGroup(-1);
+            Customer.SetRange(Address, '');
+            Customer.SetRange(City, '');
+            if Customer.FindSet() then
+                repeat
+                    if CustomerHasEntriesInPeriod(Customer."No.", AuditFileExportHeader) then
+                        CheckAddress(
+                            Customer, Customer.Address, Customer."Address 2", Customer.City,
+                            Customer.FieldNo(Address), Customer.FieldNo(City), Customer.TableCaption(), Customer."No.");
+                until Customer.Next() = 0;
+        end;
 
+        if not (IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Suppliers) or
+                IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::PurchaseInvoices))
+        then
+            exit;
         Vendor.SetLoadFields("No.", Address, "Address 2", City);
         Vendor.FilterGroup(-1);
         Vendor.SetRange(Address, '');
@@ -307,8 +317,16 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
         if AuditFileExportHeader."G/L Account Mapping Code" = '' then
             exit;
 
-        CheckReceivablesAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
-        CheckPayablesAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
+        if IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Customers) or
+           IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::SalesInvoices) or
+           IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Payments)
+        then
+            CheckReceivablesAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
+        if IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Suppliers) or
+           IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::PurchaseInvoices) or
+           IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Payments)
+        then
+            CheckPayablesAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
         CheckAcquisitionCostAccountsMapped(AuditFileExportHeader, CheckedGLAccounts);
     end;
 
@@ -556,21 +574,26 @@ codeunit 13697 "Data Check SAF-T DK" implements DataCheckSAFT
                         0, StrSubstNo(BankAccountSortCodeMissingErr, BankAccount."No."), BankAccount, BankAccount.FieldNo(IBAN), '');
             until BankAccount.Next() = 0;
 
-        CustLedgerEntry.SetCurrentKey("Customer No.", "Posting Date");
-        CustLedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", ClosingDate(AuditFileExportHeader."Ending Date"));
-        CustomerBankAccount.SetRange(IBAN, '');
-        if CustomerBankAccount.FindSet() then
-            repeat
-                if IsBankAccountMissingSortCode(
-                    CustomerBankAccount.IBAN, CustomerBankAccount."Bank Account No.", CustomerBankAccount."Bank Branch No.", CustomerBankAccount."Bank Clearing Code")
-                then begin
-                    CustLedgerEntry.SetRange("Customer No.", CustomerBankAccount."Customer No.");
-                    if not CustLedgerEntry.IsEmpty() then
-                        ErrorMessageManagement.LogErrorMessage(
-                            0, StrSubstNo(BankAccountSortCodeMissingErr, CustomerBankAccount.Code), CustomerBankAccount, CustomerBankAccount.FieldNo(IBAN), '');
-                end;
-            until CustomerBankAccount.Next() = 0;
+        // The bank accounts of customers and vendors are only exported in their master data
+        if IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Customers) then begin
+            CustLedgerEntry.SetCurrentKey("Customer No.", "Posting Date");
+            CustLedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", ClosingDate(AuditFileExportHeader."Ending Date"));
+            CustomerBankAccount.SetRange(IBAN, '');
+            if CustomerBankAccount.FindSet() then
+                repeat
+                    if IsBankAccountMissingSortCode(
+                        CustomerBankAccount.IBAN, CustomerBankAccount."Bank Account No.", CustomerBankAccount."Bank Branch No.", CustomerBankAccount."Bank Clearing Code")
+                    then begin
+                        CustLedgerEntry.SetRange("Customer No.", CustomerBankAccount."Customer No.");
+                        if not CustLedgerEntry.IsEmpty() then
+                            ErrorMessageManagement.LogErrorMessage(
+                                0, StrSubstNo(BankAccountSortCodeMissingErr, CustomerBankAccount.Code), CustomerBankAccount, CustomerBankAccount.FieldNo(IBAN), '');
+                    end;
+                until CustomerBankAccount.Next() = 0;
+        end;
 
+        if not IsExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Suppliers) then
+            exit;
         VendorLedgerEntry.SetCurrentKey("Vendor No.", "Posting Date");
         VendorLedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", ClosingDate(AuditFileExportHeader."Ending Date"));
         VendorBankAccount.SetRange(IBAN, '');
