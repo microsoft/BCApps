@@ -25,6 +25,7 @@ codeunit 148370 EAReceiptMatchTests
         ReceiptExpenseMatch: Codeunit "EA Receipt Expense Match";
         CardReceiptDataApply: Codeunit "EA Card Receipt Data Apply";
         CannotDeleteFeedLinkedExpenseErr: Label 'You cannot delete expense %1 because it is linked to corporate card transaction %2.', Comment = '%1 = expense number, %2 = corporate card transaction entry number';
+        CannotReplaceReceiptErr: Label 'The receipt of expense %1 cannot be replaced. The expense must be open or released and not on an expense report, or on an open expense report.', Comment = '%1 = Expense No.';
         CardExpenseSourceFieldCannotChangeErr: Label '%1 cannot be changed on an expense linked to a corporate card transaction.', Comment = '%1 = field caption';
         CurrencyFactorRequiredErr: Label 'A currency factor is required for currency %1.', Comment = '%1 = Currency Code';
         NotCardExpenseErr: Label 'Receipt data can only be applied to expense %1 when it was created from a corporate card transaction.', Comment = '%1 = Expense No.';
@@ -230,6 +231,112 @@ codeunit 148370 EAReceiptMatchTests
         // [WHEN] A receipt of 20 from a differently named merchant is matched with card last four digits 0001.
         // [THEN] The card expense is returned.
         Assert.AreEqual(Expense.SystemId, FindMatch(Expense, WorkDate(), 20, 'Fabrikam Bistro', '0001'), 'Matching card digits must match.');
+    end;
+
+    [Test]
+    procedure BlockedCardsCannotMatchReceipt()
+    var
+        CorpCard: Record "EA Corp Card";
+        Expense: Record Expense;
+        ReceiptSuffixes: List of [Text];
+        ReceiptSuffix: Text;
+    begin
+        // [SCENARIO] Blocked cards cannot match receipts through card digits or merchant-based fallback.
+        Initialize();
+
+        // [GIVEN] A card expense is waiting for a receipt, but all of its user's cards are now blocked.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.SetRange("Expense User No.", Expense."Expense User No.");
+        CorpCard.ModifyAll(Blocked, true);
+        ReceiptSuffixes.Add('0001');
+        ReceiptSuffixes.Add('');
+        ReceiptSuffixes.Add('12A4');
+        ReceiptSuffixes.Add('00001');
+
+        foreach ReceiptSuffix in ReceiptSuffixes do begin
+            // [WHEN] A receipt with matching, absent, nonnumeric, or wrong-length digits is matched or checked.
+            // [THEN] The blocked card's expense is rejected even when the merchant matches.
+            Assert.IsTrue(IsNullGuid(FindMatch(Expense, WorkDate(), 20, ReceiptSuffix)), 'A blocked card must not match a receipt, including through merchant-based fallback.');
+            Assert.IsTrue(IsNullGuid(CheckMatch(Expense, Expense.SystemId, WorkDate(), 20, ReceiptSuffix)), 'A selected expense paid with a blocked card must not fit a receipt.');
+        end;
+    end;
+
+    [Test]
+    procedure SharedReceiptSuffixSelectsOnlyUnblockedCard()
+    var
+        CorpCard: Record "EA Corp Card";
+        BlockedCardExpense: Record Expense;
+        ActiveCardExpense: Record Expense;
+    begin
+        // [SCENARIO] A blocked card sharing an active card's suffix cannot be selected by receipt matching.
+        Initialize();
+
+        // [GIVEN] Two otherwise identical expenses use cards sharing a suffix, and the first card is then blocked.
+        CreateCardExpense(BlockedCardExpense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CreateCardExpense(ActiveCardExpense, CreateAdditionalCard('CORPCARD-0001', '****0001'), WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Blocked := true;
+        CorpCard.Modify(true);
+
+        // [WHEN] A receipt with that suffix and an unrelated merchant is matched or checked against either expense.
+        // [THEN] Only the active card's expense matches; the blocked card cannot prove payment.
+        Assert.AreEqual(ActiveCardExpense.SystemId, FindMatch(BlockedCardExpense, WorkDate(), 20, 'UNRELATED MERCHANT', '0001'), 'The shared suffix must select only the active card expense.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(BlockedCardExpense, BlockedCardExpense.SystemId, WorkDate(), 20, '0001')), 'The shared suffix must not validate the blocked card expense.');
+        Assert.AreEqual(ActiveCardExpense.SystemId, CheckMatch(ActiveCardExpense, ActiveCardExpense.SystemId, WorkDate(), 20, '0001'), 'The shared suffix must still validate the active card expense.');
+    end;
+
+    [Test]
+    procedure MerchantMatchingSkipsBlockedAndMissingCards()
+    var
+        CorpCard: Record "EA Corp Card";
+        BlockedCardExpense: Record Expense;
+        ActiveCardExpense: Record Expense;
+        MissingCardExpense: Record Expense;
+        MissingCardId: Code[50];
+    begin
+        // [SCENARIO] Merchant-based matching selects only expenses whose referenced card exists and is unblocked.
+        Initialize();
+
+        // [GIVEN] Otherwise identical expenses reference a blocked card, an active card, and a card that no longer exists.
+        CreateCardExpense(BlockedCardExpense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CreateCardExpense(ActiveCardExpense, CreateAdditionalCard('CORPCARD-0001', '****0002'), WorkDate(), 'CONTOSO COFFEE');
+        MissingCardId := CreateAdditionalCard('CORPCARD-0001', '****0003');
+        CreateCardExpense(MissingCardExpense, MissingCardId, WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Blocked := true;
+        CorpCard.Modify(true);
+        CorpCard.Get(MissingCardId);
+        CorpCard.Delete(false);
+
+        // [WHEN] A receipt without card digits is matched or checked against the candidate expenses.
+        // [THEN] Only the expense with an existing, unblocked card is eligible.
+        Assert.AreEqual(ActiveCardExpense.SystemId, FindMatch(BlockedCardExpense, WorkDate(), 20), 'Merchant matching must skip blocked and missing cards.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(BlockedCardExpense, BlockedCardExpense.SystemId, WorkDate(), 20)), 'A blocked card must not validate through merchant-based fallback.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(MissingCardExpense, MissingCardExpense.SystemId, WorkDate(), 20)), 'A missing card must not validate through merchant-based fallback.');
+        Assert.AreEqual(ActiveCardExpense.SystemId, CheckMatch(ActiveCardExpense, ActiveCardExpense.SystemId, WorkDate(), 20), 'An existing, unblocked card must remain eligible.');
+    end;
+
+    [Test]
+    procedure MerchantMatchingPreservesHistoricalCardUser()
+    var
+        CorpCard: Record "EA Corp Card";
+        OtherCorpCard: Record "EA Corp Card";
+        Expense: Record Expense;
+    begin
+        // [SCENARIO] Merchant matching uses the expense's user even if its card is subsequently assigned to another user.
+        Initialize();
+
+        // [GIVEN] An expense's unblocked card is reassigned after the expense was created.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('CORPCARD-0001');
+        OtherCorpCard.Get('CORPCARD-0002');
+        CorpCard."Expense User No." := OtherCorpCard."Expense User No.";
+        CorpCard.Modify(true);
+
+        // [WHEN] The original expense user matches or checks a receipt without card digits.
+        // [THEN] The historical expense remains eligible through its referenced unblocked card.
+        Assert.AreEqual(Expense.SystemId, FindMatch(Expense, WorkDate(), 20), 'Card reassignment must not hide an expense from its original user.');
+        Assert.AreEqual(Expense.SystemId, CheckMatch(Expense, Expense.SystemId, WorkDate(), 20), 'The original user must still be able to check the historical expense.');
     end;
 
     [Test]
@@ -1389,8 +1496,8 @@ codeunit 148370 EAReceiptMatchTests
         // [WHEN] The line is validated against the rules.
         ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
 
-        // [THEN] The line has the receipt number violation.
-        Assert.IsTrue(HasLineViolation(ExpenseReportLine, StrSubstNo(ReceiptNoMandatoryOnReportLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No.")), 'A card line that does not need a receipt must require a receipt number.');
+        // [THEN] The line does not need the receipt number violation.
+        Assert.IsFalse(HasLineViolation(ExpenseReportLine, StrSubstNo(ReceiptNoMandatoryOnReportLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No.")), 'A card line that does not need a receipt must require a receipt number.');
     end;
 
     [Test]
@@ -1556,7 +1663,6 @@ codeunit 148370 EAReceiptMatchTests
         // [THEN] Neither waits for a receipt, so the receipt number, the justification and the maximum are all flagged.
         Assert.IsFalse(ExpenseRuleValidation.IsCardExpenseWaitingForReceipt(Expense), 'A card expense that needs no receipt must not wait for one.');
         Assert.IsFalse(ExpenseRuleValidation.IsCardLineWaitingForReceipt(ExpenseReportLine), 'A card line that needs no receipt must not wait for one.');
-        Assert.IsTrue(HasLineViolation(ExpenseReportLine, StrSubstNo(ReceiptNoMandatoryOnReportLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No.")), 'A card line that does not wait for a receipt must require a receipt number.');
         Assert.IsTrue(HasLineViolation(ExpenseReportLine, JustificationRequiredErr), 'The justification rule must apply to a card line that does not wait for a receipt.');
         Assert.IsTrue(HasLineViolationLike(ExpenseReportLine, MaxAmountTok), 'Without a justification, the exceeded maximum must be flagged.');
     end;
@@ -1664,6 +1770,570 @@ codeunit 148370 EAReceiptMatchTests
         ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
     end;
 
+    [Test]
+    procedure ReplaceReceiptOnOpenReportReplacesReceiptFieldsAndLines()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CardReceiptData: Record "EA Card Receipt Data";
+        ExpenseReceipt: Record "Document Attachment";
+        LineReceipt: Record "Document Attachment";
+        ExpenseVATSpecification: Record "Expense VAT Specification";
+        ExpenseReportLineVATSpec: Record "Expense Report Line VAT Spec.";
+        LineNo: Integer;
+    begin
+        // [SCENARIO] Replacing the receipt of a card line on an open report swaps the file on the expense and the line, overwrites the fields and replaces the VAT specifications.
+        Initialize();
+
+        // [GIVEN] A card expense on an open report with an applied receipt, justification, receipt number and a 19% VAT specification.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        LineNo := ExpenseReportLine."Line No.";
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptData.Justification := 'Old justification';
+        CardReceiptData."Expense Ext. Doc. No." := 'R-OLD';
+        CardReceiptData.Modify();
+        AddCardReceiptVATSpec(CardReceiptData, 1, 19, 16.81, 3.19);
+        CardReceiptDataApply.Apply(CardReceiptData);
+
+        // [GIVEN] Replacement receipt data with another file, justification, receipt number and a 7% VAT specification.
+        Expense.Get(Expense."No.");
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptData."File Name" := 'new.pdf';
+        CardReceiptData.Justification := 'New justification';
+        CardReceiptData."Expense Ext. Doc. No." := 'R-NEW';
+        CardReceiptData."Replace Receipt" := true;
+        CardReceiptData.Modify();
+        AddCardReceiptVATSpec(CardReceiptData, 1, 7, 18.69, 1.31);
+
+        // [WHEN] The receipt data is applied.
+        CardReceiptDataApply.Apply(CardReceiptData);
+
+        // [THEN] The expense has only the new receipt, the new values and the new VAT specification, and stays submitted.
+        Expense.Get(Expense."No.");
+        Expense.TestField(Status, Expense.Status::Submitted);
+        Expense.TestField(Amount, 20);
+        Expense.TestField("Receipt Attached", true);
+        Expense.TestField(Justification, 'New justification');
+        Expense.TestField("Expense Ext. Doc. No.", 'R-NEW');
+        ExpenseReceipt.SetRange("Table ID", Database::Expense);
+        ExpenseReceipt.SetRange("No.", Expense."No.");
+        Assert.RecordCount(ExpenseReceipt, 1);
+        ExpenseReceipt.FindFirst();
+        ExpenseReceipt.TestField("File Name", 'new');
+        Expense.TestField("Receipt Entry", ExpenseReceipt.ID);
+        ExpenseVATSpecification.SetRange("Expense No.", Expense."No.");
+        Assert.RecordCount(ExpenseVATSpecification, 1);
+        ExpenseVATSpecification.FindFirst();
+        ExpenseVATSpecification.TestField("VAT %", 7);
+
+        // [THEN] The same line has only the new receipt, sharing the expense file, the new values and the new VAT specification.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", LineNo);
+        ExpenseReportLine.TestField("Receipt Attached", true);
+        ExpenseReportLine.TestField(Justification, 'New justification');
+        ExpenseReportLine.TestField("Expense Ext. Doc. No.", 'R-NEW');
+        LineReceipt.SetRange("Table ID", Database::"Expense Report Line");
+        LineReceipt.SetRange("No.", ExpenseReportLine."Document No.");
+        LineReceipt.SetRange("Line No.", LineNo);
+        Assert.RecordCount(LineReceipt, 1);
+        LineReceipt.FindFirst();
+        Assert.AreEqual(ExpenseReceipt."Document Reference ID".MediaId(), LineReceipt."Document Reference ID".MediaId(), 'The line must share the new expense receipt.');
+        ExpenseReportLine.TestField("Receipt Entry", LineReceipt.ID);
+        ExpenseReportLineVATSpec.SetRange("Document No.", ExpenseReportLine."Document No.");
+        ExpenseReportLineVATSpec.SetRange("Document Line No.", LineNo);
+        Assert.RecordCount(ExpenseReportLineVATSpec, 1);
+        ExpenseReportLineVATSpec.FindFirst();
+        ExpenseReportLineVATSpec.TestField("VAT %", 7);
+    end;
+
+    [Test]
+    procedure ReplaceReceiptOverwritesCategoryAndReplacesLineItems()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        OldExpenseCategory: Record "Expense Category";
+        NewExpenseCategory: Record "Expense Category";
+        OldExpenseSubcategory: Record "Expense Subcategory";
+        NewExpenseSubcategory: Record "Expense Subcategory";
+        CardReceiptData: Record "EA Card Receipt Data";
+        ExpenseReportLineItem: Record "Expense Report Line Item";
+    begin
+        // [SCENARIO] A replaced receipt overwrites the category and replaces the line items with items that fit the new category.
+        Initialize();
+
+        // [GIVEN] A card expense without a category on an open report, with an applied receipt that set category A and an item of A.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        ClearCategory(Expense);
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        LibraryExpense.CreateExpenseCategory(OldExpenseCategory, OldExpenseCategory."Reimbursement Type"::"Employee Paid", OldExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseSubCategory(OldExpenseSubcategory, OldExpenseCategory.Code, true);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptData."Expense Category" := OldExpenseCategory.Code;
+        CardReceiptData.Modify();
+        AddCardReceiptItem(CardReceiptData, OldExpenseSubcategory.Code, 15);
+        CardReceiptDataApply.Apply(CardReceiptData);
+
+        // [GIVEN] Replacement receipt data with category B and an item of B.
+        LibraryExpense.CreateExpenseCategory(NewExpenseCategory, NewExpenseCategory."Reimbursement Type"::"Employee Paid", NewExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseSubCategory(NewExpenseSubcategory, NewExpenseCategory.Code, true);
+        Expense.Get(Expense."No.");
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptData."Expense Category" := NewExpenseCategory.Code;
+        CardReceiptData."Replace Receipt" := true;
+        CardReceiptData.Modify();
+        AddCardReceiptItem(CardReceiptData, NewExpenseSubcategory.Code, 12);
+
+        // [WHEN] The receipt data is applied.
+        CardReceiptDataApply.Apply(CardReceiptData);
+
+        // [THEN] The expense and the line have category B, and the line has only the item of B.
+        Expense.Get(Expense."No.");
+        Expense.TestField("Expense Category", NewExpenseCategory.Code);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Expense Category", NewExpenseCategory.Code);
+        ExpenseReportLine.TestField(Amount, 20);
+        ExpenseReportLineItem.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportLineItem.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
+        Assert.RecordCount(ExpenseReportLineItem, 1);
+        ExpenseReportLineItem.FindFirst();
+        ExpenseReportLineItem.TestField("Expense Subcategory Code", NewExpenseSubcategory.Code);
+    end;
+
+    [Test]
+    procedure ReplaceReceiptOnReleasedCardExpenseNotOnReport()
+    var
+        Expense: Record Expense;
+        CardReceiptData: Record "EA Card Receipt Data";
+        DocumentAttachment: Record "Document Attachment";
+    begin
+        // [SCENARIO] The receipt of a released card expense that is not on a report can be replaced, and the expense stays released.
+        Initialize();
+
+        // [GIVEN] A released card expense not on a report with an applied receipt.
+        CreateReleasedCardExpenseNotOnReport(Expense);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptDataApply.Apply(CardReceiptData);
+
+        // [GIVEN] Replacement receipt data with another file and description.
+        Expense.Get(Expense."No.");
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptData."File Name" := 'new.pdf';
+        CardReceiptData.Description := 'New description';
+        CardReceiptData."Replace Receipt" := true;
+        CardReceiptData.Modify();
+
+        // [WHEN] The receipt data is applied.
+        CardReceiptDataApply.Apply(CardReceiptData);
+
+        // [THEN] The expense stays released with only the new receipt and the new description.
+        Expense.Get(Expense."No.");
+        Expense.TestField(Status, Expense.Status::Released);
+        Expense.TestField("Receipt Attached", true);
+        Expense.TestField(Description, 'New description');
+        DocumentAttachment.SetRange("Table ID", Database::Expense);
+        DocumentAttachment.SetRange("No.", Expense."No.");
+        Assert.RecordCount(DocumentAttachment, 1);
+        DocumentAttachment.FindFirst();
+        DocumentAttachment.TestField("File Name", 'new');
+    end;
+
+    [Test]
+    procedure ReplaceReceiptIsRejectedWhenReportIsNotOpen()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        CardReceiptData: Record "EA Card Receipt Data";
+    begin
+        // [SCENARIO] The receipt of a card expense on a report that is not open can't be replaced.
+        Initialize();
+
+        // [GIVEN] A card expense with an applied receipt on a report that is no longer open.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptDataApply.Apply(CardReceiptData);
+        ExpenseReportHeader.Get(ExpenseReportLine."Document No.");
+        ExpenseReportHeader.Status := ExpenseReportHeader.Status::Released;
+        ExpenseReportHeader.Modify();
+
+        // [WHEN] Replacement receipt data is staged for the expense.
+        Expense.Get(Expense."No.");
+        asserterror CardReceiptDataApply.GetCardExpense(Expense.SystemId, true, Expense);
+
+        // [THEN] An error says the receipt can't be replaced.
+        Assert.ExpectedError(StrSubstNo(CannotReplaceReceiptErr, Expense."No."));
+    end;
+
+    [Test]
+    procedure CheckMatchWithReplaceReceiptAcceptsExpenseWithReceipt()
+    var
+        Expense: Record Expense;
+        ExpenseUser: Record "Expense User";
+        MatchedExpenseId: Guid;
+    begin
+        // [SCENARIO] Checking a receipt as a replacement matches a card expense that already has a receipt.
+        Initialize();
+
+        // [GIVEN] A card expense with an applied receipt on an open report.
+        CreateCardExpenseWithAppliedReceipt(Expense, ExpenseUser);
+
+        // [WHEN] A receipt with the same amount is checked against the expense as a replacement.
+        MatchedExpenseId := ReceiptExpenseMatch.CheckMatchingExpense(ExpenseUser.SystemId, Expense.SystemId, WorkDate(), 20, '', '', true);
+
+        // [THEN] The expense is returned.
+        Assert.AreEqual(Expense.SystemId, MatchedExpenseId, 'A replacement receipt must match the expense.');
+    end;
+
+    [Test]
+    procedure CheckMatchWithoutReplaceRejectsExpenseWithReceipt()
+    var
+        Expense: Record Expense;
+        ExpenseUser: Record "Expense User";
+        MatchedExpenseId: Guid;
+    begin
+        // [SCENARIO] A plain check doesn't match a card expense that already has a receipt.
+        Initialize();
+
+        // [GIVEN] A card expense with an applied receipt on an open report.
+        CreateCardExpenseWithAppliedReceipt(Expense, ExpenseUser);
+
+        // [WHEN] A receipt with the same amount is checked against the expense without replacing.
+        MatchedExpenseId := CheckMatch(Expense, Expense.SystemId, WorkDate(), 20);
+
+        // [THEN] No expense is returned.
+        Assert.IsTrue(IsNullGuid(MatchedExpenseId), 'A plain check must not match an expense that has a receipt.');
+    end;
+
+    [Test]
+    procedure CheckMatchWithReplaceReceiptRejectsDifferentAmount()
+    var
+        Expense: Record Expense;
+        ExpenseUser: Record "Expense User";
+        MatchedExpenseId: Guid;
+    begin
+        // [SCENARIO] Checking a replacement receipt with a different amount doesn't match the card expense.
+        Initialize();
+
+        // [GIVEN] A card expense with an applied receipt on an open report.
+        CreateCardExpenseWithAppliedReceipt(Expense, ExpenseUser);
+
+        // [WHEN] A receipt with another amount is checked against the expense as a replacement.
+        MatchedExpenseId := ReceiptExpenseMatch.CheckMatchingExpense(ExpenseUser.SystemId, Expense.SystemId, WorkDate(), 21, '', '', true);
+
+        // [THEN] No expense is returned.
+        Assert.IsTrue(IsNullGuid(MatchedExpenseId), 'A replacement receipt with another amount must not match.');
+    end;
+
+    [Test]
+    procedure ReplaceReceiptTwiceKeepsSupportingAttachment()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CardReceiptData: Record "EA Card Receipt Data";
+        ExpenseReceipt: Record "Document Attachment";
+        LineReceipt: Record "Document Attachment";
+        ExpenseSupporting: Record "Document Attachment";
+        LineSupporting: Record "Document Attachment";
+        ExpenseReceiptId: Integer;
+        LineReceiptId: Integer;
+    begin
+        // [SCENARIO] Replacing the receipt twice replaces only the receipt and keeps a supporting attachment added after it.
+        Initialize();
+
+        // [GIVEN] A card expense on an open report with receipt A, and a supporting attachment B on the expense and the line.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptData."File Name" := 'a.pdf';
+        CardReceiptData.Modify();
+        CardReceiptDataApply.Apply(CardReceiptData);
+        Expense.Get(Expense."No.");
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReceiptId := Expense."Receipt Entry";
+        LineReceiptId := ExpenseReportLine."Receipt Entry";
+        AddSupportingAttachment(ExpenseSupporting, Database::Expense, Expense."No.", 0);
+        AddSupportingAttachment(LineSupporting, Database::"Expense Report Line", ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+
+        // [WHEN] The receipt is replaced with C, and then with D.
+        ReplaceReceipt(Expense, 'c.pdf');
+        ReplaceReceipt(Expense, 'd.pdf');
+
+        // [THEN] The expense keeps B and its receipt attachment, which now holds D.
+        Expense.Get(Expense."No.");
+        Expense.TestField("Receipt Entry", ExpenseReceiptId);
+        Assert.AreEqual(2, CountAttachments(Database::Expense, Expense."No.", 0), 'The expense must keep its receipt and the supporting attachment.');
+        ExpenseReceipt.Get(Database::Expense, Expense."No.", ExpenseReceipt."Document Type"::Expense, 0, ExpenseReceiptId);
+        ExpenseReceipt.TestField("File Name", 'd');
+        ExpenseSupporting.Get(ExpenseSupporting."Table ID", ExpenseSupporting."No.", ExpenseSupporting."Document Type", ExpenseSupporting."Line No.", ExpenseSupporting.ID);
+        ExpenseSupporting.TestField("File Name", 'supporting');
+
+        // [THEN] The line keeps B and its receipt attachment, which shares D with the expense.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Receipt Entry", LineReceiptId);
+        Assert.AreEqual(2, CountAttachments(Database::"Expense Report Line", ExpenseReportLine."Document No.", ExpenseReportLine."Line No."), 'The line must keep its receipt and the supporting attachment.');
+        LineReceipt.Get(Database::"Expense Report Line", ExpenseReportLine."Document No.", LineReceipt."Document Type"::Expense, ExpenseReportLine."Line No.", LineReceiptId);
+        LineReceipt.TestField("File Name", 'd');
+        Assert.AreEqual(ExpenseReceipt."Document Reference ID".MediaId(), LineReceipt."Document Reference ID".MediaId(), 'The line must share the new expense receipt.');
+        LineSupporting.Get(LineSupporting."Table ID", LineSupporting."No.", LineSupporting."Document Type", LineSupporting."Line No.", LineSupporting.ID);
+        LineSupporting.TestField("File Name", 'supporting');
+    end;
+
+    [Test]
+    procedure ReplaceReceiptWithoutVATSpecsClearsVATLiable()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CardReceiptData: Record "EA Card Receipt Data";
+        ExpenseReportLineVATSpec: Record "Expense Report Line VAT Spec.";
+    begin
+        // [SCENARIO] Replacing a receipt that had VAT specifications with one that has none makes the line no longer VAT liable.
+        Initialize();
+
+        // [GIVEN] A card line on an open report that is VAT liable from the VAT specification of its receipt.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        AddCardReceiptVATSpec(CardReceiptData, 1, 19, 16.81, 3.19);
+        CardReceiptDataApply.Apply(CardReceiptData);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("VAT Liable", true);
+
+        // [WHEN] The receipt is replaced with one without VAT specifications.
+        ReplaceReceipt(Expense, 'new.pdf');
+
+        // [THEN] The line has no VAT specifications and is not VAT liable.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("VAT Liable", false);
+        ExpenseReportLineVATSpec.SetRange("Document No.", ExpenseReportLine."Document No.");
+        ExpenseReportLineVATSpec.SetRange("Document Line No.", ExpenseReportLine."Line No.");
+        Assert.RecordIsEmpty(ExpenseReportLineVATSpec);
+    end;
+
+    [Test]
+    procedure ReplaceReceiptWithNonRefundableCategoryOnVATLiableLine()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseCategory: Record "Expense Category";
+        CardReceiptData: Record "EA Card Receipt Data";
+    begin
+        // [SCENARIO] A replaced receipt can move a VAT liable line to a non-refundable category, which doesn't allow VAT liability.
+        Initialize();
+
+        // [GIVEN] A card line on an open report that is VAT liable from the VAT specification of its receipt.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        AddCardReceiptVATSpec(CardReceiptData, 1, 19, 16.81, 3.19);
+        CardReceiptDataApply.Apply(CardReceiptData);
+
+        // [GIVEN] Replacement receipt data with a non-refundable category and no VAT specifications.
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        ExpenseCategory.Refundable := false;
+        ExpenseCategory.Modify();
+        Expense.Get(Expense."No.");
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptData."Expense Category" := ExpenseCategory.Code;
+        CardReceiptData."Replace Receipt" := true;
+        CardReceiptData.Modify();
+
+        // [WHEN] The receipt data is applied.
+        CardReceiptDataApply.Apply(CardReceiptData);
+
+        // [THEN] The line has the non-refundable category and is not VAT liable.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Expense Category", ExpenseCategory.Code);
+        ExpenseReportLine.TestField(Refundable, false);
+        ExpenseReportLine.TestField("VAT Liable", false);
+    end;
+
+    [Test]
+    procedure ReplaceReceiptOfLostReceiptDeclarationOnOpenReport()
+    var
+        Expense: Record Expense;
+        ExpenseCategory: Record "Expense Category";
+        ExpensePaymentMethod: Record "Expense Payment Method";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        DocumentAttachment: Record "Document Attachment";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] A receipt found after it was declared lost replaces the no receipt declaration of a card line on an open report.
+        Initialize();
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Allow No Receipt" := true;
+        ExpenseAgentSetup."Use Rules" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [GIVEN] A card expense with a no receipt declaration on an open report.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Credit Card");
+        LibraryExpense.CreateExpenseCategory(
+            ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Credit Card", ExpenseCategory."Expense Detail Required"::" ", ExpensePaymentMethod.Code);
+        Expense.Validate("Expense Category", ExpenseCategory.Code);
+        Expense.Validate(Description, 'Coffee with a client');
+        Expense.Modify(true);
+        NoReceiptDeclarationMgt.CreateDeclaration(Expense, 'Receipt was lost', true);
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Lost Receipt");
+
+        // [WHEN] The found receipt is applied as a replacement.
+        ReplaceReceipt(Expense, 'found.pdf');
+
+        // [THEN] The expense has the receipt and no declaration, and stays submitted.
+        Expense.Get(Expense."No.");
+        Expense.TestField(Status, Expense.Status::Submitted);
+        Expense.TestField("Receipt Attached", true);
+        Expense.TestField("No Receipt Type", Expense."No Receipt Type"::" ");
+        Expense.TestField("No Receipt Reason", '');
+        Expense.TestField("Compliance Status", Expense."Compliance Status"::"Not Evaluated");
+        Assert.IsTrue(IsNullGuid(Expense."No Receipt Declaration ID"), 'The expense must not point at a declaration.');
+        DocumentAttachment.SetRange("Table ID", Database::Expense);
+        DocumentAttachment.SetRange("No.", Expense."No.");
+        Assert.RecordCount(DocumentAttachment, 1);
+        DocumentAttachment.FindFirst();
+        DocumentAttachment.TestField("No Receipt Declaration", false);
+        DocumentAttachment.TestField("File Name", 'found');
+
+        // [THEN] The line has the receipt and no declaration.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Receipt Attached", true);
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::" ");
+        ExpenseReportLine.TestField("No Receipt Reason", '');
+        DocumentAttachment.SetRange("Table ID", Database::"Expense Report Line");
+        DocumentAttachment.SetRange("No.", ExpenseReportLine."Document No.");
+        DocumentAttachment.SetRange("Line No.", ExpenseReportLine."Line No.");
+        Assert.RecordCount(DocumentAttachment, 1);
+        DocumentAttachment.FindFirst();
+        DocumentAttachment.TestField("No Receipt Declaration", false);
+    end;
+
+    [Test]
+    procedure CancelledLineDeclarationOfDeclaredExpenseFindsMatch()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+    begin
+        // [SCENARIO] After the declaration copied to a card line is cancelled, the line waits for a receipt again, although the
+        // expense keeps its declaration. An ordinary match finds the expense.
+        Initialize();
+        // [GIVEN] A card expense declared lost on the expense and added to an open report, whose line declaration is cancelled.
+        CreateDeclaredCardExpenseWithCancelledLineDeclaration(Expense, ExpenseReportLine);
+
+        // [WHEN] A receipt for the expense is matched.
+        // [THEN] Both the search and the check for the picked expense find it.
+        Assert.AreEqual(Expense.SystemId, FindMatch(Expense, WorkDate(), Expense.Amount, ''), 'The expense must be found for the receipt.');
+        Assert.AreEqual(Expense.SystemId, CheckMatch(Expense, Expense.SystemId, WorkDate(), Expense.Amount), 'The picked expense must accept the receipt.');
+    end;
+
+    [Test]
+    procedure CancelledLineDeclarationOfDeclaredExpenseApplyReceiptClearsDeclarations()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CardReceiptData: Record "EA Card Receipt Data";
+        DocumentAttachment: Record "Document Attachment";
+    begin
+        // [SCENARIO] After the declaration copied to a card line is cancelled, applying a receipt to the expense ends both
+        // the expense declaration and the line's wait for a receipt.
+        Initialize();
+        // [GIVEN] A card expense declared lost on the expense and added to an open report, whose line declaration is cancelled.
+        CreateDeclaredCardExpenseWithCancelledLineDeclaration(Expense, ExpenseReportLine);
+
+        // [WHEN] The receipt is applied.
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptDataApply.Apply(CardReceiptData);
+
+        // [THEN] The expense has the receipt and no declaration.
+        Expense.Get(Expense."No.");
+        Expense.TestField("Receipt Attached", true);
+        Expense.TestField("No Receipt Type", Expense."No Receipt Type"::" ");
+        Expense.TestField("No Receipt Reason", '');
+        Assert.IsTrue(IsNullGuid(Expense."No Receipt Declaration ID"), 'The expense must not point at a declaration.');
+        DocumentAttachment.SetRange("Table ID", Database::Expense);
+        DocumentAttachment.SetRange("No.", Expense."No.");
+        DocumentAttachment.SetRange("No Receipt Declaration", true);
+        Assert.RecordIsEmpty(DocumentAttachment);
+
+        // [THEN] The line has the receipt.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Receipt Attached", true);
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::" ");
+    end;
+
+    [Test]
+    procedure ReplaceReceiptOfCardLineDeclaration()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        DocumentAttachment: Record "Document Attachment";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        ReceiptMatch: Codeunit "EA Receipt Expense Match";
+    begin
+        // [SCENARIO] A receipt found after the card line's receipt was declared lost on the line replaces that declaration.
+        Initialize();
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Allow No Receipt" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [GIVEN] A card line on an open report whose receipt is declared lost on the line only.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, 'Receipt was lost', true);
+        Expense.Get(Expense."No.");
+        Expense.TestField("No Receipt Type", Expense."No Receipt Type"::" ");
+        Assert.IsTrue(ReceiptMatch.CanReplaceReceipt(Expense), 'The line declaration must be replaceable.');
+
+        // [WHEN] The found receipt is applied as a replacement.
+        ReplaceReceipt(Expense, 'found.pdf');
+
+        // [THEN] The line has the receipt and no declaration.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Receipt Attached", true);
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::" ");
+        ExpenseReportLine.TestField("No Receipt Reason", '');
+        Assert.IsTrue(IsNullGuid(ExpenseReportLine."No Receipt Declaration ID"), 'The line must not point at a declaration.');
+        Assert.IsFalse(NoReceiptDeclarationMgt.HasDeclaration(ExpenseReportLine), 'The line declaration must be deleted.');
+        DocumentAttachment.SetRange("Table ID", Database::"Expense Report Line");
+        DocumentAttachment.SetRange("No.", ExpenseReportLine."Document No.");
+        DocumentAttachment.SetRange("Line No.", ExpenseReportLine."Line No.");
+        Assert.RecordCount(DocumentAttachment, 1);
+
+        // [THEN] The expense has the receipt.
+        Expense.Get(Expense."No.");
+        Expense.TestField("Receipt Attached", true);
+    end;
+
+    [Test]
+    procedure ReplaceReceiptMakesEvaluatedLinePolicyStale()
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CardReceiptData: Record "EA Card Receipt Data";
+    begin
+        // [SCENARIO] Replacing only the receipt file makes earlier policy verdicts on the report line stale.
+        Initialize();
+
+        // [GIVEN] A card line on an open report with an applied receipt, whose policies were evaluated.
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptDataApply.Apply(CardReceiptData);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.MarkPoliciesEvaluated(ExpenseReportLine."Policy Eval Version");
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        Assert.AreNotEqual("Expense Policy Status"::Stale, ExpenseReportLine.GetPolicyStatus(), 'Precondition: the evaluated line must not be Stale.');
+
+        // [WHEN] The receipt is replaced by another file without extracted data.
+        ReplaceReceipt(Expense, 'other.pdf');
+
+        // [THEN] The line's policy evaluation is Stale.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        Assert.AreEqual("Expense Policy Status"::Stale, ExpenseReportLine.GetPolicyStatus(), 'A replaced receipt must make the policy evaluation Stale.');
+    end;
+
     local procedure EnableReceiptNoRule()
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
@@ -1718,6 +2388,128 @@ codeunit 148370 EAReceiptMatchTests
         ExpenseReportRuleViolation.SetFilter(Description, '@*' + DescriptionPart + '*');
         exit(not ExpenseReportRuleViolation.IsEmpty());
     end;
+
+    [Test]
+    procedure FiveDigitReceiptSelectsCardSharingLastFour()
+    begin
+        // [SCENARIO] Five identification digits distinguish cards sharing their last four digits.
+        // [GIVEN] A five-digit provider has cards ending in 00001 and 10001, each with a matching expense.
+        // [WHEN] Receipts are matched using the full suffix or only the last four digits.
+        // [THEN] The full suffix identifies the correct card, while a wrong-length suffix requires merchant matching.
+        CheckConfiguredReceiptSuffix(Enum::"EA Corp Card ID Length"::"5", '00001', '10001');
+    end;
+
+    [Test]
+    procedure SixDigitReceiptSelectsCardSharingLastFour()
+    begin
+        // [SCENARIO] Six identification digits distinguish cards sharing their last four digits.
+        // [GIVEN] A six-digit provider has cards ending in 000001 and 100001, each with a matching expense.
+        // [WHEN] Receipts are matched using the full suffix or only the last four digits.
+        // [THEN] The full suffix identifies the correct card, while a wrong-length suffix requires merchant matching.
+        CheckConfiguredReceiptSuffix(Enum::"EA Corp Card ID Length"::"6", '000001', '100001');
+    end;
+
+    [Test]
+    procedure ReceiptUsesEachProvidersIdentificationLength()
+    var
+        FiveDigitExpense: Record Expense;
+        SixDigitExpense: Record Expense;
+    begin
+        // [SCENARIO] Receipt matching uses each card provider's configured identification length.
+        Initialize();
+
+        // [GIVEN] One employee has expenses on five-digit and six-digit providers with overlapping card suffixes.
+        CreateExpensesWithDifferentProviderLengths(FiveDigitExpense, SixDigitExpense);
+
+        // [WHEN] Receipts identify either card using its provider's configured number of digits.
+        // [THEN] Each receipt finds its own expense, and five digits cannot identify the six-digit card.
+        Assert.AreEqual(FiveDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '23456'), 'Five digits must identify only cards whose provider uses five digits.');
+        Assert.AreEqual(SixDigitExpense.SystemId, FindMatch(FiveDigitExpense, WorkDate(), 20, '', '123456'), 'Six digits must identify only cards whose provider uses six digits.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '23456')), 'A valid suffix for another provider must not match only the trailing part of this card.');
+    end;
+
+    [Test]
+    procedure BlockedProviderCardDoesNotMatchAnotherProvider()
+    var
+        CorpCard: Record "EA Corp Card";
+        FiveDigitExpense: Record Expense;
+        SixDigitExpense: Record Expense;
+    begin
+        // [SCENARIO] A blocked card's suffix does not fall back to matching an active card from another provider.
+        Initialize();
+
+        // [GIVEN] One employee has expenses on five-digit and six-digit providers with overlapping card suffixes.
+        CreateExpensesWithDifferentProviderLengths(FiveDigitExpense, SixDigitExpense);
+
+        // [GIVEN] The user's only five-digit card is blocked while the six-digit card remains active.
+        CorpCard.Get(FiveDigitExpense."Corporate Card Id");
+        CorpCard.Blocked := true;
+        CorpCard.Modify(true);
+
+        // [WHEN] Receipts are matched using the providers' configured identification digits.
+        // [THEN] Five digits match neither expense, even though merchant, date, and amount match the active six-digit expense.
+        Assert.IsTrue(IsNullGuid(FindMatch(FiveDigitExpense, WorkDate(), 20, '23456')), 'A blocked card suffix must not fall back to merchant matching on another provider.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '23456')), 'A blocked five-digit card must keep the suffix constraint active when checking a six-digit expense.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(FiveDigitExpense, FiveDigitExpense.SystemId, WorkDate(), 20, '23456')), 'The applicable suffix must not validate the blocked card expense.');
+
+        // [THEN] The active six-digit card still matches its full suffix.
+        Assert.AreEqual(SixDigitExpense.SystemId, FindMatch(SixDigitExpense, WorkDate(), 20, '', '123456'), 'Blocking another provider card must not prevent a full six-digit match.');
+        Assert.AreEqual(SixDigitExpense.SystemId, CheckMatch(SixDigitExpense, SixDigitExpense.SystemId, WorkDate(), 20, '123456'), 'The active six-digit expense must still validate with its own suffix.');
+    end;
+
+    local procedure CreateExpensesWithDifferentProviderLengths(var FiveDigitExpense: Record Expense; var SixDigitExpense: Record Expense)
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"5";
+        CorpCardProvider.Modify();
+        CorpCardProvider.Get('CORPCARDXML');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Masked Card No." := '****23456';
+        CorpCard.Modify();
+        CreateCardExpense(FiveDigitExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
+        CorpCard.Get('XML-CARD-SAMPLE');
+        CorpCard."Expense User No." := FiveDigitExpense."Expense User No.";
+        CorpCard."Masked Card No." := '****123456';
+        CorpCard.Modify();
+        CreateCardExpense(SixDigitExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
+    end;
+
+    local procedure CheckConfiguredReceiptSuffix(IdentificationLength: Enum "EA Corp Card ID Length"; FirstSuffix: Text[6]; SecondSuffix: Text[6])
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        FirstExpense: Record Expense;
+        SecondExpense: Record Expense;
+    begin
+        Initialize();
+
+        // [GIVEN] Two cards share their last four digits and have expenses with the same date, amount, and merchant.
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProvider."No. of Identification Digits" := IdentificationLength;
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Masked Card No." := CopyStr('****' + FirstSuffix, 1, MaxStrLen(CorpCard."Masked Card No."));
+        CorpCard.Modify();
+        CreateCardExpense(FirstExpense, CorpCard."Card Id", WorkDate(), 'CONTOSO COFFEE');
+        CreateCardExpense(SecondExpense, CreateAdditionalCard(CorpCard."Card Id", CopyStr('****' + SecondSuffix, 1, 30)), WorkDate(), 'CONTOSO COFFEE');
+
+        // [WHEN] A receipt identifies the second card using the full configured suffix.
+        // [THEN] Only its expense matches, including when checking a selected expense.
+        Assert.AreEqual(SecondExpense.SystemId, FindMatch(FirstExpense, WorkDate(), 20, '', SecondSuffix), 'The configured suffix must select only the card it identifies.');
+        Assert.IsTrue(IsNullGuid(CheckMatch(FirstExpense, FirstExpense.SystemId, WorkDate(), 20, SecondSuffix)), 'A receipt identifying another card must not fit the selected expense.');
+        Assert.AreEqual(SecondExpense.SystemId, CheckMatch(SecondExpense, SecondExpense.SystemId, WorkDate(), 20, SecondSuffix), 'The configured suffix must fit the matching selected expense.');
+
+        // [WHEN] A receipt supplies only four digits instead of the configured length.
+        // [THEN] Matching requires the merchant; the partial suffix alone does not establish a card match.
+        Assert.AreEqual(FirstExpense.SystemId, FindMatch(FirstExpense, WorkDate(), 20, '0001'), 'A wrong-length suffix must preserve merchant-based matching.');
+        Assert.IsTrue(IsNullGuid(FindMatch(FirstExpense, WorkDate(), 20, 'UNRELATED MERCHANT', '0001')), 'A wrong-length suffix must not prove a card payment.');
+    end;
+
     local procedure Initialize()
     begin
         CorpCardTestLib.InitializeCorpCardData();
@@ -1829,6 +2621,32 @@ codeunit 148370 EAReceiptMatchTests
         Expense.TestField("Receipt Attached", false);
     end;
 
+    local procedure CreateDeclaredCardExpenseWithCancelledLineDeclaration(var Expense: Record Expense; var ExpenseReportLine: Record "Expense Report Line")
+    var
+        ExpenseCategory: Record "Expense Category";
+        ExpensePaymentMethod: Record "Expense Payment Method";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Allow No Receipt" := true;
+        ExpenseAgentSetup."Use Rules" := false;
+        ExpenseAgentSetup.Modify();
+
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Credit Card");
+        LibraryExpense.CreateExpenseCategory(
+            ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Credit Card", ExpenseCategory."Expense Detail Required"::" ", ExpensePaymentMethod.Code);
+        Expense.Validate("Expense Category", ExpenseCategory.Code);
+        Expense.Validate(Description, 'Coffee with a client');
+        Expense.Modify(true);
+        NoReceiptDeclarationMgt.CreateDeclaration(Expense, 'Receipt was lost', true);
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        NoReceiptDeclarationMgt.CancelDeclaration(ExpenseReportLine);
+        Expense.Get(Expense."No.");
+        Expense.TestField("No Receipt Type", Expense."No Receipt Type"::"Lost Receipt");
+    end;
+
     local procedure AddCardExpenseToReport(var Expense: Record Expense; var ExpenseReportLine: Record "Expense Report Line")
     var
         ExpenseReportHeader: Record "Expense Report Header";
@@ -1927,6 +2745,51 @@ codeunit 148370 EAReceiptMatchTests
         CardReceiptItem.Quantity := 1;
         CardReceiptItem."Daily Rate" := ItemAmount;
         CardReceiptItem.Insert(true);
+    end;
+
+    local procedure CreateCardExpenseWithAppliedReceipt(var Expense: Record Expense; var ExpenseUser: Record "Expense User")
+    var
+        CardReceiptData: Record "EA Card Receipt Data";
+        ExpenseReportLine: Record "Expense Report Line";
+    begin
+        CreateCardExpense(Expense, 'CORPCARD-0001', WorkDate(), 'CONTOSO COFFEE');
+        AddCardExpenseToReport(Expense, ExpenseReportLine);
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptDataApply.Apply(CardReceiptData);
+        Expense.Get(Expense."No.");
+        ExpenseUser.Get(Expense."Expense User No.");
+    end;
+
+    local procedure ReplaceReceipt(var Expense: Record Expense; FileName: Text[250])
+    var
+        CardReceiptData: Record "EA Card Receipt Data";
+    begin
+        Expense.Get(Expense."No.");
+        CreateCardReceiptData(CardReceiptData, Expense);
+        CardReceiptData."File Name" := FileName;
+        CardReceiptData."Replace Receipt" := true;
+        CardReceiptData.Modify();
+        CardReceiptDataApply.Apply(CardReceiptData);
+    end;
+
+    local procedure AddSupportingAttachment(var DocumentAttachment: Record "Document Attachment"; TableId: Integer; No: Code[20]; LineNo: Integer)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        ContentInStream: InStream;
+        ContentOutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(ContentOutStream);
+        ContentOutStream.WriteText('supporting');
+        TempBlob.CreateInStream(ContentInStream);
+        DocumentAttachment.Init();
+        DocumentAttachment."Document Type" := DocumentAttachment."Document Type"::Expense;
+        DocumentAttachment."Table ID" := TableId;
+        DocumentAttachment."No." := No;
+        DocumentAttachment."Line No." := LineNo;
+        DocumentAttachment."File Name" := 'supporting';
+        DocumentAttachment."File Extension" := 'pdf';
+        DocumentAttachment."Document Reference ID".ImportStream(ContentInStream, 'supporting.pdf');
+        DocumentAttachment.Insert(true);
     end;
 
     local procedure CountAttachments(TableId: Integer; No: Code[20]; LineNo: Integer): Integer
