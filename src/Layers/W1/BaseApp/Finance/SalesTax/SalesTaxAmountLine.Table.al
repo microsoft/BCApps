@@ -210,7 +210,6 @@ table 10011 "Sales Tax Amount Line"
     var
         Currency: Record Currency;
         AllowTaxDifference: Boolean;
-        PricesIncludingTax: Boolean;
         TaxAmountTxt: Label '%1% Tax', Comment = '%1 = Tax percentage';
         TaxAmountLbl: Label 'Tax Amount';
         NegativeTaxAmountErr: Label '%1 must not be negative.', Comment = '%1 = Tax Amount field caption';
@@ -248,7 +247,8 @@ table 10011 "Sales Tax Amount Line"
 
     procedure CheckTaxDifference(NewCurrencyCode: Code[10]; NewAllowTaxDifference: Boolean; NewPricesIncludingTax: Boolean)
     begin
-        InitGlobals(NewCurrencyCode, NewAllowTaxDifference, NewPricesIncludingTax);
+        if NewPricesIncludingTax then;
+        InitGlobals(NewCurrencyCode, NewAllowTaxDifference);
         if not AllowTaxDifference then
             TestField("Tax Difference", 0);
         if Abs("Tax Difference") > Currency."Max. VAT Difference Allowed" then
@@ -257,11 +257,10 @@ table 10011 "Sales Tax Amount Line"
               Currency.FieldCaption("Max. VAT Difference Allowed"), Currency."Max. VAT Difference Allowed");
     end;
 
-    local procedure InitGlobals(NewCurrencyCode: Code[10]; NewAllowTaxDifference: Boolean; NewPricesIncludingTax: Boolean)
+    local procedure InitGlobals(NewCurrencyCode: Code[10]; NewAllowTaxDifference: Boolean)
     begin
         SetCurrency(NewCurrencyCode);
         AllowTaxDifference := NewAllowTaxDifference;
-        PricesIncludingTax := NewPricesIncludingTax;
     end;
 
     local procedure SetCurrency(CurrencyCode: Code[10])

@@ -598,13 +598,14 @@ codeunit 412 "Sales Tax Document Integration"
         TaxDifference: Record "Sales Tax Amount Difference";
         PostedArea: Enum "Sales Tax Document Area";
     begin
-        if DocumentArea = DocumentArea::Sales then
-            PostedArea := PostedArea::"Posted Sale"
-        else
-            if DocumentArea = DocumentArea::Service then
-                PostedArea := PostedArea::"Posted Service"
+        case DocumentArea of
+            DocumentArea::Sales:
+                PostedArea := PostedArea::"Posted Sale";
+            DocumentArea::Service:
+                PostedArea := PostedArea::"Posted Service";
             else
                 PostedArea := PostedArea::"Posted Purchase";
+        end;
         TaxDifference.CopyTaxDifferenceRecords(
             DocumentArea, DocumentType, DocumentNo, PostedArea, PostedDocumentType, PostedDocumentNo);
         TaxDifference.ClearDocDifference(DocumentArea.AsInteger(), DocumentType, DocumentNo);
@@ -1134,7 +1135,7 @@ codeunit 412 "Sales Tax Document Integration"
     var
         TaxDifference: Record "Sales Tax Amount Difference";
         Currency: Record Currency;
-        OtherEditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        TempOtherEditedTaxLine: Record "Sales Tax Amount Line" temporary;
         CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         TotalDifference: Decimal;
         MaxDifference: Decimal;
@@ -1184,14 +1185,14 @@ codeunit 412 "Sales Tax Document Integration"
                         TaxDifference.SetRange("Tax %", EditedTaxLine."Tax %");
                         if not TaxDifference.IsEmpty() then
                             Error(OppositeTaxDifferenceErr);
-                        OtherEditedTaxLine.Copy(EditedTaxLine, true);
-                        OtherEditedTaxLine.Reset();
-                        if OtherEditedTaxLine.Get(
+                        TempOtherEditedTaxLine.Copy(EditedTaxLine, true);
+                        TempOtherEditedTaxLine.Reset();
+                        if TempOtherEditedTaxLine.Get(
                             EditedTaxLine."Tax Area Code for Key", EditedTaxLine."Tax Jurisdiction Code", EditedTaxLine."Tax %",
                             EditedTaxLine."Tax Group Code", EditedTaxLine."Expense/Capitalize", EditedTaxLine."Tax Type",
                             EditedTaxLine."Use Tax", not EditedTaxLine.Positive)
                         then
-                            if OtherEditedTaxLine."Tax Difference" <> 0 then
+                            if TempOtherEditedTaxLine."Tax Difference" <> 0 then
                                 Error(OppositeTaxDifferenceErr);
                     end;
                 end;

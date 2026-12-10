@@ -29,8 +29,14 @@ codeunit 5986 "Serv-Amounts Mgt."
     var
         Currency: Record Currency;
         SalesSetup: Record "Sales & Receivables Setup";
+        TempDocumentTaxServiceLine: Record "Service Line" temporary;
+        TempDocumentTaxSourceLine: Record "Service Line" temporary;
+        TempDocumentTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        DocumentTaxServiceHeader: Record "Service Header";
         DimBufMgt: Codeunit "Dimension Buffer Management";
         UOMMgt: Codeunit "Unit of Measure Management";
+        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
         RoundingLineNo: Integer;
 #pragma warning disable AA0074
         Text016: Label 'VAT Amount';
@@ -41,12 +47,6 @@ codeunit 5986 "Serv-Amounts Mgt."
         RoundingLineIsInserted: Boolean;
         IsInitialized: Boolean;
         SuppressCommit: Boolean;
-        TempDocumentTaxServiceLine: Record "Service Line" temporary;
-        TempDocumentTaxSourceLine: Record "Service Line" temporary;
-        TempDocumentTaxAmountLine: Record "Sales Tax Amount Line" temporary;
-        DocumentTaxServiceHeader: Record "Service Header";
-        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
-        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
         DocumentTaxPrepared: Boolean;
         DocumentTaxQtyType: Integer;
         DocumentTaxAmountLCY: Decimal;

@@ -58,18 +58,18 @@ codeunit 442 "Sales-Post Prepayments"
         GenPostingSetup: Record "General Posting Setup";
         TempGlobalPrepmtInvLineBuf: Record "Prepayment Inv. Line Buffer" temporary;
         TempSalesLine: Record "Sales Line" temporary;
+        TempDocumentTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
+        TempDocumentRoundingTax: Record "Sales Tax Amount Line" temporary;
         GenJournalTemplate: Record "Gen. Journal Template";
         ErrorMessageMgt: Codeunit "Error Message Management";
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxPrepayment: Codeunit "Sales Tax Prepayment Mgt.";
         PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
         SuppressCommit: Boolean;
         PreviewMode: Boolean;
-        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
-        DocumentTaxPrepayment: Codeunit "Sales Tax Prepayment Mgt.";
-        TempDocumentTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
-        TempDocumentRoundingTax: Record "Sales Tax Amount Line" temporary;
         DocumentTaxEnabled: Boolean;
         DocumentTaxAllocatedLCY: Decimal;
 

@@ -219,9 +219,9 @@ codeunit 5988 "Serv-Documents Mgt."
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary;
         TempTaxServiceLine: Record "Service Line" temporary;
-        DocumentTaxIntegration: Codeunit "Sales Tax Document Integration";
         DummyTrackingSpecification: Record "Tracking Specification";
         Item: Record Item;
+        DocumentTaxIntegration: Codeunit "Sales Tax Document Integration";
         ServItemMgt: Codeunit ServItemManagement;
         ErrorContextElementProcessLine: Codeunit "Error Context Element";
         ErrorContextElementPostLine: Codeunit "Error Context Element";

@@ -1335,18 +1335,6 @@ page 5914 "Service Order Statistics"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label 'Service %1 Statistics';
-#pragma warning restore AA0470
-        Text001: Label 'Total';
-        Text002: Label 'Amount';
-#pragma warning disable AA0470
-        Text003: Label '%1 must not be 0.';
-        Text004: Label '%1 must not be greater than %2.';
-        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.', Comment = 'You cannot change the invoice discount because there is a Cust. Invoice Disc. record for Invoice Disc. Code 10000.';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         Cust: Record Customer;
         SalesSetup: Record "Sales & Receivables Setup";
         ServAmtsMgt: Codeunit "Serv-Amounts Mgt.";
@@ -1364,6 +1352,16 @@ page 5914 "Service Order Statistics"
         AllowInvDisc: Boolean;
         AllowVATDifference: Boolean;
 #pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label 'Service %1 Statistics';
+#pragma warning restore AA0470
+        Text001: Label 'Total';
+        Text002: Label 'Amount';
+#pragma warning disable AA0470
+        Text003: Label '%1 must not be 0.';
+        Text004: Label '%1 must not be greater than %2.';
+        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.', Comment = 'You cannot change the invoice discount because there is a Cust. Invoice Disc. record for Invoice Disc. Code 10000.';
+#pragma warning restore AA0470
         Text006: Label 'Placeholder';
 #pragma warning restore AA0074
 
@@ -1372,12 +1370,12 @@ page 5914 "Service Order Statistics"
         TempVATAmountLine2: Record "VAT Amount Line" temporary;
         TempVATAmountLine3: Record "VAT Amount Line" temporary;
         TempDocumentTaxLine: array[3] of Record "Sales Tax Amount Line" temporary;
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
-        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
-        DocumentTaxEnabled: Boolean;
         TotalServLine: array[7] of Record "Service Line";
         TotalServLineLCY: array[7] of Record "Service Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
         VATLinesForm: Page "VAT Amount Lines";
+        DocumentTaxEnabled: Boolean;
         TotalAmount1: array[7] of Decimal;
         TotalAmount2: array[7] of Decimal;
         i: Integer;

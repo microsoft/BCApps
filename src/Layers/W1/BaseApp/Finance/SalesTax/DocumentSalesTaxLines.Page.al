@@ -128,34 +128,34 @@ page 581 "Document Sales Tax Lines"
 
     procedure GetLines(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
     var
-        SourceLine: Record "Sales Tax Amount Line" temporary;
+        TempSourceLine: Record "Sales Tax Amount Line" temporary;
     begin
         TempSalesTaxAmountLine.Reset();
         TempSalesTaxAmountLine.DeleteAll();
-        SourceLine.Copy(Rec, true);
-        SourceLine.Reset();
-        if SourceLine.FindSet() then
+        TempSourceLine.Copy(Rec, true);
+        TempSourceLine.Reset();
+        if TempSourceLine.FindSet() then
             repeat
-                TempSalesTaxAmountLine := SourceLine;
+                TempSalesTaxAmountLine := TempSourceLine;
                 TempSalesTaxAmountLine.Insert();
-            until SourceLine.Next() = 0;
+            until TempSourceLine.Next() = 0;
     end;
 
     local procedure CheckTaxDifferences()
     var
-        SourceLine: Record "Sales Tax Amount Line" temporary;
+        TempSourceLine: Record "Sales Tax Amount Line" temporary;
         TotalDifference: Decimal;
     begin
         if not AllowTaxDifference or (Rec."Tax Jurisdiction Code" = '') then
             Rec.TestField("Tax Difference", 0);
         TotalDifference := Abs(Rec."Tax Difference");
-        SourceLine.Copy(Rec, true);
-        SourceLine.Reset();
-        if SourceLine.FindSet() then
+        TempSourceLine.Copy(Rec, true);
+        TempSourceLine.Reset();
+        if TempSourceLine.FindSet() then
             repeat
-                if SourceLine.RecordId <> Rec.RecordId then
-                    TotalDifference += Abs(SourceLine."Tax Difference");
-            until SourceLine.Next() = 0;
+                if TempSourceLine.RecordId <> Rec.RecordId then
+                    TotalDifference += Abs(TempSourceLine."Tax Difference");
+            until TempSourceLine.Next() = 0;
         if TotalDifference > MaxTaxDifference then
             Error(TaxDifferenceLimitErr, MaxTaxDifference);
     end;

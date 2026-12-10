@@ -781,11 +781,11 @@ page 6030 "Service Statistics"
         Cust: Record Customer;
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary;
+        SalesSetup: Record "Sales & Receivables Setup";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
-        DocumentTaxEnabled: Boolean;
-        SalesSetup: Record "Sales & Receivables Setup";
         ServAmtsMgt: Codeunit "Serv-Amounts Mgt.";
+        DocumentTaxEnabled: Boolean;
         TotalAmount1: array[7] of Decimal;
         TotalAmount2: array[7] of Decimal;
         AdjProfitPct: array[7] of Decimal;
