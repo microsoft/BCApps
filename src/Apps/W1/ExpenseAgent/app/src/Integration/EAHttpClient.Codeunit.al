@@ -30,8 +30,7 @@ codeunit 6941 "EA Http Client"
         SubmitExpenseEndpointLbl: Label '/api/v1.0/expenses/process', Locked = true;
         RegisterErpConfigEndpointLbl: Label '/api/v1.0/erp/config', Locked = true;
         ContentTypeLbl: Label 'multipart/form-data; boundary=%1', Locked = true;
-        ErpRegistrationFailedErr: Label 'We couldn''t register this environment with the Expense Agent service. Try again, and if the problem continues, contact your administrator or Microsoft support.';
-        ErpUnregistrationFailedErr: Label 'We couldn''t unregister this environment from the Expense Agent service. Try again, and if the problem continues, contact your administrator or Microsoft support.';
+        ErpConfigRequestFailedErr: Label 'We couldn''t update the registration of this environment with the Expense Agent service. Try again, and if the problem continues, contact your administrator or Microsoft support.';
         CouldNotGetAccessTokenErr: Label 'We couldn''t sign in to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
         ErpConfigServiceUnreachableErr: Label 'We couldn''t connect to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
         ErpConfigCanConfigureRequiredErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to turn on Can Configure Agent for you in Agent Access Control in Expense Management Setup.';
@@ -54,7 +53,6 @@ codeunit 6941 "EA Http Client"
         AuthFailedCodeTok: Label 'AUTH_FAILED', Locked = true;
         ServiceErrorCodePropertyTok: Label 'errorCode', Locked = true;
         ServiceErpMessagePropertyTok: Label 'erpMessage', Locked = true;
-        ServiceErrorCodeCharactersTok: Label 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_', Locked = true;
         HttpMethodDimensionTok: Label 'HttpMethod', Locked = true;
         HttpStatusCodeDimensionTok: Label 'HttpStatusCode', Locked = true;
         ServiceErrorCodeDimensionTok: Label 'ServiceErrorCode', Locked = true;
@@ -563,7 +561,7 @@ codeunit 6941 "EA Http Client"
         CorrelationId := CreateGuid();
         if not GetExpenseAgentBaseUrl(UseCanaryEndpoint, BaseUrl) then begin
             FailureErrorInfo := GetErpConfigFailureErrorInfo(HttpMethod, false, 0, '', CorrelationId);
-            FailureErrorInfo.Message := GetErpConfigGenericFailureMessage(HttpMethod);
+            FailureErrorInfo.Message := ErpConfigRequestFailedErr;
             Error(FailureErrorInfo);
         end;
 
@@ -658,7 +656,7 @@ codeunit 6941 "EA Http Client"
             429, 503:
                 FailureErrorInfo.Message := ErpConfigTemporarilyUnavailableErr;
             else
-                FailureErrorInfo.Message := GetErpConfigGenericFailureMessage(HttpMethod);
+                FailureErrorInfo.Message := ErpConfigRequestFailedErr;
         end;
     end;
 
@@ -695,90 +693,44 @@ codeunit 6941 "EA Http Client"
 
     /// <summary>
     /// Adds the service's erpMessage, the sanitized permission text reported by Business Central, as a second line.
-    /// The text is shown as-is only if it is short and has no control characters; otherwise only the message is returned.
     /// </summary>
     local procedure AddServiceErpMessage(Message: Text; ResponseBody: Text): Text
     var
         ErpMessage: Text;
         LineBreak: Char;
     begin
-        if not TryReadServiceErpMessage(ResponseBody, ErpMessage) then
-            exit(Message);
-        ErpMessage := DelChr(ErpMessage, '<>', ' ');
+        ErpMessage := GetResponseText(ResponseBody, ServiceErpMessagePropertyTok);
         if (ErpMessage = '') or (StrLen(ErpMessage) > 300) then
-            exit(Message);
-        if DelChr(ErpMessage, '=', GetControlCharacters()) <> ErpMessage then
             exit(Message);
         LineBreak := 10;
         exit(Message + Format(LineBreak) + ErpMessage);
     end;
 
-    [TryFunction]
-    local procedure TryReadServiceErpMessage(ResponseBody: Text; var ErpMessage: Text)
-    var
-        ResponseJson: JsonObject;
-        ErpMessageToken: JsonToken;
-    begin
-        ErpMessage := '';
-        ResponseJson.ReadFrom(ResponseBody);
-        ResponseJson.Get(ServiceErpMessagePropertyTok, ErpMessageToken);
-        ErpMessage := ErpMessageToken.AsValue().AsText();
-    end;
-
-    local procedure GetControlCharacters() ControlCharacters: Text
-    var
-        CharacterCode: Integer;
-        Character: Char;
-    begin
-        for CharacterCode := 0 to 31 do begin
-            Character := CharacterCode;
-            ControlCharacters += Format(Character);
-        end;
-    end;
-    local procedure GetErpConfigGenericFailureMessage(HttpMethod: Text): Text
-    begin
-        if HttpMethod = 'DELETE' then
-            exit(ErpUnregistrationFailedErr);
-        exit(ErpRegistrationFailedErr);
-    end;
-
-    /// <summary>
-    /// Returns the errorCode of an RFC 9457 problem response, or an empty text when the body has no well-formed code.
-    /// Only upper-case letters, digits and underscores are accepted so that free text from the body never reaches telemetry or the UI.
-    /// </summary>
     local procedure GetServiceErrorCode(ResponseBody: Text): Text
-    var
-        ServiceErrorCode: Text;
     begin
-        if ResponseBody = '' then
-            exit('');
-        if not TryReadServiceErrorCode(ResponseBody, ServiceErrorCode) then
-            exit('');
-        if (ServiceErrorCode = '') or (StrLen(ServiceErrorCode) > 100) then
-            exit('');
-        if DelChr(ServiceErrorCode, '=', ServiceErrorCodeCharactersTok) <> '' then
-            exit('');
-        exit(ServiceErrorCode);
+        exit(GetResponseText(ResponseBody, ServiceErrorCodePropertyTok));
+    end;
+
+    local procedure GetResponseText(ResponseBody: Text; PropertyName: Text): Text
+    var
+        Value: Text;
+    begin
+        if TryReadResponseText(ResponseBody, PropertyName, Value) then
+            exit(Value);
+        exit('');
     end;
 
     [TryFunction]
-    local procedure TryReadServiceErrorCode(ResponseBody: Text; var ServiceErrorCode: Text)
+    local procedure TryReadResponseText(ResponseBody: Text; PropertyName: Text; var Value: Text)
     var
         ResponseJson: JsonObject;
-        ErrorCodeToken: JsonToken;
+        ValueToken: JsonToken;
     begin
-        ServiceErrorCode := '';
-        if not ResponseJson.ReadFrom(ResponseBody) then
-            exit;
-        if not ResponseJson.Get(ServiceErrorCodePropertyTok, ErrorCodeToken) then
-            exit;
-        if not ErrorCodeToken.IsValue() then
-            exit;
-        if ErrorCodeToken.AsValue().IsNull() then
-            exit;
-        ServiceErrorCode := ErrorCodeToken.AsValue().AsText();
+        Value := '';
+        ResponseJson.ReadFrom(ResponseBody);
+        ResponseJson.Get(PropertyName, ValueToken);
+        Value := ValueToken.AsValue().AsText();
     end;
-
     local procedure BuildErpConfigJson(): Text
     var
         Company: Record Company;

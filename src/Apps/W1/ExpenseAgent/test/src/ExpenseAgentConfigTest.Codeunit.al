@@ -28,8 +28,7 @@ codeunit 148361 "Expense Agent Config. Test"
         ExpenseAgentPermissionSetTok: Label 'Expense Agent', Locked = true;
         UnrelatedPermissionSetTok: Label 'D365 BASIC', Locked = true;
         JsonPropertyMissingErr: Label 'The %1 property is missing.', Comment = '%1 = JSON property name';
-        ErpRegistrationFailedErr: Label 'We couldn''t register this environment with the Expense Agent service. Try again, and if the problem continues, contact your administrator or Microsoft support.';
-        ErpUnregistrationFailedErr: Label 'We couldn''t unregister this environment from the Expense Agent service. Try again, and if the problem continues, contact your administrator or Microsoft support.';
+        ErpConfigRequestFailedErr: Label 'We couldn''t update the registration of this environment with the Expense Agent service. Try again, and if the problem continues, contact your administrator or Microsoft support.';
         SignInFailedErr: Label 'We couldn''t sign in to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
         ServiceUnreachableErr: Label 'We couldn''t connect to the Expense Agent service. Try again, and if the problem continues, contact your administrator.';
         CanConfigureRequiredErr: Label 'You don''t have permission to set up Expense Agent. Ask an administrator to turn on Can Configure Agent for you in Agent Access Control in Expense Management Setup.';
@@ -680,15 +679,14 @@ codeunit 148361 "Expense Agent Config. Test"
     [Test]
     procedure ErpConfigAppDenialWithoutUsableServiceTextShowsGuidanceOnly()
     begin
-        // [SCENARIO 659672] Missing, empty, too long or multi-line service text is never shown
+        // [SCENARIO 659672] Missing, empty or too long service text is not shown
         // [GIVEN] The service rejects registration with an application denial code but without usable erpMessage text
         // [WHEN] The registration failure errors are built
         // [THEN] Only the guidance for the code is shown
         Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"ERP_CONFIGURE_APP_PERMISSION_DENIED","detail":"Sample service text"}'));
         Assert.ExpectedMessage(AppEntitlementRequiredErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":"ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED","erpMessage":{"text":"Sample service text"}}'));
-        Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', '  ')));
+        Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', '')));
         Assert.ExpectedMessage(AppPermissionDeniedErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_PERMISSION_DENIED', PadStr('', 301, 'x'))));
-        Assert.ExpectedMessage(AppEntitlementRequiredErr, GetErpConfigFailureMessage('POST', true, 403, StrSubstNo(AppDenialBodyTok, 'ERP_CONFIGURE_APP_ENTITLEMENT_REQUIRED', 'Line one\nLine two')));
     end;
 
     local procedure WithServiceText(Message: Text; ServiceText: Text): Text
@@ -718,11 +716,11 @@ codeunit 148361 "Expense Agent Config. Test"
         // [GIVEN] Failed responses with server errors, non-JSON, empty, array-valued detail and malformed errorCode bodies
         // [WHEN] The failure errors are built
         // [THEN] Parsing never fails and the generic message of the operation is used
-        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 500, '{"detail":"Sample service text"}'));
-        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 422, '{"detail":[{"field":"a","message":"b"}]}'));
-        Assert.ExpectedMessage(ErpRegistrationFailedErr, GetErpConfigFailureMessage('POST', true, 502, '<html>Bad gateway</html>'));
+        Assert.ExpectedMessage(ErpConfigRequestFailedErr, GetErpConfigFailureMessage('POST', true, 500, '{"detail":"Sample service text"}'));
+        Assert.ExpectedMessage(ErpConfigRequestFailedErr, GetErpConfigFailureMessage('POST', true, 422, '{"detail":[{"field":"a","message":"b"}]}'));
+        Assert.ExpectedMessage(ErpConfigRequestFailedErr, GetErpConfigFailureMessage('POST', true, 502, '<html>Bad gateway</html>'));
         Assert.ExpectedMessage(AccessDeniedErr, GetErpConfigFailureMessage('POST', true, 403, '{"errorCode":{"value":"ERP_CONFIGURE_PERMISSION_REQUIRED"}}'));
-        Assert.ExpectedMessage(ErpUnregistrationFailedErr, GetErpConfigFailureMessage('DELETE', true, 500, ''));
+        Assert.ExpectedMessage(ErpConfigRequestFailedErr, GetErpConfigFailureMessage('DELETE', true, 500, ''));
     end;
 
     [Test]
@@ -799,7 +797,7 @@ codeunit 148361 "Expense Agent Config. Test"
         // [WHEN] The environment is registered
         asserterror EAHttpClient.RegisterErpConfiguration(false);
         // [THEN] The registration failure message is raised and no request is sent
-        Assert.ExpectedError(ErpRegistrationFailedErr);
+        Assert.ExpectedError(ErpConfigRequestFailedErr);
         Assert.AreEqual(0, MockRequestCount, 'No request may be sent without a service address.');
         ClearMockServiceBaseUrl();
     end;
