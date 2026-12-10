@@ -1,8 +1,3 @@
-// ------------------------------------------------------------------------------------------------
-// Copyright (c) Microsoft Corporation. All rights reserved.
-// Licensed under the MIT License. See License.txt in the project root for license information.
-// ------------------------------------------------------------------------------------------------
-
 namespace System.Test.DataAdministration;
 
 using System.DataAdministration;
@@ -10,6 +5,19 @@ using System.Environment;
 using System.TestLibraries.DataAdministration;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
+
+// ------------------------------------------------------------------------------------------------
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License. See License.txt in the project root for license information.
+// ------------------------------------------------------------------------------------------------
+
+
+
+
+
+
+
+
 
 // These tests rely on codeunit 138704 "Reten. Pol. Test Installer"
 // if/when we get the function NavApp.GetCalllerModuleInfo(var Info: ModuleInfo) we can refactor and remove the installer dependency
@@ -41,6 +49,49 @@ codeunit 138703 "Reten. Pol. Allowed Tbl. Test"
         Assert.IsFalse(RetenPolAllowedTables.IsAllowedTable(Database::"Retention Policy Test Data Two"), 'Retention Policy Test Data Two should not be allowed');
         Assert.IsTrue(RetenPolAllowedTables.IsAllowedTable(Database::"Retention Policy Test Data 3"), 'Retention Policy Test Data 3 should be allowed');
         Assert.IsFalse(RetenPolAllowedTables.IsAllowedTable(17), 'Table 17 should not be allowed');
+    end;
+
+    [Test]
+    procedure TestAddSessionEventWhenUpgradeTagExists()
+    var
+        RetentionPolicySetup: Record "Retention Policy Setup";
+        ExistingRetentionPolicySetup: Record "Retention Policy Setup";
+        RetentionPolicyTestData: Record "Retention Policy Test Data";
+        SessionEvent: Record "Session Event";
+        RetentionPolicySetupCodeunit: Codeunit "Retention Policy Setup";
+        RetenPolAllowedTables: Codeunit "Reten. Pol. Allowed Tables";
+        RetentionPeriodCode: Code[20];
+    begin
+        PermissionsMock.Set('Retention Pol. Admin');
+
+        // [GIVEN] An existing retention policy
+        RetentionPolicySetup.Validate("Table Id", Database::"Retention Policy Test Data");
+        RetentionPolicySetup.Validate("Date Field No.", RetentionPolicyTestData.FieldNo("Datetime Field"));
+        RetentionPeriodCode := RetentionPolicySetupCodeunit.FindOrCreateRetentionPeriod(Enum::"Retention Period Enum"::"1 Week");
+        RetentionPolicySetup.Validate("Retention Period", RetentionPeriodCode);
+        RetentionPolicySetup.Validate(Manual, true);
+        RetentionPolicySetup.Validate(Enabled, true);
+        RetentionPolicySetup.Insert(true);
+        ExistingRetentionPolicySetup := RetentionPolicySetup;
+
+        // [GIVEN] Session Event is absent from the allowed tables and the existing upgrade tag is set
+        RetentionPolicyTestLibrary.AddAllowedTableWhenUpgradeTagExists(Database::"Session Event");
+
+        // [THEN] Session Event is registered with the correct date field
+        Assert.IsTrue(RetenPolAllowedTables.IsAllowedTable(Database::"Session Event"), 'Session Event should be allowed');
+        Assert.AreEqual(SessionEvent.FieldNo("Event Datetime"), RetenPolAllowedTables.GetDefaultDateFieldNo(Database::"Session Event"), 'Session Event should use Event Datetime');
+
+        // [THEN] No retention policy is created for Session Event
+        Assert.IsFalse(RetentionPolicySetup.Get(Database::"Session Event"), 'A retention policy should not be created for Session Event');
+
+        // [THEN] The existing retention policy is unchanged
+        RetentionPolicySetup.Get(Database::"Retention Policy Test Data");
+        Assert.AreEqual(ExistingRetentionPolicySetup."Table Id", RetentionPolicySetup."Table Id", 'The existing policy table should not change');
+        Assert.AreEqual(ExistingRetentionPolicySetup."Date Field No.", RetentionPolicySetup."Date Field No.", 'The existing policy date field should not change');
+        Assert.AreEqual(ExistingRetentionPolicySetup."Retention Period", RetentionPolicySetup."Retention Period", 'The existing policy retention period should not change');
+        Assert.AreEqual(ExistingRetentionPolicySetup."Apply to all records", RetentionPolicySetup."Apply to all records", 'The existing policy record scope should not change');
+        Assert.AreEqual(ExistingRetentionPolicySetup.Enabled, RetentionPolicySetup.Enabled, 'The existing policy enabled state should not change');
+        Assert.AreEqual(ExistingRetentionPolicySetup.Manual, RetentionPolicySetup.Manual, 'The existing policy manual state should not change');
     end;
 
     [Test]
