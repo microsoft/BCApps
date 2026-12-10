@@ -681,7 +681,9 @@ codeunit 148311 "Expense No Rule Test"
         ActionContext: WebServiceActionContext;
         DeclarationId: Guid;
     begin
+        // [SCENARIO] An expense under the no-receipt limit can still be declared lost; cancelling restores Receipt not needed.
         Initialize();
+        // [GIVEN] Lost receipt declarations are allowed and an expense of 10 is in a category with a no-receipt limit of 50, so it is Receipt not needed.
         SetAllowNoReceipt(true);
         CreateExpenseWithNoRule(Expense, "Expense Detail Needed"::" ", "Expense Attachment Enforcement"::"Not needed under limit", true, '', 10);
         ExpenseCategory.Get(Expense."Expense Category");
@@ -692,17 +694,21 @@ codeunit 148311 "Expense No Rule Test"
         Expense.Modify();
         Assert.AreEqual(Expense."No Receipt Type"::"Receipt not needed", Expense."No Receipt Type", 'Below the limit must be exempt.');
 
+        // [WHEN] Its receipt is declared lost.
         ExpensesAPI.SetRecord(Expense);
         ExpensesAPI.CreateNoReceiptDeclaration(ActionContext, 'Receipt was lost', true);
+        // [THEN] The expense is Lost Receipt and keeps its PDF and reason.
         Expense.Get(Expense."No.");
         Assert.AreEqual(Expense."No Receipt Type"::"Lost Receipt", Expense."No Receipt Type", 'A declaration below the limit must be kept.');
         Assert.IsTrue(NoReceiptDeclarationMgt.HasCurrentDeclaration(Expense), 'A declaration below the limit must keep its PDF.');
         Assert.AreEqual('Receipt was lost', Expense."No Receipt Reason", 'A declaration below the limit must keep its reason.');
         DeclarationId := Expense."No Receipt Declaration ID";
 
+        // [WHEN] The declaration is cancelled.
         ExpensesAPI.SetRecord(Expense);
         Clear(ActionContext);
         ExpensesAPI.CancelNoReceiptDeclaration(ActionContext);
+        // [THEN] The expense is Receipt not needed again and the PDF is removed.
         Expense.Get(Expense."No.");
         Assert.AreEqual(Expense."No Receipt Type"::"Receipt not needed", Expense."No Receipt Type", 'Cancelling below the limit must restore the exemption.');
         Assert.IsFalse(DocumentAttachment.GetBySystemId(DeclarationId), 'Cancelling must remove the declaration.');
