@@ -2257,6 +2257,15 @@ codeunit 6620 "Copy Document Mgt."
             CopyDocLines(RecalculateAmount, ToPurchLine, FromPurchLine);
 
             ToPurchLine.UpdateWithWarehouseReceive();
+            if PurchLineAmountsMatchSource(ToPurchLine, FromPurchLine) then begin
+                ToPurchLine."VAT Difference" := FromPurchLine."VAT Difference";
+                ToPurchLine."Non-Deductible VAT Diff." := FromPurchLine."Non-Deductible VAT Diff.";
+            end else
+                if (FromPurchLine."VAT Difference" <> 0) or (FromPurchLine."Non-Deductible VAT Diff." <> 0) then begin
+                    ToPurchLine."VAT Difference" := 0;
+                    ToPurchLine."Non-Deductible VAT Diff." := 0;
+                    ToPurchLine.UpdateUnitCost();
+                end;
             ToPurchLine."Pay-to Vendor No." := ToPurchHeader."Pay-to Vendor No.";
             OnUpdatePurchLineOnAfterCopyDocLine(ToPurchLine, FromPurchLine);
         end;
@@ -8038,6 +8047,7 @@ codeunit 6620 "Copy Document Mgt."
 
     local procedure CopyPurchaseJobFields(var ToPurchLine: Record "Purchase Line"; FromPurchLine: Record "Purchase Line")
     var
+        PurchLineBeforeJobFields: Record "Purchase Line";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -8045,9 +8055,31 @@ codeunit 6620 "Copy Document Mgt."
         if IsHandled then
             exit;
 
+        PurchLineBeforeJobFields := ToPurchLine;
         ToPurchLine.Validate("Job No.", FromPurchLine."Job No.");
         ToPurchLine.Validate("Job Task No.", FromPurchLine."Job Task No.");
         ToPurchLine.Validate("Job Planning Line No.", FromPurchLine."Job Planning Line No.");
+        if not RecalculateLines then begin
+            ToPurchLine."Direct Unit Cost" := PurchLineBeforeJobFields."Direct Unit Cost";
+            ToPurchLine."Line Discount %" := PurchLineBeforeJobFields."Line Discount %";
+            ToPurchLine."Line Discount Amount" := PurchLineBeforeJobFields."Line Discount Amount";
+            ToPurchLine."Inv. Discount Amount" := PurchLineBeforeJobFields."Inv. Discount Amount";
+            ToPurchLine."Inv. Disc. Amount to Invoice" := PurchLineBeforeJobFields."Inv. Disc. Amount to Invoice";
+            ToPurchLine."Allow Invoice Disc." := PurchLineBeforeJobFields."Allow Invoice Disc.";
+            ToPurchLine.UpdateAmounts();
+            ToPurchLine."Recalculate Invoice Disc." := PurchLineBeforeJobFields."Recalculate Invoice Disc.";
+            ToPurchLine.Amount := PurchLineBeforeJobFields.Amount;
+            ToPurchLine."Amount Including VAT" := PurchLineBeforeJobFields."Amount Including VAT";
+            ToPurchLine."VAT Base Amount" := PurchLineBeforeJobFields."VAT Base Amount";
+            ToPurchLine."VAT Difference" := PurchLineBeforeJobFields."VAT Difference";
+            ToPurchLine."Non-Deductible VAT Base" := PurchLineBeforeJobFields."Non-Deductible VAT Base";
+            ToPurchLine."Non-Deductible VAT Amount" := PurchLineBeforeJobFields."Non-Deductible VAT Amount";
+            ToPurchLine."Non-Deductible VAT Diff." := PurchLineBeforeJobFields."Non-Deductible VAT Diff.";
+            ToPurchLine.InitOutstandingAmount();
+            ToPurchLine.UpdateUnitCost();
+            if ToPurchLine."Deferral Code" <> '' then
+                ToPurchLine.UpdateDeferralAmounts();
+        end;
         ToPurchLine.Validate("Job Unit Price", FromPurchLine."Job Unit Price");
         ToPurchLine.Validate("Job Total Price", FromPurchLine."Job Total Price");
         ToPurchLine.Validate("Job Line Amount", FromPurchLine."Job Line Amount");
@@ -8060,6 +8092,14 @@ codeunit 6620 "Copy Document Mgt."
         ToPurchLine.Validate("Job Currency Factor", FromPurchLine."Job Currency Factor");
         ToPurchLine.Validate("Job Currency Code", FromPurchLine."Job Currency Code");
 
+    end;
+
+    local procedure PurchLineAmountsMatchSource(ToPurchLine: Record "Purchase Line"; FromPurchLine: Record "Purchase Line"): Boolean
+    begin
+        exit(
+          (Abs(ToPurchLine.Amount) = Abs(FromPurchLine.Amount)) and
+          (Abs(ToPurchLine."Amount Including VAT") = Abs(FromPurchLine."Amount Including VAT")) and
+          (Abs(ToPurchLine."VAT Base Amount") = Abs(FromPurchLine."VAT Base Amount")));
     end;
 
     local procedure CopyPurchLineExtText(ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; FromPurchHeader: Record "Purchase Header"; FromPurchLine: Record "Purchase Line"; DocLineNo: Integer; var NextLineNo: Integer)
