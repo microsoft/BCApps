@@ -39,7 +39,6 @@ codeunit 118847 "Create Dist. Item Journal"
     procedure InsertData("Item No.": Code[20]; Quantity: Decimal; "Location Code": Code[10]; "Bin Code": Code[20])
     var
         "Item Journal Line": Record "Item Journal Line";
-        Location: Record Location;
     begin
         InitItemJnlLine("Item Journal Line", XITEM, XDEFAULT);
         "Item Journal Line".Validate("Item No.", "Item No.");
@@ -49,11 +48,7 @@ codeunit 118847 "Create Dist. Item Journal"
         "Item Journal Line".Validate(Quantity, Quantity);
         "Item Journal Line".Validate("Location Code", "Location Code");
         if "Bin Code" <> '' then
-            "Item Journal Line".Validate("Bin Code", "Bin Code")
-        else begin
-            Location.Get("Location Code");
-            "Item Journal Line"."Warehouse Adjustment" := Location."Directed Put-away and Pick";
-        end;
+            "Item Journal Line".Validate("Bin Code", "Bin Code");
         "Item Journal Line".Insert(true);
     end;
 
@@ -79,3 +74,4 @@ codeunit 118847 "Create Dist. Item Journal"
         "Item Journal Line".SetUpNewLine(BlankItemJnlLine);
     end;
 }
+

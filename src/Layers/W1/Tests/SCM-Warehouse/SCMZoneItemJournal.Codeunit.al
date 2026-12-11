@@ -584,6 +584,41 @@ codeunit 137935 "SCM Zone Item Journal"
     end;
 
     [Test]
+    procedure ReclassificationDirectedDestinationBeforeBin()
+    var
+        BasicLocation: Record Location;
+        ItemJournalLine: Record "Item Journal Line";
+        xItemJournalLine: Record "Item Journal Line";
+        WMSManagement: Codeunit "WMS Management";
+    begin
+        // [SCENARIO 348232] A directed destination can be selected on a reclassification before its bin.
+        Initialize();
+
+        // [GIVEN] A reclassification from a location without directed put-away and pick.
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(BasicLocation);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Transfer, "Item Ledger Entry Type"::Transfer, 1, '');
+        ItemJournalLine.Validate("Location Code", BasicLocation.Code);
+        xItemJournalLine := ItemJournalLine;
+
+        // [WHEN] Select the directed destination, which clears its bin, and run the page's location check.
+        ItemJournalLine.Validate("New Location Code", Location.Code);
+        WMSManagement.CheckItemJnlLineLocation(ItemJournalLine, xItemJournalLine);
+
+        // [THEN] The destination bin can then be selected.
+        ItemJournalLine.Validate("New Bin Code", DestinationBin.Code);
+        ItemJournalLine.TestField("New Zone Code", DestinationBin."Zone Code");
+
+        // [WHEN] No zone at the destination allows item journals.
+        ItemJournalLine."New Bin Code" := '';
+        ItemJournalLine."New Zone Code" := '';
+        SetZoneEnabled(EnabledBin, false);
+        asserterror WMSManagement.CheckItemJnlLineLocation(ItemJournalLine, xItemJournalLine);
+
+        // [THEN] The existing directed-location restriction applies.
+        Assert.ExpectedError('You cannot reclassify');
+    end;
+
+    [Test]
     procedure ReclassificationDestinationRecheckedAtPosting()
     var
         NewLocation: Record Location;
@@ -1348,6 +1383,35 @@ codeunit 137935 "SCM Zone Item Journal"
     end;
 
     [Test]
+    procedure PhysicalJournalCountsAlternativeUnitBinContent()
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        // [SCENARIO 348232] The physical inventory journal counts bin content in the warehouse unit of measure that holds it.
+        Initialize();
+
+        // [GIVEN] Four BOX of five base units each, held only as BOX bin content.
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 5);
+        SeedStock(EnabledBin, 4, ItemUnitOfMeasure.Code);
+
+        // [WHEN] Calculate Inventory for the enabled bin.
+        CalculatePhysicalJournal(ItemJournalLine);
+
+        // [THEN] The line counts BOX, not the base unit.
+        ItemJournalLine.TestField("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        ItemJournalLine.TestField("Qty. (Calculated)", 4);
+
+        // [WHEN] Count three BOX and post.
+        SetCount(ItemJournalLine, 3);
+        PostJournal(ItemJournalLine);
+
+        // [THEN] One BOX of five base units is removed from the BOX bin content.
+        VerifyInventory(15, 15, 0);
+        VerifyLastWarehouseEntry(EnabledBin, -1, -5, ItemUnitOfMeasure.Code, 5);
+    end;
+
+    [Test]
     procedure PhysicalShortageCannotConsumeOutstandingPick()
     var
         ItemJournalLine: Record "Item Journal Line";
@@ -1419,26 +1483,61 @@ codeunit 137935 "SCM Zone Item Journal"
     end;
 
     [Test]
-    procedure ZeroDifferenceWithBlankBinCannotPost()
+    procedure DirectCountBinCannotBeCleared()
     var
         ItemJournalLine: Record "Item Journal Line";
-        PhysicalEntry: Record "Phys. Inventory Ledger Entry";
     begin
+        // [SCENARIO 348232] A direct bin count can't be turned into a location-level count by clearing its bin or zone.
         Initialize();
+
+        // [GIVEN] A calculated physical count for an enabled bin.
         SeedStock(EnabledBin, 10);
         CalculatePhysicalJournal(ItemJournalLine);
-        SetCount(ItemJournalLine, 10);
-        ItemJournalLine."Bin Code" := '';
-        ItemJournalLine."Zone Code" := '';
-        ItemJournalLine.Modify();
-        Commit();
 
-        asserterror PostJournal(ItemJournalLine);
+        // [WHEN] Clear the bin of the direct count.
+        asserterror ItemJournalLine.Validate("Bin Code", '');
 
+        // [THEN] The bin remains required.
         Assert.ExpectedError('Bin Code');
-        VerifyInventory(10, 10, 0);
-        PhysicalEntry.SetRange("Item No.", Item."No.");
-        Assert.RecordIsEmpty(PhysicalEntry);
+
+        // [WHEN] Clear the zone, which would also clear the bin.
+        ItemJournalLine.Find();
+        asserterror ItemJournalLine.Validate("Zone Code", '');
+
+        // [THEN] The bin remains required.
+        Assert.ExpectedError('Bin Code');
+    end;
+
+    [Test]
+    procedure MixedZoneLocationLevelCountPostsWithoutCountingPeriod()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        LocationLevelLine: Record "Item Journal Line";
+    begin
+        // [SCENARIO 348232] Calculate Inventory reconciliation lines for stock outside enabled zones still post at a mixed-zone location.
+        Initialize();
+
+        // [GIVEN] Stock in an enabled and a disabled zone, and an item without a counting period.
+        SeedStock(EnabledBin, 10);
+        SeedStock(DisabledBin, 3);
+        Item.TestField("Phys Invt Counting Period Code", '');
+
+        // [GIVEN] Calculate Inventory creates a direct bin line and a blank-bin location-level line.
+        CalculatePhysicalJournal(ItemJournalLine);
+        LocationLevelLine.SetRange("Journal Template Name", ItemJournalLine."Journal Template Name");
+        LocationLevelLine.SetRange("Journal Batch Name", ItemJournalLine."Journal Batch Name");
+        LocationLevelLine.SetRange("Item No.", Item."No.");
+        LocationLevelLine.SetRange("Bin Code", '');
+        Assert.RecordIsNotEmpty(LocationLevelLine);
+
+        // [WHEN] Post the zero-difference counts.
+        PostJournal(ItemJournalLine);
+
+        // [THEN] Both lines post and both warehouse zones keep their stock.
+        LocationLevelLine.SetRange("Bin Code");
+        Assert.RecordIsEmpty(LocationLevelLine);
+        VerifyInventory(13, 10, 0);
+        Assert.AreEqual(3, BinQuantity(DisabledBin), 'Disabled-zone warehouse quantity.');
     end;
 
     [Test]
@@ -2233,6 +2332,74 @@ codeunit 137935 "SCM Zone Item Journal"
         Assert.AreEqual(8, AvailableQuantity(), 'Finishing again must restore the shortage once.');
         Codeunit.Run(Codeunit::"Phys. Invt. Order-Post", PhysInvtOrderHeader);
         Assert.AreEqual(8, AvailableQuantity(), 'Posting must not double-deduct the shortage.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateOrderBinsRequestPageHandler')]
+    procedure FinishedOrderShortageProtectsAlternativeUnitStock()
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        BinContent: Record "Bin Content";
+    begin
+        // [SCENARIO 348232] A base-unit order shortage reduces the availability of stock held in another unit of measure.
+        Initialize();
+
+        // [GIVEN] Four BOX of five base units each, held only as BOX bin content.
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 5);
+        SeedStock(EnabledBin, 4, ItemUnitOfMeasure.Code);
+
+        // [GIVEN] A base-unit order whose recording counts fifteen of the twenty base units.
+        CalculatePhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, '');
+        PhysInvtOrderLine.TestField("Qty. Expected (Base)", 20);
+        RecordPhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, 15);
+
+        // [WHEN] Finish the order.
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
+
+        // [THEN] The five-unit shortage is withheld from the BOX stock available to take.
+        BinContent.Get(Location.Code, EnabledBin.Code, Item."No.", '', ItemUnitOfMeasure.Code);
+        Assert.AreEqual(15, BinContent.CalcQtyAvailToTake(0), 'A base-unit order shortage must protect stock held in another unit.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateOrderBinsRequestPageHandler')]
+    procedure FinishedOrderProtectsLotShortageOffsetByAnotherLot()
+    var
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        Recording: Record "Phys. Invt. Record Header";
+        BinContent: Record "Bin Content";
+    begin
+        // [SCENARIO 348232] A lot shortage is protected even when another lot's gain makes the order line's net difference zero.
+        Initialize();
+
+        // [GIVEN] Five units in each of two lots.
+        SetItemTracking(TempItemTrackingSetup, false, true, false);
+        PostTrackedStock(TempItemTrackingSetup, 5);
+        TempItemTrackingSetup."Lot No." := 'LOT-02';
+        PostTrackedStock(TempItemTrackingSetup, 5);
+
+        // [GIVEN] A recording that counts two of LOT-01 and eight of LOT-02.
+        CalculatePhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, '');
+        LibraryInventory.CreatePhysInvtRecordHeader(Recording, PhysInvtOrderHeader."No.");
+        CreateLotRecordingLine(Recording, PhysInvtOrderLine, 'LOT-01', 2);
+        CreateLotRecordingLine(Recording, PhysInvtOrderLine, 'LOT-02', 8);
+        Codeunit.Run(Codeunit::"Phys. Invt. Rec.-Finish", Recording);
+
+        // [WHEN] Finish the order.
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
+
+        // [THEN] The order line has a three-unit shortage despite the zero net difference.
+        PhysInvtOrderLine.Get(PhysInvtOrderLine."Document No.", PhysInvtOrderLine."Line No.");
+        PhysInvtOrderLine.TestField("Neg. Qty. (Base)", 3);
+
+        // [THEN] The LOT-01 shortage is withheld from the LOT-01 stock available to take.
+        BinContent.Get(Location.Code, EnabledBin.Code, Item."No.", '', Item."Base Unit of Measure");
+        BinContent.SetRange("Lot No. Filter", 'LOT-01');
+        Assert.AreEqual(2, BinContent.CalcQtyAvailToTake(0), 'A lot shortage must be protected when another lot offsets it.');
     end;
 
     [Test]
@@ -3792,6 +3959,17 @@ codeunit 137935 "SCM Zone Item Journal"
         Codeunit.Run(Codeunit::"Phys. Invt. Rec.-Finish", Recording);
         Line.Get(Line."Document No.", Line."Line No.");
         Line.TestField("Qty. Recorded (Base)", Counted);
+    end;
+
+    local procedure CreateLotRecordingLine(Recording: Record "Phys. Invt. Record Header"; PhysInvtOrderLine: Record "Phys. Invt. Order Line"; LotNo: Code[50]; Counted: Decimal)
+    var
+        RecordingLine: Record "Phys. Invt. Record Line";
+    begin
+        LibraryInventory.CreatePhysInvtRecordLine(RecordingLine, PhysInvtOrderLine, Recording."Recording No.", Counted);
+        RecordingLine.Validate("Location Code", PhysInvtOrderLine."Location Code");
+        RecordingLine.Validate("Bin Code", PhysInvtOrderLine."Bin Code");
+        RecordingLine.Validate("Lot No.", LotNo);
+        RecordingLine.Modify(true);
     end;
 
     local procedure ConfigureCapacity(Maximum: Decimal; Policy: Option "Never Check Capacity","Allow More Than Max. Capacity","Prohibit More Than Max. Cap.")

@@ -377,6 +377,7 @@ report 790 "Calculate Inventory"
         WarehouseEntryTableIsCompletelyEmpty: Boolean;
         PosQty: Decimal;
         NegQty: Decimal;
+        ItemJournalZoneUnitOfMeasureCode: Code[10];
         ItemNotOnInventoryErr: Label 'Items Not on Inventory.';
 
 #pragma warning disable AA0074
@@ -478,6 +479,8 @@ report 790 "Calculate Inventory"
                     ItemJnlLine.Validate("Bin Code", BinCode2)
                 else
                     ItemJnlLine.Validate("Bin Code", '');
+                if ItemJournalZoneUnitOfMeasureCode <> '' then
+                    ItemJnlLine.Validate("Unit of Measure Code", ItemJournalZoneUnitOfMeasureCode);
                 ItemJnlLine.Validate("Source Code", SourceCodeSetup."Phys. Inventory Journal");
                 ItemJnlLine."Qty. (Phys. Inventory)" := PhysInvQuantity;
                 ItemJnlLine."Phys. Inventory" := true;
@@ -1075,8 +1078,15 @@ report 790 "Calculate Inventory"
                 NegQty := 0;
 
                 GetLocation(TempQuantityOnHandBuffer."Location Code");
-                if Location."Directed Put-away and Pick" and (TempQuantityOnHandBuffer."Bin Code" = '') then
-                    CalcWhseQty(Location."Adjustment Bin Code", PosQty, NegQty);
+                if Location."Directed Put-away and Pick" then
+                    if TempQuantityOnHandBuffer."Bin Code" = '' then
+                        CalcWhseQty(Location."Adjustment Bin Code", PosQty, NegQty)
+                    else begin
+                        // Bin-level lines in zones that allow item journals don't reconcile the adjustment bin,
+                        // so state from a previous adjustment-bin calculation must not carry over.
+                        AdjustPosQty := false;
+                        ItemTrackingSplit := false;
+                    end;
 
                 if (NegQty - TempQuantityOnHandBuffer.Quantity <> TempQuantityOnHandBuffer.Quantity - PosQty) or ItemTrackingSplit then begin
                     if PosQty = TempQuantityOnHandBuffer.Quantity then
@@ -1111,12 +1121,49 @@ report 790 "Calculate Inventory"
 
                 OnCalcPhysInvQtyAndInsertItemJnlLineOnBeforeCheckIfInsertNeeded(TempQuantityOnHandBuffer);
                 if (PosQty = 0) and (NegQty = 0) and not AdjustPosQty then
-                    InsertItemJnlLine(
-                      TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Variant Code", TempQuantityOnHandBuffer."Dimension Entry No.",
-                      TempQuantityOnHandBuffer."Bin Code", TempQuantityOnHandBuffer.Quantity, TempQuantityOnHandBuffer.Quantity);
+                    if Location."Directed Put-away and Pick" and (TempQuantityOnHandBuffer."Bin Code" <> '') then
+                        InsertItemJournalZoneBinLines()
+                    else
+                        InsertItemJnlLine(
+                          TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Variant Code", TempQuantityOnHandBuffer."Dimension Entry No.",
+                          TempQuantityOnHandBuffer."Bin Code", TempQuantityOnHandBuffer.Quantity, TempQuantityOnHandBuffer.Quantity);
             until TempQuantityOnHandBuffer.Next() = 0;
             TempQuantityOnHandBuffer.DeleteAll();
         end;
+    end;
+
+    local procedure InsertItemJournalZoneBinLines()
+    var
+        ZoneBinWhseEntry: Record "Warehouse Entry";
+        LineInserted: Boolean;
+    begin
+        // Like the Warehouse Physical Inventory Journal, count each warehouse unit of measure separately so that posting
+        // a difference updates the bin content in the unit that holds the stock.
+        ZoneBinWhseEntry.SetCurrentKey("Item No.", "Bin Code", "Location Code", "Variant Code", "Unit of Measure Code");
+        ZoneBinWhseEntry.SetRange("Item No.", TempQuantityOnHandBuffer."Item No.");
+        ZoneBinWhseEntry.SetRange("Bin Code", TempQuantityOnHandBuffer."Bin Code");
+        ZoneBinWhseEntry.SetRange("Location Code", TempQuantityOnHandBuffer."Location Code");
+        ZoneBinWhseEntry.SetRange("Variant Code", TempQuantityOnHandBuffer."Variant Code");
+        if ZoneBinWhseEntry.FindSet() then
+            repeat
+                ZoneBinWhseEntry.SetRange("Unit of Measure Code", ZoneBinWhseEntry."Unit of Measure Code");
+                ZoneBinWhseEntry.CalcSums(Quantity);
+                if ZoneBinWhseEntry.Quantity <> 0 then begin
+                    ItemJournalZoneUnitOfMeasureCode := ZoneBinWhseEntry."Unit of Measure Code";
+                    InsertItemJnlLine(
+                      TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Variant Code", TempQuantityOnHandBuffer."Dimension Entry No.",
+                      TempQuantityOnHandBuffer."Bin Code", ZoneBinWhseEntry.Quantity, ZoneBinWhseEntry.Quantity);
+                    ItemJournalZoneUnitOfMeasureCode := '';
+                    LineInserted := true;
+                end;
+                ZoneBinWhseEntry.FindLast();
+                ZoneBinWhseEntry.SetRange("Unit of Measure Code");
+            until ZoneBinWhseEntry.Next() = 0;
+
+        if not LineInserted then
+            InsertItemJnlLine(
+              TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Variant Code", TempQuantityOnHandBuffer."Dimension Entry No.",
+              TempQuantityOnHandBuffer."Bin Code", TempQuantityOnHandBuffer.Quantity, TempQuantityOnHandBuffer.Quantity);
     end;
 
     local procedure CreateDimFromDefault() DimEntryNo: BigInteger

@@ -1205,7 +1205,8 @@ table 83 "Item Journal Line"
                             Zone.Get("Location Code", Bin."Zone Code");
                             Zone.TestField("Allow Item Journal", true);
                         end;
-                    end;
+                    end else
+                        CheckDirectCountBinNotCleared(xRec."Bin Code");
                     SetNewBinCodeForSameLocationTransfer();
 
                     IsHandled := false;
@@ -1227,7 +1228,9 @@ table 83 "Item Journal Line"
             var
                 Bin: Record Bin;
                 Zone: Record Zone;
+                OldBinCode: Code[20];
             begin
+                OldBinCode := "Bin Code";
                 if "Zone Code" <> '' then begin
                     TestField("Location Code");
                     Zone.Get("Location Code", "Zone Code");
@@ -1236,6 +1239,8 @@ table 83 "Item Journal Line"
                             "Bin Code" := '';
                 end else
                     "Bin Code" := '';
+                if "Bin Code" = '' then
+                    CheckDirectCountBinNotCleared(OldBinCode);
             end;
         }
         field(5404; "Qty. per Unit of Measure"; Decimal)
@@ -2420,6 +2425,15 @@ table 83 "Item Journal Line"
 
         if ("Entry Type" = "Entry Type"::Transfer) and ("Location Code" = "New Location Code") then
             "New Bin Code" := "Bin Code";
+    end;
+
+    local procedure CheckDirectCountBinNotCleared(OldBinCode: Code[20])
+    begin
+        // A physical inventory line with a blank bin is a location-level adjustment-bin count, so clearing the bin of a
+        // direct count would post its history without counting the bin.
+        if "Phys. Inventory" and (OldBinCode <> '') then
+            if WMSManagement.IsItemJournalBinEnabled("Location Code", OldBinCode) then
+                TestField("Bin Code", ErrorInfo.Create());
     end;
 
     /// <summary>

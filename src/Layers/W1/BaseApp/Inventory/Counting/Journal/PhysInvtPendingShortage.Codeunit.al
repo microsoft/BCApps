@@ -34,7 +34,7 @@ codeunit 5890 "Phys. Invt. Pending Shortage"
 
         exit(
             CalcItemJournalShortageQtyBase(BinContent, AllUnitsOfMeasure) +
-            CalcPhysInvtOrderShortageQtyBase(BinContent, AllUnitsOfMeasure));
+            CalcPhysInvtOrderShortageQtyBase(BinContent));
     end;
 
     procedure GetItemJournalLineShortageQtyBase(ItemJournalLine: Record "Item Journal Line"): Decimal
@@ -46,7 +46,9 @@ codeunit 5890 "Phys. Invt. Pending Shortage"
 
     procedure GetPhysInvtOrderLineShortageQtyBase(PhysInvtOrderLine: Record "Phys. Invt. Order Line"): Decimal
     begin
-        if (PhysInvtOrderLine."Bin Code" = '') or (PhysInvtOrderLine."Entry Type" <> PhysInvtOrderLine."Entry Type"::"Negative Adjmt.") then
+        // A tracked line can have a shortage for one tracking identity offset by a gain for another, so its net entry type
+        // doesn't identify the shortage.
+        if (PhysInvtOrderLine."Bin Code" = '') or (PhysInvtOrderLine."Neg. Qty. (Base)" <= 0) then
             exit(0);
         if not IsDirectedLocation(PhysInvtOrderLine."Location Code") then
             exit(0);
@@ -101,22 +103,22 @@ codeunit 5890 "Phys. Invt. Pending Shortage"
             until ItemJournalLine.Next() = 0;
     end;
 
-    local procedure CalcPhysInvtOrderShortageQtyBase(var BinContent: Record "Bin Content"; AllUnitsOfMeasure: Boolean) Result: Decimal
+    local procedure CalcPhysInvtOrderShortageQtyBase(var BinContent: Record "Bin Content") Result: Decimal
     var
         PhysInvtOrderLine: Record "Phys. Invt. Order Line";
         ReservationEntry: Record "Reservation Entry";
         TrackingFiltersExist: Boolean;
     begin
+        // Orders count in the base unit, so a shortage can't be attributed to one warehouse unit of measure and
+        // reduces the availability of every unit in the bin. The net entry type isn't filtered because a tracked
+        // line can have a shortage for one tracking identity offset by a gain for another.
         PhysInvtOrderLine.ReadIsolation(IsolationLevel::ReadUncommitted);
         PhysInvtOrderLine.SetCurrentKey("Item No.", "Location Code", "Bin Code", "Variant Code", "Entry Type");
         PhysInvtOrderLine.SetRange("Item No.", BinContent."Item No.");
         PhysInvtOrderLine.SetRange("Variant Code", BinContent."Variant Code");
         PhysInvtOrderLine.SetRange("Location Code", BinContent."Location Code");
         PhysInvtOrderLine.SetRange("Bin Code", BinContent."Bin Code");
-        PhysInvtOrderLine.SetRange("Entry Type", PhysInvtOrderLine."Entry Type"::"Negative Adjmt.");
         PhysInvtOrderLine.SetFilter("Neg. Qty. (Base)", '>0');
-        if not AllUnitsOfMeasure then
-            PhysInvtOrderLine.SetRange("Base Unit of Measure Code", BinContent."Unit of Measure Code");
         PhysInvtOrderLine.SetLoadFields("Document No.", "Line No.", "Neg. Qty. (Base)", "Use Item Tracking");
         if not PhysInvtOrderLine.FindSet() then
             exit(0);

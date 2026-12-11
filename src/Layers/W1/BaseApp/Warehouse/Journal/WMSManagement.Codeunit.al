@@ -571,11 +571,11 @@ codeunit 7302 "WMS Management"
             then begin
                 GetLocation(ItemJournalLine."Location Code");
                 ShowError := Location."Directed Put-away and Pick" and
-                    not IsItemJournalBinEnabled(ItemJournalLine."Location Code", ItemJournalLine."Bin Code");
+                    not IsItemJournalBinEnabledOrPending(ItemJournalLine."Location Code", ItemJournalLine."Bin Code");
                 if not Location."Directed Put-away and Pick" then begin
                     GetLocation(ItemJournalLine."New Location Code");
                     ShowError := Location."Directed Put-away and Pick" and
-                        not IsItemJournalBinEnabled(ItemJournalLine."New Location Code", ItemJournalLine."New Bin Code");
+                        not IsItemJournalBinEnabledOrPending(ItemJournalLine."New Location Code", ItemJournalLine."New Bin Code");
                 end;
             end;
 
@@ -1555,6 +1555,19 @@ codeunit 7302 "WMS Management"
         if not Zone2.Get(LocationCode, Bin2."Zone Code") then
             exit(false);
         exit(Zone2."Allow Item Journal");
+    end;
+
+    local procedure IsItemJournalBinEnabledOrPending(LocationCode: Code[10]; BinCode: Code[20]): Boolean
+    var
+        Zone2: Record Zone;
+    begin
+        // Changing a location clears its bin, so a blank bin is accepted during entry when the location has a zone that
+        // allows item journals. Posting still requires an eligible bin.
+        if BinCode <> '' then
+            exit(IsItemJournalBinEnabled(LocationCode, BinCode));
+        Zone2.SetRange("Location Code", LocationCode);
+        Zone2.SetRange("Allow Item Journal", true);
+        exit(not Zone2.IsEmpty());
     end;
 
     procedure SerialNoOnInventory(LocationCode: Code[10]; ItemNo: Code[20]; VariantCode: Code[10]; SerialNo: Code[50]): Boolean
