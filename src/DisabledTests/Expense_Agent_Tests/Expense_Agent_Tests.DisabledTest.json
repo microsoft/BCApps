@@ -2,7 +2,8 @@
   {
     "codeunitId": 148315,
     "codeunitName": "Expense Users API Test",
-    "method": "UnlinkedExpenseUserIsHiddenFromAPI"
+    "method": "UnlinkedExpenseUserIsHiddenFromAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148318,
@@ -12,7 +13,8 @@
   {
     "codeunitId": 148318,
     "codeunitName": "Expense Capabilities API Test",
-    "method": "CapabilitiesProjectsDisabledViaAPI"
+    "method": "CapabilitiesProjectsDisabledViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148318,
@@ -22,147 +24,176 @@
   {
     "codeunitId": 148318,
     "codeunitName": "Expense Capabilities API Test",
-    "method": "ActivityLogCapabilityEnabledViaAPI"
+    "method": "ActivityLogCapabilityEnabledViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148343,
     "codeunitName": "Expense Activity Log API Test",
-    "method": "ActivityLogEntryIsExposedThroughReadOnlyAPI"
+    "method": "ActivityLogEntryIsExposedThroughReadOnlyAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148343,
     "codeunitName": "Expense Activity Log API Test",
-    "method": "ActivityLogAPIRejectsWrites"
+    "method": "ActivityLogAPIRejectsWrites",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148343,
     "codeunitName": "Expense Activity Log API Test",
-    "method": "NonSnapshotActivityDoesNotExposeCurrencies"
+    "method": "NonSnapshotActivityDoesNotExposeCurrencies",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148343,
     "codeunitName": "Expense Activity Log API Test",
-    "method": "UnscopedActivityAPIHidesEntries"
+    "method": "UnscopedActivityAPIHidesEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148343,
     "codeunitName": "Expense Activity Log API Test",
-    "method": "SubmitterHistoryReturnsCompleteTimelinesForSubmittedReports"
+    "method": "SubmitterHistoryReturnsCompleteTimelinesForSubmittedReports",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148343,
     "codeunitName": "Expense Activity Log API Test",
-    "method": "ApproverHistoryReturnsCompleteTimelinesForActedOnReports"
+    "method": "ApproverHistoryReturnsCompleteTimelinesForActedOnReports",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148343,
     "codeunitName": "Expense Activity Log API Test",
-    "method": "E2EActivityLogScenario"
+    "method": "E2EActivityLogScenario",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148333,
     "codeunitName": "Expense Agent Setup API Test",
-    "method": "EmailAddressFieldIsExposedThroughAPI"
+    "method": "EmailAddressFieldIsExposedThroughAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148349,
     "codeunitName": "Expense PerDiem Locations Test",
-    "method": "PerDiemLocationsReturnsLinkedLocationViaAPI"
+    "method": "PerDiemLocationsReturnsLinkedLocationViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148349,
     "codeunitName": "Expense PerDiem Locations Test",
-    "method": "PerDiemLocationsExcludesNonPerDiemCategoryViaAPI"
+    "method": "PerDiemLocationsExcludesNonPerDiemCategoryViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "AssignedByPersonResponsibleReturnsWholeProjectViaAPI"
+    "method": "AssignedByPersonResponsibleReturnsWholeProjectViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "AssignedByProjectManagerReturnsWholeProjectViaAPI"
+    "method": "AssignedByProjectManagerReturnsWholeProjectViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "AssignedByProjectLevelResourceReturnsWholeProjectViaAPI"
+    "method": "AssignedByProjectLevelResourceReturnsWholeProjectViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "AssignedByTaskLevelResourceReturnsOnlyThatTaskViaAPI"
+    "method": "AssignedByTaskLevelResourceReturnsOnlyThatTaskViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "AssignedByPlanningLineReturnsOnlyThatTaskViaAPI"
+    "method": "AssignedByPlanningLineReturnsOnlyThatTaskViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "WholeProjectSignalSupersedesTaskLevelViaAPI"
+    "method": "WholeProjectSignalSupersedesTaskLevelViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "OverlappingSignalsForSameResourceAreDeduplicatedViaAPI"
+    "method": "OverlappingSignalsForSameResourceAreDeduplicatedViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "CompletedProjectExcludedEvenWhenAssignedViaAPI"
+    "method": "CompletedProjectExcludedEvenWhenAssignedViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "EmptyResourceUserMatchesNothingViaAPI"
+    "method": "EmptyResourceUserMatchesNothingViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "BlankUserIdDoesNotMatchBlankProjectManagerViaAPI"
+    "method": "BlankUserIdDoesNotMatchBlankProjectManagerViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "ProjectManagerMatchWithBlankResourceReturnsProjectViaAPI"
+    "method": "ProjectManagerMatchWithBlankResourceReturnsProjectViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "TasklessProjectExcludedViaAPI"
+    "method": "TasklessProjectExcludedViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "WholeProjectAndTaskLevelAcrossProjectsNoLeakageViaAPI"
+    "method": "WholeProjectAndTaskLevelAcrossProjectsNoLeakageViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "AllProjectsVisibilityReturnsAllProjectsViaAPI"
+    "method": "AllProjectsVisibilityReturnsAllProjectsViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "AllProjectsVisibilityIncludesActiveStatusesAndPostingTasksViaAPI"
+    "method": "AllProjectsVisibilityIncludesActiveStatusesAndPostingTasksViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "AssignedProjectsRequiresScopeFilterViaAPI"
+    "method": "AssignedProjectsRequiresScopeFilterViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148331,
     "codeunitName": "Expense Projects API Test",
-    "method": "AssignedProjectsBlockedWhenProjectFieldsDisabledViaAPI"
+    "method": "AssignedProjectsBlockedWhenProjectFieldsDisabledViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148305,
     "codeunitName": "Expense Test",
-    "method": "DescriptionMustBeFlowFromExpenseToExpenseItemization"
+    "method": "DescriptionMustBeFlowFromExpenseToExpenseItemization",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148337,
@@ -207,6 +238,7 @@
   {
     "codeunitId": 148348,
     "codeunitName": "Expense VAT Spec. API Test",
-    "method": "AgentVATSpecificationIsInsertedThroughAPI"
+    "method": "AgentVATSpecificationIsInsertedThroughAPI",
+    "scope": "BCApps"
   }
 ]
