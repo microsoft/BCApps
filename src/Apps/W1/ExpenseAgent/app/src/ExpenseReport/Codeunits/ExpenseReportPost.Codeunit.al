@@ -1344,7 +1344,7 @@ codeunit 6987 "Expense Report-Post"
         GenJournalLine."System-Created Entry" := true;
     end;
 
-    local procedure SetupCorpCardBankAccount(var GenJournalLine: Record "Gen. Journal Line"; CorpCardTransEntryNo: Integer)
+    local procedure SetupCorpCardBankAccount(var GenJournalLine: Record "Gen. Journal Line"; CorpCardTransEntryNo: BigInteger)
     var
         BankAccount: Record "Bank Account";
         CorpCard: Record "EA Corp Card";

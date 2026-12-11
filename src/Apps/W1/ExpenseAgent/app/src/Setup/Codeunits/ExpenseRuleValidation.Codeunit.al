@@ -117,7 +117,7 @@ codeunit 6902 "Expense Rule Validation"
     /// The amount of a card transaction is locked, so the user cannot fix a fixed, minimum or maximum amount condition.
     /// A justification on the card expense or line accepts the amount instead.
     /// </summary>
-    local procedure IsJustifiedCardAmount(CreditCardFeedNo: Integer; Justification: Text[100]): Boolean
+    local procedure IsJustifiedCardAmount(CreditCardFeedNo: BigInteger; Justification: Text[100]): Boolean
     begin
         exit((CreditCardFeedNo <> 0) and (Justification <> ''));
     end;

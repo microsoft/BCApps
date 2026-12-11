@@ -13,7 +13,7 @@ table 7429 "EA Corp Card Trans Detail"
 
     fields
     {
-        field(1; "Trans Entry No."; Integer)
+        field(1; "Trans Entry No."; BigInteger)
         {
             Caption = 'Transaction Entry No.';
             DataClassification = SystemMetadata;

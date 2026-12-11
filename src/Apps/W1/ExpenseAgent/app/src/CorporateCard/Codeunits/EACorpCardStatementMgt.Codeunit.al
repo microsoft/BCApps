@@ -282,7 +282,7 @@ codeunit 7441 "EA Corp Card Statement Mgt"
     local procedure LoadStatementBankEntries(CorpCardTrans: Record "EA Corp Card Trans"; var TempBankAccountLedgerEntry: Record "Bank Account Ledger Entry" temporary)
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
-        FirstTransEntryNo: Integer;
+        FirstTransEntryNo: BigInteger;
     begin
         CorpCardTrans.SetCurrentKey("Entry No.");
         if not CorpCardTrans.FindFirst() then

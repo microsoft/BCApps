@@ -828,7 +828,7 @@ codeunit 148362 EACorpCardResolutionTests
 
         // [THEN] A draft is created for that card without changing its four-digit identification.
         Response.Get('transactionEntryNo', Value);
-        CorpCardTrans.Get(Value.AsValue().AsInteger());
+        CorpCardTrans.Get(Value.AsValue().AsBigInteger());
         CorpCardTrans.TestField("Card Id", CorpCard."Card Id");
         CorpCardTrans.TestField("Card Last 4", '0001');
         Assert.AreEqual('0001', CorpCardTrans.GetIdentificationDigits(), 'The original transaction service must retain all four digits.');
@@ -887,7 +887,7 @@ codeunit 148362 EACorpCardResolutionTests
             ExpenseUser.SystemId, IdentificationDigits, WorkDate(), 19.63, 'USD', 'Contoso Air', '4511', 'VERSIONED-SERVICE'));
 
         Response.Get('transactionEntryNo', Value);
-        CorpCardTrans.Get(Value.AsValue().AsInteger());
+        CorpCardTrans.Get(Value.AsValue().AsBigInteger());
         CorpCardTrans.TestField("Card Id", CorpCard."Card Id");
         Assert.AreEqual(IdentificationDigits, CorpCardTrans.GetIdentificationDigits(), 'The V2 transaction service must import all configured digits.');
         CorpCardTrans.TestField("Card Last 4", CopyStr(IdentificationDigits, StrLen(IdentificationDigits) - 3));

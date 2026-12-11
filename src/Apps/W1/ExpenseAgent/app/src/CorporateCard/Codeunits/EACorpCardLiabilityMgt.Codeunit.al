@@ -129,7 +129,7 @@ codeunit 7449 "EA Corp Card Liability Mgt"
         GLEntry: Record "G/L Entry";
         PostedExpenseReportHeader: Record "Posted Expense Report Header";
         MatchingExpenseLedgerEntries: Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         CorpCardTrans.TestField(Status, CorpCardTrans.Status::Posted);
         CorpCardTrans.TestField("Posted Expense Report No.");
@@ -331,7 +331,7 @@ codeunit 7449 "EA Corp Card Liability Mgt"
         ReversalBankEntry.TestField("Transaction No.");
     end;
 
-    local procedure InvalidateStatement(var CorpCardStatement: Record "EA Corp Card Statement"; TransactionEntryNo: Integer)
+    local procedure InvalidateStatement(var CorpCardStatement: Record "EA Corp Card Statement"; TransactionEntryNo: BigInteger)
     var
         CorpCardStatementMgt: Codeunit "EA Corp Card Statement Mgt";
         InvalidationReason: Text[250];

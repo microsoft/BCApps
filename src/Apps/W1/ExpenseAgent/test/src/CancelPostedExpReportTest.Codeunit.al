@@ -80,10 +80,14 @@ codeunit 148319 "Cancel Posted Exp. Report Test"
         ExpenseLedgerEntry.SetRange(Reversed, false);
 #pragma warning restore AA0210
         ExpenseLedgerEntry.FindFirst();
-        OriginalEntryNo := 2147483647;
-        ExpenseLedgerEntry.Rename(OriginalEntryNo + 1);
-        SequenceNoMgt.RebaseSeqNo(Database::"Expense Ledger Entry");
-        OriginalEntryNo := ExpenseLedgerEntry."Entry No.";
+        OriginalEntryNo := ExpenseLedgerEntry.GetNextEntryNo();
+        if OriginalEntryNo <= 2147483647 then begin
+            // Reserve a disjoint range and use its last number to exceed the Integer boundary.
+            OriginalEntryNo := NumberSequence.Range(SequenceNoMgt.GetTableSequenceName(Database::"Expense Ledger Entry"), 2147483647);
+            OriginalEntryNo += 2147483647 - 1;
+        end;
+        ExpenseLedgerEntry.Rename(OriginalEntryNo);
+        Assert.IsTrue(OriginalEntryNo > 2147483647, 'The fixture must reserve an expense ledger entry number above the Integer range.');
         OriginalAmount := ExpenseLedgerEntry.Amount;
 
         // [WHEN] Cancel the posted expense report.

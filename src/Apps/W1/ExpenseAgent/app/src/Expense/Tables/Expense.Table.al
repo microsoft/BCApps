@@ -501,7 +501,7 @@ table 6900 Expense
         {
             Caption = 'No. Series';
         }
-        field(33; "Credit Card Feed No."; Integer)
+        field(33; "Credit Card Feed No."; BigInteger)
         {
             Access = Internal;
             Caption = 'Credit Card Feed No.';

@@ -587,7 +587,7 @@ codeunit 148353 EACorpCardPhase3Tests
         CorpCardException: Record "EA Corp Card Exception";
         CorpCardTrans: Record "EA Corp Card Trans";
         CorpCardTransDetail: Record "EA Corp Card Trans Detail";
-        TransEntryNo: Integer;
+        TransEntryNo: BigInteger;
     begin
         Initialize();
         CreateCleanupTestRecords(CorpCardStatement, CorpCardTrans, CorpCardTransDetail, CorpCardException);
@@ -1099,7 +1099,7 @@ codeunit 148353 EACorpCardPhase3Tests
         AssertTransactionAndOwnedDataExist(CorpCardTrans."Entry No.");
     end;
 
-    local procedure AssertTransactionAndOwnedDataExist(TransactionEntryNo: Integer)
+    local procedure AssertTransactionAndOwnedDataExist(TransactionEntryNo: BigInteger)
     var
         CorpCardStatement: Record "EA Corp Card Statement";
         CorpCardTrans: Record "EA Corp Card Trans";
