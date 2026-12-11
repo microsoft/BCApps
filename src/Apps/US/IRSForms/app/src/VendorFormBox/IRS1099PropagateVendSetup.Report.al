@@ -128,17 +128,22 @@ report 10038 "IRS 1099 Propagate Vend. Setup"
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         PurchInvHeader: Record "Purch. Inv. Header";
+        IRS1099ReportingAmount: Decimal;
     begin
         VendorLedgerEntry.SetRange("Posting Date", StartingDate, EndingDate);
         VendorLedgerEntry.SetRange("Vendor No.", IRS1099VendorFormBoxSetup."Vendor No.");
         VendorLedgerEntry.SetFilter("Document Type", '%1|%2', VendorLedgerEntry."Document Type"::Invoice, VendorLedgerEntry."Document Type"::"Credit Memo");
         if VendorLedgerEntry.FindSet(true) then
             repeat
+                IRS1099ReportingAmount := VendorLedgerEntry."IRS 1099 Reporting Amount";
+                if VendorLedgerEntry."IRS 1099 Form Box No." = '' then begin
+                    VendorLedgerEntry.CalcFields(Amount);
+                    IRS1099ReportingAmount := VendorLedgerEntry.Amount;
+                end;
                 VendorLedgerEntry.Validate("IRS 1099 Reporting Period", IRS1099VendorFormBoxSetup."Period No.");
                 VendorLedgerEntry.Validate("IRS 1099 Form No.", IRS1099VendorFormBoxSetup."Form No.");
                 VendorLedgerEntry.Validate("IRS 1099 Form Box No.", IRS1099VendorFormBoxSetup."Form Box No.");
-                VendorLedgerEntry.CalcFields(Amount);
-                VendorLedgerEntry.Validate("IRS 1099 Reporting Amount", VendorLedgerEntry.Amount);
+                VendorLedgerEntry.Validate("IRS 1099 Reporting Amount", IRS1099ReportingAmount);
                 VendorLedgerEntry.Modify();
                 if PurchInvHeader.Get(VendorLedgerEntry."Document No.") then begin
                     PurchInvHeader.Validate("IRS 1099 Reporting Period", IRS1099VendorFormBoxSetup."Period No.");

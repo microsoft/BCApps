@@ -15,6 +15,8 @@ pageextension 10048 "IRS 1099 Vendor Ledger Entries" extends "Vendor Ledger Entr
             field("IRS 1099 Reporting Period"; Rec."IRS 1099 Reporting Period")
             {
                 ApplicationArea = BasicCA, BasicUS;
+                Caption = 'IRS Setup Period';
+                Visible = false;
                 Tooltip = 'Specifies the period used for this entry''s IRS form and box setup. The reporting year for applied payments and refunds is determined by their posting dates, not this field.';
             }
             field("IRS 1099 Form No."; Rec."IRS 1099 Form No.")
