@@ -322,7 +322,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         DocumentCurrency: Record Currency;
         SavedSalesLine: Record "Sales Line";
         TempSalesLine: Record "Sales Line" temporary;
-        TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        TempDocumentTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
         TempUntaxedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
         CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         DocumentTaxCountry: Enum "Sales Tax Country";
@@ -396,18 +396,18 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
                 AccumulateSalesDocumentLine(TempSalesTaxAmountLine, TempSalesLine, SalesHeader, DocumentTaxCountry, DocumentExchangeFactor);
             until TempSalesLine.Next() = 0;
 
-        LoadDocumentTaxDifferences(TempTaxAmountDifference, "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.");
+        LoadDocumentTaxDifferences(TempDocumentTaxAmountDifference, "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.");
         if DeferExcise then begin
-            TempTaxAmountDifference.SetRange("Tax Type", TempTaxAmountDifference."Tax Type"::"Excise Tax");
-            TempTaxAmountDifference.DeleteAll();
-            TempTaxAmountDifference.Reset();
+            TempDocumentTaxAmountDifference.SetRange("Tax Type", TempDocumentTaxAmountDifference."Tax Type"::"Excise Tax");
+            TempDocumentTaxAmountDifference.DeleteAll();
+            TempDocumentTaxAmountDifference.Reset();
         end;
         if QuantityContext then
-            RemoveUnappliedDocumentTaxDifferences(TempTaxAmountDifference, TempSalesTaxAmountLine);
+            RemoveUnappliedDocumentTaxDifferences(TempDocumentTaxAmountDifference, TempSalesTaxAmountLine);
         CalculateDocumentTax(
-            TempSalesTaxAmountLine, TempTaxAmountDifference, SalesHeader."Posting Date",
+            TempSalesTaxAmountLine, TempDocumentTaxAmountDifference, SalesHeader."Posting Date",
             DocumentCurrency."Amount Rounding Precision", DocumentExchangeFactor);
-        CheckDocumentTaxDifferenceBases(TempSalesTaxAmountLine, TempTaxAmountDifference);
+        CheckDocumentTaxDifferenceBases(TempSalesTaxAmountLine, TempDocumentTaxAmountDifference);
         TempSalesLine.Reset();
         TempSalesLine.SetSalesHeader(SalesHeader);
         TempSalesLine.SetRange("Tax Liable", true);
@@ -464,7 +464,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         DocumentCurrency: Record Currency;
         SavedPurchaseLine: Record "Purchase Line";
         TempPurchaseLine: Record "Purchase Line" temporary;
-        TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        TempDocumentTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
         TempUntaxedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
         CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         DocumentTaxCountry: Enum "Sales Tax Country";
@@ -539,18 +539,18 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
                 AccumulatePurchaseDocumentLine(TempSalesTaxAmountLine, TempPurchaseLine, PurchaseHeader, DocumentTaxCountry, DocumentExchangeFactor);
             until TempPurchaseLine.Next() = 0;
 
-        LoadDocumentTaxDifferences(TempTaxAmountDifference, "Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.");
+        LoadDocumentTaxDifferences(TempDocumentTaxAmountDifference, "Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.");
         if DeferExcise then begin
-            TempTaxAmountDifference.SetRange("Tax Type", TempTaxAmountDifference."Tax Type"::"Excise Tax");
-            TempTaxAmountDifference.DeleteAll();
-            TempTaxAmountDifference.Reset();
+            TempDocumentTaxAmountDifference.SetRange("Tax Type", TempDocumentTaxAmountDifference."Tax Type"::"Excise Tax");
+            TempDocumentTaxAmountDifference.DeleteAll();
+            TempDocumentTaxAmountDifference.Reset();
         end;
         if QuantityContext then
-            RemoveUnappliedDocumentTaxDifferences(TempTaxAmountDifference, TempSalesTaxAmountLine);
+            RemoveUnappliedDocumentTaxDifferences(TempDocumentTaxAmountDifference, TempSalesTaxAmountLine);
         CalculateDocumentTax(
-            TempSalesTaxAmountLine, TempTaxAmountDifference, PurchaseHeader."Posting Date",
+            TempSalesTaxAmountLine, TempDocumentTaxAmountDifference, PurchaseHeader."Posting Date",
             DocumentCurrency."Amount Rounding Precision", DocumentExchangeFactor);
-        CheckDocumentTaxDifferenceBases(TempSalesTaxAmountLine, TempTaxAmountDifference);
+        CheckDocumentTaxDifferenceBases(TempSalesTaxAmountLine, TempDocumentTaxAmountDifference);
         TempPurchaseLine.Reset();
         TempPurchaseLine.SetRange("Tax Liable", true);
         DocumentTaxRounding := 0;
@@ -664,18 +664,18 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         var TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
         DocumentProductArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20])
     var
-        TaxAmountDifference: Record "Sales Tax Amount Difference";
+        DocumentTaxAmountDifference: Record "Sales Tax Amount Difference";
     begin
         TempTaxAmountDifference.Reset();
         TempTaxAmountDifference.DeleteAll();
-        TaxAmountDifference.SetRange("Document Product Area", DocumentProductArea);
-        TaxAmountDifference.SetRange("Document Type", DocumentType);
-        TaxAmountDifference.SetRange("Document No.", DocumentNo);
-        if TaxAmountDifference.FindSet() then
+        DocumentTaxAmountDifference.SetRange("Document Product Area", DocumentProductArea);
+        DocumentTaxAmountDifference.SetRange("Document Type", DocumentType);
+        DocumentTaxAmountDifference.SetRange("Document No.", DocumentNo);
+        if DocumentTaxAmountDifference.FindSet() then
             repeat
-                TempTaxAmountDifference := TaxAmountDifference;
+                TempTaxAmountDifference := DocumentTaxAmountDifference;
                 TempTaxAmountDifference.Insert();
-            until TaxAmountDifference.Next() = 0;
+            until DocumentTaxAmountDifference.Next() = 0;
     end;
 
     procedure InitializeExternalTaxEngine()
