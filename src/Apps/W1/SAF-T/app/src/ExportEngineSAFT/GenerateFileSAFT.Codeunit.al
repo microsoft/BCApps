@@ -52,6 +52,7 @@ codeunit 5289 "Generate File SAF-T"
         PayablesAccounts: Dictionary of [Code[20], Code[20]];
         ReceivablesAccounts: Dictionary of [Code[20], Code[20]];
         ReverseChargeVATAccounts: Dictionary of [Text, Code[20]];
+        PurchaseVATAccounts: List of [Code[20]];
         LCYISOCode: Code[10];
         ProgressDialog: Dialog;
         IsSAFTSetupLoaded: Boolean;
@@ -1650,7 +1651,7 @@ codeunit 5289 "Generate File SAF-T"
     begin
         // A missing VAT posting setup is reported by the data check of the SAF-T modification
         VATPostingSetup.SetLoadFields(
-            "Sales Tax Code SAF-T", "Sale VAT Reporting Code", "Purchase Tax Code SAF-T", "Purch. VAT Reporting Code", "VAT Calculation Type", "VAT %", "Reverse Chrg. VAT Acc.");
+            "Sales Tax Code SAF-T", "Sale VAT Reporting Code", "Purchase Tax Code SAF-T", "Purch. VAT Reporting Code", "VAT Calculation Type", "VAT %", "Reverse Chrg. VAT Acc.", "Purchase VAT Account");
         if not VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
             exit;
 
@@ -1660,6 +1661,8 @@ codeunit 5289 "Generate File SAF-T"
         end else begin
             TaxCode := VATPostingSetup."Purchase Tax Code SAF-T";
             StandardTaxCode := VATPostingSetup."Purch. VAT Reporting Code";
+            if not PurchaseVATAccounts.Contains(VATPostingSetup."Purchase VAT Account") then
+                PurchaseVATAccounts.Add(VATPostingSetup."Purchase VAT Account");
             // Purchase lines with reverse charge VAT have no VAT amount and no VAT percentage, but the VAT is posted with the VAT percentage of the setup
             if VATPostingSetup."VAT Calculation Type" = VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT" then begin
                 VATPercentage := VATPostingSetup."VAT %";
@@ -1690,14 +1693,14 @@ codeunit 5289 "Generate File SAF-T"
         AccountUsedByOtherTaxCode: Boolean;
     begin
         // The VAT percentage of the setup can differ from the one used in posting, so the reverse charge VAT is taken from the G/L entries of the posting of the document.
-        // The G/L entries of the reverse charge VAT account do not have the VAT posting groups, so they are only used when no other tax code of the document has the account.
-        // The reverse charge VAT is credited on invoices and debited on credit memos, so the purchase VAT is not included when it is posted to the same account.
+        // The G/L entries of the reverse charge VAT account do not have the VAT posting groups, so they are only used when no other tax code of the document has the account,
+        // and when the account is not a purchase VAT account of the document, because the purchase VAT would offset the reverse charge VAT.
         if TransactionNo <> 0 then begin
             GeneralLedgerSetup.SetLoadFields("Amount Rounding Precision");
             GeneralLedgerSetup.Get();
             foreach TaxCode in ReverseChargeVATAccounts.Keys() do begin
                 ReverseChargeVATAccountNo := ReverseChargeVATAccounts.Get(TaxCode);
-                AccountUsedByOtherTaxCode := false;
+                AccountUsedByOtherTaxCode := PurchaseVATAccounts.Contains(ReverseChargeVATAccountNo);
                 foreach OtherTaxCode in ReverseChargeVATAccounts.Keys() do
                     if (OtherTaxCode <> TaxCode) and (ReverseChargeVATAccounts.Get(OtherTaxCode) = ReverseChargeVATAccountNo) then
                         AccountUsedByOtherTaxCode := true;
@@ -1705,25 +1708,23 @@ codeunit 5289 "Generate File SAF-T"
                     GLEntry.Reset();
                     GLEntry.SetRange("Transaction No.", TransactionNo);
                     GLEntry.SetRange("G/L Account No.", ReverseChargeVATAccountNo);
-#pragma warning disable AA0210
-                    if IsCreditMemo then
-                        GLEntry.SetFilter(Amount, '>0')
-                    else
-                        GLEntry.SetFilter(Amount, '<0');
-#pragma warning restore AA0210
                     if not GLEntry.IsEmpty() then begin
+                        // The reverse charge VAT is credited on invoices and debited on credit memos, also with the opposite sign for negative lines
                         GLEntry.CalcSums(Amount);
-                        PostedVATAmount := Abs(GLEntry.Amount);
+                        PostedVATAmount := GLEntry.Amount;
+                        if not IsCreditMemo then
+                            PostedVATAmount := -PostedVATAmount;
                         if (TaxBases.Get(TaxCode) <> 0) and
-                           (Round(Abs(TaxBases.Get(TaxCode)) * TaxPercentages.Get(TaxCode) / 100, GeneralLedgerSetup."Amount Rounding Precision") <> PostedVATAmount)
+                           (Round(TaxBases.Get(TaxCode) * TaxPercentages.Get(TaxCode) / 100, GeneralLedgerSetup."Amount Rounding Precision") <> PostedVATAmount)
                         then
-                            TaxPercentages.Set(TaxCode, Round(PostedVATAmount / Abs(TaxBases.Get(TaxCode)) * 100, 0.01));
+                            TaxPercentages.Set(TaxCode, Round(PostedVATAmount / TaxBases.Get(TaxCode) * 100, 0.01));
                         TaxAmounts.Set(TaxCode, PostedVATAmount);
                     end;
                 end;
             end;
         end;
         Clear(ReverseChargeVATAccounts);
+        Clear(PurchaseVATAccounts);
     end;
 
     local procedure ExportTaxInfoTotalsWithoutVATEntries(var TaxBases: Dictionary of [Text, Decimal]; var TaxAmounts: Dictionary of [Text, Decimal]; var TaxPercentages: Dictionary of [Text, Decimal]; var StandardTaxCodes: Dictionary of [Text, Text])
