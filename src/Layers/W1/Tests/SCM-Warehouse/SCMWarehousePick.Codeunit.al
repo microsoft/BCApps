@@ -49,6 +49,7 @@ codeunit 137055 "SCM Warehouse Pick"
         PickNotFoundErr: Label 'Pick should be created for reserved Sales Order %1', Comment = '%1 = Document No.';
         ShippedQtyMismatchErr: Label 'Expected %1 units to be shipped for the sales order.', Comment = '%1 - Quantity';
         UnexpectedQtyOfLotInBinErr: Label 'Unexpected quantity of lot %1 in bin %2.', Comment = '%1 - Lot No.; %2 - Bin Code';
+        PickTakeQtyBaseForLotErr: Label 'Unexpected pick take quantity (base) for lot %1.', Comment = '%1 - Lot No.';
 
     [Test]
     [HandlerFunctions('ReservationPageHandler')]
@@ -2614,6 +2615,112 @@ codeunit 137055 "SCM Warehouse Pick"
     end;
 
     [Test]
+    [HandlerFunctions('WhseItemTrackingLinesAssignLotAndExpirationPageHandler')]
+    [Scope('OnPrem')]
+    procedure FEFOPickWithoutBreakbulkAssignsLotOnlyQtyStoredInRequestedUnitOfMeasure()
+    var
+        Location: Record Location;
+        Item: Record Item;
+        LargeItemUnitOfMeasure: Record "Item Unit of Measure";
+        SalesHeader: Record "Sales Header";
+        WarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        FirstLotNo: Code[50];
+        SecondLotNo: Code[50];
+    begin
+        // [FEATURE] [FEFO] [Item Tracking] [Unit of Measure]
+        // [SCENARIO 654123] Without breakbulk, FEFO must give a lot only the quantity that is stored in the requested unit of measure.
+        // [SCENARIO 654123] Otherwise the first-expiring lot reserves quantity that is stored in another unit of measure and cannot be picked,
+        // the next lot gets too little and the pick is created for less than the shipment quantity.
+        Initialize();
+
+        // [GIVEN] Directed put-away and pick location with Pick According to FEFO and Allow Breakbulk = false.
+        // [GIVEN] Lot-tracked item with expiration dates and units of measure "LARGE" = 10 and "SMALL" = 4.
+        // [GIVEN] Lot "L1" expires first: 2 "LARGE" in bin "B1" and 1 "SMALL" in bin "B2" (24 base units in total, 20 of them in "LARGE").
+        // [GIVEN] Lot "L2" expires later: 3 "LARGE" in bin "B3".
+        CreateFEFOLocationWithoutBreakbulkAndFirstLotInTwoUnitsOfMeasure(Location, Item, LargeItemUnitOfMeasure, FirstLotNo, SecondLotNo);
+
+        // [GIVEN] Released sales order for 4 "LARGE" with a warehouse shipment.
+        CreateSalesDocWithItemLocationQtyAndUoM(SalesHeader, SalesHeader."Document Type"::Order, Item."No.", Location.Code, 4, LargeItemUnitOfMeasure.Code);
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+        LibraryWarehouse.CreateWhseShipmentFromSO(SalesHeader);
+        FindWarehouseShipmentHeader(WarehouseShipmentHeader, SalesHeader."No.");
+
+        // [WHEN] Create pick from the warehouse shipment.
+        LibraryWarehouse.CreatePick(WarehouseShipmentHeader);
+
+        // [THEN] Lot "L1" is picked only for the 20 base units stored in "LARGE", lot "L2" covers the remaining 20 base units.
+        VerifyPickTakeQtyBaseForLot(SalesHeader."No.", FirstLotNo, 20);
+        VerifyPickTakeQtyBaseForLot(SalesHeader."No.", SecondLotNo, 20);
+
+        // [THEN] The pick covers the full shipment quantity of 40 base units.
+        VerifyPickTakeQtyBaseForLot(SalesHeader."No.", '', 40);
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('WhseItemTrackingLinesAssignLotAndExpirationPageHandler')]
+    [Scope('OnPrem')]
+    procedure FEFOPickWorksheetWithoutBreakbulkCoversTwoShipmentsWithLotStoredInTwoUnitsOfMeasure()
+    var
+        Location: Record Location;
+        Item: Record Item;
+        LargeItemUnitOfMeasure: Record "Item Unit of Measure";
+        SalesHeader: array[2] of Record "Sales Header";
+        WarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        WhseWorksheetTemplate: Record "Whse. Worksheet Template";
+        WhseWorksheetName: Record "Whse. Worksheet Name";
+        WhseWorksheetLine: Record "Whse. Worksheet Line";
+        WhsePickRequest: Record "Whse. Pick Request";
+        FirstLotNo: Code[50];
+        SecondLotNo: Code[50];
+        i: Integer;
+    begin
+        // [FEATURE] [FEFO] [Item Tracking] [Unit of Measure] [Pick Worksheet]
+        // [SCENARIO 654123] Without breakbulk, a single Create Pick run from the pick worksheet covers two shipments in full
+        // [SCENARIO 654123] when the first-expiring lot is stored in two units of measure and its quantity in the requested unit of measure is taken by the first shipment.
+        Initialize();
+
+        // [GIVEN] Directed put-away and pick location with Pick According to FEFO and Allow Breakbulk = false.
+        // [GIVEN] Lot-tracked item with expiration dates and units of measure "LARGE" = 10 and "SMALL" = 4.
+        // [GIVEN] Lot "L1" expires first: 2 "LARGE" in bin "B1" and 1 "SMALL" in bin "B2" (24 base units in total, 20 of them in "LARGE").
+        // [GIVEN] Lot "L2" expires later: 3 "LARGE" in bin "B3".
+        CreateFEFOLocationWithoutBreakbulkAndFirstLotInTwoUnitsOfMeasure(Location, Item, LargeItemUnitOfMeasure, FirstLotNo, SecondLotNo);
+
+        // [GIVEN] Two released sales orders "SO1" and "SO2" for 2 "LARGE" each, every one with its own released warehouse shipment.
+        for i := 1 to ArrayLen(SalesHeader) do begin
+            CreateSalesDocWithItemLocationQtyAndUoM(SalesHeader[i], SalesHeader[i]."Document Type"::Order, Item."No.", Location.Code, 2, LargeItemUnitOfMeasure.Code);
+            LibrarySales.ReleaseSalesDocument(SalesHeader[i]);
+            LibraryWarehouse.CreateWhseShipmentFromSO(SalesHeader[i]);
+            FindWarehouseShipmentHeader(WarehouseShipmentHeader, SalesHeader[i]."No.");
+            LibraryWarehouse.ReleaseWarehouseShipment(WarehouseShipmentHeader);
+        end;
+
+        // [GIVEN] Both shipments are pulled into the pick worksheet.
+        LibraryWarehouse.SelectWhseWorksheetTemplate(WhseWorksheetTemplate, WhseWorksheetTemplate.Type::Pick);
+        LibraryWarehouse.CreateWhseWorksheetName(WhseWorksheetName, WhseWorksheetTemplate.Name, Location.Code);
+        WhsePickRequest.SetRange("Document Type", WhsePickRequest."Document Type"::Shipment);
+        WhsePickRequest.SetRange("Location Code", Location.Code);
+        LibraryWarehouse.GetOutboundSourceDocuments(WhsePickRequest, WhseWorksheetName, Location.Code);
+
+        // [WHEN] Create pick from the pick worksheet for both lines in one run.
+        LibraryWarehouse.CreatePickFromPickWorksheet(
+          WhseWorksheetLine, 0, WhseWorksheetName."Worksheet Template Name", WhseWorksheetName.Name,
+          Location.Code, '', 0, 0, "Whse. Activity Sorting Method"::None, false, false, false, false, false, false, false);
+
+        // [THEN] "SO1" takes the 20 base units of lot "L1" stored in "LARGE".
+        VerifyPickTakeQtyBaseForLot(SalesHeader[1]."No.", FirstLotNo, 20);
+        VerifyPickTakeQtyBaseForLot(SalesHeader[1]."No.", '', 20);
+
+        // [THEN] "SO2" gets no quantity of lot "L1" that is left only in "SMALL" and is fully covered by lot "L2".
+        VerifyPickTakeQtyBaseForLot(SalesHeader[2]."No.", FirstLotNo, 0);
+        VerifyPickTakeQtyBaseForLot(SalesHeader[2]."No.", SecondLotNo, 20);
+        VerifyPickTakeQtyBaseForLot(SalesHeader[2]."No.", '', 20);
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('ItemTrackingLinesSelectEntriesPageHandler,ItemTrackingSummaryPageHandler')]
     [Scope('OnPrem')]
     procedure LotTrackingFlowsToSecondPickAfterPartialWarehouseShipment()
@@ -3262,6 +3369,124 @@ codeunit 137055 "SCM Warehouse Pick"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure BasicWarehousePickAfterPickToNonDefaultShipmentBin()
+    begin
+        // [SCENARIO 653921] Unshipped stock in a non-default basic warehouse shipment bin does not block picking free stock.
+        VerifyBasicWarehousePickAfterRegisteredPick(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure BasicWarehousePickAfterPickToDefaultShipmentBin()
+    begin
+        // [SCENARIO 653921] Picking free stock still succeeds when the earlier pick uses the default shipment bin.
+        VerifyBasicWarehousePickAfterRegisteredPick(true);
+    end;
+
+    local procedure VerifyBasicWarehousePickAfterRegisteredPick(UseDefaultShipmentBin: Boolean)
+    var
+        Location: Record Location;
+        WarehouseEmployee: Record "Warehouse Employee";
+        PickBin: Record Bin;
+        DefaultShipmentBin: Record Bin;
+        FirstShipmentBin: Record Bin;
+        SecondShipmentBin: Record Bin;
+        Item: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        FirstSalesHeader: Record "Sales Header";
+        SecondSalesHeader: Record "Sales Header";
+        FirstSalesLine: Record "Sales Line";
+        SecondSalesLine: Record "Sales Line";
+        FirstWarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        SecondWarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        ReservationEntry: Record "Reservation Entry";
+        LotNo: Code[50];
+    begin
+        Initialize();
+
+        // [GIVEN] A basic FEFO warehouse with blank bin types, a default shipment bin and two alternate shipment bins.
+        LibraryWarehouse.CreateLocationWMS(Location, true, false, true, true, true);
+        Location.Validate("Pick According to FEFO", true);
+        Location.Modify(true);
+        LibraryWarehouse.CreateWarehouseEmployee(WarehouseEmployee, Location.Code, false);
+        LibraryWarehouse.CreateBin(PickBin, Location.Code, 'COOL1', '', '');
+        LibraryWarehouse.CreateBin(DefaultShipmentBin, Location.Code, 'SHIP', '', '');
+        LibraryWarehouse.CreateBin(FirstShipmentBin, Location.Code, 'SD1', '', '');
+        LibraryWarehouse.CreateBin(SecondShipmentBin, Location.Code, 'SD2', '', '');
+        Location.Validate("Shipment Bin Code", DefaultShipmentBin.Code);
+        Location.Modify(true);
+        if UseDefaultShipmentBin then
+            FirstShipmentBin := DefaultShipmentBin;
+
+        // [GIVEN] 100 units of a lot-tracked item with Reserve = Never are in COOL1.
+        CreateItemWithLotTrackingAndExpirationDate(Item, ItemTrackingCode);
+        Item.Validate(Reserve, Item.Reserve::Never);
+        Item.Modify(true);
+        LotNo := LibraryUtility.GenerateGUID();
+        CreateAndPostItemJnlLineWithLotAndExpiration(
+            Item."No.", Location.Code, PickBin.Code, LotNo, CalcDate('<1M>', WorkDate()), 100);
+
+        // [GIVEN] An unreserved order for 60 is picked into the first shipment bin without posting its shipment.
+        LibrarySales.CreateSalesDocumentWithItem(
+            FirstSalesHeader, FirstSalesLine, FirstSalesHeader."Document Type"::Order,
+            LibrarySales.CreateCustomerNo(), Item."No.", 60, Location.Code, WorkDate());
+        FirstSalesLine.TestField(Reserve, FirstSalesLine.Reserve::Never);
+        FirstSalesLine.CalcFields("Reserved Qty. (Base)");
+        FirstSalesLine.TestField("Reserved Qty. (Base)", 0);
+        LibrarySales.ReleaseSalesDocument(FirstSalesHeader);
+        LibraryWarehouse.CreateWhseShipmentFromSO(FirstSalesHeader);
+        FindWarehouseShipmentHeader(FirstWarehouseShipmentHeader, FirstSalesHeader."No.");
+        UpdateShipmentBinOnWhseShipment(FirstWarehouseShipmentHeader, FirstShipmentBin.Code);
+        LibraryWarehouse.CreatePick(FirstWarehouseShipmentHeader);
+        VerifyRepickLotLines(FirstSalesLine, LotNo, PickBin, 60, FirstShipmentBin.Code);
+        RegisterWarehouseActivity(FirstSalesHeader."No.", "Warehouse Activity Type"::Pick);
+
+        // [GIVEN] Registration automatically reserves the picked lot; 40 units remain free in COOL1.
+        FirstSalesLine.Find();
+        FirstSalesLine.CalcFields("Reserved Qty. (Base)");
+        FirstSalesLine.TestField("Reserved Qty. (Base)", 60);
+        FirstSalesLine.TestField("Quantity Shipped", 0);
+        ReservationEntry.SetSourceFilter(
+            Database::"Sales Line", FirstSalesLine."Document Type".AsInteger(),
+            FirstSalesLine."Document No.", FirstSalesLine."Line No.", true);
+        ReservationEntry.SetRange(Positive, false);
+        ReservationEntry.SetRange("Reservation Status", ReservationEntry."Reservation Status"::Reservation);
+        Assert.RecordCount(ReservationEntry, 1);
+        ReservationEntry.FindFirst();
+        ReservationEntry.TestField("Lot No.", LotNo);
+        ReservationEntry.TestField("Quantity (Base)", -60);
+        VerifyRepickShipmentLine(FirstSalesLine, FirstWarehouseShipmentHeader, 60);
+        VerifyQuantityOnBin(Location.Code, PickBin.Code, Item."No.", LotNo, 40);
+        VerifyQuantityOnBin(Location.Code, FirstShipmentBin.Code, Item."No.", LotNo, 60);
+        if not UseDefaultShipmentBin then
+            VerifyQuantityOnBin(Location.Code, DefaultShipmentBin.Code, Item."No.", LotNo, 0);
+        VerifyQuantityOnBin(Location.Code, SecondShipmentBin.Code, Item."No.", LotNo, 0);
+
+        // [GIVEN] A second, unreserved order requires 30 units in SD2.
+        LibrarySales.CreateSalesDocumentWithItem(
+            SecondSalesHeader, SecondSalesLine, SecondSalesHeader."Document Type"::Order,
+            LibrarySales.CreateCustomerNo(), Item."No.", 30, Location.Code, WorkDate());
+        SecondSalesLine.TestField(Reserve, SecondSalesLine.Reserve::Never);
+        SecondSalesLine.CalcFields("Reserved Qty. (Base)");
+        SecondSalesLine.TestField("Reserved Qty. (Base)", 0);
+        LibrarySales.ReleaseSalesDocument(SecondSalesHeader);
+        LibraryWarehouse.CreateWhseShipmentFromSO(SecondSalesHeader);
+        FindWarehouseShipmentHeader(SecondWarehouseShipmentHeader, SecondSalesHeader."No.");
+        UpdateShipmentBinOnWhseShipment(SecondWarehouseShipmentHeader, SecondShipmentBin.Code);
+
+        // [WHEN] Create Pick is run while the first shipment remains unposted.
+        LibraryWarehouse.CreatePick(SecondWarehouseShipmentHeader);
+
+        // [THEN] Exactly 30 units of the same lot are picked from COOL1 to SD2, without changing the first shipment.
+        VerifyRepickLotLines(SecondSalesLine, LotNo, PickBin, 30, SecondShipmentBin.Code);
+        VerifyRepickShipmentLine(FirstSalesLine, FirstWarehouseShipmentHeader, 60);
+        VerifyQuantityOnBin(Location.Code, PickBin.Code, Item."No.", LotNo, 40);
+        VerifyQuantityOnBin(Location.Code, FirstShipmentBin.Code, Item."No.", LotNo, 60);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         WarehouseActivityLine: Record "Warehouse Activity Line";
@@ -3528,9 +3753,15 @@ codeunit 137055 "SCM Warehouse Pick"
     local procedure VerifyRepickLotLines(SalesLine: Record "Sales Line"; LotNo: Code[50]; PickBin: Record Bin; Quantity: Decimal)
     var
         Location: Record Location;
-        WarehouseActivityLine: Record "Warehouse Activity Line";
     begin
         Location.Get(SalesLine."Location Code");
+        VerifyRepickLotLines(SalesLine, LotNo, PickBin, Quantity, Location."Shipment Bin Code");
+    end;
+
+    local procedure VerifyRepickLotLines(SalesLine: Record "Sales Line"; LotNo: Code[50]; PickBin: Record Bin; Quantity: Decimal; ShipmentBinCode: Code[20])
+    var
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+    begin
         WarehouseActivityLine.SetSourceFilter(
             Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", -1, true);
         WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::Pick);
@@ -3545,7 +3776,7 @@ codeunit 137055 "SCM Warehouse Pick"
         WarehouseActivityLine.TestField("Qty. to Handle (Base)", Quantity);
         WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Place);
         WarehouseActivityLine.FindFirst();
-        WarehouseActivityLine.TestField("Bin Code", Location."Shipment Bin Code");
+        WarehouseActivityLine.TestField("Bin Code", ShipmentBinCode);
         WarehouseActivityLine.TestField("Lot No.", LotNo);
         WarehouseActivityLine.TestField(Quantity, Quantity);
         WarehouseActivityLine.TestField("Qty. (Base)", Quantity);
@@ -4222,6 +4453,57 @@ codeunit 137055 "SCM Warehouse Pick"
         CalculateAndPostWhseAdjustment(Item, LocationCode);
     end;
 
+    local procedure CreateFEFOLocationWithoutBreakbulkAndFirstLotInTwoUnitsOfMeasure(var Location: Record Location; var Item: Record Item; var LargeItemUnitOfMeasure: Record "Item Unit of Measure"; var FirstLotNo: Code[50]; var SecondLotNo: Code[50])
+    var
+        WarehouseEmployee: Record "Warehouse Employee";
+        ItemTrackingCode: Record "Item Tracking Code";
+        SmallItemUnitOfMeasure: Record "Item Unit of Measure";
+        PickZone: Record Zone;
+        Bin: array[3] of Record Bin;
+    begin
+        LibraryWarehouse.CreateFullWMSLocation(Location, 3);
+        Location.Validate("Pick According to FEFO", true);
+        Location.Validate("Allow Breakbulk", false);
+        Location.Modify(true);
+        LibraryWarehouse.CreateWarehouseEmployee(WarehouseEmployee, Location.Code, false);
+        LibraryWarehouse.FindZone(PickZone, Location.Code, LibraryWarehouse.SelectBinType(false, false, true, true), false);
+        LibraryWarehouse.FindBin(Bin[1], Location.Code, PickZone.Code, 1);
+        LibraryWarehouse.FindBin(Bin[2], Location.Code, PickZone.Code, 2);
+        LibraryWarehouse.FindBin(Bin[3], Location.Code, PickZone.Code, 3);
+
+        CreateItemWithLotTrackingAndExpirationDate(Item, ItemTrackingCode);
+        LibraryInventory.CreateItemUnitOfMeasureCode(LargeItemUnitOfMeasure, Item."No.", 10);
+        LibraryInventory.CreateItemUnitOfMeasureCode(SmallItemUnitOfMeasure, Item."No.", 4);
+        EnsureGeneralPostingSetupForItem(Item);
+
+        FirstLotNo := LibraryUtility.GenerateGUID();
+        SecondLotNo := LibraryUtility.GenerateGUID();
+        LibraryWarehouse.WarehouseJournalSetup(Location.Code, WarehouseJournalTemplate, WarehouseJournalBatch);
+        LibraryInventory.ClearItemJournal(ItemJournalTemplate, ItemJournalBatch);
+        CreateWhseJournalLineWithUoMLotAndExpiration(Bin[1], Item."No.", LargeItemUnitOfMeasure, 2, FirstLotNo, CalcDate('<1Y>', WorkDate()));
+        CreateWhseJournalLineWithUoMLotAndExpiration(Bin[2], Item."No.", SmallItemUnitOfMeasure, 1, FirstLotNo, CalcDate('<1Y>', WorkDate()));
+        CreateWhseJournalLineWithUoMLotAndExpiration(Bin[3], Item."No.", LargeItemUnitOfMeasure, 3, SecondLotNo, CalcDate('<2Y>', WorkDate()));
+        CalculateAndPostWhseAdjustment(Item, Location.Code);
+    end;
+
+    local procedure CreateWhseJournalLineWithUoMLotAndExpiration(Bin: Record Bin; ItemNo: Code[20]; ItemUnitOfMeasure: Record "Item Unit of Measure"; Quantity: Decimal; LotNo: Code[50]; ExpirationDate: Date)
+    var
+        WarehouseJournalLine: Record "Warehouse Journal Line";
+    begin
+        LibraryWarehouse.CreateWhseJournalLine(
+          WarehouseJournalLine, WarehouseJournalBatch."Journal Template Name", WarehouseJournalBatch.Name,
+          Bin."Location Code", Bin."Zone Code", Bin.Code,
+          WarehouseJournalLine."Entry Type"::"Positive Adjmt.", ItemNo, Quantity);
+        WarehouseJournalLine.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        WarehouseJournalLine.Validate(Quantity, Quantity);
+        WarehouseJournalLine.Modify(true);
+
+        LibraryVariableStorage.Enqueue(LotNo);
+        LibraryVariableStorage.Enqueue(ExpirationDate);
+        LibraryVariableStorage.Enqueue(Quantity * ItemUnitOfMeasure."Qty. per Unit of Measure");
+        WarehouseJournalLine.OpenItemTrackingLines();
+    end;
+
     local procedure CreateLocationWithTwoLotsWithoutWarehouseTracking(var Location: Record Location; var Item: Record Item; var LotNo: array[2] of Code[50]; LotQty: Decimal)
     var
         ItemTrackingCode: Record "Item Tracking Code";
@@ -4539,6 +4821,19 @@ codeunit 137055 "SCM Warehouse Pick"
         WarehouseActivityLine.FindFirst();
         WarehouseActivityLine.TestField("Item No.", ItemNo);
         WarehouseActivityLine.TestField("Location Code", LocationCode);
+    end;
+
+    local procedure VerifyPickTakeQtyBaseForLot(SourceNo: Code[20]; LotNo: Code[50]; ExpectedQtyBase: Decimal)
+    var
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+    begin
+        WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::Pick);
+        WarehouseActivityLine.SetRange("Source No.", SourceNo);
+        WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Take);
+        if LotNo <> '' then
+            WarehouseActivityLine.SetRange("Lot No.", LotNo);
+        WarehouseActivityLine.CalcSums("Qty. (Base)");
+        Assert.AreEqual(ExpectedQtyBase, WarehouseActivityLine."Qty. (Base)", StrSubstNo(PickTakeQtyBaseForLotErr, LotNo));
     end;
 
     local procedure VerifyQuantityOnBin(LocationCode: Code[10]; BinCode: Code[20]; ItemNo: Code[20]; LotNo: Code[50]; ExpectedQty: Decimal)
@@ -5038,4 +5333,3 @@ codeunit 137055 "SCM Warehouse Pick"
         Reply := true;
     end;
 }
-

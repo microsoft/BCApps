@@ -299,7 +299,7 @@ codeunit 148300 "Library - Expense"
         CorpCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(CorpCard."Card Id"));
         CorpCard."Provider Code" := CorpCardProvider.Code;
         CorpCard."Expense User No." := ExpenseUserNo;
-        CorpCard."Masked Card No." := '**** 1234';
+        CorpCard."Masked Card No." := '1234';
         CorpCard.Insert(true);
         exit(CorpCard."Card Id");
     end;
@@ -885,5 +885,24 @@ codeunit 148300 "Library - Expense"
         Image.SetFormat(ImageFormat);
         TempBlob.CreateOutStream(OutStream);
         Image.Save(OutStream);
+    end;
+
+    internal procedure AppendPathToTargetURL(TargetURL: Text; Path: Text): Text
+    var
+        QueryPosition: Integer;
+    begin
+        QueryPosition := StrPos(TargetURL, '?');
+        if QueryPosition = 0 then
+            exit(TargetURL + Path);
+
+        exit(CopyStr(TargetURL, 1, QueryPosition - 1) + Path + CopyStr(TargetURL, QueryPosition));
+    end;
+
+    internal procedure AppendQueryParameterToTargetURL(TargetURL: Text; QueryParameter: Text): Text
+    begin
+        if StrPos(TargetURL, '?') = 0 then
+            exit(TargetURL + '?' + QueryParameter);
+
+        exit(TargetURL + '&' + QueryParameter);
     end;
 }
