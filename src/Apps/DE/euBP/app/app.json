@@ -1,0 +1,47 @@
+{
+  "id": "f40f58e5-56d6-46e1-9b85-a9c4cb2bfcf4",
+  "name": "euBP",
+  "publisher": "Microsoft",
+  "brief": "Electronic Reporting Procedure",
+  "description": "Electronic Reporting Procedure",
+  "version": "29.3.0.0",
+  "privacyStatement": "https://go.microsoft.com/fwlink/?LinkId=724009",
+  "EULA": "https://go.microsoft.com/fwlink/?linkid=2009120",
+  "help": "https://go.microsoft.com/fwlink/?linkid=2043382",
+  "url": "https://go.microsoft.com/fwlink/?LinkId=724011",
+  "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2043382",
+  "logo": "ExtensionLogo.png",
+  "dependencies": [
+    {
+      "id": "a41b0c3e-bf1c-4c97-ad1b-b430a3933ada",
+      "name": "Audit File Export",
+      "publisher": "Microsoft",
+      "version": "29.3.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 6540,
+      "to": 6549
+    }
+  ],
+  "internalsVisibleTo": [
+    {
+      "id": "3b6d0d51-0b53-4f0c-9c6e-2f7a5a1e8d42",
+      "name": "euBP Tests",
+      "publisher": "Microsoft"
+    }
+  ],
+  "features": [
+    "TranslationFile"
+  ],
+  "resourceExposurePolicy": {
+    "allowDebugging": false,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  },
+  "platform": "29.0.0.0",
+  "target": "Cloud",
+  "application": "29.3.0.0"
+}
