@@ -1433,4 +1433,10 @@ codeunit 9998 "Upgrade Tag Definitions"
     begin
         exit('MS-619338-QtyReadyToStart-20261104');
     end;
+
+    internal procedure GetDisableICPartnerCodeIndexesUpgradeTag(): Code[250]
+    begin
+        // Not registered as a per-company tag, so that companies created after this upgrade are also handled, at the next upgrade.
+        exit('MS-661822-DisableICPartnerCodeIndexes-20261202');
+    end;
 }

@@ -24,6 +24,7 @@ codeunit 10055 "IRS 1099 Dataset"
         IRS1099ReportLine.Reset();
         IRS1099ReportLine.DeleteAll();
         LineNo := 0;
+        IRS1099FormStatementLine.SetLoadFields("Value Source", "Record View String", "Print Value Type", Description, "Supplemental Box No.", "Print with");
         IRS1099FormStatementLine.SetRange("Period No.", IRS1099FormDocHeader."Period No.");
         IRS1099FormStatementLine.SetRange("Form No.", IRS1099FormDocHeader."Form No.");
         if not IRS1099FormStatementLine.FindSet() then
@@ -89,6 +90,7 @@ codeunit 10055 "IRS 1099 Dataset"
 
     local procedure SetDefaultFilters(var IRS1099FormDocLine: Record "IRS 1099 Form Doc. Line"; IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header")
     begin
+        IRS1099FormDocLine.SetLoadFields("Form Box No.", Amount);
         IRS1099FormDocLine.SetRange("Document ID", IRS1099FormDocHeader.ID);
         IRS1099FormDocLine.SetRange("Include In 1099", true);
     end;
@@ -99,6 +101,7 @@ codeunit 10055 "IRS 1099 Dataset"
     begin
         if IRS1099FormStatementLine.Description <> '' then
             exit(IRS1099FormStatementLine.Description);
+        IRS1099FormBox.SetLoadFields(Description);
         IRS1099FormBox.SetRange("Period No.", IRS1099FormDocLine."Period No.");
         IRS1099FormBox.SetRange("Form No.", IRS1099FormDocLine."Form No.");
         IRS1099FormBox.SetRange("No.", IRS1099FormDocLine."Form Box No.");
