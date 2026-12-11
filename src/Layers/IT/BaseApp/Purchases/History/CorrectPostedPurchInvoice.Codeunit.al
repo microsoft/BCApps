@@ -1325,7 +1325,7 @@ codeunit 1313 "Correct Posted Purch. Invoice"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeUpdatePurchaseOrderLinesFromCancelledInvoice(PurchInvHeaderNo: Code[20]; var IsHandled: Boolean)
+    local procedure OnBeforeUpdatePurchaseOrderLinesFromCancelledInvoice(PurchaseInvoiceHeaderNo: Code[20]; var IsHandled: Boolean)
     begin
     end;
 
