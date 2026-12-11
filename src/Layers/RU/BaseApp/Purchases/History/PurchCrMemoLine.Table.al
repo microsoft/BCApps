@@ -1059,31 +1059,59 @@ table 125 "Purch. Cr. Memo Line"
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
         ValueEntry: Record "Value Entry";
+        PurchCrMemoHdr2: Record "Purch. Cr. Memo Hdr.";
     begin
         if Rec.Type = Rec.Type::Item then begin
+            // Resolve the original item ledger entry from the explicit application or the posted item application entries.
             CheckApplFromItemLedgEntry(ItemLedgerEntry);
 
             if ItemLedgerEntry."Entry No." = 0 then
                 FindItemLedgerEntryFromItemApplicationEntry(ItemLedgerEntry);
 
             if ItemLedgerEntry."Entry No." <> 0 then begin
+                // Find the invoice line through the value entries of the original item ledger entry.
                 ValueEntry.SetLoadFields("Item Ledger Entry No.", "Item Ledger Entry Type", "Document Type", "Document No.", "Document Line No.");
                 ValueEntry.SetRange("Item Ledger Entry No.", ItemLedgerEntry."Entry No.");
                 ValueEntry.SetRange("Item Ledger Entry Type", ItemLedgerEntry."Entry Type");
                 ValueEntry.SetRange("Document Type", ValueEntry."Document Type"::"Purchase Invoice");
-                if ValueEntry.FindFirst() then begin
-                    PurchInvLine.Get(ValueEntry."Document No.", ValueEntry."Document Line No.");
-                    exit;
+                // Prefer the applied invoice because one receipt can be invoiced in installments.
+                if PurchCrMemoHdr2.Get("Document No.") then
+                    if (PurchCrMemoHdr2."Applies-to Doc. Type" = PurchCrMemoHdr2."Applies-to Doc. Type"::Invoice) and
+                       (PurchCrMemoHdr2."Applies-to Doc. No." <> '')
+                    then
+                        ValueEntry.SetRange("Document No.", PurchCrMemoHdr2."Applies-to Doc. No.");
+                if not ValueEntry.FindFirst() then begin
+                    if ValueEntry.GetFilter("Document No.") = '' then
+                        exit;
+
+                    // Preserve quantity restoration when the applied invoice has no matching item ledger entry.
+                    ValueEntry.SetRange("Document No.");
+                    if not ValueEntry.FindFirst() then
+                        exit;
                 end;
+                PurchInvLine.Get(ValueEntry."Document No.", ValueEntry."Document Line No.");
+                exit;
             end;
         end;
 
+        // Without an item ledger link, identify the invoice line by its original order and order line.
         if (ItemLedgerEntry."Entry No." = 0) and ("Order No." <> '') then begin
             // Only a corrective/cancel credit memo may revert the order; a copied credit memo must not.
             if not IsCorrectiveCreditMemo() then
                 exit;
             PurchInvLine.SetRange("Order No.", "Order No.");
             PurchInvLine.SetRange("Order Line No.", "Order Line No.");
+            // Prefer the applied invoice if the same order line was invoiced more than once.
+            if PurchCrMemoHdr2.Get("Document No.") then
+                if (PurchCrMemoHdr2."Applies-to Doc. Type" = PurchCrMemoHdr2."Applies-to Doc. Type"::Invoice) and
+                   (PurchCrMemoHdr2."Applies-to Doc. No." <> '')
+                then begin
+                    PurchInvLine.SetRange("Document No.", PurchCrMemoHdr2."Applies-to Doc. No.");
+                    if PurchInvLine.FindFirst() then
+                        exit;
+                    // If it has no matching line, retain the original order-based lookup across invoices.
+                    PurchInvLine.SetRange("Document No.");
+                end;
             if PurchInvLine.FindFirst() then;
         end;
     end;
