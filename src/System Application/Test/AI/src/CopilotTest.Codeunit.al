@@ -5,6 +5,7 @@ using System.TestLibraries.AI;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
+// [FEATURE] [Copilot]
 codeunit 132683 "Copilot Test"
 {
     Subtype = Test;
@@ -377,6 +378,92 @@ codeunit 132683 "Copilot Test"
         asserterror CopilotFeatureTrial.ReportMonthlyFeatureTrialQuota(ConsumptionId, 'Trial', Enum::"Copilot Capability"::"Text Capability", 0, 0, 0, -1, '');
         // [THEN] An error is thrown
         LibraryAssert.ExpectedError(QuotaLimitsMustBeNonNegativeErr);
+    end;
+
+    [Test]
+    procedure ActiveV2QuotaDeniesWhenBothPipelinesDeny()
+    begin
+        // [SCENARIO] Active V2 denies consumption when both pipelines deny it.
+        // [GIVEN] Both quota results deny consumption and V2 is active.
+        // [WHEN] [THEN] The shared quota decision denies consumption.
+        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(false, false, true), 'Both denials must deny consumption.');
+    end;
+
+    [Test]
+    procedure InactiveV2QuotaDeniesWithoutLegacyAllowance()
+    begin
+        // [SCENARIO] Inactive V2 can't permit consumption when legacy quota denies it.
+        // [GIVEN] Both allowances and V2 activation are false.
+        // [WHEN] [THEN] The shared quota decision denies consumption.
+        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(false, false, false), 'An inactive pipeline without legacy allowance must deny consumption.');
+    end;
+
+    [Test]
+    procedure ActiveV2QuotaDenialOverridesLegacyAllowance()
+    begin
+        // [SCENARIO] No caller can bypass an active V2 denial using legacy quota.
+        // [GIVEN] Legacy quota allows consumption and active V2 denies it.
+        // [WHEN] [THEN] The shared quota decision denies consumption.
+        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(true, false, true), 'Active V2 must override a conflicting legacy allowance.');
+    end;
+
+    [Test]
+    procedure InactiveV2QuotaUsesLegacyAllowanceBeforeClean30()
+    var
+        ExpectedAllowance: Boolean;
+    begin
+        // [SCENARIO] An inactive V2 pipeline permits legacy fallback only while V1 is supported.
+        // [GIVEN] Legacy quota allows consumption and V2 is inactive.
+#if CLEAN30
+        ExpectedAllowance := false;
+#else
+        ExpectedAllowance := true;
+#endif
+        // [WHEN] [THEN] The shared decision uses only a supported legacy allowance.
+        LibraryAssert.AreEqual(ExpectedAllowance, CopilotTestLibrary.SelectQuotaDecision(true, false, false), 'CLEAN30 must exclude the legacy allowance.');
+    end;
+
+    [Test]
+    procedure ActiveV2QuotaAllowanceOverridesLegacyDenial()
+    begin
+        // [SCENARIO] An active V2 allowance permits consumption when legacy quota denies it.
+        // [GIVEN] V1 denies consumption and active V2 allows it.
+        // [WHEN] [THEN] The shared quota decision permits consumption.
+        LibraryAssert.IsTrue(CopilotTestLibrary.SelectQuotaDecision(false, true, true), 'An active V2 allowance must permit consumption.');
+    end;
+
+    [Test]
+    procedure ActiveV2QuotaAllowsWhenBothPipelinesAllow()
+    begin
+        // [SCENARIO] Matching allowances permit consumption while V2 is active.
+        // [GIVEN] Both quota results allow consumption and V2 is active.
+        // [WHEN] [THEN] The shared quota decision permits consumption.
+        LibraryAssert.IsTrue(CopilotTestLibrary.SelectQuotaDecision(true, true, true), 'Matching allowances must permit consumption.');
+    end;
+
+    [Test]
+    procedure InactiveV2QuotaIgnoresV2AllowanceBeforeClean30()
+    var
+        ExpectedAllowance: Boolean;
+    begin
+        // [SCENARIO] An inactive V2 allowance doesn't replace the supported legacy decision.
+        // [GIVEN] Both allowances are true but V2 is inactive.
+#if CLEAN30
+        ExpectedAllowance := false;
+#else
+        ExpectedAllowance := true;
+#endif
+        // [WHEN] [THEN] Legacy quota applies before CLEAN30; afterward consumption is denied.
+        LibraryAssert.AreEqual(ExpectedAllowance, CopilotTestLibrary.SelectQuotaDecision(true, true, false), 'An inactive V2 allowance must not bypass CLEAN30.');
+    end;
+
+    [Test]
+    procedure InactiveV2QuotaAllowanceDoesNotOverrideLegacyDenial()
+    begin
+        // [SCENARIO] An inactive V2 allowance can't override legacy denial.
+        // [GIVEN] V1 denies consumption and V2 is inactive, regardless of its allowance value.
+        // [WHEN] [THEN] The shared quota decision denies consumption.
+        LibraryAssert.IsFalse(CopilotTestLibrary.SelectQuotaDecision(false, true, false), 'Inactive V2 must not supply the quota decision.');
     end;
 
     [Test]

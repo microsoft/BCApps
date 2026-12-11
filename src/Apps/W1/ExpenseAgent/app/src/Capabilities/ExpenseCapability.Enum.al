@@ -163,4 +163,12 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Receipt Compliance', Locked = true;
     }
+
+    /// <summary>
+    /// V2 consumption reporting and principal-aware quota checks are supported.
+    /// </summary>
+    value(17; ConsumptionV2)
+    {
+        Caption = 'Consumption V2', Locked = true;
+    }
 }

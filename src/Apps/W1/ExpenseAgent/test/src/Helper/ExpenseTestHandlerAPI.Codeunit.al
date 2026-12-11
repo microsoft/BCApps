@@ -13,6 +13,7 @@ using Microsoft.Projects.Project.Planning;
 using Microsoft.Projects.Resources.Resource;
 using Microsoft.Sales.Customer;
 using System.Agents;
+using System.AI;
 using System.Environment.Configuration;
 using System.Security.AccessControl;
 using System.Security.User;
@@ -172,6 +173,54 @@ codeunit 148307 "Expense Test Handler API"
         Expense.GetBySystemId(expenseId);
         ReleaseExpenseDocument.PerformManualReopen(Expense);
         exit('Expense reopened');
+    end;
+
+    /// <summary>
+    /// Reads the current company's Expense-source companion without querying consumption ledgers or changing reporting state.
+    /// </summary>
+    [ServiceEnabled]
+    procedure GetAIConsumptionV2Recording(expenseUserId: Guid; consumptionSourceSystemId: Guid; consumptionSourceOperationName: Code[50]) Result: Text
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        RecordingJson: JsonObject;
+    begin
+        if IsNullGuid(expenseUserId) then
+            Error(ConsumptionParameterRequiredErr, 'expenseUserId');
+        if IsNullGuid(consumptionSourceSystemId) then
+            Error(ConsumptionParameterRequiredErr, 'consumptionSourceSystemId');
+        if consumptionSourceOperationName = '' then
+            Error(ConsumptionParameterRequiredErr, 'consumptionSourceOperationName');
+        if not ExpenseUser.GetBySystemId(expenseUserId) then
+            Error(ExpenseUserNotFoundErr, expenseUserId);
+
+        ExpenseAgentEnvConsumption.SetRange("Source Company Name", CompanyName());
+        ExpenseAgentEnvConsumption.SetRange("Expense User No.", ExpenseUser."No.");
+        ExpenseAgentEnvConsumption.SetRange("Consumption Source Type", Enum::"Expense Agent Cons. Source"::Expense);
+        ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", consumptionSourceSystemId);
+        ExpenseAgentEnvConsumption.SetRange("Consumption Source Operation", consumptionSourceOperationName);
+        if ExpenseAgentEnvConsumption.FindSet() then begin
+            RecordingJson.Add('companionFound', true);
+            RecordingJson.Add('companionSystemId', LowerCase(DelChr(Format(ExpenseAgentEnvConsumption.SystemId), '=', '{}')));
+            RecordingJson.Add('consumptionReported', ExpenseAgentEnvConsumption."Consumption Reported");
+            if ExpenseAgentEnvConsumption.Next() <> 0 then
+                Error(AmbiguousConsumptionCompanionErr);
+        end else begin
+            RecordingJson.Add('companionFound', false);
+            RecordingJson.Add('consumptionReported', false);
+        end;
+        RecordingJson.WriteTo(Result);
+    end;
+
+    /// <summary>
+    /// Returns the platform's V2 activation state without enabling it or recording consumption.
+    /// </summary>
+    [ServiceEnabled]
+    procedure IsAIConsumptionV2Active(): Boolean
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+    begin
+        exit(CopilotQuota.IsV2ConsumptionActive());
     end;
 
     local procedure FindOrCreateCorporateCard(ExpenseUserId: Guid; CardSuffix: Text; var CorpCard: Record "EA Corp Card")
@@ -944,4 +993,6 @@ codeunit 148307 "Expense Test Handler API"
         CardDigitsUsedByOtherUserErr: Label 'A corporate card ending in %1 already belongs to Expense User %2.', Comment = '%1 = card identification digits, %2 = Expense User No.';
         NoUnusedCardDigitsErr: Label 'No unused card identification digits were found for the corporate card provider.';
         CorporateCardTransactionNotImportedErr: Label 'The corporate card transaction %1 was not imported.', Comment = '%1 = provider transaction ID';
+        ConsumptionParameterRequiredErr: Label 'The %1 parameter must not be empty.', Comment = '%1 = parameter name';
+        AmbiguousConsumptionCompanionErr: Label 'More than one consumption companion matches the specified source.';
 }

@@ -65,6 +65,16 @@ codeunit 7786 "Copilot Quota Impl."
         exit(EvaluateCanConsume(AIConsumptionQuotaResult));
     end;
 
+    [NonDebuggable]
+    procedure CanConsume(ConsumptionEntraPrincipalId: Guid): Boolean
+    var
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+        AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
+    begin
+        AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota(ConsumptionEntraPrincipalId);
+        exit(EvaluateCanConsume(AIConsumptionQuotaResult));
+    end;
+
     procedure CanAgentConsume(AgentUserSecurityId: Guid): Boolean
     var
         User: Record User;
@@ -150,7 +160,7 @@ codeunit 7786 "Copilot Quota Impl."
         if AIConsumptionQuotaResult.IsActive() then begin
             CanConsumeQuota := AIConsumptionQuotaResult.CanConsume();
             Session.LogMessage('0000WV1', StrSubstNo(IsAllowedToConsumeAIConsumptionQuotaLbl, Format(CanConsumeQuota), Format(AIConsumptionQuotaResult.NoBillableUser())), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
-            exit(CanConsumeQuota);
+            exit(SelectQuotaDecision(false, CanConsumeQuota, true));
         end;
 
 #if not CLEAN30
@@ -165,9 +175,21 @@ codeunit 7786 "Copilot Quota Impl."
 #endif
         Session.LogMessage('0000P7O', StrSubstNo(IsTenantAllowedToConsumeQuotaLbl, Format(CanConsumeQuota)), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', CopilotCapabilityImpl.GetCopilotCategory());
 
-        exit(CanConsumeQuota);
+        exit(SelectQuotaDecision(CanConsumeQuota, false, false));
     end;
 
+    internal procedure SelectQuotaDecision(V1CanConsume: Boolean; V2CanConsume: Boolean; V2IsActive: Boolean): Boolean
+    begin
+#if CLEAN30
+        V1CanConsume := false;
+#endif
+        if V2IsActive then
+            exit(V2CanConsume);
+        exit(V1CanConsume);
+    end;
+
+#if not CLEAN30
+    [Obsolete('Use LogAgentUserAIConsumption instead.', '30.0')]
     procedure LogQuotaUsage(CopilotCapability: Enum "Copilot Capability"; Usage: Integer; CopilotQuotaUsageType: Enum "Copilot Quota Usage Type"; CallerModuleInfo: ModuleInfo)
     var
         ALCopilotFunctions: DotNet ALCopilotFunctions;
@@ -186,6 +208,7 @@ codeunit 7786 "Copilot Quota Impl."
 
         ALCopilotFunctions.LogCopilotQuotaUsage(AlCopilotCapability, Usage, AlCopilotUsageType);
     end;
+#endif
 
     procedure LogAgentUserAIConsumption(CopilotCapability: Enum "Copilot Capability"; Usage: Integer; CopilotQuotaUsageType: Enum "Copilot Quota Usage Type"; CallerModuleInfo: ModuleInfo; AgentTaskID: BigInteger; ActionsCharged: Text[1024]; Description: Text; UniqueID: Text[1024]; ExcludeFromBilling: Boolean)
     var
@@ -213,6 +236,30 @@ codeunit 7786 "Copilot Quota Impl."
             UniqueID,
             ExcludeFromBilling
         );
+    end;
+
+    [NonDebuggable]
+    procedure RecordAIConsumption(CopilotCapability: Enum "Copilot Capability"; ConsumptionId: Guid; ConsumptionSessionId: Guid; InteractionId: Guid; CorrelationId: Guid; ConsumptionUsagePayload: Text; ConsumptionEntraPrincipalId: Guid; ConsumptionEntraPrincipalDisplayName: Text; AgentTaskId: BigInteger; Metadata: Text; Description: Text; IsFeatureTrial: Boolean; CallerModuleInfo: ModuleInfo)
+    var
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+    begin
+        if not CopilotCapabilityImpl.IsCapabilityRegistered(CopilotCapability, CallerModuleInfo) then
+            Session.LogMessage('0000QIY', StrSubstNo(CapabilityNotRegisteredTelemetryMsg, CopilotCapability), Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CopilotCapabilityImpl.GetCopilotCategory());
+
+        ALCopilotFunctions.RecordAIConsumption(
+            ConsumptionId,
+            ConsumptionSessionId,
+            InteractionId,
+            CorrelationId,
+            CopilotCapabilityImpl.CapabilityToEnumName(CopilotCapability),
+            CallerModuleInfo.Id(),
+            ConsumptionUsagePayload,
+            ConsumptionEntraPrincipalId,
+            ConsumptionEntraPrincipalDisplayName,
+            AgentTaskId,
+            Metadata,
+            Description,
+            IsFeatureTrial);
     end;
 
     procedure IsAgentUserAIConsumptionLogged(UniqueID: Text[1024]): Boolean
