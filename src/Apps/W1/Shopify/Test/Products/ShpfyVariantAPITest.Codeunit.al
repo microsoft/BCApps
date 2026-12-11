@@ -8,7 +8,7 @@ namespace Microsoft.Integration.Shopify.Test;
 using Microsoft.Integration.Shopify;
 using System.TestLibraries.Utilities;
 
-codeunit 139614 "Shpfy Variant API Test"
+codeunit 139933 "Shpfy Variant API Test"
 {
     Subtype = Test;
     TestType = IntegrationTest;
