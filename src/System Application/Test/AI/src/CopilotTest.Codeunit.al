@@ -380,6 +380,48 @@ codeunit 132683 "Copilot Test"
     end;
 
     [Test]
+    procedure TestOtherAppsChatDisplayName()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+        AppId: Guid;
+        CapabilityDisplayName: Text;
+    begin
+        // [SCENARIO] Chat registered by another app keeps its enum caption.
+        // [GIVEN] An application ID other than the System Application.
+        AppId := CreateGuid();
+
+        // [WHEN] The display name for that app's Chat capability is retrieved.
+        CapabilityDisplayName := CopilotSettingsTestLibrary.GetCapabilityDisplayName(Enum::"Copilot Capability"::Chat, AppId);
+
+        // [THEN] The original enum caption is returned.
+        LibraryAssert.AreEqual(
+            Format(Enum::"Copilot Capability"::Chat),
+            CapabilityDisplayName,
+            'Chat capabilities registered by other apps must not be renamed.');
+    end;
+
+    [Test]
+    procedure TestOtherCapabilityDisplayName()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+        Capability: Enum "Copilot Capability";
+        CapabilityDisplayName: Text;
+    begin
+        // [SCENARIO] Other capabilities keep their enum captions.
+        // [GIVEN] A capability other than Chat.
+        Capability := Enum::"Copilot Capability"::"Text Capability";
+
+        // [WHEN] Its display name is retrieved.
+        CapabilityDisplayName := CopilotSettingsTestLibrary.GetCapabilityDisplayName(Capability, CreateGuid());
+
+        // [THEN] The original enum caption is returned.
+        LibraryAssert.AreEqual(
+            Format(Capability),
+            CapabilityDisplayName,
+            'Other capabilities must keep their enum captions.');
+    end;
+
+    [Test]
     procedure TestCanAgentConsumeRejectsNonAgent()
     var
         CopilotQuota: Codeunit "Copilot Quota";
