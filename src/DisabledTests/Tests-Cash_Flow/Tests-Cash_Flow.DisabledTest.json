@@ -2,551 +2,661 @@
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlCustLEDiscount"
+    "method": "FillCFJnlCustLEDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlCustLEDsctCFPmtTerms"
+    "method": "FillCFJnlCustLEDsctCFPmtTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlCustLEPmtTerms"
+    "method": "FillCFJnlCustLEPmtTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlSvcCFPmtTerms"
+    "method": "FillCFJnlSvcCFPmtTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlSvcCFPmtTermsAndGroupBy"
+    "method": "FillCFJnlSvcCFPmtTermsAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlSvcDiscount"
+    "method": "FillCFJnlSvcDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlSvcDsctAndCFPmtTerms"
+    "method": "FillCFJnlSvcDsctAndCFPmtTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlSvcDsctAndCFPmtTermsAndGroupBy"
+    "method": "FillCFJnlSvcDsctAndCFPmtTermsAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlVendorLECFPmtTerms"
+    "method": "FillCFJnlVendorLECFPmtTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlVendorLEDiscount"
+    "method": "FillCFJnlVendorLEDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlVendorLEDsctCFPmtTerm"
+    "method": "FillCFJnlVendorLEDsctCFPmtTerm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlWithCustomerLE"
+    "method": "FillCFJnlWithCustomerLE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlWithServiceOrder"
+    "method": "FillCFJnlWithServiceOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlWithTaxAfterTaxPayment"
+    "method": "FillCFJnlWithTaxAfterTaxPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "FillCFJnlWithVendorLE"
+    "method": "FillCFJnlWithVendorLE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "MultiplePurchasePrepaymentInvoicePriceExclVAT"
+    "method": "MultiplePurchasePrepaymentInvoicePriceExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "MultiplePurchasePrepaymentInvoicePriceIncVAT"
+    "method": "MultiplePurchasePrepaymentInvoicePriceIncVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "MultipleSalesPrepaymentInvoicePriceExclVAT"
+    "method": "MultipleSalesPrepaymentInvoicePriceExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "MultipleSalesPrepaymentInvoicePriceIncVAT"
+    "method": "MultipleSalesPrepaymentInvoicePriceIncVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "POWithAppliedPrepmt"
+    "method": "POWithAppliedPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "POWithAppliedPrepmtAndGroupBy"
+    "method": "POWithAppliedPrepmtAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "POWithAppliedSecondPrepmt"
+    "method": "POWithAppliedSecondPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "POWithAppliedSecondPrepmtAndGroupBy"
+    "method": "POWithAppliedSecondPrepmtAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "POWithPendingPrepmt"
+    "method": "POWithPendingPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "POWithPendingPrepmtAndGroupBy"
+    "method": "POWithPendingPrepmtAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "POWithPendingSecondPrepmt"
+    "method": "POWithPendingSecondPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "POWithPendingSecondPrepmtAndGroupBy"
+    "method": "POWithPendingSecondPrepmtAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SinglePurchasePrepaymentInvoicePriceExclVAT"
+    "method": "SinglePurchasePrepaymentInvoicePriceExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SinglePurchasePrepaymentInvoicePriceIncVAT"
+    "method": "SinglePurchasePrepaymentInvoicePriceIncVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SingleSalesPrepaymentInvoicePriceExclVAT"
+    "method": "SingleSalesPrepaymentInvoicePriceExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SingleSalesPrepaymentInvoicePriceIncVAT"
+    "method": "SingleSalesPrepaymentInvoicePriceIncVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SOWithAppliedPrepmt"
+    "method": "SOWithAppliedPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SOWithAppliedPrepmtAndGroupBy"
+    "method": "SOWithAppliedPrepmtAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SOWithAppliedSecondPrepmt"
+    "method": "SOWithAppliedSecondPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SOWithAppliedSecondPrepmtAndGroupBy"
+    "method": "SOWithAppliedSecondPrepmtAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SOWithPendingPrepmt"
+    "method": "SOWithPendingPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SOWithPendingPrepmtAndGroupBy"
+    "method": "SOWithPendingPrepmtAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SOWithPendingSecondPrepmt"
+    "method": "SOWithPendingSecondPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "SOWithPendingSecondPrepmtAndGroupBy"
+    "method": "SOWithPendingSecondPrepmtAndGroupBy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "VerifyServiceOrderSourceTypeInJnlLine"
+    "method": "VerifyServiceOrderSourceTypeInJnlLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134551,
     "codeunitName": "ERM Cash Flow Filling I",
-    "method": "VerifyServiceOrderSourceTypeInLedgEntry"
+    "method": "VerifyServiceOrderSourceTypeInLedgEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "CashFlowWorksheetLineWithGroupByDocumentTypeOption"
+    "method": "CashFlowWorksheetLineWithGroupByDocumentTypeOption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "CashFlowWorksheetLineWithoutGroupByDocumentTypeOption"
+    "method": "CashFlowWorksheetLineWithoutGroupByDocumentTypeOption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "CustLEWithinDsctPmtTolDsctPmt"
+    "method": "CustLEWithinDsctPmtTolDsctPmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "CustomerLedgerEntryValuesAreConsideredWhenCFPmtTermsNotApplicable"
+    "method": "CustomerLedgerEntryValuesAreConsideredWhenCFPmtTermsNotApplicable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "ForecastingFCYAmountConsideringDiscountAndCFPmtTermsOnCustLE"
+    "method": "ForecastingFCYAmountConsideringDiscountAndCFPmtTermsOnCustLE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "ForecastingFCYAmountConsideringDiscountAndCFPmtTermsOnVendLE"
+    "method": "ForecastingFCYAmountConsideringDiscountAndCFPmtTermsOnVendLE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "ForecastingFCYAmountConsideringDiscountOnCustLE"
+    "method": "ForecastingFCYAmountConsideringDiscountOnCustLE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "ForecastingFCYAmountConsideringDiscountOnVendLE"
+    "method": "ForecastingFCYAmountConsideringDiscountOnVendLE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "POWithPendPrepmtAndCFPmtTerms"
+    "method": "POWithPendPrepmtAndCFPmtTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "POWithPendPrepmtAndDsct"
+    "method": "POWithPendPrepmtAndDsct",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "POWithPendPrepmtDsctAndCFTerms"
+    "method": "POWithPendPrepmtDsctAndCFTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "PurchaseOrderListShownAllOrdersWhenSkipNoVATIsFalse"
+    "method": "PurchaseOrderListShownAllOrdersWhenSkipNoVATIsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "PurchaseOrderListShownOrdersOnlyWithVATWhenSkipNoVATIsTrue"
+    "method": "PurchaseOrderListShownOrdersOnlyWithVATWhenSkipNoVATIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SalesOrderInFCYWithGroupByDocumentTypeOption"
+    "method": "SalesOrderInFCYWithGroupByDocumentTypeOption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SalesOrderInFCYWithoutGroupByDocumentTypeOption"
+    "method": "SalesOrderInFCYWithoutGroupByDocumentTypeOption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SalesOrderListShownAllOrdersWhenSkipNoVATIsFalse"
+    "method": "SalesOrderListShownAllOrdersWhenSkipNoVATIsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SalesOrderListShownOrdersOnlyWithVATWhenSkipNoVATIsTrue"
+    "method": "SalesOrderListShownOrdersOnlyWithVATWhenSkipNoVATIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SalesOrderWithoutVATIsNotShownInOrderListWhenSkipNoVATIsTrue"
+    "method": "SalesOrderWithoutVATIsNotShownInOrderListWhenSkipNoVATIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SalesOrderWithoutVATIsShownInOrderListWhenSkipNoVATIsFalse"
+    "method": "SalesOrderWithoutVATIsShownInOrderListWhenSkipNoVATIsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SalesOrderWithVATIsShownInOrderListWhenSkipNoVATIsFalse"
+    "method": "SalesOrderWithVATIsShownInOrderListWhenSkipNoVATIsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SalesOrderWithVATIsShownInOrderListWhenSkipNoVATIsTrue"
+    "method": "SalesOrderWithVATIsShownInOrderListWhenSkipNoVATIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "ServiceOrderInFCYWithCashFlowPaymentTerms"
+    "method": "ServiceOrderInFCYWithCashFlowPaymentTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "ServiceOrderInFCYWithDiscount"
+    "method": "ServiceOrderInFCYWithDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "ServiceOrderInFCYWithDiscountAndCashFlowPaymentTerms"
+    "method": "ServiceOrderInFCYWithDiscountAndCashFlowPaymentTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "ServiceOrderInFCYWithGroupByDocumentTypeOption"
+    "method": "ServiceOrderInFCYWithGroupByDocumentTypeOption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "ServiceOrderInFCYWithoutGroupByDocumentTypeOption"
+    "method": "ServiceOrderInFCYWithoutGroupByDocumentTypeOption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SOWithPendPrepmtAndCFPmtTerms"
+    "method": "SOWithPendPrepmtAndCFPmtTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SOWithPendPrepmtAndDsct"
+    "method": "SOWithPendPrepmtAndDsct",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "SOWithPendPrepmtDsctAndCFTerms"
+    "method": "SOWithPendPrepmtDsctAndCFTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "VendLEWithinDsctPmtTolDsctPmt"
+    "method": "VendLEWithinDsctPmtTolDsctPmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "VendorLedgerEntryValuesAreConsideredWhenCFPmtTermsNotApplicable"
+    "method": "VendorLedgerEntryValuesAreConsideredWhenCFPmtTermsNotApplicable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134553,
     "codeunitName": "ERM Cash Flow - Filling II",
-    "method": "VerifyCFWorksheetLinesCannotBeCreatedIfCFAccountNumberNotExist"
+    "method": "VerifyCFWorksheetLinesCannotBeCreatedIfCFAccountNumberNotExist",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134554,
     "codeunitName": "ERM Cash Flow - Posting",
-    "method": "Test_CF_OnDelete"
+    "method": "Test_CF_OnDelete",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134554,
     "codeunitName": "ERM Cash Flow - Posting",
-    "method": "Test_CFJnlPostBatch"
+    "method": "Test_CFJnlPostBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134555,
     "codeunitName": "ERM CF Accounts",
-    "method": "PayablesAccount"
+    "method": "PayablesAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134555,
     "codeunitName": "ERM CF Accounts",
-    "method": "PurchaseAccount"
+    "method": "PurchaseAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134555,
     "codeunitName": "ERM CF Accounts",
-    "method": "ReceivablesAccount"
+    "method": "ReceivablesAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134555,
     "codeunitName": "ERM CF Accounts",
-    "method": "SalesAccount"
+    "method": "SalesAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134555,
     "codeunitName": "ERM CF Accounts",
-    "method": "ServiceAccount"
+    "method": "ServiceAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134557,
     "codeunitName": "ERM Cash Flow UnitTests",
-    "method": "CashFlowForecastCardGLBudgetToDateEarlierThanFromDate"
+    "method": "CashFlowForecastCardGLBudgetToDateEarlierThanFromDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134557,
     "codeunitName": "ERM Cash Flow UnitTests",
-    "method": "CashFlowForecastCardManualPaymentsToDateEarlierThanFromDate"
+    "method": "CashFlowForecastCardManualPaymentsToDateEarlierThanFromDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134557,
     "codeunitName": "ERM Cash Flow UnitTests",
-    "method": "TestMatrix9_1"
+    "method": "TestMatrix9_1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134557,
     "codeunitName": "ERM Cash Flow UnitTests",
-    "method": "TestMatrix9_2"
+    "method": "TestMatrix9_2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134558,
     "codeunitName": "ERM Cash Flow Pages",
-    "method": "CashFlowJournalScenario"
+    "method": "CashFlowJournalScenario",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134558,
     "codeunitName": "ERM Cash Flow Pages",
-    "method": "CFChartBudgetEntriesPeriodDay"
+    "method": "CFChartBudgetEntriesPeriodDay",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134558,
     "codeunitName": "ERM Cash Flow Pages",
-    "method": "CFChartPeriodDay"
+    "method": "CFChartPeriodDay",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134558,
     "codeunitName": "ERM Cash Flow Pages",
-    "method": "OpenDimensionSetEntriesFromCashFlowWorkSheet"
+    "method": "OpenDimensionSetEntriesFromCashFlowWorkSheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134558,
     "codeunitName": "ERM Cash Flow Pages",
-    "method": "ServiceOrderInCFLedgerEntriesDimensionOverviewMatrix"
+    "method": "ServiceOrderInCFLedgerEntriesDimensionOverviewMatrix",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134558,
     "codeunitName": "ERM Cash Flow Pages",
-    "method": "ServiceOrdersInCashFlowStatistics"
+    "method": "ServiceOrdersInCashFlowStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134558,
     "codeunitName": "ERM Cash Flow Pages",
-    "method": "ServiceOrdersInCFAvailabilityByPeriodMatrixViewByDay"
+    "method": "ServiceOrdersInCFAvailabilityByPeriodMatrixViewByDay",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134558,
     "codeunitName": "ERM Cash Flow Pages",
-    "method": "ServiceOrdersInCFAvailabilityByPeriodMatrixViewByPeriod"
+    "method": "ServiceOrdersInCFAvailabilityByPeriodMatrixViewByPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134558,
     "codeunitName": "ERM Cash Flow Pages",
-    "method": "VerifyServiceOrderAmountInFactBox"
+    "method": "VerifyServiceOrderAmountInFactBox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134559,
     "codeunitName": "ERM Cash Flow Navigate",
-    "method": "InsertNewCashFlowManualExpenses"
+    "method": "InsertNewCashFlowManualExpenses",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134559,
     "codeunitName": "ERM Cash Flow Navigate",
-    "method": "InsertNewCashFlowManualExpensesWithoutAccount"
+    "method": "InsertNewCashFlowManualExpensesWithoutAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134559,
     "codeunitName": "ERM Cash Flow Navigate",
-    "method": "InsertNewCashFlowManualRevenues"
+    "method": "InsertNewCashFlowManualRevenues",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134559,
     "codeunitName": "ERM Cash Flow Navigate",
-    "method": "InsertNewCashFlowManualRevenuesWithoutAccount"
+    "method": "InsertNewCashFlowManualRevenuesWithoutAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134559,
     "codeunitName": "ERM Cash Flow Navigate",
-    "method": "NavigateJournalCustLE"
+    "method": "NavigateJournalCustLE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134559,
     "codeunitName": "ERM Cash Flow Navigate",
-    "method": "NavigateJournalVendLE"
+    "method": "NavigateJournalVendLE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134989,
     "codeunitName": "ERM Cash Flow - Reports",
-    "method": "AllSourcesOnePeriodDateList"
+    "method": "AllSourcesOnePeriodDateList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134989,
     "codeunitName": "ERM Cash Flow - Reports",
-    "method": "BeforeAndAfterDateList"
+    "method": "BeforeAndAfterDateList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134989,
     "codeunitName": "ERM Cash Flow - Reports",
-    "method": "DimensionDetailCashFlowForecast"
+    "method": "DimensionDetailCashFlowForecast",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134989,
     "codeunitName": "ERM Cash Flow - Reports",
-    "method": "PartialSrcMultPeriodDateList"
+    "method": "PartialSrcMultPeriodDateList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135203,
     "codeunitName": "CF Frcst. Azure AI",
-    "method": "FillAzureAIReceivablesCorrectionRecordSalesOrders"
+    "method": "FillAzureAIReceivablesCorrectionRecordSalesOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135203,
     "codeunitName": "CF Frcst. Azure AI",
-    "method": "FillAzureAISalesOrdersAmountOverForecasted"
+    "method": "FillAzureAISalesOrdersAmountOverForecasted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135203,
     "codeunitName": "CF Frcst. Azure AI",
-    "method": "TestSalesAndPurchaseOrdersAmounts"
+    "method": "TestSalesAndPurchaseOrdersAmounts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139315,
     "codeunitName": "CF Forecast Wizard Tests",
-    "method": "VerifyLiquidFundsGLAccountFilterDefaultValue"
+    "method": "VerifyLiquidFundsGLAccountFilterDefaultValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139315,
     "codeunitName": "CF Forecast Wizard Tests",
-    "method": "VerifyStatusNotCompletedWhenExitRightAway"
+    "method": "VerifyStatusNotCompletedWhenExitRightAway",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139315,
     "codeunitName": "CF Forecast Wizard Tests",
-    "method": "VerifyStatusNotCompletedWhenNotFinished"
+    "method": "VerifyStatusNotCompletedWhenNotFinished",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139315,
     "codeunitName": "CF Forecast Wizard Tests",
-    "method": "VerifyWizardNotExitedWhenConfirmIsNo"
+    "method": "VerifyWizardNotExitedWhenConfirmIsNo",
+    "scope": "BCApps"
   }
 ]

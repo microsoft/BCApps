@@ -34,13 +34,20 @@ codeunit 6906 "Expense Capabilities Provider"
                 exit(IsVATSpecificationsEnabled());
             Capability::AiAssistedPolicyEvaluation:
                 exit(IsAiAssistedPolicyEvaluationEnabled());
-            Capability::NoReceipt:
+            Capability::InterimApprover:
+                exit(IsInterimApproverEnabled());
+            Capability::NoReceipt,
+            Capability::ReceiptCompliance:
                 exit(IsNoReceiptEnabled());
             Capability::ActivityLog,
             Capability::MileageRateSetup,
             Capability::ApprovalConversation,
             Capability::TravelRequest,
-            Capability::CreditCardFeed:
+            Capability::CreditCardFeed,
+            Capability::ActiveApproverRouting,
+            Capability::ApprovalsWithOutcome,
+            Capability::CardReceiptReplace,
+            Capability::ItemizationForPolicies:
                 exit(true);
         end;
         exit(false);
@@ -89,6 +96,14 @@ codeunit 6906 "Expense Capabilities Provider"
     begin
         ExpenseAgentSetup.GetRecordOnce();
         exit(ExpenseAgentSetup."Evaluate Policies");
+    end;
+
+    local procedure IsInterimApproverEnabled(): Boolean
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.GetRecordOnce();
+        exit(ExpenseAgentSetup."Allow Interim Approvers");
     end;
 
     /// <summary>

@@ -6780,6 +6780,18 @@
       "skipInstallOnPrem": true,
       "hasTranslations": true
     },
+    "Business Skills Test Library": {
+      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Tools\\Test Framework\\Test Libraries\\LibraryBusinessSkill",
+      "isMultiCountry": true,
+      "dvdFolder": "Applications\\TestFramework\\TestLibraries\\Business Skills",
+      "runStaticCodeAnalysis": true,
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
+      "repositoryUrl": "https://github.com/microsoft/BCApps",
+      "allowedEnvironmentTypes": [
+        "Sandbox"
+      ]
+    },
     "Agent Test Library": {
       "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Tools\\Test Framework\\Test Libraries\\LibraryAgent",
       "isInternal": true,
@@ -7147,6 +7159,36 @@
       "runStaticCodeAnalysis": true,
       "logLevel": "warning",
       "ruleSetPath": "$ENV:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
+    },
+    "Expense Withholding Tax Tests": {
+      "projectPath": "$env:INETROOT\\App\\Apps\\W1\\ExpenseWithholdingTax\\test",
+      "supportedCountries": [
+        "AT",
+        "BE",
+        "CA",
+        "CH",
+        "CZ",
+        "DE",
+        "DK",
+        "ES",
+        "FI",
+        "FR",
+        "GB",
+        "IS",
+        "MX",
+        "NL",
+        "NO",
+        "RU",
+        "SE",
+        "US",
+        "W1"
+      ],
+      "isTest": true,
+      "skipInstallOnPrem": true,
+      "runStaticCodeAnalysis": true,
+      "logLevel": "warning",
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
     },
     "Payment Management FR": {

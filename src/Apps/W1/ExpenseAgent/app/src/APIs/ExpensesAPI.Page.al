@@ -126,6 +126,11 @@ page 6927 "Expenses API"
                 {
                     Caption = 'Receipt Attached';
                 }
+                field(cardExpenseAwaitingReport; Rec."Card Expense Awaiting Report")
+                {
+                    Caption = 'Card Expense Awaiting Report';
+                    Editable = false;
+                }
                 field(receiptEntry; Rec."Receipt Entry")
                 {
                     Caption = 'Receipt Entry';
@@ -240,6 +245,11 @@ page 6927 "Expenses API"
                 field(expenseDetailRequired; Rec."Expense Detail Required")
                 {
                     Caption = 'Expense Detail Required';
+                }
+                field(supportsItemization; Rec.IsItemizationRequired())
+                {
+                    Caption = 'Supports Itemization';
+                    Editable = false;
                 }
                 field(applyRuleId; Rec."Applied Rule Id")
                 {
@@ -372,6 +382,13 @@ page 6927 "Expenses API"
                     EntitySetName = 'expenseRuleViolations';
                     SubPageLink = "Expense No." = field("No.");
                 }
+                part(cardReceiptData; "EA Card Receipt Data API")
+                {
+                    Caption = 'Card Receipt Data';
+                    EntityName = 'cardReceiptData';
+                    EntitySetName = 'cardReceiptData';
+                    SubPageLink = "Expense SystemId" = field(SystemId);
+                }
             }
         }
     }
@@ -399,7 +416,7 @@ page 6927 "Expenses API"
     trigger OnOpenPage()
     begin
         // Avoid JIT load consistency errors by ensuring fields read in OnAfterGetRecord are included in the initial record buffer.
-        Rec.AddLoadFields("Currency Code", "Expense User No.", Mileage, "Round Trip");
+        Rec.AddLoadFields("Currency Code", "Expense User No.", Mileage, "Round Trip", "Expense Category", "Expense Detail Required");
     end;
 
     trigger OnAfterGetRecord()
