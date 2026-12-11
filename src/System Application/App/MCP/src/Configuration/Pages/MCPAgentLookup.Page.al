@@ -52,10 +52,8 @@ page 8379 "MCP Agent Lookup"
     end;
 
     trigger OnAfterGetRecord()
-    var
-        Agent: Codeunit Agent;
     begin
-        AgentDescription := Agent.GetDescription(Rec."User Security ID");
+        AgentDescription := MCPConfigImplementation.GetAgentDescription(Rec."User Security ID");
     end;
 
     var

@@ -76,12 +76,11 @@ page 8378 "MCP Config Agent List"
     trigger OnAfterGetRecord()
     var
         User: Record User;
-        Agent: Codeunit Agent;
     begin
         Clear(AgentUserName);
         if User.Get(Rec."Agent ID") then
             AgentUserName := User."User Name";
-        AgentDescription := Agent.GetDescription(Rec."Agent ID");
+        AgentDescription := MCPConfigImplementation.GetAgentDescription(Rec."Agent ID");
     end;
 
     internal procedure SetConfigActive(IsActive: Boolean)
