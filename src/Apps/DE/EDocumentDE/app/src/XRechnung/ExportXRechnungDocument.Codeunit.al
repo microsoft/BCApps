@@ -1286,6 +1286,21 @@ codeunit 13916 "Export XRechnung Document"
         RootElement.Add(PriceElement);
     end;
 
+    local procedure GetLineShipmentDate(SalesInvoiceLine: Record "Sales Invoice Line"): Date
+    var
+        SalesShipmentLine: Record "Sales Shipment Line";
+    begin
+        // Lines added with Get Shipment Lines inherit the order line's current Shipment Date, so take it from the posted shipment line.
+        // Service invoice lines keep their service shipment keys when converted, so they must not be looked up as sales shipments.
+        if SourceDocumentRecordRef.Number() = Database::"Service Invoice Header" then
+            exit(SalesInvoiceLine."Shipment Date");
+        if (SalesInvoiceLine."Shipment No." <> '') and (SalesInvoiceLine."Shipment Line No." <> 0) then
+            if SalesShipmentLine.Get(SalesInvoiceLine."Shipment No.", SalesInvoiceLine."Shipment Line No.") then
+                if SalesShipmentLine."Shipment Date" <> 0D then
+                    exit(SalesShipmentLine."Shipment Date");
+        exit(SalesInvoiceLine."Shipment Date");
+    end;
+
     local procedure InsertInvoicePeriod(var RootElement: XmlElement; StartDate: Date; EndDate: Date);
     var
         InvoicePeriodElement: XmlElement;
@@ -1919,6 +1934,7 @@ codeunit 13916 "Export XRechnung Document"
     local procedure InsertInvoiceLine(var InvoiceElement: XmlElement; var SalesInvLine: Record "Sales Invoice Line"; Currency: Record Currency; CurrencyCode: Code[10]; PricesIncVAT: Boolean)
     var
         InvoiceLineElement: XmlElement;
+        LineShipmentDate: Date;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1931,8 +1947,9 @@ codeunit 13916 "Export XRechnung Document"
             InvoiceLineElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, Format(SalesInvLine."Line No.")));
             InsertInvoicedQuantity(InvoiceLineElement, SalesInvLine);
             InvoiceLineElement.Add(XmlElement.Create('LineExtensionAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(SalesInvLine.Amount + SalesInvLine."Inv. Discount Amount" + GetLineLevelItemChargeAmount(SalesInvLine), AlwaysIncludeTwoDecimalPlacesForAmountFields)));
-            if SalesInvLine."Shipment Date" <> 0D then
-                InsertInvoicePeriod(InvoiceLineElement, SalesInvLine."Shipment Date", SalesInvLine."Shipment Date");
+            LineShipmentDate := GetLineShipmentDate(SalesInvLine);
+            if LineShipmentDate <> 0D then
+                InsertInvoicePeriod(InvoiceLineElement, LineShipmentDate, LineShipmentDate);
             InsertOrderLineReference(InvoiceLineElement, SalesInvLine."Line No.");
             if SalesInvLine."Line Discount Amount" > 0 then
                 InsertAllowanceCharge(

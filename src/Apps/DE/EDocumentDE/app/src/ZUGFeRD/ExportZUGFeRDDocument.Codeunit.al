@@ -1151,6 +1151,21 @@ codeunit 13917 "Export ZUGFeRD Document"
         RootXMLNode.Add(SupplyChainTradeTransactionElement);
     end;
 
+    local procedure GetLineShipmentDate(SalesInvoiceLine: Record "Sales Invoice Line"): Date
+    var
+        SalesShipmentLine: Record "Sales Shipment Line";
+    begin
+        // Lines added with Get Shipment Lines inherit the order line's current Shipment Date, so take it from the posted shipment line.
+        // Service invoice lines keep their service shipment keys when converted, so they must not be looked up as sales shipments.
+        if SourceDocumentRecordRef.Number() = Database::"Service Invoice Header" then
+            exit(SalesInvoiceLine."Shipment Date");
+        if (SalesInvoiceLine."Shipment No." <> '') and (SalesInvoiceLine."Shipment Line No." <> 0) then
+            if SalesShipmentLine.Get(SalesInvoiceLine."Shipment No.", SalesInvoiceLine."Shipment Line No.") then
+                if SalesShipmentLine."Shipment Date" <> 0D then
+                    exit(SalesShipmentLine."Shipment Date");
+        exit(SalesInvoiceLine."Shipment Date");
+    end;
+
     local procedure InsertBillingSpecifiedPeriod(var RootElement: XmlElement; StartDate: Date; EndDate: Date);
     var
         BillingSpecifiedPeriodElement: XmlElement;
@@ -1204,6 +1219,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SpecifiedLineTradeSettlementElement: XmlElement;
         ApplicableTradeTaxElement: XmlElement;
         SpecifiedTradeSettlementLineMonetarySummationElement: XmlElement;
+        LineShipmentDate: Date;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1249,8 +1265,9 @@ codeunit 13917 "Export ZUGFeRD Document"
             ApplicableTradeTaxElement.Add(XmlElement.Create('RateApplicablePercent', XmlNamespaceRAM, FormatFiveDecimal(SalesInvoiceLine."VAT %")));
             SpecifiedLineTradeSettlementElement.Add(ApplicableTradeTaxElement);
 
-            if SalesInvoiceLine."Shipment Date" <> 0D then
-                InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, SalesInvoiceLine."Shipment Date", SalesInvoiceLine."Shipment Date");
+            LineShipmentDate := GetLineShipmentDate(SalesInvoiceLine);
+            if LineShipmentDate <> 0D then
+                InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, LineShipmentDate, LineShipmentDate);
 
             if SalesInvoiceLine."Line Discount Amount" <> 0 then
                 InsertAllowanceCharge(SpecifiedLineTradeSettlementElement, 'Line Discount', GetTaxCategoryID(SalesInvoiceLine."Tax Category", SalesInvoiceLine."VAT Bus. Posting Group",
