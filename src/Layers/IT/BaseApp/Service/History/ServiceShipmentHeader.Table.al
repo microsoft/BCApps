@@ -534,6 +534,21 @@ table 5990 "Service Shipment Header"
             Caption = 'Work Description';
             DataClassification = CustomerContent;
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = CustomerContent;
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the original payment discount context captured for the posted document.';
+
+            trigger OnValidate()
+            var
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+            begin
+                PaymentDiscountContextMgt.CheckHistoricalContextChange("Payment Discount Context ID", xRec."Payment Discount Context ID");
+            end;
+        }
         field(480; "Dimension Set ID"; Integer)
         {
             Caption = 'Dimension Set ID';

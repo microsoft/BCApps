@@ -359,6 +359,11 @@ table 290 "VAT Amount Line"
         {
             Caption = 'Prices Including VAT';
         }
+        field(10707; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = SystemMetadata;
+        }
     }
 
     keys
@@ -763,6 +768,19 @@ table 290 "VAT Amount Line"
         until Next() = 0;
     end;
 
+    procedure SetPaymentDiscountContext(ContextID: Guid)
+    var
+        VATAmountLine: Record "VAT Amount Line" temporary;
+    begin
+        VATAmountLine.Copy(Rec, true);
+        VATAmountLine.Reset();
+        if VATAmountLine.FindSet() then
+            repeat
+                VATAmountLine."Payment Discount Context ID" := ContextID;
+                VATAmountLine.Modify();
+            until VATAmountLine.Next() = 0;
+    end;
+
     /// <summary>
     /// Applies invoice discount percentage to VAT amount lines with proportional distribution.
     /// </summary>
@@ -773,11 +791,14 @@ table 290 "VAT Amount Line"
     /// <param name="NewVATBaseDiscPct">VAT base discount percentage</param>
     procedure SetInvoiceDiscountPercent(NewInvoiceDiscountPct: Decimal; NewCurrencyCode: Code[10]; NewPricesIncludingVAT: Boolean; CalcInvDiscPerVATID: Boolean; NewVATBaseDiscPct: Decimal)
     var
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         NewRemainder: Decimal;
     begin
         InitGlobals(NewCurrencyCode, false);
         GLSetup.Get();
-        if Find('-') then
+        if Find('-') then begin
+            if not IsNullGuid("Payment Discount Context ID") then
+                PaymentDiscountContextMgt.ApplyToSetup("Payment Discount Context ID", GLSetup);
             repeat
                 if "Inv. Disc. Base Amount" <> 0 then begin
                     case GLSetup."Discount Calculation" of
@@ -806,6 +827,7 @@ table 290 "VAT Amount Line"
                         NewRemainder := NewRemainder - "Invoice Discount Amount";
                 end;
             until Next() = 0;
+        end;
     end;
 
     local procedure GetCalculatedVAT(NewCurrencyCode: Code[10]; NewPricesIncludingVAT: Boolean; NewVATBaseDiscPct: Decimal): Decimal

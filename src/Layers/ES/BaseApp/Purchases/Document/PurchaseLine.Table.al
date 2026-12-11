@@ -7169,6 +7169,8 @@ table 39 "Purchase Line"
     var
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         Currency: Record Currency;
+        DiscountGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         NewAmount: Decimal;
         NewAmountIncludingVAT: Decimal;
         NewVATBaseAmount: Decimal;
@@ -7187,6 +7189,7 @@ table 39 "Purchase Line"
         LineWasModified := false;
         if QtyType = QtyType::Shipping then
             exit;
+        DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(PurchHeader);
         if PurchHeader."Currency Code" = '' then
             Currency.InitRoundingPrecision()
         else
@@ -7283,7 +7286,7 @@ table 39 "Purchase Line"
                                     Currency."Amount Rounding Precision");
                             end else begin
                                 if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Full VAT" then begin
-                                    VATAmount := PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount";
+                                    VATAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
                                     NewAmount := 0;
                                     NewVATBaseAmount := 0;
                                     if VATAmountLine.CalcLineAmount() = 0 then
@@ -7293,7 +7296,7 @@ table 39 "Purchase Line"
                                             NonDeductibleVAT.GetNonDedVATAmountFromVATAmountLine(
                                                 TempVATAmountLineRemainder, VATAmountLine, Currency, VATAmount, VATAmountLine.CalcLineAmount());
                                 end else begin
-                                    NewAmount := PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount";
+                                    NewAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
                                     NewVATBaseAmount :=
                                       Round(
                                         NewAmount * (1 - GetVatBaseDiscountPct(PurchHeader) / 100),

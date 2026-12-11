@@ -60,6 +60,7 @@ codeunit 5980 "Service-Post"
         ServDocumentsMgt: Codeunit "Serv-Documents Mgt.";
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
         WhsePostShpt: Codeunit "Whse.-Post Shipment";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         Window: Dialog;
         PostingDate: Date;
         OrderArchived: Boolean;
@@ -101,6 +102,7 @@ codeunit 5980 "Service-Post"
         if not IsHandled then begin
 
             ServiceHeader := PassedServHeader;
+            PaymentDiscountContextMgt.CheckServicePostingContext(ServiceHeader);
 
             Clear(ServDocumentsMgt);
 

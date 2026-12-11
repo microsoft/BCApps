@@ -1803,6 +1803,11 @@ table 83 "Item Journal Line"
             AutoFormatExpression = '';
             Caption = 'Pmt. Discount Amount';
         }
+        field(10702; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = SystemMetadata;
+        }
         field(99000755; "Overhead Rate"; Decimal)
         {
             AutoFormatType = 0;
@@ -2699,6 +2704,7 @@ table 83 "Item Journal Line"
     /// <param name="SalesHeader">Sales header to copy from.</param>
     procedure CopyFromSalesHeader(SalesHeader: Record "Sales Header")
     begin
+        "Payment Discount Context ID" := SalesHeader."Payment Discount Context ID";
         "Posting Date" := SalesHeader."Posting Date";
         "Document Date" := SalesHeader."Document Date";
         "VAT Reporting Date" := SalesHeader."VAT Reporting Date";
@@ -2769,6 +2775,7 @@ table 83 "Item Journal Line"
     /// <param name="PurchHeader">Purchase header to copy from.</param>
     procedure CopyFromPurchHeader(PurchHeader: Record "Purchase Header")
     begin
+        "Payment Discount Context ID" := PurchHeader."Payment Discount Context ID";
         "Posting Date" := PurchHeader."Posting Date";
         "Document Date" := PurchHeader."Document Date";
         "VAT Reporting Date" := PurchHeader."VAT Reporting Date";

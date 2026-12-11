@@ -128,6 +128,7 @@ codeunit 90 "Purch.-Post"
             exit;
 
         GetPurchaseHeader(PurchaseHeader2);
+        PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchaseHeader2);
 
         if not GuiAllowed() then
             LockTimeout(false);
@@ -424,6 +425,7 @@ codeunit 90 "Purch.-Post"
         ApplicationAreaMgmt: Codeunit "Application Area Mgmt.";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         InvoicePostingInterface: Interface "Invoice Posting";
         IsInterfaceInitialized: Boolean;
         Window: Dialog;
@@ -3331,6 +3333,7 @@ codeunit 90 "Purch.-Post"
     /// <param name="TempVATAmountLineRemainder">Temporary record storing not yet divided VAT information related to purchase line</param>
     procedure DivideAmount(PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; PurchLineQty: Decimal; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary)
     var
+        DiscountGLSetup: Record "General Ledger Setup";
         PmtDiscountBase: Decimal;
         OriginalDeferralAmount: Decimal;
         IsHandled: Boolean;
@@ -3343,6 +3346,7 @@ codeunit 90 "Purch.-Post"
         if IsHandled then
             exit;
 
+        DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(PurchHeader);
         if (PurchLineQty = 0) or (PurchLine."Direct Unit Cost" = 0) then begin
             PurchLine."Line Amount" := 0;
             PurchLine."Line Discount Amount" := 0;
@@ -3447,7 +3451,7 @@ codeunit 90 "Purch.-Post"
             OnDivideAmountOnBeforeCalcPmtDiscountAmount(PurchHeader, PurchLine, TempVATAmountLine, TempVATAmountLineRemainder, Currency, IsHandled);
             if not IsHandled then
                 if TempVATAmountLine.CalcLineAmount() <> 0 then begin
-                    if GLSetup."Adjust for Payment Disc." then
+                    if DiscountGLSetup."Adjust for Payment Disc." then
                         PmtDiscountBase := TempVATAmountLine."Amount Including VAT"
                     else
                         PmtDiscountBase := TempVATAmountLine."VAT Base";
@@ -6798,6 +6802,7 @@ codeunit 90 "Purch.-Post"
             PurchRcptHeader."Source Code" := SrcCode;
             PurchRcptHeader."User ID" := CopyStr(UserId(), 1, MaxStrLen(PurchRcptHeader."User ID"));
             OnBeforePurchRcptHeaderInsert(PurchRcptHeader, PurchHeader, SuppressCommit, TempWhseRcptHeader, WhseReceive, TempWhseShptHeader, WhseShip);
+            PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchHeader, PurchRcptHeader."Payment Discount Context ID");
             PurchRcptHeader.Insert(true);
             OnAfterPurchRcptHeaderInsert(PurchRcptHeader, PurchHeader, SuppressCommit, PreviewMode);
 
@@ -6924,6 +6929,7 @@ codeunit 90 "Purch.-Post"
             ReturnShptHeader."Source Code" := SrcCode;
             ReturnShptHeader."User ID" := CopyStr(UserId(), 1, MaxStrLen(ReturnShptHeader."User ID"));
             OnBeforeReturnShptHeaderInsert(ReturnShptHeader, PurchHeader, SuppressCommit, TempWhseRcptHeader, WhseReceive, TempWhseShptHeader, WhseShip);
+            PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchHeader, ReturnShptHeader."Payment Discount Context ID");
             ReturnShptHeader.Insert(true);
             OnAfterReturnShptHeaderInsert(ReturnShptHeader, PurchHeader, SuppressCommit);
 
@@ -7081,6 +7087,7 @@ codeunit 90 "Purch.-Post"
         if PurchHeader."Remit-to Code" <> '' then
             PurchInvHeader."Remit-to Code" := PurchHeader."Remit-to Code";
 
+        PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchHeader, PurchInvHeader."Payment Discount Context ID");
         PurchInvHeader.Insert(true);
         OnAfterPurchInvHeaderInsert(PurchInvHeader, PurchHeader, PreviewMode);
 
@@ -7132,6 +7139,7 @@ codeunit 90 "Purch.-Post"
         PurchCrMemoHdr."No. Printed" := 0;
         PurchCrMemoHdr."Draft Cr. Memo SystemId" := PurchCrMemoHdr.SystemId;
         OnBeforePurchCrMemoHeaderInsert(PurchCrMemoHdr, PurchHeader, SuppressCommit);
+        PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchHeader, PurchCrMemoHdr."Payment Discount Context ID");
         PurchCrMemoHdr.Insert(true);
         OnAfterPurchCrMemoHeaderInsert(PurchCrMemoHdr, PurchHeader, SuppressCommit, PreviewMode);
 

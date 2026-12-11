@@ -617,6 +617,21 @@ table 122 "Purch. Inv. Header"
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = CustomerContent;
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the original payment discount context captured for the posted document.';
+
+            trigger OnValidate()
+            var
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+            begin
+                PaymentDiscountContextMgt.CheckHistoricalContextChange("Payment Discount Context ID", xRec."Payment Discount Context ID");
+            end;
+        }
         field(480; "Dimension Set ID"; Integer)
         {
             Caption = 'Dimension Set ID';
@@ -809,7 +824,7 @@ table 122 "Purch. Inv. Header"
 
         ApprovalsMgmt.DeletePostedApprovalEntries(RecordId);
         PostedDeferralHeader.DeleteForDoc(
-            "Deferral Document Type"::Purchase.AsInteger(), '', '',
+            Enum::"Deferral Document Type"::Purchase.AsInteger(), '', '',
             PurchCommentLine."Document Type"::"Posted Invoice".AsInteger(), "No.");
     end;
 
