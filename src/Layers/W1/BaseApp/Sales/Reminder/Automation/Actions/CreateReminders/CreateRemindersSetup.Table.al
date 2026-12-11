@@ -7,6 +7,7 @@ namespace Microsoft.Sales.Reminder;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
 using System.Automation;
+using System.Utilities;
 
 /// <summary>
 /// Stores the configuration settings for an automated create reminders action including customer and entry filters.
@@ -91,18 +92,26 @@ table 6757 "Create Reminders Setup"
     procedure SetCustomerSelectionFilter()
     var
         RequestPageParametersHelper: Codeunit "Request Page Parameters Helper";
+        TempBlob: Codeunit "Temp Blob";
         CustomerRecordRef: RecordRef;
         SelectionFilterOutStream: OutStream;
+        SelectionFilterInStream: InStream;
         ExistingFilter: Text;
     begin
         CustomerRecordRef.Open(Database::Customer);
         ExistingFilter := Rec.GetCustomerSelectionFilter();
-        Clear(Rec."Customer Filter");
-        Rec."Customer Filter".CreateOutStream(SelectionFilterOutStream, TextEncoding::UTF16);
+
+        TempBlob.CreateOutStream(SelectionFilterOutStream, TextEncoding::UTF16);
         if not RequestPageParametersHelper.OpenPageToGetFilter(CustomerRecordRef, SelectionFilterOutStream, ExistingFilter) then
             exit;
 
+        Clear(Rec."Customer Filter");
+        TempBlob.CreateInStream(SelectionFilterInStream, TextEncoding::UTF16);
+        Rec."Customer Filter".CreateOutStream(SelectionFilterOutStream, TextEncoding::UTF16);
+        CopyStream(SelectionFilterOutStream, SelectionFilterInStream);
+
         Rec.Modify();
+        Rec.CalcFields("Customer Filter");
     end;
 
     /// <summary>
@@ -111,18 +120,26 @@ table 6757 "Create Reminders Setup"
     procedure SetCustomerLedgerEntriesSelectionFilter()
     var
         RequestPageParametersHelper: Codeunit "Request Page Parameters Helper";
+        TempBlob: Codeunit "Temp Blob";
         CustLedgerEntryRecordRef: RecordRef;
         SelectionFilterOutStream: OutStream;
+        SelectionFilterInStream: InStream;
         ExistingFilter: Text;
     begin
         CustLedgerEntryRecordRef.Open(Database::"Cust. Ledger Entry");
-        Clear(Rec."Ledger Entries Filter");
-        Rec."Ledger Entries Filter".CreateOutStream(SelectionFilterOutStream, TextEncoding::UTF16);
         ExistingFilter := Rec.GetCustomerLedgerEntriesSelectionFilter();
+
+        TempBlob.CreateOutStream(SelectionFilterOutStream, TextEncoding::UTF16);
         if not RequestPageParametersHelper.OpenPageToGetFilter(CustLedgerEntryRecordRef, SelectionFilterOutStream, ExistingFilter) then
             exit;
 
+        Clear(Rec."Ledger Entries Filter");
+        TempBlob.CreateInStream(SelectionFilterInStream, TextEncoding::UTF16);
+        Rec."Ledger Entries Filter".CreateOutStream(SelectionFilterOutStream, TextEncoding::UTF16);
+        CopyStream(SelectionFilterOutStream, SelectionFilterInStream);
+
         Rec.Modify();
+        Rec.CalcFields("Ledger Entries Filter");
     end;
 
     /// <summary>
@@ -131,18 +148,26 @@ table 6757 "Create Reminders Setup"
     procedure SetFeeCustomerLedgerEntriesSelectionFilter()
     var
         RequestPageParametersHelper: Codeunit "Request Page Parameters Helper";
+        TempBlob: Codeunit "Temp Blob";
         CustLedgerEntryRecordRef: RecordRef;
         SelectionFilterOutStream: OutStream;
+        SelectionFilterInStream: InStream;
         ExistingFilter: Text;
     begin
         CustLedgerEntryRecordRef.Open(Database::"Cust. Ledger Entry");
-        Clear(Rec."Issue Fee Ledg. Entries Filter");
-        Rec."Issue Fee Ledg. Entries Filter".CreateOutStream(SelectionFilterOutStream, TextEncoding::UTF16);
         ExistingFilter := Rec.GetFeeCustomerLegerEntriesSelectionFilter();
+
+        TempBlob.CreateOutStream(SelectionFilterOutStream, TextEncoding::UTF16);
         if not RequestPageParametersHelper.OpenPageToGetFilter(CustLedgerEntryRecordRef, SelectionFilterOutStream, ExistingFilter) then
             exit;
 
+        Clear(Rec."Issue Fee Ledg. Entries Filter");
+        TempBlob.CreateInStream(SelectionFilterInStream, TextEncoding::UTF16);
+        Rec."Issue Fee Ledg. Entries Filter".CreateOutStream(SelectionFilterOutStream, TextEncoding::UTF16);
+        CopyStream(SelectionFilterOutStream, SelectionFilterInStream);
+
         Rec.Modify();
+        Rec.CalcFields("Issue Fee Ledg. Entries Filter");
     end;
 
     /// <summary>
