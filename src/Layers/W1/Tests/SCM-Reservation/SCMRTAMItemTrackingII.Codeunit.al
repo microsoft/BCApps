@@ -4838,7 +4838,7 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
         i: Integer;
     begin
         CreateItem(Item, ItemTrackingCodeLotSpecific.Code);
-        Item.Validate("Order Tracking Policy", Item."Order Tracking Policy"::"Tracking & Action Msg.");
+        Item."Order Tracking Policy" := Item."Order Tracking Policy"::"Tracking & Action Msg.";
         Item.Modify(true);
 
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Item."Vendor No.");
