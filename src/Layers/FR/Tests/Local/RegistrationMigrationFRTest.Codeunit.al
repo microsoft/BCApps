@@ -9,7 +9,7 @@ using Microsoft.Foundation.Registration;
 using Microsoft.Purchases.Vendor;
 using System.Environment.Configuration;
 
-codeunit 139937 "Registration Migration FR Test"
+codeunit 144082 "Registration Migration FR Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;

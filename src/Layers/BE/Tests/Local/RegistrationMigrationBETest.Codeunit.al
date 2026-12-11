@@ -14,7 +14,7 @@ using Microsoft.Sales.History;
 using System.Environment.Configuration;
 using System.Utilities;
 
-codeunit 139936 "Registration Migration BE Test"
+codeunit 144054 "Registration Migration BE Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;

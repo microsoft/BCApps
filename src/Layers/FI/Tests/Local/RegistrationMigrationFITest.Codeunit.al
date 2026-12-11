@@ -8,7 +8,7 @@ using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Registration;
 using System.Environment.Configuration;
 
-codeunit 139937 "Registration Migration FI Test"
+codeunit 144027 "Registration Migration FI Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;

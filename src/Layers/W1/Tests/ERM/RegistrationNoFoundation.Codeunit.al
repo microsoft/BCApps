@@ -22,7 +22,7 @@ using Microsoft.Sales.History;
 using Microsoft.Utilities;
 using System.Environment.Configuration;
 
-codeunit 139935 "Registration No. Foundation"
+codeunit 134292 "Registration No. Foundation"
 {
     Subtype = Test;
     TestPermissions = Disabled;
