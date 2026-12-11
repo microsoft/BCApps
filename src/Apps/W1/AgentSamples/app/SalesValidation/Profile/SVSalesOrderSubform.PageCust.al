@@ -15,7 +15,21 @@ pagecustomization SVSalesOrderSubform customizes "Sales Order Subform"
     {
         modify(Type)
         {
-            Visible = true;
+            Visible = false;
+        }
+        modify(FilteredTypeField)
+        {
+            Visible = false;
+        }
+        addbefore("No.")
+        {
+            field(SVLineType; Rec.Type)
+            {
+                ApplicationArea = All;
+                Caption = 'Type';
+                Editable = false;
+                Visible = true;
+            }
         }
         modify("No.")
         {
@@ -38,6 +52,10 @@ pagecustomization SVSalesOrderSubform customizes "Sales Order Subform"
             Visible = true;
         }
         modify("Shipment Date")
+        {
+            Visible = true;
+        }
+        modify("Total Amount Excl. VAT")
         {
             Visible = true;
         }

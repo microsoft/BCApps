@@ -46,6 +46,16 @@ table 4351 "Custom Agents Sample Buffer"
             ToolTip = 'Specifies the link to learn more about the agent.';
             DataClassification = CustomerContent;
         }
+        field(6; "Supports Business Skills"; Boolean)
+        {
+            Caption = 'Supports business skills';
+            ToolTip = 'Specifies whether the agent can run with business skills.';
+        }
+        field(7; "Use Business Skills"; Boolean)
+        {
+            Caption = 'Create business skills';
+            ToolTip = 'Specifies whether to create the sample''s business skills when creating the agent. Existing skills are reused. The agent is configured with short instructions and business skills instead of complete instructions.';
+        }
     }
 
     keys

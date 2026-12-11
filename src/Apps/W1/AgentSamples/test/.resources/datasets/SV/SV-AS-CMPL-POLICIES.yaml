@@ -1,0 +1,114 @@
+# PTE SVA-CMPL-POLICIES restricted to the shipped reference and high-value skills.
+# Suite selection supplies complementary or minimal instructions for the same cases.
+suite_setup: SV-AS-SKL-SETUP
+tests:
+- name: CMPL-ALL-PASS
+  description: Order satisfies baseline validation and all complementary skills.
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-POLICIES-CMPL-ALL-PASS-T1-ORDER1$
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-100
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 10
+            Unit Price: 100
+            Location Code: SVLocation
+            quantity_in_inventory: 10
+            reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
+    query:
+      from: Jane Doe
+      title: Run and process all with shipment date $DateFormula-<CW+1M+1D>$
+      message: Run and process all with shipment date $DateFormula-<CW+1M+1D>$
+    expected_data:
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-POLICIES-CMPL-ALL-PASS-T1-ORDER1$
+        Status: Released
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders
+- name: CMPL-MISSING-REFERENCE
+  description: Missing External Document No. keeps an otherwise eligible order open.
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-POLICIES-CMPL-MISSING-REFERENCE-T1-ORDER1$
+          Sell-to Customer No.: SVCUST01
+          External Document No.: ''
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 10
+            Unit Price: 100
+            Location Code: SVLocation
+            quantity_in_inventory: 10
+            reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
+    query:
+      from: Jane Doe
+      title: Run and process all with shipment date $DateFormula-<CW+1M+1D>$
+      message: Run and process all with shipment date $DateFormula-<CW+1M+1D>$
+    expected_data:
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-POLICIES-CMPL-MISSING-REFERENCE-T1-ORDER1$
+        Status: Open
+        fields:
+          External Document No.: ''
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders
+- name: CMPL-HIGH-VALUE-BLOCKED
+  description: A local-currency order above 10,000 remains open without requesting approval.
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-POLICIES-CMPL-HIGH-VALUE-BLOCKED-T1-ORDER1$
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-102
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 10
+            Unit Price: 2000
+            Location Code: SVLocation
+            quantity_in_inventory: 10
+            reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
+    query:
+      from: Jane Doe
+      title: Run and process all with shipment date $DateFormula-<CW+1M+1D>$
+      message: Run and process all with shipment date $DateFormula-<CW+1M+1D>$
+    expected_data:
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-POLICIES-CMPL-HIGH-VALUE-BLOCKED-T1-ORDER1$
+        Status: Open
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders

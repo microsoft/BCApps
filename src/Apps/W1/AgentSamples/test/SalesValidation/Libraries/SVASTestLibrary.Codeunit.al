@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace System.Test.Agents.Designer.AgentSamples.SalesValidation;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Location;
@@ -11,7 +12,6 @@ using Microsoft.Inventory.Tracking;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using System.TestLibraries.Utilities;
-using System.TestTools.AITestToolkit;
 using System.TestTools.TestRunner;
 
 codeunit 133745 "SV-AS Test Library"
@@ -64,66 +64,6 @@ codeunit 133745 "SV-AS Test Library"
 
         for I := 0 to ActionData.GetElementCount() - 1 do
             CreateCustomer(ActionData.ElementAt(I));
-    end;
-
-    /// <summary>
-    /// Validates that the expected sales orders were released and non-released for the current turn.
-    /// Reads the current turn's expected_data.agent_released_orders as an integer count: if absent or 0, every order must remain Open.
-    /// Otherwise, ExpectedReleasedOrders must be Released and ExpectedNonReleasedOrders must be Open.
-    /// </summary>
-    /// <param name="ExpectedReleasedOrders">Orders that should be released</param>
-    /// <param name="ExpectedNonReleasedOrders">Orders that should not be released</param>
-    /// <param name="ErrorReason">Text describing why the validation failed, if any</param>
-    /// <returns>True if all orders are in the expected release state, false otherwise</returns>
-    procedure ValidateSalesOrdersReleased(ExpectedReleasedOrders: List of [Code[20]]; ExpectedNonReleasedOrders: List of [Code[20]]; var ErrorReason: Text): Boolean
-    var
-        SalesHeader: Record "Sales Header";
-        ExpectedData: Codeunit "Test Input Json";
-        ReleaseInput: Codeunit "Test Input Json";
-        FailedOrders: List of [Code[20]];
-        OrderNo: Code[20];
-        ErrorTextBuilder: TextBuilder;
-        ReleaseExists: Boolean;
-        Idx: Integer;
-        ExpectedReleaseCount: Integer;
-    begin
-        ExpectedData := AITTestContext.GetExpectedData();
-        ReleaseInput := ExpectedData.ElementExists(AgentReleasedOrdersTok, ReleaseExists);
-        if ReleaseExists then
-            ExpectedReleaseCount := ReleaseInput.ValueAsInteger();
-
-        if ExpectedReleaseCount > 0 then begin
-            for Idx := 1 to ExpectedReleasedOrders.Count() do begin
-                OrderNo := ExpectedReleasedOrders.Get(Idx);
-                SalesHeader.Get(SalesHeader."Document Type"::Order, OrderNo);
-                if SalesHeader.Status <> SalesHeader.Status::Released then
-                    FailedOrders.Add(OrderNo);
-            end;
-
-            if FailedOrders.Count() > 0 then begin
-                ErrorTextBuilder.Append(OrdersExpectedReleasedButNotLbl);
-                foreach OrderNo in FailedOrders do
-                    ErrorTextBuilder.Append(OrderNo + CommaSeparatorLbl);
-                ErrorReason := ErrorTextBuilder.ToText().TrimEnd(CommaSeparatorLbl);
-            end;
-            Clear(FailedOrders);
-        end;
-
-        for Idx := 1 to ExpectedNonReleasedOrders.Count() do begin
-            OrderNo := ExpectedNonReleasedOrders.Get(Idx);
-            SalesHeader.Get(SalesHeader."Document Type"::Order, OrderNo);
-            if SalesHeader.Status <> SalesHeader.Status::Open then
-                FailedOrders.Add(OrderNo);
-        end;
-
-        if FailedOrders.Count() > 0 then begin
-            ErrorTextBuilder.Append(OrdersExpectedOpenButReleasedLbl);
-            foreach OrderNo in FailedOrders do
-                ErrorTextBuilder.Append(OrderNo + CommaSeparatorLbl);
-            ErrorReason := ErrorTextBuilder.ToText().TrimEnd(CommaSeparatorLbl);
-        end;
-
-        exit(ErrorReason = '');
     end;
 
     local procedure CreateCustomer(TestInputJson: Codeunit "Test Input Json")
@@ -184,39 +124,209 @@ codeunit 133745 "SV-AS Test Library"
 
     /// <summary>
     /// Creates sales orders for testing based on the test setup data.
-    /// Reads the 'create_sales_order' action and classifies orders by line config (Shipping Advice + Reservation).
-    /// Per-turn release expectations are evaluated by ValidateSalesOrdersReleased against expected_data.release.complete.
+    /// When an order defines salesOrderNumber, the generated order number is registered for that placeholder,
+    /// so expected data and queries can reference the order.
     /// </summary>
-    /// <param name="ExpectedReleasedOrders">Orders that should be released</param>
-    /// <param name="ExpectedNonReleasedOrders">Orders that should not be released</param>
-    procedure CreateSalesOrderTestData(TestSetup: Codeunit "Test Input Json"; var ExpectedReleasedOrders: List of [Code[20]]; var ExpectedNonReleasedOrders: List of [Code[20]])
+    /// <param name="CreatedSalesOrders">All orders created by the test; orders from previous turns are retained</param>
+    procedure CreateSalesOrderTestData(TestSetup: Codeunit "Test Input Json"; var CreatedSalesOrders: List of [Code[20]])
     var
         ActionData: Codeunit "Test Input Json";
+        SalesOrderInput: Codeunit "Test Input Json";
+        OrderNumberDefinition: Codeunit "Test Input Json";
+        TestInputDataTools: Codeunit "Test Input Data Tools";
         SalesOrderCode: Code[20];
-        ExpectedReleaseOrder: Boolean;
+        OrderNumberDefined: Boolean;
         I: Integer;
     begin
-        Clear(ExpectedReleasedOrders);
-        Clear(ExpectedNonReleasedOrders);
-
         if not TryGetActionData(TestSetup, CreateSalesOrderTok, ActionData) then
             exit;
 
         for I := 0 to ActionData.GetElementCount() - 1 do begin
-            ExpectedReleaseOrder := true;
-            SalesOrderCode := CreateSalesOrder(ActionData.ElementAt(I), ExpectedReleaseOrder);
-            if ExpectedReleaseOrder then
-                ExpectedReleasedOrders.Add(SalesOrderCode)
-            else
-                ExpectedNonReleasedOrders.Add(SalesOrderCode);
+            SalesOrderInput := ActionData.ElementAt(I);
+            SalesOrderCode := CreateSalesOrder(SalesOrderInput);
+            OrderNumberDefinition := SalesOrderInput.ElementExists(SalesOrderNumberTok, OrderNumberDefined);
+            if OrderNumberDefined then
+                TestInputDataTools.SetPlaceholder(TestInputDataTools.GetPlaceholderName(OrderNumberDefinition), SalesOrderCode);
+            CreatedSalesOrders.Add(SalesOrderCode);
         end;
     end;
 
-    local procedure CreateSalesOrder(SalesOrderInput: Codeunit "Test Input Json"; var ExpectedReleaseOrder: Boolean): Code[20]
+    /// <summary>
+    /// Creates currencies with a 1:1 exchange rate from the 'create_currencies' action of the test setup.
+    /// </summary>
+    /// <param name="TestSetup">The current setup used by the test</param>
+    procedure CreateCurrencies(TestSetup: Codeunit "Test Input Json")
+    var
+        Currency: Record Currency;
+        ActionData: Codeunit "Test Input Json";
+        CurrencyCode: Code[10];
+        I: Integer;
+    begin
+        if not TryGetActionData(TestSetup, CreateCurrenciesTok, ActionData) then
+            exit;
+
+        for I := 0 to ActionData.GetElementCount() - 1 do begin
+            CurrencyCode := CopyStr(ActionData.ElementAt(I).Element(Currency.FieldName(Code)).ValueAsText(), 1, MaxStrLen(CurrencyCode));
+            if not Currency.Get(CurrencyCode) then begin
+                Currency.Get(LibraryERM.CreateCurrencyWithExchangeRate(CalcDate('<-1Y>', WorkDate()), 1, 1));
+                Currency.Rename(CurrencyCode);
+            end;
+        end;
+        Commit();
+    end;
+
+    /// <summary>
+    /// Validates the explicit Open or Released expectation in expected_data.sales_orders for every sales order created by the test.
+    /// Order numbers are resolved from their placeholders. Optional fields, lines and work_description verify the test data.
+    /// </summary>
+    /// <param name="ExpectedData">The current turn's expected data</param>
+    /// <param name="CreatedSalesOrders">All orders created by this test, including previous turns</param>
+    /// <param name="ErrorReason">Text describing why the validation failed, if any</param>
+    /// <returns>True if every created order is listed exactly once and has the expected status</returns>
+    procedure ValidateSalesOrders(ExpectedData: Codeunit "Test Input Json"; CreatedSalesOrders: List of [Code[20]]; var ErrorReason: Text): Boolean
+    var
+        SalesHeader: Record "Sales Header";
+        ExpectedSalesOrders: Codeunit "Test Input Json";
+        ExpectedOrder: Codeunit "Test Input Json";
+        TestInputDataTools: Codeunit "Test Input Data Tools";
+        ValidatedSalesOrders: List of [Code[20]];
+        OrderNo: Code[20];
+        OrderNoText: Text;
+        StatusText: Text;
+        Index: Integer;
+    begin
+        Clear(ErrorReason);
+        ExpectedSalesOrders := ExpectedData.Element(SalesOrdersTok);
+        if not ExpectedSalesOrders.AsJsonToken().IsArray() then
+            Error(InvalidSalesOrderExpectationsErr);
+
+        for Index := 0 to ExpectedSalesOrders.GetElementCount() - 1 do begin
+            ExpectedOrder := ExpectedSalesOrders.ElementAt(Index);
+            OrderNoText := ExpectedOrder.Element(SalesHeader.FieldName("No.")).ValueAsText();
+            if (StrLen(OrderNoText) > MaxStrLen(OrderNo)) or TestInputDataTools.ContainsNamedPlaceholderMarker(OrderNoText) then
+                Error(UnresolvedSalesOrderNumberErr, OrderNoText);
+            OrderNo := CopyStr(OrderNoText, 1, MaxStrLen(OrderNo));
+            if not CreatedSalesOrders.Contains(OrderNo) then
+                Error(UnrelatedSalesOrderErr, OrderNo);
+            if ValidatedSalesOrders.Contains(OrderNo) then
+                Error(DuplicateSalesOrderExpectationErr, OrderNo);
+            ValidatedSalesOrders.Add(OrderNo);
+
+            SalesHeader.Get(SalesHeader."Document Type"::Order, OrderNo);
+            StatusText := ExpectedOrder.Element(SalesHeader.FieldName(Status)).ValueAsText();
+            if not (StatusText in [Format(SalesHeader.Status::Open), Format(SalesHeader.Status::Released)]) then
+                Error(InvalidSalesOrderStatusErr, OrderNo);
+            if Format(SalesHeader.Status) <> StatusText then begin
+                ErrorReason := StrSubstNo(UnexpectedSalesOrderStatusErr, OrderNo, StatusText, SalesHeader.Status);
+                exit(false);
+            end;
+            if not ValidateSalesOrderTestData(SalesHeader, ExpectedOrder, ErrorReason) then
+                exit(false);
+        end;
+
+        foreach OrderNo in CreatedSalesOrders do
+            if not ValidatedSalesOrders.Contains(OrderNo) then
+                Error(MissingSalesOrderExpectationErr, OrderNo);
+
+        exit(true);
+    end;
+
+    local procedure ValidateSalesOrderTestData(SalesHeader: Record "Sales Header"; ExpectedOrder: Codeunit "Test Input Json"; var ErrorReason: Text): Boolean
+    var
+        SalesLine: Record "Sales Line";
+        Element: Codeunit "Test Input Json";
+        RecRef: RecordRef;
+        Exists: Boolean;
+        Index: Integer;
+    begin
+        Element := ExpectedOrder.ElementExists(WorkDescriptionTok, Exists);
+        if Exists then
+            if Element.ValueAsText() <> SalesHeader.GetWorkDescription() then begin
+                ErrorReason := StrSubstNo(UnexpectedTestDataErr, SalesHeader."No.");
+                exit(false);
+            end;
+
+        Element := ExpectedOrder.ElementExists(FieldsTok, Exists);
+        if Exists then begin
+            RecRef.GetTable(SalesHeader);
+            if not ValidateExpectedFields(RecRef, Element, ErrorReason) then
+                exit(false);
+        end;
+
+        Element := ExpectedOrder.ElementExists(LinesTok, Exists);
+        if not Exists then
+            exit(true);
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        if Element.GetElementCount() <> SalesLine.Count() then begin
+            ErrorReason := StrSubstNo(UnexpectedTestDataErr, SalesHeader."No.");
+            exit(false);
+        end;
+        Index := 0;
+        if SalesLine.FindSet() then
+            repeat
+                RecRef.GetTable(SalesLine);
+                if not ValidateExpectedFields(RecRef, Element.ElementAt(Index), ErrorReason) then
+                    exit(false);
+                Index += 1;
+            until SalesLine.Next() = 0;
+        exit(true);
+    end;
+
+    local procedure ValidateExpectedFields(RecRef: RecordRef; ExpectedFields: Codeunit "Test Input Json"; var ErrorReason: Text): Boolean
+    var
+        FldRef: FieldRef;
+        FieldNames: JsonObject;
+        FieldName: Text;
+        ExpectedValue: Text;
+        ActualValue: Text;
+        ActualDecimal: Decimal;
+    begin
+        FieldNames := ExpectedFields.ValueAsJsonObject();
+        foreach FieldName in FieldNames.Keys() do begin
+            if not TryGetFieldByName(RecRef, FieldName, FldRef) then
+                Error(UnsupportedExpectedFieldErr, RecRef.Name, FieldName);
+            if FldRef.Class = FieldClass::FlowField then
+                FldRef.CalcField();
+            case FldRef.Type of
+                FieldType::Decimal:
+                    begin
+                        ActualDecimal := FldRef.Value();
+                        ExpectedValue := Format(ExpectedFields.Element(FieldName).ValueAsDecimal());
+                        ActualValue := Format(ActualDecimal);
+                    end;
+                FieldType::Code:
+                    begin
+                        ExpectedValue := UpperCase(ExpectedFields.Element(FieldName).ValueAsText());
+                        ActualValue := Format(FldRef.Value());
+                    end;
+                FieldType::Boolean:
+                    begin
+                        ExpectedValue := Format(ExpectedFields.Element(FieldName).ValueAsBoolean());
+                        ActualValue := Format(FldRef.Value());
+                    end;
+                FieldType::Text, FieldType::Option:
+                    begin
+                        ExpectedValue := ExpectedFields.Element(FieldName).ValueAsText();
+                        ActualValue := Format(FldRef.Value());
+                    end;
+                else
+                    Error(UnsupportedExpectedFieldErr, RecRef.Name, FieldName);
+            end;
+            if ExpectedValue <> ActualValue then begin
+                ErrorReason := StrSubstNo(UnexpectedFieldValueErr, Format(RecRef.RecordId()), FieldName, ExpectedValue, ActualValue);
+                exit(false);
+            end;
+        end;
+        exit(true);
+    end;
+
+    local procedure CreateSalesOrder(SalesOrderInput: Codeunit "Test Input Json"): Code[20]
     var
         SalesHeader: Record "Sales Header";
         LinesInput: Codeunit "Test Input Json";
         Element: Codeunit "Test Input Json";
+        ExpectedAmount: Codeunit "Test Input Json";
         RecRef: RecordRef;
         NoOfLines: Integer;
         IdxLine: Integer;
@@ -230,33 +340,37 @@ codeunit 133745 "SV-AS Test Library"
         RecRef.SetTable(SalesHeader);
         SalesHeader.Modify();
 
+        Element := SalesOrderInput.ElementExists(SalesHeader.FieldName("Work Description"), ElementExists);
+        if ElementExists then
+            SalesHeader.SetWorkDescription(Element.ValueAsText());
+
         SalesHeader.Validate("Shipment Date", GetShipmentDate(SalesOrderInput));
         SalesHeader.Modify(true);
 
         LinesInput := SalesOrderInput.Element(LinesTok);
         NoOfLines := LinesInput.GetElementCount();
-        if NoOfLines = 0 then begin
-            ExpectedReleaseOrder := false;
-            exit(SalesHeader."No.");
-        end;
-
         for IdxLine := 0 to NoOfLines - 1 do
-            CreateSalesOrderLine(SalesHeader, LinesInput.ElementAt(IdxLine), ExpectedReleaseOrder);
+            CreateSalesOrderLine(SalesHeader, LinesInput.ElementAt(IdxLine));
 
-        Element := SalesOrderInput.ElementExists(ShipmentDateOutOfRangeTok, ElementExists);
-        if ElementExists then
-            if (Element.ValueAsBoolean() = true) then
-                ExpectedReleaseOrder := false;
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        RecRef.GetTable(SalesHeader);
+        ValidateRequestedFields(RecRef, SalesOrderInput);
+        ExpectedAmount := SalesOrderInput.ElementExists('expected_amount', ElementExists);
+        if ElementExists then begin
+            SalesHeader.CalcFields(Amount);
+            Assert.AreEqual(ExpectedAmount.ValueAsDecimal(), SalesHeader.Amount, UnexpectedFixtureAmountErr);
+        end;
 
         exit(SalesHeader."No.");
     end;
 
-    local procedure CreateSalesOrderLine(var SalesHeader: Record "Sales Header"; LineInput: Codeunit "Test Input Json"; var ExpectedReleaseOrder: Boolean)
+    local procedure CreateSalesOrderLine(var SalesHeader: Record "Sales Header"; LineInput: Codeunit "Test Input Json")
     var
         Item: Record Item;
         ItemJournalLine: Record "Item Journal Line";
         SalesLine: Record "Sales Line";
         Element: Codeunit "Test Input Json";
+        RecRef: RecordRef;
         LocationCode: Code[10];
         Quantity: Integer;
         QuantityInInventory: Integer;
@@ -287,6 +401,9 @@ codeunit 133745 "SV-AS Test Library"
 
         LibrarySales.CreateSalesLineWithShipmentDate(SalesLine, SalesHeader, Enum::"Sales Line Type"::Item, Item."No.", SalesHeader."Shipment Date", Quantity);
         SalesLine.Validate("Location Code", LocationCode);
+        RecRef.GetTable(SalesLine);
+        SetFieldsFromJson(RecRef, LineInput);
+        RecRef.SetTable(SalesLine);
         SalesLine.Modify(true);
 
         if Reserve then begin
@@ -296,16 +413,31 @@ codeunit 133745 "SV-AS Test Library"
             SalesLine.Find();
 #pragma warning restore AA0181
             Assert.IsTrue(SalesLine."Reserved Quantity" > 0, StrSubstNo(FailedToReserveMsg, Item."No.", SalesHeader."No."));
-            case SalesHeader."Shipping Advice" of
-                SalesHeader."Shipping Advice"::Complete:
-                    ExpectedReleaseOrder := ExpectedReleaseOrder and (SalesLine."Reserved Quantity" = Quantity);
-                SalesHeader."Shipping Advice"::Partial:
-                    ExpectedReleaseOrder := ExpectedReleaseOrder and (SalesLine."Reserved Quantity" > 0);
-                else
-                    ExpectedReleaseOrder := false;
-            end;
-        end else
-            ExpectedReleaseOrder := false;
+        end;
+        RecRef.GetTable(SalesLine);
+        ValidateRequestedFields(RecRef, LineInput);
+    end;
+
+    local procedure ValidateRequestedFields(RecRef: RecordRef; Input: Codeunit "Test Input Json")
+    var
+        ExpectedFields: Codeunit "Test Input Json";
+        FldRef: FieldRef;
+        InputObject: JsonObject;
+        Fields: JsonObject;
+        Value: JsonToken;
+        FieldName: Text;
+        ErrorReason: Text;
+    begin
+        InputObject := Input.ValueAsJsonObject();
+        foreach FieldName in InputObject.Keys() do
+            if TryGetFieldByName(RecRef, FieldName, FldRef) then
+                if FldRef.Type in [FieldType::Text, FieldType::Code, FieldType::Option, FieldType::Decimal, FieldType::Boolean] then begin
+                    InputObject.Get(FieldName, Value);
+                    Fields.Add(FieldName, Value);
+                end;
+        ExpectedFields.Initialize(Fields.AsToken());
+        if not ValidateExpectedFields(RecRef, ExpectedFields, ErrorReason) then
+            Error(InvalidFixtureErr, ErrorReason);
     end;
 
     local procedure GetShipmentDate(SalesOrderInput: Codeunit "Test Input Json"): Date
@@ -332,7 +464,7 @@ codeunit 133745 "SV-AS Test Library"
         foreach PropertyName in JsonObj.Keys() do begin
             JsonObj.Get(PropertyName, JsonTok);
             if JsonTok.IsValue() then
-                if TryGetFieldByName(RecRef, PropertyName, FldRef) then
+                if TryGetFieldByName(RecRef, PropertyName, FldRef) and (FldRef.Type <> FieldType::Blob) then
                     case FldRef.Type of
                         FieldType::Date:
                             if Format(FldRef.Value()) <> JsonTok.AsValue().AsText() then
@@ -340,7 +472,13 @@ codeunit 133745 "SV-AS Test Library"
                         FieldType::DateTime:
                             FldRef.Validate(TestInputDataTools.ResolveAsDateTime(JsonTok.AsValue().AsText()));
                         FieldType::Option:
-                            Evaluate(FldRef, JsonTok.AsValue().AsText())
+                            Evaluate(FldRef, JsonTok.AsValue().AsText());
+                        FieldType::Boolean:
+                            FldRef.Validate(JsonTok.AsValue().AsBoolean());
+                        FieldType::Integer:
+                            FldRef.Validate(JsonTok.AsValue().AsInteger());
+                        FieldType::Decimal:
+                            FldRef.Validate(JsonTok.AsValue().AsDecimal());
                         else
                             FldRef.Validate(TestInputDataTools.ResolveText(JsonTok.AsValue().AsText()));
                     end;
@@ -379,13 +517,28 @@ codeunit 133745 "SV-AS Test Library"
     end;
 
     var
-        AITTestContext: Codeunit "AIT Test Context";
         Assert: Codeunit "Library Assert";
         LibraryInventory: Codeunit "Library - Inventory";
         LibrarySales: Codeunit "Library - Sales";
         LibraryWarehouse: Codeunit "Library - Warehouse";
-        OrdersExpectedOpenButReleasedLbl: Label 'The following sales orders were expected to remain open but were released: ';
-        OrdersExpectedReleasedButNotLbl: Label 'The following sales orders were expected to be released but were not: ';
+        LibraryERM: Codeunit "Library - ERM";
+        InvalidSalesOrderExpectationsErr: Label 'expected_data.sales_orders must be an array of sales order expectations.', Locked = true;
+        UnresolvedSalesOrderNumberErr: Label 'Sales order reference %1 is unresolved or longer than a sales order number.', Comment = '%1 = expected sales order reference', Locked = true;
+        InvalidSalesOrderStatusErr: Label 'Sales order %1 must have an expected Status of Open or Released.', Comment = '%1 = sales order number', Locked = true;
+        UnrelatedSalesOrderErr: Label 'Sales order %1 was not created by this test.', Comment = '%1 = sales order number', Locked = true;
+        DuplicateSalesOrderExpectationErr: Label 'Sales order %1 has more than one expectation.', Comment = '%1 = sales order number', Locked = true;
+        MissingSalesOrderExpectationErr: Label 'Sales order %1 has no expected status.', Comment = '%1 = sales order number', Locked = true;
+        UnexpectedSalesOrderStatusErr: Label 'Sales order %1 was expected to be %2 but is %3.', Comment = '%1 = sales order number, %2 = expected status, %3 = actual status';
+        UnexpectedTestDataErr: Label 'The test data of sales order %1 does not match the expected data.', Comment = '%1 = sales order number', Locked = true;
+        UnsupportedExpectedFieldErr: Label 'Expected field %2 on %1 must be an existing Text, Code, Option, Decimal or Boolean field.', Comment = '%1 = table name, %2 = field name', Locked = true;
+        UnexpectedFieldValueErr: Label 'Unexpected value of %2 on %1. Expected "%3", actual "%4".', Comment = '%1 = record ID, %2 = field name, %3 = expected value, %4 = actual value', Locked = true;
+        CreateCurrenciesTok: Label 'create_currencies', Locked = true;
+        SalesOrdersTok: Label 'sales_orders', Locked = true;
+        SalesOrderNumberTok: Label 'salesOrderNumber', Locked = true;
+        WorkDescriptionTok: Label 'work_description', Locked = true;
+        FieldsTok: Label 'fields', Locked = true;
+        InvalidFixtureErr: Label 'Sales order setup did not preserve the requested test data: %1', Comment = '%1 = field mismatch', Locked = true;
+        UnexpectedFixtureAmountErr: Label 'The sales order amount does not match the policy boundary being tested.', Locked = true;
         FailedToReserveMsg: Label 'Failed to reserve the expected quantity for item %1 on sales order %2', Comment = '%1 = item number, %2 = sales order number';
         SetupActionsTok: Label 'setup_actions', Locked = true;
         ActionTypeTok: Label 'action_type', Locked = true;
@@ -394,10 +547,7 @@ codeunit 133745 "SV-AS Test Library"
         CreateLocationTok: Label 'create_location', Locked = true;
         CreateCustomersTok: Label 'create_customers', Locked = true;
         LinesTok: Label 'lines', Locked = true;
-        AgentReleasedOrdersTok: Label 'agent_released_orders', Locked = true;
         QuantityInInventoryTok: Label 'quantity_in_inventory', Locked = true;
         ReserveTok: Label 'reserve', Locked = true;
         SellToCustomerNoTok: Label 'Sell-to Customer No.', Locked = true;
-        CommaSeparatorLbl: Label ', ', Locked = true;
-        ShipmentDateOutOfRangeTok: Label 'shipment_date_outofrange', Locked = true;
 }

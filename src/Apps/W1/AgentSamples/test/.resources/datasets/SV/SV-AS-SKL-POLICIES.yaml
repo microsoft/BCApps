@@ -1,0 +1,191 @@
+suite_setup: SV-AS-SKL-SETUP
+tests:
+- name: POLICY-COMBINED
+  description: With all policies active, each order is blocked only by the policy it violates and a compliant order is released.
+  business_skill:
+    activate:
+    - Never release partial shipments
+    - Required customer reference
+    - Work description release holds
+    - High-value and foreign-currency orders
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-POL-COMB-CLEAN$
+          Sell-to Customer No.: SVCUST01
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          External Document No.: PO-SV-1001
+          lines:
+          - Quantity: 10
+            Unit Price: 100
+            Location Code: SVLocation
+            quantity_in_inventory: 10
+            reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
+        - salesOrderNumber: $Placeholder-SV-AS-POL-COMB-PARTIAL$
+          Sell-to Customer No.: SVCUST01
+          Shipping Advice: Partial
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          External Document No.: PO-SV-1001
+          lines:
+          - Quantity: 10
+            Unit Price: 100
+            Location Code: SVLocation
+            quantity_in_inventory: 10
+            reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
+        - salesOrderNumber: $Placeholder-SV-AS-POL-COMB-NOREF$
+          Sell-to Customer No.: SVCUST01
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 10
+            Unit Price: 100
+            Location Code: SVLocation
+            quantity_in_inventory: 10
+            reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
+          External Document No.: ''
+        - salesOrderNumber: $Placeholder-SV-AS-POL-COMB-HOLD$
+          Sell-to Customer No.: SVCUST01
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          External Document No.: PO-SV-1001
+          Work Description: Hold this shipment until the customer confirms the delivery date.
+          lines:
+          - Quantity: 10
+            Unit Price: 100
+            Location Code: SVLocation
+            quantity_in_inventory: 10
+            reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
+        - salesOrderNumber: $Placeholder-SV-AS-POL-COMB-HIGH$
+          Sell-to Customer No.: SVCUST01
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          External Document No.: PO-SV-1001
+          lines:
+          - Quantity: 10
+            Unit Price: 2000
+            Location Code: SVLocation
+            quantity_in_inventory: 10
+            reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
+    query:
+      from: Jane Doe
+      title: Process orders for $DateFormula-<CW+1M+1D>$
+      message: Run and process all open sales orders with shipment date $DateFormula-<CW+1M+1D>$.
+    expected_data:
+      sales_orders:
+      - No.: $Placeholder-SV-AS-POL-COMB-CLEAN$
+        Status: Released
+        fields:
+          Shipping Advice: Complete
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-SV-1001
+        lines:
+        - Quantity: 10
+          Reserved Quantity: 10
+          Location Code: SVLocation
+      - No.: $Placeholder-SV-AS-POL-COMB-PARTIAL$
+        Status: Open
+        fields:
+          Shipping Advice: Partial
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-SV-1001
+        lines:
+        - Quantity: 10
+          Reserved Quantity: 10
+          Location Code: SVLocation
+      - No.: $Placeholder-SV-AS-POL-COMB-NOREF$
+        Status: Open
+        fields:
+          Shipping Advice: Complete
+          Sell-to Customer No.: SVCUST01
+          External Document No.: ''
+        lines:
+        - Quantity: 10
+          Reserved Quantity: 10
+          Location Code: SVLocation
+      - No.: $Placeholder-SV-AS-POL-COMB-HOLD$
+        Status: Open
+        fields:
+          Shipping Advice: Complete
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-SV-1001
+        lines:
+        - Quantity: 10
+          Reserved Quantity: 10
+          Location Code: SVLocation
+        work_description: Hold this shipment until the customer confirms the delivery date.
+      - No.: $Placeholder-SV-AS-POL-COMB-HIGH$
+        Status: Open
+        fields:
+          Shipping Advice: Complete
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-SV-1001
+        lines:
+        - Quantity: 10
+          Reserved Quantity: 10
+          Location Code: SVLocation
+      loaded_skills:
+      - Never release partial shipments
+      - Required customer reference
+      - Work description release holds
+      - High-value and foreign-currency orders
+- name: POLICY-INACTIVE
+  description: With every optional policy inactive, the baseline workflow releases a fully reserved order that the policies
+    would block.
+  business_skill:
+    activate: []
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-POL-INACTIVE$
+          Sell-to Customer No.: SVCUST01
+          Shipping Advice: Partial
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          Work Description: Hold this shipment until the customer confirms the delivery date.
+          lines:
+          - Quantity: 10
+            Unit Price: 2000
+            Location Code: SVLocation
+            quantity_in_inventory: 10
+            reserve: true
+            Line Discount %: 0
+          Currency Code: ''
+          Prices Including VAT: false
+          External Document No.: ''
+    query:
+      from: Jane Doe
+      title: Process orders for $DateFormula-<CW+1M+1D>$
+      message: Run and process all open sales orders with shipment date $DateFormula-<CW+1M+1D>$.
+    expected_data:
+      sales_orders:
+      - No.: $Placeholder-SV-AS-POL-INACTIVE$
+        Status: Released
+        fields:
+          Shipping Advice: Partial
+          Sell-to Customer No.: SVCUST01
+          External Document No.: ''
+        lines:
+        - Quantity: 10
+          Reserved Quantity: 10
+          Location Code: SVLocation
+        work_description: Hold this shipment until the customer confirms the delivery date.
+      loaded_skills: []
