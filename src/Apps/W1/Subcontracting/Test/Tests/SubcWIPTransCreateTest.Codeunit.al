@@ -36,6 +36,29 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
     end;
 
     [Test]
+    procedure WIPSelectionRejectsPersistentBufferBeforeMutation()
+    var
+        PurchaseLine: Record "Purchase Line";
+        TempProductionLine: Record "Prod. Order Line" temporary;
+        TempRouting: Record "Prod. Order Routing Line" temporary;
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+        SourceVersions: Dictionary of [Text, BigInteger];
+    begin
+        // [SCENARIO 654802] Invalid buffer arguments are rejected before clearing any selection buffers.
+        Initialize();
+        TempProductionLine.Insert();
+        TempRouting.Insert();
+
+        // [WHEN] A persistent purchase buffer is supplied alongside temporary output buffers.
+        asserterror SubcontractingManagement.ProtectWIPSelection(PurchaseLine, TempProductionLine, TempRouting, SourceVersions);
+
+        // [THEN] The internal error is generic and precedes buffer deletion or persistent selection reads.
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
+        Assert.AreEqual(1, TempProductionLine.Count(), 'Invalid arguments must not clear the production buffer.');
+        Assert.AreEqual(1, TempRouting.Count(), 'Invalid arguments must not clear the routing buffer.');
+    end;
+
+    [Test]
     [HandlerFunctions('DoNotConfirmShowCreatedPurchOrderForSubcontracting,HandleTransferOrder')]
     [Scope('OnPrem')]
     procedure CoveredWIPExplainsWhyNoTransferIsCreated()
@@ -2125,6 +2148,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
     procedure ReusedWIPReturnFromAnotherPurchaseOrderAppearsInList()
     var
         OtherPurchaseHeader: Record "Purchase Header";
+        OtherReturnLine: Record "Transfer Line";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         TransferHeader: Record "Transfer Header";
@@ -2137,7 +2161,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         Initialize();
         LibraryVariableStorage.Clear();
 
-        // [GIVEN] "P1" has two production lines; "P2" first creates a return for the first line.
+        // [GIVEN] "P1" has two production lines; "P2" reserves half the first line's WIP on a return.
         CreateReturnNavigationPurchaseOrder(PurchaseHeader, 2);
         LibraryPurchase.CreatePurchHeader(OtherPurchaseHeader, OtherPurchaseHeader."Document Type"::Order, PurchaseHeader."Buy-from Vendor No.");
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
@@ -2154,6 +2178,10 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         TransferLine.SetRange("Subc. Return Order", true);
         TransferLine.FindFirst();
         OtherReturnNo := TransferLine."Document No.";
+        TransferLine.Validate(Quantity, TransferLine.Quantity / 2);
+        TransferLine.Modify(true);
+        OtherReturnLine := TransferLine;
+        Assert.AreEqual(5, OtherReturnLine.Quantity, 'The competing return must reserve only half of the first production line''s WIP.');
         CreateOutboundNavigationDecoy(PurchaseHeader);
 
         // [WHEN] "P1" creates its returns while "P2" has a matching open header.
@@ -2169,6 +2197,11 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
             TransferHeader.Get(TransferLine."Document No.");
             Assert.AreEqual(PurchaseHeader."No.", TransferHeader."Subcontr. Purch. Order No.", 'The return header must belong to the current purchase order.');
         until TransferLine.Next() = 0;
+        TransferLine.SetRange("Subc. Prod. Order Line No.", OtherReturnLine."Subc. Prod. Order Line No.");
+        TransferLine.FindFirst();
+        Assert.AreEqual(5, TransferLine.Quantity, 'The current purchase must return only the uncommitted half of the shared source.');
+        OtherReturnLine.Get(OtherReturnLine."Document No.", OtherReturnLine."Line No.");
+        Assert.AreEqual(5, OtherReturnLine.Quantity, 'The competing purchase''s return must remain unchanged.');
 
         // [THEN] Only the two current-order return numbers appear in the list, excluding outbound and "P2" orders.
         VerifyReturnNavigation(PurchaseHeader, 2, 'List');
