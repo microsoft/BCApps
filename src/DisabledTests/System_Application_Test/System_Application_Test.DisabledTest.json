@@ -2361,47 +2361,56 @@
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestUrlsAreSet"
+    "method": "TestUrlsAreSet",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestPublishedAppServiceWithNoTenantService"
+    "method": "TestPublishedAppServiceWithNoTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService"
+    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestPublishedAppServiceWithPublishedTenantService"
+    "method": "TestPublishedAppServiceWithPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestPublishedAppServiceWithNonPublishedTenantService"
+    "method": "TestPublishedAppServiceWithNonPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestAllTenantsInsertion"
+    "method": "TestAllTenantsInsertion",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestTenantInsertion"
+    "method": "TestTenantInsertion",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestInsertServiceNameDisallowed"
+    "method": "TestInsertServiceNameDisallowed",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestModifyAllTenantsRecord"
+    "method": "TestModifyAllTenantsRecord",
+    "scope": "NAV"
   },
   {
     "codeunitId": 132548,
@@ -2412,37 +2421,44 @@
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestModifyTenantRecord"
+    "method": "TestModifyTenantRecord",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestDeleteAllTenantsRecord"
+    "method": "TestDeleteAllTenantsRecord",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestDeleteTenantRecord"
+    "method": "TestDeleteTenantRecord",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestCreateWebService"
+    "method": "TestCreateWebService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestCreateTenantWebService"
+    "method": "TestCreateTenantWebService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestDeleteTenantWebService"
+    "method": "TestDeleteTenantWebService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139043,
     "codeunitName": "Web Service Management Test",
-    "method": "TestDeleteWebService"
+    "method": "TestDeleteWebService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 133960,
