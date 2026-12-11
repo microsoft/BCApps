@@ -10,6 +10,13 @@ pageextension 18567 "Purch. Ord. Statistics" extends "Purchase Order Statistics"
 {
     layout
     {
+        modify(InvDiscountAmount_General)
+        {
+            trigger OnAfterValidate()
+            begin
+                Calculated := false;
+            end;
+        }
         addlast(General)
         {
             field("Total Amount"; TotalInclTaxAmount)

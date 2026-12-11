@@ -10,6 +10,13 @@ pageextension 20287 "Purchase Stats Ext" extends "Purchase Order Statistics"
 {
     layout
     {
+        modify(InvDiscountAmount_General)
+        {
+            trigger OnAfterValidate()
+            begin
+                RecordsCalculated := false;
+            end;
+        }
         addafter(General)
         {
             group(TaxSummary)
