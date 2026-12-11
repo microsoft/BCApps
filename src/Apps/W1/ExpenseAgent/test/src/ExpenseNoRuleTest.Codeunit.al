@@ -671,6 +671,105 @@ codeunit 148311 "Expense No Rule Test"
     end;
 
     [Test]
+    procedure NoReceiptDeclarationUnderLimitIsKept()
+    var
+        Expense: Record Expense;
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        ExpensesAPI: Page "Expenses API";
+        ActionContext: WebServiceActionContext;
+    begin
+        // [SCENARIO] An expense under the no-receipt limit can still be declared lost.
+        Initialize();
+        // [GIVEN] Lost receipt declarations are allowed and an expense of 10 is in a category with a no-receipt limit of 50, so it is Receipt not needed.
+        SetAllowNoReceipt(true);
+        CreateExpenseUnderNoReceiptLimit(Expense);
+
+        // [WHEN] Its receipt is declared lost.
+        ExpensesAPI.SetRecord(Expense);
+        ExpensesAPI.CreateNoReceiptDeclaration(ActionContext, 'Receipt was lost', true);
+
+        // [THEN] The expense is Lost Receipt and keeps its PDF and reason.
+        Expense.Get(Expense."No.");
+        Assert.AreEqual(Expense."No Receipt Type"::"Lost Receipt", Expense."No Receipt Type", 'A declaration below the limit must be kept.');
+        Assert.IsTrue(NoReceiptDeclarationMgt.HasCurrentDeclaration(Expense), 'A declaration below the limit must keep its PDF.');
+        Assert.AreEqual('Receipt was lost', Expense."No Receipt Reason", 'A declaration below the limit must keep its reason.');
+    end;
+
+    [Test]
+    procedure NoReceiptDeclarationUnderLimitCancelRestoresExemption()
+    var
+        Expense: Record Expense;
+        DocumentAttachment: Record "Document Attachment";
+        ExpensesAPI: Page "Expenses API";
+        ActionContext: WebServiceActionContext;
+        DeclarationId: Guid;
+    begin
+        // [SCENARIO] Cancelling a lost-receipt declaration on an expense under the no-receipt limit restores Receipt not needed.
+        Initialize();
+        // [GIVEN] Lost receipt declarations are allowed and an expense of 10, under a no-receipt limit of 50, has its receipt declared lost.
+        SetAllowNoReceipt(true);
+        CreateExpenseUnderNoReceiptLimit(Expense);
+        ExpensesAPI.SetRecord(Expense);
+        ExpensesAPI.CreateNoReceiptDeclaration(ActionContext, 'Receipt was lost', true);
+        Expense.Get(Expense."No.");
+        DeclarationId := Expense."No Receipt Declaration ID";
+
+        // [WHEN] The declaration is cancelled.
+        ExpensesAPI.SetRecord(Expense);
+        Clear(ActionContext);
+        ExpensesAPI.CancelNoReceiptDeclaration(ActionContext);
+
+        // [THEN] The expense is Receipt not needed again and the PDF is removed.
+        Expense.Get(Expense."No.");
+        Assert.AreEqual(Expense."No Receipt Type"::"Receipt not needed", Expense."No Receipt Type", 'Cancelling below the limit must restore the exemption.');
+        Assert.IsFalse(DocumentAttachment.GetBySystemId(DeclarationId), 'Cancelling must remove the declaration.');
+    end;
+
+    [Test]
+    procedure EditingDeclaredExpenseUnderNoReceiptLimitRestoresExemption()
+    var
+        Expense: Record Expense;
+        DocumentAttachment: Record "Document Attachment";
+        ExpensesAPI: Page "Expenses API";
+        ActionContext: WebServiceActionContext;
+        DeclarationId: Guid;
+    begin
+        // [SCENARIO] Editing a value printed on the declaration of an expense under the no-receipt limit removes it and restores Receipt not needed.
+        Initialize();
+        // [GIVEN] Lost receipt declarations are allowed and an expense of 10, under a no-receipt limit of 50, has its receipt declared lost.
+        SetAllowNoReceipt(true);
+        CreateExpenseUnderNoReceiptLimit(Expense);
+        ExpensesAPI.SetRecord(Expense);
+        ExpensesAPI.CreateNoReceiptDeclaration(ActionContext, 'Receipt was lost', true);
+        Expense.Get(Expense."No.");
+        DeclarationId := Expense."No Receipt Declaration ID";
+
+        // [WHEN] The expense's description is changed.
+        Expense.Validate(Description, 'Parking at the airport');
+        Expense.Modify();
+
+        // [THEN] The expense is Receipt not needed again and the outdated PDF is removed.
+        Expense.Get(Expense."No.");
+        Assert.AreEqual(Expense."No Receipt Type"::"Receipt not needed", Expense."No Receipt Type", 'An outdated declaration below the limit must restore the exemption.');
+        Assert.IsTrue(IsNullGuid(Expense."No Receipt Declaration ID"), 'The expense must not point at a declaration.');
+        Assert.IsFalse(DocumentAttachment.GetBySystemId(DeclarationId), 'The outdated declaration must be removed.');
+    end;
+
+    local procedure CreateExpenseUnderNoReceiptLimit(var Expense: Record Expense)
+    var
+        ExpenseCategory: Record "Expense Category";
+    begin
+        CreateExpenseWithNoRule(Expense, "Expense Detail Needed"::" ", "Expense Attachment Enforcement"::"Not needed under limit", true, '', 10);
+        ExpenseCategory.Get(Expense."Expense Category");
+        ExpenseCategory."Amount Limit for No Receipt" := 50;
+        ExpenseCategory.Modify();
+        Expense.Validate(Description, 'Parking without a receipt');
+        Expense.UpdateAmount();
+        Expense.Modify();
+        Assert.AreEqual(Expense."No Receipt Type"::"Receipt not needed", Expense."No Receipt Type", 'Below the limit must be exempt.');
+    end;
+
+    [Test]
     procedure NoReceiptUnderLimitEnforcementRequiresProofAtEquality()
     var
         Expense: Record Expense;
