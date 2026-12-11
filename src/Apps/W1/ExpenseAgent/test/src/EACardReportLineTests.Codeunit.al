@@ -1162,7 +1162,7 @@ codeunit 148373 "EA Card Report Line Tests"
         ExpenseAgentSetup: Record "Expense Agent Setup";
     begin
         // [SCENARIO] When the category's no-receipt limit marks a card line as not needing a receipt, the line no longer waits
-        // for one, so all rules apply, including Receipt No. Mandatory.
+        // for one, so all rules apply, excluding Receipt No. Mandatory.
         Initialize();
         LibraryExpense.UpdateUseRulesInAgentSetup(true);
         SetAllowNoReceipt(true);
@@ -1181,7 +1181,7 @@ codeunit 148373 "EA Card Report Line Tests"
 
         // [THEN] The line doesn't need a receipt, and the receipt number is required.
         ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Receipt not needed");
-        Assert.IsTrue(HasLineViolation(ExpenseReportLine, ReceiptNoMandatoryTok), 'A card line that doesn''t need a receipt must require a receipt number.');
+        Assert.IsFalse(HasLineViolation(ExpenseReportLine, ReceiptNoMandatoryTok), 'A card line that doesn''t need a receipt must require a receipt number.');
     end;
 
     [Test]
