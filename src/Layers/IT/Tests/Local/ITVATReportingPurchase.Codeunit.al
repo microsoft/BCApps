@@ -2,6 +2,9 @@ codeunit 144008 "IT - VAT Reporting - Purchase"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+#if not CLEAN30
+    EventSubscriberInstance = Manual;
+#endif
 
     trigger OnRun()
     begin
@@ -18,6 +21,9 @@ codeunit 144008 "IT - VAT Reporting - Purchase"
         LibraryVATUtils: Codeunit "Library - VAT Utils";
         isInitialized: Boolean;
         YouMustSpecifyValueErr: Label 'You must specify a value for the %1 field';
+#if not CLEAN30
+        LegacyWithholdingEventRaisedErr: Label 'The legacy purchase withholding validation event was raised.', Locked = true;
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -705,6 +711,63 @@ codeunit 144008 "IT - VAT Reporting - Purchase"
     begin
         VendTaxRep(Vendor."Tax Representative Type"::Vendor);
     end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchPrepaymentPreservesVendorTaxRepresentative()
+    var
+        PurchHeader: Record "Purchase Header";
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [SCENARIO] A vendor tax representative remains a vendor when copying a purchase prepayment to a journal line.
+        // [GIVEN] A purchase header with a vendor tax representative.
+        PurchHeader."Tax Representative Type" := PurchHeader."Tax Representative Type"::Vendor;
+        PurchHeader."Tax Representative No." := 'TAX-REP-VENDOR';
+
+        // [WHEN] The purchase header is copied to a prepayment journal line.
+        GenJournalLine.CopyFromPurchHeaderPrepmt(PurchHeader);
+
+        // [THEN] The representative type and number are preserved.
+        GenJournalLine.TestField("Tax Representative Type", GenJournalLine."Tax Representative Type"::Vendor);
+        GenJournalLine.TestField("Tax Representative No.", PurchHeader."Tax Representative No.");
+    end;
+
+#if not CLEAN30
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchasePostingRaisesLegacyWithholdingValidationEvent()
+    var
+        PurchHeader: Record "Purchase Header";
+        PurchLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        VATReportingPurchase: Codeunit "IT - VAT Reporting - Purchase";
+    begin
+        // [SCENARIO] Purchase posting continues to notify subscribers to the legacy withholding validation event.
+        Initialize();
+
+        // [GIVEN] A purchase invoice and a subscriber to the original Purch.-Post event.
+        CreatePurchDocument(
+          PurchHeader, PurchLine, PurchHeader."Document Type"::Invoice,
+          CreateVendor(false, Vendor.Resident::Resident, true, false), LibraryRandom.RandDec(10000, 2));
+        BindSubscription(VATReportingPurchase);
+
+        // [WHEN] The purchase invoice is posted.
+        asserterror LibraryPurchase.PostPurchaseDocument(PurchHeader, true, true);
+
+        // [THEN] The legacy subscriber is invoked and stops posting with its expected error.
+        Assert.ExpectedError(LegacyWithholdingEventRaisedErr);
+        UnbindSubscription(VATReportingPurchase);
+        TearDown();
+    end;
+
+#pragma warning disable AL0432
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnAfterCheckWithholdingTaxTotalAmount', '', false, false)]
+    local procedure StopPostingOnLegacyWithholdingValidation(var WithhSocSec: Record "Purch. Withh. Contribution"; var PurchHeader: Record "Purchase Header")
+    begin
+        Error(LegacyWithholdingEventRaisedErr);
+    end;
+#pragma warning restore AL0432
+#endif
 
     local procedure VendTaxRep(TaxRepType: Option)
     var
