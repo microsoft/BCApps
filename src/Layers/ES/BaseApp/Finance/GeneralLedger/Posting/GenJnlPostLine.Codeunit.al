@@ -5648,7 +5648,9 @@ codeunit 12 "Gen. Jnl.-Post Line"
                                         DetailedCVLedgEntryBuffer."Currency Code" = AddCurrencyCode,
                                         CalcAmountSrcCurr(GenJournalLine, -DetailedCVLedgEntryBuffer."Amount (LCY)"));
                                 end else
-                                    if LedgEntryInserted or not IsInvoicestoCartera(GenJournalLine."Payment Method Code") or MultiplePostingGroups then
+                                    if (LedgEntryInserted or not IsInvoicestoCartera(GenJournalLine."Payment Method Code") or MultiplePostingGroups) and
+                                       not SkipVendApplnGLEntryForBillSettlement(LedgEntryInserted)
+                                    then
                                         PostDtldVendLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, VendPostingGr, AdjAmount);
                             else
                                 PostDtldVendLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, VendPostingGr, AdjAmount);
@@ -5777,6 +5779,23 @@ codeunit 12 "Gen. Jnl.-Post Line"
         PostDtldCVLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, AccNo, AdjAmount, false);
     end;
 
+    local procedure SkipVendApplnGLEntryForBillSettlement(LedgEntryInserted: Boolean): Boolean
+    begin
+        // When posted entries with multiple posting groups settle a bill, the Cartera totals post the bill to its own
+        // Bills Account and the rest to the payables account, so individual application G/L entries would duplicate them.
+        exit(MultiplePostingGroups and IDBillSettlement and not IDInvoiceSettlement and not LedgEntryInserted);
+    end;
+
+    local procedure GetVendBillsAccount(DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"): Code[20]
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorPostingGroup: Record "Vendor Posting Group";
+    begin
+        VendorLedgerEntry.Get(DetailedCVLedgEntryBuffer."CV Ledger Entry No.");
+        VendorPostingGroup.Get(VendorLedgerEntry."Vendor Posting Group");
+        exit(VendorPostingGroup.GetBillsAccount());
+    end;
+
     local procedure PostDtldVendLedgEntryUnapply(GenJournalLine: Record "Gen. Journal Line"; DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"; VendPostingGr: Record "Vendor Posting Group"; OriginalTransactionNo: BigInteger)
     var
         AccNo: Code[20];
@@ -5794,7 +5813,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             exit;
         if MultiplePostingGroups and (DetailedCVLedgEntryBuffer."Entry Type" = DetailedCVLedgEntryBuffer."Entry Type"::Application) then
             if DetailedCVLedgEntryBuffer."Initial Document Type" = DetailedCVLedgEntryBuffer."Initial Document Type"::Bill then
-                AccNo := VendPostingGr."Payables Account"
+                AccNo := GetVendBillsAccount(DetailedCVLedgEntryBuffer)
             else
                 if (GenJournalLine."Document Type" = GenJournalLine."Document Type"::Payment) and (GenJournalLine."Applies-to Doc. No." <> '') and (DetailedCVLedgEntryBuffer."Document Type" = DetailedCVLedgEntryBuffer."Document Type"::Payment) and
                    (not IsApplnEntryForAppliedVendorDoc(GenJournalLine, DetailedCVLedgEntryBuffer))
@@ -6145,7 +6164,10 @@ codeunit 12 "Gen. Jnl.-Post Line"
                                 DetailedCVLedgEntryBuffer."Currency Code" = AddCurrencyCode, GenJournalLine),
                             DetailedCVLedgEntryBuffer."Currency Code" = AddCurrencyCode,
                             CalcAmountSrcCurr(GenJournalLine, DetailedCVLedgEntryBuffer."Amount (LCY)"));
-                    PostDtldCVApplicationEntry(GenJournalLine, DetailedCVLedgEntryBuffer);
+                    // When unapplying vendor entries with multiple posting groups, each application entry is already reversed
+                    // on its own account, so the Cartera transfer between the payables and bills accounts would duplicate it.
+                    if not (MultiplePostingGroups and Unapply and (GenJournalLine."Account Type" = GenJournalLine."Account Type"::Vendor)) then
+                        PostDtldCVApplicationEntry(GenJournalLine, DetailedCVLedgEntryBuffer);
                 end;
             DetailedCVLedgEntryBuffer."Entry Type"::"Unrealized Loss",
             DetailedCVLedgEntryBuffer."Entry Type"::"Unrealized Gain",
