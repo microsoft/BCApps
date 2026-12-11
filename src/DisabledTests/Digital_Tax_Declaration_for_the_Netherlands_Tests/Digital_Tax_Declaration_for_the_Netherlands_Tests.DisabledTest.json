@@ -1,5 +1,6 @@
 {
   "codeunitId": 148000,
   "codeunitName": "Digipoort XML",
-  "method": "VATXBRLDocVerify"
+  "method": "VATXBRLDocVerify",
+  "scope": "BCApps"
 }
