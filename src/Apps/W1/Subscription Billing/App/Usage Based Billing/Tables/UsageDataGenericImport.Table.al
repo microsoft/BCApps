@@ -77,19 +77,8 @@ table 8018 "Usage Data Generic Import"
             end;
 
             trigger OnValidate()
-            var
-                UsageDataImport: Record "Usage Data Import";
-                UsageDataCustomer: Record "Usage Data Supp. Customer";
             begin
-                if "Customer ID" = '' then
-                    exit;
-
-                if UsageDataImport.Get("Usage Data Import Entry No.") then begin
-                    UsageDataCustomer.SetRange("Supplier No.", UsageDataImport."Supplier No.");
-                    UsageDataCustomer.SetRange("Supplier Reference", "Customer ID");
-                    if UsageDataCustomer.FindFirst() then
-                        "Customer Name" := UsageDataCustomer."Customer Name";
-                end;
+                SetCustomerNameFromUsageDataCustomer();
             end;
         }
         field(8; "Customer Name"; Text[250])
@@ -332,24 +321,27 @@ table 8018 "Usage Data Generic Import"
     end;
 
     local procedure InitRecord()
+    begin
+        if "Customer Name" <> '' then
+            exit;
+        SetCustomerNameFromUsageDataCustomer();
+    end;
+
+    local procedure SetCustomerNameFromUsageDataCustomer()
     var
-        UsageDataSupplier: Record "Usage Data Supplier";
         UsageDataImport: Record "Usage Data Import";
         UsageDataCustomer: Record "Usage Data Supp. Customer";
     begin
-        UsageDataImport.SetRange("Entry No.", "Usage Data Import Entry No.");
-        if UsageDataImport.FindFirst() then
-            if UsageDataSupplier.Get(UsageDataImport."Supplier No.") then
-                if ("Customer ID" = '') or ("Customer Name" = '') then begin
-                    UsageDataCustomer.Reset();
-                    UsageDataCustomer.SetRange("Supplier No.", UsageDataSupplier."No.");
-                    if UsageDataCustomer.FindFirst() then begin
-                        if "Customer ID" = '' then
-                            "Customer ID" := UsageDataCustomer."Supplier Reference";
-                        if "Customer Name" = '' then
-                            "Customer Name" := UsageDataCustomer."Customer Name";
-                    end;
-                end;
+        if "Customer ID" = '' then
+            exit;
+        if not UsageDataImport.Get("Usage Data Import Entry No.") then
+            exit;
+
+        UsageDataCustomer.SetRange("Supplier No.", UsageDataImport."Supplier No.");
+        UsageDataCustomer.SetRange("Supplier Reference", "Customer ID");
+        UsageDataCustomer.SetAutoCalcFields("Customer Name");
+        if UsageDataCustomer.FindFirst() then
+            "Customer Name" := UsageDataCustomer."Customer Name";
     end;
 
     internal procedure SetReason(ReasonText: Text)
