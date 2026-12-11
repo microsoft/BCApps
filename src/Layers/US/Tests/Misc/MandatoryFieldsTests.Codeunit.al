@@ -237,6 +237,7 @@
     begin
         // [FEATURE] [Sales Tax] [Item]
         // [SCENARIO 161104] "VAT Prod. Posting Group" on Item Card should be invisible while Sales Tax is enabled
+        Initialize();
         DeleteAllTemplates();
         // [GIVEN] Sales Tax enabled
         LibraryApplicationArea.EnableSalesTaxSetup();
@@ -259,6 +260,7 @@
     begin
         // [FEATURE] [VAT In Use] [Item]
         // [SCENARIO 161104] "VAT Prod. Posting Group" is visible and marked as mandatory on Item Card while "VAT in Use" is 'Yes'
+        Initialize();
         DeleteAllTemplates();
         // [GIVEN] "VAT in Use" is 'Yes'
         SetVATInUse(true);
@@ -278,6 +280,7 @@
     begin
         // [FEATURE] [Sales Tax] [Customer]
         // [SCENARIO 161104] "VAT Bus. Posting Group" on Customer Card should be invisible while Sales Tax is enabled
+        Initialize();
         DeleteAllTemplates();
         // [GIVEN] Sales Tax is enabled
         LibraryApplicationArea.EnableSalesTaxSetup();
@@ -302,6 +305,7 @@
     begin
         // [FEATURE] [VAT In Use] [Customer]
         // [SCENARIO 161104] "VAT Bus. Posting Group" is visible and not marked as mandatory on Customer Card while "VAT in Use" is 'Yes'
+        Initialize();
         DeleteAllTemplates();
         // [GIVEN] "VAT in Use" is 'Yes'
         SetVATInUse(true);
@@ -321,6 +325,7 @@
     begin
         // [FEATURE] [Sales Tax] [Vendor]
         // [SCENARIO 161104] "VAT Bus. Posting Group" on Vendor Card should be invisible while Sales Tax is enabled
+        Initialize();
         DeleteAllTemplates();
         // [GIVEN] Sales Tax is enabled
         LibraryApplicationArea.EnableSalesTaxSetup();
@@ -345,6 +350,7 @@
     begin
         // [FEATURE] [VAT In Use] [Vendor]
         // [SCENARIO 161104] "VAT Bus. Posting Group" is visible and not marked as mandatory on Vendor Card while  while "VAT in Use" is 'Yes'
+        Initialize();
         DeleteAllTemplates();
         // [GIVEN] "VAT in Use" is 'Yes'
         SetVATInUse(true);
@@ -354,6 +360,630 @@
         Assert.IsTrue(VendorCard."VAT Bus. Posting Group".Visible(), UnexpectedVisibleValueTxt);
         Assert.IsFalse(VendorCard."VAT Bus. Posting Group".ShowMandatory(), UnexpectedShowMandatoryValueTxt);
         VendorCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ItemTemplateVATPostingGroupHiddenWithoutVAT()
+    var
+        ItemTemplCard: TestPage "Item Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Item Template]
+        // [SCENARIO] VAT posting group is hidden on an item template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No item templates exist and VAT is not in use
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new item template is opened
+        ItemTemplCard.OpenNew();
+
+        // [THEN] The VAT product posting group is hidden
+        Assert.IsFalse(ItemTemplCard."VAT Prod. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        ItemTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ItemTemplateVATPriceHiddenWithoutVAT()
+    var
+        ItemTemplCard: TestPage "Item Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Item Template]
+        // [SCENARIO] Price including VAT is hidden on an item template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No item templates exist and VAT is not in use
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new item template is opened
+        ItemTemplCard.OpenNew();
+
+        // [THEN] Price including VAT is hidden
+        Assert.IsFalse(ItemTemplCard."Price Includes VAT".Visible(), UnexpectedVisibleValueTxt);
+        ItemTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ItemTemplateVATNotMandatoryWithoutVAT()
+    var
+        ItemTemplCard: TestPage "Item Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Item Template]
+        // [SCENARIO] VAT posting group is not mandatory on an item template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No item templates exist and VAT is not in use
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new item template is opened
+        ItemTemplCard.OpenNew();
+
+        // [THEN] The irrelevant VAT product posting group is not mandatory
+        Assert.IsFalse(ItemTemplCard."VAT Prod. Posting Group".ShowMandatory(), UnexpectedShowMandatoryValueTxt);
+        ItemTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GLAccountVATBusGroupHiddenWithoutVAT()
+    var
+        GLAccountCard: TestPage "G/L Account Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [G/L Account]
+        // [SCENARIO] VAT business posting group is hidden on a G/L account when VAT is not in use
+        Initialize();
+
+        // [GIVEN] VAT is not in use
+        SetVATInUse(false);
+
+        // [WHEN] A new G/L account is opened
+        GLAccountCard.OpenNew();
+
+        // [THEN] The VAT business posting group is hidden
+        Assert.IsFalse(GLAccountCard."VAT Bus. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        GLAccountCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GLAccountVATProdGroupHiddenWithoutVAT()
+    var
+        GLAccountCard: TestPage "G/L Account Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [G/L Account]
+        // [SCENARIO] VAT product posting group is hidden on a G/L account when VAT is not in use
+        Initialize();
+
+        // [GIVEN] VAT is not in use
+        SetVATInUse(false);
+
+        // [WHEN] A new G/L account is opened
+        GLAccountCard.OpenNew();
+
+        // [THEN] The VAT product posting group is hidden
+        Assert.IsFalse(GLAccountCard."VAT Prod. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        GLAccountCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CustomerTemplateVATGroupHiddenWithoutVAT()
+    var
+        CustomerTemplCard: TestPage "Customer Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Customer Template]
+        // [SCENARIO] VAT posting group is hidden on a customer template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No customer templates exist and VAT is not in use, independently of the VAT application area
+        LibraryApplicationArea.EnableVATSetup();
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new customer template is opened
+        CustomerTemplCard.OpenNew();
+
+        // [THEN] The VAT business posting group is hidden
+        Assert.IsFalse(CustomerTemplCard."VAT Bus. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        CustomerTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CustomerTemplateVATPriceHiddenWithoutVAT()
+    var
+        CustomerTemplCard: TestPage "Customer Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Customer Template]
+        // [SCENARIO] Prices including VAT is hidden on a customer template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No customer templates exist and VAT is not in use, independently of the VAT application area
+        LibraryApplicationArea.EnableVATSetup();
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new customer template is opened
+        CustomerTemplCard.OpenNew();
+
+        // [THEN] Prices including VAT is hidden
+        Assert.IsFalse(CustomerTemplCard."Prices Including VAT".Visible(), UnexpectedVisibleValueTxt);
+        CustomerTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CustomerTemplateEUValidationHiddenWithoutVAT()
+    var
+        CustomerTemplCard: TestPage "Customer Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Customer Template]
+        // [SCENARIO] EU VAT validation is hidden on a customer template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No customer templates exist and VAT is not in use
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new customer template is opened
+        CustomerTemplCard.OpenNew();
+
+        // [THEN] EU VAT registration validation is hidden
+        Assert.IsFalse(CustomerTemplCard."Validate EU Vat Reg. No.".Visible(), UnexpectedVisibleValueTxt);
+        CustomerTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorTemplateVATGroupHiddenWithoutVAT()
+    var
+        VendorTemplCard: TestPage "Vendor Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Vendor Template]
+        // [SCENARIO] VAT posting group is hidden on a vendor template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No vendor templates exist and VAT is not in use
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new vendor template is opened
+        VendorTemplCard.OpenNew();
+
+        // [THEN] The VAT business posting group is hidden
+        Assert.IsFalse(VendorTemplCard."VAT Bus. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        VendorTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorTemplateVATPriceHiddenWithoutVAT()
+    var
+        VendorTemplCard: TestPage "Vendor Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Vendor Template]
+        // [SCENARIO] Prices including VAT is hidden on a vendor template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No vendor templates exist and VAT is not in use
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new vendor template is opened
+        VendorTemplCard.OpenNew();
+
+        // [THEN] Prices including VAT is hidden
+        Assert.IsFalse(VendorTemplCard."Prices Including VAT".Visible(), UnexpectedVisibleValueTxt);
+        VendorTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorTemplateEUValidationHiddenWithoutVAT()
+    var
+        VendorTemplCard: TestPage "Vendor Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Vendor Template]
+        // [SCENARIO] EU VAT validation is hidden on a vendor template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No vendor templates exist and VAT is not in use
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new vendor template is opened
+        VendorTemplCard.OpenNew();
+
+        // [THEN] EU VAT registration validation is hidden
+        Assert.IsFalse(VendorTemplCard."Validate EU Vat Reg. No.".Visible(), UnexpectedVisibleValueTxt);
+        VendorTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ResourceVATGroupHiddenWithoutVAT()
+    var
+        ResourceCard: TestPage "Resource Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Resource]
+        // [SCENARIO] VAT posting group is hidden on a resource when VAT is not in use
+        Initialize();
+
+        // [GIVEN] VAT is not in use
+        SetVATInUse(false);
+
+        // [WHEN] A new resource is opened
+        ResourceCard.OpenNew();
+
+        // [THEN] The VAT product posting group is hidden
+        Assert.IsFalse(ResourceCard."VAT Prod. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        ResourceCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ItemTemplateVATControlsVisibleWithVAT()
+    var
+        ItemTemplCard: TestPage "Item Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Item Template]
+        // [SCENARIO] VAT controls remain available on an item template when VAT is in use
+        Initialize();
+
+        // [GIVEN] No item templates exist and VAT is in use
+        DeleteAllTemplates();
+        SetVATInUse(true);
+
+        // [WHEN] A new item template is opened
+        ItemTemplCard.OpenNew();
+
+        // [THEN] VAT controls are visible and the VAT posting group is mandatory
+        VerifyItemTemplateVATControls(ItemTemplCard, true);
+        ItemTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GLAccountVATControlsVisibleWithVAT()
+    var
+        GLAccountCard: TestPage "G/L Account Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [G/L Account]
+        // [SCENARIO] VAT controls remain available on a G/L account when VAT is in use
+        Initialize();
+
+        // [GIVEN] VAT is in use
+        SetVATInUse(true);
+
+        // [WHEN] A new G/L account is opened
+        GLAccountCard.OpenNew();
+
+        // [THEN] Both VAT posting groups are visible
+        VerifyGLAccountVATControls(GLAccountCard, true);
+        GLAccountCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CustomerTemplateVATControlsVisibleWithVAT()
+    var
+        CustomerTemplCard: TestPage "Customer Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Customer Template]
+        // [SCENARIO] VAT controls remain available on a customer template when VAT is in use
+        Initialize();
+
+        // [GIVEN] No customer templates exist and VAT is in use
+        LibraryApplicationArea.EnableVATSetup();
+        DeleteAllTemplates();
+        SetVATInUse(true);
+
+        // [WHEN] A new customer template is opened
+        CustomerTemplCard.OpenNew();
+
+        // [THEN] All VAT controls are visible
+        VerifyCustomerTemplateVATControls(CustomerTemplCard);
+        CustomerTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorTemplateVATControlsVisibleWithVAT()
+    var
+        VendorTemplCard: TestPage "Vendor Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Vendor Template]
+        // [SCENARIO] VAT controls remain available on a vendor template when VAT is in use
+        Initialize();
+
+        // [GIVEN] No vendor templates exist and VAT is in use
+        DeleteAllTemplates();
+        SetVATInUse(true);
+
+        // [WHEN] A new vendor template is opened
+        VendorTemplCard.OpenNew();
+
+        // [THEN] All VAT controls are visible
+        VerifyVendorTemplateVATControls(VendorTemplCard, true);
+        VendorTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ResourceVATGroupVisibleWithVAT()
+    var
+        ResourceCard: TestPage "Resource Card";
+    begin
+        // [FEATURE] [AI test 0.3] [VAT In Use] [Resource]
+        // [SCENARIO] VAT posting group remains available on a resource when VAT is in use
+        Initialize();
+
+        // [GIVEN] VAT is in use
+        SetVATInUse(true);
+
+        // [WHEN] A new resource is opened
+        ResourceCard.OpenNew();
+
+        // [THEN] The VAT product posting group is visible
+        Assert.IsTrue(ResourceCard."VAT Prod. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        ResourceCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TemplateTaxControlsUnchangedWithoutVAT()
+    var
+        ItemTemplCard: TestPage "Item Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Sales Tax] [Item Template]
+        // [SCENARIO] Sales tax remains available on an item template when VAT is not in use
+        Initialize();
+
+        // [GIVEN] No item templates exist and VAT is not in use
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new item template is opened
+        ItemTemplCard.OpenNew();
+
+        // [THEN] Tax Group Code remains visible
+        Assert.IsTrue(ItemTemplCard."Tax Group Code".Visible(), UnexpectedVisibleValueTxt);
+        ItemTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TemplateTaxControlsUnchangedWithVAT()
+    var
+        ItemTemplCard: TestPage "Item Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Sales Tax] [Item Template]
+        // [SCENARIO] Sales tax remains available on an item template when VAT is in use
+        Initialize();
+
+        // [GIVEN] No item templates exist and VAT is in use
+        DeleteAllTemplates();
+        SetVATInUse(true);
+
+        // [WHEN] A new item template is opened
+        ItemTemplCard.OpenNew();
+
+        // [THEN] Tax Group Code remains visible
+        Assert.IsTrue(ItemTemplCard."Tax Group Code".Visible(), UnexpectedVisibleValueTxt);
+        ItemTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesTaxControlsUnchangedWithoutVAT()
+    var
+        GLAccountCard: TestPage "G/L Account Card";
+        ResourceCard: TestPage "Resource Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Sales Tax]
+        // [SCENARIO] Sales tax fields remain available on master data when VAT is not in use
+        Initialize();
+
+        // [GIVEN] VAT is not in use
+        SetVATInUse(false);
+
+        // [WHEN] The G/L account and resource cards are opened
+        GLAccountCard.OpenNew();
+        ResourceCard.OpenNew();
+
+        // [THEN] Tax Group Code remains visible on both pages
+        VerifySalesTaxControls(GLAccountCard, ResourceCard);
+        ResourceCard.Close();
+        GLAccountCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesTaxControlsUnchangedWithVAT()
+    var
+        GLAccountCard: TestPage "G/L Account Card";
+        ResourceCard: TestPage "Resource Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Sales Tax]
+        // [SCENARIO] Sales tax fields remain available on master data when VAT is in use
+        Initialize();
+
+        // [GIVEN] VAT is in use
+        SetVATInUse(true);
+
+        // [WHEN] The G/L account and resource cards are opened
+        GLAccountCard.OpenNew();
+        ResourceCard.OpenNew();
+
+        // [THEN] Tax Group Code remains visible on both pages
+        VerifySalesTaxControls(GLAccountCard, ResourceCard);
+        ResourceCard.Close();
+        GLAccountCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ItemTemplateVATHiddenInSalesTax()
+    var
+        ItemTemplCard: TestPage "Item Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Sales Tax] [Item Template]
+        // [SCENARIO] VAT controls are hidden on an item template in a Sales Tax company
+        Initialize();
+
+        // [GIVEN] Sales Tax is enabled, no templates exist, and VAT is not in use
+        LibraryApplicationArea.EnableSalesTaxSetup();
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new item template is opened
+        ItemTemplCard.OpenNew();
+
+        // [THEN] VAT controls are hidden while Tax Group Code is visible
+        VerifyItemTemplateVATControls(ItemTemplCard, false);
+        Assert.IsTrue(ItemTemplCard."Tax Group Code".Visible(), UnexpectedVisibleValueTxt);
+        ItemTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GLAccountVATHiddenInSalesTax()
+    var
+        GLAccountCard: TestPage "G/L Account Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Sales Tax] [G/L Account]
+        // [SCENARIO] VAT controls are hidden on a G/L account in a Sales Tax company
+        Initialize();
+
+        // [GIVEN] Sales Tax is enabled and VAT is not in use
+        LibraryApplicationArea.EnableSalesTaxSetup();
+        SetVATInUse(false);
+
+        // [WHEN] A new G/L account is opened
+        GLAccountCard.OpenNew();
+
+        // [THEN] VAT controls are hidden while Tax Group Code is visible
+        VerifyGLAccountVATControls(GLAccountCard, false);
+        Assert.IsTrue(GLAccountCard."Tax Group Code".Visible(), UnexpectedVisibleValueTxt);
+        GLAccountCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CustomerTemplateVATHiddenInSalesTax()
+    var
+        CustomerTemplCard: TestPage "Customer Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Sales Tax] [Customer Template]
+        // [SCENARIO] VAT controls are hidden on a customer template in a Sales Tax company
+        Initialize();
+
+        // [GIVEN] Sales Tax is enabled, no templates exist, and VAT is not in use
+        LibraryApplicationArea.EnableSalesTaxSetup();
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new customer template is opened
+        CustomerTemplCard.OpenNew();
+
+        // [THEN] VAT controls are hidden (prices including VAT is separately disabled by its application area)
+        VerifyCustomerTemplateSalesTaxControls(CustomerTemplCard);
+        CustomerTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorTemplateVATHiddenInSalesTax()
+    var
+        VendorTemplCard: TestPage "Vendor Templ. Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Sales Tax] [Vendor Template]
+        // [SCENARIO] VAT controls are hidden on a vendor template in a Sales Tax company
+        Initialize();
+
+        // [GIVEN] Sales Tax is enabled, no templates exist, and VAT is not in use
+        LibraryApplicationArea.EnableSalesTaxSetup();
+        DeleteAllTemplates();
+        SetVATInUse(false);
+
+        // [WHEN] A new vendor template is opened
+        VendorTemplCard.OpenNew();
+
+        // [THEN] VAT controls are hidden
+        VerifyVendorTemplateVATControls(VendorTemplCard, false);
+        VendorTemplCard.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ResourceVATHiddenInSalesTax()
+    var
+        ResourceCard: TestPage "Resource Card";
+    begin
+        // [FEATURE] [AI test 0.3] [Sales Tax] [Resource]
+        // [SCENARIO] VAT controls are hidden on a resource in a Sales Tax company
+        Initialize();
+
+        // [GIVEN] Sales Tax is enabled and VAT is not in use
+        LibraryApplicationArea.EnableSalesTaxSetup();
+        SetVATInUse(false);
+
+        // [WHEN] A new resource is opened
+        ResourceCard.OpenNew();
+
+        // [THEN] The VAT posting group is hidden while Tax Group Code is visible
+        VerifyResourceSalesTaxControls(ResourceCard);
+        ResourceCard.Close();
+    end;
+
+    local procedure VerifyItemTemplateVATControls(var ItemTemplCard: TestPage "Item Templ. Card"; VATInUse: Boolean)
+    begin
+        Assert.AreEqual(VATInUse, ItemTemplCard."VAT Prod. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        Assert.AreEqual(VATInUse, ItemTemplCard."VAT Prod. Posting Group".ShowMandatory(), UnexpectedShowMandatoryValueTxt);
+        Assert.AreEqual(VATInUse, ItemTemplCard."Price Includes VAT".Visible(), UnexpectedVisibleValueTxt);
+    end;
+
+    local procedure VerifyGLAccountVATControls(var GLAccountCard: TestPage "G/L Account Card"; VATInUse: Boolean)
+    begin
+        Assert.AreEqual(VATInUse, GLAccountCard."VAT Bus. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        Assert.AreEqual(VATInUse, GLAccountCard."VAT Prod. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+    end;
+
+    local procedure VerifyCustomerTemplateVATControls(var CustomerTemplCard: TestPage "Customer Templ. Card")
+    begin
+        Assert.IsTrue(CustomerTemplCard."VAT Bus. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        Assert.IsTrue(CustomerTemplCard."Prices Including VAT".Visible(), UnexpectedVisibleValueTxt);
+        Assert.IsTrue(CustomerTemplCard."Validate EU Vat Reg. No.".Visible(), UnexpectedVisibleValueTxt);
+    end;
+
+    local procedure VerifyCustomerTemplateSalesTaxControls(var CustomerTemplCard: TestPage "Customer Templ. Card")
+    begin
+        Assert.IsFalse(CustomerTemplCard."VAT Bus. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        Assert.IsFalse(CustomerTemplCard."Validate EU Vat Reg. No.".Visible(), UnexpectedVisibleValueTxt);
+    end;
+
+    local procedure VerifyVendorTemplateVATControls(var VendorTemplCard: TestPage "Vendor Templ. Card"; VATInUse: Boolean)
+    begin
+        Assert.AreEqual(VATInUse, VendorTemplCard."VAT Bus. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        Assert.AreEqual(VATInUse, VendorTemplCard."Prices Including VAT".Visible(), UnexpectedVisibleValueTxt);
+        Assert.AreEqual(VATInUse, VendorTemplCard."Validate EU Vat Reg. No.".Visible(), UnexpectedVisibleValueTxt);
+    end;
+
+    local procedure VerifySalesTaxControls(var GLAccountCard: TestPage "G/L Account Card"; var ResourceCard: TestPage "Resource Card")
+    begin
+        Assert.IsTrue(GLAccountCard."Tax Group Code".Visible(), UnexpectedVisibleValueTxt);
+        Assert.IsTrue(ResourceCard."Tax Group Code".Visible(), UnexpectedVisibleValueTxt);
+    end;
+
+    local procedure VerifyResourceSalesTaxControls(var ResourceCard: TestPage "Resource Card")
+    begin
+        Assert.IsFalse(ResourceCard."VAT Prod. Posting Group".Visible(), UnexpectedVisibleValueTxt);
+        Assert.IsTrue(ResourceCard."Tax Group Code".Visible(), UnexpectedVisibleValueTxt);
     end;
 
     local procedure VerifyMandatoryFieldsOnSalesInvoice(Customer: Record Customer)
