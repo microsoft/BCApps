@@ -468,7 +468,7 @@ codeunit 148860 "Delivery Reminder Code Tests"
 
         PurchaseLine."Promised Receipt Date" := CalcDate('<1D>', WorkDate());
         // [WHEN] Vendor item no. is updated for 50 characters
-        PurchaseLine."Vendor Item No." := LibraryRandom.RandText(50);
+        PurchaseLine."Vendor Item No." := CopyStr(LibraryRandom.RandText(50), 1, MaxStrLen(PurchaseLine."Vendor Item No."));
         PurchaseLine.Insert();
 
         // [THEN] Delivery reminder should be created withour any error
