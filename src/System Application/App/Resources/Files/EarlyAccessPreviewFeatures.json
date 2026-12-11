@@ -45,5 +45,18 @@
         "HelpURL": "https://learn.microsoft.com/dynamics365/business-central/subcontract-order#create-subcontracting-purchase-orders-with-the-worksheet",
         "VideoURL": "",
         "ADOSliceIds": [634223]
+    },
+    {
+        "FeatureName": "Navigate between posted sales invoices and shipments",
+        "ReleaseVersion": "30.0",
+        "Description": "Open related posted sales shipments from an invoice and related posted sales invoices from a shipment, reducing line-by-line lookup when tracing posted sales documents.",
+        "GettingStartedSteps": [
+            "Open the Posted Sales Invoices page and select or open an invoice that contains item lines from one or more posted shipments.",
+            "Choose the Shipments action. If one posted sales shipment is related, it opens directly; if several are related, a filtered list opens.",
+            "From a posted sales shipment, choose the Invoices action to open the single related posted sales invoice directly or a filtered list when several invoices are related."
+        ],
+        "Category": "Supply chain management",
+        "HelpURL": "https://learn.microsoft.com/dynamics365/business-central/ui-post-sales",
+        "VideoURL": ""
     }
 ]
