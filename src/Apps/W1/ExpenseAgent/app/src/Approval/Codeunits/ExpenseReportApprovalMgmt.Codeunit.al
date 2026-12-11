@@ -124,7 +124,7 @@ codeunit 6901 "Expense Report Approval Mgmt"
         ExpenseReportHeader.TestApprovalStatus();
         ExpenseReportHeader.UpdateApproverID();
         SetApproverBasedOnApprovalLimit(ExpenseReportHeader);
-        ClearInterimApproverOnDisabledResubmission(ExpenseReportHeader, IsResubmission);
+        ClearInterimApproverWhenDisabled(ExpenseReportHeader);
         InterimApproverAssignedOnSubmit := AssignInterimApproverFromSetup(ExpenseReportHeader);
         CheckAndAssignAlternateApproval(ExpenseReportHeader);
         RouteToInterimIfAssigned(ExpenseReportHeader);
@@ -358,21 +358,21 @@ codeunit 6901 "Expense Report Approval Mgmt"
     /// <summary>
     /// Returns whether submitters can assign or change the interim approver on their expense reports.
     /// </summary>
-    /// <returns>True when the agent is enabled and Can Overwrite Interim Approver is turned on in the Expense Agent Setup.</returns>
+    /// <returns>True when the agent, interim approvers, and interim approver overwriting are enabled in the Expense Agent Setup.</returns>
     internal procedure IsInterimApproverOverwriteAllowed(): Boolean
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
     begin
         if not ExpenseAgentSetup.Get() then
             exit(false);
-        exit(ExpenseAgentSetup."Enable Agent" and ExpenseAgentSetup."Can Overwrite Interim Approver");
+        exit(ExpenseAgentSetup."Enable Agent" and ExpenseAgentSetup."Allow Interim Approvers" and ExpenseAgentSetup."Can Overwrite Interim Approver");
     end;
 
     /// <summary>
     /// Returns the interim approver configured in the Expense Approval Setup for the owner of the expense report.
     /// </summary>
     /// <param name="ExpenseReportHeader">The expense report with the owner and final approver set.</param>
-    /// <returns>The configured interim approver, or blank when the agent is disabled, none is configured, or it is the owner or the final approver.</returns>
+    /// <returns>The configured interim approver, or blank when the agent or interim approvers are disabled, none is configured, or it is the owner or the final approver.</returns>
     internal procedure GetInterimApproverNoFromSetup(ExpenseReportHeader: Record "Expense Report Header"): Code[20]
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
@@ -382,7 +382,7 @@ codeunit 6901 "Expense Report Approval Mgmt"
             exit('');
 
         ExpenseAgentSetup.GetRecordOnce();
-        if not ExpenseAgentSetup."Enable Agent" then
+        if not (ExpenseAgentSetup."Enable Agent" and ExpenseAgentSetup."Allow Interim Approvers") then
             exit('');
 
         ExpenseApprovalSetup.SetLoadFields("Exp. Rep. Interim Approver No.");
@@ -400,7 +400,7 @@ codeunit 6901 "Expense Report Approval Mgmt"
     // Resolves the interim approver on submission and applies an active alternate for it. When overwriting is allowed, the primary
     // interim approver already on the report is used; otherwise it is taken from the Expense Approval Setup again.
     // The interim approver is cleared when it is the report owner or final approver, or is not eligible to approve.
-    // Returns true when a new interim approver was assigned.
+    // Returns true when the resolved assignment needs an activity log entry.
     local procedure AssignInterimApproverFromSetup(var ExpenseReportHeader: Record "Expense Report Header"): Boolean
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
@@ -410,7 +410,7 @@ codeunit 6901 "Expense Report Approval Mgmt"
         PreviousInterimApproverNo: Code[20];
     begin
         ExpenseAgentSetup.GetRecordOnce();
-        if not ExpenseAgentSetup."Enable Agent" then
+        if not (ExpenseAgentSetup."Enable Agent" and ExpenseAgentSetup."Allow Interim Approvers") then
             exit(false);
 
         PreviousInterimApproverNo := ExpenseReportHeader."Interim Approver No.";
@@ -446,7 +446,21 @@ codeunit 6901 "Expense Report Approval Mgmt"
         end else
             ExpenseReportHeader."Interim Approver No." := PrimaryInterimApproverNo;
 
-        exit(ExpenseReportHeader."Interim Approver No." <> PreviousInterimApproverNo);
+        if ExpenseReportHeader."Interim Approver No." <> PreviousInterimApproverNo then
+            exit(true);
+
+        // An unchanged approver prefilled from setup has not been logged yet; manual assignments and earlier submissions have.
+        exit(not HasInterimApproverAssignedEntry(ExpenseReportHeader));
+    end;
+
+    local procedure HasInterimApproverAssignedEntry(ExpenseReportHeader: Record "Expense Report Header"): Boolean
+    var
+        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
+    begin
+        ExpenseActivityLogEntry.SetRange("Subject Table ID", Database::"Expense Report Header");
+        ExpenseActivityLogEntry.SetRange("Subject System ID", ExpenseReportHeader.SystemId);
+        ExpenseActivityLogEntry.SetRange("Event Type", Enum::"Expense Activity Event Type"::InterimApproverAssigned);
+        exit(not ExpenseActivityLogEntry.IsEmpty());
     end;
 
     // Logs the interim approver resolved on submission as a system assignment. When it is an alternate, the comment names
@@ -611,13 +625,10 @@ codeunit 6901 "Expense Report Approval Mgmt"
                 LogComment);
     end;
 
-    local procedure ClearInterimApproverOnDisabledResubmission(var ExpenseReportHeader: Record "Expense Report Header"; IsResubmission: Boolean)
+    local procedure ClearInterimApproverWhenDisabled(var ExpenseReportHeader: Record "Expense Report Header")
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
     begin
-        if not IsResubmission then
-            exit;
-
         ExpenseAgentSetup.GetRecordOnce();
         if ExpenseAgentSetup."Allow Interim Approvers" then
             exit;
