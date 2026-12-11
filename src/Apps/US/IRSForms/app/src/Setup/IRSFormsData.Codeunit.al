@@ -508,6 +508,8 @@ codeunit 10039 "IRS Forms Data"
         DocHeader.ChangeCompany(TargetCompany);
         DocLine.ChangeCompany(TargetCompany);
         FormBox.ChangeCompany(TargetCompany);
+        DocHeader.SetLoadFields("Vendor No.", "Form No.");
+        DocLine.SetLoadFields("Form Box No.", "Minimum Reportable Amount");
         DocHeader.SetRange("Period No.", PeriodNo);
         DocHeader.SetRange(Status, DocHeader.Status::Open);
         if DocHeader.FindSet() then
