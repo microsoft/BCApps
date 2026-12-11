@@ -1468,6 +1468,39 @@ codeunit 148057 "SAF-T Modification DK Tests"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
+    procedure InvoiceLinesOfGLAccountsHaveNoProductCodeInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        ItemNo: Code[20];
+        SalesInvoiceNo: Code[20];
+        SalesCreditMemoNo: Code[20];
+        PurchaseInvoiceNo: Code[20];
+        PurchaseCreditMemoNo: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Only invoice lines of items and resources have a product code, because only items and resources are exported as products
+        InitializeSAFTExport();
+
+        // [GIVEN] Posted sales and purchase invoices and credit memos, each with an item line of item "I" and a G/L account line
+        ItemNo := CreateItemWithDescription();
+        SalesInvoiceNo := PostSalesDocumentWithGLAccountLine(Enum::"Sales Document Type"::Invoice, CreateDanishCustomer(), ItemNo);
+        SalesCreditMemoNo := PostSalesDocumentWithGLAccountLine(Enum::"Sales Document Type"::"Credit Memo", CreateDanishCustomer(), ItemNo);
+        PurchaseInvoiceNo := PostPurchaseDocumentWithGLAccountLine(Enum::"Purchase Document Type"::Invoice, CreateDanishVendor(), ItemNo);
+        PurchaseCreditMemoNo := PostPurchaseDocumentWithGLAccountLine(Enum::"Purchase Document Type"::"Credit Memo", CreateDanishVendor(), ItemNo);
+
+        // [WHEN] Export the audit file
+        // [THEN] The audit files meet the key constraints of the schema, so the product code of each invoice line refers to a product
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The item lines have the product code "I" and the G/L account lines have no product code
+        VerifyInvoiceLineProductCodes(AuditFileExportHeader, 'SalesInvoices', SalesInvoiceNo, ItemNo);
+        VerifyInvoiceLineProductCodes(AuditFileExportHeader, 'SalesInvoices', SalesCreditMemoNo, ItemNo);
+        VerifyInvoiceLineProductCodes(AuditFileExportHeader, 'PurchaseInvoices', PurchaseInvoiceNo, ItemNo);
+        VerifyInvoiceLineProductCodes(AuditFileExportHeader, 'PurchaseInvoices', PurchaseCreditMemoNo, ItemNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
     procedure TaxTotalsOfPurchaseDocumentsWithReverseChargeVATHavePostedVATAfterVATRateChange()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
@@ -2762,6 +2795,68 @@ codeunit 148057 "SAF-T Modification DK Tests"
         PurchaseLine.Validate("Direct Unit Cost", DirectUnitCost);
         PurchaseLine.Modify(true);
         exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+    end;
+
+    local procedure PostSalesDocumentWithGLAccountLine(DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]; ItemNo: Code[20]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        GLAccountSalesLine: Record "Sales Line";
+        LibrarySales: Codeunit "Library - Sales";
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, CustomerNo);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, Enum::"Sales Line Type"::Item, ItemNo, 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        LibrarySales.CreateSalesLine(
+            GLAccountSalesLine, SalesHeader, Enum::"Sales Line Type"::"G/L Account",
+            CreateGLAccountWithPostingGroups(SalesLine."Gen. Prod. Posting Group", SalesLine."VAT Prod. Posting Group"), 1);
+        GLAccountSalesLine.Validate("Unit Price", 50);
+        GLAccountSalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure PostPurchaseDocumentWithGLAccountLine(DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; ItemNo: Code[20]): Code[20]
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        GLAccountPurchaseLine: Record "Purchase Line";
+        LibraryPurchase: Codeunit "Library - Purchase";
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, DocumentType, VendorNo);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, Enum::"Purchase Line Type"::Item, ItemNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(
+            GLAccountPurchaseLine, PurchaseHeader, Enum::"Purchase Line Type"::"G/L Account",
+            CreateGLAccountWithPostingGroups(PurchaseLine."Gen. Prod. Posting Group", PurchaseLine."VAT Prod. Posting Group"), 1);
+        GLAccountPurchaseLine.Validate("Direct Unit Cost", 50);
+        GLAccountPurchaseLine.Modify(true);
+        exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+    end;
+
+    local procedure CreateGLAccountWithPostingGroups(GenProdPostingGroup: Code[20]; VATProdPostingGroup: Code[20]): Code[20]
+    var
+        GLAccount: Record "G/L Account";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        // The G/L account line gets the posting groups of the G/L account, so it uses the posting setups of the item line
+        GLAccount.Get(LibraryERM.CreateGLAccountNo());
+        GLAccount."Gen. Prod. Posting Group" := GenProdPostingGroup;
+        GLAccount."VAT Prod. Posting Group" := VATProdPostingGroup;
+        GLAccount.Modify();
+        exit(GLAccount."No.");
+    end;
+
+    local procedure VerifyInvoiceLineProductCodes(AuditFileExportHeader: Record "Audit File Export Header"; SectionName: Text; DocumentNo: Code[20]; ItemNo: Code[20])
+    var
+        InvoiceXPath: Text;
+    begin
+        // The item line is the first line and the G/L account line the second line of the document
+        InvoiceXPath := '/n:AuditFile/n:SourceDocuments/n:' + SectionName + '/n:Invoice[n:InvoiceNo="' + DocumentNo + '"]';
+        VerifyAuditFileNodeValue(AuditFileExportHeader, 3, InvoiceXPath + '/n:Line[1]/n:ProductCode', ItemNo);
+        GetAuditFileNodeValue(AuditFileExportHeader, 3, InvoiceXPath + '/n:Line[2]/n:LineNumber');
+        VerifyAuditFileNodeAbsent(AuditFileExportHeader, 3, InvoiceXPath + '/n:Line[2]/n:ProductCode');
     end;
 
     local procedure PostPurchaseDocumentWithNegativeLine(DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; ItemNo: Code[20]; DimensionValue: Record "Dimension Value"): Code[20]
