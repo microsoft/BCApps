@@ -2030,15 +2030,11 @@ codeunit 148364 EACorpCardSelectionTests
     [Test]
     procedure ManualExpenseReportLineSwitchedToEmployeePaidUpdatesSourceExpense()
     var
-        CorpCard: Record "EA Corp Card";
-        CorpCardTrans: Record "EA Corp Card Trans";
         Expense: Record Expense;
         ExpensePaymentMethod: Record "Expense Payment Method";
         ExpenseReportLine: Record "Expense Report Line";
-        CorpCardExpenseMatch: Codeunit "EA Corp Card Expense Match";
-        MatchedDocumentId: RecordId;
     begin
-        // [SCENARIO] A report line from a manual card expense can switch to employee paid; the source expense follows, so card matching no longer finds it.
+        // [SCENARIO] A report line from a manual card expense can switch to employee paid; the source expense follows.
         Initialize();
 
         // [GIVEN] A report line for a manual expense paid with a card and not linked to a card transaction.
@@ -2059,10 +2055,33 @@ codeunit 148364 EACorpCardSelectionTests
         Expense.TestField("Reimbursement Type", Expense."Reimbursement Type"::"Employee Paid");
         Expense.TestField("Corporate Card Id", '');
         Expense.TestField("Reimbursable Amount", ExpenseReportLine."Reimbursable Amount");
+    end;
 
-        // [THEN] A card transaction with the same amount and date no longer matches the expense.
+    [Test]
+    procedure EmployeePaidSourceExpenseIsNotMatchedToCardTransaction()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        Expense: Record Expense;
+        ExpensePaymentMethod: Record "Expense Payment Method";
+        ExpenseReportLine: Record "Expense Report Line";
+        CorpCardExpenseMatch: Codeunit "EA Corp Card Expense Match";
+        MatchedDocumentId: RecordId;
+    begin
+        // [SCENARIO] Once a manual card expense's report line switches to employee paid, card matching no longer finds the expense.
+        Initialize();
+
+        // [GIVEN] A report line for a manual card expense, switched to employee paid without a card, and a card transaction with the same amount and date.
+        CreateManualCardExpenseReportLine(Expense, ExpenseReportLine);
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Employee Paid");
+        ExpenseReportLine.Validate("Payment Method Code", ExpensePaymentMethod.Code);
+        ExpenseReportLine.Validate("Corporate Card Id", '');
+        ExpenseReportLine.Modify(true);
         CorpCard.Get('CORPCARD-0001');
         CorpCardTestLib.CreateTransaction(CorpCardTrans, CorpCard);
+
+        // [WHEN] The card transaction is matched against existing expenses.
+        // [THEN] The employee-paid expense is not matched.
         Assert.IsFalse(CorpCardExpenseMatch.MatchExistingExpense(CorpCardTrans, MatchedDocumentId), 'An employee-paid expense must not match a card transaction.');
     end;
 

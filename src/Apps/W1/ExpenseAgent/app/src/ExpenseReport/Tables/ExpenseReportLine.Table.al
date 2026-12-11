@@ -1380,8 +1380,7 @@ table 6907 "Expense Report Line"
     begin
         if Rec.IsTemporary() or (Rec."Expense No." = '') or Rec.IsLinkedToCardTransaction() then
             exit;
-        if not Expense.Get(Rec."Expense No.") then
-            exit;
+        Expense.Get(Rec."Expense No.");
         // A matched expense stays locked; ValidateReportLine reports the mismatch.
         if Expense."Credit Card Feed No." <> 0 then
             exit;
