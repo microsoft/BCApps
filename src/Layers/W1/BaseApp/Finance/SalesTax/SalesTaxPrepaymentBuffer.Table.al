@@ -4,7 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.SalesTax;
 
-table 10020 "Sales Tax Prepayment Buffer"
+table 10024 "Sales Tax Prepayment Buffer"
 {
     Access = Internal;
     Caption = 'Sales Tax Prepayment Buffer';

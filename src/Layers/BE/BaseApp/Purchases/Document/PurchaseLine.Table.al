@@ -5735,6 +5735,7 @@ table 39 "Purchase Line"
         TotalAmountInclVAT := "Amount Including VAT";
         TotalVATDifference := "VAT Difference";
         TotalQuantityBase := "Quantity (Base)";
+        TotalVATBaseAmount := "VAT Base Amount";
 
         if "VAT Calculation Type" = "VAT Calculation Type"::"Sales Tax" then
             if SalesTaxCalculate.PreviewPurchaseDocumentTax(PurchHeader, Rec, true, TempPreviewPurchaseLine, TempSalesTaxAmountLine) then begin

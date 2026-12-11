@@ -1420,10 +1420,10 @@ codeunit 442 "Sales-Post Prepayments"
     var
         PrevVatAmountLine: Record "VAT Amount Line";
         Currency: Record Currency;
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         TempTaxSalesLine: Record "Sales Line" temporary;
         TempTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
         SavedSalesLine: Record "Sales Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         NewAmount: Decimal;
         NewPrepmtVATDiffAmt: Decimal;
         IsHandled: Boolean;

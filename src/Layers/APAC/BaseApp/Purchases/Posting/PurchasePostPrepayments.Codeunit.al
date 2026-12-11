@@ -1065,10 +1065,10 @@ codeunit 444 "Purchase-Post Prepayments"
     var
         PrevVatAmountLine: Record "VAT Amount Line";
         Currency: Record Currency;
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         TempTaxPurchaseLine: Record "Purchase Line" temporary;
         TempTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
         SavedPurchaseLine: Record "Purchase Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         NewAmount: Decimal;
         NewPrepmtVATDiffAmt: Decimal;
     begin

@@ -775,12 +775,14 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
             LineAmount, VATBaseAmount, LineQuantity, PostingDate, TaxLiable, UseTax, DocumentArea);
     end;
 
+#if not CLEAN28
     local procedure SetTaxBaseAmount(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; Value: Decimal; ExchangeFactor2: Decimal; Increment: Boolean)
     var
         SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
     begin
         SalesTaxDocumentCalculate.SetTaxBaseAmount(SalesTaxAmountLine, Value, ExchangeFactor2, Increment);
     end;
+#endif
 
     /// <summary>
     /// Calculates total sales tax amount for a transaction based on tax area and group codes.
