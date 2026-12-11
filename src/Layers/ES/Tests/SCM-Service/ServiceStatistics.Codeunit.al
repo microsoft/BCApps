@@ -3157,9 +3157,12 @@ codeunit 136130 "Service Statistics"
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
     begin
-        ServiceInvoiceHeader.SetRange("Pre-Assigned No.", PreAssignedNo);
-        ServiceInvoiceHeader.FindFirst();
-        exit(ServiceInvoiceHeader."No.");
+        if ServiceInvoiceHeader.FindSet() then
+            repeat
+                if ServiceInvoiceHeader."Pre-Assigned No." = PreAssignedNo then
+                    exit(ServiceInvoiceHeader."No.");
+            until ServiceInvoiceHeader.Next() = 0;
+        exit('');
     end;
 
     local procedure GetAmountRoundingPrecision(): Decimal

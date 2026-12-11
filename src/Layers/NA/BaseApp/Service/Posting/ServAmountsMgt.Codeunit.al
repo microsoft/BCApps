@@ -29,28 +29,28 @@ codeunit 5986 "Serv-Amounts Mgt."
     var
         Currency: Record Currency;
         SalesSetup: Record "Sales & Receivables Setup";
+        TempDocumentTaxServiceLine: Record "Service Line" temporary;
+        TempDocumentTaxSourceLine: Record "Service Line" temporary;
+        TempDocumentTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        DocumentTaxServiceHeader: Record "Service Header";
         DimBufMgt: Codeunit "Dimension Buffer Management";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
+        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
         UOMMgt: Codeunit "Unit of Measure Management";
+        DocumentTaxAmountLCY: Decimal;
+        DocumentTaxPrepared: Boolean;
+        DocumentTaxQtyType: Integer;
+        IsInitialized: Boolean;
+        RoundingLineIsInserted: Boolean;
         RoundingLineNo: Integer;
+        SuppressCommit: Boolean;
+        TaxInputChangedErr: Label 'The quantities, prices, discounts, or tax settings have changed since sales tax was calculated. Restart posting to recalculate the document tax.';
 #pragma warning disable AA0074
         Text016: Label 'VAT Amount';
 #pragma warning disable AA0470
         Text017: Label '%1% VAT';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        RoundingLineIsInserted: Boolean;
-        IsInitialized: Boolean;
-        SuppressCommit: Boolean;
-        TempDocumentTaxServiceLine: Record "Service Line" temporary;
-        TempDocumentTaxSourceLine: Record "Service Line" temporary;
-        TempDocumentTaxAmountLine: Record "Sales Tax Amount Line" temporary;
-        DocumentTaxServiceHeader: Record "Service Header";
-        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
-        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
-        DocumentTaxPrepared: Boolean;
-        DocumentTaxQtyType: Integer;
-        DocumentTaxAmountLCY: Decimal;
-        TaxInputChangedErr: Label 'The quantities, prices, discounts, or tax settings have changed since sales tax was calculated. Restart posting to recalculate the document tax.';
 
     procedure Initialize(CurrencyCode: Code[10])
     begin

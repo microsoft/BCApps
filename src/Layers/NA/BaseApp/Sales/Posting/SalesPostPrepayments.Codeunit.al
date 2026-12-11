@@ -53,27 +53,27 @@ codeunit 442 "Sales-Post Prepayments"
     end;
 
     var
+        GenJournalTemplate: Record "Gen. Journal Template";
+        GenPostingSetup: Record "General Posting Setup";
         GLSetup: Record "General Ledger Setup";
         SalesSetup: Record "Sales & Receivables Setup";
-        GenPostingSetup: Record "General Posting Setup";
         TempGlobalPrepmtInvLineBuf: Record "Prepayment Inv. Line Buffer" temporary;
-        TempSalesLine: Record "Sales Line" temporary;
-        GenJournalTemplate: Record "Gen. Journal Template";
-        ErrorMessageMgt: Codeunit "Error Message Management";
-        DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
-        FeatureTelemetry: Codeunit "Feature Telemetry";
-        PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
-        ValidTaxAreaCode: Boolean;
-        SuppressCommit: Boolean;
-        PreviewMode: Boolean;
-        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
-        DocumentTaxPrepayment: Codeunit "Sales Tax Prepayment Mgt.";
         TempDocumentTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
         TempDocumentRoundingTax: Record "Sales Tax Amount Line" temporary;
-        DocumentTaxEnabled: Boolean;
+        TempSalesLine: Record "Sales Line" temporary;
+        DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxPrepayment: Codeunit "Sales Tax Prepayment Mgt.";
+        ErrorMessageMgt: Codeunit "Error Message Management";
+        FeatureTelemetry: Codeunit "Feature Telemetry";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         DocumentTaxAllocatedLCY: Decimal;
+        DocumentTaxEnabled: Boolean;
+        PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
+        PreviewMode: Boolean;
+        SuppressCommit: Boolean;
+        ValidTaxAreaCode: Boolean;
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470

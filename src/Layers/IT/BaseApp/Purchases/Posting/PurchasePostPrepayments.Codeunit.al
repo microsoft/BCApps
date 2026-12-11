@@ -54,27 +54,27 @@ codeunit 444 "Purchase-Post Prepayments"
     end;
 
     var
+        GenJournalTemplate: Record "Gen. Journal Template";
         GLSetup: Record "General Ledger Setup";
         PurchSetup: Record "Purchases & Payables Setup";
-        VATPostingSetup: Record "VAT Posting Setup";
         TempGlobalPrepmtInvLineBuf: Record "Prepayment Inv. Line Buffer" temporary;
-        TempPurchaseLine: Record "Purchase Line" temporary;
-        GenJournalTemplate: Record "Gen. Journal Template";
-        ErrorMessageMgt: Codeunit "Error Message Management";
-        FeatureTelemetry: Codeunit "Feature Telemetry";
-        DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
-        SuppressCommit: Boolean;
-        PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
-        PreviewMode: Boolean;
-        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
-        DocumentTaxPrepayment: Codeunit "Sales Tax Prepayment Mgt.";
         TempDocumentTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
         TempDocumentRoundingTax: Record "Sales Tax Amount Line" temporary;
-        DocumentTaxEnabled: Boolean;
-        DocumentTaxAllocatedLCY: Decimal;
-        DocumentRoundingExpenseLCY: Decimal;
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        VATPostingSetup: Record "VAT Posting Setup";
+        DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxPrepayment: Codeunit "Sales Tax Prepayment Mgt.";
+        ErrorMessageMgt: Codeunit "Error Message Management";
+        FeatureTelemetry: Codeunit "Feature Telemetry";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         DocumentRoundingExpenseFCY: Decimal;
+        DocumentRoundingExpenseLCY: Decimal;
+        DocumentTaxAllocatedLCY: Decimal;
+        DocumentTaxEnabled: Boolean;
+        PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
+        PreviewMode: Boolean;
+        SuppressCommit: Boolean;
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470

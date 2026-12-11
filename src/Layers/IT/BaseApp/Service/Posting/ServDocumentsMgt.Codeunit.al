@@ -224,29 +224,29 @@ codeunit 5988 "Serv-Documents Mgt."
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary;
         TempTaxServiceLine: Record "Service Line" temporary;
-        DocumentTaxIntegration: Codeunit "Sales Tax Document Integration";
         DummyTrackingSpecification: Record "Tracking Specification";
         Item: Record Item;
         VATExemption: Record "VAT Exemption";
+        DocumentTaxIntegration: Codeunit "Sales Tax Document Integration";
         ServItemMgt: Codeunit ServItemManagement;
         ErrorContextElementProcessLine: Codeunit "Error Context Element";
         ErrorContextElementPostLine: Codeunit "Error Context Element";
         ZeroServiceLineRecID: RecordId;
+        AllocatedTaxLCY: Decimal;
+        ApplToServEntryNo: BigInteger;
+        BiggestLineNo: Integer;
+        LastLineRetrieved: Boolean;
+        LineCount: Integer;
         RemQtyToBeInvoiced: Decimal;
         RemQtyToBeInvoicedBase: Decimal;
         RemQtyToBeConsumed: Decimal;
         RemQtyToBeConsumedBase: Decimal;
-        TotalAmount: Decimal;
-        AllocatedTaxLCY: Decimal;
-        LineCount: Integer;
-        ApplToServEntryNo: BigInteger;
-        WarrantyNo: BigInteger;
-        BiggestLineNo: Integer;
-        LastLineRetrieved: Boolean;
-        Check: Boolean;
         ShouldPostShipmentServiceEntry: Boolean;
+        TotalAmount: Decimal;
+        WarrantyNo: BigInteger;
         IsHandled: Boolean;
         PostDocumentLinesMsg: Label 'Post document lines.';
+        Check: Boolean;
     begin
         if not ServHeader.FindVATExemption(VATExemption, Check, true) then
             if Check then

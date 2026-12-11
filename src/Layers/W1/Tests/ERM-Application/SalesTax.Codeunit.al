@@ -2109,6 +2109,8 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         TaxLine: Record "Sales Tax Amount Line";
         TempTaxLine: Record "Sales Tax Amount Line" temporary;
         TempSnapshot: Record "Sales Tax Document Snapshot" temporary;
+        Old1Count: Integer;
+        Old2Count: Integer;
     begin
         Initialize();
         TaxLine."Tax Area Code" := 'AREA';
@@ -2131,18 +2133,23 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         TempTaxLine.InsertRecordedTaxLine(TaxLine);
 
         Assert.AreEqual(3, TempTaxLine.Count(), 'Reloading recorded tax must allocate a new temporary key.');
-        TempTaxLine.SetRange("Posting Account No.", 'OLD1');
-        Assert.AreEqual(2, TempTaxLine.Count(), 'Snapshot tax must retain its historical posting account.');
-        TempTaxLine.FindFirst();
-        repeat
-            TempTaxLine.TestField("Recorded Tax Area Key", '');
-            TempTaxLine.TestField("Tax Area Code", 'AREA');
-            TempTaxLine.TestField("Tax Amount", -7.5);
-            TempTaxLine.TestField("Tax Amount FCY", -15);
-            TempTaxLine.TestField("Tax Amounts Specified", true);
-        until TempTaxLine.Next() = 0;
-        TempTaxLine.SetRange("Posting Account No.", 'OLD2');
-        Assert.AreEqual(1, TempTaxLine.Count(), 'A different historical posting account must remain separate.');
+        TempTaxLine.Reset();
+        if TempTaxLine.FindSet() then
+            repeat
+                case TempTaxLine."Posting Account No." of
+                    'OLD1':
+                        Old1Count += 1;
+                    'OLD2':
+                        Old2Count += 1;
+                end;
+                TempTaxLine.TestField("Recorded Tax Area Key", '');
+                TempTaxLine.TestField("Tax Area Code", 'AREA');
+                TempTaxLine.TestField("Tax Amount", -7.5);
+                TempTaxLine.TestField("Tax Amount FCY", -15);
+                TempTaxLine.TestField("Tax Amounts Specified", true);
+            until TempTaxLine.Next() = 0;
+        Assert.AreEqual(2, Old1Count, 'Snapshot tax must retain its historical posting account.');
+        Assert.AreEqual(1, Old2Count, 'A different historical posting account must remain separate.');
         asserterror TaxLine.InsertRecordedTaxLine(TaxLine);
         Assert.ExpectedError('Recorded tax lines can only be inserted into a temporary tax buffer.');
     end;
@@ -2221,7 +2228,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         InvoiceHeader.CalcFields("Amount Including VAT");
         InvoiceHeader.TestField("Amount Including VAT", 115.01);
         VerifyPrepaymentTaxGL(DocumentNo, TaxJurisdiction."Tax Account (Sales)", -15.01);
-        Assert.IsTrue(TaxDifference.Find(), 'A prepayment must not consume the order tax difference.');
+        Assert.IsFalse(TaxDifference.IsEmpty(), 'A prepayment must not consume the order tax difference.');
         DocumentNo := LibrarySales.PostSalesPrepaymentCreditMemo(SalesHeader);
         CreditHeader.Get(DocumentNo);
         CreditHeader.CalcFields("Amount Including VAT");

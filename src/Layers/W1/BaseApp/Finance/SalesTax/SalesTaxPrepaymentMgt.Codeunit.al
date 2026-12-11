@@ -311,7 +311,11 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
         if Allocation.FindSet() then
             repeat
                 TempAllocation := Allocation;
-                if not TempAllocation.Find() then begin
+                if not TempAllocation.Get(
+                    Allocation."Document Area", Allocation."Order No.", Allocation."Order Line No.",
+                    Allocation."Tax Area Code for Key", Allocation."Tax Jurisdiction Code", Allocation."Tax Group Code",
+                    Allocation."Expense/Capitalize", Allocation."Use Tax")
+                then begin
                     TempAllocation := Allocation;
                     TempAllocation."Tax Amount" := 0;
                     TempAllocation."Tax Amount FCY" := 0;
@@ -351,7 +355,11 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
         if TempAllocation.FindSet() then
             repeat
                 Allocation := TempAllocation;
-                if not Allocation.Find() then begin
+                if not Allocation.Get(
+                    TempAllocation."Document Area", TempAllocation."Order No.", TempAllocation."Order Line No.",
+                    TempAllocation."Tax Area Code for Key", TempAllocation."Tax Jurisdiction Code", TempAllocation."Tax Group Code",
+                    TempAllocation."Expense/Capitalize", TempAllocation."Use Tax")
+                then begin
                     Allocation := TempAllocation;
                     Allocation."Tax Amount" := 0;
                     Allocation."Tax Amount FCY" := 0;
@@ -387,7 +395,11 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
             OrderLineExists := PurchaseLine.Get(PurchaseLine."Document Type"::Order, Delta."Order No.", Delta."Order Line No.");
         Allocation.LockTable();
         Allocation := Delta;
-        if not Allocation.Find() then begin
+        if not Allocation.Get(
+            Delta."Document Area", Delta."Order No.", Delta."Order Line No.",
+            Delta."Tax Area Code for Key", Delta."Tax Jurisdiction Code", Delta."Tax Group Code",
+            Delta."Expense/Capitalize", Delta."Use Tax")
+        then begin
             if OrderLineExists then
                 Error(MissingAllocationErr, Delta."Order No.", Delta."Order Line No.");
             Allocation.Insert();
@@ -425,7 +437,11 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
         if TempAllocation.FindSet() then
             repeat
                 Allocation := TempAllocation;
-                if not Allocation.Find() then
+                if not Allocation.Get(
+                    Allocation."Document Area", Allocation."Order No.", Allocation."Order Line No.",
+                    Allocation."Tax Area Code for Key", Allocation."Tax Jurisdiction Code", Allocation."Tax Group Code",
+                    Allocation."Expense/Capitalize", Allocation."Use Tax")
+                then
                     Error(MissingAllocationErr, TempAllocation."Order No.", TempAllocation."Order Line No.");
                 if (Allocation."Tax Base Amount FCY" - Allocation."Deducted Tax Base Amount FCY" < TempAllocation."Tax Base Amount FCY") or
                    (Allocation."Tax Base Amount" - Allocation."Deducted Tax Base Amount" < TempAllocation."Tax Base Amount") or

@@ -226,18 +226,18 @@ codeunit 5988 "Serv-Documents Mgt."
         ErrorContextElementProcessLine: Codeunit "Error Context Element";
         ErrorContextElementPostLine: Codeunit "Error Context Element";
         ZeroServiceLineRecID: RecordId;
+        AllocatedTaxLCY: Decimal;
+        ApplToServEntryNo: BigInteger;
+        BiggestLineNo: Integer;
+        LastLineRetrieved: Boolean;
+        LineCount: Integer;
         RemQtyToBeInvoiced: Decimal;
         RemQtyToBeInvoicedBase: Decimal;
         RemQtyToBeConsumed: Decimal;
         RemQtyToBeConsumedBase: Decimal;
-        TotalAmount: Decimal;
-        AllocatedTaxLCY: Decimal;
-        LineCount: Integer;
-        ApplToServEntryNo: BigInteger;
-        WarrantyNo: BigInteger;
-        BiggestLineNo: Integer;
-        LastLineRetrieved: Boolean;
         ShouldPostShipmentServiceEntry: Boolean;
+        TotalAmount: Decimal;
+        WarrantyNo: BigInteger;
         IsHandled: Boolean;
         PostDocumentLinesMsg: Label 'Post document lines.';
     begin

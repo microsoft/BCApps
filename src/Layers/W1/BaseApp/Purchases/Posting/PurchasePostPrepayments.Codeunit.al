@@ -53,27 +53,27 @@ codeunit 444 "Purchase-Post Prepayments"
     end;
 
     var
+        GenJournalTemplate: Record "Gen. Journal Template";
+        GenPostingSetup: Record "General Posting Setup";
         GLSetup: Record "General Ledger Setup";
         PurchSetup: Record "Purchases & Payables Setup";
-        GenPostingSetup: Record "General Posting Setup";
         TempGlobalPrepmtInvLineBuf: Record "Prepayment Inv. Line Buffer" temporary;
-        TempPurchaseLine: Record "Purchase Line" temporary;
         TempDocumentTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
         TempDocumentRoundingTax: Record "Sales Tax Amount Line" temporary;
-        GenJournalTemplate: Record "Gen. Journal Template";
-        ErrorMessageMgt: Codeunit "Error Message Management";
-        FeatureTelemetry: Codeunit "Feature Telemetry";
+        TempPurchaseLine: Record "Purchase Line" temporary;
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
         DocumentTaxPrepayment: Codeunit "Sales Tax Prepayment Mgt.";
-        SuppressCommit: Boolean;
+        ErrorMessageMgt: Codeunit "Error Message Management";
+        FeatureTelemetry: Codeunit "Feature Telemetry";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        DocumentRoundingExpenseFCY: Decimal;
+        DocumentRoundingExpenseLCY: Decimal;
+        DocumentTaxAllocatedLCY: Decimal;
+        DocumentTaxEnabled: Boolean;
         PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
         PreviewMode: Boolean;
-        DocumentTaxEnabled: Boolean;
-        DocumentTaxAllocatedLCY: Decimal;
-        DocumentRoundingExpenseLCY: Decimal;
-        DocumentRoundingExpenseFCY: Decimal;
+        SuppressCommit: Boolean;
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470

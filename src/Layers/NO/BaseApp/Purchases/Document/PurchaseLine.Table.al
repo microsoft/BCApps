@@ -5730,6 +5730,12 @@ table 39 "Purchase Line"
         PurchLine2.SetRange("Tax Group Code", "Tax Group Code");
         PurchLine2.SetRange("Tax Area Code", "Tax Area Code");
         OnUpdateVATAmountsOnAfterSetFilters(Rec, PurchLine2);
+        TotalLineAmount := "Line Amount";
+        TotalInvDiscAmount := "Inv. Discount Amount";
+        TotalAmount := Amount;
+        TotalAmountInclVAT := "Amount Including VAT";
+        TotalVATDifference := "VAT Difference";
+        TotalQuantityBase := "Quantity (Base)";
 
         if "VAT Calculation Type" = "VAT Calculation Type"::"Sales Tax" then
             if SalesTaxCalculate.PreviewPurchaseDocumentTax(PurchHeader, Rec, true, TempPreviewPurchaseLine, TempSalesTaxAmountLine) then begin
