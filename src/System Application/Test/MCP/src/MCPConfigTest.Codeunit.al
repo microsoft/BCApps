@@ -1109,7 +1109,6 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    [HandlerFunctions('DataQueryBillingNoHandler')]
     procedure TestImportConfiguration()
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -1148,7 +1147,7 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfiguration.EnableDynamicToolMode, 'EnableDynamicToolMode mismatch');
         Assert.IsTrue(MCPConfiguration.DiscoverReadOnlyObjects, 'DiscoverReadOnlyObjects mismatch');
         Assert.IsTrue(MCPConfiguration.EnableApiTools, 'EnableApiTools mismatch');
-        Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be disabled on import');
+        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled on import');
 
         // [THEN] Tools are imported with correct API version
         MCPConfigurationTool.SetRange(ID, ImportedConfigId);
@@ -1158,8 +1157,7 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    [HandlerFunctions('DataQueryBillingYesHandler')]
-    procedure TestImportConfigurationWithAcknowledgedDataQueryTools()
+    procedure TestImportConfigurationWithDataQueryToolsDisabled()
     var
         MCPConfiguration: Record "MCP Configuration";
         TempBlob: Codeunit "Temp Blob";
@@ -1169,34 +1167,35 @@ codeunit 130130 "MCP Config Test"
         NewName: Text[100];
     begin
         TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
-        OutStream.WriteText('{"name":"Imported configuration","enableAlQueryTools":true,"tools":[]}');
+        OutStream.WriteText('{"name":"Imported configuration","enableAlQueryTools":false,"tools":[]}');
         TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
         NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
 
         ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Imported configuration');
 
         MCPConfiguration.GetBySystemId(ImportedConfigId);
-        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled after acknowledgement');
+        Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should remain disabled on import');
     end;
 
     [Test]
-    [HandlerFunctions('DataQueryBillingYesHandler')]
-    procedure TestConfirmDataQueryToolsOnImportYes()
+    procedure TestImportConfigurationWithoutDataQueryTools()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+        ImportedConfigId: Guid;
+        NewName: Text[100];
     begin
-        Assert.IsTrue(MCPConfigTestLibrary.ConfirmDataQueryToolsOnImport(true), 'Data Query Tools should be enabled after confirmation');
-    end;
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
 
-    [Test]
-    [HandlerFunctions('DataQueryBillingNoHandler')]
-    procedure TestConfirmDataQueryToolsOnImportNo()
-    begin
-        Assert.IsFalse(MCPConfigTestLibrary.ConfirmDataQueryToolsOnImport(true), 'Data Query Tools should remain disabled when confirmation is declined');
-    end;
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Imported configuration');
 
-    [Test]
-    procedure TestConfirmDataQueryToolsOnImportWhenNotRequested()
-    begin
-        Assert.IsFalse(MCPConfigTestLibrary.ConfirmDataQueryToolsOnImport(false), 'Data Query Tools should remain disabled when not requested');
+        MCPConfiguration.GetBySystemId(ImportedConfigId);
+        Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should remain disabled when not requested');
     end;
 
     #endregion
@@ -1500,7 +1499,7 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Dynamic Tool Mode row is missing');
         Assert.AreEqual('Dynamic Tool Mode', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected second feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Data Query Tools row is missing');
-        Assert.AreEqual('Data Query Tools (Preview/Billable)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
+        Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Next(), 'Unexpected extra feature rows');
     end;
 
@@ -1555,6 +1554,29 @@ codeunit 130130 "MCP Config Test"
         Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Dynamic Tool Mode row is not Active');
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnableDynamicToolMode, 'EnableDynamicToolMode was not set');
+    end;
+
+    [Test]
+    procedure TestActivateDataQueryToolsFromServerFeatures()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+        MCPConfigCard.ServerFeatureList.First(); // API Tools
+        MCPConfigCard.ServerFeatureList.Next(); // Dynamic Tool Mode
+        MCPConfigCard.ServerFeatureList.Next(); // Data Query Tools
+        Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Data Query Tools row');
+
+        MCPConfigCard.ServerFeatureList.Activate.Invoke();
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools was not enabled');
     end;
 
     [Test]
@@ -1755,18 +1777,6 @@ codeunit 130130 "MCP Config Test"
     begin
         MCPAPIObjectLookup.First();
         MCPAPIObjectLookup.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure DataQueryBillingYesHandler(var MCPBillingConfirmation: TestPage "MCP Billing Confirmation")
-    begin
-        MCPBillingConfirmation.Yes().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure DataQueryBillingNoHandler(var MCPBillingConfirmation: TestPage "MCP Billing Confirmation")
-    begin
-        MCPBillingConfirmation.No().Invoke();
     end;
 
     [ModalPageHandler]
