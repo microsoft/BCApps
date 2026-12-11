@@ -24,12 +24,14 @@ codeunit 1151 "COHUB Core"
         UserTxt: Label '"USER ID:  %1.  "', Locked = true;
         ErrorTxt: Label '"ERROR:  %1.  "', Locked = true;
         COHUBTelemetryCategoryTxt: Label 'Company Hub', Locked = true;
+        RequestFailedTelemetryTxt: Label 'Company Hub request failed.', Locked = true;
         COHUBTelemetryGoToCompanyTxt: Label '"EVENT:  Company Hub user logged into company.  "', Locked = true;
         COHUBTelemetryReloadCompaniesTxt: Label '"EVENT:  Company Hub user user reloaded all companies. Current number of enviroments:  "', Locked = true;
         CannotConnectToEnviromentErr: Label 'Failed to fetch the companies. Please verify if you can log in manually by using the following link: %1', Comment = '%1 will be replaced with a url.';
 
-        ClienkLinkFormatErr: Label 'The specified link is not valid. The link to the company must have the following format: https://businesscentral.dynamics.com/tenant[/enviroment]?redirectedfromsignup=1';
-        RedirectedFromSignupTxt: Label '?redirectedfromsignup=1', Locked = true;
+        EnvironmentLinkFormatErr: Label 'Edit the Environment Link. Use the Business Central address for this cloud, followed by the Microsoft Entra tenant ID or domain and, optionally, the environment name. For example: %1example.com/Production.', Comment = '%1 = Business Central client base URL ending in a slash';
+        EnvironmentLinkTooLongErr: Label 'The environment link is too long after adding the signup parameter. Remove unnecessary query parameters and try again.';
+        RedirectedFromSignupTok: Label 'redirectedfromsignup', Locked = true;
         ExportEnviromentsDialogLbl: Label 'Export';
         EnviromentsJsonFileNameTxt: Label 'EnviromentsList.json';
         ImportEnviromentsDialogLbl: Label 'Please specify the location of the file that contains the data that you want to import.';
@@ -54,7 +56,7 @@ codeunit 1151 "COHUB Core"
         FeatureTelemetry.LogUsage('0000IFS', GetFeatureTelemetryName(), 'Opening company via link');
 
         if COHUBEnviroment.Link <> '' then begin
-            HyperLink(COHUBEnviroment.Link + '&company=' + Company);
+            HyperLink(GetCompanyLink(COHUBEnviroment.Link, Company));
             Session.LogMessage('0000163', COHUBTelemetryGoToCompanyTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', COHUBTelemetryCategoryTxt);
         end;
     end;
@@ -75,20 +77,19 @@ codeunit 1151 "COHUB Core"
         end;
     end;
 
-    procedure SetUserTaskComplete(EnviromentNumber: Code[20]; CompanyName: Text[50]; AssignedTo: Guid; TaskId: Integer)
+    procedure SetUserTaskComplete(UserTask: Record "COHUB User Task")
     var
         COHUBCompanyEndpoint: Record "COHUB Company Endpoint";
         COHUBCompUrlTaskManager: Codeunit "COHUB Comp. Url Task Manager";
         FeatureTelemetry: Codeunit "Feature Telemetry";
-        SourceRecordRef: RecordRef;
     begin
+        if not COHUBCompanyEndpoint.Get(UserTask."Enviroment No.", UserTask."Company Name", UserTask."Assigned To") then
+            exit;
+        if not COHUBCompUrlTaskManager.SetTaskComplete(COHUBCompanyEndpoint, UserTask) then
+            exit;
+
         FeatureTelemetry.LogUptake('0000IFO', GetFeatureTelemetryName(), Enum::"Feature Uptake Status"::Used);
         FeatureTelemetry.LogUsage('0000IFU', GetFeatureTelemetryName(), 'Setting User Task as completed');
-        if COHUBCompanyEndpoint.Get(EnviromentNumber, CompanyName, AssignedTo) then begin
-            SourceRecordRef.GetTable(COHUBCompanyEndpoint);
-
-            COHUBCompUrlTaskManager.SetTaskComplete(COHUBCompanyEndpoint, TaskId);
-        end;
     end;
 
     procedure ShowSetupCompanyHubNotification()
@@ -156,24 +157,10 @@ codeunit 1151 "COHUB Core"
     procedure ValidateEnviromentUrl(COHUBEnviroment: Record "COHUB Enviroment"): Boolean;
     var
         COHUBUrlTaskManager: Codeunit "COHUB Url Task Manager";
-        SourceRecordRef: RecordRef;
-        EnviromentNameAndEnviroment: Text;
-        EnviromentLink: Text;
-        EnviromentName: Text;
+        EnviromentLink: Text[2048];
     begin
-        SourceRecordRef.GetTable(COHUBEnviroment);
         EnviromentLink := COHUBEnviroment.Link;
-
-        if not EnviromentLink.ToLower().TrimStart().StartsWith(GetFixedClientUrl()) then
-            Error(ClienkLinkFormatErr);
-
-        if not EnviromentLink.ToLower().TrimEnd().EndsWith(RedirectedFromSignupTxt) then
-            Error(ClienkLinkFormatErr);
-
-        GetEnviromentNameAndEnviroment(COHUBEnviroment, EnviromentName, EnviromentNameAndEnviroment);
-
-        if not (StrLen(EnviromentNameAndEnviroment) > 0) then
-            Error(ClienkLinkFormatErr);
+        ValidateAndNormalizeEnvironmentLink(EnviromentLink);
 
         if GuiAllowed() then
             if Confirm(LoginToTargetCompanyToVerifyMsg) then begin
@@ -194,26 +181,129 @@ codeunit 1151 "COHUB Core"
         exit(true);
     end;
 
-    procedure AppendRedirectedFromSignupUrl(var EnviromentLink: Text[2048])
+    internal procedure ValidateAndNormalizeEnvironmentLink(var EnvironmentLink: Text[2048])
+    var
+        Tenant: Text;
+        EnvironmentName: Text;
+        NormalizedLink: Text;
     begin
-        if not EnviromentLink.ToLower().TrimEnd().EndsWith(RedirectedFromSignupTxt) then
-            EnviromentLink := CopyStr(EnviromentLink.TrimEnd().TrimEnd('/') + RedirectedFromSignupTxt, 1, MaxStrLen(EnviromentLink));
-
-        if EnviromentLink.Contains('/?') then
-            EnviromentLink := CopyStr(EnviromentLink.Replace('/?', '?'), 1, MaxStrLen(EnviromentLink));
+        ParseEnvironmentLink(EnvironmentLink, GetFixedClientUrl(), Tenant, EnvironmentName);
+        NormalizedLink := GetSignupLink(EnvironmentLink);
+        if StrLen(NormalizedLink) > MaxStrLen(EnvironmentLink) then
+            Error(EnvironmentLinkTooLongErr);
+        EnvironmentLink := CopyStr(NormalizedLink, 1, MaxStrLen(EnvironmentLink));
     end;
 
-#pragma warning disable AA0150
-    procedure VerifyForDuplicates(CurrentCOHUBEnviroment: Record "COHUB Enviroment"; var EnviromentLink: Text[2048])
+    internal procedure GetSignupLink(EnvironmentLink: Text): Text
+    var
+        LegacySuffix: Text;
+        Prefix: Text;
+        Query: Text;
+        Fragment: Text;
+    begin
+        EnvironmentLink := EnvironmentLink.Trim();
+        if not (EnvironmentLink.Contains('?') or EnvironmentLink.Contains('#')) then
+            EnvironmentLink := EnvironmentLink.TrimEnd('/');
+        LegacySuffix := '?' + RedirectedFromSignupTok + '=1';
+        // Older versions appended this literal even after a query or a bookmark.
+        if EnvironmentLink.ToLower().EndsWith(LegacySuffix) then begin
+            Prefix := CopyStr(EnvironmentLink, 1, StrLen(EnvironmentLink) - StrLen(LegacySuffix));
+            Fragment := SplitOffSuffix(Prefix, '#');
+            Query := SplitOffSuffix(Prefix, '?');
+            if IsRecoverableSignupSuffix(Query, Fragment) then
+                EnvironmentLink := Prefix + Query + Fragment;
+        end;
+        exit(SetLinkParameter(EnvironmentLink, RedirectedFromSignupTok, '1'));
+    end;
+
+    local procedure IsRecoverableSignupSuffix(Query: Text; Fragment: Text): Boolean
+    var
+        Regex: Codeunit Regex;
+    begin
+        if StrPos('&' + CopyStr(Query, 2).ToLower() + '&', '&' + RedirectedFromSignupTok + '=1&') <> 0 then
+            exit(false);
+        if Fragment <> '' then
+            exit(Regex.IsMatch(Fragment, '\A#[a-zA-Z0-9_-]+\z'));
+
+        // Unknown query values can themselves be absolute or relative URLs, even without a slash.
+        exit(Regex.IsMatch(Query, '(?i)[?&](?:company=[a-z0-9 _-]+|(?:page|dc)=[0-9]+)\z') and
+             (StrPos(CopyStr(Query, 2), '?') = 0));
+    end;
+
+    internal procedure GetCompanyLink(EnvironmentLink: Text[2048]; Company: Text): Text
+    begin
+        ValidateAndNormalizeEnvironmentLink(EnvironmentLink);
+        exit(SetLinkParameter(EnvironmentLink, 'company', Company));
+    end;
+
+    internal procedure SetLinkParameter(Link: Text; ParameterName: Text; Value: Text): Text
+    var
+        Uri: Codeunit Uri;
+        Parameters: List of [Text];
+        Parameter: Text;
+        NewParameter: Text;
+        NewQuery: TextBuilder;
+        Query: Text;
+        Fragment: Text;
+        Found: Boolean;
+    begin
+        Fragment := SplitOffSuffix(Link, '#');
+        Query := SplitOffSuffix(Link, '?');
+        Parameters := CopyStr(Query, 2).Split('&');
+        NewParameter := ParameterName + '=' + Uri.EscapeDataString(Value);
+        // Keep the order and escaping of unrelated parameters, including repeated keys.
+        foreach Parameter in Parameters do
+            if Uri.UnescapeDataString(Parameter.Split('=').Get(1)).ToLower() = ParameterName then begin
+                if not Found then
+                    NewQuery.Append(NewParameter + '&');
+                Found := true;
+            end else
+                if Parameter <> '' then
+                    NewQuery.Append(Parameter + '&');
+        if not Found then
+            NewQuery.Append(NewParameter);
+        exit(Link + '?' + NewQuery.ToText().TrimEnd('&') + Fragment);
+    end;
+
+    local procedure SplitOffSuffix(var Value: Text; Delimiter: Text): Text
+    var
+        Position: Integer;
+        Suffix: Text;
+    begin
+        Position := StrPos(Value, Delimiter);
+        if Position = 0 then
+            exit('');
+        Suffix := CopyStr(Value, Position);
+        Value := CopyStr(Value, 1, Position - 1);
+        exit(Suffix);
+    end;
+
+    procedure VerifyForDuplicates(CurrentCOHUBEnviroment: Record "COHUB Enviroment")
     var
         COHUBEnviroment: Record "COHUB Enviroment";
+        LinkToCompare: Text;
     begin
-        COHUBEnviroment.SetRange(Link, EnviromentLink);
+        LinkToCompare := GetLinkForComparison(CurrentCOHUBEnviroment.Link);
+        COHUBEnviroment.SetLoadFields(COHUBEnviroment.Link, COHUBEnviroment.Name);
         COHUBEnviroment.SetFilter("No.", '<>%1', CurrentCOHUBEnviroment."No.");
-        if COHUBEnviroment.FindFirst() then
-            Error(COHUBEnviromentExistsErr, COHUBEnviroment."No.", COHUBEnviroment.Name)
+        COHUBEnviroment.SetFilter(Link, '<>%1', '');
+        if COHUBEnviroment.FindSet() then
+            repeat
+                if LinkToCompare = GetLinkForComparison(COHUBEnviroment.Link) then
+                    Error(COHUBEnviromentExistsErr, COHUBEnviroment."No.", COHUBEnviroment.Name);
+            until COHUBEnviroment.Next() = 0;
     end;
-#pragma warning restore AA0150
+
+    local procedure GetLinkForComparison(Link: Text): Text
+    var
+        QueryAndFragment: Text;
+    begin
+        Link := GetSignupLink(Link);
+        QueryAndFragment := SplitOffSuffix(Link, '?');
+        if Link.EndsWith('/') then
+            Link := CopyStr(Link, 1, StrLen(Link) - 1);
+        exit(Link.ToLower() + QueryAndFragment);
+    end;
 
     procedure GetCRONUSEnviromentName(): Text[50];
     begin
@@ -245,7 +335,7 @@ codeunit 1151 "COHUB Core"
         UserInformation := StrSubstNo(UserTxt, UserId());
         LogInformation := StrSubstNo(ErrorTxt, ErrorText);
         ActivityLog.LogActivity(SourceRecordRef.RecordId(), ActivityLog.Status::Failed, CopyStr(ActivityContextTxt, 1, 30), ActivityDescription, UserInformation + LogInformation);
-        Session.LogMessage('0000CPW', LogInformation, Verbosity::Error, DataClassification::CustomerContent, TelemetryScope::ExtensionPublisher, 'Category', COHUBTelemetryCategoryTxt);
+        Session.LogMessage('0000CPW', RequestFailedTelemetryTxt, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::All, 'Category', COHUBTelemetryCategoryTxt);
     end;
 
     procedure IsPPE(): Boolean;
@@ -352,6 +442,7 @@ codeunit 1151 "COHUB Core"
         for I := 0 to EnviromentsJsonArray.Count() - 1 do begin
             EnviromentsJsonArray.Get(I, CurrentEnviromentJsonToken);
             EnviromentFromJson(CurrentEnviromentJsonToken, COHUBEnviroment);
+            COHUBEnviroment.Validate(Link);
             COHUBEnviroment.Insert();
         end;
 
@@ -382,27 +473,49 @@ codeunit 1151 "COHUB Core"
             exit('https://tenantmanagement.smb.dynamics.com/v3.0/tenant/');
     end;
 
-    procedure GetEnviromentNameAndEnviroment(COHUBEnviromentRecord: Record "COHUB Enviroment"; var EnviromentName: Text; var EnviromentNameAndEnviroment: Text)
-    var
-        EnviromentLinkLower: Text;
+    [TryFunction]
+    internal procedure TryParseEnvironmentLink(EnvironmentLink: Text; ClientBaseUrl: Text; var Tenant: Text; var EnvironmentName: Text)
     begin
-        EnviromentLinkLower := COHUBEnviromentRecord.Link.ToLower();
+        ParseEnvironmentLink(EnvironmentLink, ClientBaseUrl, Tenant, EnvironmentName);
+    end;
 
-        //Remove beginning portion
-        EnviromentNameAndEnviroment := CopyStr(EnviromentLinkLower.Replace(GetFixedClientUrl(), ''), 1);
+    local procedure ParseEnvironmentLink(EnvironmentLink: Text; ClientBaseUrl: Text; var Tenant: Text; var EnvironmentName: Text)
+    var
+        Regex: Codeunit Regex;
+        Segments: List of [Text];
+        Path: Text;
+        TenantGuid: Guid;
+    begin
+        EnvironmentLink := EnvironmentLink.Trim();
+        if not (ClientBaseUrl.ToLower().StartsWith('https://') and ClientBaseUrl.EndsWith('/') and
+                EnvironmentLink.ToLower().StartsWith(ClientBaseUrl.ToLower())) then
+            Error(EnvironmentLinkFormatErr, ClientBaseUrl);
 
-        //Remove ending portion
-        EnviromentNameAndEnviroment := CopyStr(EnviromentNameAndEnviroment.Replace(RedirectedFromSignupTxt, ''), 1);
+        // Read the original segments: URI canonicalization could resolve a dot segment to a different tenant.
+        Path := CopyStr(EnvironmentLink, StrLen(ClientBaseUrl) + 1);
+        SplitOffSuffix(Path, '#');
+        SplitOffSuffix(Path, '?');
+        if (Path = '') or Path.StartsWith('/') or Path.Contains('//') then
+            Error(EnvironmentLinkFormatErr, ClientBaseUrl);
+        if Path.EndsWith('/') then
+            Path := CopyStr(Path, 1, StrLen(Path) - 1);
+        Segments := Path.Split('/');
+        if Segments.Count() > 2 then
+            Error(EnvironmentLinkFormatErr, ClientBaseUrl);
 
-        // Only if they have used tenant name as a guid we can use V2.0 version of API
-        if StrLen(EnviromentNameAndEnviroment) = 0 then
-            Error(ClienkLinkFormatErr);
+        Tenant := Segments.Get(1);
+        if (StrLen(Tenant) = 36) and Evaluate(TenantGuid, Tenant) then begin
+            if IsNullGuid(TenantGuid) or (Format(TenantGuid, 0, 4).ToLower() <> Tenant.ToLower()) then
+                Error(EnvironmentLinkFormatErr, ClientBaseUrl);
+        end else
+            if (StrLen(Tenant) > 253) or not Regex.IsMatch(Tenant, '\A(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\z') then
+                Error(EnvironmentLinkFormatErr, ClientBaseUrl);
 
-        if EnviromentNameAndEnviroment.Contains('/') then
-            EnviromentName := CopyStr(EnviromentNameAndEnviroment, 1, StrPos(EnviromentNameAndEnviroment, '/') - 1)
-        else begin
-            EnviromentName := EnviromentNameAndEnviroment;
-            EnviromentNameAndEnviroment += '/' + ProductionEnviromentTxt;
+        EnvironmentName := ProductionEnviromentTxt;
+        if Segments.Count() = 2 then begin
+            EnvironmentName := Segments.Get(2);
+            if not Regex.IsMatch(EnvironmentName, '\A[a-zA-Z0-9_-]+\z') then
+                Error(EnvironmentLinkFormatErr, ClientBaseUrl);
         end;
     end;
 

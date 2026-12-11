@@ -36,8 +36,8 @@ table 1152 "COHUB Enviroment"
                 COHUBCore: Codeunit "COHUB Core";
             begin
                 if Link <> '' then begin
-                    COHUBCore.AppendRedirectedFromSignupUrl(Link);
-                    COHUBCore.VerifyForDuplicates(Rec, Rec.Link);
+                    COHUBCore.ValidateAndNormalizeEnvironmentLink(Link);
+                    COHUBCore.VerifyForDuplicates(Rec);
                 end;
             end;
         }
