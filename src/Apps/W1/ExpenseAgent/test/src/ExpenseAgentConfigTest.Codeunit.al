@@ -352,6 +352,36 @@ codeunit 148361 "Expense Agent Config. Test"
     end;
 
     [Test]
+    procedure ApplyDefaultSettingsReportsVATRatesApplied()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        Response: JsonObject;
+    begin
+        // [SCENARIO 664491] Applying the default settings for E2E tests reports whether the country VAT rates are applied
+        Initialize();
+
+        // [GIVEN] All default settings, including the country VAT rates, are applied
+        if not ExpenseAgentSetup.Get() then
+            ExpenseAgentSetup.Insert(true);
+        ExpenseAgentSetup."No. Series Applied" := true;
+        ExpenseAgentSetup."Payment Methods Applied" := true;
+        ExpenseAgentSetup."Posting Groups Applied" := true;
+        ExpenseAgentSetup."Exp. Categories Applied" := true;
+        ExpenseAgentSetup."Exp. Locations Applied" := true;
+        ExpenseAgentSetup."Management Rules Applied" := true;
+        ExpenseAgentSetup."VAT Rates Applied" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [WHEN] Applying the default settings for E2E tests
+        Response.ReadFrom(ExpenseTestHandlerAPI.ApplyDefaultSettings());
+
+        // [THEN] The completion status is returned and the country VAT rates are reported as applied
+        Assert.AreEqual('Apply default settings completed', GetJsonText(Response, 'status'), 'The status is incorrect.');
+        Assert.IsTrue(GetJsonBoolean(Response, 'vatRatesApplied'), 'The country VAT rates must be reported as applied.');
+    end;
+
+    [Test]
     procedure CompanyScopeIdMatchesKnownValue()
     var
         EAHttpClient: Codeunit "EA Http Client";
@@ -545,6 +575,14 @@ codeunit 148361 "Expense Agent Config. Test"
     begin
         Assert.IsTrue(JsonObject.Get(PropertyName, JsonToken), StrSubstNo(JsonPropertyMissingErr, PropertyName));
         exit(JsonToken.AsValue().AsText());
+    end;
+
+    local procedure GetJsonBoolean(JsonObject: JsonObject; PropertyName: Text): Boolean
+    var
+        JsonToken: JsonToken;
+    begin
+        Assert.IsTrue(JsonObject.Get(PropertyName, JsonToken), StrSubstNo(JsonPropertyMissingErr, PropertyName));
+        exit(JsonToken.AsValue().AsBoolean());
     end;
 
     local procedure Initialize()
