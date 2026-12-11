@@ -75,9 +75,13 @@ permissionset 1001 "LOCAL"
                   tabledata "Item Costing Setup" = RIMD,
                   tabledata "Lifo Band" = RIMD,
                   tabledata "Lifo Category" = RIMD,
+#if not CLEAN30
                   tabledata "Payment Lines" = RIMD,
+#endif
                   tabledata "Periodic VAT Settlement Entry" = RIMD,
+#if not CLEAN30
                   tabledata "Posted Payment Lines" = RIMD,
+#endif
                   tabledata "Posted Vendor Bill Header" = RIMD,
                   tabledata "Posted Vendor Bill Line" = RIMD,
                   tabledata "Purch. Withh. Contribution" = RIMD,

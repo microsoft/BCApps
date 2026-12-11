@@ -6,7 +6,9 @@
 namespace Microsoft.DemoData.Foundation;
 
 using Microsoft.DemoTool.Helpers;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 
 codeunit 12202 "Create Payment Term IT"
 {
@@ -22,9 +24,15 @@ codeunit 12202 "Create Payment Term IT"
         ContosoPayments.InsertPaymentTerms(PaymentTermsDAYS30X2(), '', '', 0, Net3060DaysDescLbl);
         ContosoPayments.InsertPaymentTerms(PaymentTermsDAYS30X3FM(), '', '', 0, Net306090DaysDescLbl);
 
+#if not CLEAN30
         InsertPaymentLines();
+#else
+        InsertPaymentInstallments();
+#endif
     end;
 
+#if not CLEAN30
+#pragma warning disable AL0432
     local procedure InsertPaymentLines()
     var
         PaymentLines: Record "Payment Lines";
@@ -98,6 +106,19 @@ codeunit 12202 "Create Payment Term IT"
         ContosoPaymentLines.InsertPaymentLines(PaymentLines.Type::"Payment Terms", CreatePaymentTerms.PaymentTermsDAYS60(), 10000, 100, DueDateCalculation,
                            DiscountDateCalculation, 0, PaymentLines."Sales/Purchase"::" ", '', 0);
     end;
+#pragma warning restore AL0432
+#else
+    local procedure InsertPaymentInstallments()
+    var
+        ContosoPaymentLines: Codeunit "Contoso Payment Lines";
+    begin
+        ContosoPaymentLines.InsertPaymentTermInstallment(PaymentTermsDAYS30X2(), 10000, 50, '<30D>');
+        ContosoPaymentLines.InsertPaymentTermInstallment(PaymentTermsDAYS30X2(), 20000, 50, '<60D>');
+        ContosoPaymentLines.InsertPaymentTermInstallment(PaymentTermsDAYS30X3FM(), 10000, 33.33, '<30D+CM>');
+        ContosoPaymentLines.InsertPaymentTermInstallment(PaymentTermsDAYS30X3FM(), 20000, 33.33, '<60D+CM>');
+        ContosoPaymentLines.InsertPaymentTermInstallment(PaymentTermsDAYS30X3FM(), 30000, 33.34, '<90D+CM>');
+    end;
+#endif
 
     procedure PaymentTermsDAYS30X2(): code[10]
     begin

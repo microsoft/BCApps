@@ -1008,9 +1008,13 @@ codeunit 144095 "ERM Arrears"
     var
         PaymentTerms: Record "Payment Terms";
     begin
+#if not CLEAN30
         PaymentTerms.CalcFields("Payment Nos.");
         PaymentTerms.SetFilter("Payment Nos.", '<>%1', 1);  // Required payment term at least in 2 Payment Nos.
         PaymentTerms.FindFirst();
+#else
+        LibraryERM.FindPaymentTermsWithMultipleInstallments(PaymentTerms);
+#endif
         exit(PaymentTerms.Code);
     end;
 

@@ -2,19 +2,32 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
+#if not CLEANSCHEMA33
 namespace Microsoft.Foundation.PaymentTerms;
 
+#if not CLEAN30
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Document;
+#endif
 
 table 12170 "Payment Lines"
 {
     Caption = 'Payment Lines';
+#if not CLEAN30
     DrillDownPageID = "Payment Terms Lines";
     LookupPageID = "Payment Terms Lines";
+#endif
     DataClassification = CustomerContent;
+#if not CLEAN30
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+#else
+    ObsoleteState = Removed;
+    ObsoleteTag = '33.0';
+#endif
+    ObsoleteReason = 'Replaced by global Payment Installments feature.';
 
     fields
     {
@@ -26,7 +39,8 @@ table 12170 "Payment Lines"
         {
             Caption = 'Code';
             NotBlank = true;
-            TableRelation = if (Type = const("Payment Terms")) "Payment Terms";
+            TableRelation =
+            if (Type = const("Payment Terms")) "Payment Terms";
         }
         field(3; "Line No."; Integer)
         {
@@ -60,6 +74,7 @@ table 12170 "Payment Lines"
         {
             Caption = 'Due Date';
 
+#if not CLEAN30
             trigger OnValidate()
             begin
                 FindDocument();
@@ -67,11 +82,13 @@ table 12170 "Payment Lines"
                 if "Due Date" < DocumentDate then
                     Error(InvalidDueDateErr);
             end;
+#endif
         }
         field(9; "Pmt. Discount Date"; Date)
         {
             Caption = 'Pmt. Discount Date';
 
+#if not CLEAN30
             trigger OnValidate()
             begin
                 FindDocument();
@@ -79,6 +96,7 @@ table 12170 "Payment Lines"
                 if "Pmt. Discount Date" < DocumentDate then
                     Error(InvalidPmtDiscountDateErr);
             end;
+#endif
         }
         field(10; "Sales/Purchase"; Option)
         {
@@ -115,6 +133,7 @@ table 12170 "Payment Lines"
         {
             Caption = 'Prepmt. Due Date';
 
+#if not CLEAN30
             trigger OnValidate()
             begin
                 FindDocument();
@@ -122,6 +141,7 @@ table 12170 "Payment Lines"
                 if "Due Date" < DocumentDate then
                     Error(InvalidDueDateErr);
             end;
+#endif
         }
     }
 
@@ -138,6 +158,7 @@ table 12170 "Payment Lines"
     {
     }
 
+#if not CLEAN30
     trigger OnDelete()
     begin
         CheckPrepPaymentTermsLinked();
@@ -166,6 +187,7 @@ table 12170 "Payment Lines"
         PaymentPctErr: Label 'The total of Payment % cannot be greater than 100.';
 
     [Scope('OnPrem')]
+    [Obsolete('Replaced by global Payment Installments feature.')]
     procedure FindDocument()
     begin
         OnBeforeFindDocument(Rec, DocumentDate);
@@ -448,7 +470,6 @@ table 12170 "Payment Lines"
         end;
     end;
 
-
     [Scope('OnPrem')]
     procedure DeletePaymentLines(RecVar: Variant)
     var
@@ -523,8 +544,6 @@ table 12170 "Payment Lines"
     begin
     end;
 
-
-
     [IntegrationEvent(false, false)]
     local procedure OnCreatePaymentLiensPurchasesOnAfterPopulatePaymentLines(var PaymentLines: Record "Payment Lines"; PaymentLinesTerms: Record "Payment Lines"; PurchaseHeader: Record "Purchase Header")
     begin
@@ -544,4 +563,6 @@ table 12170 "Payment Lines"
     local procedure OnDeletePaymentLinesOnAfterGetDocument(RecRef: RecordRef; var SalesPurchaseType: Option ,Sales,Purchase,Service; var DocumentType: Option; var DocumentNo: Code[20]; IsBlanketOrder: Boolean)
     begin
     end;
+#endif
 }
+#endif

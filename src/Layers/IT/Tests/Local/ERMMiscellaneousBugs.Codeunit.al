@@ -867,6 +867,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         UpdateUnrealizedVATOnGeneralLedgerSetup(UnrealizedVAT);
     end;
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure SalesInvoiceWithMorePaymentNos()
@@ -903,7 +904,9 @@ codeunit 144105 "ERM Miscellaneous Bugs"
           CustLedgerEntry."Document Type"::Invoice, PostedDocumentNo, Customer."No.", Customer."Payment Method Code", Amount,
           CalcDate(PaymentLines."Due Date Calculation", WorkDate()));
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [HandlerFunctions('IssuingCustomerBillRequestPageHandler,MessageHandler')]
     [Scope('OnPrem')]
@@ -940,7 +943,9 @@ codeunit 144105 "ERM Miscellaneous Bugs"
           CustLedgerEntry."Document Type"::Payment, CustLedgerEntry."Document No.", Customer."No.", Customer."Payment Method Code", -Amount,
           CalcDate(PaymentLines."Due Date Calculation", WorkDate()));
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [HandlerFunctions('IssuingCustomerBillRequestPageHandler,MessageHandler')]
     [Scope('OnPrem')]
@@ -975,7 +980,9 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         VerifySubformCustomerBillLineValues(
           Customer."No.", PostedDocumentNo, Amount, CalcDate(PaymentLines."Due Date Calculation", WorkDate()));
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [HandlerFunctions('IssuingCustomerBillRequestPageHandler,MessageHandler,CustomerBillsListRequestPageHandler')]
     [Scope('OnPrem')]
@@ -1006,6 +1013,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         LibraryReportDataSet.AssertElementWithValueExists(CustLedgEntryPaymentMethodTok, Customer."Payment Method Code");
         LibraryReportDataSet.AssertElementWithValueExists(ExposureAmountTok, Round(Amount, LibraryERM.GetAmountRoundingPrecision()));
     end;
+#endif
 
     [Test]
     [HandlerFunctions('VATRegisterPrintPageHandler')]
@@ -1151,6 +1159,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         Assert.RecordIsNotEmpty(DummyGLEntry);
     end;
 
+#if not CLEAN30
     [Test]
     [HandlerFunctions('ConfirmHandlerWithVerification,PmtToleranceWarningZeroBalanceModalPageHandler')]
     [Scope('OnPrem')]
@@ -1208,7 +1217,9 @@ codeunit 144105 "ERM Miscellaneous Bugs"
 
         LibraryVariableStorage.AssertEmpty();
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [HandlerFunctions('ConfirmHandlerWithVerification,PmtToleranceWarningZeroBalanceModalPageHandler')]
     [Scope('OnPrem')]
@@ -1267,6 +1278,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
 
         LibraryVariableStorage.AssertEmpty();
     end;
+#endif
 
     [Test]
     [HandlerFunctions('VendorAgingMatrixModalPageHandler')]
@@ -1830,6 +1842,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         ReprintInfoFiscalReports.DeleteAll();
     end;
 
+#if not CLEAN30
     local procedure CreateCustomerWithPaymentMethod(var Customer: Record Customer)
     var
         PaymentTerms: Record "Payment Terms";
@@ -1844,6 +1857,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         Customer.Validate("Payment Method Code", PaymentMethod.Code);
         Customer.Modify(true);
     end;
+#endif
 
     local procedure CreateCustomerWithPaymentTerms(PaymentTermsCode: Code[10]): Code[20]
     var
@@ -1896,12 +1910,14 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         exit(Vendor."No.");
     end;
 
+#if not CLEAN30
     local procedure CreateGenJnlLineWithAppliesToOccurence(var GenJournalLine: Record "Gen. Journal Line"; AccountType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; DocNo: Code[20]; OccurenceNo: Integer; Amount: Decimal)
     begin
         CreateGeneralJournalLine(GenJournalLine, AccountType, AccNo, DocNo, Amount);
         GenJournalLine.Validate("Applies-to Occurrence No.", OccurenceNo);
         GenJournalLine.Modify(true);
     end;
+#endif
 
     local procedure CreateGeneralJournalLine(var GenJournalLine: Record "Gen. Journal Line"; AccountType: Enum "Gen. Journal Account Type"; AccountNo: Code[20]; AppliesToDocNo: Code[20]; Amount: Decimal)
     var
@@ -2194,6 +2210,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         exit(ReprintInfoFiscalReports."First Page Number");
     end;
 
+#if not CLEAN30
     local procedure CreatePaymentTermsWithThreeLines("Part": array[3] of Decimal): Code[10]
     var
         PaymentTerms: Record "Payment Terms";
@@ -2209,6 +2226,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         end;
         exit(PaymentTerms.Code);
     end;
+#endif
 
     local procedure RunVATRegisterReport(BeginDate: Date; VATRegisterCode: Code[10]; PrintingType: Option; PrintCompInfo: Boolean)
     var
@@ -2277,12 +2295,14 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         LibraryERM.ClearGenJournalLines(GenJournalBatch);
     end;
 
+#if not CLEAN30
     local procedure FindPaymentLines(var PaymentLines: Record "Payment Lines"; Type: Enum "Payment Lines Document Type"; "Code": Code[20])
     begin
         PaymentLines.SetRange(Type, Type);
         PaymentLines.SetRange(Code, Code);
         PaymentLines.FindFirst();
     end;
+#endif
 
     local procedure FindPaymentMethod(): Code[10]
     var
@@ -2433,6 +2453,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         Assert.AreEqual(ExpectedCount, VATReportLine.Count, SuggestedLinesCountMismatchErr);
     end;
 
+#if not CLEAN30
     local procedure RunIssuingCustomerBillReport(CustomerNo: Code[20])
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
@@ -2443,6 +2464,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         IssuingCustomerBill.SetTableView(CustLedgerEntry);
         IssuingCustomerBill.Run();
     end;
+#endif
 
     local procedure RunSuggestCustomerBillsReport(CustomerBillHeader: Record "Customer Bill Header"; CustomerNo: Code[20])
     var

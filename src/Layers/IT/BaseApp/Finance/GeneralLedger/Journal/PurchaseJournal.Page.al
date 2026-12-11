@@ -12,7 +12,9 @@ using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Finance.VAT.Calculation;
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+#endif
 using Microsoft.Foundation.Reporting;
 using Microsoft.Purchases.Setup;
 using Microsoft.Utilities;
@@ -903,8 +905,10 @@ page 254 "Purchase Journal"
         }
         area(processing)
         {
+#if not CLEAN30
             action("&Payments")
             {
+                Visible = LegacyPaymentInstallmentsEnabled;
                 ApplicationArea = Basic, Suite;
                 Caption = '&Payments';
                 Image = Payment;
@@ -915,7 +919,11 @@ page 254 "Purchase Journal"
                               "Journal Template Name" = field("Journal Template Name"),
                               "Journal Line No." = field("Line No.");
                 ToolTip = 'View the related payments.';
+                ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
             }
+#endif
             group("F&unctions")
             {
                 Caption = 'F&unctions';
@@ -1504,9 +1512,14 @@ page 254 "Purchase Journal"
                 actionref(Dimensions_Promoted; Dimensions)
                 {
                 }
+#if not CLEAN30
                 actionref("&Payments_Promoted"; "&Payments")
                 {
+                    ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
+#endif
             }
             group(Category_Category7)
             {
@@ -1624,6 +1637,9 @@ page 254 "Purchase Journal"
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
         LastGenJnlBatch: Code[10];
     begin
+#if not CLEAN30
+        LegacyPaymentInstallmentsEnabled := not FeatureKeyManagement.IsPaymentInstallmentsEnabled();
+#endif
         IsSaaSExcelAddinEnabled := ServerSetting.GetIsSaasExcelAddinEnabled();
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
         UseAllocationAccountNumber := AllocationAccountMgt.UseAllocationAccountNoField();
@@ -1655,12 +1671,18 @@ page 254 "Purchase Journal"
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+#if not CLEAN30
+        FeatureKeyManagement: Codeunit "Feature Key Management";
+#endif
         GenJnlManagement: Codeunit GenJnlManagement;
         ClientTypeManagement: Codeunit "Client Type Management";
         JournalErrorsMgt: Codeunit "Journal Errors Mgt.";
         BackgroundErrorHandlingMgt: Codeunit "Background Error Handling Mgt.";
         ApprovalMgmt: Codeunit "Approvals Mgmt.";
         ChangeExchangeRate: Page "Change Exchange Rate";
+#if not CLEAN30
+        LegacyPaymentInstallmentsEnabled: Boolean;
+#endif
         GenJnlBatchApprovalStatus: Text[20];
         GenJnlLineApprovalStatus: Text[20];
         Balance: Decimal;

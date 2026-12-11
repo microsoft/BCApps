@@ -4,7 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.History;
 
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+using System.Environment.Configuration;
+#endif
 
 pageextension 12456 "Posted Service Invoice IT" extends "Posted Service Invoice"
 {
@@ -84,13 +87,18 @@ pageextension 12456 "Posted Service Invoice IT" extends "Posted Service Invoice"
     }
     actions
     {
+#if not CLEAN30
         addafter("Service Document Lo&g")
         {
             separator(Action1130001)
             {
+                ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
             }
             action("Pa&yments")
             {
+                Visible = LegacyPaymentInstallmentsEnabled;
                 ApplicationArea = Service;
                 Caption = 'Pa&yments';
                 Image = Payment;
@@ -99,7 +107,21 @@ pageextension 12456 "Posted Service Invoice IT" extends "Posted Service Invoice"
                                 Type = const(Invoice),
                                 Code = field("No.");
                 ToolTip = 'View the related payments.';
+                ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
             }
         }
+#endif
     }
+#if not CLEAN30
+    trigger OnOpenPage()
+    begin
+        LegacyPaymentInstallmentsEnabled := not FeatureKeyManagement.IsPaymentInstallmentsEnabled();
+    end;
+
+    var
+        FeatureKeyManagement: Codeunit "Feature Key Management";
+        LegacyPaymentInstallmentsEnabled: Boolean;
+#endif
 }

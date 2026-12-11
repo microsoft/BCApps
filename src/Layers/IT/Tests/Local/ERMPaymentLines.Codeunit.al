@@ -1,3 +1,4 @@
+#if not CLEAN30
 codeunit 144164 "ERM Payment Lines"
 {
     // // [FEATURE] [Payment Lines]
@@ -81,6 +82,115 @@ codeunit 144164 "ERM Payment Lines"
         IsInitialized: Boolean;
         VendorBalanceErr: Label 'Vendor Ledger Entries are not applied.';
         RemainingAmountErr: Label 'Remaining Amount must be %1.', Comment = 'Field Value.';
+
+#if not CLEAN30
+    [Test]
+    [Scope('OnPrem')]
+    procedure FeatureSwitchDisablesLegacyInstallmentPosting()
+    var
+        SalesHeader: Record "Sales Header";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        LibraryInstallments: Codeunit Microsoft.Foundation.PaymentTerms."Library - ERM Installments";
+        PaymentTermsCode: Code[10];
+        PostedInvoiceNo: Code[20];
+    begin
+        Initialize();
+        LibraryInstallments.SetFeatureEnabled(false);
+        PaymentTermsCode := CreatePaymentTerms();
+        CreateSalesDocument(SalesHeader, SalesHeader."Document Type"::Invoice, '', PaymentTermsCode);
+        PostedInvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::Invoice);
+        CustLedgerEntry.SetRange("Document No.", PostedInvoiceNo);
+        Assert.RecordCount(CustLedgerEntry, 2);
+
+        LibraryInstallments.SetFeatureEnabled(true);
+        CreateSalesDocument(SalesHeader, SalesHeader."Document Type"::Invoice, '', PaymentTermsCode);
+        PostedInvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        CustLedgerEntry.SetRange("Document No.", PostedInvoiceNo);
+        Assert.RecordCount(CustLedgerEntry, 1);
+        LibraryInstallments.SetFeatureEnabled(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure FeatureSwitchPreservesLegacyPurchasePostingAcrossToggle()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        LibraryInstallments: Codeunit Microsoft.Foundation.PaymentTerms."Library - ERM Installments";
+        PaymentTermsCode: Code[10];
+        PostedInvoiceNo: Code[20];
+        EmptyGuid: Guid;
+    begin
+        // [SCENARIO] Legacy purchase splitting resumes after disabling the global feature without creating global plans.
+        Initialize();
+        LibraryInstallments.SetFeatureEnabled(false);
+        PaymentTermsCode := CreatePaymentTerms();
+        CreatePurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '', PaymentTermsCode, '');
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VerifyPurchaseInstallmentEntries(PostedInvoiceNo, 2, EmptyGuid);
+
+        LibraryInstallments.SetFeatureEnabled(true);
+        CreatePurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '', PaymentTermsCode, '');
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VerifyPurchaseInstallmentEntries(PostedInvoiceNo, 1, EmptyGuid);
+
+        LibraryInstallments.SetFeatureEnabled(false);
+        CreatePurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '', PaymentTermsCode, '');
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VerifyPurchaseInstallmentEntries(PostedInvoiceNo, 2, EmptyGuid);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GlobalPurchaseScheduleDoesNotAlsoUseLegacyPaymentLines()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        LibraryInstallments: Codeunit Microsoft.Foundation.PaymentTerms."Library - ERM Installments";
+        PlanID: Guid;
+        PostedInvoiceNo: Code[20];
+    begin
+        // [SCENARIO] Coexisting legacy and global rules produce exactly the three global purchase installments, not a second split.
+        Initialize();
+        LibraryInstallments.CreatePurchaseInvoice(PurchaseHeader, PurchaseLine, '');
+        PlanID := PurchaseHeader."Installment Plan ID";
+        LibraryInstallments.SetFeatureEnabled(false);
+        CreatePaymentLines(PurchaseHeader."Payment Terms Code", 50);
+        CreatePaymentLines(PurchaseHeader."Payment Terms Code", 50);
+        LibraryInstallments.SetFeatureEnabled(true);
+
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        VerifyPurchaseInstallmentEntries(PostedInvoiceNo, 3, PlanID);
+        LibraryInstallments.SetFeatureEnabled(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GlobalFeatureBlocksLegacyPaymentTermsPageWithoutDeletingRules()
+    var
+        PaymentLines: Record "Payment Lines";
+        LibraryInstallments: Codeunit Microsoft.Foundation.PaymentTerms."Library - ERM Installments";
+        PaymentTermsLines: TestPage "Payment Terms Lines";
+        PaymentTermsCode: Code[10];
+    begin
+        // [SCENARIO] The global feature blocks the legacy editor but preserves reusable legacy rules for rollback.
+        Initialize();
+        LibraryInstallments.SetFeatureEnabled(false);
+        PaymentTermsCode := CreatePaymentTerms();
+        LibraryInstallments.SetFeatureEnabled(true);
+
+        asserterror PaymentTermsLines.OpenEdit();
+
+        Assert.ExpectedError('Legacy Italian payment installments are unavailable');
+        LibraryInstallments.SetFeatureEnabled(false);
+        PaymentLines.SetRange(Type, PaymentLines.Type::"Payment Terms");
+        PaymentLines.SetRange(Code, PaymentTermsCode);
+        Assert.RecordCount(PaymentLines, 2);
+        PaymentTermsLines.OpenEdit();
+        PaymentTermsLines.Close();
+    end;
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -1464,6 +1574,7 @@ codeunit 144164 "ERM Payment Lines"
         Assert.AreEqual(0, Vendor.Balance, VendorBalanceErr);
     end;
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure AppliesToDocNoShouldBringCorrectDueDateAsPerSelectedLineOfPostedPurchaseInvoiceWithSplitPayment()
@@ -1494,7 +1605,9 @@ codeunit 144164 "ERM Payment Lines"
         GetVendorLedgerEntry(VendorLedgerEntry, PurchInvHeader."No.", 2);
         VerifyGetAppliesToDocDueDate(GenJournalLine."Journal Batch Name", VendorLedgerEntry."Due Date");
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure AppliesToDocNoShouldBringCorrectDueDateAsPerSelectedLineOfPostedSalesInvoiceWithSplitPayment()
@@ -1525,7 +1638,9 @@ codeunit 144164 "ERM Payment Lines"
         GetCustLedgerEntry(CustLedgerEntry, SalesInvoiceHeader."No.", 2);
         VerifyGetAppliesToDocDueDate(GenJournalLine."Journal Batch Name", CustLedgerEntry."Due Date");
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     procedure AppliesToDocNoAppliesPaymentSecondOccurrenceInvoiceWhenSecondOccurrence()
     var
@@ -1589,6 +1704,7 @@ codeunit 144164 "ERM Payment Lines"
                 RemainingAmountErr,
                 VendorLedgerEntry[2]."Remaining Amount"));
     end;
+#endif
 
     local procedure Initialize()
     begin
@@ -1780,6 +1896,28 @@ codeunit 144164 "ERM Payment Lines"
         BankAccount.Validate(ABI, ABICode);
         BankAccount.Modify(true);
         exit(BankAccount."No.");
+    end;
+
+    local procedure VerifyPurchaseInstallmentEntries(PostedInvoiceNo: Code[20]; ExpectedCount: Integer; ExpectedPlanID: Guid)
+    var
+        Invoice: Record "Purch. Inv. Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        OriginalAmount: Decimal;
+    begin
+        Invoice.Get(PostedInvoiceNo);
+        Invoice.TestField("Installment Plan ID", ExpectedPlanID);
+        Invoice.CalcFields("Amount Including VAT");
+        VendorLedgerEntry.SetRange("Vendor No.", Invoice."Pay-to Vendor No.");
+        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::Invoice);
+        VendorLedgerEntry.SetRange("Document No.", PostedInvoiceNo);
+        Assert.RecordCount(VendorLedgerEntry, ExpectedCount);
+        VendorLedgerEntry.FindSet();
+        repeat
+            VendorLedgerEntry.TestField("Installment Plan ID", ExpectedPlanID);
+            VendorLedgerEntry.CalcFields("Original Amount");
+            OriginalAmount += VendorLedgerEntry."Original Amount";
+        until VendorLedgerEntry.Next() = 0;
+        Assert.AreEqual(-Invoice."Amount Including VAT", OriginalAmount, 'Legacy and global engines must never duplicate the invoice liability.');
     end;
 
     local procedure CreatePaymentTerms(): Code[10]
@@ -2207,6 +2345,7 @@ codeunit 144164 "ERM Payment Lines"
         PostedPurchaseCreditMemosPage.Close();
     end;
 
+#if not CLEAN30
     local procedure CreateGenJournalLineWithAppliesToOccurrence(
         var GenJournalLine: Record "Gen. Journal Line"; AccountType: Enum "Gen. Journal Account Type"; AccountNo: Code[20]; Amount: Decimal;
         DocumentType: Enum "Gen. Journal Document Type"; AppliesToDocType: Enum "Gen. Journal Document Type"; AppliesToDocNo: Code[20]; AppliesToOccurrenceNo: Integer)
@@ -2220,6 +2359,7 @@ codeunit 144164 "ERM Payment Lines"
         GenJournalLine.Validate("Applies-to Occurrence No.", AppliesToOccurrenceNo);
         GenJournalLine.Modify(true);
     end;
+#endif
 
     local procedure CreatePaymentGeneralBatch(var GenJournalBatch: Record "Gen. Journal Batch")
     var
@@ -2230,19 +2370,23 @@ codeunit 144164 "ERM Payment Lines"
         LibraryERM.CreateGenJournalBatch(GenJournalBatch, GenJournalTemplate.Name);
     end;
 
+#if not CLEAN30
     local procedure GetVendorLedgerEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry"; DocumentNo: Code[20]; DocumentOccurrence: Integer)
     begin
         VendorLedgerEntry.SetRange("Document No.", DocumentNo);
         VendorLedgerEntry.SetRange("Document Occurrence", DocumentOccurrence);
         VendorLedgerEntry.FindFirst();
     end;
+#endif
 
+#if not CLEAN30
     local procedure GetCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; DocumentNo: Code[20]; DocumentOccurrence: Integer)
     begin
         CustLedgerEntry.SetRange("Document No.", DocumentNo);
         CustLedgerEntry.SetRange("Document Occurrence", DocumentOccurrence);
         CustLedgerEntry.FindFirst();
     end;
+#endif
 
     local procedure VerifyGetAppliesToDocDueDate(JournalBatchName: Code[10]; DueDate: Date)
     var
@@ -2327,4 +2471,5 @@ codeunit 144164 "ERM Payment Lines"
         PurchaseInvoice.Close();
     end;
 }
+#endif
 

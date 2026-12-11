@@ -96,7 +96,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         CFWorksheetLine.Insert();
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
         ExpectedDate := DocumentDate;
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -164,7 +164,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
         ExpectedDate := CFWorksheetLine."Document Date";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -234,7 +234,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
         ExpectedDate := CFWorksheetLine."Document Date";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -303,7 +303,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
         ExpectedDate := CFWorksheetLine."Document Date";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -383,7 +383,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedDate := CalcDate(PaymentTerms."Discount Date Calculation", CFWorksheetLine."Document Date");
         ExpectedAmount := Round(CFWorksheetLine."Amount (LCY)" * (100 - LibraryCFHelper.GetPmtTermsDiscountPercentage(PaymentTerms)) / 100);
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -433,7 +433,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedDate := CalcDate(PaymentTerms."Discount Date Calculation", CFWorksheetLine."Document Date");
         ExpectedAmount := Round(CFWorksheetLine."Amount (LCY)" * (100 - LibraryCFHelper.GetPmtTermsDiscountPercentage(PaymentTerms)) / 100);
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -483,7 +483,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedDate := CalcDate(PaymentTerms."Due Date Calculation", CFWorksheetLine."Document Date");
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -535,7 +535,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedDate := CalcDate(PaymentTerms."Due Date Calculation", CFWorksheetLine."Document Date");
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -568,7 +568,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
 
         CFWorksheetLine."Document Date" := 0D;
         CFWorksheetLine.Insert();
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         CFWorksheetLine.Delete();
     end;
@@ -602,7 +602,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         CFWorksheetLine."Document Date" := WorkDate();
         CFWorksheetLine.Insert();
         Amount := Round(CFWorksheetLine."Amount (LCY)" * (100 - LibraryCFHelper.GetPmtTermsDiscountPercentage(PaymentTerms)) / 100);
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date",
@@ -617,6 +617,15 @@ codeunit 134557 "ERM Cash Flow UnitTests"
           StrSubstNo(IncorrectField, CFWorksheetLine.FieldCaption("Amount (LCY)"), Amount, CFWorksheetLine."Amount (LCY)"));
 
         CFWorksheetLine.Delete();
+    end;
+
+    local procedure CalculateCFAmountAndCFDate(var CFWorksheetLine: Record "Cash Flow Worksheet Line")
+    begin
+#if not CLEAN30
+        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+#else
+        CFWorksheetLine.CalculateCFAmountAndCFDate();
+#endif
     end;
 
     local procedure PreFillCFWorksheetLine(var CFWorksheetLine: Record "Cash Flow Worksheet Line"; CashFlowNo: Code[20]; TestDescription: Text[100]; PaymentTermsCode: Code[10])
@@ -2124,8 +2133,13 @@ codeunit 134557 "ERM Cash Flow UnitTests"
 
     local procedure SetPaymentTermsDiscountPercentage(PaymentTermsCode: Code[20]; DiscountPercentage: Decimal)
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         PaymentLines.SetRange(Type, PaymentLines.Type::"Payment Terms");
         PaymentLines.SetRange(Code, PaymentTermsCode);
         PaymentLines.FindSet();
@@ -2133,18 +2147,32 @@ codeunit 134557 "ERM Cash Flow UnitTests"
             PaymentLines.Validate("Discount %", DiscountPercentage);
             PaymentLines.Modify();
         until PaymentLines.Next() = 0;
+#else
+        PaymentTerms.Get(PaymentTermsCode);
+        PaymentTerms.Validate("Discount %", DiscountPercentage);
+        PaymentTerms.Modify();
+#endif
     end;
 
     local procedure CreatePaymentTerms(var PaymentTerms: Record "Payment Terms"; DueDateFormula: Text; DiscountDateFormula: Text; DiscountPercentage: Decimal)
+#if not CLEAN30
     var
         PaymentLines: Record "Payment Lines";
+#endif
     begin
         LibraryERM.CreatePaymentTerms(PaymentTerms);
+#if not CLEAN30
         LibraryERM.GetPaymentLines(PaymentLines, PaymentTerms.Code);
         Evaluate(PaymentLines."Due Date Calculation", DueDateFormula);
         Evaluate(PaymentLines."Discount Date Calculation", DiscountDateFormula);
         PaymentLines.Validate("Discount %", DiscountPercentage);
         PaymentLines.Modify(true);
+#else
+        Evaluate(PaymentTerms."Due Date Calculation", DueDateFormula);
+        Evaluate(PaymentTerms."Discount Date Calculation", DiscountDateFormula);
+        PaymentTerms.Validate("Discount %", DiscountPercentage);
+        PaymentTerms.Modify(true);
+#endif
     end;
 
     [Test]

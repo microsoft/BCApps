@@ -305,6 +305,7 @@ codeunit 161300 "Create Italian Data"
         PaymentTerms.Description := X3060Days;
         if PaymentTerms.Insert() then;
 
+#if not CLEAN30
         Window.Update(1, PaymentLines.TableCaption());
 
         LineNo := 0;
@@ -358,6 +359,15 @@ codeunit 161300 "Create Italian Data"
             Evaluate(PaymentLines."Discount Date Calculation", '<0D>');
             if PaymentLines.Insert() then;
         end;
+
+#else
+        Window.Update(1, PaymentTermInstallment.TableCaption());
+        InsertPaymentTermInstallment('306090', 10000, 33, '<30D+CM>');
+        InsertPaymentTermInstallment('306090', 20000, 33, '<60D+CM>');
+        InsertPaymentTermInstallment('306090', 30000, 34, '<90D+CM>');
+        InsertPaymentTermInstallment('3060', 10000, 50, '<30D>');
+        InsertPaymentTermInstallment('3060', 20000, 50, '<60D>');
+#endif
 
         Window.Update(1, Customer.TableCaption());
 
@@ -891,7 +901,11 @@ codeunit 161300 "Create Italian Data"
         XxDAY: Label 'DAY';
         XxPCS: Label 'PCS';
         PaymentTerms: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTermInstallment: Record "Payment Term Installment";
+#endif
         PaymentMethod: Record "Payment Method";
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
@@ -933,6 +947,20 @@ codeunit 161300 "Create Italian Data"
         LineNo: Integer;
         xPostingDescription: Label 'Posting Description';
         MakeAdjust: Codeunit "Make Adjustments";
+
+#if CLEAN30
+    local procedure InsertPaymentTermInstallment(PaymentTermsCode: Code[10]; InstallmentLineNo: Integer; PaymentPercent: Decimal; DueDateCalculation: Text[30])
+    begin
+        PaymentTermInstallment.Init();
+        PaymentTermInstallment."Payment Terms Code" := PaymentTermsCode;
+        PaymentTermInstallment."Line No." := InstallmentLineNo;
+        PaymentTermInstallment."Allocation Type" := PaymentTermInstallment."Allocation Type"::Percentage;
+        PaymentTermInstallment."Payment %" := PaymentPercent;
+        Evaluate(PaymentTermInstallment."Due Date Calculation", DueDateCalculation);
+        Evaluate(PaymentTermInstallment."Discount Date Calculation", '<0D>');
+        if PaymentTermInstallment.Insert() then;
+    end;
+#endif
 
     local procedure InsertVATRegister("Code": Code[10]; Type: Option; Description: Text[30])
     begin
