@@ -568,7 +568,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         TempJobSourcePurchLine: Record "Purchase Line" temporary;
         JobLineViews: Dictionary of [Integer, List of [Text]];
         JobLineGLEntryNos: Dictionary of [Integer, List of [Integer]];
-        GLEntryNo: Integer;
+        GLEntryNo: BigInteger;
         LineCount: Integer;
     begin
         PurchHeader := DocumentHeaderVar;
@@ -775,6 +775,14 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine."Recipient Bank Account" := PurchHeader."Vendor Bank Acc. Code";
         GenJnlLine."Generate AutoInvoices" := PurchHeader."Generate Autoinvoices" or PurchHeader."Generate Autocredit Memo";
         GenJnlLine."AutoDoc. No." := InvoicePostingParameters."Auto Document No.";
+        GenJnlLine."Purch. Invoice Type" := PurchHeader."Invoice Type";
+        GenJnlLine."Purch. Cr. Memo Type" := PurchHeader."Cr. Memo Type";
+        GenJnlLine."Purch. Special Scheme Code" := PurchHeader."Special Scheme Code";
+        GenJnlLine."Correction Type" := PurchHeader."Correction Type";
+        GenJnlLine."Corrected Invoice No." := PurchHeader."Corrected Invoice No.";
+        GenJnlLine."Succeeded Company Name" := PurchHeader."Succeeded Company Name";
+        GenJnlLine."Succeeded VAT Registration No." := PurchHeader."Succeeded VAT Registration No.";
+        GenJnlLine."ID Type" := PurchHeader."ID Type";
         OnPostLedgerEntryOnCopyHeaderFields(GenJnlLine, PurchHeader);
         OnPostLedgerEntryOnAfterCopyToGenJnlLine(GenJnlLine, PurchHeader);
 
@@ -906,7 +914,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         VendorLedgerEntry.FindLast();
     end;
 
-    local procedure RunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"): Integer
+    local procedure RunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"): BigInteger
     begin
         PurchPostInvoiceEvents.RunOnBeforeRunGenJnlPostLine(GenJnlLine, GenJnlPostLine);
         exit(GenJnlPostLine.RunWithCheck(GenJnlLine));
