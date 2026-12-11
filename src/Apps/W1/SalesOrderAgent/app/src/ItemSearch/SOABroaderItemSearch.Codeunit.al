@@ -22,6 +22,7 @@ codeunit 4596 "SOA Broader Item Search"
         BroaderItemSearch(ItemFilter, SearchFilter, DummyCandidateArray);
     end;
 
+    [TryFunction]
     internal procedure BroaderItemSearch(var ItemFilter: Text; SearchFilter: Text; var CandidateArray: JsonArray)
     var
         BroaderItemSearchFunc: Codeunit "SOA Broader Item Search Func";
@@ -32,16 +33,16 @@ codeunit 4596 "SOA Broader Item Search"
         MaximumQueryResultsToRank: Integer;
         Top: Integer;
     begin
-        if AICall(BroaderItemSearchFunc, BuildBroaderItemSearchSystemPrompt(), ItemFilter, SearchFilter) then begin
-            BroaderItemSearchFunc.GetBroaderSearchResults(ItemFilter, CandidateArray);
-            BroaderItemSearchFunc.GetSearchParameters(ExtractedItemEntities, SearchQuery, IncludeSynonyms, UseContextAwareRanking, MaximumQueryResultsToRank, Top);
+        Clear(ItemFilter);
+        Clear(CandidateArray);
+        AICall(BroaderItemSearchFunc, BuildBroaderItemSearchSystemPrompt(), ItemFilter, SearchFilter);
+        BroaderItemSearchFunc.GetBroaderSearchResults(ItemFilter, CandidateArray);
+        BroaderItemSearchFunc.GetSearchParameters(ExtractedItemEntities, SearchQuery, IncludeSynonyms, UseContextAwareRanking, MaximumQueryResultsToRank, Top);
 
-            OnAfterBroaderSearchLog(ItemFilter, ExtractedItemEntities, SearchQuery, IncludeSynonyms, UseContextAwareRanking, MaximumQueryResultsToRank, Top);
-        end;
+        OnAfterBroaderSearchLog(ItemFilter, ExtractedItemEntities, SearchQuery, IncludeSynonyms, UseContextAwareRanking, MaximumQueryResultsToRank, Top);
     end;
 
     [NonDebuggable]
-    [TryFunction]
     local procedure AICall(var BroaderItemSearchFunc: Codeunit "SOA Broader Item Search Func"; SystemPromptTxt: SecretText; var ItemFilter: Text; SearchFilter: Text)
     var
         AzureOpenAI: Codeunit "Azure OpenAi";
@@ -51,6 +52,7 @@ codeunit 4596 "SOA Broader Item Search"
         AOAIChatCompletionParams: Codeunit "AOAI Chat Completion Params";
         AOAIChatMessages: Codeunit "AOAI Chat Messages";
         CompletionAnswer: Text;
+        BroaderItemSearchFailedErr: Label 'Broader item search failed. Status code: %1.', Comment = '%1 = status code of the AI operation.';
     begin
         // Generate OpenAI Completion
         AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT56CeresLatest());
@@ -61,17 +63,19 @@ codeunit 4596 "SOA Broader Item Search"
 
         BroaderItemSearchFunc.SetSearchQuery(SearchFilter);
         AOAIChatMessages.AddTool(BroaderItemSearchFunc);
+        AOAIChatMessages.SetToolInvokePreference(Enum::"AOAI Tool Invoke Preference"::Manual);
 
         AOAIChatMessages.SetPrimarySystemMessage(SystemPromptTxt);
         AOAIChatMessages.AddUserMessage(SearchFilter);
 
         AzureOpenAI.GenerateChatCompletion(AOAIChatMessages, AOAIChatCompletionParams, AOAIOperationResponse);
-        if AOAIOperationResponse.IsSuccess() then begin
-            CompletionAnswer := AOAIOperationResponse.GetResult();
-            if AOAIOperationResponse.IsFunctionCall() then
-                foreach AOAIFunctionResponse in AOAIOperationResponse.GetFunctionResponses() do
-                    ItemFilter := BroaderItemSearchFunc.Execute(AOAIFunctionResponse.GetArguments());
-        end;
+        if not AOAIOperationResponse.IsSuccess() then
+            Error(BroaderItemSearchFailedErr, AOAIOperationResponse.GetStatusCode());
+
+        CompletionAnswer := AOAIOperationResponse.GetResult();
+        if AOAIOperationResponse.IsFunctionCall() then
+            foreach AOAIFunctionResponse in AOAIOperationResponse.GetFunctionResponses() do
+                ItemFilter := BroaderItemSearchFunc.Execute(AOAIFunctionResponse.GetArguments());
     end;
 
     [NonDebuggable]
@@ -84,7 +88,6 @@ codeunit 4596 "SOA Broader Item Search"
         exit(BroaderItemSearchSystemPrompt);
     end;
 
-    [TryFunction]
     internal procedure SearchBroader(ItemResultsArray: JsonArray; SearchQuery: Text; Top: Integer; MaximumQueryResultsToRank: Integer; IncludeSynonyms: Boolean; UseContextAwareRanking: Boolean; var ItemFilter: Text; var CandidateArray: JsonArray)
     var
         Item: Record "Item";

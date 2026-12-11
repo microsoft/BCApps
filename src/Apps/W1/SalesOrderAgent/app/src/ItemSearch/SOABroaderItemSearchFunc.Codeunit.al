@@ -43,17 +43,20 @@ codeunit 4597 "SOA Broader Item Search Func" implements "AOAI Function"
         ItemsResults: JsonToken;
         ItemFilter: Text;
     begin
+        Clear(SearchResultFilter);
+        Clear(SearchResultCandidates);
         if Arguments.Get('results', ItemsResults) then begin
             ItemResultsArray := ItemsResults.AsArray();
+            if ItemResultsArray.Count() = 0 then
+                exit('');
+
             Top := 5;
             MaximumQueryResultsToRank := 25;
             IncludeSynonyms := false;
             UseContextAwareRanking := true;
-            Clear(SearchResultCandidates);
-            if BroaderItemSearch.SearchBroader(ItemResultsArray, SearchQuery, Top, MaximumQueryResultsToRank, IncludeSynonyms, UseContextAwareRanking, ItemFilter, SearchResultCandidates) then begin
-                SearchResultFilter := ItemFilter;
-                exit(ItemFilter);
-            end;
+            BroaderItemSearch.SearchBroader(ItemResultsArray, SearchQuery, Top, MaximumQueryResultsToRank, IncludeSynonyms, UseContextAwareRanking, ItemFilter, SearchResultCandidates);
+            SearchResultFilter := ItemFilter;
+            exit(ItemFilter);
         end;
     end;
 

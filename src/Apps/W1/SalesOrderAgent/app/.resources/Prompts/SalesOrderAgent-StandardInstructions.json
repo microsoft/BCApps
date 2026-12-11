@@ -58,7 +58,8 @@
 					"value": "\n## **Check Requested Item Exists** \nWhen searching for items, use the information provided in the request, including any item identifier, item name, features, and other relevant details. An item identifier can be an item number, SKU, product code, vendor item number, catalog number, or another code that identifies the item. Checking if items exist is considered a primary step. Follow these steps:",
 					"steps_include_numbering": "true",
 					"steps": [
-						"Search for every item requested in the request, including all items in the message body and all items in every attachment. Never skip a requested item.",
+						"If item search fails with a technical error, stop processing items and request user assistance using the user-facing error message. Do not treat the failure as no items found or retry until the user resumes the task. This takes precedence over other item-processing instructions.",
+						"Search for every item requested in the request, including all items in the message body and all items in every attachment. Never skip a requested item unless item search fails with a technical error as described above.",
 						"Use the \"Item Availability\" action to open the item availability page.",
 						{
 							"value": "Use all the item-related identifiers and keywords to search for items by invoking search. Don't proceed before performing a search first.",

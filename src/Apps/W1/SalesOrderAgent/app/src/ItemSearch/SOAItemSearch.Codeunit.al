@@ -23,12 +23,16 @@ codeunit 4591 "SOA Item Search"
         AgentTaskID: BigInteger;
         TaskMessageContent: Text;
         TaskMessageContentLoaded: Boolean;
+        ItemSearchFailed: Boolean;
         ResolvedItemVariants: Dictionary of [Text, Code[10]];
+        ItemSearchUnavailableErr: Label 'Item search could not be completed due to a technical problem. The agent could not check the requested items. Please try again later. If the problem persists, contact your administrator.';
+        ItemSearchFailedTelemetryMsg: Label 'Item search failed. Further item searches are disabled for this agent execution.', Locked = true;
         NotificationMsg: Label 'The available inventory for item %1 is lower than the entered quantity at this location at the requested shipment date.', Comment = '%1=Item Description';
         NotificationCTPDateMsg: Label 'Earliest possible shipping date for the new quantity is %1.', Comment = '%1=Earliest Shipment Date';
 
     procedure SetAgentTaskID(NewAgentTaskID: BigInteger)
     begin
+        ItemSearchFailed := false;
         if AgentTaskID = NewAgentTaskID then
             exit;
 
@@ -47,6 +51,34 @@ codeunit 4591 "SOA Item Search"
 
     [TryFunction]
     local procedure GetItemFilters(var ItemFilter: Text; SearchPrimaryKeyWords: List of [Text]; var SearchType: Text)
+    begin
+        Clear(ItemFilter);
+        if ItemSearchFailed then
+            Error(ItemSearchUnavailableErr);
+
+        ClearLastError();
+        if TryGetItemFilters(ItemFilter, SearchPrimaryKeyWords, SearchType) then
+            exit;
+
+        HandleItemSearchFailure(ItemFilter, 'SOAItemSearchFailed');
+    end;
+
+    local procedure HandleItemSearchFailure(var ItemFilter: Text; TelemetryEventId: Text)
+    var
+        ErrorCallStack: Text;
+        TelemetryDimensions: Dictionary of [Text, Text];
+    begin
+        ErrorCallStack := GetLastErrorCallStack();
+        ItemSearchFailed := true;
+        Clear(ItemFilter);
+        TelemetryDimensions.Add('AgentTaskId', Format(AgentTaskID));
+        TelemetryDimensions.Add('ALCallStack', ErrorCallStack);
+        Session.LogMessage(TelemetryEventId, ItemSearchFailedTelemetryMsg, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, TelemetryDimensions);
+        Error(ItemSearchUnavailableErr);
+    end;
+
+    [TryFunction]
+    local procedure TryGetItemFilters(var ItemFilter: Text; SearchPrimaryKeyWords: List of [Text]; var SearchType: Text)
     var
         Item: Record Item;
         GlobalItemSearch: Codeunit "Global Item Search";
@@ -217,6 +249,9 @@ codeunit 4591 "SOA Item Search"
         ApplyAvailabilityFilter: Boolean;
         ItemSelectorUsed: Boolean;
     begin
+        if ItemSearchFailed then
+            Error(ItemSearchUnavailableErr);
+
         MatchingItem := true;
         OriginalFilterGroup := Rec.FilterGroup();
         Rec.FilterGroup(-1);
@@ -236,10 +271,12 @@ codeunit 4591 "SOA Item Search"
         if SearchKeyWordsTrimmed.Count() = 0 then
             exit;
         if not GetItemFilters(ItemFilter, SearchKeyWordsTrimmed, SearchType) then //Search for the items using the entity search
-            exit;
+            Error(ItemSearchUnavailableErr);
 
         if (ItemFilter = '') and (SplitSearchKeywords <> '') then begin
-            BroaderItemSearch.BroaderItemSearch(ItemFilter, SplitSearchKeywords.TrimEnd(','), CandidateArray);
+            ClearLastError();
+            if not BroaderItemSearch.BroaderItemSearch(ItemFilter, SplitSearchKeywords.TrimEnd(','), CandidateArray) then
+                HandleItemSearchFailure(ItemFilter, 'SOABroaderItemSearchFailed');
             MatchingItem := false;
             SearchType := 'broader_item_search';
         end;
