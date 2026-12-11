@@ -163,4 +163,81 @@ codeunit 148063 "Date Order Invt. Change CZL"
         ItemLedgerEntry.SetRange(Open, true);
         Assert.AreEqual(0, ItemLedgerEntry.Count(), 'No opened item ledger entry expected for item.');
     end;
+
+    [Test]
+    procedure CostAdjustmentUsesLaterGLPostingDate()
+    begin
+        VerifyCostAdjustmentPostingDate(CalcDate('<-14D>', Today()), CalcDate('<-7D>', Today()));
+    end;
+
+    [Test]
+    procedure CostAdjustmentUsesLaterCZPostingDate()
+    begin
+        VerifyCostAdjustmentPostingDate(CalcDate('<-1D>', Today()), CalcDate('<-1D>', Today()));
+    end;
+
+    local procedure VerifyCostAdjustmentPostingDate(CZPostingDate: Date; ExpectedPostingDate: Date)
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TestItem: Record Item;
+        NegativeItemLedgerEntry: Record "Item Ledger Entry";
+        UserSetup: Record "User Setup";
+        ValueEntry: Record "Value Entry";
+        LibraryCosting: Codeunit "Library - Costing";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        BlankDateFormula: DateFormula;
+        OriginalPostingDate: Date;
+    begin
+        Initialize();
+        LibraryInventory.SetAutomaticCostAdjmtNever();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Allow Posting From" := 0D;
+        GeneralLedgerSetup."Allow Posting To" := 0D;
+        GeneralLedgerSetup."Allow Posting From DateFormula" := BlankDateFormula;
+        GeneralLedgerSetup."Allow Posting To DateFormula" := BlankDateFormula;
+        GeneralLedgerSetup."Closed Per. Entry Pos.Date CZL" := CZPostingDate;
+        GeneralLedgerSetup."Rounding Date CZL" := 0D;
+        GeneralLedgerSetup.Modify();
+        if UserSetup.Get(UserId()) then
+            UserSetup.Delete();
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup."Posting Date Check on Posting" := false;
+        PurchasesPayablesSetup.Modify();
+
+        OriginalPostingDate := CalcDate('<-2M>', Today());
+        LibraryInventory.CreateItem(TestItem);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
+        PurchaseHeader.Validate("Posting Date", OriginalPostingDate);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, TestItem."No.", 1);
+        PurchaseLine.Validate("Direct Unit Cost", 10);
+        PurchaseLine.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+        LibraryInventory.PostNegativeAdjustment(TestItem, '', '', '', 1, OriginalPostingDate, 0);
+        PurchaseLine.Find();
+        PurchaseLine.Validate("Direct Unit Cost", 20);
+        PurchaseLine.Modify(true);
+        PurchaseHeader.Find();
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+
+        GeneralLedgerSetup.Get();
+        Evaluate(GeneralLedgerSetup."Allow Posting From DateFormula", '<-7D>');
+        GeneralLedgerSetup.Validate("Allow Posting From DateFormula");
+        Evaluate(GeneralLedgerSetup."Allow Posting To DateFormula", '<+1M>');
+        GeneralLedgerSetup.Validate("Allow Posting To DateFormula");
+        GeneralLedgerSetup.Modify();
+
+        LibraryCosting.AdjustCostItemEntries(TestItem."No.", '');
+
+        NegativeItemLedgerEntry.SetRange("Item No.", TestItem."No.");
+        NegativeItemLedgerEntry.SetRange("Entry Type", NegativeItemLedgerEntry."Entry Type"::"Negative Adjmt.");
+        NegativeItemLedgerEntry.FindFirst();
+        ValueEntry.SetRange("Item Ledger Entry No.", NegativeItemLedgerEntry."Entry No.");
+        ValueEntry.SetRange(Adjustment, true);
+        ValueEntry.FindFirst();
+        Assert.AreEqual(ExpectedPostingDate, ValueEntry."Posting Date", ValueEntry.FieldCaption("Posting Date"));
+    end;
 }
