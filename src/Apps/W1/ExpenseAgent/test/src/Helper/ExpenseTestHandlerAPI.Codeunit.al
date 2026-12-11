@@ -50,7 +50,7 @@ codeunit 148307 "Expense Test Handler API"
     end;
 
     /// <summary>
-    /// Applies all default settings, as the "Apply default settings" action on the Expense Agent setup page does.
+    /// Applies all default settings, as the "Apply default settings" action on the Expense Management Setup page does.
     /// This includes the country VAT rates, which Configure does not seed. Errors are not handled, so the caller
     /// receives the original error.
     /// Example: curl.exe -X POST "http://localhost:7047/Navision_NAV/ODataV4/ExpenseTestHandler_ApplyDefaultSettings?company=4d77b30a-3dc5-f011-9c12-7ced8d9e45e7" -u username:password -H "Content-Type: application/json" -H "Accept: application/json" -d "{}"
