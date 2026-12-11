@@ -6920,6 +6920,17 @@
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
       "skipInstallOnPrem": true
     },
+    "Payables Agent Development Tools": {
+      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\W1\\PayablesAgent\\dev",
+      "supportedCountries": "W1",
+      "isTest": true,
+      "isInternal": true,
+      "runStaticCodeAnalysis": true,
+      "logLevel": "warning",
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
+      "skipInstallOnPrem": true
+    },
     "VAT Audit Reports GB": {
       "projectPath": "$env:INETROOT\\App\\Apps\\GB\\VATReporting\\app",
       "dvdFolder": "Applications\\VATReporting\\Source",
