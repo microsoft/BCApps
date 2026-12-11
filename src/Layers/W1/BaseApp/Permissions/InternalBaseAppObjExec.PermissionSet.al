@@ -43,6 +43,7 @@ permissionset 23 "Internal BaseApp Obj. - Exec"
                   Codeunit "Contact Business Relation" = X,
                   Codeunit "Data Admin. Page Notification" = X,
                   Codeunit "Email Address Lookup Subs" = X,
+                  codeunit "Emit Database Missing Indexes" = X,
                   codeunit "Emit Database Wait Statistics" = X,
                   Codeunit "Environment Cleanup Subs" = X,
                   Codeunit "Lookup State Manager" = X,
