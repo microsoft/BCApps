@@ -78,10 +78,10 @@ codeunit 11820 "Delivery Reminders Mgt."
 
     internal procedure IsDACH(): Boolean
     var
-        EnvironmentInformation: Codeunit "Environment Information";
 #if not CLEANSCHEMA33
         TableMetadata: Record "Table Metadata";
 #endif
+        EnvironmentInformation: Codeunit "Environment Information";
     begin
         if UpperCase(EnvironmentInformation.GetApplicationFamily()) in ['AT', 'DE', 'CH', 'DACH'] then
             exit(true);

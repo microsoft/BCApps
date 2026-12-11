@@ -53,10 +53,12 @@ codeunit 11821 "Delivery Reminders Migration"
 
     internal procedure InitializeCompany()
     var
-        Management: Codeunit "Delivery Reminders Mgt.";
 #if not CLEAN30
         FeatureKey: Record "Feature Key";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
+#endif
+        Management: Codeunit "Delivery Reminders Mgt.";
+#if not CLEAN30
         FeatureManagementFacade: Codeunit "Feature Management Facade";
 #endif
     begin
