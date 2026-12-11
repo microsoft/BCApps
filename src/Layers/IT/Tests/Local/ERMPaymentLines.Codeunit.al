@@ -110,6 +110,86 @@ codeunit 144164 "ERM Payment Lines"
         Assert.RecordCount(CustLedgerEntry, 1);
         LibraryInstallments.SetFeatureEnabled(false);
     end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure FeatureSwitchPreservesLegacyPurchasePostingAcrossToggle()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        LibraryInstallments: Codeunit Microsoft.Foundation.PaymentTerms."Library - ERM Installments";
+        PaymentTermsCode: Code[10];
+        PostedInvoiceNo: Code[20];
+        EmptyGuid: Guid;
+    begin
+        // [SCENARIO] Legacy purchase splitting resumes after disabling the global feature without creating global plans.
+        Initialize();
+        LibraryInstallments.SetFeatureEnabled(false);
+        PaymentTermsCode := CreatePaymentTerms();
+        CreatePurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '', PaymentTermsCode, '');
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VerifyPurchaseInstallmentEntries(PostedInvoiceNo, 2, EmptyGuid);
+
+        LibraryInstallments.SetFeatureEnabled(true);
+        CreatePurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '', PaymentTermsCode, '');
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VerifyPurchaseInstallmentEntries(PostedInvoiceNo, 1, EmptyGuid);
+
+        LibraryInstallments.SetFeatureEnabled(false);
+        CreatePurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '', PaymentTermsCode, '');
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VerifyPurchaseInstallmentEntries(PostedInvoiceNo, 2, EmptyGuid);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GlobalPurchaseScheduleDoesNotAlsoUseLegacyPaymentLines()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        LibraryInstallments: Codeunit Microsoft.Foundation.PaymentTerms."Library - ERM Installments";
+        PlanID: Guid;
+        PostedInvoiceNo: Code[20];
+    begin
+        // [SCENARIO] Coexisting legacy and global rules produce exactly the three global purchase installments, not a second split.
+        Initialize();
+        LibraryInstallments.CreatePurchaseInvoice(PurchaseHeader, PurchaseLine, '');
+        PlanID := PurchaseHeader."Installment Plan ID";
+        LibraryInstallments.SetFeatureEnabled(false);
+        CreatePaymentLines(PurchaseHeader."Payment Terms Code", 50);
+        CreatePaymentLines(PurchaseHeader."Payment Terms Code", 50);
+        LibraryInstallments.SetFeatureEnabled(true);
+
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        VerifyPurchaseInstallmentEntries(PostedInvoiceNo, 3, PlanID);
+        LibraryInstallments.SetFeatureEnabled(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GlobalFeatureBlocksLegacyPaymentTermsPageWithoutDeletingRules()
+    var
+        PaymentLines: Record "Payment Lines";
+        LibraryInstallments: Codeunit Microsoft.Foundation.PaymentTerms."Library - ERM Installments";
+        PaymentTermsLines: TestPage "Payment Terms Lines";
+        PaymentTermsCode: Code[10];
+    begin
+        // [SCENARIO] The global feature blocks the legacy editor but preserves reusable legacy rules for rollback.
+        Initialize();
+        LibraryInstallments.SetFeatureEnabled(false);
+        PaymentTermsCode := CreatePaymentTerms();
+        LibraryInstallments.SetFeatureEnabled(true);
+
+        asserterror PaymentTermsLines.OpenEdit();
+
+        Assert.ExpectedError('Legacy Italian payment installments are unavailable');
+        LibraryInstallments.SetFeatureEnabled(false);
+        PaymentLines.SetRange(Type, PaymentLines.Type::"Payment Terms");
+        PaymentLines.SetRange(Code, PaymentTermsCode);
+        Assert.RecordCount(PaymentLines, 2);
+        PaymentTermsLines.OpenEdit();
+        PaymentTermsLines.Close();
+    end;
 #endif
 
     [Test]
@@ -1816,6 +1896,28 @@ codeunit 144164 "ERM Payment Lines"
         BankAccount.Validate(ABI, ABICode);
         BankAccount.Modify(true);
         exit(BankAccount."No.");
+    end;
+
+    local procedure VerifyPurchaseInstallmentEntries(PostedInvoiceNo: Code[20]; ExpectedCount: Integer; ExpectedPlanID: Guid)
+    var
+        Invoice: Record "Purch. Inv. Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        OriginalAmount: Decimal;
+    begin
+        Invoice.Get(PostedInvoiceNo);
+        Invoice.TestField("Installment Plan ID", ExpectedPlanID);
+        Invoice.CalcFields("Amount Including VAT");
+        VendorLedgerEntry.SetRange("Vendor No.", Invoice."Pay-to Vendor No.");
+        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::Invoice);
+        VendorLedgerEntry.SetRange("Document No.", PostedInvoiceNo);
+        Assert.RecordCount(VendorLedgerEntry, ExpectedCount);
+        VendorLedgerEntry.FindSet();
+        repeat
+            VendorLedgerEntry.TestField("Installment Plan ID", ExpectedPlanID);
+            VendorLedgerEntry.CalcFields("Original Amount");
+            OriginalAmount += VendorLedgerEntry."Original Amount";
+        until VendorLedgerEntry.Next() = 0;
+        Assert.AreEqual(-Invoice."Amount Including VAT", OriginalAmount, 'Legacy and global engines must never duplicate the invoice liability.');
     end;
 
     local procedure CreatePaymentTerms(): Code[10]
