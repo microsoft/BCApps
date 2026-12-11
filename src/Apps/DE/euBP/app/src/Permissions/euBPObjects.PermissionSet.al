@@ -6,7 +6,7 @@ namespace Microsoft.euBP;
 
 permissionset 6549 "euBP - Objects"
 {
-    Access = Public;
+    Access = Internal;
     Assignable = false;
 
     Permissions = table "euBP Setup" = X,

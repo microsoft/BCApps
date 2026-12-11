@@ -7,7 +7,7 @@ namespace Microsoft.euBP;
 permissionset 6548 "euBP - Edit"
 {
     Caption = 'euBP - Edit', MaxLength = 30;
-    Access = Public;
+    Access = Internal;
     Assignable = true;
 
     IncludedPermissionSets = "euBP - Read";

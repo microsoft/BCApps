@@ -13,6 +13,8 @@ using Microsoft.Sales.Receivables;
 
 codeunit 6545 "euBP XML Mgt."
 {
+    Access = Internal;
+
     var
         LohnRootMissingErr: Label 'The imported LOHN payload must have root element EntgeltDaten.';
         LohnRequiredNodeMissingErr: Label 'The imported LOHN payload must contain node %1.', Comment = '%1 = Node name';

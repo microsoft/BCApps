@@ -8,6 +8,7 @@ using Microsoft.Finance.AuditFileExport;
 
 codeunit 6546 "euBP - Initialize"
 {
+    Access = Internal;
     Subtype = Install;
 
     trigger OnInstallAppPerCompany()
