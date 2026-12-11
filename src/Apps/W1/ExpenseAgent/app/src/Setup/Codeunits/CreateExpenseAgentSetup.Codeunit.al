@@ -67,8 +67,6 @@ codeunit 6970 "Create Expense Agent Setup"
             ExpenseAgentSetup."Reduction for Lunch %" := 30;
         if ExpenseAgentSetup."Reduction for Dinner %" = 0 then
             ExpenseAgentSetup."Reduction for Dinner %" := 20;
-        if not ExpenseAgentSetup."Enable Anti-Corp. Statement" then
-            ExpenseAgentSetup."Enable Anti-Corp. Statement" := true;
         if ExpenseAgentSetup."Default Mileage UOM" = '' then
             ExpenseAgentSetup."Default Mileage UOM" := GetDefaultMileageUOM();
         ExpenseAgentSetup.Modify(false);
