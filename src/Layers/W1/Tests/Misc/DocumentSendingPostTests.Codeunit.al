@@ -442,6 +442,45 @@ codeunit 139197 DocumentSendingPostTests
     end;
 
     [Test]
+    [HandlerFunctions('SelectSendingOptionHandler,EmailDialogHandlerNo,CloseEmailEditorHandler')]
+    procedure SendPostedInvoiceElectronicDocEmailForCustomerWithoutSendingProfile()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        DocumentSendingProfile: Record "Document Sending Profile";
+        PostedDocumentVariant: Variant;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 664516] Send a posted sales invoice by email with an electronic document attachment when the customer has no document sending profile
+        Initialize();
+
+        // [GIVEN] Default document sending profile with E-Mail = "Yes (Prompt for Settings)" and E-Mail Attachment = "Electronic Document"
+        InitializeDocumentSendingProfile(DocumentSendingProfile, DocumentSendingProfile."E-Mail Attachment"::"Electronic Document",
+          DocumentSendingProfile.Printer::No,
+          DocumentSendingProfile."E-Mail"::"Yes (Prompt for Settings)");
+
+        // [GIVEN] Customer "C" with an email address and a blank Document Sending Profile
+        CreateCustomerWithEmail(Customer);
+        Customer.Validate("Document Sending Profile", '');
+        Customer.Modify(true);
+
+        // [GIVEN] Posted sales invoice "I" for customer "C"
+        CreateAndPostSalesHeaderAndLine(PostedDocumentVariant, Customer, SalesHeader."Document Type"::Invoice);
+        SalesInvoiceHeader := PostedDocumentVariant;
+        SalesInvoiceHeader.SetRecFilter();
+
+        // [WHEN] Send "I" with E-Mail = "Yes (Prompt for Settings)" and E-Mail Attachment = "Electronic Document"
+        LibraryVariableStorage.Enqueue(DocumentSendingProfile);
+        LibraryVariableStorage.Enqueue(Customer."E-Mail");
+        LibraryVariableStorage.Enqueue(SalesInvoiceHeader."No.");
+        SalesInvoiceHeader.SendRecords();
+
+        // [THEN] The Email Editor opens for "I" with the electronic document attached (verified in EmailDialogHandlerNo)
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('SelectSendingOptionHandler,EmailDialogHandlerNo,CloseEmailEditorHandler,PrintInvoiceHandler,ConfirmHandler')]
     [Scope('OnPrem')]
     procedure TestEmailAndPrintPostedInvoiceByUsingDefaultRule()
