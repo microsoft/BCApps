@@ -180,7 +180,8 @@ table 39 "Purchase Line"
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
             ValidateTableRelation = false;
-            TableRelation = if (Type = const(" ")) "Standard Text"
+            TableRelation =
+            if (Type = const(" ")) "Standard Text"
             else
             if (Type = const("G/L Account"), "System-Created Entry" = const(false)) "G/L Account" where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
             else
@@ -276,9 +277,6 @@ table 39 "Purchase Line"
                 InitHeaderDefaults(PurchHeader, TempPurchLine);
                 UpdateLeadTimeFields();
                 UpdateDates();
-#if not CLEAN27
-                "Reverse Charge Item" := false;
-#endif
 
                 OnAfterAssignHeaderValues(Rec, PurchHeader);
 
@@ -423,7 +421,7 @@ table 39 "Purchase Line"
 
                 GetDefaultBin();
                 CheckWMS();
-                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLocation("Location Code") then
+                if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
                     Rec.Validate("Receipt on Invoice", false);
 
                 if "Document Type" = "Document Type"::"Return Order" then
@@ -438,7 +436,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Posting Group';
             Editable = false;
-            TableRelation = if (Type = const(Item)) "Inventory Posting Group"
+            TableRelation =
+            if (Type = const(Item)) "Inventory Posting Group"
             else
             if (Type = const("Fixed Asset")) "FA Posting Group";
         }
@@ -471,7 +470,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Description';
             ToolTip = 'Specifies a description of the entry of the product to be purchased. To add a non-transactional text line, fill in the Description field only.';
-            TableRelation = if (Type = const("G/L Account"), "System-Created Entry" = const(false)) "G/L Account".Name where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
+            TableRelation =
+            if (Type = const("G/L Account"), "System-Created Entry" = const(false)) "G/L Account".Name where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
             else
             if (Type = const("G/L Account"), "System-Created Entry" = const(true)) "G/L Account".Name
             else
@@ -1096,9 +1096,23 @@ table 39 "Purchase Line"
             end;
 
             trigger OnValidate()
+            var
+                ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+                PurchLineReserve: Codeunit "Purch. Line-Reserve";
+                SynchronizeApplication: Boolean;
             begin
                 if "Appl.-to Item Entry" <> 0 then
                     "Location Code" := CheckApplToItemLedgEntry();
+                if "Appl.-to Item Entry" <> xRec."Appl.-to Item Entry" then
+                    if IsCreditDocType() then begin
+                        SynchronizeApplication :=
+                            ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", "Appl.-to Item Entry");
+                        if not SynchronizeApplication then
+                            SynchronizeApplication :=
+                                ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", xRec."Appl.-to Item Entry");
+                    end;
+                if SynchronizeApplication then
+                    PurchLineReserve.SynchronizeApplToItemEntry(Rec, xRec."Appl.-to Item Entry");
             end;
         }
         field(40; "Shortcut Dimension 1 Code"; Code[20])
@@ -1368,7 +1382,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Sales Order No.';
             Editable = false;
-            TableRelation = if ("Drop Shipment" = const(true)) "Sales Header"."No." where("Document Type" = const(Order));
+            TableRelation =
+            if ("Drop Shipment" = const(true)) "Sales Header"."No." where("Document Type" = const(Order));
 
             trigger OnValidate()
             begin
@@ -1382,7 +1397,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Sales Order Line No.';
             Editable = false;
-            TableRelation = if ("Drop Shipment" = const(true)) "Sales Line"."Line No." where("Document Type" = const(Order),
+            TableRelation =
+            if ("Drop Shipment" = const(true)) "Sales Line"."Line No." where("Document Type" = const(Order),
                                                                                             "Document No." = field("Sales Order No."));
 
             trigger OnValidate()
@@ -1589,20 +1605,8 @@ table 39 "Purchase Line"
                                 end;
                         end;
 
-#if not CLEAN27
-                    GetPurchSetup();
-                    if ("VAT Bus. Posting Group" = PurchSetup."Reverse Charge VAT Posting Gr.") and
-                       (PurchHeader."VAT Bus. Posting Group" <> PurchSetup."Domestic Vendors") and
-                       (not "Reverse Charge Item")
-                    then
-                        FieldError("VAT Bus. Posting Group", StrSubstNo(Text1041002, "VAT Bus. Posting Group"));
-                    if (not "Reverse Charge Item") and
-                       ("VAT Bus. Posting Group" = PurchSetup."Reverse Charge VAT Posting Gr.")
-                    then
-                        FieldError("VAT Bus. Posting Group", StrSubstNo(Text1041003, "VAT Bus. Posting Group"));
-#endif
 
-                    ShouldUpdateUnitCost := PurchHeader."Prices Including VAT" and (Rec.Type in [Rec.Type::"G/L Account", Rec.Type::Item, Rec.Type::Resource]);
+                    ShouldUpdateUnitCost := PurchHeader."Prices Including VAT" and (Rec.Type in [Rec.Type::Item, Rec.Type::Resource]);
                     OnValidateVATProdPostingGroupOnAfterCalcShouldUpdateUnitCost(Rec, VATPostingSetup, ShouldUpdateUnitCost);
                     if ShouldUpdateUnitCost then
                         Validate("Direct Unit Cost",
@@ -2736,7 +2740,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item), "Document Type" = filter(<> "Credit Memo" & <> "Return Order")) "Item Variant".Code where("Item No." = field("No."), Blocked = const(false), "Purchasing Blocked" = const(false))
+            TableRelation =
+            if (Type = const(Item), "Document Type" = filter(<> "Credit Memo" & <> "Return Order")) "Item Variant".Code where("Item No." = field("No."), Blocked = const(false), "Purchasing Blocked" = const(false))
             else
             if (Type = const(Item), "Document Type" = filter("Credit Memo" | "Return Order")) "Item Variant".Code where("Item No." = field("No."), Blocked = const(false));
 
@@ -2808,7 +2813,8 @@ table 39 "Purchase Line"
         {
             Caption = 'Bin Code';
             ToolTip = 'Specifies the bin where the items are picked or put away.';
-            TableRelation = if ("Document Type" = filter(Order | Invoice),
+            TableRelation =
+            if ("Document Type" = filter(Order | Invoice),
                                 Quantity = filter(< 0)) "Bin Content"."Bin Code" where("Location Code" = field("Location Code"),
                                                                                      "Item No." = field("No."),
                                                                                      "Variant Code" = field("Variant Code"))
@@ -2904,7 +2910,8 @@ table 39 "Purchase Line"
         field(5407; "Unit of Measure Code"; Code[10])
         {
             Caption = 'Unit of Measure Code';
-            TableRelation = if (Type = const(Item),
+            TableRelation =
+            if (Type = const(Item),
                                 "No." = filter(<> '')) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             if (Type = const(Resource), "No." = filter(<> '')) "Resource Unit of Measure".Code where("Resource No." = field("No."))
@@ -3259,7 +3266,8 @@ table 39 "Purchase Line"
         {
             AccessByPermission = TableData "Drop Shpt. Post. Buffer" = R;
             Caption = 'Special Order Sales No.';
-            TableRelation = if ("Special Order" = const(true)) "Sales Header"."No." where("Document Type" = const(Order));
+            TableRelation =
+            if ("Special Order" = const(true)) "Sales Header"."No." where("Document Type" = const(Order));
 
             trigger OnValidate()
             begin
@@ -3271,7 +3279,8 @@ table 39 "Purchase Line"
         {
             AccessByPermission = TableData "Drop Shpt. Post. Buffer" = R;
             Caption = 'Special Order Sales Line No.';
-            TableRelation = if ("Special Order" = const(true)) "Sales Line"."Line No." where("Document Type" = const(Order),
+            TableRelation =
+            if ("Special Order" = const(true)) "Sales Line"."Line No." where("Document Type" = const(Order),
                                                                                             "Document No." = field("Special Order Sales No."));
 
             trigger OnValidate()
@@ -3306,7 +3315,8 @@ table 39 "Purchase Line"
         {
             AccessByPermission = TableData "Item Reference" = R;
             Caption = 'Item Reference Unit of Measure';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
         }
         field(5727; "Item Reference Type"; Enum "Item Reference Type")
         {
@@ -3917,13 +3927,8 @@ table 39 "Purchase Line"
             Caption = 'Reverse Charge Item';
             Editable = false;
             ObsoleteReason = 'Moved to Reverse Charge VAT GB app';
-#if CLEAN27
             ObsoleteState = Removed;
             ObsoleteTag = '30.0';
-#else
-            ObsoleteState = Pending;
-            ObsoleteTag = '27.0';
-#endif
         }
 #endif
         field(12100; "No. of Fixed Asset Cards"; Integer)
@@ -4173,9 +4178,6 @@ table 39 "Purchase Line"
         end;
         LockTable();
         OnInsertOnAfterLockTable(Rec, CurrFieldNo);
-#if not CLEAN27
-        DomesticVendorWarning();
-#endif
         if ("Deferral Code" <> '') and (GetDeferralAmount() <> 0) then
             UpdateDeferralAmounts();
         PurchHeader."No." := '';
@@ -4201,9 +4203,6 @@ table 39 "Purchase Line"
         if ((Quantity <> 0) or (xRec.Quantity <> 0)) and ItemExists(xRec."No.") then
             PurchLineReserve.VerifyChange(Rec, xRec);
         OnAfterModifyOnAfterVerifyChange(Rec, CurrFieldNo);
-#if not CLEAN27
-        DomesticVendorWarning();
-#endif
     end;
 
     trigger OnRename()
@@ -4216,7 +4215,7 @@ table 39 "Purchase Line"
     procedure SetSkipEnsurePositiveLineNo(NewSkipEnsurePositiveLineNo: Boolean)
     begin
     end;
-#endif    
+#endif
 
     var
         PurchHeader: Record "Purchase Header";
@@ -4308,11 +4307,6 @@ table 39 "Purchase Line"
 #pragma warning disable AA0470
         Text054: Label 'The quantity that you are trying to invoice is greater than the quantity in return shipment %1.';
         Text99000000: Label 'You cannot change %1 when the purchase order is associated to a production order.';
-#if not CLEAN27
-        Text1041000: Label 'Warning: You have selected an item that is subject to Reverse Charge VAT. Please check that the VAT Code %1 in the %2 field is correct. If necessary, update this field before posting. ';
-        Text1041002: Label 'cannot be %1. %1 can only be used for domestic customers and vendors. ';
-        Text1041003: Label 'cannot be %1. %1 can only be used for reverse charge items. ';
-#endif
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         MustNotBeSpecifiedErr: Label 'must not be specified when %1 = %2', Comment = '%1 - the field name, %2 - the field value';
@@ -4563,6 +4557,8 @@ table 39 "Purchase Line"
         "Inbound Whse. Handling Time" := PurchHeader."Inbound Whse. Handling Time";
         "Order Date" := PurchHeader."Order Date";
         Rec."Receipt on Invoice" := PurchHeader."Receipt on Invoice";
+        if Rec."Receipt on Invoice" and not MatchedOrderLineMgmt.IsReceiptOnInvoiceAllowedForLine(Rec) then
+            Rec."Receipt on Invoice" := false;
 
         OnAfterInitHeaderDefaults(Rec, PurchHeader, TempPurchLine);
     end;
@@ -4865,9 +4861,6 @@ table 39 "Purchase Line"
         "Item Category Code" := Item."Item Category Code";
         "Allow Item Charge Assignment" := true;
         PrepaymentMgt.SetPurchPrepaymentPct(Rec, PurchHeader."Posting Date");
-#if not CLEAN27
-        "Reverse Charge Item" := Item."Reverse Charge Applies";
-#endif
         if IsInventoriableItem() then
             PostingSetupMgt.CheckInvtPostingSetupInventoryAccount("Location Code", "Posting Group");
 
@@ -5357,7 +5350,8 @@ table 39 "Purchase Line"
         if IsHandled then
             exit(Result);
 
-        if "Blanket Order Line No." = 0 then exit;
+        if "Blanket Order Line No." = 0 then
+            exit;
         BlanketOrderPurchaseLine.SetLoadFields("Direct Unit Cost", "Line Discount %");
         OnBlanketOrderIsRelatedOnAfterSetLoadFields(BlanketOrderPurchaseLine);
         if BlanketOrderPurchaseLine.Get("Document Type"::"Blanket Order", "Blanket Order No.", "Blanket Order Line No.") then
@@ -5506,6 +5500,7 @@ table 39 "Purchase Line"
     var
         Item: Record Item;
         DiscountAmountPerQty: Decimal;
+        VATDifferencePerQty: Decimal;
         ShouldCalcStandardUnitCostLCY: Boolean;
         IsHandled: Boolean;
     begin
@@ -5516,12 +5511,15 @@ table 39 "Purchase Line"
 
         GetPurchHeader();
         GetGLSetup();
-        if Quantity = 0 then
-            DiscountAmountPerQty := 0
-        else
+        if Quantity = 0 then begin
+            DiscountAmountPerQty := 0;
+            VATDifferencePerQty := 0;
+        end else begin
             DiscountAmountPerQty :=
               Round(("Line Discount Amount" + "Inv. Discount Amount") / Quantity,
                 GLSetup."Unit-Amount Rounding Precision");
+            VATDifferencePerQty := Round("VAT Difference" / Quantity, GLSetup."Unit-Amount Rounding Precision");
+        end;
         OnUpdateUnitCostOnAfterCalcDiscountAmountPerQty(Rec, DiscountAmountPerQty);
 
         if "VAT Calculation Type" = "VAT Calculation Type"::"Full VAT" then
@@ -5530,7 +5528,7 @@ table 39 "Purchase Line"
             if PurchHeader."Prices Including VAT" then
                 "Unit Cost" :=
                   ("Direct Unit Cost" - DiscountAmountPerQty) * (1 + "Indirect Cost %" / 100) / (1 + GetVATPct() / 100) +
-                  GetOverheadRateFCY() - "VAT Difference"
+                  GetOverheadRateFCY() - VATDifferencePerQty
             else
                 "Unit Cost" :=
                   ("Direct Unit Cost" - DiscountAmountPerQty) * (1 + "Indirect Cost %" / 100) +
@@ -8022,7 +8020,9 @@ table 39 "Purchase Line"
                 FieldError(Quantity, Text030);
         ItemLedgEntry.Get("Appl.-to Item Entry");
         ItemLedgEntry.TestField(Positive, true);
-        ItemLedgEntry.CheckTrackingDoesNotExist(RecordId, FieldCaption("Appl.-to Item Entry"));
+        ItemLedgEntry.CheckTrackingDoesNotExist(
+            RecordId, FieldCaption("Appl.-to Item Entry"), "No.",
+            "Appl.-to Item Entry", IsCreditDocType());
 
         ItemLedgEntry.TestField("Item No.", "No.");
         ItemLedgEntry.TestField("Variant Code", "Variant Code");
@@ -8181,7 +8181,7 @@ table 39 "Purchase Line"
     /// </summary>
     /// <param name="GetPrices">
     /// If true, it recalculates amounts from unit cost of the purchase line,
-    /// otherwise it sets the amounts directly from the purchase line.
+    /// otherwise it restores the purchase line's project prices and initializes costs from LCY in project currency.
     /// </param>
     procedure CreateTempJobJnlLine(GetPrices: Boolean)
     var
@@ -8211,15 +8211,13 @@ table 39 "Purchase Line"
 
         if not GetPrices then begin
             if xRec."Line No." <> 0 then begin
-                TempJobJnlLine."Unit Cost" := xRec."Unit Cost";
-                TempJobJnlLine."Unit Cost (LCY)" := xRec."Unit Cost (LCY)";
+                TempJobJnlLine.Validate("Unit Cost (LCY)", xRec."Unit Cost (LCY)");
                 TempJobJnlLine."Unit Price" := xRec."Job Unit Price";
                 TempJobJnlLine."Line Amount" := xRec."Job Line Amount";
                 TempJobJnlLine."Line Discount %" := xRec."Job Line Discount %";
                 TempJobJnlLine."Line Discount Amount" := xRec."Job Line Discount Amount";
             end else begin
-                TempJobJnlLine."Unit Cost" := "Unit Cost";
-                TempJobJnlLine."Unit Cost (LCY)" := "Unit Cost (LCY)";
+                TempJobJnlLine.Validate("Unit Cost (LCY)", "Unit Cost (LCY)");
                 TempJobJnlLine."Unit Price" := "Job Unit Price";
                 TempJobJnlLine."Line Amount" := "Job Line Amount";
                 TempJobJnlLine."Line Discount %" := "Job Line Discount %";
@@ -9066,21 +9064,6 @@ table 39 "Purchase Line"
         OnAfterUpdateDimensionsFromJobTask(Rec);
     end;
 
-#if not CLEAN27
-    [Obsolete('Moved to Reverse Charge VAT GB app', '27.0')]
-    local procedure DomesticVendorWarning()
-    begin
-        GetGLSetup();
-        GetPurchSetup();
-        GetPurchHeader();
-        if (CurrFieldNo = 0) and GLSetup."Threshold applies" and
-           (PurchHeader."VAT Registration No." <> '') and
-           (Type = Type::Item) and "Reverse Charge Item" and
-           ("VAT Bus. Posting Group" = PurchSetup."Domestic Vendors")
-        then
-            Message(Text1041000, "VAT Bus. Posting Group", FieldCaption("VAT Bus. Posting Group"));
-    end;
-#endif
 
     local procedure UpdateItemReference()
     var
@@ -9596,10 +9579,13 @@ table 39 "Purchase Line"
         if PurchHeader."Document Type" <> PurchHeader."Document Type"::Invoice then begin
             OutstandingAmountExclTax := CalculateOutstandingAmountExclTax();
             "Prepayment VAT Difference" := 0;
-            if not PrePaymentLineAmountEntered then begin
-                "Prepmt. Line Amount" := Round((OutstandingAmountExclTax) * "Prepayment %" / 100, Currency."Amount Rounding Precision");
-                "Prepmt. Line Amount" := "Prepmt. Line Amount" + "Prepmt Amt Deducted";
-            end;
+            if not PrePaymentLineAmountEntered then
+                if IsFullyPrepaidWithUnchangedAmount() then
+                    "Prepmt. Line Amount" := "Prepmt. Amt. Inv."
+                else begin
+                    "Prepmt. Line Amount" := Round((OutstandingAmountExclTax) * "Prepayment %" / 100, Currency."Amount Rounding Precision");
+                    "Prepmt. Line Amount" := "Prepmt. Line Amount" + "Prepmt Amt Deducted";
+                end;
             PrePaymentLineAmountEntered := false;
         end;
 
@@ -10393,11 +10379,21 @@ table 39 "Purchase Line"
         if not ("Copied From Posted Doc." and IsCreditDocType()) then
             exit;
 
+        if "Return Shipment No." <> '' then
+            exit;
+
         if not IsNonInventoriableItem() then
             exit;
 
         if Abs("Quantity (Base)") > Abs(xPurchaseLine."Quantity (Base)") then
             FieldError(Quantity, StrSubstNo(CorrectiveCreditMemoQtyIncreaseErr, xPurchaseLine.Quantity));
+    end;
+
+    local procedure IsFullyPrepaidWithUnchangedAmount(): Boolean
+    begin
+        exit(
+          ("Prepayment %" = 100) and ("Prepmt. Amt. Inv." <> 0) and
+          ("Line Amount" - "Inv. Discount Amount" = "Prepmt. Amt. Inv."));
     end;
 
     [IntegrationEvent(false, false)]

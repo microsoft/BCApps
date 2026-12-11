@@ -16,6 +16,8 @@ using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Inventory.Item;
 using Microsoft.Peppol;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
@@ -42,7 +44,9 @@ codeunit 139236 "PEPPOL BIS BillingTests"
 
     var
         LibraryService: Codeunit "Library - Service";
+        LibraryAltCustVATReg: Codeunit "Library - Alt. Cust. VAT Reg.";
         LibraryInventory: Codeunit "Library - Inventory";
+        LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
@@ -56,6 +60,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         WrongFileNameErr: Label 'File name should be: %1', Comment = '%1 - Client File Name';
         InvoiceNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2', Locked = true;
         CreditNoteNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2', Locked = true;
+        OrderNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:Order-2', Locked = true;
 
     [Test]
     [Scope('OnPrem')]
@@ -96,6 +101,110 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         VerifyCustomerEndpoint(Customer."VAT Registration No.", GetVATSchemaID(Customer."Country/Region Code"));
         // [THEN] <TaxCurrencyCode> is not exported, one <TaxTotal> node in XML (TFS 389982)
         VerifyTaxTotalNode('Invoice', 1);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceBeforeAndAfterAlternativeVATChange()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        TempBlob: Codeunit "Temp Blob";
+        FormatCode: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A posted invoice retains its German VAT identity and Italian address after alternative setup changes.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" selects the German alternative VAT registration of Italian customer "C" before posting.
+        SalesInvoiceHeader.Get(CreatePostSalesDocWithAlternativeVAT("Sales Document Type"::Invoice, AltCustVATReg));
+        SalesInvoiceHeader.SetRecFilter();
+        FormatCode := CreateBISElectronicDocumentFormatSalesInvoice();
+
+        // [WHEN] The invoice is exported as PEPPOL BIS.
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, FormatCode, TempBlob);
+
+        // [THEN] The buyer endpoint and tax identifier are German while its postal country remains Italian.
+        InitXPathXMLReaderForInvoice(TempBlob);
+        VerifyGermanBuyerVATWithItalianAddress();
+
+        // [GIVEN] The alternative VAT number changes after the invoice was posted.
+        AltCustVATReg.Validate("VAT Registration No.", 'DE987654321');
+        AltCustVATReg.Modify(true);
+
+        // [WHEN] The posted invoice is exported again.
+        Clear(TempBlob);
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, FormatCode, TempBlob);
+
+        // [THEN] The original posted fiscal identifier and country are retained.
+        InitXPathXMLReaderForInvoice(TempBlob);
+        VerifyGermanBuyerVATWithItalianAddress();
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoWithAlternativeVATCountry()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A sales credit memo exports its alternative VAT country independently of the buyer postal country.
+        Initialize();
+
+        // [GIVEN] Credit memo "SC" selects a German alternative registration for Italian customer "C" before posting.
+        SalesCrMemoHeader.Get(CreatePostSalesDocWithAlternativeVAT("Sales Document Type"::"Credit Memo", AltCustVATReg));
+        SalesCrMemoHeader.SetRecFilter();
+
+        // [WHEN] The credit memo is exported as PEPPOL BIS.
+        PEPPOLXMLExportToBlob(SalesCrMemoHeader, CreateBISElectronicDocumentFormatSalesCrMemo(), TempBlob);
+
+        // [THEN] The buyer endpoint and tax identifier are German while its postal country remains Italian.
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        VerifyGermanBuyerVATWithItalianAddress();
+    end;
+
+    [Test]
+    procedure ExportServiceInvoiceWithDifferentVATCountry()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Service invoice conversion preserves the document VAT country for PEPPOL buyer identification.
+        Initialize();
+
+        // [GIVEN] Service invoice "SI" is posted for Italian customer "C" with a German VAT country and number.
+        ServiceInvoiceHeader.Get(CreatePostServiceDocWithDifferentVATCountry("Service Document Type"::Invoice));
+        ServiceInvoiceHeader.SetRecFilter();
+
+        // [WHEN] The service invoice is exported as PEPPOL BIS.
+        PEPPOLXMLExportToBlob(ServiceInvoiceHeader, CreateBISElectronicDocumentFormatServiceInvoice(), TempBlob);
+
+        // [THEN] The buyer endpoint and tax identifier are German while its postal country remains Italian.
+        InitXPathXMLReaderForInvoice(TempBlob);
+        VerifyGermanBuyerVATWithItalianAddress();
+    end;
+
+    [Test]
+    procedure ExportServiceCreditMemoWithDifferentVATCountry()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Service credit memo conversion preserves the document VAT country for PEPPOL buyer identification.
+        Initialize();
+
+        // [GIVEN] Service credit memo "SC" is posted for Italian customer "C" with a German VAT country and number.
+        ServiceCrMemoHeader.Get(CreatePostServiceDocWithDifferentVATCountry("Service Document Type"::"Credit Memo"));
+        ServiceCrMemoHeader.SetRecFilter();
+
+        // [WHEN] The service credit memo is exported as PEPPOL BIS.
+        PEPPOLXMLExportToBlob(ServiceCrMemoHeader, CreateBISElectronicDocumentFormatServiceCrMemo(), TempBlob);
+
+        // [THEN] The buyer endpoint and tax identifier are German while its postal country remains Italian.
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        VerifyGermanBuyerVATWithItalianAddress();
     end;
 
     [Test]
@@ -514,6 +623,90 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         VerifyCustomerEndpoint(Customer."VAT Registration No.", GetVATSchemaID(Customer."Country/Region Code"));
         // [THEN] <TaxCurrencyCode> is not exported, one <TaxTotal> node in XML (TFS 389982)
         VerifyTaxTotalNode('CreditNote', 1);
+    end;
+
+    [Test]
+    procedure ExportXmlSalesCreditMemoBillingReference()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        Customer: Record Customer;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A credit memo exports the number and posting date of the invoice it applies to.
+        Initialize();
+
+        // [GIVEN] Customer "C" has a posted invoice and a posted credit memo referring to it.
+        Customer.Get(CreateCustomerWithAddressAndVATRegNo());
+        SalesInvoiceHeader.Get(CreatePostSalesDoc(Customer."No.", SalesHeader."Document Type"::Invoice));
+        SalesCrMemoHeader.Get(CreatePostSalesDoc(Customer."No.", SalesHeader."Document Type"::"Credit Memo"));
+        SalesCrMemoHeader."Applies-to Doc. Type" := SalesCrMemoHeader."Applies-to Doc. Type"::Invoice;
+        SalesCrMemoHeader."Applies-to Doc. No." := SalesInvoiceHeader."No.";
+        SalesCrMemoHeader.Modify();
+        SetShipToAddressOnCreditMemo(SalesCrMemoHeader);
+
+        // [WHEN] The credit memo is exported as PEPPOL BIS 3.0.
+        SalesCrMemoHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesCrMemoHeader, CreateBISElectronicDocumentFormatSalesCrMemo(), TempBlob);
+
+        // [THEN] The billing reference contains the invoice number and posting date.
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        VerifyCreditMemoBillingReference(SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date");
+    end;
+
+    [Test]
+    procedure ExportXmlSalesCreditMemoWithoutBillingReference()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        Customer: Record Customer;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A credit memo without an invoice to apply to does not export a billing reference.
+        Initialize();
+
+        // [GIVEN] Customer "C" has a posted credit memo without an invoice reference.
+        Customer.Get(CreateCustomerWithAddressAndVATRegNo());
+        SalesCrMemoHeader.Get(CreatePostSalesDoc(Customer."No.", SalesHeader."Document Type"::"Credit Memo"));
+        SalesCrMemoHeader."Applies-to Doc. Type" := SalesCrMemoHeader."Applies-to Doc. Type"::Invoice;
+        SalesCrMemoHeader."Applies-to Doc. No." := '';
+        SalesCrMemoHeader.Modify();
+        SetShipToAddressOnCreditMemo(SalesCrMemoHeader);
+
+        // [WHEN] The credit memo XML is generated without document validation.
+        SalesCrMemoHeader.SetRecFilter();
+        ExportCreditMemoWithFormatToBlob(SalesCrMemoHeader, Enum::"PEPPOL 3.0 Format"::"PEPPOL 3.0 - Sales", TempBlob);
+
+        // [THEN] The XML does not contain a billing reference.
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeAbsence('cac:BillingReference');
+    end;
+
+    [Test]
+    procedure SalesCreditMemoBillingReferenceClearsPreviousValues()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        PEPPOL30: Codeunit "PEPPOL30";
+        InvoiceDocRefID: Text;
+        InvoiceDocRefIssueDate: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Resolving a sales credit memo without an invoice reference clears values from a previous lookup.
+        Initialize();
+
+        // [GIVEN] A credit memo buffer without an invoice reference and previously populated output values.
+        SalesCrMemoHeader."Applies-to Doc. Type" := SalesCrMemoHeader."Applies-to Doc. Type"::Invoice;
+        InvoiceDocRefID := 'PREVIOUS-INVOICE';
+        InvoiceDocRefIssueDate := Format(WorkDate(), 0, 9);
+
+        // [WHEN] The sales credit memo is passed to the sales overload.
+        PEPPOL30.GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate);
+
+        // [THEN] Neither the previous invoice number nor its date is retained.
+        VerifyEmptyCreditMemoBillingReference(InvoiceDocRefID, InvoiceDocRefIssueDate);
     end;
 
     [Test]
@@ -936,6 +1129,77 @@ codeunit 139236 "PEPPOL BIS BillingTests"
     end;
 
     [Test]
+    procedure ExportXmlServiceCreditMemoBillingReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A service credit memo exports the number and posting date of the service invoice it applies to.
+        Initialize();
+
+        // [GIVEN] Customer "C" has a posted service invoice and a posted service credit memo referring to it.
+        CreateServiceCreditMemoWithInvoiceReference(ServiceCrMemoHeader, ServiceInvoiceHeader);
+
+        // [WHEN] The service credit memo is exported as PEPPOL BIS 3.0.
+        ServiceCrMemoHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(ServiceCrMemoHeader, CreateBISElectronicDocumentFormatServiceCrMemo(), TempBlob);
+
+        // [THEN] The billing reference contains the service invoice number and posting date.
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        VerifyCreditMemoBillingReference(ServiceInvoiceHeader."No.", ServiceInvoiceHeader."Posting Date");
+    end;
+
+    [Test]
+    procedure ExportXmlServiceCreditMemoUsesCustomBillingReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        PEPPOLTestDocumentProvider: Codeunit "PEPPOL Test Document Provider";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A legacy document provider supplies the service credit memo billing reference.
+        Initialize();
+
+        // [GIVEN] A service credit memo and a custom provider with a different invoice reference.
+        CreateServiceCreditMemoWithInvoiceReference(ServiceCrMemoHeader, ServiceInvoiceHeader);
+        PEPPOLTestDocumentProvider.SetBillingReference('CUSTOM-INVOICE', WorkDate());
+
+        // [WHEN] The credit memo is exported using the custom provider.
+        ExportServiceCreditMemoWithCustomProvider(ServiceCrMemoHeader, TempBlob);
+
+        // [THEN] The billing reference comes from the custom provider.
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        VerifyCreditMemoBillingReference('CUSTOM-INVOICE', WorkDate());
+    end;
+
+    [Test]
+    procedure ExportXmlServiceCreditMemoProviderSuppressesBillingReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        PEPPOLTestDocumentProvider: Codeunit "PEPPOL Test Document Provider";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A legacy document provider can omit a valid service invoice reference.
+        Initialize();
+
+        // [GIVEN] A linked service credit memo and a custom provider returning no reference.
+        CreateServiceCreditMemoWithInvoiceReference(ServiceCrMemoHeader, ServiceInvoiceHeader);
+        PEPPOLTestDocumentProvider.SetBillingReference('', 0D);
+
+        // [WHEN] The credit memo is exported using the custom provider.
+        ExportServiceCreditMemoWithCustomProvider(ServiceCrMemoHeader, TempBlob);
+
+        // [THEN] The provider suppresses the billing reference.
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeAbsence('cac:BillingReference');
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure ExportXml_PEPPOL_BIS3_ServiceCrMemo()
     var
@@ -964,6 +1228,8 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         LibraryXPathXMLReader.VerifyNodeValueByXPath('cac:AccountingCustomerParty//cbc:ID', Customer.GLN);
         LibraryXPathXMLReader.VerifyAttributeValue('cac:AccountingCustomerParty//cbc:ID', 'schemeID', GetGLNSchemeID());
         LibraryXPathXMLReader.VerifyNodeAbsence('//cac:OrderReference');
+        // [THEN] A service credit memo without an invoice reference does not export a billing reference.
+        LibraryXPathXMLReader.VerifyNodeAbsence('cac:BillingReference');
         // [THEN] <EndpointID> exported as '1234567890123' with GLN schema ID (TFS 340767)
         VerifyCustomerEndpoint(Customer.GLN, GetGLNSchemeID());
     end;
@@ -1396,7 +1662,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         SalesInvoiceHeader.Modify();
         MockTextSalesInvoiceLine(SalesInvoiceHeader."No.");
         ExpectedClientFileName := CopyStr(
-            StrSubstNo('%1 - %2 %3.%4', FileMgt.StripNotsupportChrInFileName(CompanyName), Format("Sales Document Type"::Invoice), SalesInvoiceHeader."No.", 'XML'), 1, 250);
+            StrSubstNo('%1 - %2 %3.%4', FileMgt.StripNotsupportChrInFileName(CompanyName), Format("Sales Document Type"::Invoice), SalesInvoiceHeader."No.", 'xml'), 1, 250);
 
         // [WHEN] Export Sales Invoice with PEPPOL BIS3
         SalesInvoiceHeader.SetRecFilter();
@@ -1582,6 +1848,211 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:TaxCategory/cbc:ID', GetTaxCategoryE());
     end;
 
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_PurchaseOrder()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        TempBlob: Codeunit "Temp Blob";
+        Quantity: Decimal;
+        UnitCost: Decimal;
+    begin
+        // [FEATURE] [Purchase Order]
+        // [SCENARIO] PEPPOL BIS3. Export an unposted Purchase Order to PEPPOL 3.0 Order XML
+        // [SCENARIO] and verify the general header identifiers, party info and a single order line are produced.
+        Initialize();
+
+        // [GIVEN] A vendor identified by GLN, and a Purchase Order with one item line
+        CreateVendorWithAddressAndGLN(Vendor);
+        Quantity := LibraryRandom.RandIntInRange(2, 10);
+        UnitCost := LibraryRandom.RandDecInRange(10, 100, 2);
+        CreatePurchaseOrderWithItemLine(PurchaseHeader, PurchaseLine, Vendor."No.", Quantity, UnitCost);
+        PurchaseHeader.Validate("Vendor Order No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Validate("Your Reference", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] The Purchase Order is exported with the PEPPOL 3.0 Purchase format
+        ExportPurchaseOrderToBlob(PurchaseHeader, TempBlob);
+
+        // [THEN] The PEPPOL Ordering 3.0 identifiers, order id, issue date, sales order id and buyer reference are exported
+        InitXPathXMLReaderForOrder(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cbc:CustomizationID', 'urn:fdc:peppol.eu:poacc:trns:order:3');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cbc:ProfileID', 'urn:fdc:peppol.eu:poacc:bis:ordering:3');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cbc:ID', PurchaseHeader."No.");
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cbc:IssueDate', Format(PurchaseHeader."Document Date", 0, 9));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cbc:SalesOrderID', PurchaseHeader."Vendor Order No.");
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cbc:CustomerReference', PurchaseHeader."Your Reference");
+
+        // [THEN] <SellerSupplierParty> has <EndpointID> = vendor's GLN with GLN schemeID
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('cac:SellerSupplierParty//cbc:EndpointID', Vendor.GLN);
+        LibraryXPathXMLReader.VerifyAttributeValue('cac:SellerSupplierParty//cbc:EndpointID', 'schemeID', GetGLNSchemeID());
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('cac:SellerSupplierParty//cac:PartyIdentification/cbc:ID', Vendor."No.");
+
+        // [THEN] Exactly one <OrderLine> is created for the single purchase line, with quantity and price
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('cac:OrderLine', 1);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('cac:OrderLine/cac:LineItem/cbc:Quantity', Format(Quantity, 0, 9));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('cac:OrderLine/cac:LineItem/cac:Price/cbc:PriceAmount', Format(UnitCost, 0, 9));
+
+        // [THEN] <AnticipatedMonetaryTotal>/<PayableAmount> equals the purchase line's own Amount Including VAT
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:AnticipatedMonetaryTotal/cbc:PayableAmount', Format(PurchaseLine."Amount Including VAT", 0, 9));
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_PurchOrder_NoCompanyVATRegNo()
+    var
+        CompanyInformation: Record "Company Information";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Purchase Order]
+        // [SCENARIO] PEPPOL BIS3. A company that identifies by GLN only must not export an empty
+        // [SCENARIO] <PartyTaxScheme><CompanyID>, because <CompanyID> is mandatory inside the optional block.
+        Initialize();
+
+        // [GIVEN] Company Information identified by GLN only, "VAT Registration No." is blank
+        CompanyInformation.Get();
+        CompanyInformation."VAT Registration No." := '';
+        CompanyInformation.Modify();
+
+        // [GIVEN] A Purchase Order with one item line
+        CreateVendorWithAddressAndGLN(Vendor);
+        CreatePurchaseOrderWithItemLine(
+          PurchaseHeader, PurchaseLine, Vendor."No.", LibraryRandom.RandIntInRange(1, 5), LibraryRandom.RandDecInRange(10, 100, 2));
+
+        // [WHEN] The Purchase Order is exported with the PEPPOL 3.0 Purchase format
+        ExportPurchaseOrderToBlob(PurchaseHeader, TempBlob);
+
+        // [THEN] <BuyerCustomerParty> has no <PartyTaxScheme> at all
+        InitXPathXMLReaderForOrder(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeAbsence('//cac:BuyerCustomerParty/cac:Party/cac:PartyTaxScheme');
+
+        // [THEN] The buyer is still identified by the company GLN in <PartyLegalEntity><CompanyID>
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+          '//cac:BuyerCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID', CompanyInformation.GLN);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_PurchOrder_CompanyVATRegNo()
+    var
+        CompanyInformation: Record "Company Information";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Purchase Order]
+        // [SCENARIO] PEPPOL BIS3. A company with a VAT Registration No. keeps exporting <PartyTaxScheme>.
+        Initialize();
+
+        // [GIVEN] Company Information with a "VAT Registration No."
+        CompanyInformation.Get();
+
+        // [GIVEN] A Purchase Order with one item line
+        CreateVendorWithAddressAndGLN(Vendor);
+        CreatePurchaseOrderWithItemLine(
+          PurchaseHeader, PurchaseLine, Vendor."No.", LibraryRandom.RandIntInRange(1, 5), LibraryRandom.RandDecInRange(10, 100, 2));
+
+        // [WHEN] The Purchase Order is exported with the PEPPOL 3.0 Purchase format
+        ExportPurchaseOrderToBlob(PurchaseHeader, TempBlob);
+
+        // [THEN] <PartyTaxScheme> has the company VAT Registration No. as <CompanyID> and <TaxScheme><ID> = 'VAT'
+        InitXPathXMLReaderForOrder(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+          '//cac:BuyerCustomerParty/cac:Party/cac:PartyTaxScheme/cbc:CompanyID', GetCompanyVATRegNo(CompanyInformation));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+          '//cac:BuyerCustomerParty/cac:Party/cac:PartyTaxScheme/cac:TaxScheme/cbc:ID', 'VAT');
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_PurchaseOrder_RequestedDeliveryPeriod()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseLine2: Record "Purchase Line";
+        Vendor: Record Vendor;
+        TempBlob: Codeunit "Temp Blob";
+        HeaderRequestedReceiptDate: Date;
+        Line1RequestedReceiptDate: Date;
+    begin
+        // [FEATURE] [Purchase Order]
+        // [SCENARIO] PEPPOL BIS3. Export a Purchase Order where the header has a Requested Receipt Date (which Business Central
+        // [SCENARIO] propagates to all lines by default) and the first line is then given its own, different date.
+        // [SCENARIO] Each line must export its own Requested Receipt Date, not the header's.
+        Initialize();
+
+        // [GIVEN] A Purchase Order with two item lines
+        CreateVendorWithAddressAndGLN(Vendor);
+        CreatePurchaseOrderWithItemLine(PurchaseHeader, PurchaseLine, Vendor."No.", LibraryRandom.RandIntInRange(1, 5), LibraryRandom.RandDecInRange(10, 100, 2));
+        LibraryPurchase.CreatePurchaseLine(
+          PurchaseLine2, PurchaseHeader, PurchaseLine2.Type::Item, LibraryInventory.CreateItemNo(), LibraryRandom.RandIntInRange(1, 5));
+        PurchaseLine2.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 100, 2));
+        PurchaseLine2.Modify(true);
+
+        // [GIVEN] The header's Requested Receipt Date is set, which Business Central propagates to both lines
+        HeaderRequestedReceiptDate := CalcDate('<10D>', WorkDate());
+        Line1RequestedReceiptDate := CalcDate('<20D>', WorkDate());
+        PurchaseHeader.Validate("Requested Receipt Date", HeaderRequestedReceiptDate);
+        PurchaseHeader.Modify(true);
+
+        // [GIVEN] Line 1 is then given its own, different Requested Receipt Date; line 2 keeps the propagated header date
+        PurchaseLine.Validate("Requested Receipt Date", Line1RequestedReceiptDate);
+        PurchaseLine.Modify(true);
+
+        // [WHEN] The Purchase Order is exported with the PEPPOL 3.0 Purchase format
+        ExportPurchaseOrderToBlob(PurchaseHeader, TempBlob);
+
+        // [THEN] The header-level <Delivery><RequestedDeliveryPeriod> uses the header's own Requested Receipt Date
+        InitXPathXMLReaderForOrder(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('cac:Delivery/cac:RequestedDeliveryPeriod/cbc:StartDate', Format(HeaderRequestedReceiptDate, 0, 9));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('cac:Delivery/cac:RequestedDeliveryPeriod/cbc:EndDate', Format(HeaderRequestedReceiptDate, 0, 9));
+
+        // [THEN] Line 1's <Delivery><RequestedDeliveryPeriod> uses its own Requested Receipt Date, not the header's
+        LibraryXPathXMLReader.VerifyNodeValueByXPathWithIndex(
+          'cac:OrderLine/cac:LineItem/cac:Delivery/cac:RequestedDeliveryPeriod/cbc:StartDate', Format(Line1RequestedReceiptDate, 0, 9), 0);
+        LibraryXPathXMLReader.VerifyNodeValueByXPathWithIndex(
+          'cac:OrderLine/cac:LineItem/cac:Delivery/cac:RequestedDeliveryPeriod/cbc:EndDate', Format(Line1RequestedReceiptDate, 0, 9), 0);
+
+        // [THEN] Line 2 exports the header's Requested Receipt Date, which it inherited and never overrode
+        LibraryXPathXMLReader.VerifyNodeValueByXPathWithIndex(
+          'cac:OrderLine/cac:LineItem/cac:Delivery/cac:RequestedDeliveryPeriod/cbc:StartDate', Format(HeaderRequestedReceiptDate, 0, 9), 1);
+        LibraryXPathXMLReader.VerifyNodeValueByXPathWithIndex(
+          'cac:OrderLine/cac:LineItem/cac:Delivery/cac:RequestedDeliveryPeriod/cbc:EndDate', Format(HeaderRequestedReceiptDate, 0, 9), 1);
+
+        // [THEN] Both lines get a <Delivery> block
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('cac:OrderLine/cac:LineItem/cac:Delivery', 2);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_PurchaseOrder_RequestedDeliveryPeriodBlank()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Purchase Order]
+        // [SCENARIO] PEPPOL BIS3. Export a Purchase Order whose header and line have no Requested Receipt Date.
+        // [SCENARIO] The <RequestedDeliveryPeriod> element must not be exported at all.
+        Initialize();
+
+        // [GIVEN] A Purchase Order with one item line and no Requested Receipt Date anywhere
+        CreateVendorWithAddressAndGLN(Vendor);
+        CreatePurchaseOrderWithItemLine(PurchaseHeader, PurchaseLine, Vendor."No.", LibraryRandom.RandIntInRange(1, 5), LibraryRandom.RandDecInRange(10, 100, 2));
+        Assert.AreEqual(0D, PurchaseHeader."Requested Receipt Date", 'Test setup expects a blank header Requested Receipt Date.');
+        Assert.AreEqual(0D, PurchaseLine."Requested Receipt Date", 'Test setup expects a blank line Requested Receipt Date.');
+
+        // [WHEN] The Purchase Order is exported with the PEPPOL 3.0 Purchase format
+        ExportPurchaseOrderToBlob(PurchaseHeader, TempBlob);
+
+        // [THEN] No <RequestedDeliveryPeriod> element is exported, at header or line level
+        InitXPathXMLReaderForOrder(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeAbsence('//cac:RequestedDeliveryPeriod');
+    end;
+
     local procedure Initialize()
     var
         CompanyInfo: Record "Company Information";
@@ -1592,6 +2063,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         ServiceInvLine: Record "Service Invoice Line";
         ServiceCrMemoHeader: Record "Service Cr.Memo Line";
         VATRegistrationNoFormat: Record "VAT Registration No. Format";
+        PEPPOLSetup: Record "PEPPOL 3.0 Setup";
     begin
         LibrarySetupStorage.Restore();
         LibraryTestInitialize.OnTestInitialize(Codeunit::"PEPPOL BIS BillingTests");
@@ -1614,6 +2086,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         CompanyInfo.City := 'Test';
         CompanyInfo."Post Code" := '1234';
         CompanyInfo."Country/Region Code" := 'DK';
+        PEPPOLSetup.GetSetup();
 
         if not IsInitialized then begin
             LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"PEPPOL BIS BillingTests");
@@ -1638,11 +2111,15 @@ codeunit 139236 "PEPPOL BIS BillingTests"
             LibraryService.SetupServiceMgtNoSeries();
             LibrarySetupStorage.Save(DATABASE::"Company Information");
             LibrarySetupStorage.Save(DATABASE::"General Ledger Setup");
+            LibrarySetupStorage.Save(Database::"PEPPOL 3.0 Setup");
 
             IsInitialized := true;
             LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"PEPPOL BIS BillingTests");
         end;
 
+        PEPPOLSetup."PEPPOL 3.0 Sales Format" := Enum::"PEPPOL 3.0 Format"::"PEPPOL 3.0 - Sales";
+        PEPPOLSetup."PEPPOL 3.0 Service Format" := Enum::"PEPPOL 3.0 Format"::"PEPPOL 3.0 - Service";
+        PEPPOLSetup.Modify();
         ConfigureVATPostingSetup();
     end;
 
@@ -1726,6 +2203,86 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         CompanyInfo.Get();
         CompanyInfo.Validate(GLN, '1234567891231');
         CompanyInfo.Modify(true);
+    end;
+
+    local procedure CreatePostSalesDocWithAlternativeVAT(DocumentType: Enum "Sales Document Type"; var AltCustVATReg: Record "Alt. Cust. VAT Reg."): Code[20]
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        VATCountryCode: Code[10];
+    begin
+        CreateItalianCustomerWithGermanVATCountry(Customer, VATCountryCode);
+        LibraryAltCustVATReg.CreateAlternativeCustVATReg(
+            AltCustVATReg, Customer."No.", VATCountryCode, 'DE123456789',
+            Customer."Gen. Bus. Posting Group", Customer."VAT Bus. Posting Group");
+        CreateSalesDoc(SalesHeader, SalesLine, Customer."No.", DocumentType, '');
+        SalesHeader.SetHideValidationDialog(true);
+        SalesHeader.Validate("VAT Country/Region Code", VATCountryCode);
+        SalesHeader.Modify(true);
+        Assert.IsTrue(SalesHeader."Alt. VAT Registration No.", 'The alternative registration must be selected before posting.');
+        Assert.AreEqual('DE123456789', SalesHeader."VAT Registration No.", 'The selected alternative VAT number must be copied to the document.');
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreatePostServiceDocWithDifferentVATCountry(DocumentType: Enum "Service Document Type"): Code[20]
+    var
+        Customer: Record Customer;
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        VATCountryCode: Code[10];
+    begin
+        SetupServiceMgtSetupTemplates();
+        CreateItalianCustomerWithGermanVATCountry(Customer, VATCountryCode);
+        LibraryService.CreateServiceHeader(ServiceHeader, DocumentType, Customer."No.");
+        ServiceHeader.Validate("Due Date", LibraryRandom.RandDate(10));
+        ServiceHeader.Validate("E-Mail", 'sellto@example.com');
+        ServiceHeader.Validate("VAT Country/Region Code", VATCountryCode);
+        ServiceHeader."VAT Registration No." := 'DE123456789';
+        ServiceHeader.Modify(true);
+        LibraryService.CreateServiceLineWithQuantity(
+            ServiceLine, ServiceHeader, ServiceLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), 1);
+        ServiceLine.Validate("Unit Price", 1000);
+        ServiceLine.Modify(true);
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        if ServiceHeader."Last Posting No." <> '' then
+            exit(ServiceHeader."Last Posting No.");
+        exit(ServiceHeader."No.");
+    end;
+
+    local procedure CreateItalianCustomerWithGermanVATCountry(var Customer: Record Customer; var VATCountryCode: Code[10])
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        LibrarySales.CreateCustomerWithAddress(Customer);
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := 'IT';
+        CountryRegion."VAT Scheme" := '0097';
+        CountryRegion.Modify(true);
+        Customer."Country/Region Code" := CountryRegion.Code;
+        Customer."VAT Registration No." := 'IT12345678901';
+        Customer.GLN := '';
+        Customer."Use GLN in Electronic Document" := false;
+        Customer.Modify(true);
+
+        Clear(CountryRegion);
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := 'DE';
+        CountryRegion."VAT Scheme" := '9930';
+        CountryRegion.Modify(true);
+        VATCountryCode := CountryRegion.Code;
+    end;
+
+    local procedure VerifyGermanBuyerVATWithItalianAddress()
+    begin
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+            'cac:AccountingCustomerParty/cac:Party/cbc:EndpointID', 'DE123456789');
+        LibraryXPathXMLReader.VerifyAttributeValue(
+            'cac:AccountingCustomerParty/cac:Party/cbc:EndpointID', 'schemeID', '9930');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+            'cac:AccountingCustomerParty/cac:Party/cac:PartyTaxScheme/cbc:CompanyID', 'DE123456789');
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+            'cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cac:Country/cbc:IdentificationCode', 'IT');
     end;
 
     local procedure CreatePostSalesDoc(CustomerNo: Code[20]; DocumentType: Enum "Sales Document Type"): Code[20]
@@ -1813,6 +2370,35 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
+    local procedure CreateServiceCreditMemoWithInvoiceReference(var ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var ServiceInvoiceHeader: Record "Service Invoice Header")
+    begin
+        CreatePostServiceInvoice(ServiceInvoiceHeader, '');
+        LibraryService.FindServiceCrMemoHeader(
+          ServiceCrMemoHeader,
+          CreatePostServiceDoc(Enum::"Service Document Type"::"Credit Memo", '', ServiceInvoiceHeader."Customer No."));
+        ServiceCrMemoHeader."Applies-to Doc. Type" := ServiceCrMemoHeader."Applies-to Doc. Type"::Invoice;
+        ServiceCrMemoHeader."Applies-to Doc. No." := ServiceInvoiceHeader."No.";
+        ServiceCrMemoHeader.Modify();
+        SetShipToAddressOnCreditMemo(ServiceCrMemoHeader);
+    end;
+
+    local procedure ExportServiceCreditMemoWithCustomProvider(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempBlob: Codeunit "Temp Blob")
+    begin
+        ServiceCrMemoHeader.SetRecFilter();
+        ExportCreditMemoWithFormatToBlob(ServiceCrMemoHeader, Enum::"PEPPOL 3.0 Format"::"PEPPOL Test Service", TempBlob);
+    end;
+
+    local procedure ExportCreditMemoWithFormatToBlob(CreditMemo: Variant; PEPPOLFormat: Enum "PEPPOL 3.0 Format"; var TempBlob: Codeunit "Temp Blob")
+    var
+        SalesCrMemoPEPPOL30: XmlPort "Sales Cr.Memo - PEPPOL30";
+        XMLOutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(XMLOutStream);
+        SalesCrMemoPEPPOL30.Initialize(CreditMemo, PEPPOLFormat);
+        SalesCrMemoPEPPOL30.SetDestination(XMLOutStream);
+        SalesCrMemoPEPPOL30.Export();
+    end;
+
     local procedure CreatePostServiceInvoice(var ServiceInvoiceHeader: Record "Service Invoice Header"; CurrencyCode: Code[10])
     var
         DummyServiceHeader: Record "Service Header";
@@ -1832,15 +2418,18 @@ codeunit 139236 "PEPPOL BIS BillingTests"
     end;
 
     local procedure CreatePostServiceDoc(DocumentType: Enum "Service Document Type"; CurrencyCode: Code[10]): Code[20]
+    begin
+        exit(CreatePostServiceDoc(DocumentType, CurrencyCode, CreateCustomerWithAddressAndGLN()));
+    end;
+
+    local procedure CreatePostServiceDoc(DocumentType: Enum "Service Document Type"; CurrencyCode: Code[10]; CustomerNo: Code[20]): Code[20]
     var
         ServiceHeader: Record "Service Header";
         ServiceLine: Record "Service Line";
-        Customer: Record Customer;
     begin
         SetupServiceMgtSetupTemplates();
 
-        Customer.Get(CreateCustomerWithAddressAndGLN());
-        LibraryService.CreateServiceHeader(ServiceHeader, DocumentType, Customer."No.");
+        LibraryService.CreateServiceHeader(ServiceHeader, DocumentType, CustomerNo);
         ServiceHeader.Validate("Due Date", LibraryRandom.RandDate(10));
         ServiceHeader.Validate("E-Mail", 'sellto@example.com');
         ServiceHeader.Validate("Currency Code", CurrencyCode);
@@ -1860,6 +2449,27 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         Customer.Get(CreateCustomerWithAddressAndVATRegNo());
         AddCustPEPPOLIdentifier(Customer."No.");
         exit(Customer."No.");
+    end;
+
+    local procedure CreateVendorWithAddressAndGLN(var Vendor: Record Vendor)
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        CompanyInformation.Get();
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate(Address, LibraryUtility.GenerateGUID());
+        Vendor.Validate(City, LibraryUtility.GenerateGUID());
+        Vendor.Validate("Country/Region Code", CompanyInformation."Country/Region Code");
+        Vendor.Validate(GLN, GetGNLID());
+        Vendor.Modify(true);
+    end;
+
+    local procedure CreatePurchaseOrderWithItemLine(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; VendorNo: Code[20]; Quantity: Decimal; UnitCost: Decimal)
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, VendorNo);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, LibraryInventory.CreateItemNo(), Quantity);
+        PurchaseLine.Validate("Direct Unit Cost", UnitCost);
+        PurchaseLine.Modify(true);
     end;
 
     local procedure CreateCustomerWithAddressAndVATRegNo(): Code[20]
@@ -2066,6 +2676,15 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         ElectronicDocumentFormat.SendElectronically(TempBlob, ClientFileName, DocumentVariant, FormatCode);
     end;
 
+    local procedure ExportPurchaseOrderToBlob(PurchaseHeader: Record "Purchase Header"; var TempBlob: Codeunit "Temp Blob")
+    var
+        PurchaseOrderExport: Codeunit "Export Purchase Order PEPPOL30";
+    begin
+        PurchaseOrderExport.SetFormat(Enum::"PEPPOL 3.0 Purchase"::"PEPPOL 3.0 - Purchase");
+        PurchaseOrderExport.Run(PurchaseHeader);
+        PurchaseOrderExport.GetPurchaseOrderXML(TempBlob);
+    end;
+
     local procedure UpdateCompanyGLN()
     var
         CompanyInformation: Record "Company Information";
@@ -2202,12 +2821,31 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         InitXPathXMLReader(TempBlob, CreditNoteNamespaceTxt);
     end;
 
+    local procedure InitXPathXMLReaderForOrder(TempBlob: Codeunit "Temp Blob")
+    begin
+        InitXPathXMLReader(TempBlob, OrderNamespaceTxt);
+    end;
+
     local procedure InitXPathXMLReader(TempBlob: Codeunit "Temp Blob"; NamespaceTxt: Text)
     begin
         LibraryXPathXMLReader.InitializeWithBlob(TempBlob, NamespaceTxt);
         LibraryXPathXMLReader.SetDefaultNamespaceUsage(false);
         LibraryXPathXMLReader.AddAdditionalNamespace('cac', 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2');
         LibraryXPathXMLReader.AddAdditionalNamespace('cbc', 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2');
+    end;
+
+    local procedure VerifyCreditMemoBillingReference(InvoiceNo: Code[20]; PostingDate: Date)
+    begin
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+          'cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID', InvoiceNo);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+          'cac:BillingReference/cac:InvoiceDocumentReference/cbc:IssueDate', Format(PostingDate, 0, 9));
+    end;
+
+    local procedure VerifyEmptyCreditMemoBillingReference(InvoiceDocRefID: Text; InvoiceDocRefIssueDate: Text)
+    begin
+        Assert.AreEqual('', InvoiceDocRefID, 'An unlinked credit memo must not retain an invoice number.');
+        Assert.AreEqual('', InvoiceDocRefIssueDate, 'An unlinked credit memo must not retain an invoice date.');
     end;
 
     local procedure SetShipToAddressOnCreditMemo(var SalesCrMemoHeader: Record "Sales Cr.Memo Header")

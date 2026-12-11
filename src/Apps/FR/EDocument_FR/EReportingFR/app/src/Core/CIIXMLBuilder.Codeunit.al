@@ -14,9 +14,7 @@ using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.UOM;
 using Microsoft.Sales.Customer;
-using Microsoft.Sales.FinanceCharge;
 using Microsoft.Sales.History;
-using Microsoft.Sales.Reminder;
 using Microsoft.Service.History;
 using System.Reflection;
 using System.Utilities;
@@ -160,6 +158,7 @@ codeunit 10978 "CII XML Builder"
 
         AddSellerTradeParty(AgreementElement, CompanyInformation);
         AddBuyerTradeParty(AgreementElement, SourceDocumentHeader);
+        AddInvoiceReferencedDocument(AgreementElement, SourceDocumentHeader);
 
         // BT-13 Purchase order reference
         if FREDocHelpers.FindFieldByName(SourceDocumentHeader, 'Order No.', FieldRefVar) then
@@ -175,6 +174,35 @@ codeunit 10978 "CII XML Builder"
         end;
 
         TransactionElement.Add(AgreementElement);
+    end;
+
+    local procedure AddInvoiceReferencedDocument(var AgreementElement: XmlElement; var SourceDocumentHeader: RecordRef)
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        FREDocHelpers: Codeunit "EDoc. Helpers";
+        AppliesToDocumentNoFieldRef: FieldRef;
+        DateStringElement: XmlElement;
+        FormattedIssueDateElement: XmlElement;
+        InvoiceReferenceElement: XmlElement;
+        AppliesToDocumentNo: Code[20];
+    begin
+        if SourceDocumentHeader.Number() <> Database::"Sales Cr.Memo Header" then
+            exit;
+        if not FREDocHelpers.FindFieldByName(SourceDocumentHeader, 'Applies-to Doc. No.', AppliesToDocumentNoFieldRef) then
+            exit;
+
+        AppliesToDocumentNo := AppliesToDocumentNoFieldRef.Value();
+        if (AppliesToDocumentNo = '') or not SalesInvoiceHeader.Get(AppliesToDocumentNo) then
+            exit;
+
+        InvoiceReferenceElement := XmlElement.Create('InvoiceReferencedDocument', RamNamespaceTok);
+        InvoiceReferenceElement.Add(XmlElement.Create('IssuerAssignedID', RamNamespaceTok, AppliesToDocumentNo));
+        FormattedIssueDateElement := XmlElement.Create('FormattedIssueDateTime', RamNamespaceTok);
+        DateStringElement := XmlElement.Create('DateTimeString', QdtNamespaceTok, FormatDate(SalesInvoiceHeader."Document Date"));
+        DateStringElement.SetAttribute('format', '102');
+        FormattedIssueDateElement.Add(DateStringElement);
+        InvoiceReferenceElement.Add(FormattedIssueDateElement);
+        AgreementElement.Add(InvoiceReferenceElement);
     end;
 
     local procedure AddSellerTradeParty(var AgreementElement: XmlElement; CompanyInformation: Record "Company Information")
@@ -235,16 +263,24 @@ codeunit 10978 "CII XML Builder"
         BuyerElectronicAddress: Text[250];
         BuyerCountryCode: Text;
         VATRegistrationNo: Text;
+        CustomerFound: Boolean;
     begin
         BuyerElement := XmlElement.Create('BuyerTradeParty', RamNamespaceTok);
 
-        if TryGetCustomerNoFieldRef(SourceDocumentHeader, CustomerNoFieldRef) then
+        if FREDocHelpers.TryGetCustomerNoFieldRef(SourceDocumentHeader, CustomerNoFieldRef) then
             CustomerNo := CustomerNoFieldRef.Value();
 
         // Buyer name and postal address are taken from the posted document snapshot so that a later
         // edit to the customer master record does not change an already-issued legal document.
         NameElement := XmlElement.Create('Name', RamNamespaceTok, GetHeaderFieldText(SourceDocumentHeader, 'Sell-to Customer Name', 'Name'));
         BuyerElement.Add(NameElement);
+
+        Customer.SetLoadFields("FR Electronic Address", "Registration Number", "VAT Registration No.");
+        CustomerFound := false;
+        if CustomerNo <> '' then
+            CustomerFound := Customer.Get(CustomerNo);
+        if CustomerFound then
+            AddBuyerLegalOrganization(BuyerElement, Customer);
 
         AddPostalTradeAddress(
             BuyerElement,
@@ -256,8 +292,7 @@ codeunit 10978 "CII XML Builder"
 
         // BT-49 Buyer electronic routing address is held only on the live customer master record.
         // BR-FR-12: BT-49 is mandatory in French e-invoicing.
-        Customer.SetLoadFields("FR Electronic Address", "Registration Number", "VAT Registration No.");
-        if (CustomerNo <> '') and Customer.Get(CustomerNo) then
+        if CustomerFound then
             if FREDocHelpers.GetBuyerElectronicAddress(Customer, BuyerElectronicAddress) then
                 AddElectronicAddress(BuyerElement, BuyerElectronicAddress, '0225');
 
@@ -268,6 +303,24 @@ codeunit 10978 "CII XML Builder"
             AddVATRegistration(BuyerElement, GetVATRegistrationNoWithCountryPrefix(VATRegistrationNo, BuyerCountryCode));
 
         AgreementElement.Add(BuyerElement);
+    end;
+
+    local procedure AddBuyerLegalOrganization(var BuyerElement: XmlElement; Customer: Record Customer)
+    var
+        FREDocHelpers: Codeunit "EDoc. Helpers";
+        LegalOrgElement: XmlElement;
+        LegalOrgIdElement: XmlElement;
+        SIRENNo: Text;
+    begin
+        SIRENNo := FREDocHelpers.GetBuyerSIREN(Customer);
+        if SIRENNo = '' then
+            exit;
+
+        LegalOrgElement := XmlElement.Create('SpecifiedLegalOrganization', RamNamespaceTok);
+        LegalOrgIdElement := XmlElement.Create('ID', RamNamespaceTok, SIRENNo);
+        LegalOrgIdElement.SetAttribute('schemeID', '0002');
+        LegalOrgElement.Add(LegalOrgIdElement);
+        BuyerElement.Add(LegalOrgElement);
     end;
 
     local procedure GetHeaderFieldText(var SourceDocumentHeader: RecordRef; PrimaryFieldName: Text; FallbackFieldName: Text): Text
@@ -327,30 +380,6 @@ codeunit 10978 "CII XML Builder"
             exit(VATRegistrationNo);
 
         exit(CountryCode.ToUpper() + VATRegistrationNo);
-    end;
-
-    procedure TryGetCustomerNoFieldRef(SourceDocumentHeader: RecordRef; var CustomerNoFieldRef: FieldRef): Boolean
-    var
-        SalesInvoiceHeader: Record "Sales Invoice Header";
-        ServiceInvoiceHeader: Record "Service Invoice Header";
-    begin
-        case SourceDocumentHeader.Number() of
-            Database::"Sales Invoice Header", Database::"Sales Cr.Memo Header":
-                begin
-                    CustomerNoFieldRef := SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("Sell-to Customer No."));
-                    exit(true);
-                end;
-            Database::"Service Invoice Header",
-            Database::"Service Cr.Memo Header",
-            Database::"Issued Reminder Header",
-            Database::"Issued Fin. Charge Memo Header":
-                begin
-                    CustomerNoFieldRef := SourceDocumentHeader.Field(ServiceInvoiceHeader.FieldNo("Customer No."));
-                    exit(true);
-                end;
-            else
-                exit(false);
-        end;
     end;
 
     local procedure AddTradeDelivery(var TransactionElement: XmlElement; var EDocument: Record "E-Document"; var SourceDocumentHeader: RecordRef)

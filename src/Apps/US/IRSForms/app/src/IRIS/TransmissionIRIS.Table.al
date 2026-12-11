@@ -46,6 +46,12 @@ table 10050 "Transmission IRIS"
             ToolTip = 'Specifies the type of the last transmission received by the IRS and for which the Receipt ID was returned.';
             Editable = false;
         }
+        field(41; "Receipt ID Assigned Manually"; Boolean)
+        {
+            Caption = 'Receipt ID Assigned Manually';
+            ToolTip = 'Specifies that the receipt was assigned manually and may not have complete local submission history.';
+            Editable = false;
+        }
     }
 
     keys
@@ -58,6 +64,7 @@ table 10050 "Transmission IRIS"
 
     var
         CannotDeleteTransmissionErr: Label 'A transmission with status other than None cannot be deleted.';
+        SchemaSource: Text;
 
     trigger OnDelete()
     var
@@ -68,9 +75,7 @@ table 10050 "Transmission IRIS"
             Error(CannotDeleteTransmissionErr);
 
         IRS1099FormDocHeader.SetRange("IRIS Transmission Document ID", Rec."Document ID");
-        IRS1099FormDocHeader.ModifyAll("IRIS Submission Status", Enum::"Transmission Status IRIS"::None);
-        IRS1099FormDocHeader.ModifyAll("IRIS Needs Correction", false);
-        IRS1099FormDocHeader.ModifyAll("Allow Correction", false);
+        IRS1099FormDocHeader.ModifyAll("IRIS Submission Status", Enum::"Transmission Status IRIS"::None, "IRIS Needs Correction", false, "Allow Correction", false);
         IRS1099FormDocHeader.ModifyAll("IRIS Transmission Document ID", 0);     // remove link to transmission - must be in the end
 
         ErrorInfo.SetRange("Transmission Document ID", Rec."Document ID");
@@ -79,13 +84,24 @@ table 10050 "Transmission IRIS"
 
     internal procedure InitTransmissionRecord()
     var
+        LastTransmission: Record "Transmission IRIS";
         DocID: Integer;
     begin
-        if Rec.FindLast() then
-            DocID := Rec."Document ID";
+        if LastTransmission.FindLast() then
+            DocID := LastTransmission."Document ID";
         DocID += 1;
 
         Rec.Init();
         Rec."Document ID" := DocID;
+    end;
+
+    internal procedure SetSchemaSource(Source: Text)
+    begin
+        SchemaSource := Source;
+    end;
+
+    internal procedure GetSchemaSource(): Text
+    begin
+        exit(SchemaSource);
     end;
 }

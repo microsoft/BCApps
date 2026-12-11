@@ -5,6 +5,7 @@
 namespace Microsoft.eServices.EDocument.Formats;
 
 using Microsoft.Bank.BankAccount;
+using Microsoft.Bank.DirectDebit;
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.Finance.Currency;
@@ -44,6 +45,8 @@ codeunit 13916 "Export XRechnung Document"
         TypeHelper: Codeunit "Type Helper";
         EDocumentDEHelper: Codeunit "E-Document DE Helper";
         EDocItemChargeMapping: Codeunit "E-Doc. Item Charge Mapping";
+        DEPaymentMeansHelper: Codeunit "DE Payment Means Helper";
+        SourceDocumentRecordRef: RecordRef;
         ItemChargeStructures: Dictionary of [Integer, Integer];
         LineLevelItemChargeAmounts: Dictionary of [Integer, Decimal];
         LineLevelItemChargeLineNos: Dictionary of [Integer, List of [Integer]];
@@ -51,11 +54,15 @@ codeunit 13916 "Export XRechnung Document"
         StartEventNameTok: Label 'E-document XRechnung export started', Locked = true;
         EndEventNameTok: Label 'E-document XRechnung export completed', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
+        SEPASchemeIDTok: Label 'SEPA', Locked = true;
         XmlNamespaceCBC: Text;
         XmlNamespaceCAC: Text;
         ItemGTINCache: Dictionary of [Code[20], Code[14]];
         AlwaysIncludeTwoDecimalPlacesForAmountFields: Boolean;
         AllLinesNotSubjectToVAT: Boolean;
+#if not CLEAN30
+        EDocumentServiceProvided: Boolean;
+#endif
         DocumentLanguageCode: Code[10];
 
     trigger OnRun();
@@ -70,6 +77,7 @@ codeunit 13916 "Export XRechnung Document"
             Database::"Service Cr.Memo Header":
                 ExportServiceCreditMemo(Rec);
         end;
+        ResetProvidedService();
     end;
 
     procedure ExportSalesInvoice(var RecordExportBuffer: Record "Record Export Buffer")
@@ -82,7 +90,11 @@ codeunit 13916 "Export XRechnung Document"
         RecordRef.Get(RecordExportBuffer.RecordID);
         RecordRef.SetTable(SalesInvoiceHeader);
 
+#if not CLEAN30
+#pragma warning disable AL0432
         FindEDocumentService(RecordExportBuffer."Electronic Document Format");
+#pragma warning restore AL0432
+#endif
         InitializeDecimalFormatFlags();
         RecordExportBuffer."File Content".CreateOutStream(FileOutStream, TextEncoding::UTF8);
         CreateXML(SalesInvoiceHeader, FileOutStream);
@@ -100,7 +112,11 @@ codeunit 13916 "Export XRechnung Document"
         RecordRef.Get(RecordExportBuffer.RecordID);
         RecordRef.SetTable(SalesCrMemoHeader);
 
+#if not CLEAN30
+#pragma warning disable AL0432
         FindEDocumentService(RecordExportBuffer."Electronic Document Format");
+#pragma warning restore AL0432
+#endif
         InitializeDecimalFormatFlags();
         RecordExportBuffer."File Content".CreateOutStream(FileOutStream, TextEncoding::UTF8);
         CreateXML(SalesCrMemoHeader, FileOutStream);
@@ -118,7 +134,11 @@ codeunit 13916 "Export XRechnung Document"
         RecordRef.Get(RecordExportBuffer.RecordID);
         RecordRef.SetTable(ServiceInvoiceHeader);
 
+#if not CLEAN30
+#pragma warning disable AL0432
         FindEDocumentService(RecordExportBuffer."Electronic Document Format");
+#pragma warning restore AL0432
+#endif
         InitializeDecimalFormatFlags();
         RecordExportBuffer."File Content".CreateOutStream(FileOutStream, TextEncoding::UTF8);
         CreateXML(ServiceInvoiceHeader, FileOutStream);
@@ -136,7 +156,11 @@ codeunit 13916 "Export XRechnung Document"
         RecordRef.Get(RecordExportBuffer.RecordID);
         RecordRef.SetTable(ServiceCrMemoHeader);
 
+#if not CLEAN30
+#pragma warning disable AL0432
         FindEDocumentService(RecordExportBuffer."Electronic Document Format");
+#pragma warning restore AL0432
+#endif
         InitializeDecimalFormatFlags();
         RecordExportBuffer."File Content".CreateOutStream(FileOutStream, TextEncoding::UTF8);
         CreateXML(ServiceCrMemoHeader, FileOutStream);
@@ -163,6 +187,8 @@ codeunit 13916 "Export XRechnung Document"
             exit;
 
         DocumentLanguageCode := SalesInvoiceHeader."Language Code";
+        SourceDocumentRecordRef.Close();
+        SourceDocumentRecordRef.GetTable(SalesInvoiceHeader);
         CurrencyCode := GetCurrencyCode(SalesInvoiceHeader."Currency Code", Currency);
 
         XmlDocument.ReadFrom(GetInvoiceXMLHeader(), XMLDoc);
@@ -177,10 +203,10 @@ codeunit 13916 "Export XRechnung Document"
         CalculateLineAmounts(SalesInvoiceHeader, SalesInvLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(SalesInvLine);
         ClassifyItemCharges(SalesInvoiceHeader, SalesInvLine);
-        InsertAccountingSupplierParty(SalesInvoiceHeader."Responsibility Center", SalesInvoiceHeader."Salesperson Code", RootXMLNode);
+        InsertAccountingSupplierParty(SalesInvoiceHeader."Responsibility Center", SalesInvoiceHeader."Salesperson Code", RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code");
         InsertAccountingCustomerParty(RootXMLNode, SalesInvoiceHeader);
         InsertDelivery(RootXMLNode, SalesInvoiceHeader);
-        InsertPaymentMeans(RootXMLNode, '58', 'PayeeFinancialAccount', SalesInvoiceHeader."Company Bank Account Code");
+        InsertPaymentMeans(RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code", SalesInvoiceHeader."Direct Debit Mandate ID");
         InsertPaymentTerms(RootXMLNode, SalesInvoiceHeader."Payment Terms Code");
         InsertVATAmounts(SalesInvLine, LineVATAmount, LineAmount, LineDiscAmount, SalesInvoiceHeader."Prices Including VAT", Currency);
         InsertInvDiscountAllowanceCharge(LineAmounts, SalesInvLine, CurrencyCode, RootXMLNode, LineDiscAmount, LineAmount, Currency."Amount Rounding Precision");
@@ -202,6 +228,8 @@ codeunit 13916 "Export XRechnung Document"
         XMLDoc: XmlDocument;
         XMLDocText: Text;
         CurrencyCode: Code[10];
+        ReferencedInvoiceNo: Text;
+        ReferencedInvoiceIssueDate: Text;
         LineAmounts: Dictionary of [Text, Decimal];
         LineVATAmount: Dictionary of [Decimal, Decimal];
         LineAmount: Dictionary of [Decimal, Decimal];
@@ -213,6 +241,8 @@ codeunit 13916 "Export XRechnung Document"
             exit;
 
         DocumentLanguageCode := SalesCrMemoHeader."Language Code";
+        SourceDocumentRecordRef.Close();
+        SourceDocumentRecordRef.GetTable(SalesCrMemoHeader);
         CurrencyCode := GetCurrencyCode(SalesCrMemoHeader."Currency Code", Currency);
 
         XmlDocument.ReadFrom(GetCrMemoXMLHeader(), XMLDoc);
@@ -222,15 +252,18 @@ codeunit 13916 "Export XRechnung Document"
 
         InsertHeaderData(RootXMLNode, SalesCrMemoHeader, CurrencyCode);
         InsertOrderReference(RootXMLNode, SalesCrMemoHeader);
+        PEPPOLMgt.GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, ReferencedInvoiceNo, ReferencedInvoiceIssueDate);
+        if ReferencedInvoiceNo <> '' then
+            InsertBillingReference(RootXMLNode, ReferencedInvoiceNo);
         InsertEmbeddedDocument(RootXMLNode, SalesCrMemoHeader);
         InsertAttachment(RootXMLNode, Database::"Sales Cr.Memo Header", SalesCrMemoHeader."No.");
         CalculateLineAmounts(SalesCrMemoHeader, SalesCrMemoLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(SalesCrMemoLine);
         ClassifyItemCharges(SalesCrMemoHeader, SalesCrMemoLine);
-        InsertAccountingSupplierParty(SalesCrMemoHeader."Responsibility Center", SalesCrMemoHeader."Salesperson Code", RootXMLNode);
+        InsertAccountingSupplierParty(SalesCrMemoHeader."Responsibility Center", SalesCrMemoHeader."Salesperson Code", RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code");
         InsertAccountingCustomerParty(RootXMLNode, SalesCrMemoHeader);
         InsertDelivery(RootXMLNode, SalesCrMemoHeader);
-        InsertPaymentMeans(RootXMLNode, '58', '', SalesCrMemoHeader."Company Bank Account Code");
+        InsertPaymentMeans(RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code", '');
         InsertPaymentTerms(RootXMLNode, SalesCrMemoHeader."Payment Terms Code");
         InsertVATAmounts(SalesCrMemoLine, LineVATAmount, LineAmount, LineDiscAmount, SalesCrMemoHeader."Prices Including VAT", Currency);
         InsertInvDiscountAllowanceCharge(LineAmounts, SalesCrMemoLine, CurrencyCode, RootXMLNode, LineDiscAmount, LineAmount, Currency."Amount Rounding Precision");
@@ -275,6 +308,8 @@ codeunit 13916 "Export XRechnung Document"
             exit;
 
         DocumentLanguageCode := SalesInvoiceHeader."Language Code";
+        SourceDocumentRecordRef.Close();
+        SourceDocumentRecordRef.GetTable(ServiceInvoiceHeader);
         CurrencyCode := GetCurrencyCode(SalesInvoiceHeader."Currency Code", Currency);
 
         XmlDocument.ReadFrom(GetInvoiceXMLHeader(), XMLDoc);
@@ -288,10 +323,10 @@ codeunit 13916 "Export XRechnung Document"
         InsertAttachment(RootXMLNode, Database::"Service Invoice Header", SalesInvoiceHeader."No.");
         CalculateLineAmounts(SalesInvoiceHeader, TempSalesInvLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(TempSalesInvLine);
-        InsertAccountingSupplierParty(SalesInvoiceHeader."Responsibility Center", SalesInvoiceHeader."Salesperson Code", RootXMLNode);
+        InsertAccountingSupplierParty(SalesInvoiceHeader."Responsibility Center", SalesInvoiceHeader."Salesperson Code", RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code");
         InsertAccountingCustomerParty(RootXMLNode, SalesInvoiceHeader);
         InsertDelivery(RootXMLNode, SalesInvoiceHeader);
-        InsertPaymentMeans(RootXMLNode, '58', 'PayeeFinancialAccount', SalesInvoiceHeader."Company Bank Account Code");
+        InsertPaymentMeans(RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code", SalesInvoiceHeader."Direct Debit Mandate ID");
         InsertPaymentTerms(RootXMLNode, SalesInvoiceHeader."Payment Terms Code");
         InsertVATAmounts(TempSalesInvLine, LineVATAmount, LineAmount, LineDiscAmount, SalesInvoiceHeader."Prices Including VAT", Currency);
         InsertInvDiscountAllowanceCharge(LineAmounts, TempSalesInvLine, CurrencyCode, RootXMLNode, LineDiscAmount, LineAmount, Currency."Amount Rounding Precision");
@@ -310,10 +345,13 @@ codeunit 13916 "Export XRechnung Document"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempSalesCrMemoLine: Record "Sales Cr.Memo Line" temporary;
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
+        ProcessedDocType: Option Sale,Service;
         RootXMLNode: XmlElement;
         XMLDoc: XmlDocument;
         XMLDocText: Text;
         CurrencyCode: Code[10];
+        ReferencedInvoiceNo: Text;
+        ReferencedInvoiceIssueDate: Text;
         LineAmounts: Dictionary of [Text, Decimal];
         LineVATAmount: Dictionary of [Decimal, Decimal];
         LineAmount: Dictionary of [Decimal, Decimal];
@@ -334,6 +372,8 @@ codeunit 13916 "Export XRechnung Document"
             exit;
 
         DocumentLanguageCode := SalesCrMemoHeader."Language Code";
+        SourceDocumentRecordRef.Close();
+        SourceDocumentRecordRef.GetTable(ServiceCrMemoHeader);
         CurrencyCode := GetCurrencyCode(SalesCrMemoHeader."Currency Code", Currency);
 
         XmlDocument.ReadFrom(GetCrMemoXMLHeader(), XMLDoc);
@@ -343,14 +383,17 @@ codeunit 13916 "Export XRechnung Document"
 
         InsertHeaderData(RootXMLNode, SalesCrMemoHeader, CurrencyCode);
         InsertOrderReference(RootXMLNode, SalesCrMemoHeader);
+        PEPPOLMgt.GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, ReferencedInvoiceNo, ReferencedInvoiceIssueDate, ProcessedDocType::Service);
+        if ReferencedInvoiceNo <> '' then
+            InsertBillingReference(RootXMLNode, ReferencedInvoiceNo);
         InsertEmbeddedDocument(RootXMLNode, SalesCrMemoHeader);
         InsertAttachment(RootXMLNode, Database::"Service Cr.Memo Header", SalesCrMemoHeader."No.");
         CalculateLineAmounts(SalesCrMemoHeader, TempSalesCrMemoLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(TempSalesCrMemoLine);
-        InsertAccountingSupplierParty(SalesCrMemoHeader."Responsibility Center", SalesCrMemoHeader."Salesperson Code", RootXMLNode);
+        InsertAccountingSupplierParty(SalesCrMemoHeader."Responsibility Center", SalesCrMemoHeader."Salesperson Code", RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code");
         InsertAccountingCustomerParty(RootXMLNode, SalesCrMemoHeader);
         InsertDelivery(RootXMLNode, SalesCrMemoHeader);
-        InsertPaymentMeans(RootXMLNode, '58', '', SalesCrMemoHeader."Company Bank Account Code");
+        InsertPaymentMeans(RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code", '');
         InsertPaymentTerms(RootXMLNode, SalesCrMemoHeader."Payment Terms Code");
         InsertVATAmounts(TempSalesCrMemoLine, LineVATAmount, LineAmount, LineDiscAmount, SalesCrMemoHeader."Prices Including VAT", Currency);
         InsertInvDiscountAllowanceCharge(LineAmounts, TempSalesCrMemoLine, CurrencyCode, RootXMLNode, LineDiscAmount, LineAmount, Currency."Amount Rounding Precision");
@@ -396,7 +439,7 @@ codeunit 13916 "Export XRechnung Document"
         RootXMLNode.Add(XmlElement.Create('CustomizationID', XmlNamespaceCBC, 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0'));
         RootXMLNode.Add(XmlElement.Create('ProfileID', XmlNamespaceCBC, 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0'));
         RootXMLNode.Add(XmlElement.Create('ID', XmlNamespaceCBC, SalesInvoiceHeader."No."));
-        RootXMLNode.Add(XmlElement.Create('IssueDate', XmlNamespaceCBC, FormatDate(SalesInvoiceHeader."Posting Date")));
+        RootXMLNode.Add(XmlElement.Create('IssueDate', XmlNamespaceCBC, FormatDate(SalesInvoiceHeader."Document Date")));
         if SalesInvoiceHeader."Due Date" <> CalcDate('<0D>') then
             RootXMLNode.Add(XmlElement.Create('DueDate', XmlNamespaceCBC, FormatDate(SalesInvoiceHeader."Due Date")));
         RootXMLNode.Add(XmlElement.Create('InvoiceTypeCode', XmlNamespaceCBC, '380'));
@@ -410,7 +453,7 @@ codeunit 13916 "Export XRechnung Document"
         RootXMLNode.Add(XmlElement.Create('CustomizationID', XmlNamespaceCBC, 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0'));
         RootXMLNode.Add(XmlElement.Create('ProfileID', XmlNamespaceCBC, 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0'));
         RootXMLNode.Add(XmlElement.Create('ID', XmlNamespaceCBC, SalesCrMemoHeader."No."));
-        RootXMLNode.Add(XmlElement.Create('IssueDate', XmlNamespaceCBC, FormatDate(SalesCrMemoHeader."Posting Date")));
+        RootXMLNode.Add(XmlElement.Create('IssueDate', XmlNamespaceCBC, FormatDate(SalesCrMemoHeader."Document Date")));
         RootXMLNode.Add(XmlElement.Create('CreditNoteTypeCode', XmlNamespaceCBC, '381'));
         RootXMLNode.Add(XmlElement.Create('DocumentCurrencyCode', XmlNamespaceCBC, CurrencyCode));
         InsertBuyerReference(RootXMLNode, SalesCrMemoHeader);
@@ -932,55 +975,101 @@ codeunit 13916 "Export XRechnung Document"
     end;
     #endregion
 
-    local procedure InsertAccountingSupplierParty(RespCenterCode: Code[10]; SalespersonCode: Code[20]; var RootXMLNode: XmlElement)
+    local procedure InsertAccountingSupplierParty(RespCenterCode: Code[10]; SalespersonCode: Code[20]; var RootXMLNode: XmlElement; PaymentMethodCode: Code[10]; CompanyBankAccountCode: Code[20])
     var
         AccountingSupplierPartyElement: XmlElement;
+        PaymentMeansCode: Code[3];
     begin
         AccountingSupplierPartyElement := XmlElement.Create('AccountingSupplierParty', XmlNamespaceCAC);
-        InsertSupplierParty(RespCenterCode, SalespersonCode, AccountingSupplierPartyElement);
+        PaymentMeansCode := DEPaymentMeansHelper.GetPaymentMeansCode(PaymentMethodCode);
+        case PaymentMeansCode of
+            '49', '59':
+                InsertDirectDebitSupplierParty(RespCenterCode, SalespersonCode, AccountingSupplierPartyElement, CompanyBankAccountCode);
+            else
+                InsertStandardSupplierParty(RespCenterCode, SalespersonCode, AccountingSupplierPartyElement);
+        end;
         RootXMLNode.Add(AccountingSupplierPartyElement);
+    end;
+
+    local procedure InsertDirectDebitSupplierParty(RespCenterCode: Code[10]; SalespersonCode: Code[20]; var AccountingSupplierPartyElement: XmlElement; CompanyBankAccountCode: Code[20])
+    var
+        CreditorNo: Code[35];
+    begin
+        // BT-90 Bank assigned creditor identifier (BG-19), required for SEPA Direct Debit.
+        CreditorNo := DEPaymentMeansHelper.GetCreditorNo(CompanyBankAccountCode);
+        InsertSupplierParty(RespCenterCode, SalespersonCode, AccountingSupplierPartyElement, CreditorNo);
+    end;
+
+    local procedure InsertStandardSupplierParty(RespCenterCode: Code[10]; SalespersonCode: Code[20]; var AccountingSupplierPartyElement: XmlElement)
+    begin
+        InsertSupplierParty(RespCenterCode, SalespersonCode, AccountingSupplierPartyElement);
     end;
 
     local procedure InsertDelivery(var RootXMLNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header")
     var
         DeliveryAddress: Record "Standard Address";
+        ActualDeliveryDate: Date;
+        DeliveryGLN: Code[13];
         DeliveryElement: XmlElement;
     begin
         DeliveryAddress.Address := SalesInvoiceHeader."Ship-to Address";
         DeliveryAddress."Address 2" := SalesInvoiceHeader."Ship-to Address 2";
         DeliveryAddress.City := SalesInvoiceHeader."Ship-to City";
         DeliveryAddress."Post Code" := SalesInvoiceHeader."Ship-to Post Code";
+        DeliveryAddress.County := SalesInvoiceHeader."Ship-to County";
         DeliveryAddress."Country/Region Code" := SalesInvoiceHeader."Ship-to Country/Region Code";
+        ActualDeliveryDate := SalesInvoiceHeader."Shipment Date";
+        DeliveryGLN := GetDeliveryGLN(SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Ship-to Code");
 
-        DeliveryElement := XmlElement.Create('Delivery', XmlNamespaceCAC);
+        OnInsertDeliveryOnBeforeCreateSalesInvDeliveryElement(SalesInvoiceHeader, ActualDeliveryDate, DeliveryAddress, DeliveryGLN);
 
-        if SalesInvoiceHeader."Shipment Date" <> CalcDate('<0D>') then
-            DeliveryElement.Add(XmlElement.Create('ActualDeliveryDate', XmlNamespaceCBC, FormatDate(SalesInvoiceHeader."Shipment Date")));
+        if not CreateDeliveryElement(DeliveryElement, ActualDeliveryDate, DeliveryAddress, DeliveryGLN) then
+            exit;
 
-        InsertDeliveryLocation(DeliveryElement, DeliveryAddress, GetDeliveryGLN(SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Ship-to Code"));
-
+        OnInsertDeliveryOnBeforeAddSalesInvDeliveryElement(SalesInvoiceHeader, DeliveryElement);
         RootXMLNode.Add(DeliveryElement);
     end;
 
     local procedure InsertDelivery(var RootXMLNode: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header")
     var
         DeliveryAddress: Record "Standard Address";
+        ActualDeliveryDate: Date;
+        DeliveryGLN: Code[13];
         DeliveryElement: XmlElement;
     begin
         DeliveryAddress.Address := SalesCrMemoHeader."Ship-to Address";
         DeliveryAddress."Address 2" := SalesCrMemoHeader."Ship-to Address 2";
         DeliveryAddress.City := SalesCrMemoHeader."Ship-to City";
         DeliveryAddress."Post Code" := SalesCrMemoHeader."Ship-to Post Code";
+        DeliveryAddress.County := SalesCrMemoHeader."Ship-to County";
         DeliveryAddress."Country/Region Code" := SalesCrMemoHeader."Ship-to Country/Region Code";
+        ActualDeliveryDate := SalesCrMemoHeader."Shipment Date";
+        DeliveryGLN := GetDeliveryGLN(SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Ship-to Code");
+
+        OnInsertDeliveryOnBeforeCreateSalesCrMemoDeliveryElement(SalesCrMemoHeader, ActualDeliveryDate, DeliveryAddress, DeliveryGLN);
+
+        if not CreateDeliveryElement(DeliveryElement, ActualDeliveryDate, DeliveryAddress, DeliveryGLN) then
+            exit;
+
+        OnInsertDeliveryOnBeforeAddSalesCrMemoDeliveryElement(SalesCrMemoHeader, DeliveryElement);
+        RootXMLNode.Add(DeliveryElement);
+    end;
+
+    local procedure CreateDeliveryElement(var DeliveryElement: XmlElement; ActualDeliveryDate: Date; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13]): Boolean
+    begin
+        // The delivery information (BG-13) is optional: write it only when there is something to deliver to or a date to state.
+        if (ActualDeliveryDate = 0D) and (DeliveryGLN = '') and not HasDeliveryAddress(DeliveryAddress) then
+            exit(false);
 
         DeliveryElement := XmlElement.Create('Delivery', XmlNamespaceCAC);
 
-        if SalesCrMemoHeader."Shipment Date" <> CalcDate('<0D>') then
-            DeliveryElement.Add(XmlElement.Create('ActualDeliveryDate', XmlNamespaceCBC, FormatDate(SalesCrMemoHeader."Shipment Date")));
+        if ActualDeliveryDate <> 0D then
+            DeliveryElement.Add(XmlElement.Create('ActualDeliveryDate', XmlNamespaceCBC, FormatDate(ActualDeliveryDate)));
 
-        InsertDeliveryLocation(DeliveryElement, DeliveryAddress, GetDeliveryGLN(SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Ship-to Code"));
+        if (DeliveryGLN <> '') or HasDeliveryAddress(DeliveryAddress) then
+            InsertDeliveryLocation(DeliveryElement, DeliveryAddress, DeliveryGLN);
 
-        RootXMLNode.Add(DeliveryElement);
+        exit(true);
     end;
 
     local procedure InsertDeliveryLocation(var DeliveryElement: XmlElement; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13]);
@@ -990,8 +1079,35 @@ codeunit 13916 "Export XRechnung Document"
         DeliveryLocationElement := XmlElement.Create('DeliveryLocation', XmlNamespaceCAC);
         if DeliveryGLN <> '' then
             DeliveryLocationElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, XmlAttribute.Create('schemeID', GLNSchemeIDTok), DeliveryGLN));
-        InsertAddress(DeliveryLocationElement, 'Address', DeliveryAddress);
+        if HasDeliveryAddress(DeliveryAddress) then
+            InsertDeliveryAddress(DeliveryLocationElement, DeliveryAddress);
         DeliveryElement.Add(DeliveryLocationElement);
+    end;
+
+    local procedure InsertDeliveryAddress(var DeliveryLocationElement: XmlElement; DeliveryAddress: Record "Standard Address")
+    var
+        AddressElement: XmlElement;
+    begin
+        AddressElement := XmlElement.Create('Address', XmlNamespaceCAC);
+        if DeliveryAddress.Address <> '' then
+            AddressElement.Add(XmlElement.Create('StreetName', XmlNamespaceCBC, DeliveryAddress.Address));
+        if DeliveryAddress."Address 2" <> '' then
+            AddressElement.Add(XmlElement.Create('AdditionalStreetName', XmlNamespaceCBC, DeliveryAddress."Address 2"));
+        if DeliveryAddress.City <> '' then
+            AddressElement.Add(XmlElement.Create('CityName', XmlNamespaceCBC, DeliveryAddress.City));
+        if DeliveryAddress."Post Code" <> '' then
+            AddressElement.Add(XmlElement.Create('PostalZone', XmlNamespaceCBC, DeliveryAddress."Post Code"));
+        if DeliveryAddress.County <> '' then
+            AddressElement.Add(XmlElement.Create('CountrySubentity', XmlNamespaceCBC, DeliveryAddress.County));
+        InsertCountry(AddressElement, GetCountryISOCode(GetCountryRegionCode(DeliveryAddress."Country/Region Code")));
+        DeliveryLocationElement.Add(AddressElement);
+    end;
+
+    local procedure HasDeliveryAddress(DeliveryAddress: Record "Standard Address"): Boolean
+    begin
+        exit(
+          (DeliveryAddress.Address <> '') or (DeliveryAddress."Address 2" <> '') or (DeliveryAddress.City <> '') or
+          (DeliveryAddress."Post Code" <> '') or (DeliveryAddress.County <> '') or (DeliveryAddress."Country/Region Code" <> ''));
     end;
 
     local procedure GetDeliveryGLN(CustomerNo: Code[20]; ShipToCode: Code[10]): Code[13]
@@ -1036,17 +1152,63 @@ codeunit 13916 "Export XRechnung Document"
         AddressElement.Add(CountryElement);
     end;
 
-    local procedure InsertPaymentMeans(var RootXMLNode: XmlElement; PaymentMeansCode: Text[10]; PayeeFinancialAccount: Text[30]; CompanyBankAccountCode: Code[20])
+    local procedure InsertPaymentMeans(var RootXMLNode: XmlElement; PaymentMethodCode: Code[10]; CompanyBankAccountCode: Code[20]; DirectDebitMandateID: Code[35])
     var
         PaymentMeansElement: XmlElement;
+        PaymentMeansCode: Code[3];
     begin
-        if PaymentMeansCode = '' then
-            exit;
+        PaymentMeansCode := DEPaymentMeansHelper.GetPaymentMeansCode(PaymentMethodCode);
         PaymentMeansElement := XmlElement.Create('PaymentMeans', XmlNamespaceCAC);
         PaymentMeansElement.Add(XmlElement.Create('PaymentMeansCode', XmlNamespaceCBC, PaymentMeansCode));
-        if PayeeFinancialAccount <> '' then
-            InsertPayeeFinancialAccount(PaymentMeansElement, PayeeFinancialAccount, CompanyBankAccountCode);
+
+        case PaymentMeansCode of
+            '30', '58':
+                InsertCreditTransferPaymentMeans(PaymentMeansElement, CompanyBankAccountCode);
+            '49', '59':
+                InsertDirectDebitPaymentMeans(PaymentMeansElement, DirectDebitMandateID);
+        end;
+
+        // The original source document, so that a subscriber sees the service header and not the sales header it was transferred to.
+        OnInsertPaymentMeansOnBeforeAddToRoot(PaymentMeansElement, SourceDocumentRecordRef);
         RootXMLNode.Add(PaymentMeansElement);
+    end;
+
+    local procedure InsertDirectDebitPaymentMeans(var PaymentMeansElement: XmlElement; DirectDebitMandateID: Code[35])
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        PaymentMandateElement: XmlElement;
+        PayerFinancialAccountElement: XmlElement;
+    begin
+        // BG-17 CREDIT TRANSFER (PayeeFinancialAccount) must not be sent for direct debit (BR-DE-25-b).
+        // The creditor is identified by BT-90 in the supplier party instead.
+        if DirectDebitMandateID = '' then
+            exit;
+
+        // BG-19 DIRECT DEBIT -> PaymentMandate.
+        PaymentMandateElement := XmlElement.Create('PaymentMandate', XmlNamespaceCAC);
+        // BT-89 Mandate reference identifier.
+        PaymentMandateElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, DirectDebitMandateID));
+        // BT-91 Debited account identifier: customer account (debtor), resolved from the mandate.
+        SEPADirectDebitMandate.SetLoadFields(SEPADirectDebitMandate."Customer No.", SEPADirectDebitMandate."Customer Bank Account Code");
+        if SEPADirectDebitMandate.Get(DirectDebitMandateID) then begin
+            CustomerBankAccount.SetLoadFields(CustomerBankAccount.IBAN);
+            if CustomerBankAccount.Get(SEPADirectDebitMandate."Customer No.", SEPADirectDebitMandate."Customer Bank Account Code") then
+                if CustomerBankAccount.IBAN <> '' then begin
+                    PayerFinancialAccountElement := XmlElement.Create('PayerFinancialAccount', XmlNamespaceCAC);
+                    PayerFinancialAccountElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, GetIBAN(CustomerBankAccount.IBAN)));
+                    PaymentMandateElement.Add(PayerFinancialAccountElement);
+                end;
+        end;
+        PaymentMeansElement.Add(PaymentMandateElement);
+    end;
+
+    local procedure InsertCreditTransferPaymentMeans(var PaymentMeansElement: XmlElement; CompanyBankAccountCode: Code[20])
+    begin
+        // BT-84 Payment account identifier -> PayeeFinancialAccount (company account), for invoices and credit memos alike.
+        // Customer bank data is intentionally not used as payee here - see tech-design.md #5/#10 (BG-17/BT-84 describe the
+        // seller's account; BG-10 Payee only applies when the payee differs from the seller, which is not the case here).
+        InsertPayeeFinancialAccount(PaymentMeansElement, 'PayeeFinancialAccount', CompanyBankAccountCode);
     end;
 
     local procedure InsertPayeeFinancialAccount(var PaymentMeansElement: XmlElement; PayeeFinancialAccount: Text[30]; CompanyBankAccountCode: Code[20]);
@@ -1092,7 +1254,7 @@ codeunit 13916 "Export XRechnung Document"
         ItemElement := XmlElement.Create('Item', XmlNamespaceCAC);
         if SalesInvLine."Description 2" <> '' then
             ItemElement.Add(XmlElement.Create('Description', XmlNamespaceCBC, SalesInvLine."Description 2"));
-        ItemElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, CopyStr(SalesInvLine.Description, 1, 40)));
+        ItemElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, SalesInvLine.Description));
         InsertSellersItemIdentification(ItemElement, SalesInvLine."No.");
         if SalesInvLine.Type = SalesInvLine.Type::Item then
             InsertStandardItemIdentification(ItemElement, SalesInvLine."No.");
@@ -1107,7 +1269,7 @@ codeunit 13916 "Export XRechnung Document"
         ItemElement := XmlElement.Create('Item', XmlNamespaceCAC);
         if SalesCrMemoLine."Description 2" <> '' then
             ItemElement.Add(XmlElement.Create('Description', XmlNamespaceCBC, SalesCrMemoLine."Description 2"));
-        ItemElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, CopyStr(SalesCrMemoLine.Description, 1, 40)));
+        ItemElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, SalesCrMemoLine.Description));
         InsertSellersItemIdentification(ItemElement, SalesCrMemoLine."No.");
         if SalesCrMemoLine.Type = SalesCrMemoLine.Type::Item then
             InsertStandardItemIdentification(ItemElement, SalesCrMemoLine."No.");
@@ -1199,11 +1361,16 @@ codeunit 13916 "Export XRechnung Document"
     end;
 
     local procedure InsertPartyTaxScheme(var PartyElement: XmlElement; VATRegistrationNo: Text[20]; CountryCode: Code[10]);
+    begin
+        InsertPartyTaxScheme(PartyElement, GetVATRegistrationNo(VATRegistrationNo, CountryCode));
+    end;
+
+    local procedure InsertPartyTaxScheme(var PartyElement: XmlElement; VATRegistrationNo: Text)
     var
         PartyTaxSchemeElement: XmlElement;
     begin
         PartyTaxSchemeElement := XmlElement.Create('PartyTaxScheme', XmlNamespaceCAC);
-        PartyTaxSchemeElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, GetVATRegistrationNo(VATRegistrationNo, CountryCode)));
+        PartyTaxSchemeElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, VATRegistrationNo));
         InsertTaxScheme(PartyTaxSchemeElement);
         PartyElement.Add(PartyTaxSchemeElement);
     end;
@@ -1243,14 +1410,17 @@ codeunit 13916 "Export XRechnung Document"
         PartyElement.Add(PartyLegalEntityElement);
     end;
 
-    local procedure InsertCustomerPartyLegalEntity(var PartyElement: XmlElement; CustomerName: Text[100]; CustomerGLN: Code[13]);
+    local procedure InsertCustomerPartyLegalEntity(var PartyElement: XmlElement; CustomerName: Text[100]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]);
     var
         PartyLegalEntityElement: XmlElement;
     begin
         PartyLegalEntityElement := XmlElement.Create('PartyLegalEntity', XmlNamespaceCAC);
         PartyLegalEntityElement.Add(XmlElement.Create('RegistrationName', XmlNamespaceCBC, CustomerName));
         if CustomerGLN <> '' then
-            PartyLegalEntityElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, XmlAttribute.Create('schemeID', GLNSchemeIDTok), CustomerGLN));
+            PartyLegalEntityElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, XmlAttribute.Create('schemeID', GLNSchemeIDTok), CustomerGLN))
+        else
+            if CustomerRegistrationNo <> '' then
+                PartyLegalEntityElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, CustomerRegistrationNo));
         PartyElement.Add(PartyLegalEntityElement);
     end;
 
@@ -1305,6 +1475,11 @@ codeunit 13916 "Export XRechnung Document"
     end;
 
     local procedure InsertSupplierParty(RespCenterCode: Code[10]; SalespersonCode: Code[20]; var AccountingSupplierPartyElement: XmlElement);
+    begin
+        InsertSupplierParty(RespCenterCode, SalespersonCode, AccountingSupplierPartyElement, '');
+    end;
+
+    local procedure InsertSupplierParty(RespCenterCode: Code[10]; SalespersonCode: Code[20]; var AccountingSupplierPartyElement: XmlElement; CreditorNo: Code[35]);
     var
         TempCompanyAddress: Record "Standard Address" temporary;
         PartyElement: XmlElement;
@@ -1316,6 +1491,9 @@ codeunit 13916 "Export XRechnung Document"
             InsertPartyIdentification(PartyElement, CompanyInformation.GLN, GLNSchemeIDTok)
         else
             InsertPartyIdentification(PartyElement, GetVATRegistrationNo(CompanyInformation."VAT Registration No.", CompanyInformation."Country/Region Code"));
+        // BT-90 Bank assigned creditor identifier (BG-19), required for SEPA Direct Debit.
+        if CreditorNo <> '' then
+            InsertPartyIdentification(PartyElement, CreditorNo, SEPASchemeIDTok);
         InsertPartyName(PartyElement, CompanyInformation.Name);
         TempCompanyAddress.CopyFromCompanyInformation(CompanyInformation);
         UpdateSellerAddressFromResponsibilityCenter(RespCenterCode, TempCompanyAddress);
@@ -1340,7 +1518,13 @@ codeunit 13916 "Export XRechnung Document"
         Customer: Record Customer;
         TempBodyReportSelections: Record "Report Selections" temporary;
         ReportSelections: Record "Report Selections";
-        CustomerGLN: Text[13];
+        VATRegNo: Text[20];
+        CustomerGLN: Code[13];
+        CustomerRegistrationNo: Text[50];
+        PartyName: Text[100];
+        CustomerName: Text[100];
+        ContactName: Text[100];
+        ContactEMail: Text[250];
         AccountingCustomerParty: XmlElement;
     begin
         BillToAddress.Address := SalesInvoiceHeader."Bill-to Address";
@@ -1350,15 +1534,21 @@ codeunit 13916 "Export XRechnung Document"
         BillToAddress."Country/Region Code" := SalesInvoiceHeader."Bill-to Country/Region Code";
 
         if Customer.Get(SalesInvoiceHeader."Sell-to Customer No.") then;
-        AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
         if Customer."Use GLN in Electronic Document" then
             CustomerGLN := Customer.GLN;
+        if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
+            CustomerRegistrationNo := Customer."Registration Number";
+        VATRegNo := SalesInvoiceHeader."VAT Registration No.";
+        PartyName := SalesInvoiceHeader."Bill-to Name";
+        CustomerName := SalesInvoiceHeader."Sell-to Customer Name";
+        ContactName := SalesInvoiceHeader."Sell-to Contact";
         ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Invoice", SalesInvoiceHeader."Bill-to Customer No.", TempBodyReportSelections);
-        InsertCustomerParty(
-              AccountingCustomerParty, Customer."VAT Registration No.", CustomerGLN,
-              SalesInvoiceHeader."Bill-to Name", BillToAddress, SalesInvoiceHeader."Sell-to Customer Name",
-              SalesInvoiceHeader."Sell-to Contact",
-              ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Invoice".AsInteger(), SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Customer No.", TempBodyReportSelections));
+        ContactEMail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Invoice".AsInteger(), SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Customer No.", TempBodyReportSelections);
+
+        OnInsertAccountingCustomerPartyOnBeforeCreateSalesInvoiceElement(SalesInvoiceHeader, VATRegNo, CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
+
+        AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
+        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesInvoiceHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
@@ -1368,7 +1558,13 @@ codeunit 13916 "Export XRechnung Document"
         Customer: Record Customer;
         TempBodyReportSelections: Record "Report Selections" temporary;
         ReportSelections: Record "Report Selections";
-        CustomerGLN: Text[13];
+        VATRegNo: Text[20];
+        CustomerGLN: Code[13];
+        CustomerRegistrationNo: Text[50];
+        PartyName: Text[100];
+        CustomerName: Text[100];
+        ContactName: Text[100];
+        ContactEMail: Text[250];
         AccountingCustomerParty: XmlElement;
     begin
         BillToAddress.Address := SalesCrMemoHeader."Bill-to Address";
@@ -1378,22 +1574,34 @@ codeunit 13916 "Export XRechnung Document"
         BillToAddress."Country/Region Code" := SalesCrMemoHeader."Bill-to Country/Region Code";
 
         if Customer.Get(SalesCrMemoHeader."Sell-to Customer No.") then;
-        AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
         if Customer."Use GLN in Electronic Document" then
             CustomerGLN := Customer.GLN;
+        if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
+            CustomerRegistrationNo := Customer."Registration Number";
+        VATRegNo := SalesCrMemoHeader."VAT Registration No.";
+        PartyName := SalesCrMemoHeader."Bill-to Name";
+        CustomerName := SalesCrMemoHeader."Sell-to Customer Name";
+        ContactName := SalesCrMemoHeader."Sell-to Contact";
         ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Cr.Memo", SalesCrMemoHeader."Bill-to Customer No.", TempBodyReportSelections);
-        InsertCustomerParty(
-              AccountingCustomerParty, Customer."VAT Registration No.", CustomerGLN,
-              SalesCrMemoHeader."Bill-to Name", BillToAddress, SalesCrMemoHeader."Sell-to Customer Name",
-              SalesCrMemoHeader."Sell-to Contact",
-              ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Cr.Memo".AsInteger(), SalesCrMemoHeader, SalesCrMemoHeader."Bill-to Customer No.", TempBodyReportSelections));
+        ContactEMail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Cr.Memo".AsInteger(), SalesCrMemoHeader, SalesCrMemoHeader."Bill-to Customer No.", TempBodyReportSelections);
+
+        OnInsertAccountingCustomerPartyOnBeforeCreateSalesCrMemoElement(SalesCrMemoHeader, VATRegNo, CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
+
+        AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
+        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesCrMemoHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
-    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; CustomerGLN: Code[13]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]);
+    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; VATCountryCode: Code[10]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]);
     var
+        Customer: Record Customer;
         PartyElement: XmlElement;
+        FormattedVATRegistrationNo: Text;
     begin
+        if VATCountryCode = '' then
+            VATCountryCode := PostalAddress."Country/Region Code";
+        if VATRegNo <> '' then
+            FormattedVATRegistrationNo := Customer.FormatVATRegistrationNo(VATRegNo, GetCountryRegionCode(VATCountryCode));
         if ContactName = '' then
             ContactName := CustomerName;
         PartyElement := XmlElement.Create('Party', XmlNamespaceCAC);
@@ -1402,13 +1610,13 @@ codeunit 13916 "Export XRechnung Document"
             InsertPartyIdentification(PartyElement, CustomerGLN, GLNSchemeIDTok)
         else
             if VATRegNo <> '' then
-                InsertPartyIdentification(PartyElement, GetVATRegistrationNo(VATRegNo, PostalAddress."Country/Region Code"));
+                InsertPartyIdentification(PartyElement, FormattedVATRegistrationNo);
 
         InsertPartyName(PartyElement, PartyName);
         InsertAddress(PartyElement, 'PostalAddress', PostalAddress);
-        if not AllLinesNotSubjectToVAT then
-            InsertPartyTaxScheme(PartyElement, VATRegNo, PostalAddress."Country/Region Code");
-        InsertCustomerPartyLegalEntity(PartyElement, CustomerName, CustomerGLN);
+        if (VATRegNo <> '') and not AllLinesNotSubjectToVAT then
+            InsertPartyTaxScheme(PartyElement, FormattedVATRegistrationNo);
+        InsertCustomerPartyLegalEntity(PartyElement, CustomerName, CustomerGLN, CustomerRegistrationNo);
         InsertContact(PartyElement, ContactName, ContactEMail);
         AccountingCustomerParty.Add(PartyElement);
     end;
@@ -1633,6 +1841,17 @@ codeunit 13916 "Export XRechnung Document"
         RootXMLNode.Add(LegalMonetaryTotalElement);
     end;
 
+    local procedure InsertBillingReference(var RootElement: XmlElement; InvoiceNo: Text)
+    var
+        BillingReferenceElement, InvoiceDocumentReferenceElement : XmlElement;
+    begin
+        InvoiceDocumentReferenceElement := XmlElement.Create('InvoiceDocumentReference', XmlNamespaceCAC);
+        InvoiceDocumentReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, InvoiceNo));
+        BillingReferenceElement := XmlElement.Create('BillingReference', XmlNamespaceCAC);
+        BillingReferenceElement.Add(InvoiceDocumentReferenceElement);
+        RootElement.Add(BillingReferenceElement);
+    end;
+
     local procedure InsertOrderLineReference(var InvoiceLineElement: XmlElement; LineNo: Integer);
     var
         OrderLineReferenceElement: XmlElement;
@@ -1644,34 +1863,48 @@ codeunit 13916 "Export XRechnung Document"
 
     procedure InsertOrderReference(var RootElement: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header");
     var
+        OrderReferenceID: Text[35];
+        SalesOrderID: Code[20];
         OrderReferenceElement: XmlElement;
     begin
         if SalesInvoiceHeader."External Document No." = '' then
             SalesInvoiceHeader."External Document No." := SalesInvoiceHeader."No.";
         if SalesInvoiceHeader."Order No." = '' then
             SalesInvoiceHeader."Order No." := SalesInvoiceHeader."Pre-Assigned No.";
+        OrderReferenceID := SalesInvoiceHeader."External Document No.";
+        SalesOrderID := SalesInvoiceHeader."Order No.";
+
+        OnInsertOrderReferenceOnBeforeCreateSalesInvoiceElement(SalesInvoiceHeader, OrderReferenceID, SalesOrderID);
 
         OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
-        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, SalesInvoiceHeader."External Document No."));
-        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesInvoiceHeader."Order No."));
+        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, OrderReferenceID));
+        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesOrderID));
         OnInsertOrderReferenceOnBeforeInsertSalesInvoiceElement(SalesInvoiceHeader, OrderReferenceElement);
         RootElement.Add(OrderReferenceElement);
+        OnInsertOrderReferenceOnAfterInsertSalesInvoiceElement(SalesInvoiceHeader, RootElement);
     end;
 
     procedure InsertOrderReference(var RootElement: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header");
     var
+        OrderReferenceID: Text[35];
+        SalesOrderID: Code[20];
         OrderReferenceElement: XmlElement;
     begin
         if SalesCrMemoHeader."External Document No." = '' then
             SalesCrMemoHeader."External Document No." := SalesCrMemoHeader."No.";
         if SalesCrMemoHeader."Return Order No." = '' then
             SalesCrMemoHeader."Return Order No." := SalesCrMemoHeader."Pre-Assigned No.";
+        OrderReferenceID := SalesCrMemoHeader."External Document No.";
+        SalesOrderID := SalesCrMemoHeader."Return Order No.";
+
+        OnInsertOrderReferenceOnBeforeCreateSalesCrMemoElement(SalesCrMemoHeader, OrderReferenceID, SalesOrderID);
 
         OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
-        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, SalesCrMemoHeader."External Document No."));
-        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesCrMemoHeader."Return Order No."));
+        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, OrderReferenceID));
+        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesOrderID));
         OnInsertOrderReferenceOnBeforeInsertSalesCrMemoElement(SalesCrMemoHeader, OrderReferenceElement);
         RootElement.Add(OrderReferenceElement);
+        OnInsertOrderReferenceOnAfterInsertSalesCrMemoElement(SalesCrMemoHeader, RootElement);
     end;
 
     local procedure InsertInvoiceLines(var InvoiceElement: XmlElement; var SalesInvLine: Record "Sales Invoice Line"; Currency: Record Currency; CurrencyCode: Code[10]; PricesIncVAT: Boolean)
@@ -1837,8 +2070,8 @@ codeunit 13916 "Export XRechnung Document"
         MimeCode: Text;
         FileName: Text;
     begin
-        MimeCode := GetMimeCode(DocumentAttachment);
-        if not IsValidMimeCode(MimeCode) then
+        MimeCode := EDocumentDEHelper.GetAttachmentMimeCode(DocumentAttachment);
+        if not EDocumentDEHelper.IsSupportedAttachmentMimeCode(MimeCode) then
             exit;
 
         TempBlob.CreateOutStream(OutStream);
@@ -1865,49 +2098,6 @@ codeunit 13916 "Export XRechnung Document"
             XmlAttribute.Create('filename', FileName),
             Base64Convert.ToBase64(InStream)));
         AttachmentElement.Add(AttachmentObjectElement);
-    end;
-
-    local procedure GetMimeCode(var DocumentAttachment: Record "Document Attachment"): Text;
-    begin
-        case DocumentAttachment."File Type" of
-            "Document Attachment File Type"::Image:
-                case LowerCase(DocumentAttachment."File Extension") of
-                    'png':
-                        exit('image/png');
-                    'jpeg', 'jpg':
-                        exit('image/jpeg');
-                end;
-            "Document Attachment File Type"::PDF:
-                exit('application/pdf');
-            "Document Attachment File Type"::Excel:
-                exit('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-            "Document Attachment File Type"::Other:
-                exit(GetMimeCodeFromExtension(DocumentAttachment."File Extension"));
-        end;
-    end;
-
-    local procedure GetMimeCodeFromExtension(FileExtension: Text): Text
-    begin
-        case LowerCase(FileExtension) of
-            'csv':
-                exit('text/csv');
-            'ots':
-                exit('application/vnd.oasis.opendocument.spreadsheet');
-        end;
-    end;
-
-    local procedure IsValidMimeCode(MimeCode: Text): Boolean
-    begin
-        case MimeCode of
-            'application/pdf',
-            'image/png',
-            'image/jpeg',
-            'text/csv',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'application/vnd.oasis.opendocument.spreadsheet':
-                exit(true);
-        end;
-        exit(false);
     end;
 
     local procedure CalculateLineAmounts(SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvLine: Record "Sales Invoice Line"; Currency: Record Currency; var LineAmounts: Dictionary of [Text, Decimal])
@@ -2016,8 +2206,36 @@ codeunit 13916 "Export XRechnung Document"
         TempCompanyAddress.Modify(false);
     end;
 
+    procedure SetEDocumentService(NewEDocumentService: Record "E-Document Service")
+    begin
+        EDocumentService := NewEDocumentService;
+#if not CLEAN30
+        EDocumentServiceProvided := true;
+#endif
+    end;
+
+    local procedure ResetProvidedService()
+    begin
+        // Clear the per-instance service state at the end of every run so a reused instance never carries
+        // the service provided for an earlier export into a later export that does not provide one.
+        Clear(EDocumentService);
+#if not CLEAN30
+        EDocumentServiceProvided := false;
+#endif
+    end;
+
+#if not CLEAN30
+#pragma warning disable AA0228, AL0432
+    [Obsolete('The triggering E-Document Service is now provided through SetEDocumentService. This function is still called on every export until CLEAN30: when a service was provided it only raises OnAfterFindEDocumentService without overwriting that service, otherwise it performs the legacy FindLast lookup. As of CLEAN30 this function and that fallback are removed, so any caller that does not provide a service through SetEDocumentService - for example a customized report - then exports with a blank E-Document Service.', '30.0')]
     local procedure FindEDocumentService(EDocumentFormat: Code[20])
     begin
+        // A service provided through SetEDocumentService is the service that triggered the export -
+        // never overwrite it with a lookup, but still raise the event so existing subscribers keep working.
+        if EDocumentServiceProvided then begin
+            OnAfterFindEDocumentService(EDocumentService, EDocumentFormat);
+            exit;
+        end;
+
         if EDocumentFormat = '' then
             exit;
 
@@ -2027,6 +2245,8 @@ codeunit 13916 "Export XRechnung Document"
         if EDocumentService.FindLast() then;
         OnAfterFindEDocumentService(EDocumentService, EDocumentFormat);
     end;
+#pragma warning restore AA0228, AL0432
+#endif
 
     local procedure InitializeDecimalFormatFlags()
     begin
@@ -2227,10 +2447,15 @@ codeunit 13916 "Export XRechnung Document"
     begin
     end;
 
+#if not CLEAN30
+#pragma warning disable AA0228
+    [Obsolete('The triggering E-Document Service is now provided through SetEDocumentService. This event is STILL raised on every export until CLEAN30 - both when a service was provided and on the legacy FindLast lookup path - so existing subscribers keep working during the deprecation window. It no longer exists as of CLEAN30; move any logic that depends on it to the service provided through SetEDocumentService.', '30.0')]
     [IntegrationEvent(false, false)]
     local procedure OnAfterFindEDocumentService(var EDocumentService: Record "E-Document Service"; EDocumentFormat: Code[20])
     begin
     end;
+#pragma warning restore AA0228
+#endif
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterInsertSalesInvHeaderData(var XMLCurrNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header")
@@ -2249,6 +2474,90 @@ codeunit 13916 "Export XRechnung Document"
 
     [IntegrationEvent(false, false)]
     local procedure OnInsertOrderReferenceOnBeforeInsertSalesCrMemoElement(var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var OrderReferenceElement: XmlElement)
+    begin
+    end;
+
+    /// <summary>
+    /// Fires before the order reference (BT-13, BT-14) is created for a sales invoice. Subscribe to override its values.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertOrderReferenceOnBeforeCreateSalesInvoiceElement(SalesInvoiceHeader: Record "Sales Invoice Header"; var OrderReferenceID: Text[35]; var SalesOrderID: Code[20])
+    begin
+    end;
+
+    /// <summary>
+    /// Fires before the order reference (BT-13, BT-14) is created for a sales credit memo. Subscribe to override its values.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertOrderReferenceOnBeforeCreateSalesCrMemoElement(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var OrderReferenceID: Text[35]; var SalesOrderID: Code[20])
+    begin
+    end;
+
+    /// <summary>
+    /// Fires after the order reference is added to the document root of a sales invoice, before the additional document references.
+    /// Subscribe to append document references that UBL places at this position, such as the despatch advice reference (BT-16).
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertOrderReferenceOnAfterInsertSalesInvoiceElement(SalesInvoiceHeader: Record "Sales Invoice Header"; var RootElement: XmlElement)
+    begin
+    end;
+
+    /// <summary>
+    /// Fires after the order reference is added to the document root of a sales credit memo, before the additional document references.
+    /// Subscribe to append document references that UBL places at this position, such as the despatch advice reference (BT-16).
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertOrderReferenceOnAfterInsertSalesCrMemoElement(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var RootElement: XmlElement)
+    begin
+    end;
+
+    /// <summary>
+    /// Fires before the buyer (BG-7) is created for a sales invoice. Subscribe to override its values.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertAccountingCustomerPartyOnBeforeCreateSalesInvoiceElement(SalesInvoiceHeader: Record "Sales Invoice Header"; var VATRegNo: Text[20]; var CustomerGLN: Code[13]; var CustomerRegistrationNo: Text[50]; var PartyName: Text[100]; var PostalAddress: Record "Standard Address"; var CustomerName: Text[100]; var ContactName: Text[100]; var ContactEMail: Text[250])
+    begin
+    end;
+
+    /// <summary>
+    /// Fires before the buyer (BG-7) is created for a sales credit memo. Subscribe to override its values.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertAccountingCustomerPartyOnBeforeCreateSalesCrMemoElement(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var VATRegNo: Text[20]; var CustomerGLN: Code[13]; var CustomerRegistrationNo: Text[50]; var PartyName: Text[100]; var PostalAddress: Record "Standard Address"; var CustomerName: Text[100]; var ContactName: Text[100]; var ContactEMail: Text[250])
+    begin
+    end;
+
+    /// <summary>
+    /// Fires before the delivery information (BG-13) is created for a sales invoice. Subscribe to override its values.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertDeliveryOnBeforeCreateSalesInvDeliveryElement(SalesInvoiceHeader: Record "Sales Invoice Header"; var ActualDeliveryDate: Date; var DeliveryAddress: Record "Standard Address"; var DeliveryGLN: Code[13])
+    begin
+    end;
+
+    /// <summary>
+    /// Fires before the delivery information (BG-13) is created for a sales credit memo. Subscribe to override its values.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertDeliveryOnBeforeCreateSalesCrMemoDeliveryElement(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var ActualDeliveryDate: Date; var DeliveryAddress: Record "Standard Address"; var DeliveryGLN: Code[13])
+    begin
+    end;
+
+    /// <summary>
+    /// Fires before the delivery element is added to the document root of a sales invoice.
+    /// Subscribe to add optional delivery elements, such as the deliver-to party (BT-70).
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertDeliveryOnBeforeAddSalesInvDeliveryElement(SalesInvoiceHeader: Record "Sales Invoice Header"; var DeliveryElement: XmlElement)
+    begin
+    end;
+
+    /// <summary>
+    /// Fires before the delivery element is added to the document root of a sales credit memo.
+    /// Subscribe to add optional delivery elements, such as the deliver-to party (BT-70).
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertDeliveryOnBeforeAddSalesCrMemoDeliveryElement(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var DeliveryElement: XmlElement)
     begin
     end;
 
@@ -2314,6 +2623,15 @@ codeunit 13916 "Export XRechnung Document"
     /// <param name="AlwaysIncludeTwoDecimalPlacesForAmountFields">Set to true to force all amount fields to include two decimal places (e.g. 1.10 instead of 1.1)</param>
     [IntegrationEvent(false, false)]
     local procedure OnInitializeDecimalFormatFlags(var AlwaysIncludeTwoDecimalPlacesForAmountFields: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Fires immediately before the generated payment means element is added to the document root.
+    /// Subscribe to inspect or extend the payment block, using HeaderRecRef to access any field of the source document.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertPaymentMeansOnBeforeAddToRoot(var PaymentMeansElement: XmlElement; HeaderRecRef: RecordRef)
     begin
     end;
 

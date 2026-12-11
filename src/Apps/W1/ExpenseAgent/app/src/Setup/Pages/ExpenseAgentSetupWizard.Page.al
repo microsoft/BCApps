@@ -4,24 +4,19 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.ExpenseAgent;
 
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.UOM;
 using System.Agents;
 using System.AI;
 using System.Email;
 using System.Environment;
-using System.Environment.Configuration;
-using System.Security.AccessControl;
 using System.Telemetry;
-using System.Utilities;
-#pragma warning disable AS0031
-#pragma warning disable AA0073
 page 6991 "Expense Agent Setup Wizard"
 {
     PageType = ConfigurationDialog;
     Extensible = false;
     ApplicationArea = Basic, Suite;
-    IsPreview = true;
     Caption = 'Configure Expense Agent';
     InstructionalText = 'Choose how the agent handles employee travel expenses and receipt processing.';
     SourceTable = "Expense Agent Setup";
@@ -39,6 +34,52 @@ page 6991 "Expense Agent Setup Wizard"
                 ApplicationArea = All;
                 UpdatePropagation = Both;
             }
+
+            group(GetStarted)
+            {
+                Caption = 'Try the Expense Agent';
+                InstructionalText = 'The first receipts uploaded to the Expense Agent will be processed without charge. This is experimental and subject to change.';
+
+                group(TrialRemaining)
+                {
+                    Caption = 'Your evaluation is still active';
+                    InstructionalText = 'The number of evaluation expenses is shared across all expense users and companies in this environment. Nothing is posted automatically, so it''s safe to try.';
+                    Visible = TrialExpensesRemaining > 0;
+
+                    field(RemainingExpenses; TrialExpensesText)
+                    {
+                        ShowCaption = false;
+                        Editable = false;
+                        ToolTip = 'Specifies the number of evaluation expenses left.';
+
+                        trigger OnDrillDown()
+                        begin
+                            if ExpenseDashboardUrl <> '' then
+                                Hyperlink(ExpenseDashboardUrl);
+                        end;
+                    }
+                }
+
+                group(TrialEnded)
+                {
+                    Caption = 'Your evaluation for Expense Agent has ended';
+                    InstructionalText = 'You can continue using the Expense Agent, and normal billing applies.';
+                    Visible = TrialExpensesRemaining <= 0;
+
+                    field(UseExpenseAgent; ExpenseDashboardLinkTxt)
+                    {
+                        ShowCaption = false;
+                        Editable = false;
+                        ToolTip = 'Opens the Expense app in a new browser tab so registered users can submit and review their expenses.';
+
+                        trigger OnDrillDown()
+                        begin
+                            if ExpenseDashboardUrl <> '' then
+                                Hyperlink(ExpenseDashboardUrl);
+                        end;
+                    }
+                }
+            }
             group(AccessAndSubmission)
             {
                 Caption = 'Access and submission';
@@ -50,11 +91,11 @@ page 6991 "Expense Agent Setup Wizard"
 
                     group(WebAppAccessSection)
                     {
-                        Caption = 'Enable access via web';
+                        Caption = 'Enable access via web and mobile app';
                         field(EnableWebAppAccess; true)
                         {
                             ShowCaption = false;
-                            ToolTip = 'Specifies whether registered users can submit and review expenses through the Expense app.';
+                            ToolTip = 'Specifies whether registered users can submit and review expenses through the Expense web app and the Expense mobile app.';
                             Editable = false;
                         }
                         field(ExpenseDashboardLink; ExpenseDashboardLinkTxt)
@@ -156,9 +197,13 @@ page 6991 "Expense Agent Setup Wizard"
                                 if ExpenseUsers.RunModal() = Action::LookupOK then begin
                                     ExpenseUsers.GetRecord(ExpenseUser);
                                     if ExpenseUser."No." <> Rec."Default Approver No." then begin
-                                        if not ExpenseUser."Can Approve" then begin
+                                        if (not ExpenseUser."Can Approve") or not (ExpenseUser."Unlimited Approval") then begin
                                             ExpenseUser.ReadIsolation(IsolationLevel::UpdLock);
                                             ExpenseUser.Get(ExpenseUser."No.");
+                                            if not ExpenseUser."Can Approve" then
+                                                ExpenseUser.Validate("Can Approve", true);
+                                            if not ExpenseUser."Unlimited Approval" then
+                                                ExpenseUser.Validate("Unlimited Approval", true);
                                             ExpenseUser.Validate("Can Approve", true);
                                             ExpenseUser.Modify();
                                             Commit(); // because we ask a question in the validate trigger later
@@ -167,7 +212,22 @@ page 6991 "Expense Agent Setup Wizard"
                                         ConfigUpdated();
                                         CurrPage.Update(true);
                                     end;
-                                end;
+                                end else
+                                    if Rec."Default Approver No." <> '' then
+                                        if Confirm(ClearDefaultApproverQst, false) then begin
+                                            Rec."Default Approver No." := '';
+                                            ConfigUpdated();
+                                            CurrPage.Update(true);
+                                        end;
+                            end;
+                        }
+                        field("Allow Interim Approvers"; Rec."Allow Interim Approvers")
+                        {
+                            ToolTip = 'Specifies whether expense submitters can assign interim approvers to expense reports.';
+
+                            trigger OnValidate()
+                            begin
+                                ConfigUpdated();
                             end;
                         }
                     }
@@ -368,6 +428,43 @@ page 6991 "Expense Agent Setup Wizard"
                         }
                     }
                 }
+                group(VATSection)
+                {
+                    Caption = 'VAT';
+
+                    field("Default VAT Bus. Posting Group"; Rec."Default VAT Bus. Posting Group")
+                    {
+                        ApplicationArea = VAT;
+
+                        trigger OnValidate()
+                        begin
+                            ConfigUpdated();
+                        end;
+                    }
+                    field("Allow VAT Reclaim"; Rec."Allow VAT Reclaim")
+                    {
+                        ApplicationArea = VAT;
+
+                        trigger OnValidate()
+                        begin
+                            ConfigUpdated();
+                        end;
+                    }
+                    field(VATPostingSetupLink; VATPostingSetupLinkTxt)
+                    {
+                        ApplicationArea = VAT;
+                        ShowCaption = false;
+                        Editable = false;
+                        ToolTip = 'Opens the VAT posting setup to review the VAT rates and accounts used for expense processing.';
+
+                        trigger OnDrillDown()
+                        var
+                            VATPostingSetup: Page "VAT Posting Setup";
+                        begin
+                            VATPostingSetup.RunModal();
+                        end;
+                    }
+                }
             }
             group(ManagementDefaultsGroup)
             {
@@ -488,6 +585,19 @@ page 6991 "Expense Agent Setup Wizard"
                         trigger OnValidate()
                         begin
                             ConfigUpdated();
+                        end;
+                    }
+                    field(ManagementRulesLink; ManagementRulesLinkTxt)
+                    {
+                        ShowCaption = false;
+                        Editable = false;
+                        ToolTip = 'Specifies a link that opens the expense management rules.';
+
+                        trigger OnDrillDown()
+                        var
+                            ExpenseManagementRules: Page "Expense Management Rules";
+                        begin
+                            ExpenseManagementRules.RunModal();
                         end;
                     }
                 }
@@ -667,9 +777,40 @@ page 6991 "Expense Agent Setup Wizard"
                     }
                     field("Open Report Notif. Freq."; Rec."Open Report Notif. Freq.")
                     {
-                        Caption = 'Notification frequency';
+                        Caption = 'Frequency';
                         ToolTip = 'Specifies how often the system should send notifications for open expense reports.';
                         Enabled = Rec."Enable Open Report Notif.";
+
+                        trigger OnValidate()
+                        begin
+                            ConfigUpdated();
+                        end;
+                    }
+                    field("Notif. Day of Week"; Rec."Notif. Day of Week")
+                    {
+                        Caption = 'Day of week';
+                        Enabled = Rec."Enable Open Report Notif." and (Rec."Open Report Notif. Freq." = Rec."Open Report Notif. Freq."::Weekly);
+
+                        trigger OnValidate()
+                        begin
+                            ConfigUpdated();
+                        end;
+                    }
+                    field("Notif. Day In A Month"; Rec."Notif. Day In A Month")
+                    {
+                        Caption = 'Day of month';
+                        Enabled = Rec."Enable Open Report Notif." and (Rec."Open Report Notif. Freq." = Rec."Open Report Notif. Freq."::Monthly);
+
+                        trigger OnValidate()
+                        begin
+                            ConfigUpdated();
+                        end;
+                    }
+                    field("Custom Notif. Formula"; Rec."Custom Notif. Formula")
+                    {
+                        Caption = 'Custom formula';
+                        ToolTip = 'Specifies a date formula for the next reminder date, based on the last reminder run, such as 1D (one day), 1W (one week), or 1M (one month). A result on or before the last run date is moved to the following day.';
+                        Enabled = Rec."Enable Open Report Notif." and (Rec."Open Report Notif. Freq." = Rec."Open Report Notif. Freq."::Custom);
 
                         trigger OnValidate()
                         begin
@@ -705,6 +846,7 @@ page 6991 "Expense Agent Setup Wizard"
                 {
                     Caption = 'Rate per unit';
                     ToolTip = 'Specifies the reimbursement amount per unit of distance used to calculate mileage expenses.';
+                    Enabled = StandardRateOfMileageEnabled;
 
                     trigger OnValidate()
                     begin
@@ -733,6 +875,13 @@ page 6991 "Expense Agent Setup Wizard"
                         end;
                     end;
 
+                    trigger OnValidate()
+                    begin
+                        ConfigUpdated();
+                    end;
+                }
+                field("Only Shortest Route"; Rec."Only Shortest Route")
+                {
                     trigger OnValidate()
                     begin
                         ConfigUpdated();
@@ -834,10 +983,18 @@ page 6991 "Expense Agent Setup Wizard"
                     }
                 }
             }
+            group(receipts)
+            {
+                Caption = 'Receipts';
+
+                field(NoReceipt; Rec."Allow No Receipt")
+                {
+                }
+            }
             group(CanaryGroup)
             {
-                Caption = 'Canary';
-                InstructionalText = 'Route this environment''s Expense Agent service calls through the canary endpoint.';
+                Caption = 'Canary (allowlisted tenants)';
+                InstructionalText = 'These settings are shown for allowlisted tenants or when canary is already enabled. Choose whether the agent uses the canary service endpoint.';
                 Visible = CanaryToggleVisible;
 
                 field(UseCanaryEndpoint; UseCanaryEndpoint)
@@ -848,7 +1005,7 @@ page 6991 "Expense Agent Setup Wizard"
 
                     trigger OnValidate()
                     begin
-                        // Changing the endpoint only takes effect for service calls after this point; it does not automatically re-register the ERP configuration.
+                        // Register and unregister use this selection on Update; changing it does not migrate an existing registration.
                         Rec."Use Canary Endpoint" := UseCanaryEndpoint;
                         Rec.Modify();
                         ConfigUpdated();
@@ -890,10 +1047,10 @@ page 6991 "Expense Agent Setup Wizard"
             Error(CapabilityDisabledErr, Enum::"Copilot Capability"::"Expense Agent");
 
         FeatureTelemetry.LogUptake('0000UBU', Rec.GetFeatureName(), Enum::"Feature Uptake Status"::Discovered);
-
+        if not EAHttpClient.TryEnableHttpRequestForExpenseAgentApp() then;
         IsConfigUpdated := false;
         LoadSetup();
-        ExpenseDashboardUrl := GetExpenseDashboardUrl();
+        ExpenseDashboardUrl := EAHttpClient.GetExpenseAppBaseUrl();
         ShowExpenseDashboardLink := ExpenseDashboardUrl <> '';
         CanaryToggleVisible := Rec."Use Canary Endpoint" or EAHttpClient.IsTenantOnCanaryAllowlist();
 
@@ -901,42 +1058,48 @@ page 6991 "Expense Agent Setup Wizard"
         CurrPage.AgentSetupPart.Page.Initialize(AgentUserSecurityID, "Agent Metadata Provider"::"Expense Agent", AgentUserName(), AgentDisplayNameLbl, AgentSummaryLbl);
         UpdateAgentSetupBuffer();
 
-        InitialState := AgentSetupBuffer.State;
+        InitialState := TempAgentSetupBuffer.State;
+        InitializeRemainingTrial();
         UpdateControls();
     end;
 
     trigger OnAfterGetCurrRecord()
     var
+        MileageRateSetup: Record "Mileage Rate Setup";
         CreateExpenseAgentSetup: Codeunit "Create Expense Agent Setup";
     begin
         UpdateAgentSetupBuffer();
-        IsConfigUpdated := IsConfigUpdated or AgentSetup.GetChangesMade(AgentSetupBuffer);
+        IsConfigUpdated := IsConfigUpdated or AgentSetup.GetChangesMade(TempAgentSetupBuffer);
         EnableSendingEmailWithReceipts := EnableSendingEmailWithReceipts or (Rec."Email Address" <> '');
         if Rec."Default Mileage UOM" = '' then
             Rec."Default Mileage UOM" := CreateExpenseAgentSetup.GetDefaultMileageUOM();
         RefreshPerDiemSummaries();
+        StandardRateOfMileageEnabled := MileageRateSetup.IsEmpty();
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        EAHttpClient: Codeunit "EA Http Client";
     begin
         if CloseAction = CloseAction::Cancel then
             exit(true);
+
+        if StateChanged() then
+            if EAHttpClient.IsCurrentUserGuestUser() then
+                Error(GuestUserErr);
 
         if not ValidateManagementRulesDependencies() then
             exit(false);
 
         UpdateAgentSetupBuffer();
-
         if AgentBeingEnabled() then
             if not ConfirmMissingAccountWarnings() then
                 exit(false);
 
         VerifySchedulingMailboxAccess();
-
         if AgentBeingEnabled() and StateChanged() then
             if not ActivateAgent() then
                 exit(false);
-
         if AgentBeingDisabled() and StateChanged() then
             if not DeactivateAgent() then
                 exit(false);
@@ -948,8 +1111,9 @@ page 6991 "Expense Agent Setup Wizard"
     end;
 
     var
-        AgentSetupBuffer: Record "Agent Setup Buffer";
+        TempAgentSetupBuffer: Record "Agent Setup Buffer";
         AgentSetup: Codeunit "Agent Setup";
+        TrialExpensesRemaining: Integer;
         InitialState: Option;
         EnableMailboxChanged: Boolean;
         IsConfigUpdated: Boolean;
@@ -970,27 +1134,29 @@ page 6991 "Expense Agent Setup Wizard"
         ExpenseDashboardUrl: Text;
         PartialDayRuleSummary: Text;
         MealReductionsSummary: Text;
+        TrialExpensesText: Text;
         PartialDayRuleEnabled: Boolean;
         UseCanaryEndpoint: Boolean;
         CanaryToggleVisible: Boolean;
+        StandardRateOfMileageEnabled: Boolean;
         PaymentMethodsLinkTxt: Label 'Preview the default payment methods that will be added';
         PaymentMethodsAppliedLinkTxt: Label 'View payment methods including new defaults';
         PostingGroupsLinkTxt: Label 'Preview the default expense posting groups that will be added';
         PostingGroupsAppliedLinkTxt: Label 'View expense posting groups including new defaults';
+        VATPostingSetupLinkTxt: Label 'Configure VAT posting setup';
         CategoriesLinkTxt: Label 'Preview the default expense categories that will be added';
         CategoriesAppliedLinkTxt: Label 'View expense categories including new defaults';
         LocationsLinkTxt: Label 'Preview the default expense locations that will be added';
         LocationsAppliedLinkTxt: Label 'View expense locations including new defaults';
         RulesLinkTxt: Label 'Preview the default management rules that will be added';
         RulesAppliedLinkTxt: Label 'View management rules including new defaults';
+        ManagementRulesLinkTxt: Label 'View rules';
         ExpensePoliciesLinkTxt: Label 'View expense policies';
+        TrialExpensesRemainingTxt: Label '%1 evaluation expenses remaining', Comment = '%1=Number of free expenses remaining';
         NoSeriesLinkTxt: Label 'Preview the default number series that will be added';
         NoSeriesAppliedLinkTxt: Label 'View number series including new defaults';
         MileageRateSetupLinkTxt: Label 'Configure mileage rates by vehicle type';
         ExpenseDashboardLinkTxt: Label 'Go to Expense app (opens in new window)';
-        ExpenseDashboardUrlOnPremTxt: Label 'http://localhost:5173/', Locked = true;
-        ExpenseDashboardUrlProdTxt: Label 'https://go.microsoft.com/fwlink/?LinkId=2365219', Locked = true;
-        ExpenseDashboardUrlTieTxt: Label 'https://go.microsoft.com/fwlink/?LinkId=2365220', Locked = true;
         CapabilityDisabledQst: Label 'The "%1" capability is disabled in the "%2" page. The Agent will not work unless you enable the capability.\\Do you want to open the "%2" page now?', Comment = '%1=A copilot capability such as Expense Agent; %2=A page caption, such as Copilot & Agent Capabilities.';
         CapabilityDisabledErr: Label 'You must enable the "%1" capability to use the Agent.', Comment = '%1=A copilot capability such as Expense Agent.';
         NoMailboxWarningQst: Label 'Email submission is turned on, but no mailbox is configured. The agent will not process emailed receipts until you configure a mailbox for this submission channel. Do you want to continue?';
@@ -998,15 +1164,16 @@ page 6991 "Expense Agent Setup Wizard"
         IncludeCategoriesForRulesQst: Label 'Default management rules require default expense categories. Do you want to add them to the configuration?';
         IncludeCategoriesAndPostingGroupsForRulesQst: Label 'Default management rules require default expense categories and posting groups. Do you want to add them to the configuration?';
         PrivacyNoticeNotAcceptedMsg: Label 'To use the Expense Agent, you must first accept the privacy notice. Please accept the privacy notice and try again.';
-        ExpenseAgentPermissionSetLbl: Label 'Expense Agent', Locked = true;
         NoExpenseUsersErr: Label 'You must first specify who can access.';
         NoSystemUsersErr: Label 'You must first specify a user in Business Central as expense user.';
+        GuestUserErr: Label 'You cannot enable or disable Expense Agent. Guest users and external administrators have currently limited access to the Expense Agent.';
         NotAuthorizedToViewSetupErr: Label 'You do not have permission to view the Expense Agent setup. Contact your administrator to be granted agent management rights.';
         ApprovalWorkflowConflictErr: Label 'You must turn off "%1" in Expense Agent Setup to enable Expense Agent.', Comment = '%1 = Field Caption';
         ActivatePolicyEvalQst: Label 'You are about to activate automated policy evaluation. By doing this, you acknowledge that this feature will consume additional AI credits. Continue?';
         AgentUserNameLbl: Label 'Expense Agent', Locked = true;
         AgentDisplayNameLbl: Label 'Expense Agent', MaxLength = 80;
         AgentSummaryLbl: Label 'Processes employee expense reports by extracting receipt data, validating against company policies, and routing for approval.';
+        ClearDefaultApproverQst: Label 'Do you want to remove the current default approver?';
 
     local procedure LoadSetup()
     var
@@ -1034,10 +1201,7 @@ page 6991 "Expense Agent Setup Wizard"
         IncludeManagementRules := Rec."Management Rules Applied";
         ApplyNoSeries := Rec."No. Series Applied";
         UseCanaryEndpoint := Rec."Use Canary Endpoint";
-
         if IsFirstTimeSetup then begin
-            Rec."Enable Email with Receipts" := true;
-            Rec."Enable Communication" := true;
             Rec."Use Rules" := true;
             ApplyAccountingDefaultsSelection(true);
             ApplyManagementDefaultsSelection(true);
@@ -1061,7 +1225,6 @@ page 6991 "Expense Agent Setup Wizard"
             end;
             exit;
         end;
-
         if not NoSeriesLocked then
             ApplyNoSeries := false;
         if not PaymentMethodsLocked then
@@ -1086,11 +1249,18 @@ page 6991 "Expense Agent Setup Wizard"
             end;
             exit;
         end;
-
         if not ExpLocationsLocked then
             ApplyExpLocations := false;
         if not ManagementRulesLocked then
             IncludeManagementRules := false;
+    end;
+
+    local procedure InitializeRemainingTrial()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+    begin
+        TrialExpensesRemaining := ExpenseConsumptionHandler.GetRemainingFeatureTrialQuota();
+        TrialExpensesText := StrSubstNo(TrialExpensesRemainingTxt, TrialExpensesRemaining);
     end;
 
     local procedure IsNoSeriesDataEmpty(): Boolean
@@ -1145,47 +1315,19 @@ page 6991 "Expense Agent Setup Wizard"
         if not ExpenseAgentSetup.Get() then
             ExpenseAgentSetup.Insert(true);
         ExpenseAgentSetup.TransferFields(Rec, false);
-        if not IsNullGuid(AgentSetupBuffer."User Security ID") then
-            ExpenseAgentSetup."User Security ID" := AgentSetupBuffer."User Security ID";
+        if not IsNullGuid(TempAgentSetupBuffer."User Security ID") then
+            ExpenseAgentSetup."User Security ID" := TempAgentSetupBuffer."User Security ID";
         ExpenseAgentSetup.Modify(true);
     end;
 
     local procedure ResolveAgentUserSecurityID(): Guid
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
-        Agent: Record Agent;
-        AgentUserSecurityID: Guid;
     begin
-        if ExpenseAgentSetup.Get() then
-            AgentUserSecurityID := ExpenseAgentSetup."User Security ID";
-
-        if not IsNullGuid(AgentUserSecurityID) then
-            if Agent.Get(AgentUserSecurityID) then
-                exit(AgentUserSecurityID);
-
-        // The per-company Setup pointer is missing or stale, but the Agent table is
-        // system-wide and this company may already have an agent (e.g. the pointer was
-        // lost, or a concurrent setup created one). Recover it so a save reuses that
-        // agent instead of provisioning a duplicate.
-        exit(FindCompanyAgentUserSecurityID());
-    end;
-
-    local procedure FindCompanyAgentUserSecurityID(): Guid
-    var
-        Agent: Record Agent;
-        TempUserSettings: Record "User Settings" temporary;
-        AgentCU: Codeunit Agent;
-    begin
-        // Only reuse the agent this company provisioned; the agent's originating company
-        // is stored in its user settings, never another company's Expense Agent.
-        Agent.SetRange("Agent Metadata Provider", "Agent Metadata Provider"::"Expense Agent");
-        if Agent.FindSet() then
-            repeat
-                Clear(TempUserSettings);
-                AgentCU.GetUserSettings(Agent."User Security ID", TempUserSettings);
-                if TempUserSettings.Company = CopyStr(CompanyName(), 1, MaxStrLen(TempUserSettings.Company)) then
-                    exit(Agent."User Security ID");
-            until Agent.Next() = 0;
+        // Reuse only an agent that can access this company. Updating an agent from another company
+        // would not grant it access here, so the agent would be hidden from this company.
+        if ExpenseAgentSetup.Get() then;
+        exit(ExpenseAgentSetup.GetCurrentCompanyAgentUserSecurityID());
     end;
 
     local procedure AgentUserName(): Code[50]
@@ -1208,7 +1350,6 @@ page 6991 "Expense Agent Setup Wizard"
             ConfirmQst := IncludeCategoriesAndPostingGroupsForRulesQst
         else
             ConfirmQst := IncludeCategoriesForRulesQst;
-
         if not Confirm(ConfirmQst, true) then
             exit(false);
 
@@ -1226,29 +1367,26 @@ page 6991 "Expense Agent Setup Wizard"
     begin
         if not ExpenseAgentSetup.Get() then
             exit;
-
         if ApplyNoSeries and not NoSeriesLocked then
-            ExpenseAgentSetup.CreateNoSeriesDefaults();
-
+            ExpenseAgentSetup.CreateNoSeriesDefaults()
+        else
+            if ExpenseAgentSetup."No. Series Applied" then
+                ExpenseAgentSetup.EnsureExpenseVendorNoSeries();
         if ApplyPaymentMethods and not PaymentMethodsLocked then
             ExpenseAgentSetup.CreatePaymentMethodsDefaults();
-
         if ApplyPostingGroups and not PostingGroupsLocked then
             ExpenseAgentSetup.CreatePostingGroupsDefaults();
-
         if IncludeExpCategories and not ExpCategoriesLocked then
             ExpenseAgentSetup.CreateExpenseCategoriesDefaults();
-
         if ApplyExpLocations and not ExpLocationsLocked then
             ExpenseAgentSetup.CreateExpenseLocationsDefaults();
-
         if IncludeManagementRules and not ManagementRulesLocked then
             ExpenseAgentSetup.CreateManagementRulesDefaults();
     end;
 
     local procedure UpdateAgentSetupBuffer()
     begin
-        CurrPage.AgentSetupPart.Page.GetAgentSetupBuffer(AgentSetupBuffer);
+        CurrPage.AgentSetupPart.Page.GetAgentSetupBuffer(TempAgentSetupBuffer);
     end;
 
     local procedure EditPerDiemPartialSettings()
@@ -1265,6 +1403,7 @@ page 6991 "Expense Agent Setup Wizard"
         Rec."Partial Day Rules" := TempExpenseAgentSetup."Partial Day Rules";
         Rec."Min Hours for Partial Per Diem" := TempExpenseAgentSetup."Min Hours for Partial Per Diem";
         Rec."Percentage For Partial Day" := TempExpenseAgentSetup."Percentage For Partial Day";
+        Rec."Partial Day Rounding Precision" := TempExpenseAgentSetup."Partial Day Rounding Precision";
         Rec."Reduction for Breakfast %" := TempExpenseAgentSetup."Reduction for Breakfast %";
         Rec."Reduction for Lunch %" := TempExpenseAgentSetup."Reduction for Lunch %";
         Rec."Reduction for Dinner %" := TempExpenseAgentSetup."Reduction for Dinner %";
@@ -1288,7 +1427,6 @@ page 6991 "Expense Agent Setup Wizard"
     begin
         if Rec."Full Per-Diem Calculation" = Rec."Full Per-Diem Calculation"::None then
             exit(NotApplicableLbl);
-
         case Rec."Partial Day Rules" of
             Rec."Partial Day Rules"::"Flat Percentage Of Full Rate":
                 exit(StrSubstNo(FlatRateSummaryLbl, FormatPercentage(Rec."Percentage For Partial Day")));
@@ -1325,6 +1463,7 @@ page 6991 "Expense Agent Setup Wizard"
     local procedure UpdateControls()
     begin
         ValidateSelectedMailboxExists();
+        ValidateNoreplyMailboxExists();
     end;
 
     local procedure ConfigUpdated()
@@ -1334,27 +1473,50 @@ page 6991 "Expense Agent Setup Wizard"
 
     local procedure StateChanged(): Boolean
     begin
-        exit(AgentSetupBuffer.State <> InitialState);
+        exit(TempAgentSetupBuffer.State <> InitialState);
     end;
 
     local procedure ValidateSelectedMailboxExists()
     var
-        EmailAccount: Record "Email Account";
+        TempEmailAccount: Record "Email Account";
         EmailAccountCU: Codeunit "Email Account";
     begin
         if IsNullGuid(Rec."Email Account ID") then
             exit;
 
-        EmailAccountCU.GetAllAccounts(false, EmailAccount);
-        EmailAccount.SetRange("Account Id", Rec."Email Account ID");
-        EmailAccount.SetRange(Connector, Rec."Email Connector");
-        if not EmailAccount.IsEmpty() then
+        EmailAccountCU.GetAllAccounts(false, TempEmailAccount);
+        TempEmailAccount.SetRange("Account Id", Rec."Email Account ID");
+        TempEmailAccount.SetRange(Connector, Rec."Email Connector");
+        if not TempEmailAccount.IsEmpty() then
             exit;
 
+        // Stage the repair only; validating Enable Agent here would cancel live tasks before Update.
         Rec.ClearMailboxAndDependents();
-        if Rec."Enable Agent" then
-            Rec.Validate("Enable Agent", false);
         Rec.Modify();
+        EnableMailboxChanged := true;
+        ConfigUpdated();
+    end;
+
+    local procedure ValidateNoreplyMailboxExists()
+    var
+        TempEmailAccount: Record "Email Account";
+        EmailAccountCU: Codeunit "Email Account";
+    begin
+        if IsNullGuid(Rec."Noreply Email Account ID") then
+            exit;
+
+        EmailAccountCU.GetAllAccounts(false, TempEmailAccount);
+        TempEmailAccount.SetRange("Account Id", Rec."Noreply Email Account ID");
+        TempEmailAccount.SetRange(Connector, Rec."Noreply Email Connector");
+        if not TempEmailAccount.IsEmpty() then
+            exit;
+
+        Rec."Noreply Email Address" := '';
+        Clear(Rec."Noreply Email Account ID");
+        Clear(Rec."Noreply Email Connector");
+        Rec.Modify();
+        EnableMailboxChanged := true;
+        ConfigUpdated();
     end;
 
     local procedure ScheduleAllTasks()
@@ -1377,7 +1539,6 @@ page 6991 "Expense Agent Setup Wizard"
     begin
         if ExpPrivacyNoticeReg.IsPrivacyNoticeApproved() then
             exit;
-
         if not ExpPrivacyNoticeReg.ConfirmPrivacyNoticeApproval() then
             Error(PrivacyNoticeNotAcceptedMsg);
     end;
@@ -1399,12 +1560,12 @@ page 6991 "Expense Agent Setup Wizard"
 
     local procedure AgentBeingEnabled(): Boolean
     begin
-        exit(AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled);
+        exit(TempAgentSetupBuffer.State = TempAgentSetupBuffer.State::Enabled);
     end;
 
     local procedure AgentBeingDisabled(): Boolean
     begin
-        exit(AgentSetupBuffer.State = AgentSetupBuffer.State::Disabled);
+        exit(TempAgentSetupBuffer.State = TempAgentSetupBuffer.State::Disabled);
     end;
 
     local procedure ScheduleAffectingChange(): Boolean
@@ -1422,15 +1583,16 @@ page 6991 "Expense Agent Setup Wizard"
     end;
 
     local procedure ActivateAgent(): Boolean
+    var
+        ExpenseAgentEntraApp: Codeunit "Expense Agent Entra App Mgt.";
     begin
         ValidatePrivacyNoticeApproval();
         ValidateCapabilityIsEnabled();
-
         if Rec."Enable Approval Workflow" then
             Error(ApprovalWorkflowConflictErr, Rec.FieldCaption("Enable Approval Workflow"));
 
         EnsureCurrentUserHasAccess();
-        EnableAadApplication();
+        ExpenseAgentEntraApp.EnableAadApplicationForCurrentCompany();
         Commit();
         if not RegisterErpConfiguration() then
             exit(false);
@@ -1439,11 +1601,15 @@ page 6991 "Expense Agent Setup Wizard"
     end;
 
     local procedure DeactivateAgent(): Boolean
+    var
+        ExpenseAgentEntraApp: Codeunit "Expense Agent Entra App Mgt.";
     begin
+        ExpenseAgentEntraApp.VerifyCanDisableAadApplicationForCurrentCompany();
         if not Rec.ShowDeactivationAccessWarning() then
             exit(false);
         if not UnregisterErpConfiguration() then
             exit(false);
+        ExpenseAgentEntraApp.DisableAadApplicationForCurrentCompany();
         Rec.LogAgentDisabledTelemetry();
         exit(true);
     end;
@@ -1459,10 +1625,10 @@ page 6991 "Expense Agent Setup Wizard"
         // creating a duplicate through the platform CreateAgent branch.
         ExpenseAgentSetup.ReadIsolation := IsolationLevel::UpdLock;
         if ExpenseAgentSetup.Get() then;
-        if IsNullGuid(AgentSetupBuffer."User Security ID") then
-            AgentSetupBuffer."User Security ID" := ResolveAgentUserSecurityID();
+        if IsNullGuid(TempAgentSetupBuffer."User Security ID") then
+            TempAgentSetupBuffer."User Security ID" := ResolveAgentUserSecurityID();
 
-        AgentSetup.SaveChanges(AgentSetupBuffer);
+        AgentSetup.SaveChanges(TempAgentSetupBuffer);
         SaveSetup();
         ApplyDefaultsIfRequested();
     end;
@@ -1500,63 +1666,8 @@ page 6991 "Expense Agent Setup Wizard"
         if not AzureOpenAI.IsEnabled(Enum::"Copilot Capability"::"Expense Agent", true) then
             if Confirm(CapabilityDisabledQst, false, Enum::"Copilot Capability"::"Expense Agent", CopilotAiCapabilities.Caption) then
                 if CopilotAiCapabilities.RunModal() in [Action::OK] then;
-
         if not AzureOpenAI.IsEnabled(Enum::"Copilot Capability"::"Expense Agent", true) then
             Error(CapabilityDisabledErr, Enum::"Copilot Capability"::"Expense Agent");
-    end;
-
-    local procedure EnableAadApplication()
-    var
-        AadApplication: Record "AAD Application";
-        ExpenseAgentApiValidation: Codeunit "Expense Agent API Validation";
-    begin
-        AadApplication.SetRange("Client Id", ExpenseAgentApiValidation.GetAadAppId());
-        if not AadApplication.FindFirst() then
-            exit;
-
-        // We need to enable the AAD application first because enabling creates the user record.
-        // Once the user exists, we disable it, add the permission set, and re-enable it.
-        if AadApplication.State <> AadApplication.State::Enabled then begin
-            AadApplication.Validate(State, AadApplication.State::Enabled);
-            AadApplication.Modify(true);
-        end;
-
-        if HasExpenseAgentPermissionSet(AadApplication) then
-            exit;
-
-        AadApplication.Validate(State, AadApplication.State::Disabled);
-        AadApplication.Modify(true);
-
-        AddExpenseAgentPermissionSet(AadApplication);
-
-        AadApplication.Validate(State, AadApplication.State::Enabled);
-        AadApplication.Modify(true);
-    end;
-
-    local procedure HasExpenseAgentPermissionSet(AadApplication: Record "AAD Application"): Boolean
-    var
-        AccessControl: Record "Access Control";
-    begin
-        AccessControl.SetRange("User Security ID", AadApplication."User ID");
-        AccessControl.SetRange("Role ID", ExpenseAgentPermissionSetLbl);
-        exit(not AccessControl.IsEmpty());
-    end;
-
-    local procedure AddExpenseAgentPermissionSet(AadApplication: Record "AAD Application")
-    var
-        AccessControl: Record "Access Control";
-        AggregatePermissionSet: Record "Aggregate Permission Set";
-    begin
-        AggregatePermissionSet.SetRange("Role ID", ExpenseAgentPermissionSetLbl);
-        if not AggregatePermissionSet.FindFirst() then
-            exit;
-
-        AccessControl.Init();
-        AccessControl.Validate("User Security ID", AadApplication."User ID");
-        AccessControl.Validate("Role ID", ExpenseAgentPermissionSetLbl);
-        AccessControl.Validate("App ID", AggregatePermissionSet."App ID");
-        AccessControl.Validate("Company Name", CopyStr(CompanyName(), 1, MaxStrLen(AccessControl."Company Name")));
-        AccessControl.Insert(true);
     end;
 
     local procedure OnAssistEditMailbox()
@@ -1591,7 +1702,7 @@ page 6991 "Expense Agent Setup Wizard"
         // The Agent service is only reachable on SaaS. Skip ERP registration when running locally to allow testing of the agent without requiring the service.
         if not EnvironmentInfo.IsSaaSInfrastructure() then
             exit(true);
-        exit(EAHttpClient.RegisterErpConfiguration());
+        exit(EAHttpClient.RegisterErpConfiguration(Rec."Use Canary Endpoint"));
     end;
 
     local procedure UnregisterErpConfiguration(): Boolean
@@ -1601,27 +1712,7 @@ page 6991 "Expense Agent Setup Wizard"
     begin
         if not EnvironmentInfo.IsSaaSInfrastructure() then
             exit(true);
-        exit(EAHttpClient.UnregisterErpConfiguration());
+        exit(EAHttpClient.UnregisterErpConfiguration(Rec."Use Canary Endpoint"));
     end;
 
-    local procedure GetExpenseDashboardUrl(): Text
-    var
-        EnvironmentInfo: Codeunit "Environment Information";
-        URLHelper: Codeunit "URL Helper";
-    begin
-        if EnvironmentInfo.IsOnPrem() then
-            exit(ExpenseDashboardUrlOnPremTxt);
-
-        if not EnvironmentInfo.IsSaaSInfrastructure() then
-            exit('');
-
-        if URLHelper.IsTIE() or URLHelper.IsPPE() then
-            exit(ExpenseDashboardUrlTieTxt);
-
-        if EnvironmentInfo.IsSaaSInfrastructure() then
-            exit(ExpenseDashboardUrlProdTxt);
-
-        exit('');
-    end;
 }
-#pragma warning restore AS0031

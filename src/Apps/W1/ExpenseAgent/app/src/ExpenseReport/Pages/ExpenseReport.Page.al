@@ -9,7 +9,6 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Enums;
 using Microsoft.Utilities;
-using System.Security.User;
 
 page 6910 "Expense Report"
 {
@@ -114,6 +113,12 @@ page 6910 "Expense Report"
                     ToolTip = 'Specifies the VAT business posting group used when posting VAT for this expense report.';
                     Importance = Additional;
                     Visible = false;
+                }
+                field("Employee Posting Group"; Rec."Employee Posting Group")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the employee posting group used when posting expenses for this expense report.';
+                    Importance = Additional;
                 }
                 field("Spend Request No."; Rec."Spend Request No.")
                 {
@@ -478,8 +483,8 @@ page 6910 "Expense Report"
                     Caption = 'Assign Interim Approver';
                     Image = UserSetup;
                     ToolTip = 'Assign an optional interim approver who approves before the final approver.';
-                    Visible = AgentEnabled;
-                    Enabled = Rec.Status = Rec.Status::"Pending Approval";
+                    Visible = InterimApproverAssignmentVisible;
+                    Enabled = AssignInterimApproverEnabled;
 
                     trigger OnAction()
                     begin
@@ -490,6 +495,19 @@ page 6910 "Expense Report"
         }
         area(Navigation)
         {
+            action(OpenExpenseApp)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Open Expense App';
+                Image = LinkWeb;
+                Visible = AgentEnabled and (ExpenseAppUrl <> '');
+                ToolTip = 'Opens the Expense App dashboard.';
+
+                trigger OnAction()
+                begin
+                    Hyperlink(ExpenseAppUrl);
+                end;
+            }
             group("Expense")
             {
                 Caption = 'Expense';
@@ -675,6 +693,14 @@ page 6910 "Expense Report"
                 {
                 }
             }
+            group(Category_Navigate)
+            {
+                Caption = 'Navigate';
+
+                actionref(OpenExpenseApp_Promoted; OpenExpenseApp)
+                {
+                }
+            }
             group(Category_Expense)
             {
                 Caption = 'Expense';
@@ -706,17 +732,17 @@ page 6910 "Expense Report"
     trigger OnOpenPage()
     var
         ExpenseUser: Record "Expense User";
-        UserSetup: Record "User Setup";
+        EAHttpClient: Codeunit "EA Http Client";
         ExpenseReportApprovalMgmt: Codeunit "Expense Report Approval Mgmt";
     begin
         ExpenseAgentSetup.GetRecordOnce();
+        ExpenseAppUrl := EAHttpClient.GetExpenseAppBaseUrl();
 
         if ExpenseAgentSetup."Enable Approval Workflow" then begin
-            ExpenseReportApprovalMgmt.GetCurrentUserSetupForApproval(UserSetup);
-            if not UserSetup."Unlimited Expense Approval" then begin
+            ExpenseReportApprovalMgmt.GetCurrentExpenseUserForApproval(ExpenseUser);
+            if not ExpenseUser."Unlimited Approval" then begin
                 CheckSetDefaultOwnerFilter();
-                ExpenseUserNo := ExpenseReportApprovalMgmt.GetExpenseUserNo();
-                ExpenseUser.Get(ExpenseUserNo);
+                ExpenseUserNo := ExpenseUser."No.";
             end;
         end;
 
@@ -758,6 +784,9 @@ page 6910 "Expense Report"
         SubmitterComment: Text;
         ApprovalActionsEnabled: Boolean;
         AgentEnabled: Boolean;
+        InterimApproverAssignmentVisible: Boolean;
+        ExpenseAppUrl: Text;
+        AssignInterimApproverEnabled: Boolean;
 
     protected var
         SubmitEnabled: Boolean;
@@ -773,9 +802,11 @@ page 6910 "Expense Report"
         ReopenSubmittedEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::"Reopen Submitted");
         ApproveEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::Approve);
         ReopenApprovedEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::"Reopen Approved");
+        AssignInterimApproverEnabled := ExpenseReportApprovalMgt.CanAssignInterimApprover(Rec);
 
         ExpenseAgentSetup.GetRecordOnce();
         AgentEnabled := ExpenseAgentSetup."Enable Agent";
+        InterimApproverAssignmentVisible := ExpenseAgentSetup."Enable Agent" and ExpenseAgentSetup."Allow Interim Approvers";
         ApprovalActionsEnabled := ExpenseAgentSetup."Enable Agent" and ApproveEnabled and (Rec."Approver Expense User ID" = UserId());
     end;
 

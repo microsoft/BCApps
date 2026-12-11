@@ -65,8 +65,8 @@ enum 6984 "Expense Capability"
 
     /// <summary>
     /// The backend supports AI-assisted policy evaluation. Reported
-    /// enabled only when the admin has turned on "Evaluate Policies" in the Expense Agent
-    /// Setup. A backend that predates this feature omits the value entirely, so the frontend
+    /// enabled only when "Evaluate Policies" is enabled in the Expense Agent Setup.
+    /// It's enabled by default for new setups. A backend that predates this feature omits the value entirely, so the frontend
     /// can treat an absent capability as "backend not ready".
     /// </summary>
     value(5; AiAssistedPolicyEvaluation)
@@ -96,5 +96,71 @@ enum 6984 "Expense Capability"
     value(8; TravelRequest)
     {
         Caption = 'Travel Request', Locked = true;
+    }
+
+    /// <summary>
+    /// Credit card feed APIs are supported by this backend, independently of provider setup or mandatory card selection.
+    /// </summary>
+    value(9; CreditCardFeed)
+    {
+        Caption = 'Credit Card Feed', Locked = true;
+    }
+
+    /// <summary>
+    /// No receipt declarations and category thresholds are enabled by company policy.
+    /// </summary>
+    value(10; NoReceipt)
+    {
+        Caption = 'No Receipt', Locked = true;
+    }
+
+    /// <summary>
+    /// Expense reports expose their active approver and can be filtered by that approver.
+    /// </summary>
+    value(11; ActiveApproverRouting)
+    {
+        Caption = 'Active Approver Routing', Locked = true;
+    }
+
+    /// <summary>
+    /// Interim approvers can be assigned when Allow Interim Approvers is enabled in Expense Agent Setup.
+    /// </summary>
+    value(12; InterimApprover)
+    {
+        Caption = 'Interim Approver', Locked = true;
+    }
+
+    /// <summary>
+    /// Approval actions return an explicit outcome, independently of interim approver setup.
+    /// </summary>
+    value(13; ApprovalsWithOutcome)
+    {
+        Caption = 'Approvals With Outcome', Locked = true;
+    }
+
+    /// <summary>
+    /// Card receipt data can replace the current receipt of a corporate card expense and its expense report line.
+    /// </summary>
+    value(14; CardReceiptReplace)
+    {
+        Caption = 'Card Receipt Replace', Locked = true;
+    }
+
+    /// <summary>
+    /// Enabled category policies require itemization except for mileage and per diem expenses.
+    /// </summary>
+    value(15; ItemizationForPolicies)
+    {
+        Caption = 'Itemization For Policies', Locked = true;
+    }
+
+    /// <summary>
+    /// expenseUsers({id})/receiptRequirementChecks returns whether an expense needs a receipt without saving anything, and
+    /// the receipt of a corporate card expense report line on an open expense report can be declared lost
+    /// (expenseReportLines create/cancelNoReceiptDeclaration). Requires Allow No Receipt in Expense Agent Setup.
+    /// </summary>
+    value(16; ReceiptCompliance)
+    {
+        Caption = 'Receipt Compliance', Locked = true;
     }
 }

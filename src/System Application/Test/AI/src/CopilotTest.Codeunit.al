@@ -2,11 +2,13 @@ namespace System.Test.AI;
 
 using System.AI;
 using System.TestLibraries.AI;
+using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 codeunit 132683 "Copilot Test"
 {
     Subtype = Test;
+    TestPermissions = Disabled;
 
     var
         CopilotCapability: Codeunit "Copilot Capability";
@@ -17,6 +19,10 @@ codeunit 132683 "Copilot Test"
         NotRegisteredErr: Label 'Copilot capability has not been registered by the module.';
         AlreadyRegisteredErr: Label 'Capability has already been registered.';
         InvalidBillingTypeErr: Label 'Invalid billing type for Copilot capability ''%1''', Comment = '%1 is the name of the Copilot Capability';
+        ConsumptionIdMustBeSpecifiedErr: Label 'The consumption ID must be specified.';
+        TrialIdMustBeSpecifiedErr: Label 'The trial ID must be specified.';
+        QuotaLimitsMustBeNonNegativeErr: Label 'All trial quota limits must be non-negative.';
+        NotAnAgentErr: Label 'The user with security ID %1 is not an agent.', Comment = '%1 = the user security ID';
 
     [Test]
     procedure TestRegisterCapability()
@@ -294,6 +300,120 @@ codeunit 132683 "Copilot Test"
         // [WHEN] IsCapabilityActive is called
         // [THEN] False is returned
         LibraryAssert.IsFalse(CopilotCapability.IsCapabilityActive(Enum::"Copilot Capability"::"Text Capability"), 'Copilot capability should not be enabled');
+    end;
+
+    [Test]
+    procedure TestReportFeatureTrialQuotaWithEmptyConsumptionId()
+    var
+        CopilotFeatureTrial: Codeunit "Copilot Feature Trial";
+        ConsumptionId: Guid;
+    begin
+        // [SCENARIO] Report feature trial quota with an empty consumption ID
+        Initialize();
+        CopilotCapability.RegisterCapability(Enum::"Copilot Capability"::"Text Capability", LearnMoreUrlLbl);
+
+        // [WHEN] Feature trial quota is reported
+        asserterror CopilotFeatureTrial.ReportNonRecurringFeatureTrialQuota(ConsumptionId, 'Trial', Enum::"Copilot Capability"::"Text Capability", 0, 0, 0, 0, '');
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(ConsumptionIdMustBeSpecifiedErr);
+    end;
+
+    [Test]
+    procedure TestGetFeatureTrialQuotaWithBlankTrialId()
+    var
+        CopilotFeatureTrial: Codeunit "Copilot Feature Trial";
+    begin
+        // [SCENARIO] Get feature trial quota with a blank trial ID
+        Initialize();
+        CopilotCapability.RegisterCapability(Enum::"Copilot Capability"::"Text Capability", LearnMoreUrlLbl);
+
+        // [WHEN] Feature trial quota is retrieved
+        asserterror CopilotFeatureTrial.GetQuotaRemaining(' ', Enum::"Copilot Capability"::"Text Capability");
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(TrialIdMustBeSpecifiedErr);
+
+        // [WHEN] Whether the feature trial has started is retrieved
+        asserterror CopilotFeatureTrial.IsTrialStarted(' ', Enum::"Copilot Capability"::"Text Capability");
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(TrialIdMustBeSpecifiedErr);
+
+        // [WHEN] Whether the feature trial has quota remaining is retrieved
+        asserterror CopilotFeatureTrial.HasQuotaRemaining(' ', Enum::"Copilot Capability"::"Text Capability");
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(TrialIdMustBeSpecifiedErr);
+    end;
+
+    [Test]
+    procedure TestReportFeatureTrialQuotaWithNegativeQuotaLimits()
+    var
+        CopilotFeatureTrial: Codeunit "Copilot Feature Trial";
+        ConsumptionId: Guid;
+    begin
+        // [SCENARIO] Report feature trial quota with negative quota limits
+        Initialize();
+        CopilotCapability.RegisterCapability(Enum::"Copilot Capability"::"Text Capability", LearnMoreUrlLbl);
+        ConsumptionId := CreateGuid();
+
+        // [WHEN] Feature trial quota is reported with a negative paid production quota limit
+        asserterror CopilotFeatureTrial.ReportMonthlyFeatureTrialQuota(ConsumptionId, 'Trial', Enum::"Copilot Capability"::"Text Capability", -1, 0, 0, 0, '');
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(QuotaLimitsMustBeNonNegativeErr);
+
+        // [WHEN] Feature trial quota is reported with a negative paid sandbox quota limit
+        asserterror CopilotFeatureTrial.ReportMonthlyFeatureTrialQuota(ConsumptionId, 'Trial', Enum::"Copilot Capability"::"Text Capability", 0, -1, 0, 0, '');
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(QuotaLimitsMustBeNonNegativeErr);
+
+        // [WHEN] Feature trial quota is reported with a negative unpaid production quota limit
+        asserterror CopilotFeatureTrial.ReportMonthlyFeatureTrialQuota(ConsumptionId, 'Trial', Enum::"Copilot Capability"::"Text Capability", 0, 0, -1, 0, '');
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(QuotaLimitsMustBeNonNegativeErr);
+
+        // [WHEN] Feature trial quota is reported with a negative unpaid sandbox quota limit
+        asserterror CopilotFeatureTrial.ReportMonthlyFeatureTrialQuota(ConsumptionId, 'Trial', Enum::"Copilot Capability"::"Text Capability", 0, 0, 0, -1, '');
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(QuotaLimitsMustBeNonNegativeErr);
+    end;
+
+    [Test]
+    procedure TestCanAgentConsumeRejectsNonAgent()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        UserSecurityId: Guid;
+    begin
+        // [SCENARIO] Checking the quota of a user that is not an agent fails with a clear error
+
+        // [GIVEN] A user security ID that does not belong to an agent
+        UserSecurityId := CreateGuid();
+
+        // [WHEN] CanAgentConsume is called
+        asserterror CopilotQuota.CanAgentConsume(UserSecurityId);
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(StrSubstNo(NotAnAgentErr, UserSecurityId));
+    end;
+
+    [Test]
+    procedure TestCanAgentConsumeRejectsExistingNonAgentUser()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        UserPermissionsLibrary: Codeunit "User Permissions Library";
+        UserSecurityId: Guid;
+    begin
+        // [SCENARIO] Checking the quota of an existing user that is not an agent fails with a clear error
+
+        // [GIVEN] An existing user that is not an agent
+        UserSecurityId := UserPermissionsLibrary.CreateSuperUser('COPILOTQUOTANONAGENT');
+
+        // [WHEN] CanAgentConsume is called
+        asserterror CopilotQuota.CanAgentConsume(UserSecurityId);
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(StrSubstNo(NotAnAgentErr, UserSecurityId));
     end;
 
     local procedure Initialize()

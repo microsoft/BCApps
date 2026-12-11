@@ -54,14 +54,22 @@ page 6942 "Expense Agent Setup API"
                 {
                     Caption = 'Exchange Rate for Expenses';
                 }
+#if not CLEAN30
                 field(allowPrepaymentCashAdvance; Rec."Allow Prepayment-Cash Advance")
                 {
                     Caption = 'Prepayment-Cash Advance Allowed';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field(allowGrpOfTransInReport; Rec."Allow Grp. of Trans. in Report")
                 {
                     Caption = 'Allow Grouping of Transactions in Report';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
+#endif
 #if not CLEAN29
                 field(expReportRoundingPrecision; Rec."Exp. Report Rounding Precision")
                 {
@@ -93,6 +101,10 @@ page 6942 "Expense Agent Setup API"
                 field(enableAntiCorpStatement; Rec."Enable Anti-Corp. Statement")
                 {
                     Caption = 'Display Anti-Corruption Attestation';
+                }
+                field(allowNoReceipt; Rec."Allow No Receipt")
+                {
+                    Caption = 'Allow No Receipt';
                 }
                 field(expenseReportsNos; Rec."Expense Reports Nos.")
                 {

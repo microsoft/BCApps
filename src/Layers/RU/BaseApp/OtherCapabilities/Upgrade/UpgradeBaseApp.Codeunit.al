@@ -46,6 +46,7 @@ using Microsoft.Integration.SyncEngine;
 using Microsoft.Intercompany.Inbox;
 using Microsoft.Intercompany.Journal;
 using Microsoft.Intercompany.Outbox;
+using Microsoft.Intercompany.Partner;
 using Microsoft.Inventory.Analysis;
 using Microsoft.Inventory.Document;
 using Microsoft.Inventory.History;
@@ -231,6 +232,7 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeICGLAccountNoInGenJournalLineArchive();
         UpgradeBankExportImportSetup();
         UpgradePurchasesPayablesAndSalesReceivablesSetups();
+        UpgradeRestoreOrderQtyOnReturnInSalesAndPurchasesSetup();
         UpgradeLocationBinPolicySetups();
         UpgradeInventorySetupAllowInvtAdjmt();
 #if not CLEAN29       
@@ -249,6 +251,7 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeIntegrationTableMappingTemplates();
         UpgradeICOutboxTransactionSourceType();
         UpgradeICTransactionSourceType();
+        SetShowCurrencySymbolPosition();
         UpgradeABCAnalysisSetup();
         UpgradePurchRcptLineFields();
         UpgradeSalesShptLineFields();
@@ -258,6 +261,7 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeDepreciationBooksGLIntegration();
         UpgradePurchaseLineReceiptOnInvoice();
         UpgradeWarehouseActivitySourceTypeForJobPlanningLine();
+        DisableICPartnerCodeIndexesIfICNotUsed();
     end;
 
     local procedure ClearTemporaryTables()
@@ -1541,7 +1545,10 @@ codeunit 104000 "Upgrade - BaseApp"
         Dimension: Record Dimension;
         DimensionValue: Record "Dimension Value";
         DefaultDimension: Record "Default Dimension";
-        ModifyDefaultDimension: Record "Default Dimension";
+        Item: Record Item;
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        Employee: Record Employee;
         UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
         UpgradeTag: Codeunit "Upgrade Tag";
         BlankGuid: Guid;
@@ -1615,16 +1622,32 @@ codeunit 104000 "Upgrade - BaseApp"
             DefaultDimensionDataTransfer.CopyFields();
         end;
 
-        Clear(DefaultDimension);
-        DefaultDimension.SetFilter(ParentId, '%1', BlankGuid);
-        if DefaultDimension.FindSet() then
-            repeat
-                ModifyDefaultDimension := DefaultDimension;
-                if ModifyDefaultDimension.UpdateParentId() then
-                    ModifyDefaultDimension.Modify();
-            until DefaultDimension.Next() = 0;
+        UpgradeDefaultDimensionParentIds(Database::Item, Item.FieldNo("No."), Item.FieldNo(SystemId));
+        UpgradeDefaultDimensionParentIds(Database::Customer, Customer.FieldNo("No."), Customer.FieldNo(SystemId));
+        UpgradeDefaultDimensionParentIds(Database::Vendor, Vendor.FieldNo("No."), Vendor.FieldNo(SystemId));
+        UpgradeDefaultDimensionParentIds(Database::Employee, Employee.FieldNo("No."), Employee.FieldNo(SystemId));
 
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDefaultDimensionParentTypeUpgradeTag());
+    end;
+
+    local procedure UpgradeDefaultDimensionParentIds(TableId: Integer; NoFieldNo: Integer; SystemIdFieldNo: Integer)
+    var
+        DefaultDimension: Record "Default Dimension";
+        DefaultDimensionDataTransfer: DataTransfer;
+        BlankGuid: Guid;
+    begin
+        DefaultDimension.SetRange("Table ID", TableId);
+        DefaultDimension.SetFilter(ParentId, '%1', BlankGuid);
+        if DefaultDimension.IsEmpty() then
+            exit;
+
+        DefaultDimensionDataTransfer.SetTables(TableId, Database::"Default Dimension");
+        DefaultDimensionDataTransfer.AddDestinationFilter(DefaultDimension.FieldNo("Table ID"), '=%1', TableId);
+        DefaultDimensionDataTransfer.AddDestinationFilter(DefaultDimension.FieldNo(ParentId), '%1', BlankGuid);
+        DefaultDimensionDataTransfer.AddFieldValue(SystemIdFieldNo, DefaultDimension.FieldNo(ParentId));
+        DefaultDimensionDataTransfer.AddJoin(NoFieldNo, DefaultDimension.FieldNo("No."));
+        DefaultDimensionDataTransfer.UpdateAuditFields := false;
+        DefaultDimensionDataTransfer.CopyFields();
     end;
 
     local procedure UpgradeDimensionValues()
@@ -3513,6 +3536,28 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetPurchasesPayablesAndSalesReceivablesSetupsUpgradeTag());
     end;
 
+    local procedure UpgradeRestoreOrderQtyOnReturnInSalesAndPurchasesSetup()
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetRestoreOrderQtyOnReturnInSalesAndPurchasesSetupUpgradeTag()) then
+            exit;
+
+        if PurchasesPayablesSetup.Get() then begin
+            PurchasesPayablesSetup.Validate("Restore Order Qty. on Return", true);
+            PurchasesPayablesSetup.Modify();
+        end;
+        if SalesReceivablesSetup.Get() then begin
+            SalesReceivablesSetup.Validate("Restore Order Qty. on Return", true);
+            SalesReceivablesSetup.Modify();
+        end;
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetRestoreOrderQtyOnReturnInSalesAndPurchasesSetupUpgradeTag());
+    end;
+
     local procedure UpgradeLocationBinPolicySetups()
     var
         Location: Record Location;
@@ -3619,8 +3664,14 @@ codeunit 104000 "Upgrade - BaseApp"
         if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDirectTransferOnTransferOrderUpgradeTag()) then
             exit;
 
-        InventorySetup.GetRecordOnce();
-        DirectTransferPostingType := InventorySetup."Direct Transfer Posting Type";
+        TransferHeader.SetRange("Direct Transfer", true);
+        if TransferHeader.IsEmpty() then begin
+            UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDirectTransferOnTransferOrderUpgradeTag());
+            exit;
+        end;
+
+        if InventorySetup.Get() then
+            DirectTransferPostingType := InventorySetup."Direct Transfer Posting Type";
         if DirectTransferPostingType = DirectTransferPostingType::" " then
             DirectTransferPostingType := DirectTransferPostingType::"Shipment and Receipt";
 
@@ -4038,6 +4089,44 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetICTransactionSourceTypeUpgradeTag());
     end;
 
+    local procedure SetShowCurrencySymbolPosition()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetShowCurrencySymbolPositionUpgradeTag()) then
+            exit;
+
+        if GeneralLedgerSetup.Get() then
+            if GeneralLedgerSetup."Currency Symbol Position" = GeneralLedgerSetup."Currency Symbol Position"::Default then begin
+                GeneralLedgerSetup."Currency Symbol Position" := GeneralLedgerSetup."Currency Symbol Position"::"Before Amount";
+                GeneralLedgerSetup.Modify();
+            end else
+                if GeneralLedgerSetup."Currency Symbol Position" = GeneralLedgerSetup."Currency Symbol Position"::"Before Amount" then begin
+                    GeneralLedgerSetup."Currency Symbol Position" := GeneralLedgerSetup."Currency Symbol Position"::"After Amount";
+                    GeneralLedgerSetup.Modify();
+                end;
+
+        Currency.SetRange("Currency Symbol Position", Currency."Currency Symbol Position"::"Before Amount");
+        Currency.SetLoadFields("Currency Symbol Position");
+        if Currency.FindSet(true) then
+            repeat
+                Currency."Currency Symbol Position" := Currency."Currency Symbol Position"::"After Amount";
+                Currency.Modify();
+            until Currency.Next() = 0;
+
+        Currency.SetRange("Currency Symbol Position", Currency."Currency Symbol Position"::Default);
+        if Currency.FindSet(true) then
+            repeat
+                Currency."Currency Symbol Position" := Currency."Currency Symbol Position"::"Before Amount";
+                Currency.Modify();
+            until Currency.Next() = 0;
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetShowCurrencySymbolPositionUpgradeTag());
+    end;
+
     local procedure UpgradePurchRcptLineFields()
     var
         PurchRcptHeader: Record "Purch. Rcpt. Header";
@@ -4248,6 +4337,20 @@ codeunit 104000 "Upgrade - BaseApp"
             until WarehouseRequest.Next() = 0;
 
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetWarehouseActivitySourceTypeForJobPlanningLineUpgradeTag());
+    end;
+
+    local procedure DisableICPartnerCodeIndexesIfICNotUsed()
+    var
+        ICPartner: Record "IC Partner";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag()) then
+            exit;
+
+        ICPartner.DisableICPartnerCodeIndexesIfICNotUsed();
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag());
     end;
 
     local procedure SEPACAMT05300108(): Code[20]

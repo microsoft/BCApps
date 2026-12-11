@@ -25,6 +25,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Service.Document;
+using Microsoft.Service.History;
 using System.Telemetry;
 using System.Text;
 using System.Utilities;
@@ -46,6 +47,7 @@ codeunit 37201 "PEPPOL30 Impl."
         LocalPaymentSchemeIDTxt: Label 'LOCAL', Locked = true;
         MultiplyTxt: Label 'Multiply', Locked = true;
         NoUnitOfMeasureErr: Label 'The %1 %2 contains lines on which the %3 field is empty.', Comment = '%1: document type, %2: document no, %3 Unit of Measure Code';
+        UnsupportedProcessingTypeErr: Label 'The document processing type is not supported for PEPPOL credit memo billing references.';
         PaymentMeansFundsTransferCodeTxt: Label '31', Locked = true;
         PeppolTelemetryTok: Label 'PEPPOL', Locked = true;
         SalespersonTxt: Label 'Salesperson';
@@ -57,6 +59,8 @@ codeunit 37201 "PEPPOL30 Impl."
         GLNSchemeIDTxt: Label '0088', Locked = true;
         CreditTransferPaymentMeansCodeTxt: Label '31', Locked = true;
         CheckPaymentMeansCodeTxt: Label '20', Locked = true;
+        MissingCompanyPartyIdentificationErr: Label 'You must specify %1 in %2, or specify %3 and enable %4.', Comment = '%1 - VAT Registration No. field caption, %2 - Company Information table caption, %3 - GLN field caption, %4 - Use GLN in Electronic Documents field caption';
+        MissingCustomerPartyIdentificationErr: Label 'You must specify %1 for Customer %2, or specify %3 and enable %4.', Comment = '%1 - VAT Registration No. field caption, %2 - Customer No., %3 - GLN field caption, %4 - Use GLN in Electronic Documents field caption';
 
     procedure GetPayeePartyInfo(Vendor: Record Vendor; var PayeeEndpointID: Text; var PayeeSchemeID: Text; var PayeePartyName: Text)
     begin
@@ -302,7 +306,10 @@ codeunit 37201 "PEPPOL30 Impl."
                     PurchInvHeader.SetRange("No.", PurchaseHeader."No.");
                     if PurchInvHeader.IsEmpty() then
                         exit(false);
-                    ReportSelections.GetPdfReportForVend(TempBlob, "Report Selection Usage"::"P.Invoice", PurchInvHeader, PurchaseHeader."Buy-from Vendor No.");
+                    if PurchaseHeader."Self-Billing Invoice" then
+                        ReportSelections.GetPdfReportForVend(TempBlob, "Report Selection Usage"::"P.Self Billing Invoice", PurchInvHeader, PurchaseHeader."Buy-from Vendor No.")
+                    else
+                        ReportSelections.GetPdfReportForVend(TempBlob, "Report Selection Usage"::"P.Invoice", PurchInvHeader, PurchaseHeader."Buy-from Vendor No.");
                 end;
             PurchaseHeader."Document Type"::"Credit Memo":
                 begin
@@ -324,6 +331,20 @@ codeunit 37201 "PEPPOL30 Impl."
     procedure GetAccountingSupplierPartyInfoBIS(var SupplierEndpointID: Text; var SupplierSchemeID: Text; var SupplierName: Text)
     begin
         GetAccountingSupplierPartyInfoByFormat(SupplierEndpointID, SupplierSchemeID, SupplierName, true);
+    end;
+
+    procedure CheckCompanyPartyIdentification(SupplierEndpointID: Text)
+    var
+        CompanyInfo: Record "Company Information";
+    begin
+        if SupplierEndpointID <> '' then
+            exit;
+
+        CompanyInfo.Get();
+        Error(
+          MissingCompanyPartyIdentificationErr,
+          CompanyInfo.FieldCaption("VAT Registration No."), CompanyInfo.TableCaption(),
+          CompanyInfo.FieldCaption(GLN), CompanyInfo.FieldCaption("Use GLN in Electronic Document"));
     end;
 
     local procedure GetAccountingSupplierPartyInfoByFormat(var SupplierEndpointID: Text; var SupplierSchemeID: Text; var SupplierName: Text; IsBISBilling: Boolean)
@@ -382,6 +403,66 @@ codeunit 37201 "PEPPOL30 Impl."
         CompanyID := CompanyInfo.FormatVATRegistrationNo(CompanyInfo.GetVATRegistrationNumber(), CompanyInfo."Country/Region Code");
         CompanyIDSchemeID := GetVATScheme(CompanyInfo."Country/Region Code");
         TaxSchemeID := VATTxt;
+    end;
+
+    /// <summary>
+    /// Gets seller supplier (vendor) party tax scheme information from the purchase header.
+    /// Used for self-billed invoices, where the vendor is the accounting supplier and its VAT
+    /// registration must be declared — unlike Purchase Order export, which never needed this.
+    /// Deliberately not routed through the local FormatVATRegistrationNo helper: that helper
+    /// ignores its own parameters and always returns the Company Information's own VAT number,
+    /// which would be wrong here (it would misreport our own VAT ID as the vendor's).
+    /// </summary>
+    /// <param name="PurchaseHeader">The purchase header record.</param>
+    /// <param name="CompanyID">Returns the vendor's VAT registration ID.</param>
+    /// <param name="CompanyIDSchemeID">Returns the VAT scheme ID.</param>
+    /// <param name="TaxSchemeID">Returns the tax scheme ID.</param>
+    procedure GetSellerSupplierPartyTaxScheme(PurchaseHeader: Record "Purchase Header"; var CompanyID: Text; var CompanyIDSchemeID: Text; var TaxSchemeID: Text)
+    begin
+        CompanyID := FormatSelfBilledVendorVATRegistrationNo(PurchaseHeader."VAT Registration No.", PurchaseHeader."Buy-from Country/Region Code");
+        CompanyIDSchemeID := GetVATSchemeByFormat(PurchaseHeader."Buy-from Country/Region Code", true);
+        TaxSchemeID := VATTxt;
+    end;
+
+    /// <summary>
+    /// cac:TaxTotal rendering for a self-billed (purchase-sourced) document — a Purchase-Header-typed
+    /// twin of <see cref="GetTaxTotalInfo"/>, which only exists Sales-typed. Avoids synthesizing a
+    /// fake Sales Header for a document that is genuinely a purchase document; only reads
+    /// currency/date context, the same fields <see cref="GetTaxTotalInfo"/> reads off Sales Header.
+    /// </summary>
+    procedure GetTaxTotalInfo(PurchaseHeader: Record "Purchase Header"; var VATAmtLine: Record "VAT Amount Line"; var TaxAmount: Text; var TaxTotalCurrencyID: Text)
+    begin
+        VATAmtLine.CalcSums(VATAmtLine."VAT Amount");
+        TaxAmount := Format(VATAmtLine."VAT Amount", 0, 9);
+        TaxTotalCurrencyID := GetPurchaseDocCurrencyCode(PurchaseHeader);
+    end;
+
+    /// <summary>
+    /// cac:TaxSubtotal rendering for a self-billed (purchase-sourced) document — a Purchase-Header-typed
+    /// twin of <see cref="GetTaxSubtotalInfo"/>. See <see cref="GetTaxTotalInfo"/> for why.
+    /// </summary>
+    procedure GetTaxSubtotalInfo(VATAmtLine: Record "VAT Amount Line"; PurchaseHeader: Record "Purchase Header"; var TaxableAmount: Text; var TaxAmountCurrencyID: Text; var SubtotalTaxAmount: Text; var TaxSubtotalCurrencyID: Text; var TransactionCurrencyTaxAmount: Text; var TransCurrTaxAmtCurrencyID: Text; var TaxTotalTaxCategoryID: Text; var schemeID: Text; var TaxCategoryPercent: Text; var TaxTotalTaxSchemeID: Text)
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        TaxableAmount := Format(VATAmtLine."VAT Base" - VATAmtLine."Pmt. Discount Amount", 0, 9);
+        TaxAmountCurrencyID := GetPurchaseDocCurrencyCode(PurchaseHeader);
+        SubtotalTaxAmount := Format(VATAmtLine."VAT Amount", 0, 9);
+        TaxSubtotalCurrencyID := GetPurchaseDocCurrencyCode(PurchaseHeader);
+        GLSetup.Get();
+        if GLSetup."LCY Code" <> GetPurchaseDocCurrencyCode(PurchaseHeader) then begin
+            TransactionCurrencyTaxAmount :=
+              Format(
+                VATAmtLine.GetAmountLCY(
+                  PurchaseHeader."Posting Date",
+                  GetPurchaseDocCurrencyCode(PurchaseHeader),
+                  PurchaseHeader."Currency Factor"), 0, 9);
+            TransCurrTaxAmtCurrencyID := GLSetup."LCY Code";
+        end;
+        TaxTotalTaxCategoryID := VATAmtLine."Tax Category";
+        schemeID := '';
+        TaxCategoryPercent := Format(VATAmtLine."VAT %", 0, 9);
+        TaxTotalTaxSchemeID := VATTxt;
     end;
 
     procedure GetAccountingSupplierPartyTaxSchemeBIS(var VATAmtLine: Record "VAT Amount Line"; var CompanyID: Text; var CompanyIDSchemeID: Text; var TaxSchemeID: Text)
@@ -467,28 +548,50 @@ codeunit 37201 "PEPPOL30 Impl."
           CustomerPartyIdentificationID, CustomerPartyIDSchemeID, CustomerName, true);
     end;
 
+    procedure CheckCustomerPartyIdentification(CustomerEndpointID: Text; CustomerNo: Code[20])
+    var
+        Cust: Record Customer;
+    begin
+        if CustomerEndpointID <> '' then
+            exit;
+
+        Error(
+          MissingCustomerPartyIdentificationErr,
+          Cust.FieldCaption("VAT Registration No."), CustomerNo,
+          Cust.FieldCaption(GLN), Cust.FieldCaption("Use GLN in Electronic Document"));
+    end;
+
     local procedure GetAccountingCustomerPartyInfoByFormat(SalesHeader: Record "Sales Header"; var CustomerEndpointID: Text; var CustomerSchemeID: Text; var CustomerPartyIdentificationID: Text; var CustomerPartyIDSchemeID: Text; var CustomerName: Text; IsBISBilling: Boolean)
     var
         Cust: Record Customer;
+        VATCountryCode: Code[10];
     begin
         Cust.Get(SalesHeader."Bill-to Customer No.");
         if (Cust.GLN <> '') and Cust."Use GLN in Electronic Document" then begin
             CustomerEndpointID := Cust.GLN;
             CustomerSchemeID := GetGLNSchemeIDByFormat(IsBISBilling);
         end else begin
+            VATCountryCode := GetCustomerVATCountryCode(SalesHeader);
             CustomerEndpointID := SalesHeader.GetCustomerVATRegistrationNumber();
             if IsBISBilling then begin
                 CustomerEndpointID := DelChr(CustomerEndpointID);
 
-                if UseVATSchemeID(SalesHeader."Bill-to Country/Region Code") then
-                    CustomerEndpointID := Cust.FormatVATRegistrationNo(CustomerEndpointID, SalesHeader."Bill-to Country/Region Code");
+                if UseVATSchemeID(VATCountryCode) then
+                    CustomerEndpointID := Cust.FormatVATRegistrationNo(CustomerEndpointID, VATCountryCode);
             end;
-            CustomerSchemeID := GetVATScheme(SalesHeader."Bill-to Country/Region Code");
+            CustomerSchemeID := GetVATScheme(VATCountryCode);
         end;
 
         CustomerPartyIdentificationID := Cust.GLN;
         CustomerPartyIDSchemeID := GetGLNSchemeIDByFormat(IsBISBilling);
         CustomerName := SalesHeader."Bill-to Name";
+    end;
+
+    local procedure GetCustomerVATCountryCode(SalesHeader: Record "Sales Header"): Code[10]
+    begin
+        if SalesHeader."VAT Country/Region Code" <> '' then
+            exit(SalesHeader."VAT Country/Region Code");
+        exit(SalesHeader."Bill-to Country/Region Code");
     end;
 
     procedure GetAccountingCustomerPartyPostalAddr(SalesHeader: Record "Sales Header"; var CustomerStreetName: Text; var CustomerAdditionalStreetName: Text; var CustomerCityName: Text; var CustomerPostalZone: Text; var CustomerCountrySubentity: Text; var CustomerIdentificationCode: Text; var CustomerListID: Text)
@@ -533,15 +636,17 @@ codeunit 37201 "PEPPOL30 Impl."
     local procedure GetAccountingCustomerPartyTaxSchemeByFormat(SalesHeader: Record "Sales Header"; var CustPartyTaxSchemeCompanyID: Text; var CustPartyTaxSchemeCompIDSchID: Text; var CustTaxSchemeID: Text; IsBISBilling: Boolean)
     var
         Customer: Record Customer;
+        VATCountryCode: Code[10];
     begin
+        VATCountryCode := GetCustomerVATCountryCode(SalesHeader);
         if IsBISBilling then
-            CustPartyTaxSchemeCompanyID := Customer.FormatVATRegistrationNo(SalesHeader.GetCustomerVATRegistrationNumber(), SalesHeader."Bill-to Country/Region Code")
+            CustPartyTaxSchemeCompanyID := Customer.FormatVATRegistrationNo(SalesHeader.GetCustomerVATRegistrationNumber(), VATCountryCode)
         else
             CustPartyTaxSchemeCompanyID := SalesHeader.GetCustomerVATRegistrationNumber();
         if IsBISBilling then
             CustPartyTaxSchemeCompIDSchID := ''
         else
-            CustPartyTaxSchemeCompIDSchID := GetVATSchemeByFormat(SalesHeader."Bill-to Country/Region Code", false);
+            CustPartyTaxSchemeCompIDSchID := GetVATSchemeByFormat(VATCountryCode, false);
         CustTaxSchemeID := VATTxt;
     end;
 
@@ -560,6 +665,7 @@ codeunit 37201 "PEPPOL30 Impl."
     local procedure GetAccountingCustomerPartyLegalEntityByFormat(SalesHeader: Record "Sales Header"; var CustPartyLegalEntityRegName: Text; var CustPartyLegalEntityCompanyID: Text; var CustPartyLegalEntityIDSchemeID: Text; IsBISBilling: Boolean)
     var
         Customer: Record Customer;
+        VATCountryCode: Code[10];
     begin
         if Customer.Get(SalesHeader."Bill-to Customer No.") then begin
             CustPartyLegalEntityRegName := Customer.Name;
@@ -567,14 +673,15 @@ codeunit 37201 "PEPPOL30 Impl."
                 CustPartyLegalEntityCompanyID := Customer.GLN;
                 CustPartyLegalEntityIDSchemeID := GetGLNSchemeIDByFormat(IsBISBilling);
             end else begin
+                VATCountryCode := GetCustomerVATCountryCode(SalesHeader);
                 CustPartyLegalEntityCompanyID := SalesHeader.GetCustomerVATRegistrationNumber();
                 if IsBISBilling then begin
                     CustPartyLegalEntityCompanyID := DelChr(CustPartyLegalEntityCompanyID);
 
-                    if UseVATSchemeID(SalesHeader."Bill-to Country/Region Code") then
-                        CustPartyLegalEntityCompanyID := Customer.FormatVATRegistrationNo(CustPartyLegalEntityCompanyID, SalesHeader."Bill-to Country/Region Code");
+                    if UseVATSchemeID(VATCountryCode) then
+                        CustPartyLegalEntityCompanyID := Customer.FormatVATRegistrationNo(CustPartyLegalEntityCompanyID, VATCountryCode);
                 end;
-                CustPartyLegalEntityIDSchemeID := GetVATSchemeByFormat(SalesHeader."Bill-to Country/Region Code", IsBISBilling);
+                CustPartyLegalEntityIDSchemeID := GetVATSchemeByFormat(VATCountryCode, IsBISBilling);
             end;
         end;
     end;
@@ -650,13 +757,27 @@ codeunit 37201 "PEPPOL30 Impl."
     end;
 
     procedure GetDeliveryAddress(SalesHeader: Record "Sales Header"; var DeliveryStreetName: Text; var DeliveryAdditionalStreetName: Text; var DeliveryCityName: Text; var DeliveryPostalZone: Text; var DeliveryCountrySubentity: Text; var DeliveryCountryIdCode: Text; var DeliveryCountryListID: Text)
+    var
+        CompanyInfo: Record "Company Information";
     begin
         DeliveryStreetName := SalesHeader."Ship-to Address";
         DeliveryAdditionalStreetName := SalesHeader."Ship-to Address 2";
         DeliveryCityName := SalesHeader."Ship-to City";
         DeliveryPostalZone := SalesHeader."Ship-to Post Code";
         DeliveryCountrySubentity := SalesHeader."Ship-to County";
-        DeliveryCountryIdCode := GetCountryISOCode(SalesHeader."Ship-to Country/Region Code");
+        DeliveryCountryIdCode := '';
+        if SalesHeader."Ship-to Country/Region Code" <> '' then
+            DeliveryCountryIdCode := GetCountryISOCode(SalesHeader."Ship-to Country/Region Code")
+        else
+            // An exported delivery address must carry a country (BR-57); a blank ship-to country means the company's country, as in the validation.
+            // Without any other ship-to field there is no address to export, so the country stays blank.
+            if (DeliveryStreetName <> '') or (DeliveryAdditionalStreetName <> '') or (DeliveryCityName <> '') or
+               (DeliveryPostalZone <> '') or (DeliveryCountrySubentity <> '')
+            then begin
+                CompanyInfo.Get();
+                CompanyInfo.TestField("Country/Region Code");
+                DeliveryCountryIdCode := GetCountryISOCode(CompanyInfo."Country/Region Code");
+            end;
         DeliveryCountryListID := GetISO3166_1Alpha2();
     end;
 
@@ -965,6 +1086,15 @@ codeunit 37201 "PEPPOL30 Impl."
         InvoiceLineAccountingCost := '';
     end;
 
+    procedure GetLineRequestedDeliveryPeriod(PurchaseLine: Record "Purchase Line"; var StartDate: Text; var EndDate: Text)
+    begin
+        if PurchaseLine."Requested Receipt Date" = 0D then
+            exit;
+
+        StartDate := Format(PurchaseLine."Requested Receipt Date", 0, 9);
+        EndDate := StartDate;
+    end;
+
     procedure GetLineUnitCodeInfo(SalesLine: Record "Sales Line"; var UnitCode: Text; var UnitCodeListID: Text)
     var
         UOM: Record "Unit of Measure";
@@ -988,6 +1118,9 @@ codeunit 37201 "PEPPOL30 Impl."
                     UnitCode := UOM."International Standard Code"
                 else
                     UnitCode := UoMforPieceINUNECERec20ListIDTxt;
+            else
+                if (SalesLine.Type <> SalesLine.Type::" ") and UOM.Get(SalesLine."Unit of Measure Code") then
+                    UnitCode := UOM."International Standard Code";
         end;
     end;
 
@@ -1284,14 +1417,43 @@ codeunit 37201 "PEPPOL30 Impl."
 
     procedure GetCrMemoBillingReferenceInfo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var InvoiceDocRefID: Text; var InvoiceDocRefIssueDate: Text)
     var
-        SalesInvoiceHeader: Record "Sales Invoice Header";
+        ProcessedDocType: Option Sale,Service;
     begin
-        if (SalesCrMemoHeader."Applies-to Doc. Type" = SalesCrMemoHeader."Applies-to Doc. Type"::Invoice) and
-           SalesInvoiceHeader.Get(SalesCrMemoHeader."Applies-to Doc. No.")
-        then begin
-            InvoiceDocRefID := SalesInvoiceHeader."No.";
-            InvoiceDocRefIssueDate := Format(SalesInvoiceHeader."Posting Date", 0, 9);
+        GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate, ProcessedDocType::Sale);
+    end;
+
+    procedure GetCrMemoBillingReferenceInfo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var InvoiceDocRefID: Text; var InvoiceDocRefIssueDate: Text; ProcessedDocType: Option Sale,Service)
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        InvoicePostingDate: Date;
+    begin
+        Clear(InvoiceDocRefID);
+        Clear(InvoiceDocRefIssueDate);
+        if (SalesCrMemoHeader."Applies-to Doc. Type" <> SalesCrMemoHeader."Applies-to Doc. Type"::Invoice) or
+           (SalesCrMemoHeader."Applies-to Doc. No." = '')
+        then
+            exit;
+
+        case ProcessedDocType of
+            ProcessedDocType::Sale:
+                begin
+                    if not SalesInvoiceHeader.Get(SalesCrMemoHeader."Applies-to Doc. No.") then
+                        exit;
+                    InvoiceDocRefID := SalesInvoiceHeader."No.";
+                    InvoicePostingDate := SalesInvoiceHeader."Posting Date";
+                end;
+            ProcessedDocType::Service:
+                begin
+                    if not ServiceInvoiceHeader.Get(SalesCrMemoHeader."Applies-to Doc. No.") then
+                        exit;
+                    InvoiceDocRefID := ServiceInvoiceHeader."No.";
+                    InvoicePostingDate := ServiceInvoiceHeader."Posting Date";
+                end;
+            else
+                Error(UnsupportedProcessingTypeErr);
         end;
+        InvoiceDocRefIssueDate := Format(InvoicePostingDate, 0, 9);
     end;
 
     local procedure GetCountryISOCode(CountryRegionCode: Code[10]): Code[2]
@@ -1831,6 +1993,55 @@ codeunit 37201 "PEPPOL30 Impl."
         end;
     end;
 
+    /// <summary>
+    /// Self-billing-only twin of <see cref="GetSellerSupplierPartyInfoBIS"/>. That procedure's
+    /// VAT-based fallback (used whenever the vendor has no GLN) calls the local
+    /// FormatVATRegistrationNo helper, which ignores its own VATRegistrationNo/CountryCode
+    /// parameters and substitutes Company Information's own VAT number instead — a real,
+    /// pre-existing bug (also present in the ORDERS export path this codeunit otherwise serves).
+    /// Deliberately NOT fixed at the source: that would change ORDERS export's existing behavior
+    /// too, which is out of scope here. Instead, self-billing uses this corrected copy, which
+    /// calls the vendor's OWN VAT registration no. through the safe, parameter-driven
+    /// CompanyInfo.FormatVATRegistrationNo(RegNo, CountryCode) table method — the same fix already
+    /// applied for GetSellerSupplierPartyTaxScheme.
+    /// </summary>
+    procedure GetSelfBilledSellerSupplierPartyInfo(PurchaseHeader: Record "Purchase Header"; var EndpointId: Text; var SchemeID: Text; var Name: Text)
+    var
+        Vendor: Record Vendor;
+    begin
+        if Vendor.Get(PurchaseHeader."Buy-from Vendor No.") then begin
+            Name := Vendor.Name;
+            if (Vendor.GLN <> '') then begin
+                EndpointId := Vendor.GLN;
+                SchemeID := GetGLNSchemeIDByFormat(true);
+            end else begin
+                EndpointId := FormatSelfBilledVendorVATRegistrationNo(PurchaseHeader."VAT Registration No.", PurchaseHeader."Buy-from Country/Region Code");
+                SchemeID := GetVATSchemeByFormat(PurchaseHeader."Buy-from Country/Region Code", true);
+            end;
+        end;
+    end;
+
+    /// <summary>
+    /// Self-billing-only corrected replacement for the local FormatVATRegistrationNo helper above,
+    /// which ignores its own VATRegistrationNo/CountryCode parameters and substitutes Company
+    /// Information's own VAT number/country instead — the underlying cause of an empty vendor
+    /// EndpointID observed in a real export (vendor had no GLN, and Company Information's own VAT
+    /// number happened to be blank in that company). Mirrors that helper's IsBISBilling=true
+    /// branch exactly (DelChr, then — only for Denmark — CompanyInfo.FormatVATRegistrationNo for
+    /// country-specific reformatting), but is parameter-driven throughout: the vendor's own VAT
+    /// registration no./country never gets swapped for the company's. For every non-Danish vendor
+    /// (the common case) this never touches Company Information at all.
+    /// </summary>
+    local procedure FormatSelfBilledVendorVATRegistrationNo(VATRegistrationNo: Text; CountryCode: Code[10]): Text
+    var
+        CompanyInfo: Record "Company Information";
+    begin
+        VATRegistrationNo := DelChr(VATRegistrationNo);
+        if UseVATSchemeID(CountryCode) then
+            VATRegistrationNo := CompanyInfo.FormatVATRegistrationNo(VATRegistrationNo, CountryCode);
+        exit(VATRegistrationNo);
+    end;
+
     procedure GetSellerSupplierPartyPostalAddr(PurchaseHeader: Record "Purchase Header"; var StreetName: Text; var AdditionalStreetName: Text; var CityName: Text; var PostalZone: Text; var CountrySubentity: Text; var IdentificationCode: Text; var ListID: Text)
     begin
         StreetName := PurchaseHeader."Buy-from Address";
@@ -1851,6 +2062,15 @@ codeunit 37201 "PEPPOL30 Impl."
         CountrySubentity := PurchaseHeader."Ship-to County";
         IdentificationCode := GetCountryISOCode(PurchaseHeader."Ship-to Country/Region Code");
         ListID := GetISO3166_1Alpha2();
+    end;
+
+    procedure GetRequestedDeliveryPeriod(PurchaseHeader: Record "Purchase Header"; var StartDate: Text; var EndDate: Text)
+    begin
+        if PurchaseHeader."Requested Receipt Date" = 0D then
+            exit;
+
+        StartDate := Format(PurchaseHeader."Requested Receipt Date", 0, 9);
+        EndDate := StartDate;
     end;
 
     local procedure InsertZeroAmountVATAmtLine(var VATAmtLine: Record "VAT Amount Line"; LineAmount: Decimal)

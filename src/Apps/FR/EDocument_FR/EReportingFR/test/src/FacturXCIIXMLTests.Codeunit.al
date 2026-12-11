@@ -34,7 +34,6 @@ codeunit 148148 "Factur-X CII XML Tests"
 
     trigger OnRun()
     begin
-        // [FEATURE] [Factur-X FR E-document]
     end;
 
     var
@@ -185,6 +184,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [SCENARIO] Factur-X CII XML has seller name from Company Information
         Initialize();
 
+        // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
         CreateSalesInvoiceCIIXML(TempBlob);
 
@@ -203,6 +203,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [SCENARIO] Factur-X CII XML has seller VAT registration number with scheme VA
         Initialize();
 
+        // [GIVEN] Posted sales invoice / Company information with VAT Registration No.
         // [WHEN] Create CII XML
         CreateSalesInvoiceCIIXML(TempBlob);
 
@@ -481,6 +482,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [SCENARIO] Factur-X CII XML has seller electronic address (BT-34) as SIRET with schemeID 0009
         Initialize();
 
+        // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
         CreateSalesInvoiceCIIXML(TempBlob);
 
@@ -739,6 +741,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [SCENARIO] Factur-X CII XML has SpecifiedTradeSettlementPaymentMeans with TypeCode 58 (SEPA credit transfer)
         Initialize();
 
+        // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
         CreateSalesInvoiceCIIXML(TempBlob);
 
@@ -1000,6 +1003,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [SCENARIO] Factur-X CII XML line BilledQuantity has unitCode attribute (BT-130)
         Initialize();
 
+        // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
         CreateSalesInvoiceCIIXML(TempBlob);
 
@@ -1018,6 +1022,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [SCENARIO] Factur-X CII XML line-level ApplicableTradeTax has TypeCode = 'VAT'
         Initialize();
 
+        // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
         CreateSalesInvoiceCIIXML(TempBlob);
 
@@ -1295,6 +1300,9 @@ codeunit 148148 "Factur-X CII XML Tests"
         EnsureCountryRegionExists('DE');
         LibrarySales.CreateCustomer(Customer);
         Customer.Validate("Country/Region Code", 'DE');
+        Customer.Address := 'Test Address';
+        Customer."Post Code" := '10115';
+        Customer.City := 'Berlin';
         Customer."VAT Registration No." := '533435789';
         Customer."Registration Number" := '';
         Customer."FR Electronic Address" := '123456789_FOREIGN';
@@ -1318,6 +1326,8 @@ codeunit 148148 "Factur-X CII XML Tests"
 
         // [GIVEN] Posted sales credit memo "CM" with a single financial line
         LibrarySales.CreateSalesHeader(SalesHeader, "Sales Document Type"::"Credit Memo", CustomerNo);
+        SalesHeader.Validate("Your Reference", 'FR-BUYER-REF');
+        SalesHeader.Modify(true);
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", GLAccount."No.", 1);
         SalesLine.Validate("Unit Price", 100);
         SalesLine.Validate("Unit of Measure Code", GetUnitOfMeasureCode());
@@ -1497,6 +1507,7 @@ codeunit 148148 "Factur-X CII XML Tests"
             StrSubstNo(IncorrectValueErr, 'BillingMode M1'));
         Assert.AreEqual(OriginalView, SourceDocumentLines.GetView(false), StrSubstNo(IncorrectValueErr, 'Source Document Lines View'));
     end;
+
     #endregion
 
     #region Validation
@@ -1847,6 +1858,171 @@ codeunit 148148 "Factur-X CII XML Tests"
     end;
     #endregion
 
+    [Test]
+    procedure FacturXSalesInvoiceXMLHasBuyerSIRENWithScheme()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Buyer SIREN retains leading zeroes independently of seller and routing identifiers.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" for customer "C" with a SIREN different from the seller.
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
+        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
+        Customer.Validate("Registration Number", '012345678');
+        Customer.Modify(true);
+
+        // [WHEN] Generate the invoice XML.
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] Buyer BT-47 has scheme 0002 while routing and VAT identifiers are preserved.
+        VerifyBuyerLegalOrganization(TempBlob, Customer."Registration Number");
+        VerifyBuyerRoutingAndVAT(TempBlob, Customer."Registration Number", SalesInvoiceHeader."VAT Registration No.");
+    end;
+
+    [Test]
+    procedure FacturXSalesCreditMemoXMLHasBuyerSIRENWithScheme()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        Customer: Record Customer;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A credit memo contains the buyer SIREN and its qualifier.
+        Initialize();
+
+        // [GIVEN] Credit memo "CM" for customer "C" with a SIREN different from the seller.
+        SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
+        Customer.Get(SalesCrMemoHeader."Sell-to Customer No.");
+        Customer.Validate("Registration Number", '987654321');
+        Customer.Modify(true);
+
+        // [WHEN] Generate the credit memo XML.
+        CreateSalesCreditMemoCIIXML(SalesCrMemoHeader, TempBlob);
+
+        // [THEN] The buyer legal identifier is independent of the seller identifier.
+        VerifyBuyerLegalOrganization(TempBlob, Customer."Registration Number");
+    end;
+
+    [Test]
+    procedure FacturXBuyerSIRENPreservesExplicitRoutingAndVAT()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An explicit electronic address with the buyer SIREN prefix preserves legal identification and VAT.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" for customer "C" with coherent registration, routing and VAT identifiers.
+        Customer.Get(CreateCustomer('784301772_001'));
+        Customer.Validate("Registration Number", '784301772');
+        Customer."VAT Registration No." := 'FR93784301772';
+        Customer.Modify(true);
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceForCustomer(Customer."No."));
+
+        // [WHEN] Generate the invoice XML.
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] Buyer SIREN, explicit routing address and posted VAT coexist unchanged.
+        VerifyBuyerLegalOrganization(TempBlob, Customer."Registration Number");
+        VerifyBuyerRoutingAndVAT(TempBlob, Customer."FR Electronic Address", SalesInvoiceHeader."VAT Registration No.");
+    end;
+
+    [Test]
+    procedure FacturXBuyerSIRENFallsBackToElectronicAddress()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Blank registration uses the routing SIREN while preserving the electronic address and VAT.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" for customer "C" with an electronic address but no registration.
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithElecAddress('987654321_001'));
+        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
+        Customer.Validate("Registration Number", '');
+        Customer.Modify(true);
+
+        // [WHEN] Generate the invoice XML.
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] The legal SIREN excludes the routing suffix and routing and VAT remain unchanged.
+        VerifyBuyerLegalOrganization(TempBlob, '987654321');
+        VerifyBuyerRoutingAndVAT(TempBlob, Customer."FR Electronic Address", SalesInvoiceHeader."VAT Registration No.");
+    end;
+
+    [Test]
+    procedure FacturXBuyerSIRENFallsBackToFrenchVAT()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] French VAT supplies the buyer SIREN when registration and electronic address are blank.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" for customer "C" with only a usable French VAT identifier.
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
+        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
+        Customer.Validate("Registration Number", '');
+        Customer.Validate("FR Electronic Address", '');
+        Customer."VAT Registration No." := 'FR12012345678';
+        Customer.Modify(true);
+
+        // [WHEN] Generate the invoice XML.
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] French VAT supplies the legal SIREN and routing while posted VAT remains unchanged.
+        VerifyBuyerLegalOrganization(TempBlob, '012345678');
+        VerifyBuyerRoutingAndVAT(TempBlob, '012345678', SalesInvoiceHeader."VAT Registration No.");
+    end;
+
+    local procedure VerifyBuyerLegalOrganization(var TempBlob: Codeunit "Temp Blob"; ExpectedSIREN: Text)
+    begin
+        Assert.AreEqual(1,
+            GetCIINodeCount(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedLegalOrganization'),
+            'Exactly one buyer legal organization must be emitted.');
+        Assert.AreEqual(ExpectedSIREN,
+            GetCIINodeValue(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'),
+            StrSubstNo(IncorrectValueErr, 'Buyer SIREN'));
+        Assert.AreEqual('0002',
+            GetCIIAttributeValue(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedLegalOrganization/ram:ID/@schemeID'),
+            StrSubstNo(IncorrectValueErr, 'Buyer SIREN scheme'));
+        Assert.AreEqual(CompanyInformation."Registration No.",
+            GetCIINodeValue(TempBlob, '//ram:SellerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'),
+            StrSubstNo(IncorrectValueErr, 'Seller SIREN'));
+        Assert.AreEqual('0002',
+            GetCIIAttributeValue(TempBlob, '//ram:SellerTradeParty/ram:SpecifiedLegalOrganization/ram:ID/@schemeID'),
+            StrSubstNo(IncorrectValueErr, 'Seller SIREN scheme'));
+        Assert.AreEqual(1,
+            GetCIINodeCount(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedLegalOrganization/following-sibling::*[1]/self::ram:PostalTradeAddress'),
+            'The buyer legal organization must precede the postal address.');
+    end;
+
+    local procedure VerifyBuyerRoutingAndVAT(var TempBlob: Codeunit "Temp Blob"; ExpectedElectronicAddress: Text; ExpectedVATRegistrationNo: Text)
+    begin
+        Assert.AreEqual(ExpectedElectronicAddress,
+            GetCIINodeValue(TempBlob, '//ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID'),
+            StrSubstNo(IncorrectValueErr, 'Buyer electronic address'));
+        Assert.AreEqual('0225',
+            GetCIIAttributeValue(TempBlob, '//ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID'),
+            StrSubstNo(IncorrectValueErr, 'Buyer electronic address scheme'));
+        Assert.AreEqual(ExpectedVATRegistrationNo,
+            GetCIINodeValue(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedTaxRegistration/ram:ID'),
+            StrSubstNo(IncorrectValueErr, 'Buyer VAT registration'));
+        Assert.AreEqual('VA',
+            GetCIIAttributeValue(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedTaxRegistration/ram:ID/@schemeID'),
+            StrSubstNo(IncorrectValueErr, 'Buyer VAT registration scheme'));
+    end;
+
     local procedure AssertExpectedDialogError(ExpectedErrorText: Text)
     begin
         Assert.ExpectedError(ExpectedErrorText);
@@ -2016,6 +2192,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         Customer.Validate("VAT Bus. Posting Group", GLAccount."VAT Bus. Posting Group");
         Customer.Modify(true);
         LibrarySales.CreateSalesHeader(SalesHeader, "Sales Document Type"::"Credit Memo", Customer."No.");
+        SalesHeader.Validate("Your Reference", 'FR-BUYER-REF');
         SalesHeader.Validate("Applies-to Doc. Type", SalesHeader."Applies-to Doc. Type"::Invoice);
         SalesHeader.Validate("Applies-to Doc. No.", SalesInvoiceHeader."No.");
         SalesHeader.Modify(true);
@@ -2052,6 +2229,10 @@ codeunit 148148 "Factur-X CII XML Tests"
         Customer.Get(CustomerNo);
         Customer.Validate("Gen. Bus. Posting Group", GLAccount."Gen. Bus. Posting Group");
         Customer.Validate("VAT Bus. Posting Group", GLAccount."VAT Bus. Posting Group");
+        if Customer.Address = '' then
+            Customer.Address := CopyStr(LibraryUtility.GenerateRandomText(MaxStrLen(Customer.Address)), 1, MaxStrLen(Customer.Address));
+        if Customer."Post Code" = '' then
+            Customer.Validate("Post Code", '75001');
         Customer.Modify(true);
         LibrarySales.CreateSalesHeader(SalesHeader, DocType, CustomerNo);
         if CurrencyCode <> '' then begin
@@ -2092,6 +2273,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         Customer.Modify(true);
 
         if ApplyInvoiceDiscount then begin
+            EnsureSalesInvoiceDiscountAccount(GLAccount."Gen. Bus. Posting Group", GLAccount."Gen. Prod. Posting Group");
             LibraryERM.CreateInvDiscForCustomer(CustInvoiceDisc, CustomerNo, '', 0);
             CustInvoiceDisc.Validate("Discount %", 10);
             CustInvoiceDisc.Modify(true);
@@ -2194,6 +2376,9 @@ codeunit 148148 "Factur-X CII XML Tests"
     begin
         LibrarySales.CreateCustomer(Customer);
         Customer.Validate("Country/Region Code", CompanyInformation."Country/Region Code");
+        Customer.Address := CopyStr(LibraryUtility.GenerateRandomText(MaxStrLen(Customer.Address)), 1, MaxStrLen(Customer.Address));
+        Customer.Validate("Post Code", '75001');
+        Customer.City := 'Paris';
         Customer."VAT Registration No." := LibraryERM.GenerateVATRegistrationNo('FR');
         Customer."Registration Number" := '123456789';
         Customer.Validate("FR Electronic Address", FRElecAddress);
@@ -2455,6 +2640,10 @@ codeunit 148148 "Factur-X CII XML Tests"
             UnitOfMeasure.Code := 'EA';
             UnitOfMeasure.Description := 'Each';
             UnitOfMeasure.Insert(true);
+        end;
+        if UnitOfMeasure."International Standard Code" <> 'C62' then begin
+            UnitOfMeasure.Validate("International Standard Code", 'C62');
+            UnitOfMeasure.Modify(true);
         end;
         exit(UnitOfMeasure.Code);
     end;
