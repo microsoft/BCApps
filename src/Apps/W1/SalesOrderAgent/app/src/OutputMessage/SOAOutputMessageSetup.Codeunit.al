@@ -86,7 +86,7 @@ codeunit 4402 "SOA Output Message Setup"
         SOAMailTemplateValidation: Codeunit "SOA Email Template Validation";
         SystemInstructions: SecretText;
     begin
-        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT56CeresLatest());
+        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT6ChatLatest());
         AzureOpenAI.SetCopilotCapability(Enum::"Copilot Capability"::"Sales Order Agent");
 
         SystemInstructions := GetMailTemplateCheckSystemInstructions();
@@ -130,7 +130,7 @@ codeunit 4402 "SOA Output Message Setup"
         SystemInstructions: SecretText;
         NewMessageContent: Text;
     begin
-        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT56CeresLatest());
+        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT6ChatLatest());
         AzureOpenAI.SetCopilotCapability(Enum::"Copilot Capability"::"Sales Order Agent");
 
         SystemInstructions := GetAddSignatureSystemInstructions();
