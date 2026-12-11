@@ -1077,6 +1077,7 @@ table 8057 "Subscription Header"
         SkipEndUserContact: Boolean;
         SkipBillToContact: Boolean;
         SkipInsertServiceCommitments: Boolean;
+        LineDiscountPct: Decimal;
         ConfirmChangeQst: Label 'Do you want to change %1?', Comment = '%1 = a Field Caption like Currency Code';
         QtyNegativeErr: Label 'The quantity cannot be negative.';
         EndUserCustomerTxt: Label 'End-User Customer';
@@ -1899,6 +1900,7 @@ table 8057 "Subscription Header"
         ServiceCommitment: Record "Subscription Line";
         ServiceCommPackageLine: Record "Subscription Package Line";
         Item: Record Item;
+        PriceListLineDiscountPct: Decimal;
     begin
         Item.Get("Source No.");
         if ServiceCommitmentPackage.FindSet() then
@@ -1946,13 +1948,14 @@ table 8057 "Subscription Header"
                         ServiceCommitment.Partner := ServiceCommPackageLine.Partner;
                         case ServiceCommitment.Partner of
                             Enum::"Service Partner"::Customer:
-                                if CalledFromExtendContract then
-                                    ServiceCommitment."Calculation Base Amount" := UnitPrice
-                                else
+                                if CalledFromExtendContract then begin
+                                    ServiceCommitment."Calculation Base Amount" := UnitPrice;
+                                    PriceListLineDiscountPct := LineDiscountPct;
+                                end else
                                     if Rec."End-User Customer No." = '' then
                                         ServiceCommitment."Calculation Base Amount" := Item."Unit Price"
                                     else
-                                        ServiceCommitment.CalculateCalculationBaseAmount();
+                                        ServiceCommitment.CalculateCalculationBaseAmount(PriceListLineDiscountPct);
                             Enum::"Service Partner"::Vendor:
                                 if CalledFromExtendContract then
                                     ServiceCommitment."Calculation Base Amount" := UnitCost
@@ -1967,6 +1970,7 @@ table 8057 "Subscription Header"
                         ServiceCommitment.Validate("Calculation Base %", ServiceCommPackageLine."Calculation Base %");
                         ServiceCommitment.Validate("Billing Rhythm", ServiceCommPackageLine."Billing Rhythm");
                         ServiceCommitment.Validate(Discount, ServiceCommPackageLine.Discount);
+                        ServiceCommitment.ApplyLineDiscountFromPriceList(ServiceCommPackageLine."Calculation Base Type", PriceListLineDiscountPct);
                         if ServiceCommitment.Partner = ServiceCommitment.Partner::Customer then
                             ServiceCommitment.CalculateUnitCost();
                         ServiceCommitment.SetLCYFields(false);
@@ -2253,8 +2257,14 @@ table 8057 "Subscription Header"
 
     procedure SetUnitPriceAndUnitCostFromExtendContract(NewUnitPrice: Decimal; NewUnitCost: Decimal)
     begin
+        SetUnitPriceAndUnitCostFromExtendContract(NewUnitPrice, 0, NewUnitCost);
+    end;
+
+    internal procedure SetUnitPriceAndUnitCostFromExtendContract(NewUnitPrice: Decimal; NewLineDiscountPct: Decimal; NewUnitCost: Decimal)
+    begin
         CalledFromExtendContract := true;
         UnitPrice := NewUnitPrice;
+        LineDiscountPct := NewLineDiscountPct;
         UnitCost := NewUnitCost;
     end;
 
@@ -2262,6 +2272,7 @@ table 8057 "Subscription Header"
     begin
         CalledFromExtendContract := false;
         UnitPrice := 0;
+        LineDiscountPct := 0;
         UnitCost := 0;
     end;
 

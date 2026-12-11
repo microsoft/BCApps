@@ -2,6 +2,10 @@ namespace Microsoft.SubscriptionBilling;
 
 using Microsoft.Finance.Currency;
 using Microsoft.Inventory.Item;
+using Microsoft.Pricing.Asset;
+using Microsoft.Pricing.Calculation;
+using Microsoft.Pricing.PriceList;
+using Microsoft.Pricing.Source;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Pricing;
@@ -31,6 +35,7 @@ codeunit 148152 "Extend Contract Test"
         LibraryRandom: Codeunit "Library - Random";
         LibrarySales: Codeunit "Library - Sales";
         LibraryInventory: Codeunit "Library - Inventory";
+        LibraryPriceCalculation: Codeunit "Library - Price Calculation";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         SkipAssignAdditionalServiceCommitments: Boolean;
         ServiceObjectQty: Decimal;
@@ -360,6 +365,60 @@ codeunit 148152 "Extend Contract Test"
     end;
 
     [Test]
+    [HandlerFunctions('ExtendCustomerContractModalPageHandler')]
+    procedure ExtendContractTakesLineDiscountFromPriceList()
+    var
+        LineDiscountPct: Decimal;
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] Extend Contract carries the line discount of the customer price list over to a customer subscription line with Calculation Base Type "Document Price And Discount"
+        Initialize();
+        ContractTestLibrary.InitContractsApp();
+
+        // [GIVEN] Item with a customer subscription package line with Calculation Base Type "Document Price And Discount"
+        SetupItemWithCustomerSubscriptionPackageLine(Enum::"Calculation Base Type"::"Document Price And Discount");
+
+        // [GIVEN] Customer subscription contract and a price list line for the customer and the item with a unit price and a line discount
+        CreateCustomerContractInLCY();
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        LineDiscountPct := LibraryRandom.RandDecInRange(1, 50, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", UnitPrice, LineDiscountPct);
+
+        // [WHEN] The contract is extended with the item
+        ServiceObjectQty := LibraryRandom.RandIntInRange(1, 10);
+        InvokeExtendContractFromCustContractCard();
+
+        // [THEN] The new contract line has the price and the line discount from the price list
+        VerifyCustomerSubscriptionLinePriceAndDiscount(UnitPrice, LineDiscountPct);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExtendCustomerContractModalPageHandler')]
+    procedure ExtendContractTakesNoLineDiscountFromPriceListForDocumentPrice()
+    var
+        UnitPrice: Decimal;
+    begin
+        // [SCENARIO] Extend Contract takes the price but not the line discount of the customer price list for a customer subscription line with Calculation Base Type "Document Price"
+        Initialize();
+        ContractTestLibrary.InitContractsApp();
+
+        // [GIVEN] Item with a customer subscription package line with Calculation Base Type "Document Price"
+        SetupItemWithCustomerSubscriptionPackageLine(Enum::"Calculation Base Type"::"Document Price");
+
+        // [GIVEN] Customer subscription contract and a price list line for the customer and the item with a unit price and a line discount
+        CreateCustomerContractInLCY();
+        UnitPrice := LibraryRandom.RandDecInRange(100, 200, 2);
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", UnitPrice, LibraryRandom.RandDecInRange(1, 50, 2));
+
+        // [WHEN] The contract is extended with the item
+        ServiceObjectQty := LibraryRandom.RandIntInRange(1, 10);
+        InvokeExtendContractFromCustContractCard();
+
+        // [THEN] The new contract line has the price from the price list and no discount
+        VerifyCustomerSubscriptionLinePriceAndDiscount(UnitPrice, 0);
+    end;
+
+    [Test]
     procedure ExtendContractTransfersCustomerPriceGroupToSubscriptionLine()
     var
         TempExtendServiceCommPackage: Record "Subscription Package" temporary;
@@ -596,6 +655,33 @@ codeunit 148152 "Extend Contract Test"
         ServiceObject.TestField("Unit of Measure", Item."Base Unit of Measure");
     end;
 
+    local procedure CreateCustomerContractInLCY()
+    begin
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
+        ContractTestLibrary.CreateCustomerContract(CustomerContract, Customer."No.");
+    end;
+
+    local procedure CreatePriceListForCustomerWithLineDiscount(CustomerNo: Code[20]; ItemNo: Code[20]; NewUnitPrice: Decimal; LineDiscountPct: Decimal)
+    var
+        PriceListHeader: Record "Price List Header";
+        PriceListLine: Record "Price List Line";
+        PriceCalculationSetupLibrary: Codeunit "Library - Price Calculation";
+    begin
+        LibraryPriceCalculation.EnableExtendedPriceCalculation();
+        // A fresh library instance: SetupDefaultHandler skips the setup when its instance already ran it in an earlier test, whose data may have been rolled back
+        PriceCalculationSetupLibrary.SetupDefaultHandler("Price Calculation Handler"::"Business Central (Version 16.0)");
+        LibraryPriceCalculation.CreatePriceHeader(PriceListHeader, "Price Type"::Sale, "Price Source Type"::Customer, CustomerNo);
+        PriceListHeader.Status := "Price Status"::Active;
+        PriceListHeader."Currency Code" := '';
+        PriceListHeader.Modify(true);
+        LibraryPriceCalculation.CreatePriceListLine(PriceListLine, PriceListHeader, "Price Amount Type"::Any, "Price Asset Type"::Item, ItemNo);
+        PriceListLine.Validate("Unit Price", NewUnitPrice);
+        PriceListLine.Validate("Allow Line Disc.", true);
+        PriceListLine.Validate("Line Discount %", LineDiscountPct);
+        PriceListLine.Status := "Price Status"::Active;
+        PriceListLine.Modify(true);
+    end;
+
     local procedure CreateCustomerAndVendorContracts()
     begin
         ContractTestLibrary.CreateCustomer(Customer);
@@ -646,6 +732,33 @@ codeunit 148152 "Extend Contract Test"
         ItemServCommitmentPackage.Validate("Price Group", CustomerPriceGroup.Code);
         ItemServCommitmentPackage.Modify(false);
     end;
+
+    local procedure SetupItemWithCustomerSubscriptionPackageLine(CalculationBaseType: Enum "Calculation Base Type")
+    begin
+        ContractTestLibrary.CreateServiceCommitmentTemplate(ServiceCommitmentTemplate, '<12M>', 100, Enum::"Invoicing Via"::Contract, CalculationBaseType, false);
+        ContractTestLibrary.CreateServiceCommitmentPackageWithLine(ServiceCommitmentTemplate.Code, ServiceCommitmentPackage, ServiceCommPackageLine);
+        ContractTestLibrary.UpdateServiceCommitmentPackageLine(ServiceCommPackageLine, '<12M>', 100, '<12M>', Enum::"Service Partner"::Customer, '', Enum::"Invoicing Via"::Contract, CalculationBaseType, '', '<1M>', false);
+        ContractTestLibrary.SetupSalesServiceCommitmentItemAndAssignToServiceCommitmentPackage(Item, Enum::"Item Service Commitment Type"::"Service Commitment Item", ServiceCommitmentPackage.Code);
+    end;
+
+    local procedure VerifyCustomerSubscriptionLinePriceAndDiscount(ExpectedCalculationBaseAmount: Decimal; ExpectedDiscountPct: Decimal)
+    var
+        ExpectedAmountBeforeDiscount: Decimal;
+        ExpectedDiscountAmount: Decimal;
+    begin
+        ServiceObject.FindLast();
+        ServiceCommitment.SetRange("Subscription Header No.", ServiceObject."No.");
+        ServiceCommitment.SetRange(Partner, Enum::"Service Partner"::Customer);
+        ServiceCommitment.FindFirst();
+        ServiceCommitment.TestField("Subscription Contract No.", CustomerContract."No.");
+        ServiceCommitment.TestField("Calculation Base Amount", ExpectedCalculationBaseAmount);
+        ServiceCommitment.TestField(Price, ExpectedCalculationBaseAmount);
+        ServiceCommitment.TestField("Discount %", ExpectedDiscountPct);
+        ExpectedAmountBeforeDiscount := Round(ServiceCommitment.Price * ServiceObjectQty);
+        ExpectedDiscountAmount := Round(ExpectedAmountBeforeDiscount * ExpectedDiscountPct / 100);
+        ServiceCommitment.TestField("Discount Amount", ExpectedDiscountAmount);
+        ServiceCommitment.TestField(Amount, ExpectedAmountBeforeDiscount - ExpectedDiscountAmount);
+    end;
     #endregion Procedures
 
     #region Handlers
@@ -679,6 +792,16 @@ codeunit 148152 "Extend Contract Test"
         ExtendContract.ProvisionStartDate.SetValue(WorkDate());
         if not SkipAssignAdditionalServiceCommitments then
             ExtendContract.AdditionalServiceCommitments.AssistEdit();
+        ExtendContract."Perform Extension".Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ExtendCustomerContractModalPageHandler(var ExtendContract: TestPage "Extend Contract")
+    begin
+        ExtendContract.ExtendVendorContract.SetValue(false);
+        ExtendContract.ItemNo.SetValue(Item."No.");
+        ExtendContract.Quantity.SetValue(ServiceObjectQty);
+        ExtendContract.ProvisionStartDate.SetValue(WorkDate());
         ExtendContract."Perform Extension".Invoke();
     end;
 
