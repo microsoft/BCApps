@@ -60,7 +60,13 @@ tableextension 5005282 DRPurchSetup extends "Purchases & Payables Setup"
             end;
 #endif
         }
+#if CLEAN30
+#pragma warning disable AS0105
+#endif
         field(5005272; "Default Del. Rem. Date Field"; Enum "Delivery Reminder Date Type")
+#if CLEAN30
+#pragma warning restore AS0105
+#endif
         {
             ObsoleteReason = 'Moved to the Delivery Reminders app.';
 #if CLEAN30

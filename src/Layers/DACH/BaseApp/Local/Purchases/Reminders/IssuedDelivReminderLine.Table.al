@@ -127,7 +127,13 @@ table 5005273 "Issued Deliv. Reminder Line"
             Caption = 'Promised Receipt Date';
             Editable = false;
         }
+#if CLEAN30
+#pragma warning disable AS0105
+#endif
         field(21; "Del. Rem. Date Field"; Enum "Delivery Reminder Date Type")
+#if CLEAN30
+#pragma warning restore AS0105
+#endif
         {
             Caption = 'Del. Rem. Date Field';
             Editable = false;

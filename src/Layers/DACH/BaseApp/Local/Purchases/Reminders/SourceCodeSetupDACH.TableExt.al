@@ -20,7 +20,10 @@ tableextension 5005270 SourceCodeSetupDACH extends "Source Code Setup"
         {
             ObsoleteReason = 'Moved to the Delivery Reminders app.';
 #if CLEAN30
+            // The normal build retains Pending; this branch checks future schema removal.
+#pragma warning disable AS0115
             ObsoleteState = Removed;
+#pragma warning restore AS0115
             ObsoleteTag = '33.0';
 #else
             ObsoleteState = Pending;
