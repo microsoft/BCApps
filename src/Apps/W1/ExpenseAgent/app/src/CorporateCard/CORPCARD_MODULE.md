@@ -554,6 +554,8 @@ The catalog returns unblocked cards for that expense user, including `corporateC
 
 Use the returned internal `corporateCardId` when creating or updating an eligible manual expense or standalone report line. Expense, report-line, and posted-report-line APIs expose card identity. `creditCardFeedNo` remains read-only and is assigned by import/matching, not by the caller.
 
+On an open report, a line copied from a manual expense that isn't linked to a card transaction can change its `paymentMethodCode` or `corporateCardId`, including clearing the card to switch to another payment method. The source expense takes the same payment method, reimbursement type and card, so card matching and the line stay consistent. Lines linked to a card transaction stay locked.
+
 ### Expense Source and Receipt Collection
 
 The `expenses` API exposes a read-only `source` field. `Manual` is the default, including for existing expenses. Drafts created from imported corporate card transactions have source `CorporateCard`. Matching a transaction to an existing expense does not change its source.
