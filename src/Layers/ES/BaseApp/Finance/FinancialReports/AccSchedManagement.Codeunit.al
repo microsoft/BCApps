@@ -19,6 +19,7 @@ using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.Period;
+using System.Environment;
 using System.Utilities;
 
 /// <summary>
@@ -54,6 +55,8 @@ codeunit 8 AccSchedManagement
         AccountScheduleLine: Record "Acc. Schedule Line";
         ColumnLayoutName: Record "Column Layout Name";
         TempAccSchedCellValue: Record "Acc. Sched. Cell Value" temporary;
+        TempGLAccountTotals: Record "Acc. Sched. G/L Total Buffer";
+        GLAccountTotalContexts: Dictionary of [Text, Integer];
         CurrExchRate: Record "Currency Exchange Rate";
         GLSetup: Record "General Ledger Setup";
         AddRepCurrency: Record Currency;
@@ -642,6 +645,9 @@ codeunit 8 AccSchedManagement
             then begin
                 TempAccSchedCellValue.Reset();
                 TempAccSchedCellValue.DeleteAll();
+                TempGLAccountTotals.Reset();
+                TempGLAccountTotals.DeleteAll();
+                Clear(GLAccountTotalContexts);
                 Clear(BasePercentLine);
                 OldAccSchedLineFilters := AccSchedLineFilters;
                 OldColumnLayoutFilters := ColumnLayout.GetFilters();
@@ -754,11 +760,11 @@ codeunit 8 AccSchedManagement
                                         then begin
                                             GLAcc."Account Type" := GLAcc."Account Type"::Total;
                                             GLAcc.Totaling := AccSchedLine.Totaling;
-                                            Result := Result + CalcGLAcc(GLAcc, AccSchedLine, ColumnLayout, CalcAddCurr);
+                                            Result := Result + CalcGLAcc(GLAcc, AccSchedLine, ColumnLayout, CalcAddCurr, true);
                                         end else
                                             if GLAcc.Find('-') then
                                                 repeat
-                                                    Result := Result + CalcGLAcc(GLAcc, AccSchedLine, ColumnLayout, CalcAddCurr);
+                                                    Result := Result + CalcGLAcc(GLAcc, AccSchedLine, ColumnLayout, CalcAddCurr, true);
                                                 until GLAcc.Next() = 0;
                                     end;
                                 AccSchedLine."Totaling Type"::"Cost Type",
@@ -869,6 +875,12 @@ codeunit 8 AccSchedManagement
     /// <param name="CalcAddCurr">Whether to calculate using additional currency amounts</param>
     /// <returns>Calculated decimal amount for the account schedule cell</returns>
     procedure CalcGLAcc(var GLAcc: Record "G/L Account"; var AccSchedLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; CalcAddCurr: Boolean) ColValue: Decimal
+    begin
+        // Direct callers do not participate in the cell-cache lifetime.
+        exit(CalcGLAcc(GLAcc, AccSchedLine, ColumnLayout, CalcAddCurr, false));
+    end;
+
+    local procedure CalcGLAcc(var GLAcc: Record "G/L Account"; var AccSchedLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; CalcAddCurr: Boolean; UseGroupedTotals: Boolean) ColValue: Decimal
     var
         [SecurityFiltering(SecurityFilter::Filtered)]
         GLEntry: Record "G/L Entry";
@@ -879,6 +891,7 @@ codeunit 8 AccSchedManagement
         [SecurityFiltering(SecurityFilter::Filtered)]
         AnalysisViewBudgetEntry: Record "Analysis View Budget Entry";
         AmountType: Enum "Account Schedule Amount Type";
+        CanUseGroupedTotals: Boolean;
         TestBalance: Boolean;
         Balance: Decimal;
         UseBusUnitFilter: Boolean;
@@ -906,7 +919,10 @@ codeunit 8 AccSchedManagement
             case ColumnLayout."Ledger Entry Type" of
                 ColumnLayout."Ledger Entry Type"::Entries:
                     if AccSchedName."Analysis View Name" = '' then begin
-                        SetGLAccGLEntryFilters(GLAcc, GLEntry, AccSchedLine, ColumnLayout, UseBusUnitFilter, UseDimFilter);
+                        SetGLAccGLEntryFilters(
+                            GLAcc, GLEntry, AccSchedLine, ColumnLayout, UseBusUnitFilter, UseDimFilter,
+                            UseGroupedTotals and not CalcAddCurr and (AmountType = AmountType::"Net Amount") and
+                            (AccSchedLine."Totaling Type" = AccSchedLine."Totaling Type"::"Posting Accounts"), CanUseGroupedTotals);
                         case AmountType of
                             AmountType::"Net Amount":
                                 begin
@@ -914,7 +930,8 @@ codeunit 8 AccSchedManagement
                                         GLEntry.CalcSums("Additional-Currency Amount");
                                         ColValue := GLEntry."Additional-Currency Amount";
                                     end else begin
-                                        GLEntry.CalcSums(Amount);
+                                        if not GetGroupedGLAccountTotal(GLEntry, GLAcc, AccSchedLine, CanUseGroupedTotals) then
+                                            GLEntry.CalcSums(Amount);
                                         ColValue := GLEntry.Amount;
                                     end;
                                     Balance := ColValue;
@@ -1227,8 +1244,18 @@ codeunit 8 AccSchedManagement
     /// <param name="UseDimFilter">Whether to apply dimension filtering</param>
     procedure SetGLAccGLEntryFilters(var GLAcc: Record "G/L Account"; var GLEntry: Record "G/L Entry"; var AccSchedLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; UseBusUnitFilter: Boolean; UseDimFilter: Boolean)
     var
+        CanUseGroupedTotals: Boolean;
+    begin
+        SetGLAccGLEntryFilters(GLAcc, GLEntry, AccSchedLine, ColumnLayout, UseBusUnitFilter, UseDimFilter, false, CanUseGroupedTotals);
+    end;
+
+    local procedure SetGLAccGLEntryFilters(var GLAcc: Record "G/L Account"; var GLEntry: Record "G/L Entry"; var AccSchedLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; UseBusUnitFilter: Boolean; UseDimFilter: Boolean; CheckGroupedTotals: Boolean; var CanUseGroupedTotals: Boolean)
+    var
         IsHandled: Boolean;
     begin
+        CanUseGroupedTotals := false;
+        if CheckGroupedTotals then
+            CanUseGroupedTotals := CanGroupGLTotalFilterContext('OnBeforeSetGLAccGLEntryFilters');
         IsHandled := false;
         OnBeforeSetGLAccGLEntryFilters(GLAcc, AccSchedLine, ColumnLayout, UseBusUnitFilter, UseDimFilter, IsHandled, GLEntry);
         if IsHandled then
@@ -1264,6 +1291,8 @@ codeunit 8 AccSchedManagement
         GLEntry.SetFilter("G/L Account No.", ColumnLayout."G/L Account Totaling");
         GLEntry.FilterGroup(0);
 
+        if CanUseGroupedTotals then
+            CanUseGroupedTotals := CanGroupGLTotalFilterContext('OnAfterSetGLAccGLEntryFilters');
         OnAfterSetGLAccGLEntryFilters(GLAcc, GLEntry, AccSchedLine, ColumnLayout, UseBusUnitFilter, UseDimFilter);
     end;
 
@@ -2178,6 +2207,132 @@ codeunit 8 AccSchedManagement
             exit;
 
         if CostAccSetup.Get() then;
+    end;
+
+    local procedure GetGroupedGLAccountTotal(var GLEntry: Record "G/L Entry"; GLAccount: Record "G/L Account"; AccSchedLine: Record "Acc. Schedule Line"; UseGroupedTotals: Boolean): Boolean
+    var
+        GLEntryFilters: Record "G/L Entry";
+        TotalsQuery: Query "Acc. Sched. G/L Totals";
+        Context: JsonObject;
+        ContextKey: Text;
+        AccountFilter: Text;
+        DateFilter: Text;
+        Dimension1Filter: Text;
+        Dimension2Filter: Text;
+        BusinessUnitFilter: Text;
+        ContextNo: Integer;
+        FilterGroupNo: Integer;
+    begin
+        if not UseGroupedTotals then
+            exit(false);
+        if AccSchedLine."Totaling Type" <> AccSchedLine."Totaling Type"::"Posting Accounts" then
+            exit(false);
+        if GLAccount.IsTemporary() or GLEntry.IsTemporary() or GLEntry.MarkedOnly() then
+            exit(false);
+        if (GLAccount.CurrentCompany() <> CompanyName()) or (GLEntry.CurrentCompany() <> CompanyName()) then
+            exit(false);
+        if GLEntry.ReadIsolation() <> IsolationLevel::Default then
+            exit(false);
+        if not GLAccount.ReadPermission() or not GLEntry.ReadPermission() then
+            exit(false);
+        if HasGLTotalSecurityFilter(Database::"G/L Account") or HasGLTotalSecurityFilter(Database::"G/L Entry") then
+            exit(false);
+
+        GLEntryFilters.CopyFilters(GLEntry);
+        // Without filter-hook subscribers, only these groups are populated by the engine.
+        for FilterGroupNo := 0 to 8 do
+            if FilterGroupNo in [0, 2, 8] then begin
+                GLEntryFilters.FilterGroup(FilterGroupNo);
+                if GLEntryFilters.HasFilter() then begin
+                    AppendGLTotalFilter(AccountFilter, GLEntryFilters.GetFilter("G/L Account No."));
+                    AppendGLTotalFilter(DateFilter, GLEntryFilters.GetFilter("Posting Date"));
+                    AppendGLTotalFilter(Dimension1Filter, GLEntryFilters.GetFilter("Global Dimension 1 Code"));
+                    AppendGLTotalFilter(Dimension2Filter, GLEntryFilters.GetFilter("Global Dimension 2 Code"));
+                    AppendGLTotalFilter(BusinessUnitFilter, GLEntryFilters.GetFilter("Business Unit Code"));
+                    GLEntryFilters.SetRange("G/L Account No.");
+                    GLEntryFilters.SetRange("Posting Date");
+                    GLEntryFilters.SetRange("Global Dimension 1 Code");
+                    GLEntryFilters.SetRange("Global Dimension 2 Code");
+                    GLEntryFilters.SetRange("Business Unit Code");
+                    if GLEntryFilters.HasFilter() then
+                        exit(false);
+                end;
+            end;
+
+        Context.Add('Date', DateFilter);
+        Context.Add('Dimension1', Dimension1Filter);
+        Context.Add('Dimension2', Dimension2Filter);
+        Context.Add('BusinessUnit', BusinessUnitFilter);
+        Context.WriteTo(ContextKey);
+        if not GLAccountTotalContexts.Get(ContextKey, ContextNo) then begin
+            ContextNo := GLAccountTotalContexts.Count() + 1;
+            TotalsQuery.SetFilter(PostingDate, DateFilter);
+            TotalsQuery.SetFilter(GlobalDimension1, Dimension1Filter);
+            TotalsQuery.SetFilter(GlobalDimension2, Dimension2Filter);
+            TotalsQuery.SetFilter(BusinessUnit, BusinessUnitFilter);
+            TotalsQuery.Open();
+            while TotalsQuery.Read() do begin
+                TempGLAccountTotals.Init();
+                TempGLAccountTotals."Context No." := ContextNo;
+                TempGLAccountTotals."G/L Account No." := TotalsQuery.GLAccountNo;
+                TempGLAccountTotals.Amount := TotalsQuery.Amount;
+                TempGLAccountTotals.Insert();
+            end;
+            TotalsQuery.Close();
+            GLAccountTotalContexts.Add(ContextKey, ContextNo);
+        end;
+
+        TempGLAccountTotals.Reset();
+        TempGLAccountTotals.SetRange("Context No.", ContextNo);
+        TempGLAccountTotals.SetFilter("G/L Account No.", AccountFilter);
+        TempGLAccountTotals.CalcSums(Amount);
+        GLEntry.Amount := TempGLAccountTotals.Amount;
+        exit(true);
+    end;
+
+    local procedure AppendGLTotalFilter(var CombinedFilter: Text; NewFilter: Text)
+    begin
+        if NewFilter = '' then
+            exit;
+        if CombinedFilter = '' then
+            CombinedFilter := NewFilter
+        else
+            CombinedFilter := StrSubstNo('(%1)&(%2)', CombinedFilter, NewFilter);
+    end;
+
+    local procedure CanGroupGLTotalFilterContext(PublishedFunction: Text): Boolean
+    var
+        EventSubscription: Record "Event Subscription";
+        ManualSubscriberInstanceLbl: Label 'Manual', Locked = true;
+    begin
+        if not EventSubscription.ReadPermission() then
+            exit(false);
+        EventSubscription.SetRange("Publisher Object Type", EventSubscription."Publisher Object Type"::Codeunit);
+        EventSubscription.SetRange("Publisher Object ID", Codeunit::AccSchedManagement);
+        EventSubscription.SetRange("Published Function", PublishedFunction);
+        EventSubscription.SetRange(Active, true);
+        if EventSubscription.FindSet() then
+            repeat
+                if (EventSubscription."Subscriber Instance" <> ManualSubscriberInstanceLbl) or
+                   (EventSubscription."Active Manual Instances" > 0)
+                then
+                    exit(false);
+            until EventSubscription.Next() = 0;
+        exit(true);
+    end;
+
+    local procedure HasGLTotalSecurityFilter(TableNo: Integer): Boolean
+    var
+        PermissionRecord: RecordRef;
+        HasPermissionFilter: Boolean;
+    begin
+        PermissionRecord.Open(TableNo);
+        PermissionRecord.SetPermissionFilter();
+        HasPermissionFilter := PermissionRecord.HasFilter();
+        PermissionRecord.FilterGroup(6);
+        HasPermissionFilter := HasPermissionFilter or PermissionRecord.HasFilter();
+        PermissionRecord.Close();
+        exit(HasPermissionFilter);
     end;
 
     /// <summary>

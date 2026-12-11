@@ -54,11 +54,15 @@
         FinancialReportPerformanceMsg: Label 'Financial report performance fixture interaction.', Locked = true;
         FinancialReportVisibilityWorkErr: Label 'Unexpected number of financial report calculations during visibility selection.';
         FinancialReportDisplayWorkErr: Label 'Unexpected number of financial report calculations during display.';
+        FinancialReportLedgerWorkErr: Label 'Eligible financial report rows must share their ledger aggregates.';
         ObservedFinancialReportName: Code[10];
         FinancialReportVisibilityPhase: Boolean;
         FinancialReportVisibilityCalculations: Integer;
         FinancialReportDisplayCalculations: Integer;
         FinancialReportDisplayErrorObserved: Boolean;
+        ObservedFinancialReportEntryNo: BigInteger;
+        FinancialReportEntryFilterEnabled: Boolean;
+        FinancialReportUnbindAfterFilter: Boolean;
         IsInitialized: Boolean;
 
     [Test]
@@ -3838,6 +3842,500 @@
         AccScheduleOverview.Close();
     end;
 
+    [Test]
+    procedure GroupedLedgerTotalsReuseAccountSelections()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        CodeCoverage: Record "Code Coverage";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        LedgerReadsBefore: Integer;
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Different and overlapping account operands share one ledger context.
+        Initialize();
+
+        // [GIVEN] Rows "A", "B", and "C" select two accounts separately and together.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        LedgerReadsBefore := StartFinancialReportCalculationCoverage('GLEntry.CalcSums*Amount');
+        GroupedReadsBefore := GetFinancialReportCalculationCount('TotalsQuery.Open');
+
+        // [WHEN] All three rows are calculated for the same period and dimension.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[1], ColumnLayout[1], 100, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[2], ColumnLayout[1], 200, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 300, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] Financial values are unchanged without a separate legacy aggregate for each row.
+        Assert.AreEqual(
+            0,
+            CodeCoverageMgt.GetNoOfHitsCoverageForObject(
+                CodeCoverage."Object Type"::Codeunit, Codeunit::AccSchedManagement, 'GLEntry.CalcSums*Amount') - LedgerReadsBefore,
+            FinancialReportLedgerWorkErr);
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 1);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsSeparateComparisonPeriods()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        CodeCoverage: Record "Code Coverage";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        LedgerReadsBefore: Integer;
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A comparison period uses its own shared totals, not the current-period totals.
+        Initialize();
+
+        // [GIVEN] Rows "A", "B", and "C" have distinct amounts in two daily periods.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        LedgerReadsBefore := StartFinancialReportCalculationCoverage('GLEntry.CalcSums*Amount');
+        GroupedReadsBefore := GetFinancialReportCalculationCount('TotalsQuery.Open');
+
+        // [WHEN] Both periods are calculated through one calculation instance.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[1], ColumnLayout[1], 100, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[2], ColumnLayout[1], 200, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 300, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[1], ColumnLayout[2], 10, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[2], ColumnLayout[2], 20, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[2], 30, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] Both contexts retain their values without per-row legacy aggregates.
+        Assert.AreEqual(
+            0,
+            CodeCoverageMgt.GetNoOfHitsCoverageForObject(
+                CodeCoverage."Object Type"::Codeunit, Codeunit::AccSchedManagement, 'GLEntry.CalcSums*Amount') - LedgerReadsBefore,
+            FinancialReportLedgerWorkErr);
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 2);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsPreserveAccountFilterAndBalanceSemantics()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        EmptyAccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        LegacyAccSchedManagement: Codeunit AccSchedManagement;
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        AccountFilter: Text[250];
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Ranges, wildcards, absent totals and operand-level balance checks match legacy results.
+        Initialize();
+
+        // [GIVEN] Account "A" has a negative balance and account "B" has a positive balance.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        CreateFinancialReportPerformanceEntry(
+            AccScheduleLine[1].Totaling, AccScheduleLine[1].GetRangeMin("Dimension 1 Filter"), WorkDate(), -150);
+        CreateFinancialReportPerformanceAccountRow(
+            EmptyAccScheduleLine, AccScheduleLine[1], LibraryERM.CreateGLAccountNo());
+        AccountFilter := StrSubstNo('%1*|%2*', AccScheduleLine[1].Totaling, AccScheduleLine[2].Totaling);
+        AccScheduleLine[3].Totaling := GetFinancialReportAccountRange(AccScheduleLine[1].Totaling, AccScheduleLine[2].Totaling);
+        AccScheduleLine[3].Show := AccScheduleLine[3].Show::"When Positive Balance";
+        AccScheduleLine[1].Totaling := AccountFilter;
+        AccScheduleLine[1].Show := AccScheduleLine[1].Show::"When Positive Balance";
+        AccScheduleLine[2].Totaling := AccountFilter;
+        AccScheduleLine[2].Show := AccScheduleLine[2].Show::"When Negative Balance";
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+
+        // [WHEN] Aggregate operands and individually enumerated wildcard accounts are calculated.
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[3], ColumnLayout[1], 150);
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[1], ColumnLayout[1], 200);
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[2], ColumnLayout[1], -50);
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, EmptyAccScheduleLine, ColumnLayout[1], 0);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] All account selections share one grouped read without changing balance-test granularity.
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 1);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsPreserveDimensionAndBusinessUnitIntersections()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        LegacyAccSchedManagement: Codeunit AccSchedManagement;
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Page, row and column intersections remain distinct grouped contexts.
+        Initialize();
+
+        // [GIVEN] Entries differ by both dimensions and business unit, with intersecting report filters.
+        CreateFinancialReportPerformanceContextFixture(AccScheduleLine, ColumnLayout);
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+
+        // [WHEN] Rows share one context, then select another dimension and another business unit.
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[2], ColumnLayout[1], 60);
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[3], ColumnLayout[1], 100);
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[1], ColumnLayout[1], 160);
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[3], ColumnLayout[2], 80);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] Exactly the three effective contexts are retrieved.
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 3);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsRefreshAndIsolateCalculationInstances()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        OtherAccSchedManagement: Codeunit AccSchedManagement;
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Independent calculations and explicit refresh never reuse stale grouped totals.
+        Initialize();
+
+        // [GIVEN] One calculation has cached the original totals.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 300, false, false);
+
+        // [WHEN] New entries are added and an independent calculation starts.
+        CreateFinancialReportPerformanceEntry(
+            AccScheduleLine[1].Totaling, AccScheduleLine[1].GetRangeMin("Dimension 1 Filter"), WorkDate(), 50);
+        VerifyFinancialReportCell(OtherAccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 350, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 300, false, false);
+
+        // [WHEN] The original calculation explicitly recalculates.
+        AccSchedManagement.ForceRecalculate(true);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 350, false, false);
+        AccSchedManagement.ForceRecalculate(false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 350, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] The independent instance and refresh each load their own current totals.
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 3);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsPreserveClosingDateBoundary()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        LegacyAccSchedManagement: Codeunit AccSchedManagement;
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        ClosingPeriodEnd: Date;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Beginning balances include the closing date and keep comparison-period boundaries.
+        Initialize();
+
+        // [GIVEN] Account "A" has a normal entry, a closing entry and a next-period entry.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        ClosingPeriodEnd := DMY2Date(31, 12, Date2DMY(WorkDate(), 3) - 2);
+        CreateFinancialReportPerformanceEntry(
+            AccScheduleLine[1].Totaling, AccScheduleLine[1].GetRangeMin("Dimension 1 Filter"), ClosingPeriodEnd, 50);
+        CreateFinancialReportPerformanceEntry(
+            AccScheduleLine[1].Totaling, AccScheduleLine[1].GetRangeMin("Dimension 1 Filter"), ClosingDate(ClosingPeriodEnd), 70);
+        CreateFinancialReportPerformanceEntry(
+            AccScheduleLine[1].Totaling, AccScheduleLine[1].GetRangeMin("Dimension 1 Filter"), ClosingPeriodEnd + 1, 90);
+        AccScheduleLine[1].SetRange("Date Filter", ClosingPeriodEnd + 1);
+        AccScheduleLine[1]."Row Type" := AccScheduleLine[1]."Row Type"::"Beginning Balance";
+
+        // [WHEN] The current and comparison beginning balances are calculated.
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[1], ColumnLayout[1], 120);
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[1], ColumnLayout[2], 0);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsRetainBudgetPath()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Budget cells use their existing source rather than grouped posted entries.
+        Initialize();
+
+        // [GIVEN] A budget differs from the posted ledger totals.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        CreateFinancialReportPerformanceBudget(AccScheduleLine[1], ColumnLayout[1]);
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+
+        // [WHEN] The budget cell is calculated.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[1], ColumnLayout[1], 777, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] No grouped posted-ledger query is used.
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 0);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsRetainAnalysisViewPath()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Analysis View cells use their existing aggregates.
+        Initialize();
+
+        // [GIVEN] An Analysis View contains an amount different from the posted ledger.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        CreateFinancialReportPerformanceAnalysisView(AccScheduleLine[1]);
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+
+        // [WHEN] The Analysis View cell is calculated.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[1], ColumnLayout[1], 888, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] No grouped posted-ledger query is used.
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 0);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsRetainCurrencyAndAmountPaths()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] ACY, debit and credit cells retain their source amounts and legacy retrieval.
+        Initialize();
+
+        // [GIVEN] The report includes both debit and credit entries.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        CreateFinancialReportPerformanceEntry(
+            AccScheduleLine[1].Totaling, AccScheduleLine[1].GetRangeMin("Dimension 1 Filter"), WorkDate(), -40);
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 260, false, false);
+
+        // [WHEN] The cell uses ACY and then debit and credit amounts.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 520, false, false, true);
+        ColumnLayout[1]."Amount Type" := ColumnLayout[1]."Amount Type"::"Debit Amount";
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 300, false, false);
+        ColumnLayout[1]."Amount Type" := ColumnLayout[1]."Amount Type"::"Credit Amount";
+        AccSchedManagement.ForceRecalculate(true);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 40, false, false);
+        AccSchedManagement.ForceRecalculate(false);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] Only the original LCY net-amount request used grouped retrieval.
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 1);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsFallBackForExtraFilter()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        OtherAccSchedManagement: Codeunit AccSchedManagement;
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] An extra filter in another group cannot reuse unrestricted grouped totals.
+        Initialize();
+
+        // [GIVEN] Unrestricted totals have already been loaded.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[1], ColumnLayout[1], 100, false, false);
+        FinancialReportObserver.SetFinancialReportLedgerEntryFilter(
+            AccScheduleLine[1]."Schedule Name", GetFinancialReportPerformanceEntryNo(AccScheduleLine[1]));
+        BindSubscription(FinancialReportObserver);
+
+        // [WHEN] An extension restricts entries to account "A" in filter group 17.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 100, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[2], ColumnLayout[1], 0, false, false);
+        UnbindSubscription(FinancialReportObserver);
+
+        // [THEN] A separate unrestricted calculation remains independent of the fallback results.
+        VerifyFinancialReportCell(OtherAccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 300, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 2);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsKeepDirectAggregateCallsFresh()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        GLAccount: Record "G/L Account";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Public direct aggregate calls remain fresh outside the explicit cell-cache lifecycle.
+        Initialize();
+
+        // [GIVEN] Cell calculation has populated grouped totals.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[1], ColumnLayout[1], 100, false, false);
+        GLAccount.Get(AccScheduleLine[1].Totaling);
+        GLAccount.SetRange("Date Filter", WorkDate());
+        Assert.AreEqual(100, AccSchedManagement.CalcGLAcc(GLAccount, AccScheduleLine[1], ColumnLayout[1], false), FinancialReportCellValueErr);
+
+        // [WHEN] A new entry is added before another direct aggregate call.
+        CreateFinancialReportPerformanceEntry(
+            AccScheduleLine[1].Totaling, AccScheduleLine[1].GetRangeMin("Dimension 1 Filter"), WorkDate(), 50);
+
+        // [THEN] Direct aggregation observes new data without implicitly refreshing cached cells.
+        Assert.AreEqual(150, AccSchedManagement.CalcGLAcc(GLAccount, AccScheduleLine[1], ColumnLayout[1], false), FinancialReportCellValueErr);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[1], ColumnLayout[1], 100, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 1);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsPreserveZeroAndHiddenFormula()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        FormulaAccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        LegacyAccSchedManagement: Codeunit AccSchedManagement;
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A zero-total hidden dependency remains part of formula calculation.
+        Initialize();
+
+        // [GIVEN] Hidden row "A" has offsetting entries and formula "F" references "A" and "B".
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        CreateFinancialReportPerformanceEntry(
+            AccScheduleLine[1].Totaling, AccScheduleLine[1].GetRangeMin("Dimension 1 Filter"), WorkDate(), -100);
+        FormulaAccScheduleLine.Copy(AccScheduleLine[1]);
+        FormulaAccScheduleLine.SetRange("Row No.", 'F');
+        FormulaAccScheduleLine.FindFirst();
+        FormulaAccScheduleLine.SetRange("Row No.");
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+
+        // [WHEN] The zero dependency and the formula are evaluated.
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, AccScheduleLine[1], ColumnLayout[1], 0);
+        VerifyFinancialReportLedgerParity(AccSchedManagement, LegacyAccSchedManagement, FinancialReportObserver, FormulaAccScheduleLine, ColumnLayout[1], 200);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] One complete total set supplies both the zero row and its formula.
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 1);
+    end;
+
+    [Test]
+    procedure FinancialReportGroupedLedgerPerformance()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+        StartedAt: DateTime;
+        EndedAt: DateTime;
+        ElapsedMilliseconds: BigInteger;
+        SqlStatementsBefore: BigInteger;
+        SqlRowsBefore: BigInteger;
+        TelemetryDimensions: Dictionary of [Text, Text];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A complete two-period interaction over 64 accounts retains every displayed value.
+        Initialize();
+
+        // [GIVEN] A report has 64 accounts, conditional rows and a hidden formula dependency.
+        CreateFinancialReportPerformanceLargeFixture(AccScheduleLine, ColumnLayout);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+        StartedAt := CurrentDateTime();
+        SqlStatementsBefore := SessionInformation.SqlStatementsExecuted();
+        SqlRowsBefore := SessionInformation.SqlRowsRead();
+
+        // [WHEN] The standard financial report is opened and every displayed row is read.
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+        VerifyFinancialReportOverviewLargeValues(AccScheduleOverview);
+        AccScheduleOverview.Close();
+        EndedAt := CurrentDateTime();
+        ElapsedMilliseconds := EndedAt - StartedAt;
+
+        // [THEN] Record the complete interaction without fixture setup or elapsed-time assertions.
+        TelemetryDimensions.Add('StartedAt', Format(StartedAt, 0, 9));
+        TelemetryDimensions.Add('EndedAt', Format(EndedAt, 0, 9));
+        TelemetryDimensions.Add('ElapsedMilliseconds', Format(ElapsedMilliseconds, 0, 9));
+        TelemetryDimensions.Add('SqlStatementsExecuted', Format(SessionInformation.SqlStatementsExecuted() - SqlStatementsBefore, 0, 9));
+        TelemetryDimensions.Add('SqlRowsRead', Format(SessionInformation.SqlRowsRead() - SqlRowsBefore, 0, 9));
+        Session.LogMessage('FINREP658644L', FinancialReportPerformanceMsg, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, TelemetryDimensions);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsBoundExpandedBuffer()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+        BufferRowsBefore: Integer;
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Buffer growth is limited to one account total per effective period.
+        Initialize();
+
+        // [GIVEN] A report uses 64 accounts in two periods.
+        CreateFinancialReportPerformanceLargeFixture(AccScheduleLine, ColumnLayout);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+        BufferRowsBefore := StartFinancialReportCalculationCoverage('TempGLAccountTotals.Insert');
+        GroupedReadsBefore := GetFinancialReportCalculationCount('TotalsQuery.Open');
+
+        // [WHEN] The complete report is displayed.
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+        VerifyFinancialReportOverviewLargeValues(AccScheduleOverview);
+        AccScheduleOverview.Close();
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] Two grouped reads populate exactly 128 account totals, not a row-by-cell buffer.
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 2);
+        VerifyFinancialReportLedgerWork('TempGLAccountTotals.Insert', BufferRowsBefore, 128);
+    end;
+
+    [Test]
+    procedure GroupedLedgerTotalsRetainSelfUnbindingFilter()
+    var
+        AccScheduleLine: array[3] of Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        GroupedReadsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A one-shot subscriber cannot make its own filter disappear from eligibility checks.
+        Initialize();
+
+        // [GIVEN] Unrestricted totals are loaded before a one-shot entry filter is bound.
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        GroupedReadsBefore := StartFinancialReportCalculationCoverage('TotalsQuery.Open');
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[1], ColumnLayout[1], 100, false, false);
+        FinancialReportObserver.SetFinancialReportLedgerEntryFilterOnce(
+            AccScheduleLine[1]."Schedule Name", GetFinancialReportPerformanceEntryNo(AccScheduleLine[1]));
+        BindSubscription(FinancialReportObserver);
+
+        // [WHEN] The subscriber restricts the overlapping row to account "A" and unbinds itself.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[3], ColumnLayout[1], 100, false, false);
+
+        // [THEN] The following row is unrestricted again and reuses the original complete totals.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine[2], ColumnLayout[1], 200, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+        VerifyFinancialReportLedgerWork('TotalsQuery.Open', GroupedReadsBefore, 1);
+    end;
+
     local procedure Initialize()
     var
         FinancialReportMgt: Codeunit "Financial Report Mgt.";
@@ -3951,6 +4449,50 @@
         ColumnLayout.Modify(true);
     end;
 
+    local procedure CreateFinancialReportPerformanceAccountRow(var AccScheduleLine: Record "Acc. Schedule Line"; var SourceAccScheduleLine: Record "Acc. Schedule Line"; AccountFilter: Text[250])
+    begin
+        CreateAccScheduleLine(
+            AccScheduleLine, SourceAccScheduleLine."Schedule Name", SourceAccScheduleLine."Totaling Type"::"Posting Accounts", AccountFilter);
+        AccScheduleLine.CopyFilters(SourceAccScheduleLine);
+    end;
+
+    local procedure CreateFinancialReportPerformanceAnalysisView(var AccScheduleLine: Record "Acc. Schedule Line")
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        AnalysisView: Record "Analysis View";
+        AnalysisViewEntry: Record "Analysis View Entry";
+    begin
+        LibraryERM.CreateAnalysisView(AnalysisView);
+        AnalysisView.Validate("Dimension 1 Code", LibraryERM.GetGlobalDimensionCode(1));
+        AnalysisView.Modify(true);
+        AccScheduleName.Get(AccScheduleLine."Schedule Name");
+        AccScheduleName.Validate("Analysis View Name", AnalysisView.Code);
+        AccScheduleName.Modify(true);
+        AnalysisViewEntry.Init();
+        AnalysisViewEntry."Account Source" := AnalysisViewEntry."Account Source"::"G/L Account";
+        AnalysisViewEntry.Validate("Analysis View Code", AnalysisView.Code);
+        AnalysisViewEntry.Validate("Account No.", AccScheduleLine.Totaling);
+        AnalysisViewEntry."Dimension 1 Value Code" := AccScheduleLine.GetRangeMin("Dimension 1 Filter");
+        AnalysisViewEntry."Posting Date" := WorkDate();
+        AnalysisViewEntry."Entry No." := 1;
+        AnalysisViewEntry.Amount := 888;
+        AnalysisViewEntry.Insert();
+    end;
+
+    local procedure CreateFinancialReportPerformanceBudget(var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout")
+    var
+        GLBudgetName: Record "G/L Budget Name";
+        GLBudgetEntry: Record "G/L Budget Entry";
+    begin
+        LibraryERM.CreateGLBudgetName(GLBudgetName);
+        LibraryERM.CreateGLBudgetEntry(GLBudgetEntry, WorkDate(), AccScheduleLine.Totaling, GLBudgetName.Name);
+        GLBudgetEntry.Validate("Global Dimension 1 Code", AccScheduleLine.GetRangeMin("Dimension 1 Filter"));
+        GLBudgetEntry.Validate(Amount, 777);
+        GLBudgetEntry.Modify(true);
+        AccScheduleLine.SetRange("G/L Budget Filter", GLBudgetName.Name);
+        ColumnLayout."Ledger Entry Type" := ColumnLayout."Ledger Entry Type"::"Budget Entries";
+    end;
+
     local procedure CreateFinancialReportPerformanceComparisonColumn(var ColumnLayout: Record "Column Layout"; SourceColumnLayout: Record "Column Layout")
     var
         ColumnLayoutName: Record "Column Layout Name";
@@ -3964,7 +4506,57 @@
         ColumnLayout.Insert(true);
     end;
 
-    local procedure CreateFinancialReportPerformanceEntry(GLAccountNo: Code[20]; DimensionValueCode: Code[20]; PostingDate: Date; Amount: Decimal)
+    local procedure CreateFinancialReportPerformanceContextEntry(GLAccountNo: Code[20]; Dimension1ValueCode: Code[20]; Dimension2ValueCode: Code[20]; BusinessUnitCode: Code[20]; Amount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.Get(CreateFinancialReportPerformanceEntry(GLAccountNo, Dimension1ValueCode, WorkDate(), Amount));
+        GLEntry.Validate("Global Dimension 2 Code", Dimension2ValueCode);
+        GLEntry.Validate("Business Unit Code", BusinessUnitCode);
+        GLEntry.Modify();
+    end;
+
+    local procedure CreateFinancialReportPerformanceContextFixture(var AccScheduleLine: array[3] of Record "Acc. Schedule Line"; var ColumnLayout: array[2] of Record "Column Layout")
+    var
+        BusinessUnit: array[2] of Record "Business Unit";
+        Dimension2Value: array[2] of Record "Dimension Value";
+        AlternateDimension1Code: Code[20];
+        SelectedDimension1Code: Code[20];
+        RowIndex: Integer;
+        ColumnIndex: Integer;
+    begin
+        CreateFinancialReportPerformanceGroupedRows(AccScheduleLine, ColumnLayout);
+        SelectedDimension1Code := AccScheduleLine[1].GetRangeMin("Dimension 1 Filter");
+        AlternateDimension1Code := CreateFinancialReportPerformanceFixtureDimension();
+        LibraryDimension.CreateDimensionValue(Dimension2Value[1], LibraryERM.GetGlobalDimensionCode(2));
+        LibraryDimension.CreateDimensionValue(Dimension2Value[2], LibraryERM.GetGlobalDimensionCode(2));
+        LibraryERM.CreateBusinessUnit(BusinessUnit[1]);
+        LibraryERM.CreateBusinessUnit(BusinessUnit[2]);
+        CreateFinancialReportPerformanceContextEntry(AccScheduleLine[1].Totaling, SelectedDimension1Code, Dimension2Value[1].Code, BusinessUnit[1].Code, 40);
+        CreateFinancialReportPerformanceContextEntry(AccScheduleLine[1].Totaling, SelectedDimension1Code, Dimension2Value[1].Code, BusinessUnit[2].Code, 80);
+        CreateFinancialReportPerformanceContextEntry(AccScheduleLine[1].Totaling, AlternateDimension1Code, Dimension2Value[1].Code, BusinessUnit[1].Code, 160);
+        CreateFinancialReportPerformanceContextEntry(AccScheduleLine[2].Totaling, SelectedDimension1Code, Dimension2Value[1].Code, BusinessUnit[1].Code, 60);
+        CreateFinancialReportPerformanceContextEntry(AccScheduleLine[2].Totaling, SelectedDimension1Code, Dimension2Value[2].Code, BusinessUnit[1].Code, 120);
+        for RowIndex := 1 to ArrayLen(AccScheduleLine) do begin
+            AccScheduleLine[RowIndex]."Dimension 1 Totaling" := SelectedDimension1Code;
+            AccScheduleLine[RowIndex]."Dimension 2 Totaling" := Dimension2Value[1].Code;
+            AccScheduleLine[RowIndex].Modify();
+            AccScheduleLine[RowIndex].SetFilter("Dimension 1 Filter", '%1|%2', SelectedDimension1Code, AlternateDimension1Code);
+            AccScheduleLine[RowIndex].SetFilter("Dimension 2 Filter", '%1|%2', Dimension2Value[1].Code, Dimension2Value[2].Code);
+            AccScheduleLine[RowIndex].SetFilter("Business Unit Filter", '%1|%2', BusinessUnit[1].Code, BusinessUnit[2].Code);
+        end;
+        AccScheduleLine[1]."Dimension 1 Totaling" := AlternateDimension1Code;
+        AccScheduleLine[1].Modify();
+        for ColumnIndex := 1 to ArrayLen(ColumnLayout) do begin
+            Clear(ColumnLayout[ColumnIndex]."Comparison Date Formula");
+            ColumnLayout[ColumnIndex]."Dimension 1 Totaling" := StrSubstNo('%1|%2', SelectedDimension1Code, AlternateDimension1Code);
+            ColumnLayout[ColumnIndex]."Dimension 2 Totaling" := StrSubstNo('%1|%2', Dimension2Value[1].Code, Dimension2Value[2].Code);
+            ColumnLayout[ColumnIndex]."Business Unit Totaling" := BusinessUnit[ColumnIndex].Code;
+            ColumnLayout[ColumnIndex].Modify();
+        end;
+    end;
+
+    local procedure CreateFinancialReportPerformanceEntry(GLAccountNo: Code[20]; DimensionValueCode: Code[20]; PostingDate: Date; Amount: Decimal): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -3974,8 +4566,13 @@
         GLEntry.Validate("Global Dimension 1 Code", DimensionValueCode);
         GLEntry."Posting Date" := PostingDate;
         GLEntry.Amount := Amount;
+        GLEntry."Debit Amount" := (Abs(Amount) + Amount) / 2;
+        GLEntry."Credit Amount" := (Abs(Amount) - Amount) / 2;
         GLEntry."Additional-Currency Amount" := Amount * 2;
+        GLEntry."Add.-Currency Debit Amount" := GLEntry."Debit Amount" * 2;
+        GLEntry."Add.-Currency Credit Amount" := GLEntry."Credit Amount" * 2;
         GLEntry.Insert();
+        exit(GLEntry."Entry No.");
     end;
 
     local procedure CreateFinancialReportPerformanceFixture(var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: array[2] of Record "Column Layout"): Code[20]
@@ -4032,6 +4629,50 @@
         FinancialReport.DateFilterPeriodFormula := '';
         FinancialReport.Modify(true);
         exit(DimensionValue[2].Code);
+    end;
+
+    local procedure CreateFinancialReportPerformanceFixtureDimension(): Code[20]
+    var
+        DimensionValue: Record "Dimension Value";
+    begin
+        LibraryDimension.CreateDimensionValue(DimensionValue, LibraryERM.GetGlobalDimensionCode(1));
+        exit(DimensionValue.Code);
+    end;
+
+    local procedure CreateFinancialReportPerformanceGroupedRows(var AccScheduleLine: array[3] of Record "Acc. Schedule Line"; var ColumnLayout: array[2] of Record "Column Layout")
+    var
+        SourceAccScheduleLine: Record "Acc. Schedule Line";
+    begin
+        CreateFinancialReportPerformanceFixture(SourceAccScheduleLine, ColumnLayout);
+        AccScheduleLine[1].CopyFilters(SourceAccScheduleLine);
+        AccScheduleLine[1].FindFirst();
+        AccScheduleLine[2].Copy(AccScheduleLine[1]);
+        AccScheduleLine[2].Next();
+        CreateAccScheduleLine(
+            AccScheduleLine[3], SourceAccScheduleLine."Schedule Name", SourceAccScheduleLine."Totaling Type"::"Posting Accounts",
+            StrSubstNo('%1|%2', AccScheduleLine[1].Totaling, AccScheduleLine[2].Totaling));
+        AccScheduleLine[3].CopyFilters(SourceAccScheduleLine);
+    end;
+
+    local procedure CreateFinancialReportPerformanceLargeFixture(var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: array[2] of Record "Column Layout")
+    var
+        GLAccountNo: Code[20];
+        DimensionValueCode: Code[20];
+        AccountIndex: Integer;
+    begin
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        DimensionValueCode := AccScheduleLine.GetRangeMin("Dimension 1 Filter");
+        for AccountIndex := 3 to 64 do begin
+            GLAccountNo := LibraryERM.CreateGLAccountNo();
+            CreateFinancialReportPerformanceEntry(GLAccountNo, DimensionValueCode, WorkDate(), AccountIndex * 100);
+            CreateFinancialReportPerformanceEntry(GLAccountNo, DimensionValueCode, WorkDate() - 1, AccountIndex * 10);
+            CreateAccScheduleLineWithGLAcc(
+                AccScheduleLine, AccScheduleLine."Schedule Name", GLAccountNo, AccScheduleLine.Show::"If Any Column Not Zero");
+            AccScheduleLine.Description := Format(AccountIndex);
+            AccScheduleLine.Modify();
+        end;
+        AccScheduleLine.SetRange("Date Filter", WorkDate());
+        AccScheduleLine.SetRange("Dimension 1 Filter", DimensionValueCode);
     end;
 
     local procedure CreateFinancialReportPerformanceLiteralRow(var AccScheduleLine: Record "Acc. Schedule Line"; var SourceAccScheduleLine: Record "Acc. Schedule Line")
@@ -4352,6 +4993,36 @@
         until FromColumnLayout.Next() = 0;
     end;
 
+    local procedure GetFinancialReportAccountRange(FirstAccountNo: Code[20]; SecondAccountNo: Code[20]): Text[250]
+    var
+        GLAccount: Record "G/L Account";
+        RangeStart: Code[20];
+    begin
+        GLAccount.SetFilter("No.", '%1|%2', FirstAccountNo, SecondAccountNo);
+        GLAccount.FindFirst();
+        RangeStart := GLAccount."No.";
+        GLAccount.FindLast();
+        exit(StrSubstNo('%1..%2', RangeStart, GLAccount."No."));
+    end;
+
+    local procedure GetFinancialReportCalculationCount(CodeLine: Text): Integer
+    var
+        CodeCoverage: Record "Code Coverage";
+    begin
+        exit(CodeCoverageMgt.GetNoOfHitsCoverageForObject(CodeCoverage."Object Type"::Codeunit, Codeunit::AccSchedManagement, CodeLine));
+    end;
+
+    local procedure GetFinancialReportPerformanceEntryNo(var AccScheduleLine: Record "Acc. Schedule Line"): BigInteger
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetRange("G/L Account No.", AccScheduleLine.Totaling);
+        GLEntry.SetRange("Posting Date", WorkDate());
+        AccScheduleLine.CopyFilter("Dimension 1 Filter", GLEntry."Global Dimension 1 Code");
+        GLEntry.FindFirst();
+        exit(GLEntry."Entry No.");
+    end;
+
     procedure SetFinancialReportCalculationObservation(FinancialReportName: Code[10])
     begin
         ObservedFinancialReportName := FinancialReportName;
@@ -4359,6 +5030,21 @@
         FinancialReportVisibilityCalculations := 0;
         FinancialReportDisplayCalculations := 0;
         FinancialReportDisplayErrorObserved := false;
+        FinancialReportEntryFilterEnabled := false;
+    end;
+
+    procedure SetFinancialReportLedgerEntryFilter(FinancialReportName: Code[10]; EntryNo: BigInteger)
+    begin
+        ObservedFinancialReportName := FinancialReportName;
+        ObservedFinancialReportEntryNo := EntryNo;
+        FinancialReportEntryFilterEnabled := true;
+        FinancialReportUnbindAfterFilter := false;
+    end;
+
+    procedure SetFinancialReportLedgerEntryFilterOnce(FinancialReportName: Code[10]; EntryNo: BigInteger)
+    begin
+        SetFinancialReportLedgerEntryFilter(FinancialReportName, EntryNo);
+        FinancialReportUnbindAfterFilter := true;
     end;
 
     local procedure SetFinancialReportPerformanceComparisonDate(var ColumnLayout: Record "Column Layout"; Formula: Text)
@@ -4409,6 +5095,41 @@
     procedure VerifyFinancialReportDeferredError()
     begin
         Assert.IsTrue(FinancialReportDisplayErrorObserved, FinancialReportCellErrorErr);
+    end;
+
+    local procedure VerifyFinancialReportLedgerParity(var AccSchedManagement: Codeunit AccSchedManagement; var LegacyAccSchedManagement: Codeunit AccSchedManagement; var FinancialReportObserver: Codeunit "ERM Account Schedule II"; var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; ExpectedAmount: Decimal)
+    begin
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount, false, false);
+        FinancialReportObserver.SetFinancialReportLedgerEntryFilter(AccScheduleLine."Schedule Name", 0);
+        BindSubscription(FinancialReportObserver);
+        VerifyFinancialReportCell(LegacyAccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount, false, false);
+        UnbindSubscription(FinancialReportObserver);
+    end;
+
+    local procedure VerifyFinancialReportLedgerWork(CodeLine: Text; ReadsBefore: Integer; ExpectedReads: Integer)
+    begin
+        Assert.AreEqual(ExpectedReads, GetFinancialReportCalculationCount(CodeLine) - ReadsBefore, FinancialReportLedgerWorkErr);
+    end;
+
+    local procedure VerifyFinancialReportOverviewLargeValues(var AccScheduleOverview: TestPage "Acc. Schedule Overview")
+    var
+        AccountIndex: Integer;
+    begin
+        Assert.IsTrue(AccScheduleOverview.First(), RowNotFoundErr);
+        AccScheduleOverview.Description.AssertEquals('B');
+        AccScheduleOverview.ColumnValues1.AssertEquals(200);
+        AccScheduleOverview.ColumnValues2.AssertEquals(20);
+        Assert.IsTrue(AccScheduleOverview.Next(), RowNotFoundErr);
+        AccScheduleOverview.Description.AssertEquals('F');
+        AccScheduleOverview.ColumnValues1.AssertEquals(300);
+        AccScheduleOverview.ColumnValues2.AssertEquals(30);
+        for AccountIndex := 3 to 64 do begin
+            Assert.IsTrue(AccScheduleOverview.Next(), RowNotFoundErr);
+            AccScheduleOverview.Description.AssertEquals(Format(AccountIndex));
+            AccScheduleOverview.ColumnValues1.AssertEquals(AccountIndex * 100);
+            AccScheduleOverview.ColumnValues2.AssertEquals(AccountIndex * 10);
+        end;
+        Assert.IsFalse(AccScheduleOverview.Next(), FinancialReportHiddenRowErr);
     end;
 
     local procedure VerifyFinancialReportOverviewValues(var AccScheduleOverview: TestPage "Acc. Schedule Overview")
@@ -4738,6 +5459,28 @@
         Assert.IsTrue(NameValueLookup.Next(), StrSubstNo(SheetNotListedErr, 2));
         NameValueLookup.Name.AssertEquals(LibraryVariableStorage.DequeueText());
         NameValueLookup.OK().Invoke();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::AccSchedManagement, 'OnAfterSetGLAccGLEntryFilters', '', false, false)]
+    local procedure FilterFinancialReportLedgerEntries(var GLAccount: Record "G/L Account"; var GLEntry: Record "G/L Entry"; var AccSchedLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; UseBusUnitFilter: Boolean; UseDimFilter: Boolean)
+    var
+        OriginalFilterGroup: Integer;
+    begin
+        if not FinancialReportEntryFilterEnabled then
+            exit;
+        if AccSchedLine."Schedule Name" <> ObservedFinancialReportName then
+            exit;
+        OriginalFilterGroup := GLEntry.FilterGroup();
+        GLEntry.FilterGroup(17);
+        if ObservedFinancialReportEntryNo = 0 then
+            GLEntry.SetFilter("Entry No.", '<>0')
+        else
+            GLEntry.SetRange("Entry No.", ObservedFinancialReportEntryNo);
+        GLEntry.FilterGroup(OriginalFilterGroup);
+        if FinancialReportUnbindAfterFilter then begin
+            FinancialReportUnbindAfterFilter := false;
+            UnbindSubscription(this);
+        end;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::AccSchedManagement, 'OnBeforeCalcCell', '', false, false)]
