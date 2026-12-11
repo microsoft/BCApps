@@ -986,7 +986,13 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         PurchaseLine: Record "Purchase Line";
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
         UndoPostingManagement: Codeunit "Undo Posting Management";
+        IsHandled: Boolean;
     begin
+        IsHandled := false;
+        OnBeforeUpdatePurchaseOrderLinesFromCreditMemo(PurchInvLine, PurchCrMemoLine, IsHandled);
+        if IsHandled then
+            exit;
+
         if not PurchaseLine.Get(PurchaseLine."Document Type"::Order, PurchInvLine."Order No.", PurchInvLine."Order Line No.") then
             exit;
 
@@ -1221,6 +1227,17 @@ codeunit 1313 "Correct Posted Purch. Invoice"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeUpdatePurchaseOrderLineInvoicedQuantity(var PurchaseLine: Record "Purchase Line"; CancelledQuantity: Decimal; CancelledQtyBase: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised before updating purchase order lines from a credit memo.
+    /// </summary>
+    /// <param name="PurchInvLine">The purchase invoice line being processed.</param>
+    /// <param name="PurchCrMemoLine">The purchase credit memo line that triggered the update.</param>
+    /// <param name="IsHandled">Set to true to skip default order line update.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeUpdatePurchaseOrderLinesFromCreditMemo(var PurchInvLine: Record "Purch. Inv. Line"; var PurchCrMemoLine: Record "Purch. Cr. Memo Line"; var IsHandled: Boolean)
     begin
     end;
 
