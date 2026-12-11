@@ -144,6 +144,7 @@ codeunit 147305 "Cartera Posting"
         FieldErr: Label '%1 value is wrong in %2';
         JournalMustBePostedMsg: Label 'Please, post the journal lines. Otherwise, inconsistences can appear in your data.';
         CarteraJournalErr: Label 'Cartera Journal cannot be posted.';
+        EntryInfoTxt: Label '[%1: %2 %3 reg %4]', Comment = '%1 = G/L Entry No., %2 = G/L Account No., %3 = Amount, %4 = G/L Register No.', Locked = true;
         isInitialized: Boolean;
 
     [Test]
@@ -1665,6 +1666,186 @@ codeunit 147305 "Cartera Posting"
                 FieldErr, CustLedgerEntry.FieldCaption("Customer Posting Group"), CustLedgerEntry.TableCaption()));
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure ApplyPaymentToVendorBillWithMultiplePostingGroupsCreatesExactlyTwoGLEntries()
+    begin
+        // [FEATURE] [Purchase] [Multiple Posting Groups]
+        // [SCENARIO 660506] When applying a Payment to a Bill using Allow Multiple Posting Groups,
+        // exactly 2 G/L entries are created (Credit Payables of the Payment's group, Debit Bills of the Bill's group).
+        VerifyApplyPaymentToVendorBillWithMultiplePostingGroups('', false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ApplyPaymentToVendorBillInFCYWithMultiplePostingGroupsCreatesExactlyTwoGLEntries()
+    begin
+        // [FEATURE] [Purchase] [Multiple Posting Groups] [FCY]
+        // [SCENARIO 660506] Same as above for an invoice, Bill and Payment in a foreign currency with the same exchange rate.
+        VerifyApplyPaymentToVendorBillWithMultiplePostingGroups(
+            LibraryERM.CreateCurrencyWithExchangeRate(
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)), false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ApplyPaymentToVendorBillInFCYWithDifferentExchRateAndMultiplePostingGroups()
+    begin
+        // [FEATURE] [Purchase] [Multiple Posting Groups] [FCY]
+        // [SCENARIO 660506] Same as above when the Payment is posted with a different exchange rate than the Bill:
+        // no application entries cancelling each other on the payables account and the G/L entries are balanced.
+        VerifyApplyPaymentToVendorBillWithMultiplePostingGroups(
+            LibraryERM.CreateCurrencyWithExchangeRate(
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)), true);
+    end;
+
+    local procedure VerifyApplyPaymentToVendorBillWithMultiplePostingGroups(CurrencyCode: Code[10]; ChangePaymentExchRate: Boolean)
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        GLEntry: Record "G/L Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        VendorPostingGroup: Record "Vendor Posting Group";
+        VendorPostingGroup2: Record "Vendor Posting Group";
+        PurchInvoiceNo: Code[20];
+        BillNo: Code[20];
+        PaymentDocNo: Code[20];
+        InvAmount: Decimal;
+        PaymentAmountLCY: Decimal;
+        LastGLEntryNo: Integer;
+    begin
+        Initialize();
+
+        // [GIVEN] Enable "Allow Multiple Posting Groups" in Purchases & Payables Setup.
+        SetPurchAllowMultiplePostingGroups(true);
+
+        // [GIVEN] Two vendor posting groups with different accounts linked as alternative groups of each other.
+        LibraryPurchase.CreateVendorPostingGroup(VendorPostingGroup);
+        LibraryPurchase.CreateVendorPostingGroup(VendorPostingGroup2);
+        CreateAltVendorPostingGroup(VendorPostingGroup.Code, VendorPostingGroup2.Code);
+        CreateAltVendorPostingGroup(VendorPostingGroup2.Code, VendorPostingGroup.Code);
+
+        // [GIVEN] A vendor with "Allow Multiple Posting Groups" enabled and the first posting group (PG1).
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Allow Multiple Posting Groups", true);
+        Vendor.Validate("Vendor Posting Group", VendorPostingGroup.Code);
+        Vendor.Validate("Currency Code", CurrencyCode);
+        Vendor.Modify(true);
+
+        // [GIVEN] A posted purchase invoice with PG1.
+        LibraryPurchase.CreateFCYPurchaseDocumentWithItem(
+            PurchaseHeader, PurchaseLine, "Purchase Document Type"::Invoice,
+            Vendor."No.", '', LibraryRandom.RandInt(10), '', 0D, CurrencyCode);
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(100, 200, 2));
+        PurchaseLine.Modify(true);
+        PurchaseHeader.CalcFields("Amount Including VAT");
+        InvAmount := PurchaseHeader."Amount Including VAT";
+        PurchInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [GIVEN] A Bill created from the invoice via Cartera journal (the Bill uses PG1).
+        BillNo :=
+            CreateApplyPostBillToInvoice(
+                GenJournalLine."Account Type"::Vendor, Vendor."No.", -InvAmount, PurchInvoiceNo);
+
+        // [GIVEN] A posted Payment with the alternative posting group (PG2).
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLine(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+            GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor,
+            Vendor."No.", InvAmount);
+        GenJournalLine.Validate("Posting Group", VendorPostingGroup2.Code);
+        if ChangePaymentExchRate then
+            GenJournalLine.Validate("Currency Factor", GenJournalLine."Currency Factor" * 1.1);
+        GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNoWithDirectPosting());
+        GenJournalLine.Modify(true);
+        PaymentAmountLCY := GenJournalLine."Amount (LCY)";
+        PaymentDocNo := GenJournalLine."Document No.";
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        // [GIVEN] The last G/L Entry number before the application.
+        GLEntry.FindLast();
+        LastGLEntryNo := GLEntry."Entry No.";
+
+        // [WHEN] Apply the Payment to the Bill from Vendor Ledger Entries.
+        ApplyPaymentToBillFromVendLedgEntry(PaymentDocNo, PurchInvoiceNo, BillNo);
+
+        // [THEN] The G/L entries created for the application are balanced.
+        GLEntry.Reset();
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
+
+        // [THEN] Without an exchange rate difference exactly 2 G/L entries are created (not 4 duplicated entries).
+        if not ChangePaymentExchRate then
+            Assert.RecordCount(GLEntry, 2);
+
+        // [THEN] The Payment's posting group Payables Account is credited with the Payment amount.
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup2."Payables Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(-PaymentAmountLCY, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
+
+        // [THEN] One G/L entry debits the Bill's posting group Bills Account.
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup."Bills Account");
+        Assert.RecordCount(GLEntry, 1);
+        GLEntry.FindFirst();
+        Assert.IsTrue(
+            GLEntry."Debit Amount" > 0,
+            StrSubstNo(FieldErr, GLEntry.FieldCaption("Debit Amount"), GLEntry.TableCaption()));
+
+        // [WHEN] Unapply the Payment from the Bill.
+        LibraryERM.FindVendorLedgerEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Document Type"::Payment, PaymentDocNo);
+        LibraryERM.UnapplyVendorLedgerEntry(PaymentVendorLedgerEntry);
+
+        // [THEN] The unapplication reverses the application: the Bills account and both payables accounts net to zero.
+        GLEntry.Reset();
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
+        VerifyGLAccountNetAmountIsZero(LastGLEntryNo, VendorPostingGroup."Bills Account");
+        VerifyGLAccountNetAmountIsZero(LastGLEntryNo, VendorPostingGroup."Payables Account");
+        VerifyGLAccountNetAmountIsZero(LastGLEntryNo, VendorPostingGroup2."Payables Account");
+    end;
+
+    local procedure VerifyGLAccountNetAmountIsZero(LastGLEntryNo: Integer; GLAccountNo: Code[20])
+    var
+        GLEntry: Record "G/L Entry";
+        EntriesText: Text;
+    begin
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        if GLEntry.FindSet() then
+            repeat
+                EntriesText += StrSubstNo(EntryInfoTxt, GLEntry."Entry No.", GLEntry."G/L Account No.", GLEntry.Amount, GLEntry."G/L Register No.");
+            until GLEntry.Next() = 0;
+        GLEntry.SetRange("G/L Account No.", GLAccountNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(
+            0, GLEntry.Amount,
+            StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()) + ' Account ' + GLAccountNo + ' ' + EntriesText);
+    end;
+
+    local procedure CreateAltVendorPostingGroup(ParentCode: Code[20]; AltCode: Code[20])
+    var
+        AltVendorPostingGroup: Record "Alt. Vendor Posting Group";
+    begin
+        AltVendorPostingGroup.Init();
+        AltVendorPostingGroup."Vendor Posting Group" := ParentCode;
+        AltVendorPostingGroup."Alt. Vendor Posting Group" := AltCode;
+        AltVendorPostingGroup.Insert();
+    end;
+
+    local procedure SetPurchAllowMultiplePostingGroups(AllowMultiplePostingGroups: Boolean)
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+    begin
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup."Allow Multiple Posting Groups" := AllowMultiplePostingGroups;
+        PurchasesPayablesSetup."Check Multiple Posting Groups" := "Posting Group Change Method"::"Alternative Groups";
+        PurchasesPayablesSetup.Modify();
+    end;
+
     local procedure Initialize()
     begin
         LibraryVariableStorage.Clear();
@@ -2133,7 +2314,8 @@ codeunit 147305 "Cartera Posting"
         exit(DocumentNo);
     end;
 
-    local procedure CreateAndPostSalesDocument(var SalesLine: Record "Sales Line"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]; ItemNo: Code[20]): Code[20]
+    local procedure CreateAndPostSalesDocument(var SalesLine: Record "Sales Line"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20];
+                                                                                                     ItemNo: Code[20]): Code[20]
     var
         SalesHeader: Record "Sales Header";
     begin
@@ -2333,7 +2515,8 @@ codeunit 147305 "Cartera Posting"
         LibraryERM.ClearGenJournalLines(GenJnlBatch);
     end;
 
-    local procedure CreatePostPairedGenJnlLine(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type"; VATPostingSetup: Record "VAT Posting Setup")
+    local procedure CreatePostPairedGenJnlLine(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type";
+                                                                                                        VATPostingSetup: Record "VAT Posting Setup")
     var
         AccNo: Code[20];
     begin
@@ -2362,7 +2545,9 @@ codeunit 147305 "Cartera Posting"
         GenJnlLine."Journal Batch Name" := JnlBatchName;
     end;
 
-    local procedure CreateBalancedGenJnlLines(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; VATPostingSetup: Record "VAT Posting Setup")
+    local procedure CreateBalancedGenJnlLines(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type";
+                                                                                                       AccNo: Code[20];
+                                                                                                       VATPostingSetup: Record "VAT Posting Setup")
     var
         DocNo: Code[20];
     begin
@@ -2380,7 +2565,9 @@ codeunit 147305 "Cartera Posting"
         GenJnlLine.Modify(true);
     end;
 
-    local procedure CreateApplyPostBillToInvoice(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; BillAmount: Decimal; InvoiceNo: Code[20]): Code[20]
+    local procedure CreateApplyPostBillToInvoice(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                              BillAmount: Decimal;
+                                                              InvoiceNo: Code[20]): Code[20]
     var
         GenJnlLine: Record "Gen. Journal Line";
     begin
@@ -2389,17 +2576,22 @@ codeunit 147305 "Cartera Posting"
             AccType, AccNo, BillAmount, GenJnlLine."Applies-to Doc. Type"::Invoice, InvoiceNo, ''));
     end;
 
-    local procedure CreateApplyPostSeveralBillsToInvoice(var BillNo: array[2] of Code[20]; var BillAmount: array[2] of Decimal; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; InvoiceNo: Code[20]; InvAmount: Decimal)
+    local procedure CreateApplyPostSeveralBillsToInvoice(var BillNo: array[2] of Code[20]; var BillAmount: array[2] of Decimal; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                                                                                                             InvoiceNo: Code[20];
+                                                                                                                                             InvAmount: Decimal)
     begin
         BillAmount[1] := GetAmountPart(InvAmount);
         BillNo[1] :=
-          CreateApplyPostBillToInvoice(AccType, AccNo, BillAmount[1], InvoiceNo);
+CreateApplyPostBillToInvoice(AccType, AccNo, BillAmount[1], InvoiceNo);
         BillAmount[2] := InvAmount - BillAmount[1];
         BillNo[2] :=
-          CreateApplyPostBillToInvoice(AccType, AccNo, BillAmount[2], InvoiceNo);
+CreateApplyPostBillToInvoice(AccType, AccNo, BillAmount[2], InvoiceNo);
     end;
 
-    local procedure CreateApplyPostBillToBill(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; BillAmount: Decimal; InvoiceNo: Code[20]; BillNo: Code[20]): Code[20]
+    local procedure CreateApplyPostBillToBill(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                           BillAmount: Decimal;
+                                                           InvoiceNo: Code[20];
+                                                           BillNo: Code[20]): Code[20]
     var
         GenJnlLine: Record "Gen. Journal Line";
     begin
@@ -2408,17 +2600,23 @@ codeunit 147305 "Cartera Posting"
             AccType, AccNo, BillAmount, GenJnlLine."Applies-to Doc. Type"::Bill, InvoiceNo, BillNo));
     end;
 
-    local procedure CreateApplyPostBillToBillToInvoice(var BillNo: array[2] of Code[20]; var BillAmount: Decimal; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; InvoiceNo: Code[20]; InvAmount: Decimal)
+    local procedure CreateApplyPostBillToBillToInvoice(var BillNo: array[2] of Code[20]; var BillAmount: Decimal; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                                                                                               InvoiceNo: Code[20];
+                                                                                                                               InvAmount: Decimal)
     begin
         BillAmount := GetAmountPart(InvAmount);
         BillNo[1] :=
-          CreateApplyPostBillToInvoice(AccType, AccNo, BillAmount, InvoiceNo);
+CreateApplyPostBillToInvoice(AccType, AccNo, BillAmount, InvoiceNo);
         BillAmount := GetAmountPart(BillAmount);
         BillNo[2] :=
-          CreateApplyPostBillToBill(AccType, AccNo, BillAmount, InvoiceNo, BillNo[1]);
+CreateApplyPostBillToBill(AccType, AccNo, BillAmount, InvoiceNo, BillNo[1]);
     end;
 
-    local procedure CreateApplyPostBill(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; BillAmount: Decimal; ApplyToDocType: Enum "Gen. Journal Document Type"; InvoiceNo: Code[20]; ApplyToBillNo: Code[20]): Code[20]
+    local procedure CreateApplyPostBill(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                     BillAmount: Decimal;
+                                                     ApplyToDocType: Enum "Gen. Journal Document Type";
+                                                     InvoiceNo: Code[20];
+                                                     ApplyToBillNo: Code[20]): Code[20]
     var
         GenJnlLine: Record "Gen. Journal Line";
     begin
@@ -2431,12 +2629,19 @@ codeunit 147305 "Cartera Posting"
         exit(GenJnlLine."Bill No.");
     end;
 
-    local procedure CreateApplyPostPaymentToBill(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; InvoiceNo: Code[20]; BillNo: Code[20]; PayAmount: Decimal): Code[20]
+    local procedure CreateApplyPostPaymentToBill(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                              InvoiceNo: Code[20];
+                                                              BillNo: Code[20];
+                                                              PayAmount: Decimal): Code[20]
     begin
         exit(PostPaymentApplyingToBill(AccType, AccNo, InvoiceNo, BillNo, PayAmount, true));
     end;
 
-    local procedure CreatePostPaymentToSeveralBills(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; InvoiceNo: Code[20]; BillNo: array[2] of Code[20]; PayAmount: Decimal; ApplyFromJournal: Boolean): Code[20]
+    local procedure CreatePostPaymentToSeveralBills(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                                 InvoiceNo: Code[20];
+                                                                 BillNo: array[2] of Code[20];
+                                                                 PayAmount: Decimal;
+                                                                 ApplyFromJournal: Boolean): Code[20]
     var
         GenJnlLine: Record "Gen. Journal Line";
         i: Integer;
@@ -2451,17 +2656,25 @@ codeunit 147305 "Cartera Posting"
         exit(GenJnlLine."Document No.");
     end;
 
-    local procedure CreateApplyPostSeveralPaysToBill(var PayNo: array[2] of Code[20]; var PayAmount: array[2] of Decimal; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; InvoiceNo: Code[20]; InvAmount: Decimal; BillNo: Code[20]; ApplyFromGenJnlLine: Boolean)
+    local procedure CreateApplyPostSeveralPaysToBill(var PayNo: array[2] of Code[20]; var PayAmount: array[2] of Decimal; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                                                                                                       InvoiceNo: Code[20];
+                                                                                                                                       InvAmount: Decimal;
+                                                                                                                                       BillNo: Code[20];
+                                                                                                                                       ApplyFromGenJnlLine: Boolean)
     begin
         PayAmount[1] := -GetAmountPart(InvAmount);
         PayNo[1] :=
-          PostPaymentApplyingToBill(AccType, AccNo, InvoiceNo, BillNo, PayAmount[1], ApplyFromGenJnlLine);
+PostPaymentApplyingToBill(AccType, AccNo, InvoiceNo, BillNo, PayAmount[1], ApplyFromGenJnlLine);
         PayAmount[2] := -InvAmount - PayAmount[1];
         PayNo[2] :=
-          PostPaymentApplyingToBill(AccType, AccNo, InvoiceNo, BillNo, PayAmount[2], ApplyFromGenJnlLine);
+PostPaymentApplyingToBill(AccType, AccNo, InvoiceNo, BillNo, PayAmount[2], ApplyFromGenJnlLine);
     end;
 
-    local procedure PostPaymentApplyingToBill(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; InvoiceNo: Code[20]; BillNo: Code[20]; PayAmount: Decimal; ApplyFromJournal: Boolean): Code[20]
+    local procedure PostPaymentApplyingToBill(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                           InvoiceNo: Code[20];
+                                                           BillNo: Code[20];
+                                                           PayAmount: Decimal;
+                                                           ApplyFromJournal: Boolean): Code[20]
     var
         GenJnlLine: Record "Gen. Journal Line";
     begin
@@ -2485,7 +2698,13 @@ codeunit 147305 "Cartera Posting"
         exit(CustLedgerEntryNo);
     end;
 
-    local procedure CreatePostGenJnlLine(DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; EntryAmount: Decimal; ApplyFromGenJnlLine: Boolean; ApplDocType: Enum "Gen. Journal Document Type"; ApplDocNo: Code[20]; ApplToBillNo: Code[20]): Code[20]
+    local procedure CreatePostGenJnlLine(DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type";
+                                                      AccNo: Code[20];
+                                                      EntryAmount: Decimal;
+                                                      ApplyFromGenJnlLine: Boolean;
+                                                      ApplDocType: Enum "Gen. Journal Document Type";
+                                                      ApplDocNo: Code[20];
+                                                      ApplToBillNo: Code[20]): Code[20]
     var
         GenJnlLine: Record "Gen. Journal Line";
     begin
@@ -2497,7 +2716,9 @@ codeunit 147305 "Cartera Posting"
         exit(GenJnlLine."Document No.");
     end;
 
-    local procedure CreatePostSimpleGenJnlLine(JournalTemplateName: Code[20]; JournalBatchName: Code[20]; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; EntryAmount: Decimal): Code[20]
+    local procedure CreatePostSimpleGenJnlLine(JournalTemplateName: Code[20]; JournalBatchName: Code[20]; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type";
+                                                                                                                       AccNo: Code[20];
+                                                                                                                       EntryAmount: Decimal): Code[20]
     var
         GenJnlLine: Record "Gen. Journal Line";
     begin
@@ -2523,14 +2744,27 @@ codeunit 147305 "Cartera Posting"
         exit(GenJnlLine."Document No.");
     end;
 
-    local procedure CreateGenJnlLineWithSpecialDocNo(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; EntryAmount: Decimal; ApplyFromGenJnlLine: Boolean; ApplDocType: Enum "Gen. Journal Document Type"; ApplDocNo: Code[20]; ApplToBillNo: Code[20])
+    local procedure CreateGenJnlLineWithSpecialDocNo(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20];
+                                                                                                              AccType: Enum "Gen. Journal Account Type";
+                                                                                                              AccNo: Code[20];
+                                                                                                              EntryAmount: Decimal;
+                                                                                                              ApplyFromGenJnlLine: Boolean;
+                                                                                                              ApplDocType: Enum "Gen. Journal Document Type";
+                                                                                                              ApplDocNo: Code[20];
+                                                                                                              ApplToBillNo: Code[20])
     begin
         CreateGenJnlLine(GenJnlLine, DocType, AccType, AccNo, EntryAmount, ApplyFromGenJnlLine, ApplDocType, ApplDocNo, ApplToBillNo);
         GenJnlLine.Validate("Document No.", DocNo);
         GenJnlLine.Modify(true);
     end;
 
-    local procedure CreateGenJnlLine(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; EntryAmount: Decimal; ApplyFromGenJnlLine: Boolean; ApplDocType: Enum "Gen. Journal Document Type"; ApplDocNo: Code[20]; ApplToBillNo: Code[20])
+    local procedure CreateGenJnlLine(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type";
+                                                                                              AccNo: Code[20];
+                                                                                              EntryAmount: Decimal;
+                                                                                              ApplyFromGenJnlLine: Boolean;
+                                                                                              ApplDocType: Enum "Gen. Journal Document Type";
+                                                                                              ApplDocNo: Code[20];
+                                                                                              ApplToBillNo: Code[20])
     begin
         LibraryERM.CreateGeneralJnlLine(
             GenJnlLine, GenJnlLine."Journal Template Name", GenJnlLine."Journal Batch Name",
@@ -2550,7 +2784,9 @@ codeunit 147305 "Cartera Posting"
         GenJnlLine.Modify(true);
     end;
 
-    local procedure CreateGenJnlLineNoBalanceAcc(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; EntryAmount: Decimal)
+    local procedure CreateGenJnlLineNoBalanceAcc(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type";
+                                                                                                          AccNo: Code[20];
+                                                                                                          EntryAmount: Decimal)
     begin
         LibraryERM.CreateGeneralJnlLine(
             GenJnlLine, GenJnlLine."Journal Template Name", GenJnlLine."Journal Batch Name",
@@ -2563,7 +2799,8 @@ codeunit 147305 "Cartera Posting"
         GenJnlLine.Modify(true);
     end;
 
-    local procedure CreatePostDocsForCustVend(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; Amount: Decimal): Code[20]
+    local procedure CreatePostDocsForCustVend(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20];
+                                                           Amount: Decimal): Code[20]
     var
         GenJnlBatch: Record "Gen. Journal Batch";
         GenJournalTemplate: Record "Gen. Journal Template";
@@ -2651,7 +2888,10 @@ codeunit 147305 "Cartera Posting"
             end;
     end;
 
-    local procedure ApplyPaymentToBill(AccType: Enum "Gen. Journal Account Type"; PayNo: Code[20]; InvoiceNo: Code[20]; BillNo: Code[20]; AppliedFromGenJnlLine: Boolean)
+    local procedure ApplyPaymentToBill(AccType: Enum "Gen. Journal Account Type"; PayNo: Code[20];
+                                                    InvoiceNo: Code[20];
+                                                    BillNo: Code[20];
+                                                    AppliedFromGenJnlLine: Boolean)
     var
         GenJnlLine: Record "Gen. Journal Line";
     begin
@@ -2810,7 +3050,8 @@ codeunit 147305 "Cartera Posting"
         end;
     end;
 
-    local procedure CreatePostAppliedDoc(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20])
+    local procedure CreatePostAppliedDoc(var GenJnlLine: Record "Gen. Journal Line"; DocType: Enum "Gen. Journal Document Type"; AccType: Enum "Gen. Journal Account Type";
+                                                                                                  AccNo: Code[20])
     var
         ApplDocType: Enum "Gen. Journal Document Type";
         ApplDocNo: Code[20];
@@ -3154,7 +3395,8 @@ codeunit 147305 "Cartera Posting"
         GLEntry.FindFirst();
     end;
 
-    local procedure FindVATEntry(var VATEntry: Record "VAT Entry"; DocumentNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; AccNo: Code[20]; VATPostingSetup: Record "VAT Posting Setup")
+    local procedure FindVATEntry(var VATEntry: Record "VAT Entry"; DocumentNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; AccNo: Code[20];
+                                                                                                           VATPostingSetup: Record "VAT Posting Setup")
     begin
         VATEntry.SetRange("Bill-to/Pay-to No.", AccNo);
         VATEntry.SetRange("Document No.", DocumentNo);
@@ -3398,7 +3640,10 @@ codeunit 147305 "Cartera Posting"
         CarteraJournal.Post.Invoke(); // post in order to close the page
     end;
 
-    local procedure VerifyCustomerLedgerEntry(Customer: Record Customer; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; DocumentStatus: Enum "ES Document Status"; Amount: Decimal; RemainingAmount: Decimal)
+    local procedure VerifyCustomerLedgerEntry(Customer: Record Customer; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20];
+                                                                                           DocumentStatus: Enum "ES Document Status";
+                                                                                           Amount: Decimal;
+                                                                                           RemainingAmount: Decimal)
     var
         CustomerLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -3455,13 +3700,17 @@ codeunit 147305 "Cartera Posting"
           VATPostingSetup, CustNo, PayNo, LineAmtInclVAT, PayAmount);
     end;
 
-    local procedure VerifyGLAndVATEntry(AccNo: Code[20]; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; VATPostingSetup: Record "VAT Posting Setup"; VATAmount: Decimal)
+    local procedure VerifyGLAndVATEntry(AccNo: Code[20]; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20];
+                                                                      VATPostingSetup: Record "VAT Posting Setup";
+                                                                      VATAmount: Decimal)
     begin
         VerifyGLEntry(DocType, DocNo, VATPostingSetup, VATAmount, false);
         VerifyVATEntry(AccNo, DocType, DocNo, VATPostingSetup, '', VATAmount, false);
     end;
 
-    local procedure VerifyMultipleGLAndVATEntry(AccNo: Code[20]; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; VATPostingSetup: Record "VAT Posting Setup"; VATAmount: array[2] of Decimal)
+    local procedure VerifyMultipleGLAndVATEntry(AccNo: Code[20]; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20];
+                                                                              VATPostingSetup: Record "VAT Posting Setup";
+                                                                              VATAmount: array[2] of Decimal)
     var
         GetNextEntry: Boolean;
         i: Integer;
@@ -3473,7 +3722,10 @@ codeunit 147305 "Cartera Posting"
         end;
     end;
 
-    local procedure VerifyGLEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; VATPostingSetup: Record "VAT Posting Setup"; VATAmount: Decimal; GetNextEntry: Boolean)
+    local procedure VerifyGLEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20];
+                                               VATPostingSetup: Record "VAT Posting Setup";
+                                               VATAmount: Decimal;
+                                               GetNextEntry: Boolean)
     var
         GenLedgSetup: Record "General Ledger Setup";
         GLEntry: Record "G/L Entry";
@@ -3487,7 +3739,11 @@ codeunit 147305 "Cartera Posting"
             VATAmount, GLEntry.TableCaption(), GLEntry.FieldCaption("Entry No."), GLEntry."Entry No."));
     end;
 
-    local procedure VerifyVATEntry(AccNo: Code[20]; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; VATPostingSetup: Record "VAT Posting Setup"; CurrencyCode: Code[10]; Amount: Decimal; GetNextEntry: Boolean)
+    local procedure VerifyVATEntry(AccNo: Code[20]; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20];
+                                                                 VATPostingSetup: Record "VAT Posting Setup";
+                                                                 CurrencyCode: Code[10];
+                                                                 Amount: Decimal;
+                                                                 GetNextEntry: Boolean)
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -3552,7 +3808,9 @@ codeunit 147305 "Cartera Posting"
         until DefDim.Next() = 0;
     end;
 
-    local procedure VerifyAppliedVATEntries(DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; AppliedDocumentType: Enum "Gen. Journal Document Type"; AppliedDocumentNo: Code[20])
+    local procedure VerifyAppliedVATEntries(DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20];
+                                                              AppliedDocumentType: Enum "Gen. Journal Document Type";
+                                                              AppliedDocumentNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
         VATEntryApplied: Record "VAT Entry";
