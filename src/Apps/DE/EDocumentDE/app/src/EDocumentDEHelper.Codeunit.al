@@ -41,9 +41,10 @@ codeunit 11038 "E-Document DE Helper"
     /// Determines whether the source document has a routing number (Leitweg-ID) available.
     /// First checks the document's Buyer Reference field for a valid routing number,
     /// then falls back to the bill-to customer's E-Invoice Routing No.
+    /// Both values can hold any buyer reference, so only a structurally valid routing number counts.
     /// </summary>
     /// <param name="SourceDocumentHeader">A RecordRef pointing to a supported document header (Sales Header, Sales Invoice Header, Sales Cr.Memo Header, Service Header, Service Invoice Header, or Service Cr.Memo Header).</param>
-    /// <returns>True if a routing number is found on the document or on the bill-to customer; otherwise, false.</returns>
+    /// <returns>True if a valid routing number is found on the document or on the bill-to customer; otherwise, false.</returns>
     procedure HasRoutingNo(SourceDocumentHeader: RecordRef): Boolean
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -65,7 +66,8 @@ codeunit 11038 "E-Document DE Helper"
         Customer.SetLoadFields("E-Invoice Routing No.");
         if Customer.Get(Format(CustomerNoFieldRef.Value)) then
             if Customer."E-Invoice Routing No." <> '' then
-                exit(true);
+                if IsValidRoutingNo(Customer."E-Invoice Routing No.") then
+                    exit(true);
 
         exit(false);
     end;
