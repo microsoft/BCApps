@@ -1,0 +1,737 @@
+// ------------------------------------------------------------------------------------------------
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License. See License.txt in the project root for license information.
+// ------------------------------------------------------------------------------------------------
+namespace Microsoft.Finance.GeneralLedger.Reports;
+
+#if not CLEAN30
+using Microsoft.Finance.Core;
+#endif
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.RoleCenters;
+#if not CLEAN30
+using Microsoft.Finance.VAT.Reporting;
+#endif
+using Microsoft.Foundation.Company;
+using Microsoft.RoleCenters;
+using System.Utilities;
+
+codeunit 148174 "FI G/L Register Reports"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        LibraryReportDataset: Codeunit "Library - Report Dataset";
+        Assert: Codeunit Assert;
+        NewRequestPageOpened: Boolean;
+#if not CLEAN30
+        LegacyRequestPageOpened: Boolean;
+#endif
+
+    [Test]
+    procedure PostedEntriesAndCompanyHeaders()
+    var
+        GLEntry: Record "G/L Entry";
+        GLAccount: Record "G/L Account";
+        BalGLAccount: Record "G/L Account";
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+#if not CLEAN30
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+#endif
+    begin
+        // [SCENARIO] Posted entries retain the legacy dataset and Finnish company headers.
+        Initialize();
+#if not CLEAN30
+        BindFeature(FeatureHandler, true);
+#endif
+        LibraryERM.CreateGLAccount(GLAccount);
+        LibraryERM.CreateGLAccount(BalGLAccount);
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.ClearGenJournalLines(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLine(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+            GenJournalLine."Document Type"::" ", GenJournalLine."Account Type"::"G/L Account", GLAccount."No.", 123.45);
+        GenJournalLine.Validate("Bal. Account Type", GenJournalLine."Bal. Account Type"::"G/L Account");
+        GenJournalLine.Validate("Bal. Account No.", BalGLAccount."No.");
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        GLEntry.SetRange("G/L Account No.", GLAccount."No.");
+        GLEntry.FindFirst();
+        GLEntry.SetRange("G/L Account No.");
+        GLEntry.SetRange("Posting Date", GLEntry."Posting Date");
+        GLEntry.SetRange("No. Series", GLEntry."No. Series");
+        GLEntry.SetRange("Document No.", GLEntry."Document No.");
+
+        VerifyBothReports(GLEntry, 2);
+#if not CLEAN30
+        UnbindSubscription(FeatureHandler);
+#endif
+    end;
+
+    [Test]
+    procedure ReportRunsWithFinanceReadPermissions()
+    var
+        GLEntry: Record "G/L Entry";
+#if not CLEAN30
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+#endif
+        TempBlob: Codeunit "Temp Blob";
+        GLEntryRecordRef: RecordRef;
+        ReportOutStream: OutStream;
+        ReportInStream: InStream;
+        FirstEntryNo: Integer;
+        DocumentPrefix: Code[12];
+        PermissionsChanged: Boolean;
+        CanReadLedger: Boolean;
+        CanWriteLedger: Boolean;
+        ReportSucceeded: Boolean;
+        ReportErrorText: Text;
+        ReportParameters: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653660] A non-SUPER finance user can run the report without direct ledger write permissions.
+        Initialize();
+
+        // [GIVEN] Entries and company headers exist before permissions are lowered.
+#if not CLEAN30
+        BindFeature(FeatureHandler, true);
+#endif
+        CreateFixture(FirstEntryNo, DocumentPrefix);
+        GLEntry.SetRange("Entry No.", FirstEntryNo, FirstEntryNo + 6);
+        VerifyFixtureSelection(GLEntry, 6);
+        GLEntryRecordRef.GetTable(GLEntry);
+        TempBlob.CreateOutStream(ReportOutStream);
+        ReportParameters := GetReportParameters(Report::"FI G/L Register", GLEntry);
+
+        // [GIVEN] Only BASIC, read access and the existing financial reporting role are assigned.
+        LibraryLowerPermissions.StartLoggingNAVPermissions();
+        LibraryLowerPermissions.SetExactPermissionSet('D365 BASIC');
+        LibraryLowerPermissions.AddPermissionSet('D365 READ');
+        LibraryLowerPermissions.AddFinancialReporting();
+        PermissionsChanged := LibraryLowerPermissions.HasChangedPermissions();
+        CanReadLedger := GLEntry.ReadPermission();
+        CanWriteLedger := GLEntry.WritePermission();
+
+        // [WHEN] The report executes with the lowered permissions.
+        ClearLastError();
+        ReportSucceeded := TrySaveReportDataset(ReportParameters, ReportOutStream, GLEntryRecordRef);
+        ReportErrorText := GetLastErrorText();
+        LibraryLowerPermissions.StopLoggingNAVPermissions();
+        GLEntryRecordRef.Close();
+#if not CLEAN30
+        UnbindSubscription(FeatureHandler);
+#endif
+
+        // [THEN] Real report rows were generated without SUPER or direct ledger write access.
+        Assert.IsTrue(PermissionsChanged, 'Permission mocking must be active for the report execution.');
+        Assert.IsTrue(CanReadLedger, 'The finance user must have ledger read access.');
+        Assert.IsFalse(CanWriteLedger, 'The finance user must not have direct ledger write access.');
+        Assert.IsTrue(ReportSucceeded, 'The finance user must be able to run the report: ' + ReportErrorText);
+        TempBlob.CreateInStream(ReportInStream, TextEncoding::UTF8);
+        LibraryReportDataset.LoadFromInStream(ReportInStream);
+        Assert.AreEqual(6, LibraryReportDataset.RowCount(), 'The finance user must receive all six nonblank-account rows.');
+        LibraryReportDataset.AssertElementWithValueExists('CompanyInfoBusinessIdentityCode', '1234567-8');
+    end;
+
+    [Test]
+#if not CLEAN30
+    [HandlerFunctions('NewReportRequestPageHandler,LegacyReportRequestPageHandler')]
+#else
+    [HandlerFunctions('NewReportRequestPageHandler')]
+#endif
+    procedure RoleCenterActionsAndLauncherRouteReports()
+#if not CLEAN30
+    var
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+#endif
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653660] Three Role Center actions and the Finance Manager launcher route the Finnish report.
+        Initialize();
+
+        // [GIVEN] The basic application area and the replacement Finnish report are enabled.
+        LibraryApplicationArea.EnableBasicSetup();
+#if not CLEAN30
+        BindFeature(FeatureHandler, true);
+#endif
+
+        // [WHEN] The accessible Role Center actions and the Finance Manager launcher run.
+        // [THEN] The tested actions preserve their standard reports and every route opens the new request page.
+        Commit();
+        VerifyRoleCenterActionsAndLauncher(true);
+
+#if not CLEAN30
+        // [GIVEN] The Finnish feature is disabled during coexistence.
+        FeatureHandler.SetEnabled(false);
+
+        // [WHEN] The same actions and launcher run again.
+        // [THEN] Every route opens the legacy request page without duplicate tested actions.
+        VerifyRoleCenterActionsAndLauncher(false);
+        UnbindSubscription(FeatureHandler);
+#endif
+        LibraryApplicationArea.DisableApplicationAreaSetup();
+    end;
+
+    [Test]
+    procedure ReportRendersPdf()
+    var
+        GLEntry: Record "G/L Entry";
+#if not CLEAN30
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+#endif
+        FirstEntryNo: Integer;
+        DocumentPrefix: Code[12];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653660] The copied RDLC renders a nonempty PDF for controlled entries.
+        Initialize();
+
+        // [GIVEN] Entries and Finnish company headers are available to the enabled report.
+#if not CLEAN30
+        BindFeature(FeatureHandler, true);
+#endif
+        CreateFixture(FirstEntryNo, DocumentPrefix);
+        GLEntry.SetRange("Entry No.", FirstEntryNo, FirstEntryNo + 6);
+
+        // [WHEN] The RDLC renderer exports the report to an in-memory PDF.
+        // [THEN] The output has a PDF signature and a real document payload.
+        VerifyReportPdf(Report::"FI G/L Register", GLEntry);
+#if not CLEAN30
+#pragma warning disable AL0432
+        VerifyReportPdf(Report::"G/L Register FI", GLEntry);
+#pragma warning restore AL0432
+        UnbindSubscription(FeatureHandler);
+#endif
+    end;
+
+    [Test]
+    procedure FiltersOrderingAndBlankAccounts()
+    var
+        GLEntry: Record "G/L Entry";
+#if not CLEAN30
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+#endif
+        FirstEntryNo: Integer;
+        DocumentPrefix: Code[12];
+    begin
+        // [SCENARIO] All three request filters and the sort order are preserved; blank accounts are excluded.
+        Initialize();
+#if not CLEAN30
+        BindFeature(FeatureHandler, true);
+#endif
+        CreateFixture(FirstEntryNo, DocumentPrefix);
+        GLEntry.SetRange("Entry No.", FirstEntryNo, FirstEntryNo + 6);
+        VerifyBothReports(GLEntry, 6);
+
+        GLEntry.SetRange("Posting Date", DMY2Date(1, 1, 2026));
+        VerifyBothReports(GLEntry, 5);
+        GLEntry.SetRange("No. Series", 'FA');
+        VerifyBothReports(GLEntry, 4);
+        GLEntry.SetRange("Document No.", DocumentPrefix + 'B');
+        VerifyBothReports(GLEntry, 2);
+#if not CLEAN30
+        UnbindSubscription(FeatureHandler);
+#endif
+    end;
+
+    [Test]
+    procedure EmptyAndBlankOnlyResults()
+    var
+        GLEntry: Record "G/L Entry";
+#if not CLEAN30
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+#endif
+        FirstEntryNo: Integer;
+        DocumentPrefix: Code[12];
+    begin
+        // [SCENARIO] Empty filters and a blank-account-only selection behave like the legacy report.
+        Initialize();
+#if not CLEAN30
+        BindFeature(FeatureHandler, true);
+#endif
+        CreateFixture(FirstEntryNo, DocumentPrefix);
+        GLEntry.SetRange("Entry No.", FirstEntryNo + 6);
+        VerifyEmptyReports(GLEntry);
+        GLEntry.SetRange("Entry No.", FirstEntryNo, FirstEntryNo + 6);
+        GLEntry.SetRange("Document No.", DocumentPrefix + 'EMPTY');
+        VerifyEmptyReports(GLEntry);
+#if not CLEAN30
+        UnbindSubscription(FeatureHandler);
+#endif
+    end;
+
+    [Test]
+    [HandlerFunctions('NewReportRequestPageHandler')]
+    procedure EnabledLauncherOpensNewRequestPage()
+    var
+#if not CLEAN30
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+#endif
+        FIGLRegisterLauncher: Codeunit "FI G/L Register Launcher";
+    begin
+        // [SCENARIO] The enabled launcher opens the replacement report's normal request page.
+        Initialize();
+#if not CLEAN30
+        BindFeature(FeatureHandler, true);
+#endif
+        Commit();
+        FIGLRegisterLauncher.Run();
+#if not CLEAN30
+        UnbindSubscription(FeatureHandler);
+#endif
+        Assert.IsTrue(NewRequestPageOpened, 'The replacement report request page must open.');
+    end;
+
+    [Test]
+    procedure EnabledAccountCardKeepsStandardReport()
+    var
+        GLAccount: Record "G/L Account";
+#if not CLEAN30
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+#endif
+        GLAccountCard: TestPage "G/L Account Card";
+    begin
+        // [SCENARIO] The replacement Finnish action does not replace the standard W1 report.
+        Initialize();
+#if not CLEAN30
+        BindFeature(FeatureHandler, true);
+#endif
+        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccountCard.OpenEdit();
+        GLAccountCard.GoToRecord(GLAccount);
+        Assert.IsTrue(GLAccountCard.FIGLRegister.Visible(), 'The replacement Finnish action must be visible.');
+        Assert.IsTrue(GLAccountCard.Action1900210206.Visible(), 'The standard G/L Register action must remain visible.');
+#if not CLEAN30
+#pragma warning disable AL0432
+        Assert.IsFalse(GLAccountCard."G/L Register FI".Visible(), 'The legacy Finnish action must be hidden.');
+#pragma warning restore AL0432
+#endif
+        GLAccountCard.Close();
+#if not CLEAN30
+        UnbindSubscription(FeatureHandler);
+#endif
+    end;
+
+#if not CLEAN30
+    [Test]
+    procedure FeatureOverridesRemainIndependent()
+    var
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
+        VIESFeature: Codeunit "FICore VIES Decl. Feature";
+        VIESFeatureHandler: Codeunit "FI VIES Feature Handler";
+        VIESPlatformEnabled: Boolean;
+        OriginalVIESEnabled: Boolean;
+    begin
+        // [SCENARIO] Shared feature management isolates G/L overrides and preserves the existing VIES event.
+        VIESPlatformEnabled := FICoreFeatureManagement.IsVIESDeclarationEnabled();
+        OriginalVIESEnabled := VIESFeature.IsEnabled();
+        BindFeature(FeatureHandler, not VIESPlatformEnabled);
+
+        Assert.AreEqual(not VIESPlatformEnabled, FICoreFeatureManagement.IsGLRegisterEnabled(), 'The G/L override must apply to the G/L feature.');
+        Assert.AreEqual(VIESPlatformEnabled, FICoreFeatureManagement.IsVIESDeclarationEnabled(), 'The G/L override must not change the VIES feature.');
+
+        VIESFeatureHandler.SetEnabled(true);
+        Assert.IsTrue(VIESFeature.IsEnabled(), 'The existing VIES event must still enable its feature.');
+        Assert.AreEqual(not VIESPlatformEnabled, FICoreFeatureManagement.IsGLRegisterEnabled(), 'Enabling VIES must not change the G/L override.');
+
+        VIESFeatureHandler.SetEnabled(false);
+        Assert.IsFalse(VIESFeature.IsEnabled(), 'The existing VIES event must still disable its feature.');
+        Assert.AreEqual(not VIESPlatformEnabled, FICoreFeatureManagement.IsGLRegisterEnabled(), 'Disabling VIES must not change the G/L override.');
+
+        UnbindSubscription(FeatureHandler);
+        VIESFeatureHandler.SetEnabled(OriginalVIESEnabled);
+    end;
+
+    [Test]
+    procedure DisabledAccountCardKeepsLegacyReport()
+    var
+        GLAccount: Record "G/L Account";
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+        GLAccountCard: TestPage "G/L Account Card";
+    begin
+        // [SCENARIO] The disabled account card retains both legacy Finnish and standard W1 reports.
+        Initialize();
+        BindFeature(FeatureHandler, false);
+        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccountCard.OpenEdit();
+        GLAccountCard.GoToRecord(GLAccount);
+        Assert.IsFalse(GLAccountCard.FIGLRegister.Visible(), 'The replacement Finnish action must be hidden.');
+        Assert.IsTrue(GLAccountCard.Action1900210206.Visible(), 'The standard G/L Register action must remain visible.');
+#pragma warning disable AL0432
+        Assert.IsTrue(GLAccountCard."G/L Register FI".Visible(), 'The legacy Finnish action must remain visible.');
+#pragma warning restore AL0432
+        GLAccountCard.Close();
+        UnbindSubscription(FeatureHandler);
+    end;
+
+    [Test]
+    [HandlerFunctions('LegacyReportRequestPageHandler')]
+    procedure DisabledLauncherOpensLegacyRequestPage()
+    var
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+        FIGLRegisterLauncher: Codeunit "FI G/L Register Launcher";
+    begin
+        // [SCENARIO] The disabled launcher retains the legacy report request page.
+        Initialize();
+        BindFeature(FeatureHandler, false);
+        Commit();
+        FIGLRegisterLauncher.Run();
+        UnbindSubscription(FeatureHandler);
+        Assert.IsTrue(LegacyRequestPageOpened, 'The legacy report request page must open.');
+    end;
+
+    [Test]
+    procedure DisabledDirectReportIsRejected()
+    var
+        GLEntry: Record "G/L Entry";
+        FeatureHandler: Codeunit "FI GLRegister Feature Handler";
+    begin
+        // [SCENARIO] Direct invocation cannot bypass feature enablement.
+        Initialize();
+        BindFeature(FeatureHandler, false);
+        asserterror LibraryReportDataset.RunReportAndLoad(Report::"FI G/L Register", GLEntry, '');
+        UnbindSubscription(FeatureHandler);
+        Assert.ExpectedError('Enable the Finnish G/L register feature on the Feature Management page before running this report.');
+    end;
+#endif
+
+    local procedure Initialize()
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        LibraryReportDataset.Reset();
+        NewRequestPageOpened := false;
+#if not CLEAN30
+        LegacyRequestPageOpened := false;
+#endif
+        CompanyInformation.Get();
+        CompanyInformation."Registered Home City" := 'Helsinki';
+        CompanyInformation."Business Identity Code" := '1234567-8';
+        CompanyInformation.Modify();
+    end;
+
+#if not CLEAN30
+    local procedure BindFeature(var FeatureHandler: Codeunit "FI GLRegister Feature Handler"; Enabled: Boolean)
+    begin
+        FeatureHandler.SetEnabled(Enabled);
+        BindSubscription(FeatureHandler);
+    end;
+#endif
+
+    local procedure VerifyRoleCenterActionsAndLauncher(FeatureEnabled: Boolean)
+    var
+        FIGLRegisterLauncher: Codeunit "FI G/L Register Launcher";
+        AccountingManagerRoleCenter: TestPage "Accounting Manager Role Center";
+        BookkeeperRoleCenter: TestPage "Bookkeeper Role Center";
+        CEOAndPresidentRoleCenter: TestPage "CEO and President Role Center";
+    begin
+        AccountingManagerRoleCenter.OpenView();
+        Assert.IsTrue(AccountingManagerRoleCenter.FIGLRegister.Visible(), 'Accounting Manager must show the replacement Finnish action.');
+        Assert.IsTrue(AccountingManagerRoleCenter."Balance Comp. - Prev. Y&ear".Visible(), 'Accounting Manager must retain its standard balance report.');
+#if not CLEAN30
+#pragma warning disable AL0432
+        Assert.IsFalse(AccountingManagerRoleCenter."G/L &Register FI".Visible(), 'Accounting Manager must hide the legacy Finnish action.');
+#pragma warning restore AL0432
+#endif
+        Commit();
+        AccountingManagerRoleCenter.FIGLRegister.Invoke();
+        VerifyRoleCenterRequestPage(FeatureEnabled);
+        AccountingManagerRoleCenter.Close();
+
+        BookkeeperRoleCenter.OpenView();
+        Assert.IsTrue(BookkeeperRoleCenter.FIGLRegister.Visible(), 'Bookkeeper must show the replacement Finnish action.');
+        Assert.IsTrue(BookkeeperRoleCenter."Balance C&omp. . Prev. Year".Visible(), 'Bookkeeper must retain its standard balance report.');
+#if not CLEAN30
+#pragma warning disable AL0432
+        Assert.IsFalse(BookkeeperRoleCenter."G/L Register FI".Visible(), 'Bookkeeper must hide the legacy Finnish action.');
+#pragma warning restore AL0432
+#endif
+        Commit();
+        BookkeeperRoleCenter.FIGLRegister.Invoke();
+        VerifyRoleCenterRequestPage(FeatureEnabled);
+        BookkeeperRoleCenter.Close();
+
+        CEOAndPresidentRoleCenter.OpenView();
+        Assert.IsTrue(CEOAndPresidentRoleCenter.FIGLRegister.Visible(), 'CEO and President must show the replacement Finnish action.');
+        Assert.IsTrue(CEOAndPresidentRoleCenter."&Fiscal Year Balance".Visible(), 'CEO and President must retain its standard balance report.');
+#if not CLEAN30
+#pragma warning disable AL0432
+        Assert.IsFalse(CEOAndPresidentRoleCenter."G/L &Register FI".Visible(), 'CEO and President must hide the legacy Finnish action.');
+#pragma warning restore AL0432
+#endif
+        Commit();
+        CEOAndPresidentRoleCenter.FIGLRegister.Invoke();
+        VerifyRoleCenterRequestPage(FeatureEnabled);
+        CEOAndPresidentRoleCenter.Close();
+
+        // TestPage cannot expose Finance Manager Sections actions; approved coverage uses the verified codeunit binding.
+        Commit();
+        FIGLRegisterLauncher.Run();
+        VerifyRoleCenterRequestPage(FeatureEnabled);
+    end;
+
+    local procedure VerifyRoleCenterRequestPage(FeatureEnabled: Boolean)
+    begin
+        Assert.AreEqual(FeatureEnabled, NewRequestPageOpened, 'The Role Center must open the new request page only when enabled.');
+        NewRequestPageOpened := false;
+#if not CLEAN30
+        Assert.AreEqual(not FeatureEnabled, LegacyRequestPageOpened, 'The Role Center must open the legacy request page only when disabled.');
+        LegacyRequestPageOpened := false;
+#endif
+    end;
+
+    local procedure VerifyReportPdf(ReportId: Integer; var GLEntry: Record "G/L Entry")
+    var
+        TempBlob: Codeunit "Temp Blob";
+        GLEntryRecordRef: RecordRef;
+        PdfOutStream: OutStream;
+        PdfInStream: InStream;
+        PdfSignature: Text;
+    begin
+        GLEntryRecordRef.GetTable(GLEntry);
+        TempBlob.CreateOutStream(PdfOutStream);
+        Report.SaveAs(ReportId, GetReportParameters(ReportId, GLEntry), ReportFormat::Pdf, PdfOutStream, GLEntryRecordRef);
+        Assert.IsTrue(TempBlob.Length() > 1024, 'Rendering must produce a PDF document, not an empty payload or just a signature.');
+        TempBlob.CreateInStream(PdfInStream);
+        PdfInStream.ReadText(PdfSignature, 5);
+        Assert.AreEqual('%PDF-', PdfSignature, 'The renderer must produce an actual PDF.');
+        GLEntryRecordRef.Close();
+    end;
+
+    [TryFunction]
+    local procedure TrySaveReportDataset(ReportParameters: Text; var ReportOutStream: OutStream; var GLEntryRecordRef: RecordRef)
+    begin
+        Report.SaveAs(Report::"FI G/L Register", ReportParameters, ReportFormat::Xml, ReportOutStream, GLEntryRecordRef);
+    end;
+
+    local procedure GetReportParameters(ReportId: Integer; var GLEntry: Record "G/L Entry") ReportParameters: Text
+    var
+        ReportGLEntry: Record "G/L Entry";
+        ParametersDocument: XmlDocument;
+        ParametersElement: XmlElement;
+        DataItemsElement: XmlElement;
+        DataItemElement: XmlElement;
+        ReportName: Text;
+    begin
+        ReportName := 'FI G/L Register';
+#if not CLEAN30
+#pragma warning disable AL0432
+        if ReportId = Report::"G/L Register FI" then
+            ReportName := 'G/L Register FI';
+#pragma warning restore AL0432
+#endif
+        Assert.AreNotEqual('', GLEntry.GetFilters(), 'Report fixture filters must be set before export.');
+        ReportGLEntry.Copy(GLEntry);
+        ReportGLEntry.SetCurrentKey("Posting Date", "No. Series", "Document No.");
+        ParametersDocument := XmlDocument.Create();
+        ParametersElement := XmlElement.Create('ReportParameters');
+        ParametersElement.SetAttribute('name', ReportName);
+        ParametersElement.SetAttribute('id', Format(ReportId, 0, 9));
+        ParametersElement.Add(XmlElement.Create('Options'));
+        DataItemsElement := XmlElement.Create('DataItems');
+        DataItemElement := XmlElement.Create('DataItem');
+        DataItemElement.SetAttribute('name', 'G/L Entry');
+        DataItemElement.Add(XmlText.Create(ReportGLEntry.GetView(false)));
+        DataItemsElement.Add(DataItemElement);
+        ParametersElement.Add(DataItemsElement);
+        ParametersDocument.Add(ParametersElement);
+        ParametersDocument.WriteTo(ReportParameters);
+    end;
+
+    local procedure CreateFixture(var FirstEntryNo: Integer; var DocumentPrefix: Code[12])
+    var
+        GLEntry: Record "G/L Entry";
+        GLAccount: Record "G/L Account";
+        BalGLAccount: Record "G/L Account";
+    begin
+        // Synthetic entries are isolated by entry number and rolled back by the test transaction.
+        if GLEntry.FindLast() then
+            FirstEntryNo := GLEntry."Entry No." + 1
+        else
+            FirstEntryNo := 1;
+        DocumentPrefix := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(DocumentPrefix));
+        LibraryERM.CreateGLAccount(GLAccount);
+        LibraryERM.CreateGLAccount(BalGLAccount);
+        InsertEntry(FirstEntryNo, DMY2Date(2, 1, 2026), 'FA', DocumentPrefix + 'A', GLAccount."No.", 30, 0);
+        InsertEntry(FirstEntryNo + 1, DMY2Date(1, 1, 2026), 'FB', DocumentPrefix + 'A', GLAccount."No.", 20, 0);
+        InsertEntry(FirstEntryNo + 2, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'B', GLAccount."No.", 50, 0);
+        InsertEntry(FirstEntryNo + 3, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'A', GLAccount."No.", 0, 40);
+        InsertEntry(FirstEntryNo + 4, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'B', BalGLAccount."No.", 0, 50);
+        InsertEntry(FirstEntryNo + 5, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'A', BalGLAccount."No.", 40, 0);
+        InsertEntry(FirstEntryNo + 6, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'B', '', 99, 0);
+    end;
+
+    local procedure InsertEntry(EntryNo: Integer; PostingDate: Date; NoSeries: Code[20]; DocumentNo: Code[20]; AccountNo: Code[20]; DebitAmount: Decimal; CreditAmount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.Init();
+        GLEntry."Entry No." := EntryNo;
+        GLEntry."Posting Date" := PostingDate;
+        GLEntry."No. Series" := NoSeries;
+        GLEntry."Document No." := DocumentNo;
+        GLEntry."G/L Account No." := AccountNo;
+        GLEntry.Description := CopyStr(DocumentNo + ' entry', 1, MaxStrLen(GLEntry.Description));
+        GLEntry."Debit Amount" := DebitAmount;
+        GLEntry."Credit Amount" := CreditAmount;
+        GLEntry.Amount := DebitAmount - CreditAmount;
+        GLEntry.Insert();
+    end;
+
+    local procedure VerifyBothReports(var GLEntry: Record "G/L Entry"; ExpectedRows: Integer)
+    begin
+        VerifyReport(Report::"FI G/L Register", GLEntry, ExpectedRows);
+#if not CLEAN30
+#pragma warning disable AL0432
+        VerifyReport(Report::"G/L Register FI", GLEntry, ExpectedRows);
+#pragma warning restore AL0432
+#endif
+    end;
+
+    local procedure VerifyReport(ReportId: Integer; var GLEntry: Record "G/L Entry"; ExpectedRows: Integer)
+    var
+        ActualEntry: Record "G/L Entry";
+        PreviousEntry: Record "G/L Entry";
+        GLAccount: Record "G/L Account";
+        EntryNoValue: Variant;
+        DateValue: Variant;
+        PostingDate: Date;
+        EntryNo: Integer;
+        RowIndex: Integer;
+        SeenEntries: List of [Integer];
+    begin
+        VerifyFixtureSelection(GLEntry, ExpectedRows);
+        LoadReportDataset(ReportId, GLEntry);
+        Assert.AreEqual(ExpectedRows, LibraryReportDataset.RowCount(), 'Unexpected number of report rows.');
+        while LibraryReportDataset.GetNextRow() do begin
+            RowIndex += 1;
+            LibraryReportDataset.FindCurrentRowValue('EntryNo_GLEntry', EntryNoValue);
+            Evaluate(EntryNo, Format(EntryNoValue), 9);
+            Assert.IsFalse(SeenEntries.Contains(EntryNo), 'An entry must not be printed twice.');
+            SeenEntries.Add(EntryNo);
+            ActualEntry.CopyFilters(GLEntry);
+            ActualEntry.SetRange("Entry No.", EntryNo);
+            Assert.IsTrue(ActualEntry.FindFirst(), 'The report must respect every requested filter.');
+            Assert.AreNotEqual('', ActualEntry."G/L Account No.", 'Blank accounts must not be printed.');
+            GLAccount.Get(ActualEntry."G/L Account No.");
+            LibraryReportDataset.FindCurrentRowValue('PostingDate_GLEntry', DateValue);
+            Assert.IsTrue(
+                Evaluate(PostingDate, Format(DateValue)),
+                StrSubstNo('Exported native Date "%1" must be readable using the session date settings.', DateValue));
+            Assert.AreEqual(ActualEntry."Posting Date", PostingDate, 'Posting date must use the ledger date.');
+            LibraryReportDataset.AssertCurrentRowValueEquals('NoSeries_GLEntry', ActualEntry."No. Series");
+            LibraryReportDataset.AssertCurrentRowValueEquals('DocNo_GLEntry', ActualEntry."Document No.");
+            LibraryReportDataset.AssertCurrentRowValueEquals('GLAccNo_GLEntry', ActualEntry."G/L Account No.");
+            LibraryReportDataset.AssertCurrentRowValueEquals('GLAccountName', GLAccount.Name);
+            LibraryReportDataset.AssertCurrentRowValueEquals('Description_GLEntry', ActualEntry.Description);
+            LibraryReportDataset.AssertCurrentRowValueEquals('DebitAmt_GLEntry', ActualEntry."Debit Amount");
+            LibraryReportDataset.AssertCurrentRowValueEquals('CreditAmt_GLEntry', ActualEntry."Credit Amount");
+            LibraryReportDataset.AssertCurrentRowValueEquals('CompanyName', CompanyProperty.DisplayName());
+            LibraryReportDataset.AssertCurrentRowValueEquals('CompanyInfoRegisteredHomeCity', 'Helsinki');
+            LibraryReportDataset.AssertCurrentRowValueEquals('CompanyInfoBusinessIdentityCode', '1234567-8');
+            LibraryReportDataset.AssertCurrentRowValueEquals('Counter', 0);
+            if RowIndex > 1 then
+                VerifyOrder(PreviousEntry, ActualEntry);
+            PreviousEntry := ActualEntry;
+        end;
+    end;
+
+    local procedure VerifyOrder(PreviousEntry: Record "G/L Entry"; ActualEntry: Record "G/L Entry")
+    begin
+        Assert.IsTrue(ActualEntry."Posting Date" >= PreviousEntry."Posting Date", 'Entries must be ordered by posting date.');
+        if ActualEntry."Posting Date" <> PreviousEntry."Posting Date" then
+            exit;
+        Assert.IsTrue(ActualEntry."No. Series" >= PreviousEntry."No. Series", 'Entries on the same date must be ordered by number series.');
+        if ActualEntry."No. Series" <> PreviousEntry."No. Series" then
+            exit;
+        Assert.IsTrue(ActualEntry."Document No." >= PreviousEntry."Document No.", 'Entries in the same series and date must be ordered by document.');
+    end;
+
+    local procedure VerifyEmptyReports(var GLEntry: Record "G/L Entry")
+    var
+        NewSucceeded: Boolean;
+        NewErrorText: Text;
+#if not CLEAN30
+        LegacySucceeded: Boolean;
+#endif
+    begin
+        VerifyFixtureSelection(GLEntry, 0);
+        ClearLastError();
+        NewSucceeded := TryLoadReport(Report::"FI G/L Register", GLEntry);
+        NewErrorText := GetLastErrorText();
+        if NewSucceeded then
+            Assert.AreEqual(0, LibraryReportDataset.RowCount(), 'The replacement report must not include blank or unrelated accounts.')
+        else
+            Assert.IsTrue(StrPos(LowerCase(NewErrorText), 'empty') > 0, 'Only the standard empty report error is expected.');
+#if not CLEAN30
+        ClearLastError();
+#pragma warning disable AL0432
+        LegacySucceeded := TryLoadReport(Report::"G/L Register FI", GLEntry);
+#pragma warning restore AL0432
+        Assert.AreEqual(LegacySucceeded, NewSucceeded, 'Empty report generation must behave like the legacy report.');
+        if LegacySucceeded then
+            Assert.AreEqual(0, LibraryReportDataset.RowCount(), 'The legacy report must also have no rows.')
+        else
+            Assert.AreEqual(GetLastErrorText(), NewErrorText, 'Both reports must produce the same empty report error.');
+#endif
+    end;
+
+    [TryFunction]
+    local procedure TryLoadReport(ReportId: Integer; var GLEntry: Record "G/L Entry")
+    begin
+        LoadReportDataset(ReportId, GLEntry);
+    end;
+
+    local procedure LoadReportDataset(ReportId: Integer; var GLEntry: Record "G/L Entry")
+    var
+        TempBlob: Codeunit "Temp Blob";
+        GLEntryRecordRef: RecordRef;
+        ReportOutStream: OutStream;
+        ReportInStream: InStream;
+        ReportParameters: Text;
+    begin
+        GLEntryRecordRef.GetTable(GLEntry);
+        TempBlob.CreateOutStream(ReportOutStream);
+        ReportParameters := GetReportParameters(ReportId, GLEntry);
+        Report.SaveAs(ReportId, ReportParameters, ReportFormat::Xml, ReportOutStream, GLEntryRecordRef);
+        GLEntryRecordRef.Close();
+        TempBlob.CreateInStream(ReportInStream, TextEncoding::UTF8);
+        LibraryReportDataset.LoadFromInStream(ReportInStream);
+    end;
+
+    local procedure VerifyFixtureSelection(var GLEntry: Record "G/L Entry"; ExpectedRows: Integer)
+    var
+        SelectedGLEntry: Record "G/L Entry";
+    begin
+        Assert.AreNotEqual('', GLEntry.GetFilters(), 'Report fixture filters must be set before export.');
+        SelectedGLEntry.Copy(GLEntry);
+        SelectedGLEntry.SetFilter("G/L Account No.", '<>%1', '');
+        Assert.AreEqual(ExpectedRows, SelectedGLEntry.Count(), 'The filtered fixture must contain the expected nonblank-account entries before export.');
+    end;
+
+    [RequestPageHandler]
+    procedure NewReportRequestPageHandler(var FIGLRegister: TestRequestPage "FI G/L Register")
+    begin
+        NewRequestPageOpened := true;
+        FIGLRegister.Cancel().Invoke();
+    end;
+
+#if not CLEAN30
+#pragma warning disable AL0432
+    [RequestPageHandler]
+    procedure LegacyReportRequestPageHandler(var GLRegisterFI: TestRequestPage "G/L Register FI")
+    begin
+        LegacyRequestPageOpened := true;
+        GLRegisterFI.Cancel().Invoke();
+    end;
+#pragma warning restore AL0432
+#endif
+}

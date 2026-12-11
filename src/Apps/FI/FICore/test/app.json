@@ -42,6 +42,10 @@
     {
       "from": 148171,
       "to": 148171
+    },
+    {
+      "from": 148172,
+      "to": 148179
     }
   ],
   "resourceExposurePolicy": {

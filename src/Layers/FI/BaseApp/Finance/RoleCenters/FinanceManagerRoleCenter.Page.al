@@ -403,12 +403,19 @@ page 8901 "Finance Manager Role Center"
                             RunObject = report "G/L Register";
                             Tooltip = 'Run the G/L Register report.';
                         }
+#if not CLEAN30
+#pragma warning disable AL0432
                         action("G/L Register 2")
                         {
+                            ObsoleteState = Pending;
+                            ObsoleteTag = '30.0';
+                            ObsoleteReason = 'Moved to FI Core app.';
                             ApplicationArea = Basic, Suite;
                             Caption = 'G/L Register FI';
                             RunObject = report "G/L Register FI";
                         }
+#pragma warning restore AL0432
+#endif
                         action("Detail Trial Balance")
                         {
                             ApplicationArea = Basic, Suite;
