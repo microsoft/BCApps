@@ -2058,6 +2058,7 @@ codeunit 148364 EACorpCardSelectionTests
         Expense.TestField("Payment Method Code", ExpensePaymentMethod.Code);
         Expense.TestField("Reimbursement Type", Expense."Reimbursement Type"::"Employee Paid");
         Expense.TestField("Corporate Card Id", '');
+        Expense.TestField("Reimbursable Amount", ExpenseReportLine."Reimbursable Amount");
 
         // [THEN] A card transaction with the same amount and date no longer matches the expense.
         CorpCard.Get('CORPCARD-0001');

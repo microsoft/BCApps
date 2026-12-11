@@ -1392,8 +1392,12 @@ table 6907 "Expense Report Line"
             exit;
         // The source expense follows its report line; this changes provenance only, like card matching.
         Expense."Payment Method Code" := Rec."Payment Method Code";
-        Expense."Reimbursement Type" := Rec."Reimbursement Type";
         Expense."Corporate Card Id" := Rec."Corporate Card Id";
+        if Expense."Reimbursement Type" <> Rec."Reimbursement Type" then begin
+            Expense."Reimbursement Type" := Rec."Reimbursement Type";
+            // The expense is released, so recalculate its amounts without validating the field.
+            Expense.UpdateAmount();
+        end;
         Expense.Modify(false);
     end;
 
