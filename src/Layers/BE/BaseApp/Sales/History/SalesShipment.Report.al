@@ -12,6 +12,7 @@ using Microsoft.CRM.Team;
 using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -107,7 +108,7 @@ report 208 "Sales - Shipment"
                     column(CompanyInfoFaxNo; CompanyInfo."Fax No.")
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(CompanyInfo, "Sales Shipment Header".GetCompanyRegistrationNumber()))
                     {
                     }
                     column(CompanyInfoGiroNo; CompanyInfo."Giro No.")
@@ -167,7 +168,7 @@ report 208 "Sales - Shipment"
                     column(PhoneNoCaption; PhoneNoCaptionLbl)
                     {
                     }
-                    column(EnterpriseNoCaption; EnterpriseNoCaptionLbl)
+                    column(EnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
                     column(GiroNoCaption; GiroNoCaptionLbl)
@@ -739,6 +740,7 @@ report 208 "Sales - Shipment"
         LanguageMgt: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         SegManagement: Codeunit SegManagement;
         ItemTrackingDocMgt: Codeunit "Item Tracking Doc. Management";
         CustAddr: array[8] of Text[100];
@@ -775,7 +777,6 @@ report 208 "Sales - Shipment"
 #pragma warning restore AA0074
         ItemTrackingAppendixCaptionLbl: Label 'Item Tracking - Appendix';
         PhoneNoCaptionLbl: Label 'Phone No.';
-        EnterpriseNoCaptionLbl: Label 'Enterprise No.';
         GiroNoCaptionLbl: Label 'Giro No.';
         BankNameCaptionLbl: Label 'Bank';
         BankAccNoCaptionLbl: Label 'Account No.';

@@ -6,6 +6,7 @@
 namespace Microsoft.Sales.SalesFR;
 
 using Microsoft.Foundation.Address;
+using Microsoft.Foundation.Registration;
 using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
@@ -43,7 +44,7 @@ reportextension 10820 "Std. Sales Draft Inv. FR Ext" extends "Standard Sales - D
             column(AlternativeAddress8; AlternativeAddress[8])
             {
             }
-            column(CustomerSirenNo; CustomerFR.GetSIRENNoWithCaptionFR())
+            column(CustomerSirenNo; RegistrationNoMgtFR.GetRegistrationNoForReport(Header."Bill-to Registration No.", CustomerFR.GetSIRENNoWithCaptionFR()))
             {
             }
             column(GoodsAndServices_Lbl; GetGoodsAndServicesText())
@@ -105,6 +106,7 @@ reportextension 10820 "Std. Sales Draft Inv. FR Ext" extends "Standard Sales - D
     var
         CustomerFR: Record Customer;
         FormatAddressFR: Codeunit "Format Address";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
         AlternativeAddress: array[8] of Text[100];
         BillToAddrFR: array[8] of Text[100];
         ShipToAddrFR: array[8] of Text[100];

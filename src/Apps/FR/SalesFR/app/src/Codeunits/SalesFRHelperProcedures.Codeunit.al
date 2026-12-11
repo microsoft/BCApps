@@ -6,6 +6,7 @@ namespace Microsoft.Sales.SalesFR;
 
 using Microsoft.CRM.BusinessRelation;
 using Microsoft.CRM.Contact;
+using Microsoft.Foundation.Registration;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
@@ -74,5 +75,21 @@ codeunit 10807 "Sales FR Helper Procedures"
     begin
         StoredCustomer.Get(Customer."No.");
         Customer."SIREN No. FR" := StoredCustomer."SIREN No. FR";
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Registration No. Mgt. FR", 'OnCollectSIRENMigrationCandidatesOnAfterSetLocalFieldNo', '', false, false)]
+    local procedure SelectSIRENMigrationField(TableNo: Integer; var LocalFieldNo: Integer)
+#if not CLEAN30
+    var
+        SalesFR: Codeunit "Sales FR";
+#endif
+    begin
+        if not (TableNo in [Database::Customer, Database::Contact]) then
+            exit;
+#if not CLEAN30
+        if not SalesFR.IsEnabled() then
+            exit;
+#endif
+        LocalFieldNo := 10806;
     end;
 }

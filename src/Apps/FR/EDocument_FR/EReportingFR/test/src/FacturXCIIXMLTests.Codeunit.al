@@ -12,6 +12,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration.Test;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -55,13 +56,50 @@ codeunit 148148 "Factur-X CII XML Tests"
 
     #region SalesInvoice
     [Test]
+    procedure GlobalInvoiceLegalIdentityUsesSnapshotsIncludingBlanks()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
+    begin
+        Initialize(LibraryRegistrationNo);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := '001234567';
+        CompanyInformation.Modify(false);
+        Customer.Get(CreateCustomer('987654321_001'));
+        Customer."Registration Number" := '012 345 678';
+        Customer.Modify(false);
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceForCustomer(Customer."No."));
+        Customer.Get(Customer."No.");
+        Customer."Registration Number" := '987654321';
+        Customer.Modify(false);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := '987654321';
+        CompanyInformation.Modify(false);
+
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+        Assert.AreEqual('001234567', GetCIINodeValue(TempBlob, '//ram:SellerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'), 'Seller legal identity must use the posted snapshot.');
+        Assert.AreEqual('012345678', GetCIINodeValue(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'), 'Buyer legal identity must use the posted snapshot.');
+
+        SalesInvoiceHeader."Registration Number" := '';
+        SalesInvoiceHeader."Company Registration No." := '';
+        Clear(TempBlob);
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+        Assert.AreEqual('', GetCIINodeValue(TempBlob, '//ram:SellerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'), 'Blank seller snapshots must not use current master or SIRET identity.');
+        Assert.AreEqual('', GetCIINodeValue(TempBlob, '//ram:BuyerTradeParty/ram:SpecifiedLegalOrganization/ram:ID'), 'Blank buyer snapshots must not use current master or routing identity.');
+    end;
+
+    [Test]
     procedure FacturXSalesInvoiceXMLHasTypeCode380()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a sales invoice has TypeCode 380
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML via FR CII XML Builder
@@ -76,10 +114,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLHasFacturXProfileId()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a sales invoice declares the EN16931 Factur-X profile
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML via FR CII XML Builder
@@ -95,10 +134,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLHasFrenchBillingMode()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML declares the French service billing mode
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with a G/L account line
         // [WHEN] Create CII XML via FR CII XML Builder
@@ -115,10 +155,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a sales invoice contains the document number
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with known number
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -136,10 +177,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLHasSellerSIRET()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a sales invoice contains company SIRET as SellerTradeParty/ID
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice / Company information with SIRET
         // [WHEN] Create CII XML
@@ -155,10 +197,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLHasSellerSIRENWithScheme()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has seller SpecifiedLegalOrganization/ID = SIREN with schemeID 0002
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice / Company information with Registration No.
         // [WHEN] Create CII XML
@@ -179,10 +222,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLHasSellerName()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has seller name from Company Information
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
@@ -198,10 +242,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLHasSellerVATRegistration()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has seller VAT registration number with scheme VA
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice / Company information with VAT Registration No.
         // [WHEN] Create CII XML
@@ -222,10 +267,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has buyer name from customer
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for a known customer
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -246,11 +292,12 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         PostedBuyerName: Text[100];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Editing the customer master after posting does not change the buyer name on an issued document
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with the buyer name captured at posting time
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -276,11 +323,12 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         ElecAddress: Text[250];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has buyer FR Electronic Address as BuyerTradeParty/URIUniversalCommunication/URIID with scheme 0225
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer with FR Electronic Address in SIREN_suffix format
         ElecAddress := '987654321_001';
@@ -307,10 +355,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML uses buyer Registration Number (first 9 digits) with schemeID 0225 when FR Electronic Address is blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with customer having no FR Electronic Address but having a Registration Number
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -336,10 +385,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         GeneralLedgerSetup: Record "General Ledger Setup";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML settlement currency code uses LCY when document has no currency
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with blank Currency Code (uses LCY)
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -361,10 +411,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML settlement currency code uses the document currency
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Sales invoice with a foreign Currency Code
         LibraryERM.CreateCurrency(Currency);
@@ -386,11 +437,12 @@ codeunit 148148 "Factur-X CII XML Tests"
         Currency: Record Currency;
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         AllowanceAmount: Decimal;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X allocates an invoice discount using the foreign currency rounding precision
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with mixed VAT rates and a foreign currency whose rounding precision is 1
         LibraryERM.CreateCurrency(Currency);
@@ -415,11 +467,12 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         ExpectedDate: Text;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has IssueDateTime/DateTimeString formatted as YYYYMMDD with format attribute 102
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with a known posting date
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -443,10 +496,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLHasSellerPostalAddress()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has seller postal address from Company Information
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company Information with address
         CompanyInformation.Get();
@@ -477,10 +531,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLHasSellerElectronicAddress()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has seller electronic address (BT-34) as SIRET with schemeID 0009
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
@@ -503,10 +558,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has buyer postal address from customer
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for a customer with address
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -527,10 +583,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has buyer VAT registration with schemeID VA
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for a customer with VAT Registration No.
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -555,10 +612,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML preserves a buyer VAT registration starting with a lowercase country prefix
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with buyer country "FR" and VAT registration "fr12345678901"
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -580,10 +638,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML prefixes a buyer VAT registration whose first two characters are not letters
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with buyer country "FR" and VAT registration "F12345678901"
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -605,10 +664,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML prefixes a single-character buyer VAT registration
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with buyer country "FR" and VAT registration "1"
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -631,11 +691,12 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         ElecAddress: Text[250];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML buyer electronic address always has schemeID 0225 regardless of customer configured scheme
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer with FR Electronic Address (valid SIREN)
         ElecAddress := '987654321';
@@ -656,11 +717,12 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         OrderRef: Code[35];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has BuyerOrderReferencedDocument from External Document No. (BT-13)
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with External Document No.
         OrderRef := 'PO-2024-999';
@@ -680,11 +742,12 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         ExpectedDate: Text;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has ActualDeliverySupplyChainEvent with posting date as fallback (BT-72)
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with blank Shipment Date
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -711,11 +774,12 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         ShipmentDate: Date;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML uses Shipment Date as the actual delivery date
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with a known Shipment Date
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -736,10 +800,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLHasPaymentMeansTypeCode58()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has SpecifiedTradeSettlementPaymentMeans with TypeCode 58 (SEPA credit transfer)
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
@@ -756,10 +821,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A blank company bank account code falls back to Company Information payment details
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company Information with payment details and posted sales invoice "SI" with a blank company bank account code
         CompanyInformation.Get();
@@ -788,10 +854,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has ApplicableTradeTax with VAT type code, basis, and category
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with known amounts
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -834,11 +901,12 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
         VATPostingSetup: Record "VAT Posting Setup";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         ExemptionReasonXPath: Text;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] An exempt VAT breakdown without a configured VATEX code satisfies BR-E-10
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] VAT Posting Setup with 0% VAT, category 'E', and no VAT Clause
         LibraryUtility.UpdateSetupNoSeriesCode(
@@ -880,11 +948,12 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         EmptyVATCategoryXPath: Text;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A comment line does not create a VAT breakdown with an empty category
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with a financial line and a comment line
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithComment());
@@ -902,10 +971,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has SpecifiedTradeSettlementHeaderMonetarySummation with all required amounts
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -949,10 +1019,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has IncludedSupplyChainTradeLineItem with fixture-derived values
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with known line
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -998,10 +1069,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLLineHasUnitCode()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML line BilledQuantity has unitCode attribute (BT-130)
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
@@ -1017,10 +1089,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXSalesInvoiceXMLLineTaxHasVATTypeCode()
     var
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML line-level ApplicableTradeTax has TypeCode = 'VAT'
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         // [WHEN] Create CII XML
@@ -1039,10 +1112,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a sales credit memo has TypeCode 381
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo
         SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
@@ -1060,10 +1134,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a sales credit memo contains the document number
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo
         SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
@@ -1083,10 +1158,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for an applied credit memo identifies the referenced invoice and its date
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo applied to posted invoice "SI"
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -1109,10 +1185,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for credit memo contains company SIRET as SellerTradeParty/ID
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo
         SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
@@ -1131,10 +1208,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a credit memo declares the EN16931 Factur-X profile
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo
         SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
@@ -1154,10 +1232,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a credit memo has buyer name from customer
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo
         SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
@@ -1178,10 +1257,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         GeneralLedgerSetup: Record "General Ledger Setup";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a credit memo uses LCY when document has no currency
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo with blank Currency Code (uses LCY)
         SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
@@ -1203,10 +1283,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesHeader: Record "Sales Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a credit memo uses the document currency
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Sales credit memo with a foreign Currency Code
         LibraryERM.CreateCurrency(Currency);
@@ -1227,10 +1308,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a credit memo has SpecifiedTradeSettlementHeaderMonetarySummation
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo
         SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
@@ -1255,10 +1337,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML for a credit memo has line items
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo
         SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
@@ -1288,13 +1371,14 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CustomerNo: Code[20];
         LineTaxCategoryXPath: Text;
         HeaderTaxCategoryXPath: Text;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Credit memo line with VAT%=0 preserves source Tax Category 'S' and serializes the rate; German buyer gets DE-prefixed VAT ID
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] German customer "C" with VAT Registration No. '533435789', FR Electronic Address '123456789_FOREIGN'
         EnsureCountryRegionExists('DE');
@@ -1381,12 +1465,13 @@ codeunit 148148 "Factur-X CII XML Tests"
         TempIssuedReminderHeader: Record "Issued Reminder Header" temporary;
         TempIssuedReminderLine: Record "Issued Reminder Line" temporary;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceDocumentHeader: RecordRef;
         SourceDocumentLines: RecordRef;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] An issued reminder line (which has no Quantity field) emits BilledQuantity = 1
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] An issued reminder with a single fee line that carries an amount but no quantity
         Customer.Get(CreateCustomer(''));
@@ -1421,12 +1506,13 @@ codeunit 148148 "Factur-X CII XML Tests"
         TempIssuedFinChargeMemoHeader: Record "Issued Fin. Charge Memo Header" temporary;
         TempIssuedFinChargeMemoLine: Record "Issued Fin. Charge Memo Line" temporary;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceDocumentHeader: RecordRef;
         SourceDocumentLines: RecordRef;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] An issued finance charge memo line (which has no Quantity field) emits BilledQuantity = 1
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] An issued finance charge memo with a single interest line that carries an amount but no quantity
         Customer.Get(CreateCustomer(''));
@@ -1462,12 +1548,13 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
         PeppolBIS30FRFormat: Codeunit "Peppol BIS 3.0 FR Format";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceDocumentLines: RecordRef;
         OriginalView: Text;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] GetFrenchBillingMode returns B1 for an invoice with only Item lines
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice containing only an Item line
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithBillingModeLines(false));
@@ -1488,12 +1575,13 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
         PeppolBIS30FRFormat: Codeunit "Peppol BIS 3.0 FR Format";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceDocumentLines: RecordRef;
         OriginalView: Text;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] GetFrenchBillingMode returns M1 for an invoice with both Item and G/L Account lines
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice containing Item and G/L Account lines
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithBillingModeLines(true));
@@ -1515,12 +1603,13 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXCheckRaisesErrorWhenBuyerElectronicAddressIsMissing()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceDocumentHeader: RecordRef;
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X Format Check raises error when buyer has no electronic address or VAT
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for customer "C" without electronic address or VAT
         CustomerNo := CreateCustomerWithoutIdentifiers();
@@ -1539,12 +1628,13 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceDocumentHeader: RecordRef;
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X Format Check raises error when buyer electronic address does not match SIREN format
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with malformed FR Electronic Address (non-digit prefix)
         CustomerNo := CreateCustomer('');
@@ -1571,12 +1661,13 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceDocumentHeader: RecordRef;
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X uses SIREN extracted from French VAT as BuyerTradeParty URIID when FR Electronic Address and Registration Number are blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with French VAT but no FR Electronic Address or Registration Number
         CustomerNo := CreateCustomer('');
@@ -1612,12 +1703,13 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         SourceDocumentHeader: RecordRef;
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X Format Check raises error when buyer has only a non-French VAT without FR Electronic Address or Registration Number
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with non-French VAT but no FR Electronic Address or Registration Number
         CustomerNo := CreateCustomer('');
@@ -1652,11 +1744,12 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Factur-X CII XML has distinct ApplicableTradeTax groups for each VAT rate
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with two lines at different VAT rates
         CustomerNo := CreateCustomer('');
@@ -1709,6 +1802,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         TaxTotalAmount: Decimal;
         Calculated20: Decimal;
         Calculated10: Decimal;
@@ -1721,7 +1815,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Mixed VAT rates with invoice discount: TaxTotalAmount = sum of CalculatedAmounts and each breakdown matches posted line amounts
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with two lines at 20% and 10% VAT and invoice discount applied
         SalesInvoiceHeader.Get(CreateAndPostMultiVATInvoiceWithDiscount(true));
@@ -1754,6 +1848,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         LineTotalAmount: Decimal;
         AllowanceTotalAmount: Decimal;
         AllowanceAmount: Decimal;
@@ -1767,7 +1862,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Single VAT rate with invoice discount: document allowance, breakdown basis/VAT, and BR-CO-14 reconciliation
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with one line at 20% VAT and invoice discount applied
         SalesInvoiceHeader.Get(CreateAndPostSingleVATInvoiceWithDiscount());
@@ -1811,6 +1906,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         TaxTotalAmount: Decimal;
         TaxBasisTotalAmount: Decimal;
         Calculated20: Decimal;
@@ -1824,7 +1920,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Mixed VAT rates without invoice discount: breakdown amounts match posted values and reconciliation holds
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with two lines at 20% and 10% VAT without invoice discount
         SalesInvoiceHeader.Get(CreateAndPostMultiVATInvoiceWithDiscount(false));
@@ -1864,10 +1960,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Buyer SIREN retains leading zeroes independently of seller and routing identifiers.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Invoice "SI" for customer "C" with a SIREN different from the seller.
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -1889,10 +1986,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] A credit memo contains the buyer SIREN and its qualifier.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Credit memo "CM" for customer "C" with a SIREN different from the seller.
         SalesCrMemoHeader.Get(CreateAndPostSalesCreditMemo());
@@ -1913,10 +2011,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] An explicit electronic address with the buyer SIREN prefix preserves legal identification and VAT.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Invoice "SI" for customer "C" with coherent registration, routing and VAT identifiers.
         Customer.Get(CreateCustomer('784301772_001'));
@@ -1939,10 +2038,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Blank registration uses the routing SIREN while preserving the electronic address and VAT.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Invoice "SI" for customer "C" with an electronic address but no registration.
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithElecAddress('987654321_001'));
@@ -1964,10 +2064,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
         TempBlob: Codeunit "Temp Blob";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] French VAT supplies the buyer SIREN when registration and electronic address are blank.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Invoice "SI" for customer "C" with only a usable French VAT identifier.
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
@@ -2029,10 +2130,11 @@ codeunit 148148 "Factur-X CII XML Tests"
         Assert.ExpectedErrorCode(DialogErrorCodeTok);
     end;
 
-    local procedure Initialize()
+    local procedure Initialize(var LibraryRegistrationNo: Codeunit "Library - Registration No.")
     var
         EDocumentService: Record "E-Document Service";
     begin
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Factur-X CII XML Tests");
         EDocumentService.DeleteAll();
         if IsInitialized then begin

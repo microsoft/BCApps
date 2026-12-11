@@ -18,6 +18,7 @@ using Microsoft.CRM.Setup;
 using Microsoft.CRM.Task;
 using Microsoft.Finance.VAT.Registration;
 using Microsoft.Foundation.Address;
+using Microsoft.Foundation.Registration;
 using Microsoft.Integration.Dataverse;
 using Microsoft.Pricing.Calculation;
 using Microsoft.Pricing.PriceList;
@@ -410,7 +411,8 @@ page 5050 "Contact Card"
                 {
                     ApplicationArea = Basic, Suite;
                     Enabled = EnterpriseNoEnable;
-                    ToolTip = 'Specifies the contact''s enterprise number.';
+                    CaptionClass = '3,' + RegistrationNoMgtBE.GetEnterpriseNoCaption();
+                    ToolTip = 'Specifies the contact''s enterprise number for Belgian VAT and national reporting. After enabling global registration numbers, use Registration No. for legal registration. The two values are maintained separately.';
                 }
             }
             part("Profile Questionnaire"; "Contact Card Subform")
@@ -1507,6 +1509,7 @@ page 5050 "Contact Card"
         CRMIntegrationManagement: Codeunit "CRM Integration Management";
         FormatAddress: Codeunit "Format Address";
         PriceCalculationMgt: Codeunit "Price Calculation Mgt.";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         CompanyDetails: Page "Company Details";
         NameDetails: Page "Name Details";
         IntegrationCustomerNo: Code[20];

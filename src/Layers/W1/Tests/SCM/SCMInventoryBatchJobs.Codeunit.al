@@ -945,6 +945,7 @@ codeunit 137285 "SCM Inventory Batch Jobs"
         Item: Record Item;
         PurchaseLine: Record "Purchase Line";
         ServiceLine: Record "Service Line";
+        ServiceOrderNo: Code[20];
     begin
         // Verify Original Cost and Adjusted Cost on posted Services Invoice Statistics after posting Service Order using Get Service Shipment Lines.
 
@@ -953,7 +954,8 @@ codeunit 137285 "SCM Inventory Batch Jobs"
         CreateAndPostPurchaseDocument(PurchaseLine, CreateItem('', Item."Costing Method"::FIFO), LibraryRandom.RandDec(10, 2), true);  // Use TRUE for Invoice and Random value for Quantity.
         CreateServiceDocumentAndUpdateServiceLine(ServiceLine, PurchaseLine."No.", CreateCustomer(), LibraryRandom.RandDec(10, 2));  // Use Random value for Quantity.
         PostServiceOrder(ServiceLine, false, false);
-        LibraryVariableStorage.Enqueue(ServiceLine."Document No.");  // Enqueue value for 'ShipmentLinePageHandler'.
+        ServiceOrderNo := ServiceLine."Document No.";
+        LibraryVariableStorage.Enqueue(ServiceOrderNo);  // Enqueue value for 'ShipmentLinePageHandler'.
         CreateServiceInvoiceFromGetShipmentLines(ServiceLine, ServiceLine."Customer No.");
 
         // Exercise: Post Service Invoice.
@@ -961,7 +963,7 @@ codeunit 137285 "SCM Inventory Batch Jobs"
 
         // Verify: Verify Original Cost and Adjusted Cost on posted Services Invoice Statistics.
         VerifyCostOnPostedServiceInvoiceStatisticsNM(
-          '', ServiceLine."Document No.", GetItemCostLCY(PurchaseLine."No.", PurchaseLine."Currency Code", PurchaseLine.GetDate()) * ServiceLine.Quantity,
+          ServiceOrderNo, ServiceLine."Document No.", GetItemCostLCY(PurchaseLine."No.", PurchaseLine."Currency Code", PurchaseLine.GetDate()) * ServiceLine.Quantity,
           GetItemCostLCY(PurchaseLine."No.", PurchaseLine."Currency Code", PurchaseLine.GetDate()) * ServiceLine.Quantity);
     end;
 
@@ -1092,6 +1094,7 @@ codeunit 137285 "SCM Inventory Batch Jobs"
     var
         PurchaseLine: Record "Purchase Line";
         ServiceLine: Record "Service Line";
+        ServiceOrderNo: Code[20];
     begin
         // Verify Original Cost and Adjusted Cost on on posted Services Invoice Statistics after posting Service Invoice using Get Service Shipment Lines and Purchase Order with Charge Assignment.
 
@@ -1100,7 +1103,8 @@ codeunit 137285 "SCM Inventory Batch Jobs"
         PostChargeOnPurchaseDocument(PurchaseLine);
         CreateServiceDocumentAndUpdateServiceLine(ServiceLine, PurchaseLine."No.", CreateCustomer(), LibraryRandom.RandDec(10, 2));  // Use Random value for Quantity.
         PostServiceOrder(ServiceLine, false, false);
-        LibraryVariableStorage.Enqueue(ServiceLine."Document No.");  // Enqueue value for 'ShipmentLinePageHandler'.
+        ServiceOrderNo := ServiceLine."Document No.";
+        LibraryVariableStorage.Enqueue(ServiceOrderNo);  // Enqueue value for 'ShipmentLinePageHandler'.
         CreateServiceInvoiceFromGetShipmentLines(ServiceLine, ServiceLine."Customer No.");
 
         // Exercise: Post Service Invoice.
@@ -1108,7 +1112,7 @@ codeunit 137285 "SCM Inventory Batch Jobs"
 
         // Verify: Verify Original Cost and Adjusted Cost on posted Services Invoice Statistics.
         VerifyCostOnPostedServiceInvoiceStatisticsNM(
-            '', ServiceLine."Document No.", GetItemCostLCY(PurchaseLine."No.", PurchaseLine."Currency Code", PurchaseLine.GetDate()) * ServiceLine.Quantity,
+            ServiceOrderNo, ServiceLine."Document No.", GetItemCostLCY(PurchaseLine."No.", PurchaseLine."Currency Code", PurchaseLine.GetDate()) * ServiceLine.Quantity,
             GetItemCostLCY(PurchaseLine."No.", PurchaseLine."Currency Code", PurchaseLine.GetDate()) * ServiceLine.Quantity);
     end;
 

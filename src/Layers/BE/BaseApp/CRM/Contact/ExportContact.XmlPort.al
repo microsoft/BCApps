@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.CRM.Contact;
 
+using Microsoft.Foundation.Registration;
 using System.Utilities;
 
 xmlport 5050 "Export Contact"
@@ -180,7 +181,10 @@ xmlport 5050 "Export Contact"
 
                     trigger OnBeforePassVariable()
                     begin
-                        ContEnterpriseNoTitle := Contact.FieldCaption("Enterprise No.");
+                        if RegistrationNoFeature.IsEnabled() then
+                            ContEnterpriseNoTitle := Contact.FieldCaption("Registration Number")
+                        else
+                            ContEnterpriseNoTitle := Contact.FieldCaption("Enterprise No.");
                     end;
                 }
                 textelement("ContE-MailTitle")
@@ -381,8 +385,15 @@ xmlport 5050 "Export Contact"
                 fieldelement(VatRegistrationNo; Contact."VAT Registration No.")
                 {
                 }
-                fieldelement(EnterpriseNo; Contact."Enterprise No.")
+                textelement(EnterpriseNo)
                 {
+                    trigger OnBeforePassVariable()
+                    begin
+                        if RegistrationNoFeature.IsEnabled() then
+                            EnterpriseNo := Contact.GetRegistrationNumber()
+                        else
+                            EnterpriseNo := Contact."Enterprise No.";
+                    end;
                 }
                 fieldelement("E-Mail"; Contact."E-Mail")
                 {
@@ -450,5 +461,8 @@ xmlport 5050 "Export Contact"
         {
         }
     }
+
+    var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
 }
 
