@@ -110,6 +110,7 @@ codeunit 10051 "IRS 1099 Send Email"
     var
         Vendor: Record Vendor;
     begin
+        Vendor.SetLoadFields("No.");
         if not Vendor.Get(IRS1099FormDocHeader."Vendor No.") then
             Error(VendorNotFoundErr, IRS1099FormDocHeader."Vendor No.");
 
@@ -136,10 +137,12 @@ codeunit 10051 "IRS 1099 Send Email"
         ErrorMessageHandler: Codeunit "Error Message Handler";
         ErrorContextElement: Codeunit "Error Context Element";
     begin
+        IRS1099FormDocHeader.SetLoadFields("Vendor No.", "Receiving 1099 E-Form Consent", "Vendor E-Mail");
         if not IRS1099FormDocHeader.FindSet() then
             exit;
 
         ErrorMessageMgt.Activate(ErrorMessageHandler);
+        Vendor.SetLoadFields("No.");
 
         repeat
             if not Vendor.Get(IRS1099FormDocHeader."Vendor No.") then begin

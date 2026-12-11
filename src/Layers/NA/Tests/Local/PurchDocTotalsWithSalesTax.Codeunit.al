@@ -23,6 +23,10 @@ codeunit 142057 PurchDocTotalsWithSalesTax
         Assert: Codeunit Assert;
         isInitialized: Boolean;
         VATDifferenceErr: Label 'VAT Difference must be equal to %1', Comment = '%1 = TaxAmount value';
+        PurchaseStatisticsVisibleErr: Label 'Statistics action must be visible when Tax Area Code is blank.';
+        PurchaseStatisticsNotVisibleErr: Label 'Statistics action must not be visible when Tax Area Code is set.';
+        PurchaseStatsVisibleErr: Label 'Sales tax Statistics action must be visible when Tax Area Code is set.';
+        PurchaseStatsNotVisibleErr: Label 'Sales tax Statistics action must not be visible when Tax Area Code is blank.';
 
     [Test]
     [Scope('OnPrem')]
@@ -638,6 +642,38 @@ codeunit 142057 PurchDocTotalsWithSalesTax
         PurchInvHeader.SetRange("Buy-from Vendor No.", PurchaseHeader."Buy-from Vendor No.");
         PurchInvHeader.FindFirst();
         Assert.RecordIsNotEmpty(PurchInvHeader);
+    end;
+
+    [Test]
+    procedure SalesTaxStatisticsActionVisibleAfterTaxAreaCodeIsSetOnPurchaseInvoice()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TaxDetail: Record "Tax Detail";
+        PurchaseInvoicePage: TestPage "Purchase Invoice";
+        TaxAreaCode: Code[20];
+    begin
+        // [FEATURE] [Invoice] [Statistics]
+        // [SCENARIO] Sales tax Statistics action is shown as soon as Tax Area Code is set on the Purchase Invoice page
+        Initialize();
+        LibraryApplicationArea.EnableSalesTaxSetup();
+
+        // [GIVEN] Tax Area "T" and Purchase Invoice with blank Tax Area Code
+        TaxAreaCode := CreateTaxAreaLine(TaxDetail, false, LibraryRandom.RandIntInRange(10, 20));
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVendor(''));
+        PurchaseHeader.TestField("Tax Area Code", '');
+
+        // [GIVEN] Purchase Invoice page shows the regular Statistics action
+        OpenPurchaseInvoicePageEdit(PurchaseInvoicePage, PurchaseHeader);
+        Assert.IsTrue(PurchaseInvoicePage.PurchaseStatistics.Visible(), PurchaseStatisticsVisibleErr);
+        Assert.IsFalse(PurchaseInvoicePage.PurchaseStats.Visible(), PurchaseStatsNotVisibleErr);
+
+        // [WHEN] Tax Area Code is set to "T" on the Purchase Invoice page
+        PurchaseInvoicePage."Tax Area Code".SetValue(TaxAreaCode);
+
+        // [THEN] Sales tax Statistics action is shown and regular Statistics action is hidden
+        Assert.IsTrue(PurchaseInvoicePage.PurchaseStats.Visible(), PurchaseStatsVisibleErr);
+        Assert.IsFalse(PurchaseInvoicePage.PurchaseStatistics.Visible(), PurchaseStatisticsNotVisibleErr);
+        PurchaseInvoicePage.Close();
     end;
 
     local procedure Initialize()

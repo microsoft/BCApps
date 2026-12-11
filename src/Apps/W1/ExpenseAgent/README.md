@@ -1,5 +1,26 @@
 # Todo: Missing documentation of the expense agent module.
 
+# Expense Agent policy itemization capability
+
+The `microsoft/expense/beta` API always returns the `expenseCapabilities` entry
+`ITEMIZATIONFORPOLICIES` with `isEnabled: true`. Capability names use the
+existing uppercase Code field format. It indicates support for itemization
+driven by enabled category policies with nonblank policy text, except for
+mileage and per diem expenses. It doesn't indicate whether a particular
+expense requires itemization and doesn't depend on the **Evaluate Policies**
+setting.
+
+Rule validation reports missing itemization only when **Expense Detail Required**
+is **Itemize**, not when itemization applies only because of a category policy.
+Existing itemizations still undergo currency validation.
+
+The `expenses` API exposes the read-only boolean `supportsItemization`. It's
+true when the expense's detail requirement is **Itemize** or a category policy
+makes itemization applicable. It's false for mileage, per diem, or an expense
+without either condition. This indicates itemization applicability, not whether
+the expense's current status permits editing. Other child-record validations,
+such as requiring a subcategory for explicit **Itemize**, still apply.
+
 # Expense Agent no-receipt API
 
 The `microsoft/expense/beta` API exposes no-receipt support through the
@@ -99,14 +120,157 @@ Release still rejects stale/missing declarations and the combination of an
 original receipt and a lost-receipt declaration. Existing report approval
 safeguards remain in force.
 
+## Receipt requirement check
+
+To learn whether an expense needs a receipt without saving it, POST to
+`expenseUsers({id})/receiptRequirementChecks`:
+
+```json
+{"expenseCategory": "MEALS", "amount": 25, "currencyCode": "EUR", "expenseDate": "2027-11-03"}
+```
+
+The response returns the request values with `receiptRequired`. It is `false`
+when **Allow No Receipt** is enabled and the amount in local currency is below
+the category's **Amount Limit for No Receipt**, or when the category's
+attachment enforcement is `Warning` or blank, because a missing receipt then
+never blocks release. Otherwise it is `true`: the expense report can't be
+released without a receipt or a current no receipt declaration. The amount is
+converted to local currency with the exchange rate on `expenseDate`, or on the
+work date when the date is blank. `expenseCategory` and a non-zero `amount` are
+required. `currencyCode` and `expenseDate` can be
+omitted for local currency amounts. As on `expenses`, a `currencyCode` equal to
+the LCY code is treated as local currency, and the response returns the LCY
+code for local currency amounts.
+
+The check saves nothing and uses no number series. It uses the same procedures
+(codeunit **EA Receipt Requirement**) that expenses and expense report lines
+use to calculate the currency factor, the LCY amount and the no receipt type,
+so its result matches a saved expense. It fails like expense validation: the
+category must be filled in and active, the currency must exist and have an
+exchange rate on the date. For a card expense report line, send the line's
+category, amount, currency and date. The endpoint supports `$batch`. The
+`ReceiptCompliance` capability (ordinal 16) reports that it's available; like
+`NoReceipt`, it requires **Allow No Receipt**.
+
 ## Regression coverage
 
 `Expense No Receipt API Test` covers top-level and scoped blank drafts, additive fields, default
-enum serialization, currency-only PATCH, and explicit-attestation action
-parameters. `Expense No Rule Test` covers strict LCY thresholds, category and
+enum serialization, currency-only PATCH, explicit-attestation action
+parameters, and receipt requirement checks. `Expense No Rule Test` covers strict LCY thresholds, category and
 setup changes, stale declarations, generation/regeneration/cancellation,
 original-receipt and Open-only guards, and the automatic transition from lost
 receipt to exemption. `Expense Capabilities API Test` verifies the company
 setting in both states.
 
 These AL tests require the existing Business Central test environment.
+
+# Interim approval controls
+
+## Available approvers
+
+Use `GET expenseUsers({id})/availableApprovers` to list expense users with
+`canApprove: true` and an employee link. The parent expense user is included
+if they meet these conditions. The collection is read-only and supports standard OData
+filtering, paging, and `$expand=availableApprovers`.
+
+Each entry exposes the same scalar fields as `expenseUsers`: `id`, `number`,
+`employeeNumber`, `name`, `eMail`, `jobTitle`, `canApprove`, `employeeStatus`,
+`approvalLimitLCY`, and `unlimitedApproval`. Caller filters can't override
+the approval or employee-link constraints.
+
+This is a company-wide lookup, not a report-specific eligibility check.
+It doesn't filter by report amount, final approver, or alternate coverage,
+and it isn't gated by **Allow Interim Approvers**. Assignment and submission
+continue to enforce their existing validation.
+
+The top-level `availableApprovers` collection returns the same approver list.
+`Expense Users API Test` covers nested navigation, conflicting caller
+filters, and parent inclusion when expanding multiple expense users.
+
+## Assignment setting
+
+**Configure Expense Agent / Allow Interim Approvers** controls new interim
+approver assignments. It's enabled by default for new and upgraded setups.
+The `expenseCapabilities` entry `interimApprover` uses capability ordinal 12
+and reports this setting.
+
+When assignment is blocked, authorized agent administrators can open
+**Configure Expense Agent** from the error. Other users receive the same
+validation message without navigation. The action doesn't enable the setting.
+
+Assignments are allowed while a report is Released or Pending Approval.
+`submitAndAssignInterimApprover` releases the report, assigns the selected
+interim approver, and then submits in one transaction. Submission routes
+directly to the interim approver or their active alternate.
+Disabling the setting preserves existing approvals and alternate coverage.
+Resubmitting a report while the setting is disabled clears stale interim
+assignments.
+
+## Approval action outcomes
+
+Use these additive bound actions when the caller needs the approval result:
+
+- `Microsoft.NAV.approvedExpenseReportWithOutcome`, with `approverExpenseUserNo`.
+- `Microsoft.NAV.approvedExpenseReportWithPolicyOverrideAndOutcome`, with
+  `approverExpenseUserNo` and `skipPolicyValidation`.
+
+Before calling either action, query `expenseCapabilities` and check that
+`ApprovalsWithOutcome` is present with `isEnabled: true`. This capability
+always reports true when the outcome actions are supported, independently
+of the **Allow Interim Approvers** setting. If it's absent or false, use the
+existing actions without an outcome; don't infer completion from a later 404.
+
+`InterimApprover` remains tied to **Allow Interim Approvers** and controls
+new interim assignments, not whether outcome actions are available. Compare
+capability names case-insensitively because they're stored as BC Code values.
+
+POST the action under `expenseReports({reportId})` using the existing
+`microsoft/expense/beta` API. The existing actions without an outcome remain
+unchanged. The new actions use the same approval permissions, active-approver
+checks, and policy validation. Only the explicit override can skip policy
+validation.
+
+The AL action returns JSON text as an OData scalar with HTTP 200. Read the
+response's `value` string and parse it as JSON:
+
+```json
+{
+  "reportId": "00000000-0000-0000-0000-000000000001",
+  "bcStatus": "Interim_x0020_Approved",
+  "approvalComplete": false,
+  "nextApproverExpenseUserNo": "APPROVER-002"
+}
+```
+
+Full approval returns `bcStatus: "Approved"`, `approvalComplete: true`, and
+`nextApproverExpenseUserNo: null`. The outcome is captured from the updated
+report in the action, not from a later GET. It identifies the active next
+approver, including alternate coverage.
+
+An interim-approved report is still awaiting approval. Keep it pending in
+the caller's public model, notify the returned next approver, and send a
+completion email only when `approvalComplete` is true. Callers must deduplicate
+notifications for the same approval attempt.
+
+The acting approver's report navigation can stop returning the report after
+either a handoff or full approval. Don't interpret a 404 as an approval
+outcome or broaden that view's filter. Errors from approval are propagated
+instead of returning a success-shaped outcome.
+
+An unexpected post-approval status raises an internal error. BC retains the
+diagnostic status in telemetry rather than exposing it as a client error.
+Approval may already be committed when this error occurs; don't assume
+failure means the report is unchanged or retry without reconciling its state.
+
+`Expense Reports API Test` covers the OData scalar response, handoff through
+the approver view, final and single-stage approval, active final alternates,
+policy override, and rejection of inactive approvers. These tests require
+the existing Business Central test environment.
+
+# Reserved codeunit IDs
+
+Do not use codeunit IDs 6913-6921 or 6977 in the Expense Agent apps. They belong to the
+deprecated `Expense Agent (<country>)` apps in `src/Apps/<country>/ExpenseAgent_<country>`,
+which are no longer built but can still be installed on tenants. Reusing one of these IDs
+makes installs, upgrades and hotfixes fail with "The application object of type 'CodeUnit'
+with the ID '<id>' is defined in multiple apps". The compiler does not catch this.

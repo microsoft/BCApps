@@ -65,6 +65,7 @@ report 10032 "IRS 1099 Print"
                 var
                     VendorBankAccount: Record "Vendor Bank Account";
                 begin
+                    VendorBankAccount.SetLoadFields("Bank Account No.");
                     if Vendor."Preferred Bank Account Code" <> '' then
                         VendorBankAccount.Get(Vendor."No.", Vendor."Preferred Bank Account Code");
                     BankAccountNo := VendorBankAccount."Bank Account No.";
@@ -72,6 +73,11 @@ report 10032 "IRS 1099 Print"
                         FATCARequirementText := 'Yes'
                     else
                         FATCARequirementText := 'No';
+                end;
+
+                trigger OnPreDataItem()
+                begin
+                    Vendor.AddLoadFields("Preferred Bank Account Code", "FATCA Requirement");
                 end;
             }
 
