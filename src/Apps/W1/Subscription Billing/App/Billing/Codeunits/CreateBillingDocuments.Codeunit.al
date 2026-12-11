@@ -710,12 +710,12 @@ codeunit 8060 "Create Billing Documents"
         PurchaseHeader.Insert(true);
         PurchaseHeader.SetHideValidationDialog(true);
         PurchaseHeader."Recurring Billing" := true;
+        // Header is still being built; subscribers (e.g. IRS 1099) may call Modify(true) during validation.
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
         PurchaseHeader.Validate("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
         PurchaseHeader.Validate("Buy-from Vendor No.", VendorContract."Buy-from Vendor No.");
         if PurchaseHeader."Pay-to Vendor No." <> VendorContract."Pay-to Vendor No." then
             PurchaseHeader.Validate("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
-        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
         OldPurchaseHeader := PurchaseHeader;
         PurchaseHeader.TransferFields(VendorContract, false);
         PurchaseHeader."Recurring Billing" := true;
@@ -725,9 +725,7 @@ codeunit 8060 "Create Billing Documents"
         PurchaseHeader."Receiving No." := OldPurchaseHeader."Receiving No.";
         PurchaseHeader."Receiving No. Series" := OldPurchaseHeader."Receiving No. Series";
         PurchaseHeader."No. Printed" := 0;
-        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
         PurchaseHeader.Validate("Posting Date", PostingDate);
-        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
         PurchaseHeader.Validate("Document Date", DocumentDate);
         PurchaseHeader.Validate("Currency Code");
         if PurchaseHeader."Payment Terms Code" <> OldPurchaseHeader."Payment Terms Code" then
@@ -736,7 +734,6 @@ codeunit 8060 "Create Billing Documents"
         TranslationHelper.SetGlobalLanguageByCode(PurchaseHeader."Language Code");
         PurchaseHeader."Posting Description" := VendorContractLbl + ' ' + VendorContract."No.";
         TranslationHelper.RestoreGlobalLanguage();
-        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
         OnAfterCreatePurchaseHeaderFromContract(VendorContract, PurchaseHeader);
         PurchaseHeader.Modify(false);
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
@@ -786,14 +783,12 @@ codeunit 8060 "Create Billing Documents"
         PurchaseHeader.Validate("Pay-to Vendor No.", VendorNo);
         PurchaseHeader.Validate("Buy-from Vendor No.", VendorNo);
         PurchaseHeader.Validate("Posting Date", PostingDate);
-        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
         PurchaseHeader.Validate("Document Date", DocumentDate);
         PurchaseHeader.Validate("Currency Code");
         PurchaseHeader."Assigned User ID" := CopyStr(UserId(), 1, MaxStrLen(SalesHeader."Assigned User ID"));
         TranslationHelper.SetGlobalLanguageByCode(PurchaseHeader."Language Code");
         PurchaseHeader."Posting Description" := VendorContractLbl + ' ' + TempBillingLine."Subscription Contract No.";
         TranslationHelper.RestoreGlobalLanguage();
-        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
         OnAfterCreatePurchaseHeaderForVendorNo(PurchaseHeader, TempBillingLine."Subscription Contract No.");
         PurchaseHeader.Modify(false);
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
