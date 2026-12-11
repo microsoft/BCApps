@@ -1,7 +1,10 @@
-#pragma warning disable AL0432
 #if not CLEAN30
+#pragma warning disable AL0432
 codeunit 161413 "Create Delivery Reminders"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Delivery reminder functionality has moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
 
     trigger OnRun()
     begin
@@ -17,6 +20,7 @@ codeunit 161413 "Create Delivery Reminders"
         XDEFAULT: Label 'DEFAULT';
         XCRONUSDEF: Label 'Cronus Default Delivery Remind';
 
+    [Obsolete('Delivery reminder functionality has moved to the Delivery Reminders app.', '30.0')]
     procedure CreateDeliveryReminderTerm(DCode: Code[10]; DDescription: Text[30]; DMaxNo: Integer)
     var
         DeliveryReminderTerm: Record "Delivery Reminder Term";
@@ -28,6 +32,7 @@ codeunit 161413 "Create Delivery Reminders"
         if not DeliveryReminderTerm.Insert() then;
     end;
 
+    [Obsolete('Delivery reminder functionality has moved to the Delivery Reminders app.', '30.0')]
     procedure CreateDeliveryReminderLevel(DCode: Code[10]; DNo: Integer; DDue: Text[30])
     var
         DeliveryReminderLevel: Record "Delivery Reminder Level";
@@ -39,6 +44,7 @@ codeunit 161413 "Create Delivery Reminders"
         if not DeliveryReminderLevel.Insert() then;
     end;
 
+    [Obsolete('Delivery reminder functionality has moved to the Delivery Reminders app.', '30.0')]
     procedure ChangePurchaseAndPayablesSetup()
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
@@ -48,5 +54,5 @@ codeunit 161413 "Create Delivery Reminders"
         PurchasesPayablesSetup.Modify();
     end;
 }
-#endif
 #pragma warning restore AL0432
+#endif
