@@ -652,7 +652,7 @@ codeunit 134259 "Bank Pmt. Appl. Algorithm II"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure MockDirectDebitCollectionEntry(var DirectDebitCollectionEntry: Record "Direct Debit Collection Entry"; BankAccountNo: Code[20]; CustLedgerEntryNo: Integer; DDCollectionStatus: Option; DDCollectionEntryStatus: Option)
+    local procedure MockDirectDebitCollectionEntry(var DirectDebitCollectionEntry: Record "Direct Debit Collection Entry"; BankAccountNo: Code[20]; CustLedgerEntryNo: BigInteger; DDCollectionStatus: Option; DDCollectionEntryStatus: Option)
     var
         DirectDebitCollection: Record "Direct Debit Collection";
     begin

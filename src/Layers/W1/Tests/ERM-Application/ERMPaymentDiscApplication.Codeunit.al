@@ -990,7 +990,7 @@ codeunit 134914 "ERM Payment Disc Application"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure GetVendApplTransactionNo(VendorNo: Code[20]; PaymentNo: Code[20]): Integer
+    local procedure GetVendApplTransactionNo(VendorNo: Code[20]; PaymentNo: Code[20]): BigInteger
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -1001,7 +1001,7 @@ codeunit 134914 "ERM Payment Disc Application"
         exit(DetailedVendorLedgEntry."Transaction No.");
     end;
 
-    local procedure GetCustApplTransactionNo(CustomerNo: Code[20]; PaymentNo: Code[20]): Integer
+    local procedure GetCustApplTransactionNo(CustomerNo: Code[20]; PaymentNo: Code[20]): BigInteger
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

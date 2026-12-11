@@ -23,7 +23,7 @@ table 10038 "IRS 1099 Form Doc. Line Detail"
         field(5; "Line No."; Integer)
         {
         }
-        field(6; "Vendor Ledger Entry No."; Integer)
+        field(6; "Vendor Ledger Entry No."; BigInteger)
         {
         }
         field(100; "Document Type"; Enum "Gen. Journal Document Type")

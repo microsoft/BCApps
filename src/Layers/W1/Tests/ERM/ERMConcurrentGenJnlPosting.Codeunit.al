@@ -43,10 +43,10 @@ codeunit 134080 "ERM Concurrent Gen.Jnl.Posting"
         Assert: Codeunit Assert;
         IsInitialized: Boolean;
         CaptureNextVATEntryNo: Boolean;
-        InsertedVATEntryNo: Integer;
-        EventNextVATEntryNo: Integer;
+        InsertedVATEntryNo: BigInteger;
+        EventNextVATEntryNo: BigInteger;
         ReserveSummarizedVATGLEntryNo: Boolean;
-        ReservedSummarizedVATGLEntryNo: Integer;
+        ReservedSummarizedVATGLEntryNo: BigInteger;
 
     [Test]
     [Scope('OnPrem')]
@@ -55,7 +55,7 @@ codeunit 134080 "ERM Concurrent Gen.Jnl.Posting"
         GenJournalLine: Record "Gen. Journal Line";
         GLEntry: Record "G/L Entry";
         GLRegister: Record "G/L Register";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         LastGLRegisterNo: Integer;
     begin
         // [FEATURE] [Gen. Journal] [Concurrent Posting]
@@ -94,7 +94,7 @@ codeunit 134080 "ERM Concurrent Gen.Jnl.Posting"
         GenJournalLine: Record "Gen. Journal Line";
         GLEntry: Record "G/L Entry";
         GLRegister: Record "G/L Register";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         LastGLRegisterNo: Integer;
     begin
         // [FEATURE] [Gen. Journal] [Legacy Posting]
@@ -133,8 +133,8 @@ codeunit 134080 "ERM Concurrent Gen.Jnl.Posting"
         SalesHeader: Record "Sales Header";
         GLEntry: Record "G/L Entry";
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        LastGLEntryNo: Integer;
-        LastDtldEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
+        LastDtldEntryNo: BigInteger;
     begin
         // [FEATURE] [Sales] [Concurrent Posting]
         // [SCENARIO] Posting a Sales Invoice with "Use Concurrent Posting" = TRUE creates G/L entries and Detailed Cust. Ledg. entries.
@@ -177,8 +177,8 @@ codeunit 134080 "ERM Concurrent Gen.Jnl.Posting"
         PurchaseHeader: Record "Purchase Header";
         GLEntry: Record "G/L Entry";
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        LastGLEntryNo: Integer;
-        LastDtldEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
+        LastDtldEntryNo: BigInteger;
     begin
         // [FEATURE] [Purchase] [Concurrent Posting]
         // [SCENARIO] Posting a Purchase Invoice with "Use Concurrent Posting" = TRUE creates G/L entries and Detailed Vendor Ledg. entries.
@@ -332,8 +332,8 @@ codeunit 134080 "ERM Concurrent Gen.Jnl.Posting"
         GenJournalBatch: Record "Gen. Journal Batch";
         VATEntry: Record "VAT Entry";
         GLEntry: Record "G/L Entry";
-        LastGLEntryNo: Integer;
-        LastVATEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
+        LastVATEntryNo: BigInteger;
     begin
         // [FEATURE] [VAT] [Concurrent Posting]
         // [SCENARIO] Posting a journal line with VAT with "Use Concurrent Posting" = TRUE creates both G/L entries and VAT entries.
@@ -499,7 +499,7 @@ codeunit 134080 "ERM Concurrent Gen.Jnl.Posting"
         GenJournalLine: Record "Gen. Journal Line";
         GLEntry: Record "G/L Entry";
         GLRegister: Record "G/L Register";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         LastGLRegisterNo: Integer;
         EntryCount: Integer;
     begin
@@ -631,7 +631,7 @@ codeunit 134080 "ERM Concurrent Gen.Jnl.Posting"
         GLEntry: Record "G/L Entry";
         ItemLedgerEntry: Record "Item Ledger Entry";
         GLRegister: Record "G/L Register";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         LastGLRegisterNo: Integer;
     begin
         // [FEATURE] [Sales] [Inventory] [Concurrent Posting]
@@ -830,7 +830,7 @@ codeunit 134080 "ERM Concurrent Gen.Jnl.Posting"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", OnAfterInsertVATEntry, '', false, false)]
-    local procedure CaptureNextEntryNoOnAfterInsertVATEntry(GenJnlLine: Record "Gen. Journal Line"; VATEntry: Record "VAT Entry"; GLEntryNo: Integer; var NextEntryNo: Integer; var TempGLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link" temporary)
+    local procedure CaptureNextEntryNoOnAfterInsertVATEntry(GenJnlLine: Record "Gen. Journal Line"; VATEntry: Record "VAT Entry"; GLEntryNo: BigInteger; var NextEntryNo: BigInteger; var TempGLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link" temporary)
     begin
         if not CaptureNextVATEntryNo then
             exit;

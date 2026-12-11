@@ -3230,7 +3230,7 @@ codeunit 137287 "SCM Inventory Costing II"
         ResLedgerEntry.Insert();
     end;
 
-    local procedure MockValueEntries(ItemLedgerEntryNo: Integer; SourceType: Enum "Analysis Source Type"; SourceNo: Code[20]; DimValue1: Code[20]; DimValue2: Code[20]) ExpectedResult: Decimal
+    local procedure MockValueEntries(ItemLedgerEntryNo: BigInteger; SourceType: Enum "Analysis Source Type"; SourceNo: Code[20]; DimValue1: Code[20]; DimValue2: Code[20]) ExpectedResult: Decimal
     var
         ValueEntry: Record "Value Entry";
         RecRef: RecordRef;

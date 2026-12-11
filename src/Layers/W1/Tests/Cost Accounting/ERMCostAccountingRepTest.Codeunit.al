@@ -1404,7 +1404,7 @@ codeunit 134392 "ERM Cost Accounting Rep - Test"
         LibraryReportDataset.AssertCurrentRowValueEquals('TargetCostCenter_CostAllocTarget', CostAllocationTarget."Target Cost Center");
     end;
 
-    local procedure VerifyCostRegisterReport(FromCostEntryNo: Integer)
+    local procedure VerifyCostRegisterReport(FromCostEntryNo: BigInteger)
     var
         CostEntry: Record "Cost Entry";
     begin

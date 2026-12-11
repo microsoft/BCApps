@@ -556,7 +556,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
         StatementAmount: Decimal;
         CustomerNo: Code[20];
-        CustLedgerEntryNo: Integer;
+        CustLedgerEntryNo: BigInteger;
         DimSetID: Integer;
     begin
         // [FEATURE] [Customer]
@@ -594,7 +594,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
         StatementAmount: Decimal;
         VendorNo: Code[20];
-        VendLedgerEntryNo: Integer;
+        VendLedgerEntryNo: BigInteger;
         DimSetID: Integer;
     begin
         // [FEATURE] [Vendor]
@@ -2128,7 +2128,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         GenJnlLine: Record "Gen. Journal Line";
         BankAccReconciliation: Record "Bank Acc. Reconciliation";
         BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Employee]
         // [SCENARIO 325315] User is able to use Employee for payment reconciliation journal
@@ -2368,7 +2368,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         GenJnlLine: Record "Gen. Journal Line";
         BankAccReconciliation: Record "Bank Acc. Reconciliation";
         BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         Amount: Decimal;
     begin
         // [FEATURE] [Employee]
@@ -2478,8 +2478,8 @@ codeunit 134141 "ERM Bank Reconciliation"
         AccountTypes: array[2] of Enum "Gen. Journal Account Type";
         AccountNos: array[2] of Code[20];
         TransactionAmounts: array[2] of Decimal;
-        CustLedgerEntryNo: Integer;
-        VendLedgerEntryNo: Integer;
+        CustLedgerEntryNo: BigInteger;
+        VendLedgerEntryNo: BigInteger;
     begin
         // [FEATURE] [Bank Account Statement]
         // [SCENARIO 395469] "Balance Last Statement" and "Statement Ending Balance" of Bank Account Statement when post one Reconciliation Journal with two lines.
@@ -2512,8 +2512,8 @@ codeunit 134141 "ERM Bank Reconciliation"
         AccountNos: array[2] of Code[20];
         TransactionAmounts: array[2] of Decimal;
         StatementEndingBalance: Decimal;
-        CustLedgerEntryNo: Integer;
-        VendLedgerEntryNo: Integer;
+        CustLedgerEntryNo: BigInteger;
+        VendLedgerEntryNo: BigInteger;
     begin
         // [FEATURE] [Bank Account Statement] [Payment Reconciliation Journal]
         // [SCENARIO 395469] Stan can specify statement's ending balance when he post payment reconciliation journal
@@ -4897,7 +4897,7 @@ codeunit 134141 "ERM Bank Reconciliation"
     local procedure PrepareBankAccReconciliationWithPostPaymentsOnly(var BankAccReconciliation: Record "Bank Acc. Reconciliation"; BankAccountNo: Code[20]; PostPaymentsOnly: Boolean)
     var
         BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
-        CustLedgerEntryNo: Integer;
+        CustLedgerEntryNo: BigInteger;
         CustNo: Code[20];
         StatementAmount: Decimal;
     begin
@@ -5048,7 +5048,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         Employee.Modify(true);
     end;
 
-    local procedure CreateAndPostSalesInvoice(var CustomerNo: Code[20]; var CustLedgerEntryNo: Integer; var RemainingAmount: Decimal)
+    local procedure CreateAndPostSalesInvoice(var CustomerNo: Code[20]; var CustLedgerEntryNo: BigInteger; var RemainingAmount: Decimal)
     var
         SalesHeader: Record "Sales Header";
         CustLedgerEntry: Record "Cust. Ledger Entry";
@@ -5063,7 +5063,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         RemainingAmount := CustLedgerEntry."Remaining Amount";
     end;
 
-    local procedure CreateAndPostPurchaseInvoice(var VendorNo: Code[20]; var VendLedgerEntryNo: Integer; var RemainingAmount: Decimal)
+    local procedure CreateAndPostPurchaseInvoice(var VendorNo: Code[20]; var VendLedgerEntryNo: BigInteger; var RemainingAmount: Decimal)
     var
         PurchaseHeader: Record "Purchase Header";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
@@ -5287,7 +5287,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
         CustomerNo: Code[20];
         StatementAmount: Decimal;
-        CustLedgerEntryNo: Integer;
+        CustLedgerEntryNo: BigInteger;
     begin
         CreateAndPostSalesInvoice(CustomerNo, CustLedgerEntryNo, StatementAmount);
         CreateApplyBankAccReconcilationLine(
@@ -5335,7 +5335,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         BankAccReconciliationLine.Validate("Account Type", AccountType);
     end;
 
-    local procedure MockAppliedPmtEntry(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; AppliesToEntryNo: Integer; NewDescription: Text[50])
+    local procedure MockAppliedPmtEntry(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; AppliesToEntryNo: BigInteger; NewDescription: Text[50])
     var
         AppliedPaymentEntry: Record "Applied Payment Entry";
     begin
@@ -5385,7 +5385,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         exit(LibraryDimension.CreateDimSet(DimSetID, Dimension.Code, DimensionValue.Code));
     end;
 
-    local procedure ApplyBankAccReconcilationLine(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; LedgerEntryNo: Integer; AccountType: Enum "Gen. Journal Account Type"; Description: Text[50]): Integer
+    local procedure ApplyBankAccReconcilationLine(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; LedgerEntryNo: BigInteger; AccountType: Enum "Gen. Journal Account Type"; Description: Text[50]): Integer
     var
         AppliedPaymentEntry: Record "Applied Payment Entry";
     begin
@@ -5414,7 +5414,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         BankAccReconLine.Find();
     end;
 
-    local procedure ApplyBankAccReconLineToEmployee(var BankAccReconLine: Record "Bank Acc. Reconciliation Line"; AccountNo: Code[20]; LedgerEntryNo: Integer)
+    local procedure ApplyBankAccReconLineToEmployee(var BankAccReconLine: Record "Bank Acc. Reconciliation Line"; AccountNo: Code[20]; LedgerEntryNo: BigInteger)
     var
         AppliedPaymentEntry: Record "Applied Payment Entry";
     begin
@@ -5847,7 +5847,7 @@ codeunit 134141 "ERM Bank Reconciliation"
         Assert.AreEqual(ExpectedAmount, GLEntry."Source Currency Amount", 'G/L entry source currency amount must use currency rounding precision.');
     end;
 
-    local procedure VerifyGLEntryWithDescriptionExists(LastEntryNo: Integer; Description: Text[50])
+    local procedure VerifyGLEntryWithDescriptionExists(LastEntryNo: BigInteger; Description: Text[50])
     var
         GLEntry: Record "G/L Entry";
     begin

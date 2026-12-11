@@ -148,7 +148,7 @@ codeunit 139351 "Day Book Reports"
         CustLedgerEntry.Modify();
     end;
 
-    local procedure MockDetailedCustomerLedgerEntry(CustLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure MockDetailedCustomerLedgerEntry(CustLedgerEntryNo: BigInteger; TransactionNo: Integer): Integer
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -198,7 +198,7 @@ codeunit 139351 "Day Book Reports"
         VendorLedgerEntry.Modify();
     end;
 
-    local procedure MockDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure MockDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; TransactionNo: Integer): Integer
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

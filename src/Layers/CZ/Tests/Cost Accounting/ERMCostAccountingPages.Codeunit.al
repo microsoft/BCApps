@@ -39,7 +39,7 @@
         InvalidColumnCaptionError: Label 'Period in columns caption were not updated according to the view by filter.';
         CostTypeNo: Code[20];
         ActionFilter: Option SetValue,Verify;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         FailedToGetTheExpectedValidationError: Label 'Failed to get the expected validation error.';
         TestValidation: Label 'TestValidation';
         CostTypeFilterDefinition: Label '%1..%2', Comment = '%1 - Field Value;%2 - Field Value', Locked = true;

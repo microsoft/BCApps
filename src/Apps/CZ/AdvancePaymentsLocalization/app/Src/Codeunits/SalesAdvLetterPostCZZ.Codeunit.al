@@ -42,7 +42,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ";
         CustLedgerEntryPayment: Record "Cust. Ledger Entry";
         Amount, AmountLCY : Decimal;
-        GLEntryNo: Integer;
+        GLEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -134,7 +134,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         CustLedgerEntryAdv: Record "Cust. Ledger Entry";
         CustLedgerEntryPay: Record "Cust. Ledger Entry";
-        GLEntryNo: Integer;
+        GLEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -247,7 +247,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         SalesAdvLetterEntryCZZ2: Record "Sales Adv. Letter Entry CZZ";
         SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ";
         VATPostingSetup: Record "VAT Posting Setup";
-        GLEntryNo, VATEntryNo : Integer;
+        GLEntryNo, VATEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -353,7 +353,8 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         AdvancePostingParametersCZZ2: Record "Advance Posting Parameters CZZ";
         VATPostingSetup: Record "VAT Posting Setup";
         GenJournalLine: Record "Gen. Journal Line";
-        EntryNo, GLEntryNo, VATEntryNo : Integer;
+        EntryNo: Integer;
+        GLEntryNo, VATEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -599,7 +600,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         TempAdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ" temporary;
         VATPostingSetup: Record "VAT Posting Setup";
         ExchRateAmount, ExchRateVATAmount : Decimal;
-        GLEntryNo, VATEntryNo : Integer;
+        GLEntryNo, VATEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -842,7 +843,8 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         AdvancePostingParametersCZZ2: Record "Advance Posting Parameters CZZ";
         GenJournalLine: Record "Gen. Journal Line";
         VATPostingSetup: Record "VAT Posting Setup";
-        EntryNo, GLEntryNo, VATEntryNo : Integer;
+        EntryNo: Integer;
+        GLEntryNo, VATEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -919,7 +921,8 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         GenJournalLine: Record "Gen. Journal Line";
         CustLedgerEntry: Record "Cust. Ledger Entry";
         CustLedgerEntryInv: Record "Cust. Ledger Entry";
-        EntryNo, GLEntryNo : Integer;
+        EntryNo: Integer;
+        GLEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1006,7 +1009,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ";
         SourceCodeSetup: Record "Source Code Setup";
         NoSeriesBatch: Codeunit "No. Series - Batch";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         GetDocNoFromNoSeries: Boolean;
         IsHandled: Boolean;
     begin
@@ -1075,7 +1078,8 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         CustLedgerEntry2: Record "Cust. Ledger Entry";
         RemainingAmount, RemainingAmountLCY : Decimal;
-        EntryNo, GLEntryNo : Integer;
+        EntryNo: Integer;
+        GLEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1189,7 +1193,8 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         TempAdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ" temporary;
         CustLedgerEntry: Record "Cust. Ledger Entry";
         CustLedgerEntry2: Record "Cust. Ledger Entry";
-        EntryNo, GLEntryNo : Integer;
+        EntryNo: Integer;
+        GLEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1307,7 +1312,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         VATPostingSetup: Record "VAT Posting Setup";
         SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ";
         CalcVATAmountLCY, CalcAmountLCY, ExchRateAmount, ExchRateVATAmount, AmountToUse : Decimal;
-        GLEntryNo, VATEntryNo : Integer;
+        GLEntryNo, VATEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1478,7 +1483,8 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ")
     var
         GenJournalLine: Record "Gen. Journal Line";
-        EntryNo, GLEntryNo : Integer;
+        EntryNo: Integer;
+        GLEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1582,7 +1588,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         Amount: Decimal;
         VATAmount: Decimal;
         RelatedEntryNo: Integer;
-        RelatedDetEntryNo: Integer;
+        RelatedDetEntryNo: BigInteger;
         Correction: Boolean;
         AuxiliaryEntry: Boolean;
         var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
@@ -1590,7 +1596,8 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     var
         GenJournalLine: Record "Gen. Journal Line";
         SourceCodeSetup: Record "Source Code Setup";
-        EntryNo, GLEntryNo : Integer;
+        EntryNo: Integer;
+        GLEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1964,7 +1971,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
         var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         UseAdvLetterVATAccounts: Boolean;
         UseEmptyDocumentType: Boolean;
-        ActivateGenJnlCheckLnHandler: Boolean) GLEntryNo: Integer
+        ActivateGenJnlCheckLnHandler: Boolean) GLEntryNo: BigInteger
     var
         DocumentTypeHandlerCZZ: Codeunit "Document Type Handler CZZ";
         GenJnlCheckLnHandlerCZZ: Codeunit "Gen.Jnl.-Check Ln. Handler CZZ";
@@ -2035,7 +2042,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvancePaymentOnAfterPostPaymentApplication(var SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; PostedGenJournalLine: Record "Gen. Journal Line"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvancePaymentOnAfterPostPaymentApplication(var SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; PostedGenJournalLine: Record "Gen. Journal Line"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2045,7 +2052,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvancePaymentOnAfterPostAdvancePayment(var SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; PostedGenJournalLine: Record "Gen. Journal Line"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvancePaymentOnAfterPostAdvancePayment(var SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; PostedGenJournalLine: Record "Gen. Journal Line"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2065,7 +2072,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvancePaymentUnlinkingOnAfterPostAdvancePaymentApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvancePaymentUnlinkingOnAfterPostAdvancePaymentApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2075,7 +2082,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvancePaymentUnlinkingOnAfterPostPaymentApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvancePaymentUnlinkingOnAfterPostPaymentApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2095,7 +2102,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvancePaymentVATOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvancePaymentVATOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2105,7 +2112,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvancePaymentVATOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvancePaymentVATOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2125,7 +2132,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvancePaymentVATUnlinkingOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvancePaymentVATUnlinkingOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2135,7 +2142,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvancePaymentVATUnlinkingOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvancePaymentVATUnlinkingOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2180,7 +2187,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvanceCreditMemoVATOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvanceCreditMemoVATOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2190,7 +2197,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvanceCreditMemoVATOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvanceCreditMemoVATOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2230,7 +2237,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvanceLetterEntryVATUsageUnapplyingOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvanceLetterEntryVATUsageUnapplyingOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2240,7 +2247,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvanceLetterEntryVATUsageUnapplyingOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvanceLetterEntryVATUsageUnapplyingOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2260,7 +2267,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvanceLetterEntryUsageUnapplyingOnAfterPostAdvancePaymentApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvanceLetterEntryUsageUnapplyingOnAfterPostAdvancePaymentApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2270,7 +2277,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvanceLetterEntryUsageUnapplyingOnAfterPostInvoiceApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvanceLetterEntryUsageUnapplyingOnAfterPostInvoiceApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2300,7 +2307,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvanceLetterEntryClosingOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; CustLedgerEntry: Record "Cust. Ledger Entry"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvanceLetterEntryClosingOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; CustLedgerEntry: Record "Cust. Ledger Entry"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2310,7 +2317,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostAdvanceLetterEntryClosingOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; CustLedgerEntry: Record "Cust. Ledger Entry"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostAdvanceLetterEntryClosingOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; CustLedgerEntry: Record "Cust. Ledger Entry"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2330,7 +2337,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnReverseAdvancePaymentOnAfterPostInvoiceApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; CustLedgerEntry: Record "Cust. Ledger Entry"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnReverseAdvancePaymentOnAfterPostInvoiceApplication(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; CustLedgerEntry: Record "Cust. Ledger Entry"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2340,7 +2347,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnReverseAdvancePaymentOnAfterPostAdvancePaymentUsage(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; CustLedgerEntry: Record "Cust. Ledger Entry"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnReverseAdvancePaymentOnAfterPostAdvancePaymentUsage(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; CustLedgerEntry: Record "Cust. Ledger Entry"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2360,7 +2367,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnReverseAdvancePaymentVATOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnReverseAdvancePaymentVATOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2370,7 +2377,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnReverseAdvancePaymentVATOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; var SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnReverseAdvancePaymentVATOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; var SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; var AdvancePostingBufferCZZ: Record "Advance Posting Buffer CZZ"; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2395,7 +2402,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostExchangeRateOnAfterPostVATBase(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostExchangeRateOnAfterPostVATBase(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2405,7 +2412,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostExchangeRateOnAfterPostVATAmount(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostExchangeRateOnAfterPostVATAmount(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2415,7 +2422,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostExchangeRateOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostExchangeRateOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2425,7 +2432,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforePostUnrealizedExchangeRate(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; RelatedEntryNo: Integer; RelatedDetEntryNo: Integer; Correction: Boolean; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; var IsHandled: Boolean)
+    local procedure OnBeforePostUnrealizedExchangeRate(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; RelatedEntryNo: Integer; RelatedDetEntryNo: BigInteger; Correction: Boolean; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; var IsHandled: Boolean)
     begin
     end;
 
@@ -2440,7 +2447,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostUnrealizedExchangeRateOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostUnrealizedExchangeRateOnAfterPost(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2450,7 +2457,7 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostUnrealizedExchangeRateOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
+    local procedure OnPostUnrealizedExchangeRateOnAfterPostBalance(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ"; SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ"; VATPostingSetup: Record "VAT Posting Setup"; Amount: Decimal; VATAmount: Decimal; AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; GenJournalLine: Record "Gen. Journal Line")
     begin
     end;
 
@@ -2475,12 +2482,12 @@ codeunit 31143 "Sales Adv. Letter-Post CZZ"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeRunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var GLEntryNo: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeRunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var GLEntryNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterRunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var GLEntryNo: Integer)
+    local procedure OnAfterRunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var GLEntryNo: BigInteger)
     begin
     end;
 

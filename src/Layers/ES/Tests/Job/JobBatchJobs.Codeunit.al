@@ -1993,7 +1993,7 @@
         exit(Job."Bill-to Customer No.");
     end;
 
-    local procedure FindItemLedgerEntryNo(ItemNo: Code[20]): Integer
+    local procedure FindItemLedgerEntryNo(ItemNo: Code[20]): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

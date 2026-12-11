@@ -378,7 +378,7 @@ table 6788 "Withholding Tax Entry"
             TableRelation =
             if ("Party Type" = const(Employee)) Employee;
         }
-        field(102; "Empl. Ledger Entry No."; Integer)
+        field(102; "Empl. Ledger Entry No."; BigInteger)
         {
             Caption = 'Employee Ledger Entry No.';
             Editable = false;

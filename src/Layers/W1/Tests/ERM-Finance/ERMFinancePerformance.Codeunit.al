@@ -1249,7 +1249,7 @@ codeunit 134923 "ERM Finance Performance"
     local procedure SetupAnalysisViewEntries(var AnalysisViewEntry: Record "Analysis View Entry"; AnalysisViewCode: Code[10]; GLAccountNo: Code[20]; StartingDate: Date; EndingDate: Date; PeriodLength: Option; AnalysisViewType: Option GLAccount,CashFlow)
     var
         PostingDate: Date;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         PostingDate := StartingDate;
         EntryNo := 1;
@@ -1263,7 +1263,7 @@ codeunit 134923 "ERM Finance Performance"
         until PostingDate > EndingDate;
     end;
 
-    local procedure CreateAnalysisViewEntry(var AnalysisViewEntry: Record "Analysis View Entry"; PostingDate: Date; AnalysisViewCode: Code[10]; GLAccountNo: Code[20]; Amount: Decimal; EntryNo: Integer; AnalysisViewType: Option GLAccount,CashFlow)
+    local procedure CreateAnalysisViewEntry(var AnalysisViewEntry: Record "Analysis View Entry"; PostingDate: Date; AnalysisViewCode: Code[10]; GLAccountNo: Code[20]; Amount: Decimal; EntryNo: BigInteger; AnalysisViewType: Option GLAccount,CashFlow)
     begin
         Clear(AnalysisViewEntry);
 

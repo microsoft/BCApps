@@ -85,7 +85,7 @@ table 12455 "Item Shipment Line"
             Editable = false;
             TableRelation = "Source Code";
         }
-        field(29; "Applies-to Entry"; Integer)
+        field(29; "Applies-to Entry"; BigInteger)
         {
             Caption = 'Applies-to Entry';
         }
@@ -226,7 +226,7 @@ table 12455 "Item Shipment Line"
             ObsoleteTag = '28.0';
         }
 #endif
-        field(5807; "Applies-from Entry"; Integer)
+        field(5807; "Applies-from Entry"; BigInteger)
         {
             Caption = 'Applies-from Entry';
             MinValue = 0;
@@ -237,7 +237,7 @@ table 12455 "Item Shipment Line"
             AutoFormatExpression = GetAdditionalCurrencyCode();
             Caption = 'Amount (ACY)';
         }
-        field(5819; "Applies-to Value Entry"; Integer)
+        field(5819; "Applies-to Value Entry"; BigInteger)
         {
             Caption = 'Applies-to Value Entry';
         }

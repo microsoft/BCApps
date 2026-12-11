@@ -303,7 +303,7 @@ codeunit 139179 "CRM Statistics Job Test"
         SalesInvHeader: Record "Sales Invoice Header";
         CustomerCard: TestPage "Customer Card";
         RemainingAmount: Decimal;
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         // [FEATURE] [Invoice] [Status] [UI]
         Initialize();
@@ -345,7 +345,7 @@ codeunit 139179 "CRM Statistics Job Test"
         SalesInvHeader: Record "Sales Invoice Header";
         CustomerList: TestPage "Customer List";
         RemainingAmount: Decimal;
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         // [FEATURE] [Invoice] [Status] [UI]
         Initialize();

@@ -461,7 +461,7 @@ codeunit 134922 "ERM Budget"
         GLBudgetName: Record "G/L Budget Name";
         GLAccount: Record "G/L Account";
         AnalysisView: Record "Analysis View";
-        LastBudgetEntryNo: Integer;
+        LastBudgetEntryNo: BigInteger;
     begin
         // Verify that Last Budget Entry No not change in Analysis View when we open the G/L Budget Entries Page.
 
@@ -1504,7 +1504,7 @@ codeunit 134922 "ERM Budget"
         GLBudgetName: Record "G/L Budget Name";
         GLBudgetEntriesPage: Page "G/L Budget Entries";
         GLBudgetEntries: TestPage "G/L Budget Entries";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [G/L Budget Entry] [UI]
         // [SCENARIO 228841] When G/L Budget Entries Page run with filter on "Business Unit Code", "Business Unit Code" length is not shortened
@@ -1695,7 +1695,7 @@ codeunit 134922 "ERM Budget"
         GLAccount: Record "G/L Account";
         GLBudgetEntry: Record "G/L Budget Entry";
         AnalysisView: Record "Analysis View";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [G/L Budget Entries]
         // [SCENARIO 254622] G/L Budget Entry Amount cannot be changed if Analysis Budget Entry exist.
@@ -1727,7 +1727,7 @@ codeunit 134922 "ERM Budget"
         GLAccount: Record "G/L Account";
         GLBudgetEntry: Record "G/L Budget Entry";
         AnalysisView: Record "Analysis View";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [G/L Budget Entries]
         // [SCENARIO 254622] G/L Budget Entry Date cannot be changed if Analysis Budget Entry exist.
@@ -1759,7 +1759,7 @@ codeunit 134922 "ERM Budget"
         GLAccount: Record "G/L Account";
         GLBudgetEntry: Record "G/L Budget Entry";
         AnalysisView: Record "Analysis View";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [G/L Budget Entries]
         // [SCENARIO 254622] G/L Budget Entry "G/L Account No." cannot be changed if Analysis Budget Entry exist.
@@ -2526,7 +2526,7 @@ codeunit 134922 "ERM Budget"
         end;
     end;
 
-    local procedure CreateGLBudgetEntry(GLBudgetName: Code[10]; AccountNo: Code[20]; Amount2: Decimal): Integer
+    local procedure CreateGLBudgetEntry(GLBudgetName: Code[10]; AccountNo: Code[20]; Amount2: Decimal): BigInteger
     var
         GLBudgetEntry: Record "G/L Budget Entry";
     begin
@@ -2633,7 +2633,7 @@ codeunit 134922 "ERM Budget"
         ImportItemBudgetFromExcel.RunModal();
     end;
 
-    local procedure UpdateAnalysisView(var AnalysisView: Record "Analysis View"; FirstChangedGLBudgetEntryNo: Integer)
+    local procedure UpdateAnalysisView(var AnalysisView: Record "Analysis View"; FirstChangedGLBudgetEntryNo: BigInteger)
     begin
         AnalysisView."Last Budget Entry No." := FirstChangedGLBudgetEntryNo - 1;
         AnalysisView.Modify();
@@ -3036,10 +3036,10 @@ codeunit 134922 "ERM Budget"
         GLBudgetEntries.Close();
     end;
 
-    local procedure CreateGLBudgetEntryOnGLBudgetEntriesPage(var GLBudgetEntries: TestPage "G/L Budget Entries"; GLBudgetName: Code[10]): Integer
+    local procedure CreateGLBudgetEntryOnGLBudgetEntriesPage(var GLBudgetEntries: TestPage "G/L Budget Entries"; GLBudgetName: Code[10]): BigInteger
     var
         GLBudgetEntry: Record "G/L Budget Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         GLBudgetEntries.New();
         EntryNo := LibraryUtility.GetNewRecNo(GLBudgetEntry, GLBudgetEntry.FieldNo("Entry No."));

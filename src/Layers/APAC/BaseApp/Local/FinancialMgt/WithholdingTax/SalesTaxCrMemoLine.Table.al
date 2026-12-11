@@ -62,7 +62,8 @@ table 28074 "Sales Tax Cr.Memo Line"
         field(6; "No."; Code[20])
         {
             Caption = 'No.';
-            TableRelation = if (Type = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if (Type = const("G/L Account")) "G/L Account"
             else
             if (Type = const(Item)) Item
             else
@@ -81,7 +82,8 @@ table 28074 "Sales Tax Cr.Memo Line"
         {
             Caption = 'Posting Group';
             Editable = false;
-            TableRelation = if (Type = const(Item)) "Inventory Posting Group"
+            TableRelation =
+            if (Type = const(Item)) "Inventory Posting Group"
             else
             if (Type = const("Fixed Asset")) "FA Posting Group";
         }
@@ -182,7 +184,7 @@ table 28074 "Sales Tax Cr.Memo Line"
             Caption = 'Unit Volume';
             DecimalPlaces = 0 : 5;
         }
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             Caption = 'Appl.-to Item Entry';
         }
@@ -208,7 +210,7 @@ table 28074 "Sales Tax Cr.Memo Line"
             Caption = 'Job No.';
             TableRelation = Job;
         }
-        field(46; "Appl.-to Job Entry"; Integer)
+        field(46; "Appl.-to Job Entry"; BigInteger)
         {
             Caption = 'Appl.-to Job Entry';
         }
@@ -362,7 +364,8 @@ table 28074 "Sales Tax Cr.Memo Line"
         field(5402; "Variant Code"; Code[10])
         {
             Caption = 'Variant Code';
-            TableRelation = if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
         }
         field(5403; "Bin Code"; Code[20])
         {
@@ -381,7 +384,8 @@ table 28074 "Sales Tax Cr.Memo Line"
         field(5407; "Unit of Measure Code"; Code[10])
         {
             Caption = 'Unit of Measure Code';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             "Unit of Measure";
         }
@@ -425,7 +429,8 @@ table 28074 "Sales Tax Cr.Memo Line"
         field(5706; "Unit of Measure (Cross Ref.)"; Code[10])
         {
             Caption = 'Unit of Measure (Cross Ref.)';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
         }
         field(5707; "Cross-Reference Type"; Option)
         {
@@ -440,7 +445,8 @@ table 28074 "Sales Tax Cr.Memo Line"
         field(5709; "Item Category Code"; Code[20])
         {
             Caption = 'Item Category Code';
-            TableRelation = if (Type = const(Item)) "Item Category";
+            TableRelation =
+            if (Type = const(Item)) "Item Category";
         }
         field(5710; Nonstock; Boolean)
         {
@@ -460,7 +466,7 @@ table 28074 "Sales Tax Cr.Memo Line"
             ObsoleteTag = '28.0';
         }
 #endif
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             Caption = 'Appl.-from Item Entry';
         }

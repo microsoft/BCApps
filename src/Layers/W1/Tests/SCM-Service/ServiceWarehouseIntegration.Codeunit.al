@@ -2066,7 +2066,7 @@ codeunit 136142 "Service Warehouse Integration"
     local procedure InsertWhseItemTrkgLine(WarehouseJournalLine: Record "Warehouse Journal Line"; Qty: Decimal; SerialNo: Code[5]; LotNo: Code[5])
     var
         WhseItemTrackingLine: Record "Whse. Item Tracking Line";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
     begin
         NextEntryNo := 1;
         if WhseItemTrackingLine.FindLast() then

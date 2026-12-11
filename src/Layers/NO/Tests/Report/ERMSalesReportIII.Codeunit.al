@@ -3113,7 +3113,7 @@ codeunit 134984 "ERM Sales Report III"
         MockInitialDtldCustLedgEntry(CustomerNo, CustLedgerEntry."Entry No.", EntryAmount, PostingDate);
     end;
 
-    local procedure MockInitialDtldCustLedgEntry(CustomerNo: Code[20]; CustLedgEntryNo: Integer; EntryAmount: Decimal; PostingDate: Date)
+    local procedure MockInitialDtldCustLedgEntry(CustomerNo: Code[20]; CustLedgEntryNo: BigInteger; EntryAmount: Decimal; PostingDate: Date)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -3122,7 +3122,7 @@ codeunit 134984 "ERM Sales Report III"
           CustomerNo, CustLedgEntryNo, DetailedCustLedgEntry."Entry Type"::"Initial Entry", EntryAmount, false, PostingDate);
     end;
 
-    local procedure MockDtldCustLedgEntry(CustomerNo: Code[20]; CustLedgEntryNo: Integer; EntryAmount: Decimal; UnappliedEntry: Boolean; PostingDate: Date)
+    local procedure MockDtldCustLedgEntry(CustomerNo: Code[20]; CustLedgEntryNo: BigInteger; EntryAmount: Decimal; UnappliedEntry: Boolean; PostingDate: Date)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -3131,7 +3131,7 @@ codeunit 134984 "ERM Sales Report III"
           CustomerNo, CustLedgEntryNo, DetailedCustLedgEntry."Entry Type"::Application, EntryAmount, UnappliedEntry, PostingDate);
     end;
 
-    local procedure MockDtldCLE(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustomerNo: Code[20]; CustLedgEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type"; EntryAmount: Decimal; UnappliedEntry: Boolean; PostingDate: Date)
+    local procedure MockDtldCLE(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustomerNo: Code[20]; CustLedgEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type"; EntryAmount: Decimal; UnappliedEntry: Boolean; PostingDate: Date)
     begin
         DetailedCustLedgEntry.Init();
         DetailedCustLedgEntry."Entry No." := LibraryUtility.GetNewRecNo(DetailedCustLedgEntry, DetailedCustLedgEntry.FieldNo("Entry No."));
@@ -3316,7 +3316,7 @@ codeunit 134984 "ERM Sales Report III"
         SalesReceivablesSetup.Modify(true);
     end;
 
-    local procedure UpdateOpenOnCustLedgerEntry(EntryNo: Integer)
+    local procedure UpdateOpenOnCustLedgerEntry(EntryNo: BigInteger)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -3326,7 +3326,7 @@ codeunit 134984 "ERM Sales Report III"
         CustLedgerEntry.Modify();
     end;
 
-    local procedure MockCloseCustLedgerEntry(EntryNo: Integer; ClosedByEntryNo: Integer)
+    local procedure MockCloseCustLedgerEntry(EntryNo: BigInteger; ClosedByEntryNo: BigInteger)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -3589,7 +3589,7 @@ codeunit 134984 "ERM Sales Report III"
         LibraryReportDataset.AssertCurrentRowValueEquals('OriginalAmt_CustLedgEntry', PaymentAmount);
     end;
 
-    local procedure VerifyUnappliedEntries(GenJournalLine: Record "Gen. Journal Line"; InvoiceAmount: Decimal; EntryNo: Integer)
+    local procedure VerifyUnappliedEntries(GenJournalLine: Record "Gen. Journal Line"; InvoiceAmount: Decimal; EntryNo: BigInteger)
     begin
         LibraryReportDataset.SetRange('DocType_CustLedgEntry', Format(GenJournalLine."Document Type"::Invoice));
         LibraryReportDataset.GetNextRow();

@@ -878,7 +878,7 @@
         StartingDate2: Date;
         CurrencyCode: Code[10];
         AdjDocNo: Code[20];
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // [FEATURE] [Reverse] [Sales]
         // [SCENARIO 201007] Reversed Sales LCY Payment that was applied to FCY invoice in different transaction should have zero balance

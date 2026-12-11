@@ -162,7 +162,7 @@ page 11512 "Swiss QR-Bill Print Select Doc"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         SwissQRBillMgt: Codeunit "Swiss QR-Bill Mgt.";
         DocumentNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
 
     local procedure ResetSelection()
     begin
@@ -244,14 +244,14 @@ page 11512 "Swiss QR-Bill Print Select Doc"
             end;
     end;
 
-    local procedure ValidateCustomerLedgerEntry(EntryNo: Integer)
+    local procedure ValidateCustomerLedgerEntry(EntryNo: BigInteger)
     begin
         ResetSelection();
         if EntryNo <> 0 then
             ValidateLedgerEntry();
     end;
 
-    internal procedure GetSelectedLedgerEntry(): Integer
+    internal procedure GetSelectedLedgerEntry(): BigInteger
     begin
         exit(CustLedgerEntry."Entry No.");
     end;

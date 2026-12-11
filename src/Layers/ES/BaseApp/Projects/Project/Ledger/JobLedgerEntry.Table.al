@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Projects.Project.Ledger;
-
+ 
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
@@ -65,7 +65,8 @@ table 169 "Job Ledger Entry"
         {
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
-            TableRelation = if (Type = const(Resource)) Resource
+            TableRelation =
+            if (Type = const(Resource)) Resource
             else
             if (Type = const(Item)) Item
             else
@@ -127,7 +128,8 @@ table 169 "Job Ledger Entry"
         {
             Caption = 'Unit of Measure Code';
             ToolTip = 'Specifies how each unit of the item or resource is measured, such as in pieces or hours. By default, the value in the Base Unit of Measure field on the item or resource card is inserted.';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             if (Type = const(Resource)) "Resource Unit of Measure".Code where("Resource No." = field("No."));
         }
@@ -447,12 +449,13 @@ table 169 "Job Ledger Entry"
             Caption = 'Ledger Entry Type';
             ToolTip = 'Specifies the entry type that the project ledger entry is linked to.';
         }
-        field(1018; "Ledger Entry No."; Integer)
+        field(1018; "Ledger Entry No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Ledger Entry No.';
             ToolTip = 'Specifies the entry number (Resource, Item or G/L) to which the project ledger entry is linked.';
-            TableRelation = if ("Ledger Entry Type" = const(Resource)) "Res. Ledger Entry"
+            TableRelation =
+            if ("Ledger Entry Type" = const(Resource)) "Res. Ledger Entry"
             else
             if ("Ledger Entry Type" = const(Item)) "Item Ledger Entry"
             else
@@ -527,7 +530,8 @@ table 169 "Job Ledger Entry"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
         }
         field(5403; "Bin Code"; Code[20])
         {

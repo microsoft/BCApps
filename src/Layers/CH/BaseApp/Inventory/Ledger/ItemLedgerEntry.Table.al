@@ -64,7 +64,8 @@ table 32 "Item Ledger Entry"
         {
             Caption = 'Source No.';
             ToolTip = 'Specifies where the entry originated.';
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor
             else
@@ -119,7 +120,7 @@ table 32 "Item Ledger Entry"
             ToolTip = 'Specifies an automatically generated number that is used by the system to enable better concurrency.';
             Editable = false;
         }
-        field(28; "Applies-to Entry"; Integer)
+        field(28; "Applies-to Entry"; BigInteger)
         {
             Caption = 'Applies-to Entry';
             ToolTip = 'Specifies if the quantity on the journal line must be applied to an already-posted entry. In that case, enter the entry number that the quantity will be applied to.';

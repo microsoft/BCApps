@@ -407,7 +407,7 @@ codeunit 139156 "DataExch to Intermediate Table"
     var
         IntermediateDataImport: Record "Intermediate Data Import";
         PurchaseHeader: Record "Purchase Header";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         ParentRecNo: Integer;
         RecNo: Integer;
         RandomValue: Text[250];
@@ -438,7 +438,7 @@ codeunit 139156 "DataExch to Intermediate Table"
     var
         IntermediateDataImport: Record "Intermediate Data Import";
         PurchaseHeader: Record "Purchase Header";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         ParentRecNo: Integer;
         RecNo: Integer;
         RandomValue: Text[250];
@@ -468,7 +468,7 @@ codeunit 139156 "DataExch to Intermediate Table"
     var
         IntermediateDataImport: Record "Intermediate Data Import";
         PurchaseHeader: Record "Purchase Header";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         ParentRecNo: Integer;
         RecNo: Integer;
     begin

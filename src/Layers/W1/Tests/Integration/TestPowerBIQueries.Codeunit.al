@@ -415,7 +415,7 @@ codeunit 134764 TestPowerBIQueries
         Item.Insert();
     end;
 
-    local procedure CreateItemLedgEntry(var Item: Record Item; RecDate: Date; EntryNo: Integer; Quantity: Decimal)
+    local procedure CreateItemLedgEntry(var Item: Record Item; RecDate: Date; EntryNo: BigInteger; Quantity: Decimal)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
@@ -428,7 +428,7 @@ codeunit 134764 TestPowerBIQueries
         ItemLedgerEntry.Insert();
     end;
 
-    local procedure CreateValueEntry(var Item: Record Item; RecDate: Date; EntryNo: Integer; Quantity: Decimal)
+    local procedure CreateValueEntry(var Item: Record Item; RecDate: Date; EntryNo: BigInteger; Quantity: Decimal)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -451,7 +451,7 @@ codeunit 134764 TestPowerBIQueries
         Job.Insert();
     end;
 
-    local procedure CreateJobLedgerEntry(var Job: Record Job; TotalCost: Decimal; EntryNo: Integer)
+    local procedure CreateJobLedgerEntry(var Job: Record Job; TotalCost: Decimal; EntryNo: BigInteger)
     var
         JobLedgerEntry: Record "Job Ledger Entry";
     begin
@@ -521,7 +521,7 @@ codeunit 134764 TestPowerBIQueries
         GLAccount.Insert();
     end;
 
-    local procedure CreateGLEntrySimple(var GLAccount: Record "G/L Account"; EntryNo: Integer; Amount: Decimal; RecDate: Date)
+    local procedure CreateGLEntrySimple(var GLAccount: Record "G/L Account"; EntryNo: BigInteger; Amount: Decimal; RecDate: Date)
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -533,7 +533,7 @@ codeunit 134764 TestPowerBIQueries
         GLEntry.Insert();
     end;
 
-    local procedure CreateGLBudgetAmountSimple(var GLAccount: Record "G/L Account"; EntryNo: Integer; Amount: Decimal; RecDate: Date)
+    local procedure CreateGLBudgetAmountSimple(var GLAccount: Record "G/L Account"; EntryNo: BigInteger; Amount: Decimal; RecDate: Date)
     var
         GLBudgetEntry: Record "G/L Budget Entry";
     begin
@@ -560,7 +560,7 @@ codeunit 134764 TestPowerBIQueries
         ValueEntry.Insert();
     end;
 
-    local procedure VerifyPowerBICustomerList(PowerBICustomerList: Query "Power BI Customer List"; No: Code[20]; CreditLimit: Decimal; BalanceDue: Decimal; PostDate: Date; CustLedgEntry: Integer; Amount: Decimal; TransactionNo: Integer; EntryNo: Integer)
+    local procedure VerifyPowerBICustomerList(PowerBICustomerList: Query "Power BI Customer List"; No: Code[20]; CreditLimit: Decimal; BalanceDue: Decimal; PostDate: Date; CustLedgEntry: Integer; Amount: Decimal; TransactionNo: Integer; EntryNo: BigInteger)
     begin
         Assert.IsTrue(PowerBICustomerList.Read(), 'Expected record in Query PowerBICustomerList');
         Assert.AreEqual(No, PowerBICustomerList.Customer_No, 'Unexpected Customer No value PowerBICustomerList');
@@ -575,7 +575,7 @@ codeunit 134764 TestPowerBIQueries
         Assert.AreEqual(EntryNo, PowerBICustomerList.Entry_No, 'Unexpected Entry value PowerBICustomerList');
     end;
 
-    local procedure VerifyPowerBIVendorList(PowerBIVendorList: Query "Power BI Vendor List"; No: Code[20]; RemainPmtDisc: Decimal; BalanceDue: Decimal; PostDate: Date; CustLedgEntry: Integer; Amount: Decimal; TransactionNo: Integer; EntryNo: Integer)
+    local procedure VerifyPowerBIVendorList(PowerBIVendorList: Query "Power BI Vendor List"; No: Code[20]; RemainPmtDisc: Decimal; BalanceDue: Decimal; PostDate: Date; CustLedgEntry: Integer; Amount: Decimal; TransactionNo: Integer; EntryNo: BigInteger)
     begin
         Assert.IsTrue(PowerBIVendorList.Read(), 'Expected record in Query PowerBIVendorList');
         Assert.AreEqual(No, PowerBIVendorList.Vendor_No, 'Unexpected Vendor No value PowerBIVendorList');
@@ -611,7 +611,7 @@ codeunit 134764 TestPowerBIQueries
         Assert.AreEqual(PostDate, PowerBIItemSalesList.Sales_Post_Date, 'Unexpected sale posting date PowerBIItemSalesList');
     end;
 
-    local procedure VerifyPowerBIJobList(PowerBIJobsList: Query "Power BI Jobs List"; No: Code[20]; Complete: Boolean; Status: Enum "Job Status"; PostDate: Date; TotalCost: Decimal; EntryNo: Integer)
+    local procedure VerifyPowerBIJobList(PowerBIJobsList: Query "Power BI Jobs List"; No: Code[20]; Complete: Boolean; Status: Enum "Job Status"; PostDate: Date; TotalCost: Decimal; EntryNo: BigInteger)
     begin
         Assert.IsTrue(PowerBIJobsList.Read(), 'Expected record in Query PowerBIJobsList');
         Assert.AreEqual(No, PowerBIJobsList.Job_No, 'Unexpected Job No PowerBIJobsList');
@@ -646,7 +646,7 @@ codeunit 134764 TestPowerBIQueries
         Assert.AreEqual(Amount, PowerBIPurchaseList.Amount, 'Unexpected amount PowerBIPurchaseList');
     end;
 
-    local procedure VerifyPowerBIGLAmountList(PowerBIGLAmountList: Query "Power BI GL Amount List"; No: Code[20]; PostDate: Date; Amount: Decimal; EntryNo: Integer)
+    local procedure VerifyPowerBIGLAmountList(PowerBIGLAmountList: Query "Power BI GL Amount List"; No: Code[20]; PostDate: Date; Amount: Decimal; EntryNo: BigInteger)
     begin
         Assert.IsTrue(PowerBIGLAmountList.Read(), 'Expected record in query PowerBIGLAmountList');
         Assert.AreEqual(No, PowerBIGLAmountList.GL_Account_No, 'Unexpected account no PowerBIGLAmountList');

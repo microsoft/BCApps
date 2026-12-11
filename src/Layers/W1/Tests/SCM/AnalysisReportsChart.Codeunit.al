@@ -1430,8 +1430,8 @@ codeunit 137409 "Analysis Reports Chart"
     local procedure SetupItemEntries(var ItemLedgerEntry: Record "Item Ledger Entry"; var ValueEntry: Record "Value Entry"; ItemNo: Code[20]; StartingDate: Date; EndingDate: Date; PeriodLength: Option; ILEEntryType: Enum "Item Ledger Document Type")
     var
         PostingDate: Date;
-        ItemLedgerEntryNo: Integer;
-        ValueEntryNo: Integer;
+        ItemLedgerEntryNo: BigInteger;
+        ValueEntryNo: BigInteger;
     begin
         PostingDate := StartingDate;
 
@@ -1453,7 +1453,7 @@ codeunit 137409 "Analysis Reports Chart"
         until PostingDate > EndingDate;
     end;
 
-    local procedure CreateItemLedgerEntry(var ItemLedgerEntry: Record "Item Ledger Entry"; EntryNo: Integer; PostingDate: Date; ItemNo: Code[20]; Quantity: Decimal; ILEEntryType: Enum "Item Ledger Document Type")
+    local procedure CreateItemLedgerEntry(var ItemLedgerEntry: Record "Item Ledger Entry"; EntryNo: BigInteger; PostingDate: Date; ItemNo: Code[20]; Quantity: Decimal; ILEEntryType: Enum "Item Ledger Document Type")
     begin
         Clear(ItemLedgerEntry);
         ItemLedgerEntry."Entry No." := EntryNo;
@@ -1464,7 +1464,7 @@ codeunit 137409 "Analysis Reports Chart"
         ItemLedgerEntry.Insert();
     end;
 
-    local procedure CreateValueEntry(var ValueEntry: Record "Value Entry"; var ItemLedgerEntry: Record "Item Ledger Entry"; EntryNo: Integer; CostAmount: Decimal; SalesAmount: Decimal; InvoicedQty: Decimal)
+    local procedure CreateValueEntry(var ValueEntry: Record "Value Entry"; var ItemLedgerEntry: Record "Item Ledger Entry"; EntryNo: BigInteger; CostAmount: Decimal; SalesAmount: Decimal; InvoicedQty: Decimal)
     begin
         Clear(ValueEntry);
         ValueEntry."Entry No." := EntryNo;

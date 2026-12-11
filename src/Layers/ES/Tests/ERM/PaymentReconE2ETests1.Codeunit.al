@@ -2524,7 +2524,7 @@ codeunit 134265 "Payment Recon. E2E Tests 1"
         PmtReconJnl.ApplyEntries.Invoke();
     end;
 
-    local procedure EnqueueValuesForPmtApplnHandler(CustomerNo: Code[20]; CLEEntryNo: Integer; CLERemAmtLCY: Decimal; TransactionDate: Date; StatementAmount: Decimal; AdjustDiscountAmount: Boolean; AdjustDiscountDate: Boolean)
+    local procedure EnqueueValuesForPmtApplnHandler(CustomerNo: Code[20]; CLEEntryNo: BigInteger; CLERemAmtLCY: Decimal; TransactionDate: Date; StatementAmount: Decimal; AdjustDiscountAmount: Boolean; AdjustDiscountDate: Boolean)
     begin
         LibraryVariableStorage.Enqueue(CustomerNo);
         LibraryVariableStorage.Enqueue(CLEEntryNo);
@@ -2825,7 +2825,7 @@ codeunit 134265 "Payment Recon. E2E Tests 1"
     procedure PmtApplnHandler(var PmtAppln: TestPage "Payment Application")
     var
         CustomerNo: Code[20];
-        CLEEntryNo: Integer;
+        CLEEntryNo: BigInteger;
         CLERemAmtLCY: Decimal;
         PmtReconJnlTransactionDate: Date;
         PmtReconJnlStatementAmount: Decimal;

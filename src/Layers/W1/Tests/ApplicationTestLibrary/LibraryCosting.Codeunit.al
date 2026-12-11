@@ -26,7 +26,7 @@ codeunit 132200 "Library - Costing"
         AdjustCostItemEntriesReport.RunModal();
     end;
 
-    local procedure CalculateApplUnitCost(ItemLedgerEntryNo: Integer; PostingDate: Date; FirstOutboundValuePostingDate: Date; FirstOutboundValueEntryNo: Integer): Decimal
+    local procedure CalculateApplUnitCost(ItemLedgerEntryNo: BigInteger; PostingDate: Date; FirstOutboundValuePostingDate: Date; FirstOutboundValueEntryNo: BigInteger): Decimal
     var
         ValueEntry: Record "Value Entry";
         CostWithoutRevaluation: Decimal;
@@ -57,7 +57,7 @@ codeunit 132200 "Library - Costing"
         RefInbILECostAmount: Decimal;
         ValuationDate: Date;
         FirstValuePostingDate: Date;
-        FirstValueEntryNo: Integer;
+        FirstValueEntryNo: BigInteger;
     begin
         if ItemApplicationEntry.FindSet() then begin
             ValuationDate := FindLastValuationDate(ItemApplicationEntry."Outbound Item Entry No.");
@@ -364,7 +364,7 @@ codeunit 132200 "Library - Costing"
         ImplementPriceChangeReport.RunModal();
     end;
 
-    local procedure FindFirstValueEntry(ItemLedgerEntryNo: Integer; var FirstEntryNo: Integer; var FirstPostingDate: Date)
+    local procedure FindFirstValueEntry(ItemLedgerEntryNo: BigInteger; var FirstEntryNo: BigInteger; var FirstPostingDate: Date)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -381,7 +381,7 @@ codeunit 132200 "Library - Costing"
         until (ValueEntry.Next() = 0);
     end;
 
-    local procedure FindLastValuationDate(ItemLedgerEntryNo: Integer) LastValuationDate: Date
+    local procedure FindLastValuationDate(ItemLedgerEntryNo: BigInteger) LastValuationDate: Date
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -499,7 +499,7 @@ codeunit 132200 "Library - Costing"
     end;
 
 
-    local procedure UpdateBufferforRoundingCheck(var TempItemJournalBuffer: Record "Item Journal Buffer" temporary; EntryNo: Integer; Quantity: Decimal; CostAmount: Decimal)
+    local procedure UpdateBufferforRoundingCheck(var TempItemJournalBuffer: Record "Item Journal Buffer" temporary; EntryNo: BigInteger; Quantity: Decimal; CostAmount: Decimal)
     begin
         // Reduce the cost and quantity of outbound entry from the inbound buffer - only for completely invoiced outbound entries
         if TempItemJournalBuffer.Get(EntryNo) then begin

@@ -1355,7 +1355,7 @@ codeunit 134389 "ERM Customer Statistics"
         CustLedgEntry.Insert();
     end;
 
-    local procedure CreatePaymentDetailedCustLedgerEntryForCustLedgerEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustLedgEntryNo: Integer)
+    local procedure CreatePaymentDetailedCustLedgerEntryForCustLedgerEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustLedgEntryNo: BigInteger)
     begin
         DetailedCustLedgEntry.Init();
         DetailedCustLedgEntry."Entry No." := LibraryUtility.GetNewRecNo(DetailedCustLedgEntry, DetailedCustLedgEntry.FieldNo("Entry No."));

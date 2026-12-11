@@ -31,7 +31,7 @@ table 18390 "GST Tracking Entry"
             DataClassification = SystemMetadata;
             Editable = false;
         }
-        field(18393; "Item Ledger Entry No."; Integer)
+        field(18393; "Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Item Ledger Entry No.';
             TableRelation = "Item Ledger Entry";

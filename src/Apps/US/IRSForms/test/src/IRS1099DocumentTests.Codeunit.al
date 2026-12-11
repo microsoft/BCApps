@@ -157,18 +157,26 @@ codeunit 148010 "IRS 1099 Document Tests"
     procedure CreateFormDocumentSamePeriodVendorAndForm()
     var
         TempIRS1099VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary;
+        TempIRS1099LedgerEntryBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary;
         IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header";
         IRS1099FormDocLine: Record "IRS 1099 Form Doc. Line";
         IRS1099FormDocLineDetail: Record "IRS 1099 Form Doc. Line Detail";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
-        // [SCENARIO 495389] Create a single form document with the same period, vendor and form
+        // [SCENARIO 495389] Create a single form document with a vendor ledger entry number exceeding Integer.
 
         Initialize();
         // [GIVEN] Vendor form box buffer with "Period No." = "X", "Vendor No." = "Y", "Form No." = "MISC", "Form Box No." = "MISC-01"
         LibraryIRS1099Document.MockVendorFormBoxBuffer(
                 TempIRS1099VendFormBoxBuffer, EntryNo, LibraryUtility.GenerateGUID(), LibraryPurchase.CreateVendorNo(),
                 LibraryUtility.GenerateGUID(), LibraryUtility.GenerateGUID());
+
+        TempIRS1099LedgerEntryBuffer.Copy(TempIRS1099VendFormBoxBuffer, true);
+        TempIRS1099LedgerEntryBuffer.SetRange("Buffer Type", TempIRS1099LedgerEntryBuffer."Buffer Type"::"Ledger Entry");
+        TempIRS1099LedgerEntryBuffer.FindFirst();
+        EntryNo := 2147483648L;
+        TempIRS1099LedgerEntryBuffer."Vendor Ledger Entry No." := EntryNo;
+        TempIRS1099LedgerEntryBuffer.Modify();
 
         // [WHEN] Create form documents from the vendor form box buffer
         LibraryIRS1099Document.CreateFormDocuments(TempIRS1099VendFormBoxBuffer);
@@ -374,7 +382,8 @@ codeunit 148010 "IRS 1099 Document Tests"
         IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header";
         IRS1099FormDocLine: Record "IRS 1099 Form Doc. Line";
         PeriodNo, FormNo, VendNo, FormBoxNo : Code[20];
-        DocId, EntryNo : Integer;
+        DocId: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO 534640] Stan can replace an existing form document when running a form documents creation for a vendor that already has a form document
 
@@ -420,7 +429,8 @@ codeunit 148010 "IRS 1099 Document Tests"
         IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header";
         OriginalIRS1099FormDocLine, IRS1099FormDocLine : Record "IRS 1099 Form Doc. Line";
         PeriodNo, FormNo, VendNo, FormBoxNo : Code[20];
-        DocId, EntryNo : Integer;
+        DocId: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO 534640] Stan cannot replace an existing form document when running a form documents creation for a vendor that already has a form document in submitted status
 
@@ -466,7 +476,8 @@ codeunit 148010 "IRS 1099 Document Tests"
         IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header";
         IRS1099FormDocLine: Record "IRS 1099 Form Doc. Line";
         PeriodNo, FormNo, VendNo, FormBoxNo : Code[20];
-        DocId, EntryNo : Integer;
+        DocId: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO 534640] Stan can replace an existing form document when running a form documents creation for a vendor that already has a form document in released status
 
@@ -651,7 +662,8 @@ codeunit 148010 "IRS 1099 Document Tests"
         IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header";
         OriginalIRS1099FormDocLine, IRS1099FormDocLine : Record "IRS 1099 Form Doc. Line";
         PeriodNo, FormNo, VendNo, FormBoxNo : Code[20];
-        DocId, EntryNo : Integer;
+        DocId: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO 543741] Stan cannot create form documents when there is an existing form document with ID = 1
 

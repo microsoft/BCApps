@@ -98,7 +98,8 @@ table 1570 "G/L Entry Posting Preview"
         {
             Caption = 'Bal. Account No.';
             ToolTip = 'Specifies the number of the general ledger, customer, vendor, or bank account that the balancing entry is posted to, such as a cash account for cash purchases.';
-            TableRelation = if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Bal. Account Type" = const(Customer)) Customer
             else
@@ -262,7 +263,7 @@ table 1570 "G/L Entry Posting Preview"
         /// <summary>
         /// Transaction number grouping related preview G/L entries.
         /// </summary>
-        field(52; "Transaction No."; Integer)
+        field(52; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
         }
@@ -316,7 +317,8 @@ table 1570 "G/L Entry Posting Preview"
         field(58; "Source No."; Code[20])
         {
             Caption = 'Source No.';
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor
             else
@@ -620,7 +622,8 @@ table 1570 "G/L Entry Posting Preview"
             BlankZero = true;
             Caption = 'FA Entry No.';
             ToolTip = 'Specifies the number of the fixed asset entry.';
-            TableRelation = if ("FA Entry Type" = const("Fixed Asset")) "FA Ledger Entry"
+            TableRelation =
+            if ("FA Entry Type" = const("Fixed Asset")) "FA Ledger Entry"
             else
             if ("FA Entry Type" = const(Maintenance)) "Maintenance Ledger Entry";
         }

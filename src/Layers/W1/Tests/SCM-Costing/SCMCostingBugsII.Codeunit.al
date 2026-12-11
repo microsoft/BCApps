@@ -2103,7 +2103,7 @@ codeunit 137621 "SCM Costing Bugs II"
         Item: Record Item;
         AnalysisView: Record "Analysis View";
         Qty: Decimal;
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         // [FEATURE] [Adjust Cost Item Entries] [Post Inventory to G/L] [Analysis View]
         // [SCENARIO 415686] Analysis view is updated on running cost adjustment with automatic cost posting to G/L.
@@ -3744,7 +3744,7 @@ codeunit 137621 "SCM Costing Bugs II"
         LibraryManufacturing.ChangeProdOrderStatus(ProductionOrder, ProductionOrder.Status::Finished, WorkDate(), false);
     end;
 
-    local procedure PostOutput(ProductionOrderNo: Code[20]; ItemNo: Code[20]; Quantity: Decimal; AppliesToEntryNo: Integer)
+    local procedure PostOutput(ProductionOrderNo: Code[20]; ItemNo: Code[20]; Quantity: Decimal; AppliesToEntryNo: BigInteger)
     var
         ItemJournalLine: Record "Item Journal Line";
         ItemJournalTemplate: Record "Item Journal Template";
@@ -3960,7 +3960,7 @@ codeunit 137621 "SCM Costing Bugs II"
         ValueEntry.TestField("Cost Amount (Actual)", CostAmount);
     end;
 
-    local procedure VerifyValuedByAverageCostValueEntry(ItemLedgerEntryNo: Integer; ValuedByAverageCost: Boolean)
+    local procedure VerifyValuedByAverageCostValueEntry(ItemLedgerEntryNo: BigInteger; ValuedByAverageCost: Boolean)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -3987,7 +3987,7 @@ codeunit 137621 "SCM Costing Bugs II"
         PostProductionOrderAndFinish(ProductionOrder, ComponentItem, QtyToConsume, QtyToProduce);
     end;
 
-    local procedure PostNegativeOutput(ItemJournalBatch: Record "Item Journal Batch"; ProdOrderLine: Record "Prod. Order Line"; Qty: Decimal; EntryNo: Integer)
+    local procedure PostNegativeOutput(ItemJournalBatch: Record "Item Journal Batch"; ProdOrderLine: Record "Prod. Order Line"; Qty: Decimal; EntryNo: BigInteger)
     var
         ItemJournalLine: Record "Item Journal Line";
     begin
@@ -4025,7 +4025,7 @@ codeunit 137621 "SCM Costing Bugs II"
         LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
     end;
 
-    local procedure PostPositiveAdjustment(Item: Record Item; LocationCode: Code[10]; Quantity: Decimal; Amount: Decimal; AppliesFromEntryNo: Integer)
+    local procedure PostPositiveAdjustment(Item: Record Item; LocationCode: Code[10]; Quantity: Decimal; Amount: Decimal; AppliesFromEntryNo: BigInteger)
     var
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";
@@ -4155,7 +4155,7 @@ codeunit 137621 "SCM Costing Bugs II"
         PostItemJournalSaleByItem(Item, Location[2].Code, Qty);
     end;
 
-    local procedure UnapplyItemLedgerEntries(PosItemLedgEntryNo: Integer; NegItemLedgEntryNo: Integer; AreUnappliedWithApplWorksheet: Boolean)
+    local procedure UnapplyItemLedgerEntries(PosItemLedgEntryNo: BigInteger; NegItemLedgEntryNo: BigInteger; AreUnappliedWithApplWorksheet: Boolean)
     var
         ItemApplicationEntry: Record "Item Application Entry";
         ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";

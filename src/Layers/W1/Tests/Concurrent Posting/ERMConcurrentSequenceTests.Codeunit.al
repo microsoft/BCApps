@@ -27,7 +27,7 @@ codeunit 134291 "ERM Concurrent Sequence Tests"
         RunId: Guid;
         FirstSessionId: Integer;
         SecondSessionId: Integer;
-        PreviousEntryNo: Integer;
+        PreviousEntryNo: BigInteger;
         ExpectedResultCount: Integer;
         TimeoutAt: DateTime;
     begin

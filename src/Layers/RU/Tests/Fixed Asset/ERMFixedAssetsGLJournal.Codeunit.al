@@ -1396,8 +1396,8 @@ codeunit 134453 "ERM Fixed Assets GL Journal"
         CalculateDisposal: Codeunit "Calculate Disposal";
         LegacyAmounts: array[14] of Decimal;
         ExtendedAmounts: array[15] of Decimal;
-        LegacyNumbers: array[14] of Integer;
-        ExtendedNumbers: array[14] of Integer;
+        LegacyNumbers: array[14] of BigInteger;
+        ExtendedNumbers: array[14] of BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] Russian low-value disposal keeps its original arrays and input amount

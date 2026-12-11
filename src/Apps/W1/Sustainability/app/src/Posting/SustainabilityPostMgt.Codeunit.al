@@ -354,7 +354,7 @@ codeunit 6212 "Sustainability Post Mgt"
         TotalCO2e := Abs(AppliedAmount);
     end;
 
-    procedure GetCO2eAmountAndQuantity(ItemLedgerEntryNo: Integer; var CO2eAmount: Decimal; var CO2eQuantity: Decimal)
+    procedure GetCO2eAmountAndQuantity(ItemLedgerEntryNo: BigInteger; var CO2eAmount: Decimal; var CO2eQuantity: Decimal)
     var
         SustainabilityValueEntry: Record "Sustainability Value Entry";
     begin
@@ -370,7 +370,7 @@ codeunit 6212 "Sustainability Post Mgt"
         CO2eQuantity += SustainabilityValueEntry."Item Ledger Entry Quantity";
     end;
 
-    local procedure ResolveTransferInCO2e(ItemLedgerEntryNo: Integer; var CO2eAmount: Decimal; var CO2eQuantity: Decimal)
+    local procedure ResolveTransferInCO2e(ItemLedgerEntryNo: BigInteger; var CO2eAmount: Decimal; var CO2eQuantity: Decimal)
     var
         TransferInILE: Record "Item Ledger Entry";
         TransferOutILE: Record "Item Ledger Entry";
@@ -535,7 +535,7 @@ codeunit 6212 "Sustainability Post Mgt"
         SkipUpdateCarbonEmissionValue := NewSkipUpdateCarbonEmissionValue;
     end;
 
-    internal procedure SetNextGLEntryNo(NewGLEntryNo: Integer)
+    internal procedure SetNextGLEntryNo(NewGLEntryNo: BigInteger)
     begin
         GLEntryNo := NewGLEntryNo;
     end;
@@ -572,7 +572,7 @@ codeunit 6212 "Sustainability Post Mgt"
         exit(0);
     end;
 
-    local procedure CalcExpectedCO2e(ItemLedgEntryNo: Integer; InvoicedQty: Decimal; Quantity: Decimal; var ExpectedCO2e: Decimal; CalcReminder: Boolean)
+    local procedure CalcExpectedCO2e(ItemLedgEntryNo: BigInteger; InvoicedQty: Decimal; Quantity: Decimal; var ExpectedCO2e: Decimal; CalcReminder: Boolean)
     var
         SustValueEntry: Record "Sustainability Value Entry";
     begin
@@ -607,7 +607,7 @@ codeunit 6212 "Sustainability Post Mgt"
 
     var
         SkipUpdateCarbonEmissionValue: Boolean;
-        GLEntryNo: Integer;
+        GLEntryNo: BigInteger;
         PostingSustainabilityJournalLbl: Label 'Posting Sustainability Journal Lines: \ #1', Comment = '#1 = sub-process progress message';
         CheckSustainabilityJournalLineLbl: Label 'Checking Sustainability Journal Line: %1', Comment = '%1 = Line No.';
         ProcessingLineLbl: Label 'Processing Line: %1', Comment = '%1 = Line No.';

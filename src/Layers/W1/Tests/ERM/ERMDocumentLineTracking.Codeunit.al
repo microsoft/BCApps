@@ -1009,7 +1009,7 @@ codeunit 134347 "ERM Document Line Tracking"
         DocumentLineTracking.DocLineUnit.AssertEquals(LibraryVariableStorage.DequeueText());
     end;
 
-    local procedure VerifyDocumentLineTrackingLine(var DocumentLineTracking: TestPage "Document Line Tracking"; TableNameValue: Text; ExpectedCount: Integer; EntryNo: Integer)
+    local procedure VerifyDocumentLineTrackingLine(var DocumentLineTracking: TestPage "Document Line Tracking"; TableNameValue: Text; ExpectedCount: Integer; EntryNo: BigInteger)
     begin
         DocumentLineTracking.GotoKey(EntryNo);
         DocumentLineTracking."Table Name".AssertEquals(TableNameValue);

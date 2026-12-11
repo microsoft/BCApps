@@ -1551,7 +1551,7 @@ codeunit 134371 "Dimension Correction Tests"
         DefaultDimension.Insert();
     end;
 
-    local procedure BlockDimensionPostingDraft(var TempGLEntry: Record "G/L Entry" temporary; DimensionCorrectionEntryNo: Integer)
+    local procedure BlockDimensionPostingDraft(var TempGLEntry: Record "G/L Entry" temporary; DimensionCorrectionEntryNo: BigInteger)
     var
         DefaultDimension: Record "Default Dimension";
         DimCorrectionChange: Record "Dim Correction Change";
@@ -1708,7 +1708,7 @@ codeunit 134371 "Dimension Correction Tests"
         TempGLEntry.Insert();
     end;
 
-    local procedure GetGLEntryTransactionNo(): Integer
+    local procedure GetGLEntryTransactionNo(): BigInteger
     var
         GLEntry: Record "G/L Entry";
         GLEntryTransactionNo: Integer;

@@ -918,7 +918,7 @@ codeunit 131332 "Library - Cash Flow Helper"
     procedure InsertCFLedgerEntry(CFNo: Code[20]; AccountNo: Code[20]; SourceType: Enum "Cash Flow Source Type"; CFDate: Date; Amount: Decimal)
     var
         CFForecastEntry: Record "Cash Flow Forecast Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if CFForecastEntry.FindLast() then
             EntryNo := CFForecastEntry."Entry No.";

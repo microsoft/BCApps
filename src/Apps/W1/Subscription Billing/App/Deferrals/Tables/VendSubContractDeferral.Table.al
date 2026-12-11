@@ -107,7 +107,7 @@ table 8072 "Vend. Sub. Contract Deferral"
         {
             Caption = 'Release Posting Date';
         }
-        field(20; "G/L Entry No."; Integer)
+        field(20; "G/L Entry No."; BigInteger)
         {
             Caption = 'General Ledger Entry No.';
             TableRelation = "G/L Entry";

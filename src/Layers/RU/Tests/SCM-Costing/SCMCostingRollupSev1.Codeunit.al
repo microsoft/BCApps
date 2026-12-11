@@ -299,8 +299,8 @@ codeunit 137611 "SCM Costing Rollup Sev 1"
         ItemJnlLine: Record "Item Journal Line";
         UnitCost: Decimal;
         Quantity: Decimal;
-        FirstOutputEntryNo: Integer;
-        NegativeOutputEntryNo: Integer;
+        FirstOutputEntryNo: BigInteger;
+        NegativeOutputEntryNo: BigInteger;
     begin
         Initialize();
         OldInventorySetup.Get();
@@ -898,7 +898,7 @@ codeunit 137611 "SCM Costing Rollup Sev 1"
         LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
     end;
 
-    local procedure CreateAndPostOutputWithIT(var ProdOrderLine: Record "Prod. Order Line"; ApplyEntryNo: Integer)
+    local procedure CreateAndPostOutputWithIT(var ProdOrderLine: Record "Prod. Order Line"; ApplyEntryNo: BigInteger)
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";
@@ -979,7 +979,7 @@ codeunit 137611 "SCM Costing Rollup Sev 1"
         ItemJournalLine.FindLast();
     end;
 
-    local procedure FindLastItemLedgEntry(): Integer
+    local procedure FindLastItemLedgEntry(): BigInteger
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin

@@ -787,7 +787,7 @@ codeunit 134166 "UT TAB FA Derogatory Depr."
         FADepreciationBook.Insert();
     end;
 
-    local procedure CreateFALedgerEntry(var FALedgerEntry: Record "FA Ledger Entry"; DepreciationBookCode: Code[10]; DerogatorySourceEntryNo: Integer)
+    local procedure CreateFALedgerEntry(var FALedgerEntry: Record "FA Ledger Entry"; DepreciationBookCode: Code[10]; DerogatorySourceEntryNo: BigInteger)
     begin
         FALedgerEntry."Entry No." := GetNextFALedgerEntryNo();
         FALedgerEntry."FA No." := LibraryUTUtility.GetNewCode();
@@ -844,7 +844,7 @@ codeunit 134166 "UT TAB FA Derogatory Depr."
         LastFADepreciationBook.FindLast();
     end;
 
-    local procedure GetNextFALedgerEntryNo(): Integer
+    local procedure GetNextFALedgerEntryNo(): BigInteger
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin

@@ -3448,7 +3448,7 @@ codeunit 136145 "Service Contracts II"
     var
         ServiceLine: Record "Service Line";
         ServLedgerEntry: Record "Service Ledger Entry";
-        FromServLedgEntryNo: Integer;
+        FromServLedgEntryNo: BigInteger;
     begin
         FilterServiceLine(ServiceLine, ContractNo, GLAccNo, PostingDate);
         ServLedgerEntry.SetRange("Service Item No. (Serviced)", ServItemNo);

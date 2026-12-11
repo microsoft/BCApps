@@ -51,7 +51,7 @@ table 6227 "Sustainability Value Entry"
         {
             Caption = 'Document No.';
         }
-        field(6; "Item Ledger Entry No."; Integer)
+        field(6; "Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Item Ledger Entry No.';
             TableRelation = "Item Ledger Entry";
@@ -189,7 +189,7 @@ table 6227 "Sustainability Value Entry"
             Caption = 'Project Task No.';
             TableRelation = "Job Task"."Job Task No." where("Job No." = field("Job No."));
         }
-        field(5831; "Capacity Ledger Entry No."; Integer)
+        field(5831; "Capacity Ledger Entry No."; BigInteger)
         {
             Caption = 'Capacity Ledger Entry No.';
             TableRelation = "Capacity Ledger Entry";
@@ -201,7 +201,8 @@ table 6227 "Sustainability Value Entry"
         field(5834; "No."; Code[20])
         {
             Caption = 'No.';
-            TableRelation = if (Type = const("Machine Center")) "Machine Center"
+            TableRelation =
+            if (Type = const("Machine Center")) "Machine Center"
             else
             if (Type = const("Work Center")) "Work Center"
             else

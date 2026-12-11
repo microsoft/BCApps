@@ -3930,7 +3930,7 @@ codeunit 137280 "SCM Inventory Basic"
         SalesLine.Delete(true);
     end;
 
-    local procedure FindItemLedgerEntry(DocumentNo: Code[20]): Integer
+    local procedure FindItemLedgerEntry(DocumentNo: Code[20]): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

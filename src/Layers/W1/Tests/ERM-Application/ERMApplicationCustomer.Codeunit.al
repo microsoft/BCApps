@@ -1743,7 +1743,7 @@ codeunit 134010 "ERM Application Customer"
         MockDtldLedgEntry(CustLedgerEntry."Entry No.");
     end;
 
-    local procedure MockDtldLedgEntry(CustLedgEntryNo: Integer)
+    local procedure MockDtldLedgEntry(CustLedgEntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -2045,10 +2045,10 @@ codeunit 134010 "ERM Application Customer"
         Assert.RecordIsEmpty(DetailedCustLedgEntry);
     end;
 
-    local procedure FindLastApplEntry(VendLedgEntryNo: Integer): Integer
+    local procedure FindLastApplEntry(VendLedgEntryNo: BigInteger): BigInteger
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        ApplicationEntryNo: Integer;
+        ApplicationEntryNo: BigInteger;
     begin
         DtldCustLedgEntry.SetCurrentKey("Cust. Ledger Entry No.", "Entry Type");
         DtldCustLedgEntry.SetRange("Cust. Ledger Entry No.", VendLedgEntryNo);

@@ -195,7 +195,7 @@ codeunit 134419 "Imp. Inc.Doc. Attachment Tests"
         exit(TempBlob.Length());
     end;
 
-    local procedure VerifyTheRelatedIncomingDocumentType(EntryNo: Integer; IncRelatedDocType: Enum "Incoming Related Document Type")
+    local procedure VerifyTheRelatedIncomingDocumentType(EntryNo: BigInteger; IncRelatedDocType: Enum "Incoming Related Document Type")
     var
         IncomingDocument: Record "Incoming Document";
     begin

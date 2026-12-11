@@ -375,7 +375,7 @@ table 6216 "Sustainability Ledger Entry"
             Editable = false;
             TableRelation = "Sustainability Ledger Entry"."Entry No.";
         }
-        field(5821; "G/L Entry No."; Integer)
+        field(5821; "G/L Entry No."; BigInteger)
         {
             Caption = 'G/L Entry No.';
             DataClassification = SystemMetadata;

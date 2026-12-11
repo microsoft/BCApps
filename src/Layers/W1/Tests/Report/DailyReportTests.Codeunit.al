@@ -485,7 +485,7 @@ codeunit 133769 "Daily Report Tests"
         LibraryVariableStorage.Enqueue(PrintCustLedgerDetails);
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: BigInteger; TransactionNo: Integer): Integer
     var
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
@@ -513,7 +513,7 @@ codeunit 133769 "Daily Report Tests"
         LibraryVariableStorage.Enqueue(PrintVendLedgerDetails);
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; TransactionNo: Integer): Integer
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

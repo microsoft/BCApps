@@ -450,7 +450,7 @@ codeunit 133504 "SCM Costing Performance"
         PurchaseLine: Record "Purchase Line";
         SalesLine: Record "Sales Line";
         ItemLedgerEntry: Record "Item Ledger Entry";
-        PreviousEntryNo: Integer;
+        PreviousEntryNo: BigInteger;
         NewReceiptCount: Integer;
         LineNo: Integer;
     begin
@@ -494,7 +494,7 @@ codeunit 133504 "SCM Costing Performance"
     local procedure RunObservedReceiptAdjustment(ItemNo: Code[20]; ReceiptEntryNos: List of [Integer]; var ProcessingCount: Integer; var BufferedCount: Integer)
     var
         Item: Record Item;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         ObservedItemNo := ItemNo;
         Clear(ReceiptVisits);
@@ -518,7 +518,7 @@ codeunit 133504 "SCM Costing Performance"
 
     local procedure VerifyEveryReceiptVisited(ReceiptEntryNos: List of [Integer])
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         foreach EntryNo in ReceiptEntryNos do
             Assert.IsTrue(ReceiptVisits.Get(EntryNo) > 0, StrSubstNo(ReceiptNotRevisitedErr, EntryNo));
@@ -527,7 +527,7 @@ codeunit 133504 "SCM Costing Performance"
     local procedure VerifyReceiptBacklog(ItemNo: Code[20]; ReceiptEntryNos: List of [Integer]; Pending: Boolean)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         ItemLedgerEntry.SetAutoCalcFields("Cost Amount (Actual)", "Cost Amount (Expected)");
         foreach EntryNo in ReceiptEntryNos do begin
@@ -651,7 +651,7 @@ codeunit 133504 "SCM Costing Performance"
     local procedure CountTrackedBufferedReceipts(var Item: Record Item; var ItemLedgEntryToAdjust: Dictionary of [Code[20], List of [BigInteger]])
     var
         BufferedEntries: List of [BigInteger];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if Item."No." <> ObservedItemNo then
             exit;

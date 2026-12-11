@@ -3005,7 +3005,7 @@ codeunit 137295 "SCM Inventory Misc. III"
         ReservationEntry.TestField("Expected Receipt Date", ExpectedReceiptDate);
     end;
 
-    local procedure VerifyValuesOnTrackingLine(DocumentType: Enum "Sales Document Type"; DocumentNo: Code[20]; ItemNo: Code[20]; LotNo: Code[50]; SerialNo: Code[50]; EntryNo: Integer; Quantity: Integer)
+    local procedure VerifyValuesOnTrackingLine(DocumentType: Enum "Sales Document Type"; DocumentNo: Code[20]; ItemNo: Code[20]; LotNo: Code[50]; SerialNo: Code[50]; EntryNo: BigInteger; Quantity: Integer)
     var
         SalesLine: Record "Sales Line";
         TrackingOption: Option AssignSerialNo,AssignLotNo,SelectEntries,SetLotNo,SetSerialNo,SetApplFromItemEntry,SetApplToItemEntry,VerifyApplFromItemEntry,VerifyApplToItemEntry;
@@ -3019,7 +3019,7 @@ codeunit 137295 "SCM Inventory Misc. III"
         SalesLine.OpenItemTrackingLines(); // Verify values on ItemTrackingLinesPageHandler.
     end;
 
-    local procedure VerifyApplToItemEntryOnTrackingLine(DocumentType: Enum "Purchase Document Type"; DocumentNo: Code[20]; ItemNo: Code[20]; EntryNo: Integer)
+    local procedure VerifyApplToItemEntryOnTrackingLine(DocumentType: Enum "Purchase Document Type"; DocumentNo: Code[20]; ItemNo: Code[20]; EntryNo: BigInteger)
     var
         PurchaseLine: Record "Purchase Line";
         TrackingOption: Option AssignSerialNo,AssignLotNo,SelectEntries,SetLotNo,SetSerialNo,SetApplFromItemEntry,SetApplToItemEntry,VerifyApplFromItemEntry,VerifyApplToItemEntry;

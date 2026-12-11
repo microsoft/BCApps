@@ -118,7 +118,7 @@ codeunit 134816 "ERM CA Reporting"
         CostBudgetRegister: Record "Cost Budget Register";
         NoOfCostBudgetRegEntries: Integer;
         NoOfRegisterEntriesBefore: Integer;
-        LastClosedEntryNo: Integer;
+        LastClosedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -146,7 +146,7 @@ codeunit 134816 "ERM CA Reporting"
     procedure DeleteClosedEntry()
     var
         NoOfCostRegisterEntries: Integer;
-        LastClosedEntryNo: Integer;
+        LastClosedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -432,7 +432,7 @@ codeunit 134816 "ERM CA Reporting"
         CostBudgetRegister: Record "Cost Budget Register";
         NoOfCostBudgetRegEntries: Integer;
         NoOfRegisterEntriesBefore: Integer;
-        LastClosedEntryNo: Integer;
+        LastClosedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -461,7 +461,7 @@ codeunit 134816 "ERM CA Reporting"
     var
         CostRegister: Record "Cost Register";
         NoOfCostRegisterEntries: Integer;
-        LastClosedEntryNo: Integer;
+        LastClosedEntryNo: BigInteger;
     begin
         Initialize();
 

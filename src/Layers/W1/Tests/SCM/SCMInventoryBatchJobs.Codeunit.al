@@ -1377,7 +1377,7 @@ codeunit 137285 "SCM Inventory Batch Jobs"
         PostSalesDocument(SalesLine, Invoice);
     end;
 
-    local procedure CreateAndPostSalesOrderWithMultiLine(ItemNo: Code[20]; TotalCount: Integer; EntryNo: Integer)
+    local procedure CreateAndPostSalesOrderWithMultiLine(ItemNo: Code[20]; TotalCount: Integer; EntryNo: BigInteger)
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";

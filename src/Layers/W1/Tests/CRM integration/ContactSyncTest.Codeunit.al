@@ -200,7 +200,7 @@ codeunit 130481 "Contact Sync Test"
         AccessToken: SecretText;
         FolderId: Text;
         SyncDirection: Enum "ContactSyncDirection";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO] Process sync with mixed direction contacts in Full Sync mode
         Initialize();
@@ -437,7 +437,7 @@ codeunit 130481 "Contact Sync Test"
     procedure TestSyncQueueWithAddressFields()
     var
         TempSyncQueue: Record "Contact Sync Queue" temporary;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO] Test sync queue with complete address fields
         Initialize();
@@ -472,7 +472,7 @@ codeunit 130481 "Contact Sync Test"
     procedure TestSyncQueueWithPhoneFields()
     var
         TempSyncQueue: Record "Contact Sync Queue" temporary;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO] Test sync queue with all phone fields populated
         Initialize();
@@ -645,7 +645,7 @@ codeunit 130481 "Contact Sync Test"
         AddSyncQueueEntry(TempSyncQueue, 1, 'Test', 'User', Email, Direction);
     end;
 
-    local procedure AddSyncQueueEntry(var TempSyncQueue: Record "Contact Sync Queue" temporary; EntryNo: Integer; GivenName: Text; Surname: Text; Email: Text; Direction: Text)
+    local procedure AddSyncQueueEntry(var TempSyncQueue: Record "Contact Sync Queue" temporary; EntryNo: BigInteger; GivenName: Text; Surname: Text; Email: Text; Direction: Text)
     begin
         TempSyncQueue.Init();
         TempSyncQueue."Entry No." := EntryNo;

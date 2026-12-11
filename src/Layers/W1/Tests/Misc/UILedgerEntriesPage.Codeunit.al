@@ -33,7 +33,7 @@ codeunit 134343 "UI Ledger Entries Page"
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         CustomerLedgerEntries: TestPage "Customer Ledger Entries";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Sales]
         // [SCENARIO 273543] Stan can change value of "Exported to Payment File" on Customer Ledger Entries page
@@ -65,7 +65,7 @@ codeunit 134343 "UI Ledger Entries Page"
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         VendorLedgerEntries: TestPage "Vendor Ledger Entries";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Purchase]
         // [SCENARIO 273543] Stan can change value of "Exported to Payment File" on Vendor Ledger Entries page
@@ -97,7 +97,7 @@ codeunit 134343 "UI Ledger Entries Page"
         GLEntry: Record "G/L Entry";
         ChangeLogEntry: Record "Change Log Entry";
         GeneralLedgerEntries: TestPage "General Ledger Entries";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         OldDesctiption: Text;
         NewDesctiption: Text;
     begin
@@ -136,7 +136,7 @@ codeunit 134343 "UI Ledger Entries Page"
     var
         GLEntry: Record "G/L Entry";
         GeneralLedgerEntries: TestPage "General Ledger Entries";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         OldDesctiption: Text;
         NewDesctiption: Text;
     begin
@@ -327,7 +327,7 @@ codeunit 134343 "UI Ledger Entries Page"
     procedure VendorLedgerEntriesControlExportedToPaymentFileDenyConfirm()
     var
         VendorLedgerEntries: TestPage "Vendor Ledger Entries";
-        VendorLedgerEntryEntryNo: Integer;
+        VendorLedgerEntryEntryNo: BigInteger;
     begin
         // [FEATURE] [Purchase] [Vendor Ledger Entry] [UT]
         // [SCENARIO 366886] Control "Exported to Payment File" is not updated when reply to confirm is false.
@@ -351,7 +351,7 @@ codeunit 134343 "UI Ledger Entries Page"
     procedure CustomerLedgerEntriesControlExportedToPaymentFileDenyConfirm()
     var
         CustomerLedgerEntries: TestPage "Customer Ledger Entries";
-        CustomerLedgerEntryEntryNo: Integer;
+        CustomerLedgerEntryEntryNo: BigInteger;
     begin
         // [FEATURE] [Purchase] [Customer Ledger Entry] [UT]
         // [SCENARIO 366886] Control "Exported to Payment File" is not updated when reply to confirm is false.
@@ -369,7 +369,7 @@ codeunit 134343 "UI Ledger Entries Page"
         LibraryVariableStorage.AssertEmpty();
     end;
 
-    local procedure FindChangeLogEntry(var ChangeLogEntry: Record "Change Log Entry"; EntryNo: Integer; FieldNo: Integer)
+    local procedure FindChangeLogEntry(var ChangeLogEntry: Record "Change Log Entry"; EntryNo: BigInteger; FieldNo: Integer)
     begin
         ChangeLogEntry.SetRange("Table No.", DATABASE::"G/L Entry");
         ChangeLogEntry.SetRange("Primary Key Field 1 Value", Format(EntryNo, 0, 9));

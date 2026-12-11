@@ -21,7 +21,7 @@ table 12144 "GL Book Entry"
 
     fields
     {
-        field(1; "Entry No."; Integer)
+        field(1; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
             Editable = false;
@@ -75,7 +75,7 @@ table 12144 "GL Book Entry"
             Editable = false;
             FieldClass = FlowField;
         }
-        field(52; "Transaction No."; Integer)
+        field(52; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
             Editable = false;

@@ -57,7 +57,7 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         Window: Dialog;
         ItemLedgerEntryTypesUsed: Dictionary of [Enum "Item Ledger Entry Type", Boolean];
         ItemLedgEntryToAdjust: Dictionary of [Code[20], List of [BigInteger]];
-        ItemLedgEntryIsPositive: Dictionary of [Integer, Boolean];
+        ItemLedgEntryIsPositive: Dictionary of [BigInteger, Boolean];
         OpenOutboundEntryNos: List of [BigInteger];
         FixedAppliedItemEntryNos: List of [BigInteger];
         ItemsToAdjust: List of [Code[20]];
@@ -1522,7 +1522,7 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         ExcludeILE: Boolean;
         ExcludeEntry: Boolean;
         FixedApplication: Boolean;
-        PreviousILENo: Integer;
+        PreviousILENo: BigInteger;
         RevalFixedApplnQty: Decimal;
         ExclusionFactor: Decimal;
     begin
@@ -2553,11 +2553,11 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         SkipUpdateJobItemCost := SkipJobUpdate;
     end;
 
-    local procedure GetLastValidValueEntry(ValueEntryNo: BigInteger): Integer
+    local procedure GetLastValidValueEntry(ValueEntryNo: BigInteger): BigInteger
     var
-        MaxInteger: Integer;
+        MaxInteger: BigInteger;
     begin
-        MaxInteger := Power(2, 31) - 1;
+        MaxInteger := 99999999999999999L;
         TempAvgCostExceptionBuf.SetFilter(TempAvgCostExceptionBuf.Number, '>%1', ValueEntryNo);
         if not TempAvgCostExceptionBuf.FindFirst() then begin
             TempAvgCostExceptionBuf.SetRange(TempAvgCostExceptionBuf.Number);
@@ -2953,7 +2953,7 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         exit(not ItemApplicationTrace.IsEmpty());
     end;
 
-    local procedure IsItemLedgEntryPositive(ItemLedgerEntryNo: Integer): Boolean
+    local procedure IsItemLedgEntryPositive(ItemLedgerEntryNo: BigInteger): Boolean
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
         IsPositive: Boolean;

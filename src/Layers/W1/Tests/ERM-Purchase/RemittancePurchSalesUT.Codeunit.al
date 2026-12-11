@@ -498,7 +498,7 @@ codeunit 133772 "Remittance Purch & Sales UT"
         LibraryVariableStorage.Enqueue(PrintVendLedgerDetails);
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; TransactionNo: Integer): BigInteger
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -552,7 +552,7 @@ codeunit 133772 "Remittance Purch & Sales UT"
         DetailedVendorLedgEntry.Modify();
     end;
 
-    local procedure SelectGLEntryTransactionNo(): Integer
+    local procedure SelectGLEntryTransactionNo(): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -594,7 +594,7 @@ codeunit 133772 "Remittance Purch & Sales UT"
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
     end;
 
-    local procedure GetPaymentDiscountAmountForeignCurrency(VendLedgEntryNo: Integer; DocNo: Code[20]): Decimal
+    local procedure GetPaymentDiscountAmountForeignCurrency(VendLedgEntryNo: BigInteger; DocNo: Code[20]): Decimal
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

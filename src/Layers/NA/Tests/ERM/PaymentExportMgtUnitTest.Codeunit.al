@@ -2471,7 +2471,7 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         GenJnlLine.FindFirst();
     end;
 
-    local procedure LastCustLedgerEntryNo(): Integer
+    local procedure LastCustLedgerEntryNo(): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -2480,7 +2480,7 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         exit(0);
     end;
 
-    local procedure LastVendorLedgerEntryNo(): Integer
+    local procedure LastVendorLedgerEntryNo(): BigInteger
     var
         VendLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -2529,7 +2529,7 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         DataExchFieldMapping.InsertRec(DataExchDefCode, DataExchLineDefCode, 1226, ColumnNo, FieldId, true, Multiplier);
     end;
 
-    local procedure CreatePaymentExportData(var PaymentExportData: Record "Payment Export Data"; BankAccCode: Code[20]; LineNo: Integer; Amount: Decimal; TransferDate: Date; ShortAdvice: Text[20]; DataExchEntryNo: Integer; DataExchLineDefCode: Code[20])
+    local procedure CreatePaymentExportData(var PaymentExportData: Record "Payment Export Data"; BankAccCode: Code[20]; LineNo: Integer; Amount: Decimal; TransferDate: Date; ShortAdvice: Text[20]; DataExchEntryNo: BigInteger; DataExchLineDefCode: Code[20])
     begin
         PaymentExportData.Init();
         PaymentExportData."Data Exch. Line Def Code" := DataExchLineDefCode;
@@ -2543,7 +2543,7 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         PaymentExportData.Insert();
     end;
 
-    local procedure CreatePaymentExportDataSingleValue(var PaymentExportData: Record "Payment Export Data"; BankAccCode: Code[20]; DataExchEntryNo: Integer; DataExchLineDefCode: Code[20]; FieldNo: Integer; Value: Variant)
+    local procedure CreatePaymentExportDataSingleValue(var PaymentExportData: Record "Payment Export Data"; BankAccCode: Code[20]; DataExchEntryNo: BigInteger; DataExchLineDefCode: Code[20]; FieldNo: Integer; Value: Variant)
     var
         RecRef: RecordRef;
         FieldRef: FieldRef;

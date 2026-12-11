@@ -113,7 +113,7 @@ codeunit 132570 "Credit Transfer Register UT"
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
         CreditTransferRegEntries: TestPage "Credit Transfer Reg. Entries";
-        CTEntryNo: Integer;
+        CTEntryNo: BigInteger;
         CTEntryMessageToRecipient1: Text[70];
         CTEntryMessageToRecipient2: Text[70];
     begin
@@ -172,7 +172,7 @@ codeunit 132570 "Credit Transfer Register UT"
         Customer: Record Customer;
         CustomerBankAccount: Record "Customer Bank Account";
         CreditTransferRegEntries: TestPage "Credit Transfer Reg. Entries";
-        CTEntryNo: Integer;
+        CTEntryNo: BigInteger;
     begin
         // Verify that after invoking codeunit "Gen. Jnl.-Show CT Entries" on a General Journal Line for a customer refund,
         // corresponding credit transfer register entries are shown, by checking their entry no.
@@ -227,7 +227,7 @@ codeunit 132570 "Credit Transfer Register UT"
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
         GeneralLedgerSetup: Record "General Ledger Setup";
-        CTEntryNo: Integer;
+        CTEntryNo: BigInteger;
         CTEntry1Amount: Decimal;
         CTEntry2Amount: Decimal;
         CTEntry3Amount: Decimal;
@@ -285,7 +285,7 @@ codeunit 132570 "Credit Transfer Register UT"
         VendorBankAccount: Record "Vendor Bank Account";
         GeneralLedgerSetup: Record "General Ledger Setup";
         Currency: Record Currency;
-        CTEntryNo: Integer;
+        CTEntryNo: BigInteger;
         CTEntry1Amount: Decimal;
         CTEntry2Amount: Decimal;
         CTEntry3Amount: Decimal;
@@ -348,7 +348,7 @@ codeunit 132570 "Credit Transfer Register UT"
         VendorBankAccount: Record "Vendor Bank Account";
         GeneralLedgerSetup: Record "General Ledger Setup";
         Currency: Record Currency;
-        CTEntryNo: Integer;
+        CTEntryNo: BigInteger;
         CTEntry1Amount: Decimal;
         CTEntry2Amount: Decimal;
         CTEntry3Amount: Decimal;
@@ -406,7 +406,7 @@ codeunit 132570 "Credit Transfer Register UT"
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
         CreditTransferRegEntries: TestPage "Credit Transfer Reg. Entries";
-        CTEntryNo: Integer;
+        CTEntryNo: BigInteger;
     begin
         // Verify that after invoking codeunit "Gen. Jnl.-Show CT Entries" on a General Journal Line,
         // corresponding cancelled credit transfer register entries are not shown
@@ -446,7 +446,7 @@ codeunit 132570 "Credit Transfer Register UT"
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        CTEntryNo: Integer;
+        CTEntryNo: BigInteger;
     begin
         // Verify that after you export a payment from General Journal Line,
         // the "Exported to Payment File" flag is set both on GenJnlLine and vendor ledger entry
@@ -748,7 +748,7 @@ codeunit 132570 "Credit Transfer Register UT"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Credit Transfer Register UT");
     end;
 
-    local procedure CreateCreditTransferRegisterEntryApplied(var CreditTransferEntry: Record "Credit Transfer Entry"; GenJnlBatch: Record "Gen. Journal Batch"; GenJnlLine: Record "Gen. Journal Line"; LedgerEntryNo: Integer; TransferAmount: Decimal)
+    local procedure CreateCreditTransferRegisterEntryApplied(var CreditTransferEntry: Record "Credit Transfer Entry"; GenJnlBatch: Record "Gen. Journal Batch"; GenJnlLine: Record "Gen. Journal Line"; LedgerEntryNo: BigInteger; TransferAmount: Decimal)
     var
         CreditTransferRegister: Record "Credit Transfer Register";
     begin
@@ -910,7 +910,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CustLedgerEntry.CalcFields(Amount);
     end;
 
-    local procedure VerifyCreditTransferEntry(var CreditTransferEntry: Record "Credit Transfer Entry"; ApplnEntryNo: Integer; AccountNo: Code[20])
+    local procedure VerifyCreditTransferEntry(var CreditTransferEntry: Record "Credit Transfer Entry"; ApplnEntryNo: BigInteger; AccountNo: Code[20])
     begin
         CreditTransferEntry.FindFirst();
         CreditTransferEntry.TestField("Applies-to Entry No.", ApplnEntryNo);
