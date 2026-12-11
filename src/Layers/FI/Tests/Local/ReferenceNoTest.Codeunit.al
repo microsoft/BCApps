@@ -240,6 +240,46 @@ codeunit 144005 "Reference No Test"
         Assert.IsTrue(SalesInvoiceHeader.Get(DocumentNo), DocumentPostingTxt);
     end;
 
+    [Test]
+    procedure VerifyRefNoCopiedFromCustLedgerEntryToReminderLine()
+    var
+        Customer: Record Customer;
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        ReminderHeader: Record "Reminder Header";
+        ReminderLine: Record "Reminder Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        DocumentNo: Code[20];
+    begin
+        // [SCENARIO 659766] Reference No. of posted Sales Invoice is copied to Reminder Line of type Customer Ledger Entry
+        Initialize();
+
+        // [GIVEN] Reference No. generation is set up
+        SetupRefNumOnSalesAndReceivablesSetup(RefNoNoSeriesCode, true);
+
+        // [GIVEN] Posted Sales Invoice "SI" with "Reference No." = "R" and open Customer Ledger Entry
+        LibrarySales.CreateCustomer(Customer);
+        DocumentNo := CreateAndPostSalesInvoiceWithOpenEntry(Customer);
+        SalesInvoiceHeader.Get(DocumentNo);
+        SalesInvoiceHeader.TestField("Reference No.");
+        CustLedgerEntry.SetRange("Customer No.", Customer."No.");
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::Invoice);
+        CustLedgerEntry.FindFirst();
+        CustLedgerEntry.TestField(Open, true);
+
+        // [GIVEN] Reminder for the customer
+        LibraryERM.CreateReminderHeader(ReminderHeader);
+        ReminderHeader.Validate("Customer No.", Customer."No.");
+        ReminderHeader.Modify(true);
+
+        // [WHEN] Reminder Line of type Customer Ledger Entry is created for "SI"
+        LibraryERM.CreateReminderLine(ReminderLine, ReminderHeader."No.", ReminderLine.Type::"Customer Ledger Entry");
+        ReminderLine.Validate("Entry No.", CustLedgerEntry."Entry No.");
+        ReminderLine.Modify(true);
+
+        // [THEN] Verify that the Reminder Line's Reference No. matches the Sales Invoice's Reference No.
+        ReminderLine.TestField("Reference No.", SalesInvoiceHeader."Reference No.");
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"Reference No Test");
@@ -425,5 +465,20 @@ codeunit 144005 "Reference No Test"
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CustomerNo);
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItem(item), LibraryRandom.RandInt(10));
         exit(LibrarySales.PostSalesDocument(SalesHeader, false, true));
+    end;
+
+    local procedure CreateAndPostSalesInvoiceWithOpenEntry(var Customer: Record Customer): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        Customer.Validate("Payment Method Code", '');
+        Customer.Modify(true);
+
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), LibraryRandom.RandInt(10));
+        SalesLine.Validate("Unit Price", LibraryRandom.RandDecInRange(100, 1000, 2));
+        SalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 }

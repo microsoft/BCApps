@@ -131,6 +131,7 @@ table 296 "Reminder Line"
                 CustLedgEntry.CalcFields(Amount, "Remaining Amount");
                 "Original Amount" := CustLedgEntry.Amount;
                 "Remaining Amount" := CustLedgEntry."Remaining Amount";
+                "Reference No." := CustLedgEntry."Reference No.";
                 OnAfterCopyFromCustLedgEntry(Rec, CustLedgEntry);
 
                 "No. of Reminders" := GetNoOfReminderForCustLedgEntry("Entry No.");
