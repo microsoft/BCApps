@@ -2985,6 +2985,60 @@ codeunit 137271 "SCM Reservation IV"
     end;
 
     [Test]
+    procedure CannotReserveSpecialOrderNonInventoryItemAgainstUnrelatedProdOrderComponent()
+    var
+        NonInventoryItem: Record Item;
+        Item: Record Item;
+        SalesLine: Record "Sales Line";
+        PurchaseLine: Record "Purchase Line";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionOrder: Record "Production Order";
+        ProdOrderComponent: Record "Prod. Order Component";
+        Purchasing: Record Purchasing;
+        TrackingSpecification: Record "Tracking Specification";
+        ReservationEntry: Record "Reservation Entry";
+        ProdOrderCompReserve: Codeunit "Prod. Order Comp.-Reserve";
+        PurchLineReserve: Codeunit "Purch. Line-Reserve";
+    begin
+        // [FEATURE] [Non-Inventory Item] [Special Order] [Reservation]
+        // [SCENARIO 660861] A special-order non-inventory purchase line cannot reserve against an unrelated production component.
+        Initialize();
+
+        // [GIVEN] A special-order purchase line linked to a sales line for a non-inventory item.
+        LibraryInventory.CreateNonInventoryTypeItem(NonInventoryItem);
+        CreateSalesDocument(SalesLine, NonInventoryItem."No.", '', 1);
+        LibraryPurchase.CreateSpecialOrderPurchasingCode(Purchasing);
+        SalesLine.Validate("Purchasing Code", Purchasing.Code);
+        SalesLine.Modify(true);
+        CreatePurchaseOrder(PurchaseLine, NonInventoryItem."No.", '');
+        PurchaseLine.Validate("Special Order", true);
+        PurchaseLine.Validate("Special Order Sales No.", SalesLine."Document No.");
+        PurchaseLine.Validate("Special Order Sales Line No.", SalesLine."Line No.");
+        PurchaseLine.Modify(true);
+
+        // [GIVEN] An unrelated released production order with a component for the same item.
+        CreateAndCertifyProductionBOM(ProductionBOMHeader, NonInventoryItem."No.", PurchaseLine."Unit of Measure Code", 1);
+        Item.Get(CreateItem(Item."Replenishment System"::"Prod. Order"));
+        UpdateProductionBOMOnItem(Item, ProductionBOMHeader."No.");
+        CreateAndRefreshProductionOrder(
+          ProductionOrder, ProductionOrder.Status::Released, Item."No.", PurchaseLine.Quantity, '');
+        ProdOrderComponent.SetRange(Status, ProductionOrder.Status);
+        ProdOrderComponent.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderComponent.FindFirst();
+        ProdOrderCompReserve.InitFromProdOrderComp(TrackingSpecification, ProdOrderComponent);
+
+        // [WHEN] Create a reservation against the unrelated production component.
+        PurchLineReserve.CreateReservationSetFrom(TrackingSpecification);
+        asserterror PurchLineReserve.CreateReservation(
+            PurchaseLine, '', PurchaseLine."Expected Receipt Date", PurchaseLine.Quantity,
+            PurchaseLine."Quantity (Base)", ReservationEntry);
+
+        // [THEN] Reserve = Never is enforced for this non-linked demand.
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError(ReserveMustNotBeNeverErr);
+    end;
+
+    [Test]
     procedure CannotChangeReserveFieldOnSalesLineForServiceItem()
     var
         ServiceTypeItem: Record Item;
