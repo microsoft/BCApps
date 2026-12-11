@@ -37,8 +37,8 @@ codeunit 7423 "EA Corp Card Post Import Orch"
         PostImportWorker: Codeunit "EA Corp Card Post Import Orch";
         CorpCardErrorContext: Codeunit "EA Corp Card Error Context";
         AuditSubscribers: Codeunit "EA Corp Card Audit Subscribers";
-        TransactionEntryNos: List of [Integer];
-        TransactionEntryNo: Integer;
+        TransactionEntryNos: List of [BigInteger];
+        TransactionEntryNo: BigInteger;
         ProcessingError: Text;
         MatchedCount: Integer;
         UnmatchedCount: Integer;
@@ -165,7 +165,7 @@ codeunit 7423 "EA Corp Card Post Import Orch"
         exit(not CorpCardException.IsEmpty());
     end;
 
-    local procedure RecordProcessingFailure(TransactionEntryNo: Integer; ProcessingError: Text)
+    local procedure RecordProcessingFailure(TransactionEntryNo: BigInteger; ProcessingError: Text)
     var
         CorpCardStatement: Record "EA Corp Card Statement";
         CorpCardTrans: Record "EA Corp Card Trans";

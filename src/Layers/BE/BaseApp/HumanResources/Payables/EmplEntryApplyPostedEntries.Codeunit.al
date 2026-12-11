@@ -275,7 +275,7 @@ codeunit 224 "EmplEntry-Apply Posted Entries"
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
         Window: Dialog;
-        LastTransactionNo: Integer;
+        LastTransactionNo: BigInteger;
         AddCurrChecked: Boolean;
         MaxPostingDate: Date;
     begin

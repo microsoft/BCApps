@@ -169,7 +169,7 @@ table 7430 "EA Corp Card Settlement"
             Editable = false;
             ToolTip = 'Specifies the date on which the settlement was posted.';
         }
-        field(14; "Corp Card Bank Acc. Entry No."; Integer)
+        field(14; "Corp Card Bank Acc. Entry No."; BigInteger)
         {
             Caption = 'Corporate Card Bank Account Entry No.';
             DataClassification = SystemMetadata;
@@ -177,7 +177,7 @@ table 7430 "EA Corp Card Settlement"
             TableRelation = "Bank Account Ledger Entry"."Entry No.";
             ToolTip = 'Specifies the bank account ledger entry that clears the corporate card liability.';
         }
-        field(15; "Payment Bank Acc. Entry No."; Integer)
+        field(15; "Payment Bank Acc. Entry No."; BigInteger)
         {
             Caption = 'Payment Bank Account Entry No.';
             DataClassification = SystemMetadata;
@@ -185,7 +185,7 @@ table 7430 "EA Corp Card Settlement"
             TableRelation = "Bank Account Ledger Entry"."Entry No.";
             ToolTip = 'Specifies the bank account ledger entry for the payment from the real bank account.';
         }
-        field(16; "G/L Register No."; Integer)
+        field(16; "G/L Register No."; BigInteger)
         {
             Caption = 'G/L Register No.';
             DataClassification = SystemMetadata;
@@ -193,7 +193,7 @@ table 7430 "EA Corp Card Settlement"
             TableRelation = "G/L Register"."No.";
             ToolTip = 'Specifies the G/L register created by settlement posting.';
         }
-        field(17; "Transaction No."; Integer)
+        field(17; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
             DataClassification = SystemMetadata;
@@ -212,14 +212,14 @@ table 7430 "EA Corp Card Settlement"
                     Error(ReversalReasonRequiresPostedErr);
             end;
         }
-        field(19; "Reversal Transaction No."; Integer)
+        field(19; "Reversal Transaction No."; BigInteger)
         {
             Caption = 'Reversal Transaction No.';
             DataClassification = SystemMetadata;
             Editable = false;
             ToolTip = 'Specifies the transaction number created by settlement reversal.';
         }
-        field(20; "Reversal G/L Register No."; Integer)
+        field(20; "Reversal G/L Register No."; BigInteger)
         {
             Caption = 'Reversal G/L Register No.';
             DataClassification = SystemMetadata;
@@ -227,7 +227,7 @@ table 7430 "EA Corp Card Settlement"
             TableRelation = "G/L Register"."No.";
             ToolTip = 'Specifies the G/L register created by settlement reversal.';
         }
-        field(21; "Corp Card Reversal Entry No."; Integer)
+        field(21; "Corp Card Reversal Entry No."; BigInteger)
         {
             Caption = 'Corporate Card Reversal Entry No.';
             DataClassification = SystemMetadata;
@@ -235,7 +235,7 @@ table 7430 "EA Corp Card Settlement"
             TableRelation = "Bank Account Ledger Entry"."Entry No.";
             ToolTip = 'Specifies the reversal entry for the corporate card bank account.';
         }
-        field(22; "Payment Reversal Entry No."; Integer)
+        field(22; "Payment Reversal Entry No."; BigInteger)
         {
             Caption = 'Payment Reversal Entry No.';
             DataClassification = SystemMetadata;

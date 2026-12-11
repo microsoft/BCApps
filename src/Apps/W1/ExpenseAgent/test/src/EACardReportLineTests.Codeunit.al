@@ -764,7 +764,7 @@ codeunit 148373 "EA Card Report Line Tests"
         Expense: Record Expense;
         ExpenseReportLine: Record "Expense Report Line";
         CorpCardTrans: Record "EA Corp Card Trans";
-        FeedNo: Integer;
+        FeedNo: BigInteger;
     begin
         // [SCENARIO] "Remove from report" deletes the card line; the expense is released again, waits for a report and stays linked.
         Initialize();
@@ -835,7 +835,7 @@ codeunit 148373 "EA Card Report Line Tests"
         ExpenseReportHeader: Record "Expense Report Header";
         ExpenseReportLine: Record "Expense Report Line";
         CorpCardTrans: Record "EA Corp Card Trans";
-        FeedNo: Integer;
+        FeedNo: BigInteger;
     begin
         // [SCENARIO] Deleting a whole draft report keeps its card expenses released and waiting for a report,
         // so no card transaction points to a deleted expense.
@@ -875,7 +875,7 @@ codeunit 148373 "EA Card Report Line Tests"
         ExpenseReceipt: Record "Document Attachment";
         LineReceipt: Record "Document Attachment";
         ReleaseExpenseDocument: Codeunit "Release Expense Document";
-        FeedNo: Integer;
+        FeedNo: BigInteger;
     begin
         // [SCENARIO] Moving a card line with its expense and receipt to another open report keeps the card values, the
         // link to the transaction and the receipt. The move must not be treated as "Remove from report".
@@ -928,7 +928,7 @@ codeunit 148373 "EA Card Report Line Tests"
         TargetExpenseReportHeader: Record "Expense Report Header";
         ExpenseReportLine: Record "Expense Report Line";
         CorpCardTrans: Record "EA Corp Card Trans";
-        FeedNo: Integer;
+        FeedNo: BigInteger;
     begin
         // [SCENARIO] A card line that was moved to another report can still be removed from that report; the expense is
         // released again, waits for a report and stays linked to its transaction.

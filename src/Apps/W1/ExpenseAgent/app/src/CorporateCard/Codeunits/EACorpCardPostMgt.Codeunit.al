@@ -4,8 +4,6 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.ExpenseAgent;
 
-using System.Utilities;
-
 codeunit 7440 "EA Corp Card Post Mgt"
 {
     Access = Internal;
@@ -17,11 +15,11 @@ codeunit 7440 "EA Corp Card Post Mgt"
         CorpCardStatement: Record "EA Corp Card Statement";
         TempCorpCardStatement: Record "EA Corp Card Statement" temporary;
         CorpCardTrans: Record "EA Corp Card Trans";
-        TempCorpCardTransEntry: Record Integer temporary;
+        TempCorpCardTransEntry: Record "EA Corp Card Trans" temporary;
         PostedExpenseReportLine: Record "Posted Expense Report Line";
         Expense: Record Expense;
         PostedReportCardTrans: Query "EA Posted Report Card Trans";
-        StatementEntryNos: Dictionary of [Integer, Integer];
+        StatementEntryNos: Dictionary of [BigInteger, Integer];
     begin
         PostedExpenseReportLine.SetRange("Document No.", PostedExpenseReportNo);
         PostedExpenseReportLine.SetRange("Is Canceled", false);
@@ -35,7 +33,7 @@ codeunit 7440 "EA Corp Card Post Mgt"
             end;
             if not StatementEntryNos.ContainsKey(PostedReportCardTrans.TransactionEntryNo) then begin
                 StatementEntryNos.Add(PostedReportCardTrans.TransactionEntryNo, PostedReportCardTrans.StatementEntryNo);
-                TempCorpCardTransEntry.Number := PostedReportCardTrans.TransactionEntryNo;
+                TempCorpCardTransEntry."Entry No." := PostedReportCardTrans.TransactionEntryNo;
                 TempCorpCardTransEntry.Insert();
             end;
             if PostedReportCardTrans.StatementEntryNo <> 0 then
@@ -56,8 +54,8 @@ codeunit 7440 "EA Corp Card Post Mgt"
         // Keep transaction locks in entry-number order.
         if TempCorpCardTransEntry.FindSet() then
             repeat
-                CorpCardTrans.Get(TempCorpCardTransEntry.Number);
-                CorpCardTrans.TestField("Statement Entry No.", StatementEntryNos.Get(TempCorpCardTransEntry.Number));
+                CorpCardTrans.Get(TempCorpCardTransEntry."Entry No.");
+                CorpCardTrans.TestField("Statement Entry No.", StatementEntryNos.Get(TempCorpCardTransEntry."Entry No."));
             until TempCorpCardTransEntry.Next() = 0;
 
         // Reserve expenses for cancellation writes without escalating other record instances.

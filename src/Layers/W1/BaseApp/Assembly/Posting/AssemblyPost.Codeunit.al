@@ -642,10 +642,23 @@ codeunit 900 "Assembly-Post"
     var
         ItemJnlLine: Record "Item Journal Line";
         AssemblyLineReserve: Codeunit "Assembly Line-Reserve";
+#if not CLEAN30
+        LegacyResult: Integer;
+#endif
         IsHandled: Boolean;
     begin
         IsHandled := false;
+#if not CLEAN30
+        LegacyResult := 0;
         OnBeforePostItemConsumptionProcedure(
+            AssemblyHeader, AssemblyLine, PostingNoSeries, QtyToConsume, QtyToConsumeBase, ItemJnlPostLine,
+            WhseJnlRegisterLine, DocumentNo, IsCorrection, ApplyToEntryNo, LegacyResult, IsHandled);
+        Result := LegacyResult;
+        if IsHandled then
+            exit;
+#endif
+
+        OnBeforePostItemConsumptionProcedureV2(
             AssemblyHeader, AssemblyLine, PostingNoSeries, QtyToConsume, QtyToConsumeBase, ItemJnlPostLine,
             WhseJnlRegisterLine, DocumentNo, IsCorrection, ApplyToEntryNo, Result, IsHandled);
         if IsHandled then
@@ -707,14 +720,27 @@ codeunit 900 "Assembly-Post"
         exit(ItemJnlLine."Item Shpt. Entry No.");
     end;
 
-    local procedure PostItemOutput(var AssemblyHeader: Record "Assembly Header"; PostingNoSeries: Code[20]; QtyToOutput: Decimal; QtyToOutputBase: Decimal; var ItemJnlPostLine: Codeunit "Item Jnl.-Post Line"; var WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line"; DocumentNo: Code[20]; IsCorrection: Boolean; ApplyToEntryNo: BigInteger) Result: Integer
+    local procedure PostItemOutput(var AssemblyHeader: Record "Assembly Header"; PostingNoSeries: Code[20]; QtyToOutput: Decimal; QtyToOutputBase: Decimal; var ItemJnlPostLine: Codeunit "Item Jnl.-Post Line"; var WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line"; DocumentNo: Code[20]; IsCorrection: Boolean; ApplyToEntryNo: BigInteger) Result: BigInteger
     var
         ItemJnlLine: Record "Item Journal Line";
         AssemblyHeaderReserve: Codeunit "Assembly Header-Reserve";
+#if not CLEAN30
+        LegacyResult: Integer;
+#endif
         IsHandled: Boolean;
     begin
         IsHandled := false;
+#if not CLEAN30
+        LegacyResult := 0;
         OnBeforePostItemOutputProcedure(
+            AssemblyHeader, PostingNoSeries, QtyToOutput, QtyToOutputBase, ItemJnlPostLine,
+            WhseJnlRegisterLine, DocumentNo, IsCorrection, ApplyToEntryNo, LegacyResult, IsHandled);
+        Result := LegacyResult;
+        if IsHandled then
+            exit;
+#endif
+
+        OnBeforePostItemOutputProcedureV2(
             AssemblyHeader, PostingNoSeries, QtyToOutput, QtyToOutputBase, ItemJnlPostLine,
             WhseJnlRegisterLine, DocumentNo, IsCorrection, ApplyToEntryNo, Result, IsHandled);
         if IsHandled then
@@ -1886,13 +1912,29 @@ codeunit 900 "Assembly-Post"
     begin
     end;
 
+#if not CLEAN30
+    [Obsolete('Use OnBeforePostItemConsumptionProcedureV2 instead.', '30.0')]
     [IntegrationEvent(false, false)]
     local procedure OnBeforePostItemConsumptionProcedure(AssemblyHeader: Record "Assembly Header"; var AssemblyLine: Record "Assembly Line"; PostingNoSeries: Code[20]; QtyToConsume: Decimal; QtyToConsumeBase: Decimal; var ItemJnlPostLine: Codeunit "Item Jnl.-Post Line"; var WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line"; DocumentNo: Code[20]; IsCorrection: Boolean; ApplyToEntryNo: BigInteger; var Result: Integer; var IsHandled: Boolean)
     begin
     end;
+#endif
 
     [IntegrationEvent(false, false)]
+    local procedure OnBeforePostItemConsumptionProcedureV2(AssemblyHeader: Record "Assembly Header"; var AssemblyLine: Record "Assembly Line"; PostingNoSeries: Code[20]; QtyToConsume: Decimal; QtyToConsumeBase: Decimal; var ItemJnlPostLine: Codeunit "Item Jnl.-Post Line"; var WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line"; DocumentNo: Code[20]; IsCorrection: Boolean; ApplyToEntryNo: BigInteger; var Result: BigInteger; var IsHandled: Boolean)
+    begin
+    end;
+
+#if not CLEAN30
+    [Obsolete('Use OnBeforePostItemOutputProcedureV2 instead.', '30.0')]
+    [IntegrationEvent(false, false)]
     local procedure OnBeforePostItemOutputProcedure(AssemblyHeader: Record "Assembly Header"; PostingNoSeries: Code[20]; QtyToOutput: Decimal; QtyToOutputBase: Decimal; var ItemJnlPostLine: Codeunit "Item Jnl.-Post Line"; var WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line"; DocumentNo: Code[20]; IsCorrection: Boolean; ApplyToEntryNo: BigInteger; var Result: Integer; var IsHandled: Boolean)
+    begin
+    end;
+#endif
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforePostItemOutputProcedureV2(AssemblyHeader: Record "Assembly Header"; PostingNoSeries: Code[20]; QtyToOutput: Decimal; QtyToOutputBase: Decimal; var ItemJnlPostLine: Codeunit "Item Jnl.-Post Line"; var WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line"; DocumentNo: Code[20]; IsCorrection: Boolean; ApplyToEntryNo: BigInteger; var Result: BigInteger; var IsHandled: Boolean)
     begin
     end;
 
