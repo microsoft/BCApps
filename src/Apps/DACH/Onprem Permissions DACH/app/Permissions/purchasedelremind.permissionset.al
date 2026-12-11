@@ -6,6 +6,10 @@
 
 namespace Microsoft.Purchases.DeliveryReminders;
 
+#if not CLEAN30
+using Microsoft.Purchases.Document;
+#endif
+
 permissionset 26001 "PURCHASE-DEL.REMIND."
 {
     Access = Public;
