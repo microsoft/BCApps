@@ -2086,6 +2086,73 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
+    procedure ManualExpenseReportLineSwitchedToCardPaymentUpdatesSourceExpense()
+    var
+        Expense: Record Expense;
+        ExpensePaymentMethod: Record "Expense Payment Method";
+        ExpenseReportLine: Record "Expense Report Line";
+    begin
+        // [SCENARIO] Changing only the payment method of an employee-paid manual line to a card payment updates the source expense when the line is saved.
+        Initialize();
+
+        // [GIVEN] A report line for a manual expense that is employee paid without a card.
+        CreateManualCardExpenseReportLine(Expense, ExpenseReportLine);
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Employee Paid");
+        ExpenseReportLine.Validate("Payment Method Code", ExpensePaymentMethod.Code);
+        ExpenseReportLine.Validate("Corporate Card Id", '');
+        ExpenseReportLine.Modify(true);
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Credit Card");
+
+        // [WHEN] Only the line's payment method changes to a card payment.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.Validate("Payment Method Code", ExpensePaymentMethod.Code);
+        ExpenseReportLine.Modify(true);
+
+        // [THEN] The line is a card payment and its source expense has the same payment values and reimbursable amount.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("Reimbursement Type", ExpenseReportLine."Reimbursement Type"::"Credit Card");
+        Expense.Get(Expense."No.");
+        Expense.TestField("Payment Method Code", ExpensePaymentMethod.Code);
+        Expense.TestField("Reimbursement Type", Expense."Reimbursement Type"::"Credit Card");
+        Expense.TestField("Corporate Card Id", ExpenseReportLine."Corporate Card Id");
+        Expense.TestField("Reimbursable Amount", ExpenseReportLine."Reimbursable Amount");
+    end;
+
+    [Test]
+    procedure ManualExpenseReportLineSwitchedBackToCardIsMatchedToCardTransaction()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        Expense: Record Expense;
+        ExpensePaymentMethod: Record "Expense Payment Method";
+        ExpenseReportLine: Record "Expense Report Line";
+        CorpCardExpenseMatch: Codeunit "EA Corp Card Expense Match";
+        MatchedDocumentId: RecordId;
+    begin
+        // [SCENARIO] Once an employee-paid manual line is corrected to a card, card matching finds its source expense instead of needing a new draft.
+        Initialize();
+
+        // [GIVEN] A report line for a manual expense switched to employee paid and then corrected back to the card, and a card transaction with the same amount and date.
+        CreateManualCardExpenseReportLine(Expense, ExpenseReportLine);
+        CorpCard.Get('CORPCARD-0001');
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Employee Paid");
+        ExpenseReportLine.Validate("Payment Method Code", ExpensePaymentMethod.Code);
+        ExpenseReportLine.Validate("Corporate Card Id", '');
+        ExpenseReportLine.Modify(true);
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Credit Card");
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.Validate("Payment Method Code", ExpensePaymentMethod.Code);
+        ExpenseReportLine.Validate("Corporate Card Id", CorpCard."Card Id");
+        ExpenseReportLine.Modify(true);
+        CorpCardTestLib.CreateTransaction(CorpCardTrans, CorpCard);
+
+        // [WHEN] The card transaction is matched against existing expenses.
+        // [THEN] The source expense is matched.
+        Assert.IsTrue(CorpCardExpenseMatch.MatchExistingExpense(CorpCardTrans, MatchedDocumentId), 'The corrected source expense must match the card transaction.');
+        Assert.AreEqual(Expense.RecordId(), MatchedDocumentId, 'The card transaction must match the source expense of the corrected line.');
+    end;
+
+    [Test]
     procedure ManualExpenseReportLineSwitchedToAnotherCardUpdatesSourceExpense()
     var
         CorpCard: Record "EA Corp Card";

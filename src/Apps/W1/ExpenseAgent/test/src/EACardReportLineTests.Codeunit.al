@@ -522,6 +522,33 @@ codeunit 148373 "EA Card Report Line Tests"
         Assert.IsFalse(NoReceiptDeclarationMgt.HasDeclaration(ExpenseReportLine), 'The declaration document must be deleted.');
     end;
 
+    [Test]
+    procedure EditingDeclaredCardLineUnderNoReceiptLimitRestoresReceiptNotNeeded()
+    var
+        ExpenseReportLine: Record "Expense Report Line";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] Editing a value printed on the declaration of a card line under the no-receipt limit removes it and restores Receipt not needed.
+        Initialize();
+        SetAllowNoReceipt(true);
+        LibraryExpense.UpdateUseRulesInAgentSetup(false);
+
+        // [GIVEN] A card line of 20 in a category with a no-receipt limit of 100, whose receipt is declared lost.
+        CreateCardLineUnderNoReceiptLimit(ExpenseReportLine);
+        NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, LostReceiptReasonTok, true);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+
+        // [WHEN] The line's description is changed.
+        ExpenseReportLine.Validate(Description, 'Lunch with a client');
+        ExpenseReportLine.Modify(true);
+
+        // [THEN] The line doesn't need a receipt and the outdated declaration is removed.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Receipt not needed");
+        Assert.IsTrue(IsNullGuid(ExpenseReportLine."No Receipt Declaration ID"), 'The line must not point at a declaration.');
+        Assert.IsFalse(NoReceiptDeclarationMgt.HasDeclaration(ExpenseReportLine), 'The outdated declaration document must be deleted.');
+    end;
+
     local procedure CreateCardLineUnderNoReceiptLimit(var ExpenseReportLine: Record "Expense Report Line")
     var
         Expense: Record Expense;
