@@ -1280,7 +1280,7 @@ codeunit 139709 "Sales Invoices E2E"
     local procedure CreateDraftSalesInvoice(var SalesHeader: Record "Sales Header")
     begin
         LibrarySales.CreateSalesInvoice(SalesHeader);
-        ModifySalesHeaderPostingDate(SalesHeader, WORKDATE());
+        LibraryGraphMgt.SetTestSalesInvoicePostingDate(SalesHeader, WorkDate());
     end;
 
     local procedure CreatePostedSalesInvoice(var SalesInvoiceHeader: Record "Sales Invoice Header")
@@ -1380,12 +1380,6 @@ codeunit 139709 "Sales Invoices E2E"
         SalesLine.SETRANGE("Document No.", SalesHeader."No.");
         SalesLine.SETRANGE("Document Type", SalesHeader."Document Type");
         SalesLine.FINDFIRST();
-    end;
-
-    local procedure ModifySalesHeaderPostingDate(var SalesHeader: Record "Sales Header"; PostingDate: Date)
-    begin
-        SalesHeader.VALIDATE("Posting Date", PostingDate);
-        SalesHeader.MODIFY(TRUE);
     end;
 
     local procedure VerifyValidPostRequest(ResponseText: Text; var InvoiceNumber: Text)

@@ -90,5 +90,5 @@ page 7451 "Expense Corporate Cards API"
 
     var
         ExpenseUserFilterRequiredTitleErr: Label 'Expense user filter required';
-        ExpenseUserFilterRequiredErr: Label 'Read corporate cards through a single expense user. Retry the request with expenseUsers(<expense-user-id>)/corporateCards.', Comment = 'expenseUsers and corporateCards are OData API identifiers; <expense-user-id> is a placeholder for an expense user ID.';
+        ExpenseUserFilterRequiredErr: Label 'Read corporate cards through a single expense user. Retry the request with expenseUsers(<expense-user-id>)/corporateCards.', Comment = 'expenseUsers and corporateCards are OData API identifiers; <expense-user-id> is a placeholder for an expense user ID.';
 }

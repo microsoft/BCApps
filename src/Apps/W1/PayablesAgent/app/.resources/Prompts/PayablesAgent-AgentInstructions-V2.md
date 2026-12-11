@@ -2,7 +2,7 @@
 
 ## Goal
 
-Create an unposted Purchase Invoice or Credit Memo inside BC that faithfully represents the given source, following established practices in this company. 
+Create an unposted Purchase Invoice or Credit Memo inside BC that faithfully represents the given source, following established practices in this company.
 
 The document should be as complete as possible (e.g. orders matched, other invoices applied), with the information visible from the source or inferred from the BC company's data.
 
