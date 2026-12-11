@@ -69,6 +69,20 @@ page 20060 "APIV1 - Aut. User Permission"
                     Caption = 'scope';
                     ToolTip = 'Specifies the scope.';
                 }
+                field(aboutTitle; AboutTitle)
+                {
+                    ApplicationArea = All;
+                    Caption = 'aboutTitle', Locked = true;
+                    Editable = false;
+                    ToolTip = 'Specifies the title provided for this permission set.';
+                }
+                field(aboutText; AboutText)
+                {
+                    ApplicationArea = All;
+                    Caption = 'aboutText', Locked = true;
+                    Editable = false;
+                    ToolTip = 'Specifies additional information provided for this permission set.';
+                }
             }
         }
     }
@@ -76,6 +90,11 @@ page 20060 "APIV1 - Aut. User Permission"
     actions
     {
     }
+
+    trigger OnAfterGetRecord()
+    begin
+        PermissionSetAbout.Read(Rec.Scope, Rec."App ID", Rec."Role ID", AboutTitle, AboutText);
+    end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
@@ -100,6 +119,9 @@ page 20060 "APIV1 - Aut. User Permission"
 
     var
         AutomationAPIManagement: Codeunit "Automation - API Management";
+        PermissionSetAbout: Codeunit "Permission Set About";
+        AboutTitle: Text;
+        AboutText: Text;
         MultipleRoleIDErr: Label 'The permission set %1 is defined multiple times in this context.', Comment = '%1 will be replaced with a Role ID code value from the Permission Set table';
         UserIDNotSpecifiedForLinesErr: Label 'You must specify a User Security ID to access user permissions.';
         LinesLoaded: Boolean;

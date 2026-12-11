@@ -65,6 +65,16 @@ page 30059 "APIV2 - Aut. User Permissions"
                         ScopeDefined := true;
                     end;
                 }
+                field(aboutTitle; AboutTitle)
+                {
+                    Caption = 'About Title';
+                    Editable = false;
+                }
+                field(aboutText; AboutText)
+                {
+                    Caption = 'About Text';
+                    Editable = false;
+                }
             }
         }
     }
@@ -72,6 +82,11 @@ page 30059 "APIV2 - Aut. User Permissions"
     actions
     {
     }
+
+    trigger OnAfterGetRecord()
+    begin
+        PermissionSetAbout.Read(Rec.Scope, Rec."App ID", Rec."Role ID", AboutTitle, AboutText);
+    end;
 
     trigger OnFindRecord(Which: Text): Boolean
     var
@@ -115,6 +130,9 @@ page 30059 "APIV2 - Aut. User Permissions"
 
     var
         AutomationAPIManagement: Codeunit "Automation - API Management";
+        PermissionSetAbout: Codeunit "Permission Set About";
+        AboutTitle: Text;
+        AboutText: Text;
         MultipleRoleIDErr: Label 'The permission set %1 is defined multiple times in this context.', Comment = '%1 will be replaced with a Role ID code value from the Permission Set table';
         UserIDNotSpecifiedForLinesErr: Label 'You must specify a User Security ID to access user permissions.';
         LinesLoaded: Boolean;
