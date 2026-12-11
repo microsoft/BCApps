@@ -12,8 +12,10 @@ using Microsoft.eServices.EDocument.Integration;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Clause;
+using Microsoft.Finance.VAT.Registration;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
+using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.PaymentTerms;
@@ -33,6 +35,7 @@ using Microsoft.Service.History;
 using Microsoft.Service.Setup;
 using Microsoft.Service.Test;
 using System.IO;
+using System.Text;
 using System.Utilities;
 
 codeunit 13922 "ZUGFeRD XML Document Tests"
@@ -65,6 +68,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryEdocument: Codeunit "Library - E-Document";
         LibraryEDocDE: Codeunit "Library - E-Doc DE";
+        LibraryAltCustVATReg: Codeunit "Library - Alt. Cust. VAT Reg.";
         Assert: Codeunit Assert;
         ZUGFeRDFormat: Codeunit "ZUGFeRD Format";
         ExportZUGFeRDDocument: Codeunit "Export ZUGFeRD Document";
@@ -94,6 +98,15 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ShipToTradePartyTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty', Locked = true;
         ApplicableHeaderTradeDeliveryTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery', Locked = true;
         ActualDeliveryDateTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString', Locked = true;
+        AdditionalReferencedDocumentTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument', Locked = true;
+        ContractReferencedDocumentTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:ContractReferencedDocument', Locked = true;
+        SpecifiedProcuringProjectTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject', Locked = true;
+        AdditionalDocumentTypeCodeTok: Label '916', Locked = true;
+        CSVMimeCodeTok: Label 'text/csv', Locked = true;
+        XLSXMimeCodeTok: Label 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', Locked = true;
+        ODSMimeCodeTok: Label 'application/vnd.oasis.opendocument.spreadsheet', Locked = true;
+        AdditionalReferencedDocumentNotFoundErr: Label 'AdditionalReferencedDocument with IssuerAssignedID %1 not found', Locked = true, Comment = '%1 = file name';
+        ChildNodeNotFoundErr: Label 'Node %1 not found under %2', Locked = true, Comment = '%1 = node name, %2 = entry number of the parent node';
         IsInitialized: Boolean;
         OriginalCompanyGLN: Code[13];
         OriginalCompanyUsesGLN: Boolean;
@@ -408,6 +421,187 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     #region SalesInvoice
+    [Test]
+    procedure ExportSalesInvoiceWithAlternativeVATCountry()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] ZUGFeRD preserves the buyer postal country independently of the posted alternative VAT registration.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" is posted with a German alternative VAT registration for Italian customer "C".
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::Invoice));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", 'DE');
+
+        // [GIVEN] The primary VAT registration of "C" changes after posting.
+        Customer.Get(SalesInvoiceHeader."Bill-to Customer No.");
+        Customer."VAT Registration No." := 'IT99999999999';
+        Customer.Modify(true);
+
+        // [WHEN] The posted invoice is exported as a PDF with embedded XML.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The embedded XML retains the posted German VAT number, Italian postal country, and existing schemes.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoWithAlternativeVATCountry()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] ZUGFeRD credit notes retain the buyer postal country when the fiscal country differs.
+        Initialize();
+
+        // [GIVEN] Credit memo "SC" is posted with a German alternative VAT registration for Italian customer "C".
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::"Credit Memo"));
+        VerifyBuyerVATCountries(SalesCrMemoHeader."Bill-to Country/Region Code", SalesCrMemoHeader."VAT Country/Region Code", 'DE');
+
+        // [WHEN] The posted credit memo is exported.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The buyer has the German fiscal identity and Italian postal country.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportServiceInvoiceWithDifferentVATCountry()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Service invoice VAT formatting uses the document VAT country's ISO code.
+        Initialize();
+
+        // [GIVEN] Service invoice "SI" has an Italian buyer and a German VAT number without its prefix.
+        CreateServiceDocumentWithVATCountry(ServiceHeader, ServiceHeader."Document Type"::Invoice);
+        ServiceHeader."VAT Registration No." := '123 456 789';
+        ServiceHeader.Modify(true);
+        ServiceInvoiceHeader.Get(PostServiceDocument(ServiceHeader));
+
+        VerifyBuyerVATCountries(ServiceInvoiceHeader."Bill-to Country/Region Code", ServiceInvoiceHeader."VAT Country/Region Code", 'DE');
+
+        // [WHEN] The posted service invoice is exported.
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The VAT number uses DE, not the internal country code, while the postal country remains IT.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportServiceCreditMemoWithDifferentVATCountry()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] ZUGFeRD service credit notes preserve separate fiscal and postal countries.
+        Initialize();
+
+        // [GIVEN] Service credit memo "SC" is posted with German VAT data for an Italian buyer.
+        CreateServiceDocumentWithVATCountry(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo");
+        ServiceCrMemoHeader.Get(PostServiceCrMemoDocument(ServiceHeader));
+
+        VerifyBuyerVATCountries(ServiceCrMemoHeader."Bill-to Country/Region Code", ServiceCrMemoHeader."VAT Country/Region Code", 'DE');
+
+        // [WHEN] The posted service credit memo is exported.
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The buyer has the German fiscal identity and Italian postal country.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportBuyerVATFallsBackToBillToCountry()
+    var
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CustomerNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Blank document VAT country falls back to the buyer postal country rather than the seller country.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" has Italian VAT data without a prefix and no VAT country.
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CustomerNo, PostCode);
+        CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        SalesHeader."VAT Country/Region Code" := '';
+        SalesHeader."VAT Registration No." := '12345678901';
+        SalesHeader.Modify(true);
+        VerifyBuyerVATCountries(SalesHeader."Bill-to Country/Region Code", SalesHeader."VAT Country/Region Code", '');
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", '');
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Both the VAT prefix and the postal country identify Italy.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, 'IT12345678901');
+    end;
+
+    [Test]
+    procedure ExportBuyerVATPreservesDomesticCountryFallback()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The existing company-country fallback is preserved when both buyer country fields are blank.
+        Initialize();
+
+        // [GIVEN] Posted invoice "SI" has an unprefixed VAT number and neither buyer country field is populated.
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, "Sales Line Type"::Item, false));
+        SalesInvoiceHeader."VAT Country/Region Code" := '';
+        SalesInvoiceHeader."Bill-to Country/Region Code" := '';
+        SalesInvoiceHeader."VAT Registration No." := '123456789';
+        SalesInvoiceHeader.Modify(true);
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Both fiscal and postal identity retain the existing domestic-country fallback.
+        VerifyBuyerVATWithCompanyCountry(TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ExportBuyerGLNWithAlternativeVATCountry()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] GLN selection remains independent of the posted alternative VAT registration.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" has German VAT data and Italian buyer "C" is configured to use GLN.
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::Invoice));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", 'DE');
+        Customer.Get(SalesInvoiceHeader."Bill-to Customer No.");
+        Customer.GLN := CustomerGLN();
+        Customer."Use GLN in Electronic Document" := true;
+        Customer.Modify(true);
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The buyer GLN is retained alongside the German tax identity and Italian postal country.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, 'DE123456789');
+        VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, BuyerGlobalIdTok);
+    end;
+
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatVATRegNoNotMandatoryWithCustomerReference();
     var
@@ -1748,6 +1942,245 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyDocumentAttachments()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CSVText1: Text;
+        CSVText2: Text;
+    begin
+        // [SCENARIO] Export posted sales invoice in ZUGFeRD format embeds the document attachments as additional supporting documents
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with two CSV document attachments
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CSVText1 := CreateCSVDocumentAttachment(SalesInvoiceHeader, 'attachment.csv');
+        CSVText2 := CreateCSVDocumentAttachment(SalesInvoiceHeader, 'document.csv');
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The header trade agreement holds one AdditionalReferencedDocument per attachment with ID, type code 916, name and the Base64 content
+        Assert.AreEqual(2, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText1);
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'document.csv', CSVText2);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyUnsupportedAttachmentIsSkipped()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        RecRef: RecordRef;
+        CSVText: Text;
+    begin
+        // [SCENARIO] Attachments with unsupported MIME types are not exported in ZUGFeRD format
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with one supported CSV attachment and one unsupported TXT attachment
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CSVText := CreateCSVDocumentAttachment(SalesInvoiceHeader, 'data.csv');
+        RecRef.GetTable(SalesInvoiceHeader);
+        CreateDocumentAttachment(RecRef, 'report.txt', 'Some text content');
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Only the CSV attachment is exported
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'data.csv', CSVText);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatExportsOnlyAttachmentsOfTheDocument()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        OtherSalesInvoiceHeader: Record "Sales Invoice Header";
+        DocumentAttachment: Record "Document Attachment";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CSVText: Text;
+    begin
+        // [SCENARIO] Export posted sales invoice in ZUGFeRD format does not embed attachments of other documents
+        Initialize();
+
+        // [GIVEN] Posted sales invoice "A" with a CSV attachment
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CSVText := CreateCSVDocumentAttachment(SalesInvoiceHeader, 'own.csv');
+
+        // [GIVEN] Posted sales invoice "B" with a CSV attachment
+        OtherSalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CreateCSVDocumentAttachment(OtherSalesInvoiceHeader, 'otherinvoice.csv');
+
+        // [GIVEN] A CSV attachment on a posted sales credit memo with the same number as "A"
+        CreateCSVDocumentAttachment(SalesInvoiceHeader, 'othertable.csv');
+        DocumentAttachment.SetRange("Table ID", Database::"Sales Invoice Header");
+        DocumentAttachment.SetRange("No.", SalesInvoiceHeader."No.");
+        DocumentAttachment.FindLast();
+        DocumentAttachment.Rename(Database::"Sales Cr.Memo Header", DocumentAttachment."No.", DocumentAttachment."Document Type", DocumentAttachment."Line No.", DocumentAttachment.ID);
+
+        // [WHEN] Export ZUGFeRD Electronic Document for "A"
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Only the attachment of "A" is exported
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'own.csv', CSVText);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatSubscriberCanFilterAttachments()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        FilteringLibraryEDocDE: Codeunit "Library - E-Doc DE";
+        CSVText: Text;
+    begin
+        // [SCENARIO] A subscriber to OnInsertAttachmentOnAfterSetFilters can exclude attachments from the ZUGFeRD export
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with the CSV attachments "kept" and "excluded"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CSVText := CreateCSVDocumentAttachment(SalesInvoiceHeader, 'kept.csv');
+        CreateCSVDocumentAttachment(SalesInvoiceHeader, 'excluded.csv');
+
+        // [GIVEN] A subscriber that filters out the attachment "excluded"
+        FilteringLibraryEDocDE.SetExcludedAttachmentFileName('excluded');
+        BindSubscription(FilteringLibraryEDocDE);
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(FilteringLibraryEDocDE);
+
+        // [THEN] Only the attachment "kept" is exported
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'kept.csv', CSVText);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatKeepsSchemaOrderOfReferencesAddedBySubscriber()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ReferencesLibraryEDocDE: Codeunit "Library - E-Doc DE";
+    begin
+        // [SCENARIO] The attachments keep their schema position between the contract and the project reference that a subscriber appends to the header trade agreement
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with two CSV attachments
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CreateCSVDocumentAttachment(SalesInvoiceHeader, 'first.csv');
+        CreateCSVDocumentAttachment(SalesInvoiceHeader, 'second.csv');
+
+        // [GIVEN] A subscriber to OnAfterInsertApplicableHeaderTradeAgreement that appends a contract reference and a project reference
+        ReferencesLibraryEDocDE.SetZUGFeRDAddedAgreementReferences('CONTRACT-1', 'PROJECT-1');
+        BindSubscription(ReferencesLibraryEDocDE);
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(ReferencesLibraryEDocDE);
+
+        // [THEN] The header trade agreement holds the contract reference, then both attachments, then the project reference
+        Assert.AreEqual(2, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        Assert.IsTrue(
+            GetLastEntryNoByPath(TempXMLBuffer, ContractReferencedDocumentTok) < GetFirstEntryNoByPath(TempXMLBuffer, AdditionalReferencedDocumentTok),
+            'ContractReferencedDocument must precede AdditionalReferencedDocument');
+        Assert.IsTrue(
+            GetLastEntryNoByPath(TempXMLBuffer, AdditionalReferencedDocumentTok) < GetFirstEntryNoByPath(TempXMLBuffer, SpecifiedProcuringProjectTok),
+            'AdditionalReferencedDocument must precede SpecifiedProcuringProject');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatExportsXlsxButSkipsXlsAttachment()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] An .xlsx attachment is exported with the Office Open XML spreadsheet MIME code, an .xls attachment is skipped
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with the attachments "sheet.xlsx" and "legacy.xls"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CreateDocumentAttachmentWithExtension(SalesInvoiceHeader, 'sheet', 'xlsx', 'xlsx content');
+        CreateDocumentAttachmentWithExtension(SalesInvoiceHeader, 'legacy', 'xls', 'xls content');
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Only "sheet.xlsx" is exported, with the Office Open XML spreadsheet MIME code
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'sheet.xlsx', 'xlsx content', XLSXMimeCodeTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatExportsOdsButSkipsOtsAttachment()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        RecRef: RecordRef;
+    begin
+        // [SCENARIO] An .ods attachment is exported with the OpenDocument spreadsheet MIME code, an .ots template attachment is skipped
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with the attachments "sheet.ods" and "template.ots"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        RecRef.GetTable(SalesInvoiceHeader);
+        CreateDocumentAttachment(RecRef, 'sheet.ods', 'ods content');
+        CreateDocumentAttachment(RecRef, 'template.ots', 'ots content');
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Only "sheet.ods" is exported, with the OpenDocument spreadsheet MIME code
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'sheet.ods', 'ods content', ODSMimeCodeTok);
+    end;
+
+    [Test]
+    procedure DirectInsertSupplyChainTradeTransactionExportsDocumentAttachments()
+    var
+        FirstSalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempSalesInvoiceLine: Record "Sales Invoice Line" temporary;
+        Currency: Record Currency;
+        DirectExportZUGFeRDDocument: Codeunit "Export ZUGFeRD Document";
+        TempBlob: Codeunit "Temp Blob";
+        RootXMLNode: XmlElement;
+        XmlOutStream: OutStream;
+        AdditionalReferencedDocumentNodes: XmlNodeList;
+        AdditionalReferencedDocumentNode: XmlNode;
+        IssuerAssignedIDNode: XmlNode;
+        LineAmount: Dictionary of [Decimal, Decimal];
+        LineVATAmount: Dictionary of [Decimal, Decimal];
+        LineAmounts: Dictionary of [Text, Decimal];
+        LineDiscAmount: Dictionary of [Decimal, Decimal];
+    begin
+        // [SCENARIO] Building the trade transaction directly, without CreateXML, embeds the attachments of the passed posted sales invoice
+        Initialize();
+
+        // [GIVEN] Posted sales invoice "A" without attachments and posted sales invoice "B" with a CSV attachment
+        FirstSalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CreateCSVDocumentAttachment(SalesInvoiceHeader, 'direct.csv');
+
+        // [GIVEN] A first export of "A" on the instance, which loads its setup
+        TempBlob.CreateOutStream(XmlOutStream);
+        DirectExportZUGFeRDDocument.CreateXML(FirstSalesInvoiceHeader, XmlOutStream);
+
+        // [WHEN] The same instance builds the trade transaction for "B" by a direct InsertSupplyChainTradeTransaction call
+        LineAmounts.Add(TempSalesInvoiceLine.FieldName(Amount), 0);
+        LineAmounts.Add(TempSalesInvoiceLine.FieldName("Inv. Discount Amount"), 0);
+        LineAmounts.Add(TempSalesInvoiceLine.FieldName("Amount Including VAT"), 0);
+        RootXMLNode := XmlElement.Create('Root');
+        DirectExportZUGFeRDDocument.InsertSupplyChainTradeTransaction(RootXMLNode, SalesInvoiceHeader, TempSalesInvoiceLine, '', Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
+
+        // [THEN] The header trade agreement holds one AdditionalReferencedDocument for "direct.csv"
+        RootXMLNode.SelectNodes('//*[local-name()="ApplicableHeaderTradeAgreement"]/*[local-name()="AdditionalReferencedDocument"]', AdditionalReferencedDocumentNodes);
+        Assert.AreEqual(1, AdditionalReferencedDocumentNodes.Count(), StrSubstNo(IncorrectValueErr, 'AdditionalReferencedDocument'));
+        AdditionalReferencedDocumentNodes.Get(1, AdditionalReferencedDocumentNode);
+        AdditionalReferencedDocumentNode.SelectSingleNode('*[local-name()="IssuerAssignedID"]', IssuerAssignedIDNode);
+        Assert.AreEqual('direct.csv', IssuerAssignedIDNode.AsXmlElement().InnerText(), StrSubstNo(IncorrectValueErr, 'IssuerAssignedID'));
+    end;
+
+    [Test]
     procedure ExportInvoiceFromShipmentsWithDifferentShipmentDatesExportsLineBillingPeriodPerShipment()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -2420,6 +2853,28 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyShipToData(ShipToAddress, TempXMLBuffer);
     end;
 
+    [Test]
+    procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyDocumentAttachments()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CSVText: Text;
+    begin
+        // [SCENARIO] Export posted sales cr. memo in ZUGFeRD format embeds the document attachments as additional supporting documents
+        Initialize();
+
+        // [GIVEN] Posted sales cr. memo with a CSV document attachment
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        CSVText := CreateCSVDocumentAttachment(SalesCrMemoHeader, 'attachment.csv');
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The attachment is exported as AdditionalReferencedDocument
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText);
+    end;
+
     #endregion
 
     #region ServiceInvoice
@@ -2808,6 +3263,28 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyNodeDoesNotExist(TempXMLBuffer, ApplicableHeaderTradeDeliveryTok + '/ram:ActualDeliverySupplyChainEvent');
         VerifyHeaderData(ServiceInvoiceHeader, TempXMLBuffer);
     end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyDocumentAttachments()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CSVText: Text;
+    begin
+        // [SCENARIO] Export posted service invoice in ZUGFeRD format embeds the document attachments as additional supporting documents
+        Initialize();
+
+        // [GIVEN] Posted service invoice with a CSV document attachment
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        CSVText := CreateCSVDocumentAttachment(ServiceInvoiceHeader, 'attachment.csv');
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The attachment is exported as AdditionalReferencedDocument
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText);
+    end;
     #endregion
 
     #region ServiceCreditMemo
@@ -3105,6 +3582,28 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [THEN] ShipToTradeParty contains the Ship-to name and address
         VerifyShipToData(ShipToAddress, TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyDocumentAttachments()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CSVText: Text;
+    begin
+        // [SCENARIO] Export posted service cr. memo in ZUGFeRD format embeds the document attachments as additional supporting documents
+        Initialize();
+
+        // [GIVEN] Posted service cr. memo with a CSV document attachment
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+        CSVText := CreateCSVDocumentAttachment(ServiceCrMemoHeader, 'attachment.csv');
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The attachment is exported as AdditionalReferencedDocument
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText);
     end;
     #endregion
     #region InvoiceDiscount
@@ -4781,6 +5280,24 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesCrMemoLine.FindFirst();
     end;
 
+    local procedure GetFirstEntryNoByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
+    begin
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange(Path, XPath);
+        TempXMLBuffer.FindFirst();
+        exit(TempXMLBuffer."Entry No.");
+    end;
+
+    local procedure GetLastEntryNoByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
+    begin
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange(Path, XPath);
+        TempXMLBuffer.FindLast();
+        exit(TempXMLBuffer."Entry No.");
+    end;
+
     local procedure GetNodeCountByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
     begin
         TempXMLBuffer.Reset();
@@ -4848,6 +5365,124 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
                 exit(TempXMLBufferAttribute.Value);
         end;
         Error(AttributeNotFoundErr, AttributeName, ElementXPath);
+    end;
+
+    local procedure CreateCustomerWithAlternativeVAT(var AltCustVATReg: Record "Alt. Cust. VAT Reg."; var PostCode: Record "Post Code"): Code[20]
+    var
+        CountryRegion: Record "Country/Region";
+        Customer: Record Customer;
+    begin
+        Customer.Get(CreateCustomer());
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := 'IT';
+        CountryRegion.Modify(true);
+        LibraryERM.CreatePostCode(PostCode);
+        PostCode.Validate("Country/Region Code", CountryRegion.Code);
+        PostCode.Modify(true);
+        Customer."Country/Region Code" := CountryRegion.Code;
+        Customer."Post Code" := PostCode.Code;
+        Customer.City := PostCode.City;
+        Customer.County := PostCode.County;
+        Customer."VAT Registration No." := 'IT12345678901';
+        Customer.GLN := '';
+        Customer."Use GLN in Electronic Document" := false;
+        Customer.Modify(true);
+
+        Clear(CountryRegion);
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := 'DE';
+        CountryRegion.Modify(true);
+        LibraryAltCustVATReg.CreateAlternativeCustVATReg(
+            AltCustVATReg, Customer."No.", CountryRegion.Code, 'DE123456789',
+            Customer."Gen. Bus. Posting Group", Customer."VAT Bus. Posting Group");
+        exit(Customer."No.");
+    end;
+
+    local procedure CreateAndPostSalesDocumentWithAlternativeVAT(DocumentType: Enum "Sales Document Type"): Code[20]
+    var
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
+        SalesHeader: Record "Sales Header";
+        CustomerNo: Code[20];
+    begin
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo, PostCode);
+        SalesHeader.SetHideValidationDialog(true);
+        SalesHeader.Validate("VAT Country/Region Code", AltCustVATReg."VAT Country/Region Code");
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        VerifyBuyerVATCountries(SalesHeader."Bill-to Country/Region Code", SalesHeader."VAT Country/Region Code", 'DE');
+        Assert.IsTrue(SalesHeader."Alt. VAT Registration No.", 'The alternative VAT registration must be selected before posting.');
+        Assert.AreEqual(AltCustVATReg."VAT Registration No.", SalesHeader."VAT Registration No.", 'The document must use the selected alternative VAT number.');
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateServiceDocumentWithVATCountry(var ServiceHeader: Record "Service Header"; DocumentType: Enum "Service Document Type")
+    var
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
+        CustomerNo: Code[20];
+    begin
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        case DocumentType of
+            DocumentType::Invoice:
+                CreateServiceHeader(ServiceHeader, CustomerNo, PostCode);
+            DocumentType::"Credit Memo":
+                CreateServiceCrMemoHeader(ServiceHeader, CustomerNo, PostCode);
+        end;
+        ServiceHeader."VAT Country/Region Code" := AltCustVATReg."VAT Country/Region Code";
+        ServiceHeader."VAT Registration No." := AltCustVATReg."VAT Registration No.";
+        ServiceHeader.Modify(true);
+        CreateServiceLine(ServiceHeader);
+        VerifyBuyerVATCountries(ServiceHeader."Bill-to Country/Region Code", ServiceHeader."VAT Country/Region Code", 'DE');
+    end;
+
+    local procedure VerifyBuyerVATCountries(BillToCountryCode: Code[10]; VATCountryCode: Code[10]; ExpectedVATCountryISOCode: Code[2])
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        CountryRegion.Get(BillToCountryCode);
+        Assert.AreEqual('IT', CountryRegion."ISO Code", 'The document bill-to country must remain Italian.');
+        if ExpectedVATCountryISOCode = '' then
+            Assert.AreEqual('', VATCountryCode, 'The document VAT country must remain blank to exercise the bill-to fallback.')
+        else begin
+            CountryRegion.Get(VATCountryCode);
+            Assert.AreEqual(ExpectedVATCountryISOCode, CountryRegion."ISO Code", 'The document VAT country must match the fiscal registration.');
+        end;
+    end;
+
+    local procedure VerifyBuyerVATWithItalianAddress(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedVATRegistrationNo: Text)
+    var
+        PartyPath: Text;
+    begin
+        PartyPath := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty';
+        Assert.AreEqual(
+            ExpectedVATRegistrationNo, GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/ram:SpecifiedTaxRegistration/ram:ID'),
+            'The buyer tax identifier must use the posted VAT number and fiscal country.');
+        Assert.AreEqual(
+            'VA', GetAttributeByPathWithError(TempXMLBuffer, PartyPath + '/ram:SpecifiedTaxRegistration/ram:ID', 'schemeID'),
+            'The VAT tax-registration scheme must remain VA.');
+        Assert.AreEqual(
+            'IT', GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/ram:PostalTradeAddress/ram:CountryID'),
+            'The buyer postal country must remain Italian.');
+        Assert.AreEqual(
+            'EM', GetAttributeByPathWithError(TempXMLBuffer, PartyPath + '/ram:URIUniversalCommunication/ram:URIID', 'schemeID'),
+            'The email endpoint scheme must remain unchanged.');
+    end;
+
+    local procedure VerifyBuyerVATWithCompanyCountry(var TempXMLBuffer: Record "XML Buffer" temporary)
+    var
+        CountryRegion: Record "Country/Region";
+        PartyPath: Text;
+    begin
+        CountryRegion.Get(CompanyInformation."Country/Region Code");
+        PartyPath := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty';
+        Assert.AreEqual(
+            CountryRegion."ISO Code" + '123456789', GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/ram:SpecifiedTaxRegistration/ram:ID'),
+            'The existing domestic buyer VAT prefix must be retained.');
+        Assert.AreEqual(
+            CountryRegion."ISO Code", GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/ram:PostalTradeAddress/ram:CountryID'),
+            'The existing domestic buyer postal country must be retained.');
     end;
 
     local procedure CreateAndPostSalesDocument(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
@@ -5244,10 +5879,16 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]);
     var
         PostCode: Record "Post Code";
+    begin
+        LibraryERM.FindPostCode(PostCode);
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
         PaymentMethod: Record "Payment Method";
         PaymentTermsCode: Code[10];
     begin
-        LibraryERM.FindPostCode(PostCode);
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibraryERM.FindPaymentMethod(PaymentMethod);
         LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, CustomerNo);
@@ -5538,9 +6179,15 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateServiceHeader(ServiceHeader, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CustomerNo);
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
@@ -5596,9 +6243,15 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateServiceCrMemoHeader(ServiceHeader, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo", CustomerNo);
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
@@ -6591,6 +7244,95 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         if TempXMLBuffer.FindFirst() then
             exit(TempXMLBuffer.GetValue());
         Error('Node not found: %1', XPath);
+    end;
+
+    local procedure CreateCSVDocumentAttachment(RecordVariant: Variant; FileName: Text) CSVText: Text
+    var
+        RecRef: RecordRef;
+        TextBuilder: TextBuilder;
+    begin
+        TextBuilder.AppendLine('Name,Value');
+        TextBuilder.Append(LibraryUtility.GenerateGUID() + ',100');
+        CSVText := TextBuilder.ToText();
+        RecRef.GetTable(RecordVariant);
+        CreateDocumentAttachment(RecRef, FileName, CSVText);
+    end;
+
+    local procedure CreateDocumentAttachment(RecRef: RecordRef; FileName: Text; ContentText: Text)
+    var
+        DocumentAttachment: Record "Document Attachment";
+        TempBlob: Codeunit "Temp Blob";
+        OutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText(ContentText);
+        DocumentAttachment.SaveAttachment(RecRef, FileName, TempBlob);
+    end;
+
+    local procedure CreateDocumentAttachmentWithExtension(SalesInvoiceHeader: Record "Sales Invoice Header"; FileName: Text[250]; FileExtension: Text[30]; ContentText: Text)
+    var
+        DocumentAttachment: Record "Document Attachment";
+        RecRef: RecordRef;
+    begin
+        // Microsoft Office content is validated on import, so the content is saved with a neutral extension that is replaced afterwards.
+        RecRef.GetTable(SalesInvoiceHeader);
+        CreateDocumentAttachment(RecRef, FileName + '.txt', ContentText);
+        DocumentAttachment.SetRange("Table ID", Database::"Sales Invoice Header");
+        DocumentAttachment.SetRange("No.", SalesInvoiceHeader."No.");
+        DocumentAttachment.FindLast();
+        DocumentAttachment.Validate("File Extension", FileExtension);
+        DocumentAttachment.Modify(true);
+    end;
+
+    local procedure VerifyAdditionalReferencedDocument(var TempXMLBuffer: Record "XML Buffer" temporary; FileName: Text; ExpectedContent: Text)
+    begin
+        VerifyAdditionalReferencedDocument(TempXMLBuffer, FileName, ExpectedContent, CSVMimeCodeTok);
+    end;
+
+    local procedure VerifyAdditionalReferencedDocument(var TempXMLBuffer: Record "XML Buffer" temporary; FileName: Text; ExpectedContent: Text; ExpectedMimeCode: Text)
+    var
+        TempXMLBufferBinaryObject: Record "XML Buffer" temporary;
+        Base64Convert: Codeunit "Base64 Convert";
+        DocumentEntryNo: Integer;
+    begin
+        DocumentEntryNo := FindAdditionalReferencedDocument(TempXMLBuffer, FileName);
+        Assert.AreEqual(AdditionalDocumentTypeCodeTok, GetChildNodeValue(TempXMLBuffer, DocumentEntryNo, 'TypeCode'), StrSubstNo(IncorrectValueErr, 'TypeCode'));
+        Assert.AreEqual(CopyStr(FileName, 1, StrPos(FileName, '.') - 1), GetChildNodeValue(TempXMLBuffer, DocumentEntryNo, 'Name'), StrSubstNo(IncorrectValueErr, 'Name'));
+        GetChildNode(TempXMLBuffer, DocumentEntryNo, 'AttachmentBinaryObject', TempXMLBufferBinaryObject);
+        Assert.AreEqual(Base64Convert.ToBase64(ExpectedContent), TempXMLBufferBinaryObject.GetValue(), StrSubstNo(IncorrectValueErr, 'AttachmentBinaryObject'));
+        Assert.AreEqual(ExpectedMimeCode, GetChildNodeValue(TempXMLBuffer, TempXMLBufferBinaryObject."Entry No.", 'mimeCode'), StrSubstNo(IncorrectValueErr, 'mimeCode'));
+        Assert.AreEqual(FileName, GetChildNodeValue(TempXMLBuffer, TempXMLBufferBinaryObject."Entry No.", 'filename'), StrSubstNo(IncorrectValueErr, 'filename'));
+    end;
+
+    local procedure FindAdditionalReferencedDocument(var TempXMLBuffer: Record "XML Buffer" temporary; FileName: Text): Integer
+    begin
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange(Path, AdditionalReferencedDocumentTok);
+        if TempXMLBuffer.FindSet() then
+            repeat
+                if GetChildNodeValue(TempXMLBuffer, TempXMLBuffer."Entry No.", 'IssuerAssignedID') = FileName then
+                    exit(TempXMLBuffer."Entry No.");
+            until TempXMLBuffer.Next() = 0;
+        Error(AdditionalReferencedDocumentNotFoundErr, FileName);
+    end;
+
+    local procedure GetChildNodeValue(var TempXMLBuffer: Record "XML Buffer" temporary; ParentEntryNo: Integer; NodeName: Text): Text
+    var
+        TempXMLBufferChild: Record "XML Buffer" temporary;
+    begin
+        GetChildNode(TempXMLBuffer, ParentEntryNo, NodeName, TempXMLBufferChild);
+        exit(TempXMLBufferChild.GetValue());
+    end;
+
+    local procedure GetChildNode(var TempXMLBuffer: Record "XML Buffer" temporary; ParentEntryNo: Integer; NodeName: Text; var TempXMLBufferChild: Record "XML Buffer" temporary)
+    begin
+        TempXMLBufferChild.Copy(TempXMLBuffer, true);
+        TempXMLBufferChild.Reset();
+        TempXMLBufferChild.SetRange("Parent Entry No.", ParentEntryNo);
+        TempXMLBufferChild.SetRange(Name, NodeName);
+        if not TempXMLBufferChild.FindFirst() then
+            Error(ChildNodeNotFoundErr, NodeName, ParentEntryNo);
     end;
 
     local procedure NodeExistsByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Boolean

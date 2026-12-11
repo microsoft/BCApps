@@ -266,7 +266,7 @@ report 400 "Remittance Advice - Entries"
                     DtldVendLedgEntry.SetRange(Unapplied, false);
                     if DtldVendLedgEntry.IsEmpty() then
                         CurrReport.Skip();
-                    DtldVendLedgEntry.CalcSums(Amount, "Remaining Pmt. Disc. Possible");
+                    DtldVendLedgEntry.CalcSums(Amount, "Amount (LCY)", "Remaining Pmt. Disc. Possible");
                     LineAmount := DtldVendLedgEntry.Amount;
 
                     Clear(LineDiscount);
@@ -279,7 +279,8 @@ report 400 "Remittance Advice - Entries"
 
                     "Vendor Ledger Entry".Amount += LineDiscount;
                     if "Document Type" = "Document Type"::Refund then
-                        "Vendor Ledger Entry".Amount -= LineAmount;
+                        "Vendor Ledger Entry".Amount -=
+                          GetAmountInPaymentCurrency("Vendor Ledger Entry", LineAmount, DtldVendLedgEntry."Amount (LCY)", "Currency Code");
 
                     LAmountWDiscCur := -LineAmount - LineDiscount;
                 end;
@@ -473,6 +474,23 @@ report 400 "Remittance Advice - Entries"
         DtldVendLedgEntry.SetRange(Unapplied, false);
         if not DtldVendLedgEntry.IsEmpty() then
             exit(true);
+    end;
+
+    local procedure GetAmountInPaymentCurrency(PaymentVendLedgEntry: Record "Vendor Ledger Entry"; SourceAmount: Decimal; SourceAmountLCY: Decimal; SourceCurrencyCode: Code[10]): Decimal
+    var
+        Currency: Record Currency;
+    begin
+        if SourceCurrencyCode = PaymentVendLedgEntry."Currency Code" then
+            exit(SourceAmount);
+
+        if PaymentVendLedgEntry."Currency Code" = '' then
+            exit(SourceAmountLCY);
+
+        Currency.Initialize(PaymentVendLedgEntry."Currency Code");
+        exit(
+          Round(
+            CurrExchRate.ExchangeAmtLCYToFCYOnlyFactor(SourceAmountLCY, PaymentVendLedgEntry.GetOriginalCurrencyFactor()),
+            Currency."Amount Rounding Precision"));
     end;
 }
 

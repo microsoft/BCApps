@@ -1376,11 +1376,16 @@ codeunit 13916 "Export XRechnung Document"
     end;
 
     local procedure InsertPartyTaxScheme(var PartyElement: XmlElement; VATRegistrationNo: Text[20]; CountryCode: Code[10]);
+    begin
+        InsertPartyTaxScheme(PartyElement, GetVATRegistrationNo(VATRegistrationNo, CountryCode));
+    end;
+
+    local procedure InsertPartyTaxScheme(var PartyElement: XmlElement; VATRegistrationNo: Text)
     var
         PartyTaxSchemeElement: XmlElement;
     begin
         PartyTaxSchemeElement := XmlElement.Create('PartyTaxScheme', XmlNamespaceCAC);
-        PartyTaxSchemeElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, GetVATRegistrationNo(VATRegistrationNo, CountryCode)));
+        PartyTaxSchemeElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, VATRegistrationNo));
         InsertTaxScheme(PartyTaxSchemeElement);
         PartyElement.Add(PartyTaxSchemeElement);
     end;
@@ -1548,7 +1553,7 @@ codeunit 13916 "Export XRechnung Document"
             CustomerGLN := Customer.GLN;
         if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
             CustomerRegistrationNo := Customer."Registration Number";
-        VATRegNo := Customer."VAT Registration No.";
+        VATRegNo := SalesInvoiceHeader."VAT Registration No.";
         PartyName := SalesInvoiceHeader."Bill-to Name";
         CustomerName := SalesInvoiceHeader."Sell-to Customer Name";
         ContactName := SalesInvoiceHeader."Sell-to Contact";
@@ -1558,7 +1563,7 @@ codeunit 13916 "Export XRechnung Document"
         OnInsertAccountingCustomerPartyOnBeforeCreateSalesInvoiceElement(SalesInvoiceHeader, VATRegNo, CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
 
         AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
-        InsertCustomerParty(AccountingCustomerParty, VATRegNo, CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
+        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesInvoiceHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
@@ -1588,7 +1593,7 @@ codeunit 13916 "Export XRechnung Document"
             CustomerGLN := Customer.GLN;
         if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
             CustomerRegistrationNo := Customer."Registration Number";
-        VATRegNo := Customer."VAT Registration No.";
+        VATRegNo := SalesCrMemoHeader."VAT Registration No.";
         PartyName := SalesCrMemoHeader."Bill-to Name";
         CustomerName := SalesCrMemoHeader."Sell-to Customer Name";
         ContactName := SalesCrMemoHeader."Sell-to Contact";
@@ -1598,14 +1603,20 @@ codeunit 13916 "Export XRechnung Document"
         OnInsertAccountingCustomerPartyOnBeforeCreateSalesCrMemoElement(SalesCrMemoHeader, VATRegNo, CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
 
         AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
-        InsertCustomerParty(AccountingCustomerParty, VATRegNo, CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
+        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesCrMemoHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
-    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]);
+    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; VATCountryCode: Code[10]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]);
     var
+        Customer: Record Customer;
         PartyElement: XmlElement;
+        FormattedVATRegistrationNo: Text;
     begin
+        if VATCountryCode = '' then
+            VATCountryCode := PostalAddress."Country/Region Code";
+        if VATRegNo <> '' then
+            FormattedVATRegistrationNo := Customer.FormatVATRegistrationNo(VATRegNo, GetCountryRegionCode(VATCountryCode));
         if ContactName = '' then
             ContactName := CustomerName;
         PartyElement := XmlElement.Create('Party', XmlNamespaceCAC);
@@ -1614,12 +1625,12 @@ codeunit 13916 "Export XRechnung Document"
             InsertPartyIdentification(PartyElement, CustomerGLN, GLNSchemeIDTok)
         else
             if VATRegNo <> '' then
-                InsertPartyIdentification(PartyElement, GetVATRegistrationNo(VATRegNo, PostalAddress."Country/Region Code"));
+                InsertPartyIdentification(PartyElement, FormattedVATRegistrationNo);
 
         InsertPartyName(PartyElement, PartyName);
         InsertAddress(PartyElement, 'PostalAddress', PostalAddress);
         if (VATRegNo <> '') and not AllLinesNotSubjectToVAT then
-            InsertPartyTaxScheme(PartyElement, VATRegNo, PostalAddress."Country/Region Code");
+            InsertPartyTaxScheme(PartyElement, FormattedVATRegistrationNo);
         InsertCustomerPartyLegalEntity(PartyElement, CustomerName, CustomerGLN, CustomerRegistrationNo);
         InsertContact(PartyElement, ContactName, ContactEMail);
         AccountingCustomerParty.Add(PartyElement);
@@ -2076,8 +2087,8 @@ codeunit 13916 "Export XRechnung Document"
         MimeCode: Text;
         FileName: Text;
     begin
-        MimeCode := GetMimeCode(DocumentAttachment);
-        if not IsValidMimeCode(MimeCode) then
+        MimeCode := EDocumentDEHelper.GetAttachmentMimeCode(DocumentAttachment);
+        if not EDocumentDEHelper.IsSupportedAttachmentMimeCode(MimeCode) then
             exit;
 
         TempBlob.CreateOutStream(OutStream);
@@ -2104,49 +2115,6 @@ codeunit 13916 "Export XRechnung Document"
             XmlAttribute.Create('filename', FileName),
             Base64Convert.ToBase64(InStream)));
         AttachmentElement.Add(AttachmentObjectElement);
-    end;
-
-    local procedure GetMimeCode(var DocumentAttachment: Record "Document Attachment"): Text;
-    begin
-        case DocumentAttachment."File Type" of
-            "Document Attachment File Type"::Image:
-                case LowerCase(DocumentAttachment."File Extension") of
-                    'png':
-                        exit('image/png');
-                    'jpeg', 'jpg':
-                        exit('image/jpeg');
-                end;
-            "Document Attachment File Type"::PDF:
-                exit('application/pdf');
-            "Document Attachment File Type"::Excel:
-                exit('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-            "Document Attachment File Type"::Other:
-                exit(GetMimeCodeFromExtension(DocumentAttachment."File Extension"));
-        end;
-    end;
-
-    local procedure GetMimeCodeFromExtension(FileExtension: Text): Text
-    begin
-        case LowerCase(FileExtension) of
-            'csv':
-                exit('text/csv');
-            'ots':
-                exit('application/vnd.oasis.opendocument.spreadsheet');
-        end;
-    end;
-
-    local procedure IsValidMimeCode(MimeCode: Text): Boolean
-    begin
-        case MimeCode of
-            'application/pdf',
-            'image/png',
-            'image/jpeg',
-            'text/csv',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'application/vnd.oasis.opendocument.spreadsheet':
-                exit(true);
-        end;
-        exit(false);
     end;
 
     local procedure CalculateLineAmounts(SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvLine: Record "Sales Invoice Line"; Currency: Record Currency; var LineAmounts: Dictionary of [Text, Decimal])

@@ -45,22 +45,16 @@ codeunit 6998 "EA Metadata Provider" implements IAgentMetadata, IAgentFactory
     procedure ShowCanCreateAgent(): Boolean
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
-        Agent: Record Agent;
         AgentSystemPermissions: Codeunit "Agent System Permissions";
     begin
         // Only users with the system-wide agent management permission may create a new agent —
         if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
             exit(false);
 
-        // Block if this company already has a provisioned Expense Agent. The Expense Agent Setup
-        // record is per-company and stores the provisioned agent's user security id; if the agent
-        // user still exists, we must not offer to create another one.
-        if ExpenseAgentSetup.Get() then
-            if not IsNullGuid(ExpenseAgentSetup."User Security ID") then
-                if Agent.Get(ExpenseAgentSetup."User Security ID") then
-                    exit(false);
-
-        exit(true);
+        // Block if this company already has an Expense Agent. Use the same lookup as the setup wizard,
+        // so creation is offered exactly when saving the setup creates a new agent.
+        if ExpenseAgentSetup.Get() then;
+        exit(IsNullGuid(ExpenseAgentSetup.GetCurrentCompanyAgentUserSecurityID()));
     end;
 
     procedure GetCopilotCapability(): Enum "Copilot Capability"

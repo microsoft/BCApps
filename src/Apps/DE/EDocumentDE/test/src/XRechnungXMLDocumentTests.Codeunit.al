@@ -12,6 +12,7 @@ using Microsoft.eServices.EDocument.Integration;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Clause;
+using Microsoft.Finance.VAT.Registration;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
@@ -66,6 +67,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryEdocument: Codeunit "Library - E-Document";
         LibraryEDocDE: Codeunit "Library - E-Doc DE";
+        LibraryAltCustVATReg: Codeunit "Library - Alt. Cust. VAT Reg.";
         Assert: Codeunit Assert;
         ExportXRechnungFormat: Codeunit "XRechnung Format";
         DEXMLDocumentValidator: Codeunit "DE XML Document Validator";
@@ -416,6 +418,187 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     #region SalesInvoice
+    [Test]
+    procedure ExportSalesInvoiceWithAlternativeVATCountry()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] XRechnung uses the posted alternative VAT identity independently of the current customer.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" is posted with a German alternative VAT registration for Italian customer "C".
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::Invoice));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", 'DE');
+
+        // [GIVEN] The primary VAT registration of "C" changes after posting.
+        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
+        Customer."VAT Registration No." := 'IT99999999999';
+        Customer.Modify(true);
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The buyer uses the posted German VAT number and retains the Italian postal country and email endpoint.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ubl:Invoice', 'DE123456789', 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoWithAlternativeVATCountry()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] XRechnung credit notes use the posted alternative VAT registration.
+        Initialize();
+
+        // [GIVEN] Credit memo "SC" is posted with a German alternative VAT registration for Italian customer "C".
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::"Credit Memo"));
+        VerifyBuyerVATCountries(SalesCrMemoHeader."Bill-to Country/Region Code", SalesCrMemoHeader."VAT Country/Region Code", 'DE');
+
+        // [WHEN] The posted credit memo is exported.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The buyer has the German fiscal identity and Italian postal country.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ns0:CreditNote', 'DE123456789', 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportServiceInvoiceWithDifferentVATCountry()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Service invoice VAT formatting uses the document VAT country's ISO code.
+        Initialize();
+
+        // [GIVEN] Service invoice "SI" has an Italian buyer and a German VAT number without its prefix.
+        CreateServiceDocumentWithVATCountry(ServiceHeader, ServiceHeader."Document Type"::Invoice);
+        ServiceHeader."VAT Registration No." := '123 456 789';
+        ServiceHeader.Modify(true);
+        ServiceInvoiceHeader.Get(PostServiceDocument(ServiceHeader));
+
+        VerifyBuyerVATCountries(ServiceInvoiceHeader."Bill-to Country/Region Code", ServiceInvoiceHeader."VAT Country/Region Code", 'DE');
+
+        // [WHEN] The posted service invoice is exported.
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The fiscal identity is formatted with DE, not the internal country code or postal country.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ubl:Invoice', 'DE123456789', 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportServiceCreditMemoWithDifferentVATCountry()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] XRechnung service credit notes preserve separate fiscal and postal countries.
+        Initialize();
+
+        // [GIVEN] Service credit memo "SC" is posted with German VAT data for an Italian buyer.
+        CreateServiceDocumentWithVATCountry(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo");
+        ServiceCrMemoHeader.Get(PostServiceCrMemoDocument(ServiceHeader));
+
+        VerifyBuyerVATCountries(ServiceCrMemoHeader."Bill-to Country/Region Code", ServiceCrMemoHeader."VAT Country/Region Code", 'DE');
+
+        // [WHEN] The posted service credit memo is exported.
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The buyer has the German fiscal identity and Italian postal country.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ns0:CreditNote', 'DE123456789', 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportBuyerVATFallsBackToBillToCountry()
+    var
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CustomerNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Blank document VAT country falls back to the buyer postal country rather than the seller country.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" has Italian VAT data without a prefix and no VAT country.
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CustomerNo, PostCode);
+        CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        SalesHeader."VAT Country/Region Code" := '';
+        SalesHeader."VAT Registration No." := '12345678901';
+        SalesHeader.Modify(true);
+        VerifyBuyerVATCountries(SalesHeader."Bill-to Country/Region Code", SalesHeader."VAT Country/Region Code", '');
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", '');
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The buyer VAT number is prefixed with the bill-to country's ISO code.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ubl:Invoice', 'IT12345678901', 'IT12345678901');
+    end;
+
+    [Test]
+    procedure ExportBuyerVATPreservesDomesticCountryFallback()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The existing company-country fallback is preserved when both buyer country fields are blank.
+        Initialize();
+
+        // [GIVEN] Posted invoice "SI" has an unprefixed VAT number and neither buyer country field is populated.
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, "Sales Line Type"::Item, false));
+        SalesInvoiceHeader."VAT Country/Region Code" := '';
+        SalesInvoiceHeader."Bill-to Country/Region Code" := '';
+        SalesInvoiceHeader."VAT Registration No." := '123456789';
+        SalesInvoiceHeader.Modify(true);
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Both fiscal and postal identity retain the existing domestic-country fallback.
+        VerifyBuyerVATWithCompanyCountry(TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ExportBuyerGLNWithAlternativeVATCountry()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] GLN selection remains independent of the posted alternative VAT registration.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" has German VAT data and Italian buyer "C" is configured to use GLN.
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::Invoice));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", 'DE');
+        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
+        Customer.GLN := CustomerGLN();
+        Customer."Use GLN in Electronic Document" := true;
+        Customer.Modify(true);
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] GLN still identifies the party, while the tax identity uses the German document VAT number.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ubl:Invoice', 'DE123456789', CustomerGLN());
+        VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, CustomerPartyIdTok);
+    end;
+
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatVATRegNoNotMandatoryWithCustomerReference();
     var
@@ -2903,7 +3086,6 @@ codeunit 13918 "XRechnung XML Document Tests"
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatDoesNotExportCustomerGLNWhenDisabled();
     var
-        Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
@@ -2918,9 +3100,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
         // [THEN] Customer party uses the VAT registration number and GLN identifiers are not exported
-        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
         Assert.AreEqual(
-            GetVATRegistrationNo(Customer."VAT Registration No.", SalesInvoiceHeader."Bill-to Country/Region Code"),
+            GetBuyerVATRegistrationNo(SalesInvoiceHeader),
             GetNodeByPathWithError(TempXMLBuffer, CustomerPartyIdTok),
             StrSubstNo(IncorrectValueErr, CustomerPartyIdTok));
         VerifyNodeDoesNotExist(TempXMLBuffer, CustomerLegalEntityIdTok);
@@ -3268,6 +3449,35 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] Only the CSV attachment (supported) is present; TXT is skipped
         VerifyAdditionalDocumentReferenceCount(TempXMLBuffer, 1);
         VerifyCSVAttachmentInXML(TempXMLBuffer, 'data.csv', 'text/csv', CSVText);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatExportsOdsButSkipsXlsAndOtsAttachments();
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Base64Convert: Codeunit "Base64 Convert";
+        RecRef: RecordRef;
+    begin
+        // [SCENARIO] An .ods attachment is exported with the OpenDocument spreadsheet MIME code; .xls and .ots attachments are skipped
+        Initialize();
+
+        // [GIVEN] No PDF of the invoice is embedded in the export
+        SetEdocumentServiceEmbedPDFInExport(false);
+
+        // [GIVEN] Posted sales invoice with the attachments "sheet.ods", "legacy.xls" and "template.ots"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, "Sales Line Type"::Item, false));
+        RecRef.GetTable(SalesInvoiceHeader);
+        CreateDocumentAttachment(RecRef, 'sheet.ods', 'ods content');
+        CreateDocumentAttachmentWithExtension(SalesInvoiceHeader, 'legacy', 'xls', 'xls content');
+        CreateDocumentAttachment(RecRef, 'template.ots', 'ots content');
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Only "sheet.ods" is present, with the OpenDocument spreadsheet MIME code
+        VerifyAdditionalDocumentReferenceCount(TempXMLBuffer, 1);
+        VerifyAttachmentInXML(TempXMLBuffer, 'sheet.ods', 'application/vnd.oasis.opendocument.spreadsheet', Base64Convert.ToBase64('ods content'));
     end;
 
     #region TwoDecimalPlaces
@@ -4980,6 +5190,137 @@ codeunit 13918 "XRechnung XML Document Tests"
         Error(AttributeNotFoundErr, AttributeName, ElementXPath);
     end;
 
+    local procedure CreateCustomerWithAlternativeVAT(var AltCustVATReg: Record "Alt. Cust. VAT Reg."; var PostCode: Record "Post Code"): Code[20]
+    var
+        CountryRegion: Record "Country/Region";
+        Customer: Record Customer;
+    begin
+        Customer.Get(CreateCustomer());
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := 'IT';
+        CountryRegion.Modify(true);
+        LibraryERM.CreatePostCode(PostCode);
+        PostCode.Validate("Country/Region Code", CountryRegion.Code);
+        PostCode.Modify(true);
+        Customer."Country/Region Code" := CountryRegion.Code;
+        Customer."Post Code" := PostCode.Code;
+        Customer.City := PostCode.City;
+        Customer.County := PostCode.County;
+        Customer."VAT Registration No." := 'IT12345678901';
+        Customer.GLN := '';
+        Customer."Use GLN in Electronic Document" := false;
+        Customer.Modify(true);
+
+        Clear(CountryRegion);
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := 'DE';
+        CountryRegion.Modify(true);
+        LibraryAltCustVATReg.CreateAlternativeCustVATReg(
+            AltCustVATReg, Customer."No.", CountryRegion.Code, 'DE123456789',
+            Customer."Gen. Bus. Posting Group", Customer."VAT Bus. Posting Group");
+        exit(Customer."No.");
+    end;
+
+    local procedure CreateAndPostSalesDocumentWithAlternativeVAT(DocumentType: Enum "Sales Document Type"): Code[20]
+    var
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
+        SalesHeader: Record "Sales Header";
+        CustomerNo: Code[20];
+    begin
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo, PostCode);
+        SalesHeader.SetHideValidationDialog(true);
+        SalesHeader.Validate("VAT Country/Region Code", AltCustVATReg."VAT Country/Region Code");
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        VerifyBuyerVATCountries(SalesHeader."Bill-to Country/Region Code", SalesHeader."VAT Country/Region Code", 'DE');
+        Assert.IsTrue(SalesHeader."Alt. VAT Registration No.", 'The alternative VAT registration must be selected before posting.');
+        Assert.AreEqual(AltCustVATReg."VAT Registration No.", SalesHeader."VAT Registration No.", 'The document must use the selected alternative VAT number.');
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateServiceDocumentWithVATCountry(var ServiceHeader: Record "Service Header"; DocumentType: Enum "Service Document Type")
+    var
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
+        CustomerNo: Code[20];
+    begin
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        case DocumentType of
+            DocumentType::Invoice:
+                CreateServiceHeader(ServiceHeader, CustomerNo, PostCode);
+            DocumentType::"Credit Memo":
+                CreateServiceCrMemoHeader(ServiceHeader, CustomerNo, PostCode);
+        end;
+        ServiceHeader."VAT Country/Region Code" := AltCustVATReg."VAT Country/Region Code";
+        ServiceHeader."VAT Registration No." := AltCustVATReg."VAT Registration No.";
+        ServiceHeader.Modify(true);
+        CreateServiceLine(ServiceHeader);
+        VerifyBuyerVATCountries(ServiceHeader."Bill-to Country/Region Code", ServiceHeader."VAT Country/Region Code", 'DE');
+    end;
+
+    local procedure GetBuyerVATRegistrationNo(SalesInvoiceHeader: Record "Sales Invoice Header"): Text
+    var
+        Customer: Record Customer;
+        VATCountryCode: Code[10];
+    begin
+        VATCountryCode := SalesInvoiceHeader."VAT Country/Region Code";
+        if VATCountryCode = '' then
+            VATCountryCode := SalesInvoiceHeader."Bill-to Country/Region Code";
+        if VATCountryCode = '' then
+            VATCountryCode := CompanyInformation."Country/Region Code";
+        exit(Customer.FormatVATRegistrationNo(SalesInvoiceHeader."VAT Registration No.", VATCountryCode));
+    end;
+
+    local procedure VerifyBuyerVATCountries(BillToCountryCode: Code[10]; VATCountryCode: Code[10]; ExpectedVATCountryISOCode: Code[2])
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        CountryRegion.Get(BillToCountryCode);
+        Assert.AreEqual('IT', CountryRegion."ISO Code", 'The document bill-to country must remain Italian.');
+        if ExpectedVATCountryISOCode = '' then
+            Assert.AreEqual('', VATCountryCode, 'The document VAT country must remain blank to exercise the bill-to fallback.')
+        else begin
+            CountryRegion.Get(VATCountryCode);
+            Assert.AreEqual(ExpectedVATCountryISOCode, CountryRegion."ISO Code", 'The document VAT country must match the fiscal registration.');
+        end;
+    end;
+
+    local procedure VerifyBuyerVATWithItalianAddress(var TempXMLBuffer: Record "XML Buffer" temporary; RootPath: Text; ExpectedVATRegistrationNo: Text; ExpectedPartyID: Text)
+    var
+        PartyPath: Text;
+    begin
+        PartyPath := RootPath + '/cac:AccountingCustomerParty/cac:Party';
+        Assert.AreEqual(
+            ExpectedVATRegistrationNo, GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PartyTaxScheme/cbc:CompanyID'),
+            'The buyer tax identifier must use the posted VAT number and fiscal country.');
+        Assert.AreEqual(
+            ExpectedPartyID, GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PartyIdentification/cbc:ID'),
+            'The buyer party identifier must retain GLN priority or use the posted fiscal identity.');
+        Assert.AreEqual(
+            'IT', GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PostalAddress/cac:Country/cbc:IdentificationCode'),
+            'The buyer postal country must remain Italian.');
+        Assert.AreEqual(
+            'EM', GetAttributeByPathWithError(TempXMLBuffer, PartyPath + '/cbc:EndpointID', 'schemeID'),
+            'The email endpoint scheme must remain unchanged.');
+    end;
+
+    local procedure VerifyBuyerVATWithCompanyCountry(var TempXMLBuffer: Record "XML Buffer" temporary)
+    var
+        CountryRegion: Record "Country/Region";
+        PartyPath: Text;
+    begin
+        CountryRegion.Get(CompanyInformation."Country/Region Code");
+        PartyPath := '/ubl:Invoice/cac:AccountingCustomerParty/cac:Party';
+        Assert.AreEqual(
+            CountryRegion."ISO Code" + '123456789', GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PartyTaxScheme/cbc:CompanyID'),
+            'The existing domestic buyer VAT prefix must be retained.');
+        Assert.AreEqual(
+            CountryRegion."ISO Code", GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PostalAddress/cac:Country/cbc:IdentificationCode'),
+            'The existing domestic buyer postal country must be retained.');
+    end;
+
     local procedure CreateAndPostSalesDocument(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5318,9 +5659,15 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]);
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, CustomerNo);
         SalesHeader.Validate("Sell-to Contact", SalesHeader."No.");
@@ -5538,9 +5885,15 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateServiceHeader(ServiceHeader, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CustomerNo);
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
@@ -5596,9 +5949,15 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateServiceCrMemoHeader(ServiceHeader, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo", CustomerNo);
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
@@ -6975,6 +7334,21 @@ codeunit 13918 "XRechnung XML Document Tests"
         TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
         OutStream.WriteText(ContentText);
         DocumentAttachment.SaveAttachment(RecRef, FileName, TempBlob);
+    end;
+
+    local procedure CreateDocumentAttachmentWithExtension(SalesInvoiceHeader: Record "Sales Invoice Header"; FileName: Text[250]; FileExtension: Text[30]; ContentText: Text)
+    var
+        DocumentAttachment: Record "Document Attachment";
+        RecRef: RecordRef;
+    begin
+        // Microsoft Office content is validated on import, so the content is saved with a neutral extension that is replaced afterwards.
+        RecRef.GetTable(SalesInvoiceHeader);
+        CreateDocumentAttachment(RecRef, FileName + '.txt', ContentText);
+        DocumentAttachment.SetRange("Table ID", Database::"Sales Invoice Header");
+        DocumentAttachment.SetRange("No.", SalesInvoiceHeader."No.");
+        DocumentAttachment.FindLast();
+        DocumentAttachment.Validate("File Extension", FileExtension);
+        DocumentAttachment.Modify(true);
     end;
 
     local procedure GetCurrencyCode(DocumentCurrencyCode: Code[10]; var Currency: Record Currency): Code[10]
