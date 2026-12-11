@@ -107,6 +107,68 @@ codeunit 144182 "ERM NO Reports 3 Test"
     end;
 
     [Test]
+    [HandlerFunctions('CustomerSummaryAgingSimpHandler')]
+    [Scope('OnPrem')]
+    procedure CustomerSummaryAgingSimpDoesNotAccumulateBalancesAcrossCustomers()
+    var
+        FirstCustomer: Record Customer;
+        SecondCustomer: Record Customer;
+        OmittedCustomer: Record Customer;
+    begin
+        // [FEATURE] [Customer - Summary Aging Simp.] [AI test 0.3]
+        // [SCENARIO 658970] Customer balances and footer total are independent when report 109 processes multiple customers
+        Initialize();
+
+        // [GIVEN] Customer "C1" with one outstanding LCY invoice of 100
+        CreateCustomerWithPostedInvoice(FirstCustomer, 100);
+
+        // [GIVEN] Customer "C2" with one outstanding LCY invoice of 200 and a number after "C1"
+        CreateCustomerWithPostedInvoice(SecondCustomer, 200);
+        Assert.IsTrue(FirstCustomer."No." < SecondCustomer."No.", 'Customers must be created in ascending order.');
+
+        // [GIVEN] Customer "C3" with one outstanding LCY invoice of 400 that is excluded by the customer filter
+        CreateCustomerWithPostedInvoice(OmittedCustomer, 400);
+
+        // [WHEN] Run report 109 for "C1" and "C2" in ascending customer order
+        RunReportCustomerSummaryAgingSimp(StrSubstNo('%1|%2', FirstCustomer."No.", SecondCustomer."No."), WorkDate());
+
+        // [THEN] "C1" balance is 100, "C2" balance is 200, the footer total is 300, and "C3" is omitted
+        VerifyCustomerSummaryAgingSimpBalance(FirstCustomer."No.", 100);
+        VerifyCustomerSummaryAgingSimpBalance(SecondCustomer."No.", 200);
+        VerifyCustomerSummaryAgingSimpTotal(300);
+        LibraryReportDataset.AssertElementWithValueNotExist('Customer__No__', OmittedCustomer."No.");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CustomerSummaryAgingSimpHandler')]
+    [Scope('OnPrem')]
+    procedure CustomerSummaryAgingSimpSingleCustomerBalanceIsIndependent()
+    var
+        FirstCustomer: Record Customer;
+        SecondCustomer: Record Customer;
+    begin
+        // [FEATURE] [Customer - Summary Aging Simp.] [AI test 0.3]
+        // [SCENARIO 658970] Customer balance remains unchanged when report 109 is run for that customer alone
+        Initialize();
+
+        // [GIVEN] Customer "C1" with one outstanding LCY invoice of 100
+        CreateCustomerWithPostedInvoice(FirstCustomer, 100);
+
+        // [GIVEN] Customer "C2" with one outstanding LCY invoice of 200
+        CreateCustomerWithPostedInvoice(SecondCustomer, 200);
+
+        // [WHEN] Run report 109 for "C2" only
+        RunReportCustomerSummaryAgingSimp(SecondCustomer."No.", WorkDate());
+
+        // [THEN] "C2" balance and the footer total are 200, and "C1" is omitted
+        VerifyCustomerSummaryAgingSimpBalance(SecondCustomer."No.", 200);
+        VerifyCustomerSummaryAgingSimpTotal(200);
+        LibraryReportDataset.AssertElementWithValueNotExist('Customer__No__', FirstCustomer."No.");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('VendorOpenEntriesHandler')]
     [Scope('OnPrem')]
     procedure VendorOpenEntries()
@@ -367,6 +429,38 @@ codeunit 144182 "ERM NO Reports 3 Test"
         LibraryPurchase.PostPurchaseDocument(PurchHeader, true, true);
     end;
 
+    local procedure CreateCustomerWithPostedInvoice(var Customer: Record Customer; Amount: Decimal)
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        LibrarySales.CreateCustomer(Customer);
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.ClearGenJournalLines(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLine(
+          GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::Invoice,
+          GenJournalLine."Account Type"::Customer, Customer."No.", Amount);
+        GenJournalLine.Validate("Posting Date", WorkDate());
+        GenJournalLine.Validate("Due Date", WorkDate());
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
+    local procedure VerifyCustomerSummaryAgingSimpBalance(CustomerNo: Code[20]; ExpectedBalance: Decimal)
+    begin
+        LibraryReportDataset.Reset();
+        LibraryReportDataset.SetRange('Customer__No__', CustomerNo);
+        Assert.AreEqual(1, LibraryReportDataset.RowCount(), 'Unexpected customer row count.');
+        Assert.IsTrue(LibraryReportDataset.GetNextRow(), 'Customer row was not found.');
+        LibraryReportDataset.AssertCurrentRowValueEquals('TotCustBal', ExpectedBalance);
+    end;
+
+    local procedure VerifyCustomerSummaryAgingSimpTotal(ExpectedTotal: Decimal)
+    begin
+        LibraryReportDataset.Reset();
+        Assert.AreEqual(ExpectedTotal, LibraryReportDataset.Sum('TotCustBal'), 'Unexpected customer summary aging footer total.');
+    end;
+
     local procedure RunReportCollectionList(IssuedReminderHeader: Record "Issued Reminder Header")
     begin
         LibraryVariableStorage.Enqueue(IssuedReminderHeader."No.");
@@ -403,6 +497,26 @@ codeunit 144182 "ERM NO Reports 3 Test"
 
         CustomerEntry.Customer.SetFilter("No.", CustomerNo);
         CustomerEntry.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
+
+    local procedure RunReportCustomerSummaryAgingSimp(CustomerFilter: Text; StartingDate: Date)
+    begin
+        LibraryVariableStorage.Enqueue(StartingDate);
+        LibraryVariableStorage.Enqueue(CustomerFilter);
+        Commit();
+        REPORT.Run(REPORT::"Customer - Summary Aging Simp.");
+        LibraryReportDataset.LoadDataSetFile();
+    end;
+
+    [RequestPageHandler]
+    [Scope('OnPrem')]
+    procedure CustomerSummaryAgingSimpHandler(var CustomerSummaryAgingSimp: TestRequestPage "Customer - Summary Aging Simp.")
+    begin
+        CustomerSummaryAgingSimp.StartingDate.SetValue(LibraryVariableStorage.DequeueDate());
+        CustomerSummaryAgingSimp.Customer.SetFilter("No.", LibraryVariableStorage.DequeueText());
+        // The request page saves values, so clear filters persisted by other tests (e.g. "Balance Due" in codeunit 134976).
+        CustomerSummaryAgingSimp.Customer.SetFilter("Balance Due", '');
+        CustomerSummaryAgingSimp.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 
     local procedure RunReportVendorOpenEntries(Vendor: Record Vendor; UseExternalDocNo: Boolean)
