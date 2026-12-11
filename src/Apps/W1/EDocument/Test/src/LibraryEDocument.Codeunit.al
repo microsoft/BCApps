@@ -10,7 +10,9 @@ codeunit 139629 "Library - E-Document"
     EventSubscriberInstance = Manual;
     Permissions = tabledata "E-Document Service" = rimd,
                     tabledata "E-Doc. Service Supported Type" = rimd,
-                    tabledata "E-Doc. Mapping" = rimd;
+                    tabledata "E-Doc. Mapping" = rimd,
+                    tabledata "Job Queue Entry" = rm,
+                    tabledata "Active Session" = r;
 
     var
         StandardItem: Record Item;
@@ -27,6 +29,7 @@ codeunit 139629 "Library - E-Document"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryFinChargeMemo: Codeunit "Library - Finance Charge Memo";
         LibraryInventory: Codeunit "Library - Inventory";
+        EDocumentJobQueueCategoryTok: Label 'EDocument', Locked = true;
 
     procedure SetupStandardVAT()
     begin
@@ -284,6 +287,39 @@ codeunit 139629 "Library - E-Document"
     begin
         JobQueueEntry.FindJobQueueEntry(JobQueueEntry."Object Type to Run"::Codeunit, Codeunit::"E-Document Import Job");
         LibraryJobQueue.RunJobQueueDispatcher(JobQueueEntry);
+    end;
+
+    procedure ResetStalePaymentOccurrenceDispatcher()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"E-Doc. Payment Occ. Dispatcher");
+        JobQueueEntry.SetRange("Job Queue Category Code", EDocumentJobQueueCategoryTok);
+        JobQueueEntry.SetRange("Recurring Job", true);
+        JobQueueEntry.SetRange(Status, JobQueueEntry.Status::"In Process");
+        JobQueueEntry.SetRange(Scheduled, true);
+        if JobQueueEntry.IsEmpty() then
+            exit;
+
+        if JobQueueEntry.FindSet(true) then
+            repeat
+                if not IsJobSessionActive(JobQueueEntry) then begin
+                    // The test runner stopped the scheduler mid-run. Keep the recurring job and its scheduled task.
+                    JobQueueEntry.Status := JobQueueEntry.Status::Ready;
+                    JobQueueEntry.Modify();
+                end;
+            until JobQueueEntry.Next() = 0;
+    end;
+
+    local procedure IsJobSessionActive(JobQueueEntry: Record "Job Queue Entry"): Boolean
+    var
+        ActiveSession: Record "Active Session";
+    begin
+        if not ActiveSession.Get(JobQueueEntry."User Service Instance ID", JobQueueEntry."User Session ID") then
+            exit(false);
+        // A service restart can reuse the numeric session ID.
+        exit((JobQueueEntry."User Session Started" = 0DT) or (ActiveSession."Login Datetime" <= JobQueueEntry."User Session Started"));
     end;
 
     procedure CreateInboundEDocument(var EDocument: Record "E-Document"; EDocService: Record "E-Document Service")
