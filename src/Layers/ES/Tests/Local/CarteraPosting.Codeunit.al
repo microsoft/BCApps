@@ -144,6 +144,7 @@ codeunit 147305 "Cartera Posting"
         FieldErr: Label '%1 value is wrong in %2';
         JournalMustBePostedMsg: Label 'Please, post the journal lines. Otherwise, inconsistences can appear in your data.';
         CarteraJournalErr: Label 'Cartera Journal cannot be posted.';
+        EntryInfoTxt: Label '[%1: %2 %3 reg %4]', Comment = '%1 = G/L Entry No., %2 = G/L Account No., %3 = Amount, %4 = G/L Register No.', Locked = true;
         isInitialized: Boolean;
 
     [Test]
@@ -1595,6 +1596,7 @@ codeunit 147305 "Cartera Posting"
             StrSubstNo(FieldErr, GLEntry.FieldCaption("Credit Amount"), GLEntry.TableCaption()));
     end;
 
+
     [Test]
     procedure BillCustLedgEntryUsesAlternativePostingGroupFromSalesInvoice()
     var
@@ -1663,6 +1665,176 @@ codeunit 147305 "Cartera Posting"
             CustLedgerEntry."Customer Posting Group",
             StrSubstNo(
                 FieldErr, CustLedgerEntry.FieldCaption("Customer Posting Group"), CustLedgerEntry.TableCaption()));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ApplyPaymentToVendorBillWithMultiplePostingGroupsCreatesExactlyTwoGLEntries()
+    begin
+        // [FEATURE] [Purchase] [Multiple Posting Groups]
+        // [SCENARIO 660506] When applying a Payment to a Bill using Allow Multiple Posting Groups,
+        // exactly 2 G/L entries are created (Credit Payables of the Payment's group, Debit Bills of the Bill's group).
+        VerifyApplyPaymentToVendorBillWithMultiplePostingGroups('', false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ApplyPaymentToVendorBillInFCYWithMultiplePostingGroupsCreatesExactlyTwoGLEntries()
+    begin
+        // [FEATURE] [Purchase] [Multiple Posting Groups] [FCY]
+        // [SCENARIO 660506] Same as above for an invoice, Bill and Payment in a foreign currency with the same exchange rate.
+        VerifyApplyPaymentToVendorBillWithMultiplePostingGroups(
+            LibraryERM.CreateCurrencyWithExchangeRate(
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)), false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ApplyPaymentToVendorBillInFCYWithDifferentExchRateAndMultiplePostingGroups()
+    begin
+        // [FEATURE] [Purchase] [Multiple Posting Groups] [FCY]
+        // [SCENARIO 660506] Same as above when the Payment is posted with a different exchange rate than the Bill:
+        // no application entries cancelling each other on the payables account and the G/L entries are balanced.
+        VerifyApplyPaymentToVendorBillWithMultiplePostingGroups(
+            LibraryERM.CreateCurrencyWithExchangeRate(
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)), true);
+    end;
+
+    local procedure VerifyApplyPaymentToVendorBillWithMultiplePostingGroups(CurrencyCode: Code[10]; ChangePaymentExchRate: Boolean)
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        GLEntry: Record "G/L Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        VendorPostingGroup: Record "Vendor Posting Group";
+        VendorPostingGroup2: Record "Vendor Posting Group";
+        PurchInvoiceNo: Code[20];
+        BillNo: Code[20];
+        PaymentDocNo: Code[20];
+        InvAmount: Decimal;
+        PaymentAmountLCY: Decimal;
+        LastGLEntryNo: Integer;
+    begin
+        Initialize();
+
+        // [GIVEN] Enable "Allow Multiple Posting Groups" in Purchases & Payables Setup.
+        SetPurchAllowMultiplePostingGroups(true);
+
+        // [GIVEN] Two vendor posting groups with different accounts linked as alternative groups of each other.
+        LibraryPurchase.CreateVendorPostingGroup(VendorPostingGroup);
+        LibraryPurchase.CreateVendorPostingGroup(VendorPostingGroup2);
+        CreateAltVendorPostingGroup(VendorPostingGroup.Code, VendorPostingGroup2.Code);
+        CreateAltVendorPostingGroup(VendorPostingGroup2.Code, VendorPostingGroup.Code);
+
+        // [GIVEN] A vendor with "Allow Multiple Posting Groups" enabled and the first posting group (PG1).
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Allow Multiple Posting Groups", true);
+        Vendor.Validate("Vendor Posting Group", VendorPostingGroup.Code);
+        Vendor.Validate("Currency Code", CurrencyCode);
+        Vendor.Modify(true);
+
+        // [GIVEN] A posted purchase invoice with PG1.
+        LibraryPurchase.CreateFCYPurchaseDocumentWithItem(
+            PurchaseHeader, PurchaseLine, "Purchase Document Type"::Invoice,
+            Vendor."No.", '', LibraryRandom.RandInt(10), '', 0D, CurrencyCode);
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(100, 200, 2));
+        PurchaseLine.Modify(true);
+        PurchaseHeader.CalcFields("Amount Including VAT");
+        InvAmount := PurchaseHeader."Amount Including VAT";
+        PurchInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [GIVEN] A Bill created from the invoice via Cartera journal (the Bill uses PG1).
+        BillNo :=
+            CreateApplyPostBillToInvoice(
+                GenJournalLine."Account Type"::Vendor, Vendor."No.", -InvAmount, PurchInvoiceNo);
+
+        // [GIVEN] A posted Payment with the alternative posting group (PG2).
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLine(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+            GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor,
+            Vendor."No.", InvAmount);
+        GenJournalLine.Validate("Posting Group", VendorPostingGroup2.Code);
+        if ChangePaymentExchRate then
+            GenJournalLine.Validate("Currency Factor", GenJournalLine."Currency Factor" * 1.1);
+        GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNoWithDirectPosting());
+        GenJournalLine.Modify(true);
+        PaymentAmountLCY := GenJournalLine."Amount (LCY)";
+        PaymentDocNo := GenJournalLine."Document No.";
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        // [GIVEN] The last G/L Entry number before the application.
+        GLEntry.FindLast();
+        LastGLEntryNo := GLEntry."Entry No.";
+
+        // [WHEN] Apply the Payment to the Bill from Vendor Ledger Entries.
+        ApplyPaymentToBillFromVendLedgEntry(PaymentDocNo, PurchInvoiceNo, BillNo);
+
+        // [THEN] The G/L entries created for the application are balanced.
+        GLEntry.Reset();
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
+
+        // [THEN] Without an exchange rate difference exactly 2 G/L entries are created (not 4 duplicated entries).
+        if not ChangePaymentExchRate then
+            Assert.RecordCount(GLEntry, 2);
+
+        // [THEN] The Payment's posting group Payables Account is credited with the Payment amount.
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup2."Payables Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(-PaymentAmountLCY, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
+
+        // [THEN] One G/L entry debits the Bill's posting group Bills Account.
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup."Bills Account");
+        Assert.RecordCount(GLEntry, 1);
+        GLEntry.FindFirst();
+        Assert.IsTrue(
+            GLEntry."Debit Amount" > 0,
+            StrSubstNo(FieldErr, GLEntry.FieldCaption("Debit Amount"), GLEntry.TableCaption()));
+
+        // [WHEN] Unapply the Payment from the Bill.
+        LibraryERM.FindVendorLedgerEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Document Type"::Payment, PaymentDocNo);
+        LibraryERM.UnapplyVendorLedgerEntry(PaymentVendorLedgerEntry);
+
+        // [THEN] The unapplication reverses the application: the Bills account and both payables accounts net to zero.
+        GLEntry.Reset();
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
+        VerifyGLAccountNetAmountIsZero(LastGLEntryNo, VendorPostingGroup."Bills Account");
+        VerifyGLAccountNetAmountIsZero(LastGLEntryNo, VendorPostingGroup."Payables Account");
+        VerifyGLAccountNetAmountIsZero(LastGLEntryNo, VendorPostingGroup2."Payables Account");
+    end;
+
+    local procedure VerifyGLAccountNetAmountIsZero(LastGLEntryNo: Integer; GLAccountNo: Code[20])
+    var
+        GLEntry: Record "G/L Entry";
+        EntriesText: Text;
+    begin
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        if GLEntry.FindSet() then
+            repeat
+                EntriesText += StrSubstNo(EntryInfoTxt, GLEntry."Entry No.", GLEntry."G/L Account No.", GLEntry.Amount, GLEntry."G/L Register No.");
+            until GLEntry.Next() = 0;
+        GLEntry.SetRange("G/L Account No.", GLAccountNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(
+            0, GLEntry.Amount,
+            StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()) + ' Account ' + GLAccountNo + ' ' + EntriesText);
+    end;
+
+    local procedure CreateAltVendorPostingGroup(ParentCode: Code[20]; AltCode: Code[20])
+    var
+        AltVendorPostingGroup: Record "Alt. Vendor Posting Group";
+    begin
+        AltVendorPostingGroup.Init();
+        AltVendorPostingGroup."Vendor Posting Group" := ParentCode;
+        AltVendorPostingGroup."Alt. Vendor Posting Group" := AltCode;
+        AltVendorPostingGroup.Insert();
     end;
 
     local procedure Initialize()
@@ -3613,6 +3785,16 @@ codeunit 147305 "Cartera Posting"
         SalesReceivablesSetup."Allow Multiple Posting Groups" := AllowMultiplePostingGroups;
         SalesReceivablesSetup."Check Multiple Posting Groups" := "Posting Group Change Method"::"Alternative Groups";
         SalesReceivablesSetup.Modify();
+    end;
+
+    local procedure SetPurchAllowMultiplePostingGroups(AllowMultiplePostingGroups: Boolean)
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+    begin
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup."Allow Multiple Posting Groups" := AllowMultiplePostingGroups;
+        PurchasesPayablesSetup."Check Multiple Posting Groups" := "Posting Group Change Method"::"Alternative Groups";
+        PurchasesPayablesSetup.Modify();
     end;
 
     local procedure ApplyAndPostCustomerEntry(DocumentNo: Code[20]; DocumentNo2: Code[20]; AmountToApply: Decimal; DocumentType: Enum "Gen. Journal Document Type"; DocumentType2: Enum "Gen. Journal Document Type")

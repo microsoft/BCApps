@@ -1821,6 +1821,103 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         Assert.AreEqual(SettleAmount, GLEntry."Source Currency Amount", 'Source Currency Amount must have the opposite sign on the balancing entry.');
     end;
 
+    [Test]
+    procedure ApplyPaymentWithDifferentExchRateToCarteraInvoiceWithMultiplePostingGroups()
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        GLEntry: Record "G/L Entry";
+        InvoiceVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        VendorPostingGroup: Record "Vendor Posting Group";
+        VendorPostingGroup2: Record "Vendor Posting Group";
+        InvoiceNo: Code[20];
+        PaymentDocNo: Code[20];
+        InvAmount: Decimal;
+        InvoiceAmountLCY: Decimal;
+        PaymentAmountLCY: Decimal;
+        LastGLEntryNo: Integer;
+    begin
+        // [FEATURE] [Multiple Posting Groups] [FCY]
+        // [SCENARIO 660506] A Payment in an alternative posting group posted with a different exchange rate than the Cartera invoice
+        // can be applied to the invoice and the exchange rate difference is posted to the Payment's payables account.
+        Initialize();
+
+        // [GIVEN] Allowed multiple vendor posting groups and a vendor in a foreign currency with "Invoices to Cartera" payment method.
+        SetPurchAllowMultiplePostingGroups(true);
+        VendorPostingGroup2 := CreateMultipleVendorPostingGroups(VendorPostingGroup);
+        CreateVendorWithAllowMultiplePostingGroups(Vendor, VendorPostingGroup.Code);
+        Vendor.Validate(
+            "Currency Code",
+            LibraryERM.CreateCurrencyWithExchangeRate(
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)));
+        Vendor.Modify(true);
+
+        // [GIVEN] A posted purchase invoice in the vendor's currency with the vendor's posting group (PG1).
+        LibraryPurchase.CreateFCYPurchaseDocumentWithItem(
+            PurchaseHeader, PurchaseLine, "Purchase Document Type"::Invoice, Vendor."No.", '', 1, '', 0D, Vendor."Currency Code");
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandIntInRange(100, 200));
+        PurchaseLine.Modify(true);
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        LibraryERM.FindVendorLedgerEntry(InvoiceVendorLedgerEntry, InvoiceVendorLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        InvoiceVendorLedgerEntry.CalcFields(Amount, "Amount (LCY)");
+        InvAmount := -InvoiceVendorLedgerEntry.Amount;
+        InvoiceAmountLCY := GetInitialEntryAmountLCY(InvoiceVendorLedgerEntry."Entry No.");
+
+        // [GIVEN] A posted Payment with the alternative posting group (PG2) and a different exchange rate.
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLine(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+            GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, Vendor."No.", InvAmount);
+        GenJournalLine.Validate("Posting Group", VendorPostingGroup2.Code);
+        GenJournalLine.Validate("Currency Factor", GenJournalLine."Currency Factor" * 1.1);
+        GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNoWithDirectPosting());
+        GenJournalLine.Modify(true);
+        PaymentAmountLCY := GenJournalLine."Amount (LCY)";
+        PaymentDocNo := GenJournalLine."Document No.";
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        GLEntry.FindLast();
+        LastGLEntryNo := GLEntry."Entry No.";
+
+        // [WHEN] Apply the Payment to the invoice from Vendor Ledger Entries.
+        LibraryERM.FindVendorLedgerEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Document Type"::Payment, PaymentDocNo);
+        PaymentVendorLedgerEntry.CalcFields("Remaining Amount");
+        LibraryERM.SetApplyVendorEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Remaining Amount");
+        InvoiceVendorLedgerEntry.CalcFields("Remaining Amount");
+        InvoiceVendorLedgerEntry.Validate("Amount to Apply", InvoiceVendorLedgerEntry."Remaining Amount");
+        InvoiceVendorLedgerEntry.Modify(true);
+        LibraryERM.SetAppliestoIdVendor(InvoiceVendorLedgerEntry);
+        LibraryERM.PostVendLedgerApplication(PaymentVendorLedgerEntry);
+
+        // [THEN] The application is posted with balanced G/L entries.
+        GLEntry.Reset();
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, ''));
+
+        // [THEN] The Payment's payables account is credited with the Payment amount and the invoice's payables account is debited with the invoice amount.
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup2."Payables Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(-PaymentAmountLCY, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, VendorPostingGroup2."Payables Account"));
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup."Payables Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(-InvoiceAmountLCY, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, VendorPostingGroup."Payables Account"));
+    end;
+
+    local procedure GetInitialEntryAmountLCY(VendorLedgerEntryNo: Integer): Decimal
+    var
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+    begin
+        DetailedVendorLedgEntry.SetRange("Vendor Ledger Entry No.", VendorLedgerEntryNo);
+        DetailedVendorLedgEntry.SetRange("Entry Type", DetailedVendorLedgEntry."Entry Type"::"Initial Entry");
+        DetailedVendorLedgEntry.CalcSums("Amount (LCY)");
+        exit(DetailedVendorLedgEntry."Amount (LCY)");
+    end;
+
     local procedure Initialize()
     begin
         LibraryReportDataset.Reset();
