@@ -2908,6 +2908,7 @@ codeunit 136109 "Service Posting - Consumption"
         Assert.AreEqual('', ReversalItemLedgerEntry."Serial No.", 'Serial number should be removed from the undo entry.');
         Assert.AreEqual('', ReversalItemLedgerEntry."Lot No.", 'Lot number should be removed from the undo entry.');
         Assert.AreEqual('', ReversalItemLedgerEntry."Package No.", 'Package number should be removed from the undo entry.');
+        ReversalItemLedgerEntry.TestField("Item Tracking", ReversalItemLedgerEntry."Item Tracking"::None);
         Assert.AreEqual(0D, ReversalItemLedgerEntry."Warranty Date", 'Warranty date should be removed from the undo entry.');
         Assert.AreEqual(0D, ReversalItemLedgerEntry."Expiration Date", 'Expiration date should be removed from the undo entry.');
 
@@ -2943,7 +2944,7 @@ codeunit 136109 "Service Posting - Consumption"
             ReversalItemLedgerEntry.TestField("Serial No.", '');
             ReversalItemLedgerEntry.TestField("Lot No.", '');
             ReversalItemLedgerEntry.TestField("Package No.", '');
-            ReversalItemLedgerEntry.TestField("Warranty Date", 0D);
+            ReversalItemLedgerEntry.TestField("Item Tracking", ReversalItemLedgerEntry."Item Tracking"::None);
             ReversalItemLedgerEntry.TestField("Expiration Date", 0D);
 
             TrackingSpecification.SetRange("Item Ledger Entry No.", ReversalItemLedgerEntry."Entry No.");

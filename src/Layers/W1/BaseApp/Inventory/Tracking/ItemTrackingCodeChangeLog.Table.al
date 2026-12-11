@@ -50,6 +50,9 @@ table 7047 "Item Tracking Code Change Log"
         key(PreviousItemTrackingCode; "Previous Item Tracking Code")
         {
         }
+        key(ChangeDateTime; "Change DateTime")
+        {
+        }
     }
 
     trigger OnInsert()
