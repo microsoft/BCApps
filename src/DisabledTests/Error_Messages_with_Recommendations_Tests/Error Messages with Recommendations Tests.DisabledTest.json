@@ -1,6 +1,9 @@
-{
-  "bug": "602230",
-  "codeunitId": 139621,
-  "CodeunitName": "ErrorMessageExtensibilityTests",
-  "Method": "GlobalDimensionsWhenDimensionMustBeSameErrorFixWithDrillDownUI"
-}
+[
+  {
+    "bug": "602230",
+    "codeunitId": 139621,
+    "CodeunitName": "ErrorMessageExtensibilityTests",
+    "Method": "GlobalDimensionsWhenDimensionMustBeSameErrorFixWithDrillDownUI",
+    "scope": "BCApps"
+  }
+]
