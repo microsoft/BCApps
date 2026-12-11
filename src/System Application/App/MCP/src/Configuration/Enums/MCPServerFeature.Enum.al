@@ -30,9 +30,9 @@ enum 8351 "MCP Server Feature" implements "MCP Server Features"
         Caption = 'Agent Tools (Preview)';
         Implementation = "MCP Server Features" = "MCP Agent Tools Feature";
     }
-    value(4; "Chat Tools")
+    value(4; "Page Tools")
     {
-        Caption = 'Chat Tools (Preview)';
-        Implementation = "MCP Server Features" = "MCP Chat Tools Feature";
+        Caption = 'Page Tools (Preview)';
+        Implementation = "MCP Server Features" = "MCP Page Tools Feature";
     }
 }

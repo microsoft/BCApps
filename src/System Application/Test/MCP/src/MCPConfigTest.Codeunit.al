@@ -26,6 +26,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfig: Codeunit "MCP Config";
         MCPConfigTestLibrary: Codeunit "MCP Config Test Library";
         ExpectedConfigurationName: Text[100];
+        AzureOpenAITxt: Label 'Azure OpenAI', Locked = true;
         ConfigurationWithMissingAgentJsonTxt: Label '{"name":"Imported configuration","enableAgents":true,"tools":[],"agents":[{"agentId":"%1"}]}', Locked = true;
 
     #region Configurations
@@ -49,7 +50,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.AreEqual(Name, MCPConfiguration.Name, 'Name mismatch');
         Assert.AreEqual(Description, MCPConfiguration.Description, 'Description mismatch');
-        Assert.IsFalse(MCPConfiguration.EnableChatTools, 'Chat Tools should be disabled by default');
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools should be disabled by default');
     end;
 
     [Test]
@@ -231,7 +232,7 @@ codeunit 130130 "MCP Config Test"
         // [GIVEN] Source configuration and tool are created
         SourceConfigId := CreateMCPConfig(true, true, true, false);
         SourceConfigToolId := CreateMCPConfigTool(SourceConfigId);
-        MCPConfig.EnableChatTools(SourceConfigId, true);
+        MCPConfig.EnablePageTools(SourceConfigId, true);
 
         // [WHEN] Configuration is copied
         SourceMCPConfiguration.GetBySystemId(SourceConfigId);
@@ -245,7 +246,7 @@ codeunit 130130 "MCP Config Test"
         Assert.AreEqual(NewMCPConfiguration.Active, SourceMCPConfiguration.Active, 'Active is not true');
         Assert.AreEqual(NewMCPConfiguration.EnableDynamicToolMode, SourceMCPConfiguration.EnableDynamicToolMode, 'EnableDynamicToolMode is not true');
         Assert.AreEqual(NewMCPConfiguration.EnableAgents, SourceMCPConfiguration.EnableAgents, 'EnableAgents mismatch');
-        Assert.IsTrue(NewMCPConfiguration.EnableChatTools, 'Chat Tools should remain enabled in the copied configuration');
+        Assert.IsTrue(NewMCPConfiguration.EnablePageTools, 'Page Tools should remain enabled in the copied configuration');
         Assert.AreEqual(NewMCPConfiguration.AllowProdChanges, SourceMCPConfiguration.AllowProdChanges, 'AllowProdChanges is not true');
 
         NewMCPConfigurationTool.SetRange(ID, NewConfigId);
@@ -338,10 +339,10 @@ codeunit 130130 "MCP Config Test"
 
     #endregion
 
-    #region Chat Tools
+    #region Page Tools
 
     [Test]
-    procedure TestEnableChatTools()
+    procedure TestEnablePageTools()
     var
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
@@ -349,32 +350,32 @@ codeunit 130130 "MCP Config Test"
         ConfigId := CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableAPITools(ConfigId, false);
 
-        MCPConfig.EnableChatTools(ConfigId, true);
+        MCPConfig.EnablePageTools(ConfigId, true);
 
         MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.EnableChatTools, 'Chat Tools should be enabled');
-        Assert.IsFalse(MCPConfiguration.EnableApiTools, 'Enabling Chat Tools should not enable API Tools');
+        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Page Tools should be enabled');
+        Assert.IsFalse(MCPConfiguration.EnableApiTools, 'Enabling Page Tools should not enable API Tools');
     end;
 
     [Test]
-    procedure TestDisableChatTools()
+    procedure TestDisablePageTools()
     var
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
     begin
         ConfigId := CreateMCPConfig(false, false, true, false);
-        MCPConfig.EnableChatTools(ConfigId, true);
+        MCPConfig.EnablePageTools(ConfigId, true);
 
-        MCPConfig.EnableChatTools(ConfigId, false);
+        MCPConfig.EnablePageTools(ConfigId, false);
 
         MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsFalse(MCPConfiguration.EnableChatTools, 'Chat Tools should be disabled');
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools should be disabled');
     end;
 
     [Test]
-    procedure TestEnableChatToolsForMissingConfiguration()
+    procedure TestEnablePageToolsForMissingConfiguration()
     begin
-        asserterror MCPConfig.EnableChatTools(CreateGuid(), true);
+        asserterror MCPConfig.EnablePageTools(CreateGuid(), true);
 
         Assert.ExpectedError('The MCP configuration was not found.');
     end;
@@ -1185,7 +1186,7 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    procedure TestEmptyConfigurationWarningRespectsChatTools()
+    procedure TestEmptyConfigurationWarningRespectsPageTools()
     var
         ConfigId: Guid;
     begin
@@ -1193,24 +1194,29 @@ codeunit 130130 "MCP Config Test"
         MCPConfig.EnableAPITools(ConfigId, false);
         AssertEmptyConfigurationWarning(ConfigId, 1);
 
-        MCPConfig.EnableChatTools(ConfigId, true);
+        MCPConfig.EnablePageTools(ConfigId, true);
         AssertEmptyConfigurationWarning(ConfigId, 0);
 
-        MCPConfig.EnableChatTools(ConfigId, false);
+        MCPConfig.EnablePageTools(ConfigId, false);
         AssertEmptyConfigurationWarning(ConfigId, 1);
     end;
 
     [Test]
-    procedure TestActivateChatOnlyConfigurationWithoutWarnings()
+    procedure TestActivatePageOnlyConfigurationWithoutChatConsent()
     var
         MCPConfiguration: Record "MCP Configuration";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
         MCPConfigCard: TestPage "MCP Config Card";
         ConfigId: Guid;
     begin
-        SetChatCapabilityStatus(Enum::"Copilot Status"::Active);
+        SetChatCapabilityStatus(Enum::"Copilot Status"::Inactive);
+        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftCopilotID(), Enum::"Privacy Notice Approval State"::Disagreed);
+        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftLearnID(), Enum::"Privacy Notice Approval State"::Disagreed);
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Agreed);
         ConfigId := CreateMCPConfig(false, false, false, false);
         MCPConfig.EnableAPITools(ConfigId, false);
-        MCPConfig.EnableChatTools(ConfigId, true);
+        MCPConfig.EnablePageTools(ConfigId, true);
         MCPConfiguration.GetBySystemId(ConfigId);
         MCPConfigCard.OpenEdit();
         MCPConfigCard.GoToRecord(MCPConfiguration);
@@ -1219,25 +1225,26 @@ codeunit 130130 "MCP Config Test"
         MCPConfigCard.Close();
 
         MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.Active, 'A chat-only configuration should activate without warnings.');
+        Assert.IsTrue(MCPConfiguration.Active, 'A page-only configuration should activate without Chat activation or additional privacy notices.');
     end;
 
     [Test]
-    procedure TestChatToolsRequireActiveChatCapability()
+    procedure TestPageToolsWarnWhenAzureOpenAIDisagreed()
     var
         TempMCPConfigWarning: Record "MCP Config Warning";
+        PrivacyNotice: Codeunit "Privacy Notice";
         ConfigId: Guid;
     begin
-        SetChatCapabilityStatus(Enum::"Copilot Status"::Inactive);
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Disagreed);
         ConfigId := CreateMCPConfig(false, false, false, false);
-        MCPConfig.EnableChatTools(ConfigId, true);
+        MCPConfig.EnablePageTools(ConfigId, true);
 
         MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
         TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Prerequisite Not Met");
         Assert.RecordCount(TempMCPConfigWarning, 1);
         AssertEmptyConfigurationWarning(ConfigId, 0);
 
-        SetChatCapabilityStatus(Enum::"Copilot Status"::Active);
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Agreed);
         TempMCPConfigWarning.Reset();
         TempMCPConfigWarning.DeleteAll();
         MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
@@ -1246,12 +1253,46 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    procedure TestDisabledChatToolsDoNotRequireChatCapability()
+    procedure TestPageToolsAllowUnsetAzureOpenAINotice()
     var
+        TempMCPConfigWarning: Record "MCP Config Warning";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        ConfigId: Guid;
+    begin
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::"Not set");
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
+        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Prerequisite Not Met");
+        Assert.RecordCount(TempMCPConfigWarning, 0);
+    end;
+
+    [Test]
+    procedure TestPageToolsAllowMissingAzureOpenAINotice()
+    var
+        PrivacyNotice: Record "Privacy Notice";
         TempMCPConfigWarning: Record "MCP Config Warning";
         ConfigId: Guid;
     begin
-        SetChatCapabilityStatus(Enum::"Copilot Status"::Inactive);
+        if PrivacyNotice.Get(AzureOpenAITxt) then
+            PrivacyNotice.Delete(true);
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
+        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Prerequisite Not Met");
+        Assert.RecordCount(TempMCPConfigWarning, 0);
+    end;
+
+    [Test]
+    procedure TestDisabledPageToolsIgnoreAzureOpenAIDisagreement()
+    var
+        TempMCPConfigWarning: Record "MCP Config Warning";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        ConfigId: Guid;
+    begin
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Disagreed);
         ConfigId := CreateMCPConfig(false, false, false, false);
 
         MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
@@ -1579,7 +1620,7 @@ codeunit 130130 "MCP Config Test"
         AgentsArray: JsonArray;
         AgentId: Guid;
     begin
-        // [GIVEN] Configuration with API, data query, agent, and chat tools enabled is created
+        // [GIVEN] Configuration with API, data query, agent, and page tools enabled is created
         ConfigId := CreateMCPConfig(false, true, true, true);
         CreateMCPConfigTool(ConfigId);
         CreateMCPConfigTool(ConfigId);
@@ -1589,7 +1630,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.EnableApiTools := true;
         MCPConfiguration.EnableAlQueryTools := true;
         MCPConfiguration.EnableAgents := true;
-        MCPConfiguration.EnableChatTools := true;
+        MCPConfiguration.EnablePageTools := true;
         MCPConfiguration.Modify();
 
         // [WHEN] Export configuration is called
@@ -1616,8 +1657,8 @@ codeunit 130130 "MCP Config Test"
         ConfigJson.Get('enableAgents', JsonToken);
         Assert.AreEqual(true, JsonToken.AsValue().AsBoolean(), 'EnableAgents mismatch');
 
-        ConfigJson.Get('enableChatTools', JsonToken);
-        Assert.AreEqual(true, JsonToken.AsValue().AsBoolean(), 'EnableChatTools mismatch');
+        ConfigJson.Get('enablePageTools', JsonToken);
+        Assert.AreEqual(true, JsonToken.AsValue().AsBoolean(), 'EnablePageTools mismatch');
 
         ConfigJson.Get('tools', JsonToken);
         Assert.AreEqual(2, JsonToken.AsArray().Count(), 'Tools count mismatch');
@@ -1645,7 +1686,7 @@ codeunit 130130 "MCP Config Test"
         NewName: Text[100];
         NewDescription: Text[250];
     begin
-        // [GIVEN] Configuration with API, data query, agent, and chat tools enabled is created and exported
+        // [GIVEN] Configuration with API, data query, agent, and page tools enabled is created and exported
         SourceConfigId := CreateMCPConfig(false, true, true, true);
         CreateMCPConfigTool(SourceConfigId);
         CreateMCPConfigTool(SourceConfigId);
@@ -1653,7 +1694,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.EnableApiTools := true;
         MCPConfiguration.EnableAlQueryTools := true;
         MCPConfiguration.EnableAgents := true;
-        MCPConfiguration.EnableChatTools := true;
+        MCPConfiguration.EnablePageTools := true;
         MCPConfiguration.Modify();
 
         TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
@@ -1675,7 +1716,7 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfiguration.EnableApiTools, 'EnableApiTools mismatch');
         Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled on import');
         Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents mismatch');
-        Assert.IsTrue(MCPConfiguration.EnableChatTools, 'Chat Tools should remain enabled on import');
+        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Page Tools should remain enabled on import');
 
         // [THEN] Tools are imported with correct API version
         MCPConfigurationTool.SetRange(ID, ImportedConfigId);
@@ -1685,7 +1726,7 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    procedure TestImportConfigurationWithoutChatTools()
+    procedure TestImportConfigurationWithoutPageTools()
     var
         MCPConfiguration: Record "MCP Configuration";
         TempBlob: Codeunit "Temp Blob";
@@ -1702,7 +1743,7 @@ codeunit 130130 "MCP Config Test"
         ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Imported configuration');
 
         MCPConfiguration.GetBySystemId(ImportedConfigId);
-        Assert.IsFalse(MCPConfiguration.EnableChatTools, 'Chat Tools should be disabled when absent from imported JSON');
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools should be disabled when absent from imported JSON');
     end;
 
     [Test]
@@ -2053,7 +2094,7 @@ codeunit 130130 "MCP Config Test"
     #region Server Features
 
     [Test]
-    procedure TestConfigurationListShowsChatTools()
+    procedure TestConfigurationListShowsPageTools()
     var
         MCPConfiguration: Record "MCP Configuration";
         MCPConfigList: TestPage "MCP Config List";
@@ -2062,16 +2103,16 @@ codeunit 130130 "MCP Config Test"
     begin
         ConfigId := CreateMCPConfig(false, false, false, false);
         OtherConfigId := CreateMCPConfig(false, false, false, false);
-        MCPConfig.EnableChatTools(ConfigId, true);
+        MCPConfig.EnablePageTools(ConfigId, true);
         MCPConfigList.OpenView();
 
         MCPConfiguration.GetBySystemId(ConfigId);
         MCPConfigList.GoToRecord(MCPConfiguration);
-        MCPConfigList.ChatTools.AssertEquals(true);
+        MCPConfigList.PageTools.AssertEquals(true);
 
         MCPConfiguration.GetBySystemId(OtherConfigId);
         MCPConfigList.GoToRecord(MCPConfiguration);
-        MCPConfigList.ChatTools.AssertEquals(false);
+        MCPConfigList.PageTools.AssertEquals(false);
         MCPConfigList.Close();
     end;
 
@@ -2099,8 +2140,8 @@ codeunit 130130 "MCP Config Test"
         Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
         Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Chat Tools row is missing');
-        Assert.AreEqual('Chat Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fifth feature');
+        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Page Tools row is missing');
+        Assert.AreEqual('Page Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fifth feature');
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Next(), 'Unexpected extra feature rows');
     end;
 
@@ -2207,7 +2248,7 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    procedure TestToggleChatToolsFromServerFeatures()
+    procedure TestTogglePageToolsFromServerFeatures()
     var
         MCPConfiguration: Record "MCP Configuration";
         MCPConfigCard: TestPage "MCP Config Card";
@@ -2220,27 +2261,27 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.GetBySystemId(ConfigId);
         MCPConfigCard.OpenEdit();
         MCPConfigCard.GoToRecord(MCPConfiguration);
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Last(), 'Chat Tools row is missing');
-        Assert.AreEqual('Chat Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Chat Tools row');
-        Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Chat Tools should initially be inactive');
+        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Last(), 'Page Tools row is missing');
+        Assert.AreEqual('Page Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Page Tools row');
+        Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools should initially be inactive');
         Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'No system tools should be active');
 
         MCPConfigCard.ServerFeatureList.Activate.Invoke();
 
         MCPConfigCard.ServerFeatureList.Last();
-        Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Chat Tools row is not Active');
-        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Chat Tools should not expose settings');
+        Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools row is not Active');
+        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Page Tools should not expose settings');
         MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.EnableChatTools, 'EnableChatTools was not set');
-        AssertChatSystemTools(MCPConfigCard);
+        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'EnablePageTools was not set');
+        AssertPageSystemTools(MCPConfigCard);
 
         MCPConfigCard.ServerFeatureList.Deactivate.Invoke();
 
         MCPConfigCard.ServerFeatureList.Last();
-        Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Chat Tools row is not Inactive');
+        Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools row is not Inactive');
         MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsFalse(MCPConfiguration.EnableChatTools, 'EnableChatTools was not cleared');
-        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Chat system tools should be removed after deactivation');
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'EnablePageTools was not cleared');
+        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Page system tools should be removed after deactivation');
     end;
 
     [Test]
@@ -2356,14 +2397,10 @@ codeunit 130130 "MCP Config Test"
     var
         AllObjWithCaption: Record AllObjWithCaption;
         CopilotTestLibrary: Codeunit "Copilot Test Library";
-        PrivacyNotice: Codeunit "Privacy Notice";
-        SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
     begin
         AllObjWithCaption.Get(AllObjWithCaption."Object Type"::Codeunit, Codeunit::"Copilot Capability");
         CopilotTestLibrary.RegisterCopilotCapabilityWithAppId(Enum::"Copilot Capability"::Chat, AllObjWithCaption."App ID");
         CopilotTestLibrary.SetCopilotStatus(Enum::"Copilot Capability"::Chat, AllObjWithCaption."App ID", Status);
-        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftCopilotID(), Enum::"Privacy Notice Approval State"::Agreed);
-        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftLearnID(), Enum::"Privacy Notice Approval State"::Agreed);
     end;
 
     local procedure CreateClientMapping(ConfigId: Guid; Pattern: Text[250]): Integer
@@ -2495,19 +2532,19 @@ codeunit 130130 "MCP Config Test"
         Assert.AreEqual(ExpectedSystemTools.Count(), ToolCount, 'Unexpected Active System Tools count');
     end;
 
-    local procedure AssertChatSystemTools(var MCPConfigCard: TestPage "MCP Config Card")
+    local procedure AssertPageSystemTools(var MCPConfigCard: TestPage "MCP Config Card")
     var
         ExpectedSystemTools: Dictionary of [Text, Text];
         ToolName: Text;
         ToolCount: Integer;
     begin
-        MCPConfigTestLibrary.GetChatSystemTools(ExpectedSystemTools);
+        MCPConfigTestLibrary.GetPageSystemTools(ExpectedSystemTools);
         if MCPConfigCard.SystemToolList.First() then
             repeat
                 ToolCount += 1;
                 ToolName := MCPConfigCard.SystemToolList."Tool Name".Value;
                 Assert.IsTrue(ExpectedSystemTools.ContainsKey(ToolName), 'Unexpected active system tool: ' + ToolName);
-                Assert.AreEqual(ExpectedSystemTools.Get(ToolName), MCPConfigCard.SystemToolList."Tool Description".Value, 'Chat system tool description mismatch');
+                Assert.AreEqual(ExpectedSystemTools.Get(ToolName), MCPConfigCard.SystemToolList."Tool Description".Value, 'Page system tool description mismatch');
             until not MCPConfigCard.SystemToolList.Next();
 
         Assert.AreEqual(ExpectedSystemTools.Count(), ToolCount, 'Unexpected Active System Tools count');

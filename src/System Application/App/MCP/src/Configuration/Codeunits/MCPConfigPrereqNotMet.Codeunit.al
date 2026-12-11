@@ -6,6 +6,7 @@
 namespace System.MCP;
 
 using System.AI;
+using System.Privacy;
 
 codeunit 8379 "MCP Config Prereq Not Met" implements "MCP Config Warning"
 {
@@ -14,21 +15,20 @@ codeunit 8379 "MCP Config Prereq Not Met" implements "MCP Config Warning"
     InherentPermissions = X;
 
     var
-        ChatCapabilityDisabledWarningLbl: Label 'Chat Tools are enabled, but the Chat capability is not active.';
-        ChatCapabilityDisabledFixLbl: Label 'Activate the Chat capability and approve its required privacy notices on the Copilot & agent capabilities page, or disable Chat Tools for this configuration.';
+        AzureOpenAITxt: Label 'Azure OpenAI', Locked = true;
+        AzureOpenAIDisabledWarningLbl: Label 'Page Tools are enabled, but Azure OpenAI access has been disallowed. Some page tools require this access to work.';
+        AzureOpenAIDisabledFixLbl: Label 'Allow data movement on the Copilot & agent capabilities page, or disable Page Tools for this configuration.';
 
     procedure CheckForWarnings(ConfigId: Guid; var MCPConfigWarning: Record "MCP Config Warning"; var EntryNo: Integer)
     var
         MCPConfiguration: Record "MCP Configuration";
-        CopilotCapability: Codeunit "Copilot Capability";
-        CurrentModuleInfo: ModuleInfo;
+        PrivacyNotice: Codeunit "Privacy Notice";
     begin
         MCPConfiguration.GetBySystemId(ConfigId);
-        if not MCPConfiguration.EnableChatTools then
+        if not MCPConfiguration.EnablePageTools then
             exit;
 
-        NavApp.GetCurrentModuleInfo(CurrentModuleInfo);
-        if CopilotCapability.IsCapabilityActive(Enum::"Copilot Capability"::Chat, CurrentModuleInfo.Id()) then
+        if PrivacyNotice.GetPrivacyNoticeApprovalState(AzureOpenAITxt, false) <> Enum::"Privacy Notice Approval State"::Disagreed then
             exit;
 
         MCPConfigWarning.Init();
@@ -41,12 +41,12 @@ codeunit 8379 "MCP Config Prereq Not Met" implements "MCP Config Warning"
 
     procedure WarningMessage(MCPConfigWarning: Record "MCP Config Warning"): Text
     begin
-        exit(ChatCapabilityDisabledWarningLbl);
+        exit(AzureOpenAIDisabledWarningLbl);
     end;
 
     procedure RecommendedAction(MCPConfigWarning: Record "MCP Config Warning"): Text
     begin
-        exit(ChatCapabilityDisabledFixLbl);
+        exit(AzureOpenAIDisabledFixLbl);
     end;
 
     procedure ApplyRecommendedAction(var MCPConfigWarning: Record "MCP Config Warning")
