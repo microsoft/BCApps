@@ -637,6 +637,7 @@ report 5692 "Calculate Depreciation"
         FADeprBookBonusDepreciationAmount: Dictionary of [RecordId, Decimal];
 #if not CLEAN30
         PostingDescriptionAtLastMerge: Text[100];
+        ObsoletePostingDescriptionAtLastMerge: Text[100];
 #endif
 
     protected var
@@ -668,6 +669,7 @@ report 5692 "Calculate Depreciation"
 #if not CLEAN30
 #pragma warning disable AL0432
         PostingDescriptionTxt := PostingDescriptionFrom;
+        ObsoletePostingDescriptionAtLastMerge := PostingDescriptionTxt;
 #pragma warning restore AL0432
         PostingDescriptionAtLastMerge := PostingDescription;
 #endif
@@ -678,10 +680,13 @@ report 5692 "Calculate Depreciation"
     local procedure MergeObsoletePostingDescription()
     begin
         // Temporary bridge for code that still uses the obsolete PostingDescriptionTxt (the request page field and older report extensions).
-        // PostingDescriptionTxt is only read here. A value set through PostingDescription wins; otherwise a changed PostingDescriptionTxt is taken over.
+        // PostingDescriptionTxt is only read here. A value set through PostingDescription wins; otherwise PostingDescriptionTxt is taken over
+        // only if it changed since the previous merge, so a value already taken from PostingDescription is not replaced by an unchanged old one.
         if PostingDescription = PostingDescriptionAtLastMerge then
-            PostingDescription := PostingDescriptionTxt;
+            if PostingDescriptionTxt <> ObsoletePostingDescriptionAtLastMerge then
+                PostingDescription := PostingDescriptionTxt;
         PostingDescriptionAtLastMerge := PostingDescription;
+        ObsoletePostingDescriptionAtLastMerge := PostingDescriptionTxt;
     end;
 #pragma warning restore AL0432
 #endif
