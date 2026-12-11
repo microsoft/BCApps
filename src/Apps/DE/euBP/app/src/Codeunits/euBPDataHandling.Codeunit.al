@@ -9,6 +9,8 @@ using System.Utilities;
 
 codeunit 6543 "euBP Data Handling" implements "Audit File Export Data Handling"
 {
+    Access = Internal;
+
     var
         LohnLineTxt: Label 'LOHN Payload';
         FibuLineTxt: Label 'FIBU Payload';

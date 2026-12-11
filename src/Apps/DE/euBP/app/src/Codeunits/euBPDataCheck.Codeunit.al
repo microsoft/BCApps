@@ -9,6 +9,8 @@ using Microsoft.Utilities;
 
 codeunit 6544 "euBP Data Check" implements "Audit File Export Data Check"
 {
+    Access = Internal;
+
     procedure CheckDataToExport(var AuditFileExportHeader: Record "Audit File Export Header"): enum "Audit Data Check Status"
     var
         EUBPSetup: Record "euBP Setup";

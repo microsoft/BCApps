@@ -8,6 +8,7 @@ using Microsoft.Purchases.Vendor;
 
 table 6540 "euBP Setup"
 {
+    Access = Internal;
     Caption = 'euBP Setup';
 
     fields
