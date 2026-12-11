@@ -79,13 +79,15 @@ page 7142 "Exp. Report Change Log API"
                 {
                     Caption = 'New Value';
                 }
-                field(changedBy; Rec."User ID")
+                field(systemCreatedBy; Rec.SystemCreatedBy)
                 {
-                    Caption = 'Changed By';
+                    Caption = 'System Created By';
+                    Editable = false;
                 }
-                field(changedAt; Rec."Changed At")
+                field(systemCreatedAt; Rec.SystemCreatedAt)
                 {
-                    Caption = 'Changed At';
+                    Caption = 'System Created At';
+                    Editable = false;
                 }
             }
         }

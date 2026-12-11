@@ -209,8 +209,6 @@ codeunit 6927 "Exp. Report Change Log Mgt."
         ExpReportChangeLogEntry."Field No." := FieldNo;
         ExpReportChangeLogEntry."Old Value" := CopyStr(OldValue, 1, MaxStrLen(ExpReportChangeLogEntry."Old Value"));
         ExpReportChangeLogEntry."New Value" := CopyStr(NewValue, 1, MaxStrLen(ExpReportChangeLogEntry."New Value"));
-        ExpReportChangeLogEntry."User ID" := CopyStr(UserId(), 1, MaxStrLen(ExpReportChangeLogEntry."User ID"));
-        ExpReportChangeLogEntry."Changed At" := CurrentDateTime();
         ExpReportChangeLogEntry.Insert();
     end;
 
