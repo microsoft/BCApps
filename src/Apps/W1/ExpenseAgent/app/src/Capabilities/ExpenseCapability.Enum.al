@@ -121,4 +121,14 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Card Receipt Replace', Locked = true;
     }
+
+    /// <summary>
+    /// expenseUsers({id})/receiptRequirementChecks returns whether an expense needs a receipt without saving anything, and
+    /// the receipt of a corporate card expense report line on an open expense report can be declared lost
+    /// (expenseReportLines create/cancelNoReceiptDeclaration). Requires Allow No Receipt in Expense Agent Setup.
+    /// </summary>
+    value(16; ReceiptCompliance)
+    {
+        Caption = 'Receipt Compliance', Locked = true;
+    }
 }
