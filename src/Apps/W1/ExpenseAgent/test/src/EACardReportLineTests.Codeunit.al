@@ -474,25 +474,18 @@ codeunit 148373 "EA Card Report Line Tests"
     end;
 
     [Test]
-    procedure CardLineUnderNoReceiptLimitCanBeDeclaredLostAndCancelled()
+    procedure CardLineUnderNoReceiptLimitCanBeDeclaredLost()
     var
-        Expense: Record Expense;
         ExpenseReportLine: Record "Expense Report Line";
-        ExpenseCategory: Record "Expense Category";
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
     begin
-        // [SCENARIO] The receipt of a card line that doesn't need one can still be declared lost; cancelling restores Receipt not needed.
+        // [SCENARIO] The receipt of a card line that doesn't need one can still be declared lost.
         Initialize();
         SetAllowNoReceipt(true);
         LibraryExpense.UpdateUseRulesInAgentSetup(false);
 
         // [GIVEN] A card line of 20 in a category with a no-receipt limit of 100, so it doesn't need a receipt.
-        CreateCardLine(Expense, ExpenseReportLine, CardIdTok);
-        CreateCardCategory(ExpenseCategory, 100);
-        ExpenseReportLine.Validate("Expense Category", ExpenseCategory.Code);
-        ExpenseReportLine.Validate(Description, 'Coffee with a client');
-        ExpenseReportLine.Modify(true);
-        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Receipt not needed");
+        CreateCardLineUnderNoReceiptLimit(ExpenseReportLine);
 
         // [WHEN] Its receipt is declared lost.
         NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, LostReceiptReasonTok, true);
@@ -501,6 +494,23 @@ codeunit 148373 "EA Card Report Line Tests"
         ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
         ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Lost Receipt");
         VerifyLineDeclarationIdIsOwnAttachment(ExpenseReportLine);
+    end;
+
+    [Test]
+    procedure CardLineUnderNoReceiptLimitCancelRestoresReceiptNotNeeded()
+    var
+        ExpenseReportLine: Record "Expense Report Line";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        // [SCENARIO] Cancelling a lost-receipt declaration on a card line under the no-receipt limit restores Receipt not needed.
+        Initialize();
+        SetAllowNoReceipt(true);
+        LibraryExpense.UpdateUseRulesInAgentSetup(false);
+
+        // [GIVEN] A card line of 20 in a category with a no-receipt limit of 100, whose receipt is declared lost.
+        CreateCardLineUnderNoReceiptLimit(ExpenseReportLine);
+        NoReceiptDeclarationMgt.CreateDeclaration(ExpenseReportLine, LostReceiptReasonTok, true);
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
 
         // [WHEN] The declaration is cancelled.
         NoReceiptDeclarationMgt.CancelDeclaration(ExpenseReportLine);
@@ -510,6 +520,19 @@ codeunit 148373 "EA Card Report Line Tests"
         ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Receipt not needed");
         Assert.IsTrue(IsNullGuid(ExpenseReportLine."No Receipt Declaration ID"), 'The line must not point at a declaration.');
         Assert.IsFalse(NoReceiptDeclarationMgt.HasDeclaration(ExpenseReportLine), 'The declaration document must be deleted.');
+    end;
+
+    local procedure CreateCardLineUnderNoReceiptLimit(var ExpenseReportLine: Record "Expense Report Line")
+    var
+        Expense: Record Expense;
+        ExpenseCategory: Record "Expense Category";
+    begin
+        CreateCardLine(Expense, ExpenseReportLine, CardIdTok);
+        CreateCardCategory(ExpenseCategory, 100);
+        ExpenseReportLine.Validate("Expense Category", ExpenseCategory.Code);
+        ExpenseReportLine.Validate(Description, 'Coffee with a client');
+        ExpenseReportLine.Modify(true);
+        ExpenseReportLine.TestField("No Receipt Type", ExpenseReportLine."No Receipt Type"::"Receipt not needed");
     end;
 
     [Test]
