@@ -31,7 +31,7 @@ codeunit 134341 "UT Page Actions & Controls"
         LibraryPmtDiscSetup: Codeunit "Library - Pmt Disc Setup";
         LibraryTemplates: Codeunit "Library - Templates";
         PageFieldNotVisibleErr: Label '%1 must not be visible.';
-        FieldLengthErr: Label 'must not have the length more than %1 symbols', Comment = '%1 = Maximum field length';
+        FieldLengthErr: Label 'The length of the string is %1, but it must be less than or equal to %2 characters.', Comment = '%1 = Actual string length, %2 = Maximum field length';
         IsInitialized: Boolean;
 
     [Test]
@@ -4501,7 +4501,7 @@ codeunit 134341 "UT Page Actions & Controls"
         asserterror VendorCard."Registration Number".SetValue(RegistrationNumber);
 
         Assert.ExpectedErrorCode('TestValidation');
-        Assert.ExpectedError(StrSubstNo(FieldLengthErr, MaxStrLen(Vendor."Registration Number")));
+        Assert.ExpectedError(StrSubstNo(FieldLengthErr, StrLen(RegistrationNumber), MaxStrLen(Vendor."Registration Number")));
     end;
 
     [Test]
@@ -4545,7 +4545,7 @@ codeunit 134341 "UT Page Actions & Controls"
         asserterror CustomerCard."Registration Number".SetValue(RegistrationNumber);
 
         Assert.ExpectedErrorCode('TestValidation');
-        Assert.ExpectedError(StrSubstNo(FieldLengthErr, MaxStrLen(Customer."Registration Number")));
+        Assert.ExpectedError(StrSubstNo(FieldLengthErr, StrLen(RegistrationNumber), MaxStrLen(Customer."Registration Number")));
     end;
 
     [Test]
@@ -4605,7 +4605,7 @@ codeunit 134341 "UT Page Actions & Controls"
         asserterror ContactCard."Registration Number".SetValue(RegistrationNumber);
 
         Assert.ExpectedErrorCode('TestValidation');
-        Assert.ExpectedError(StrSubstNo(FieldLengthErr, MaxStrLen(Contact."Registration Number")));
+        Assert.ExpectedError(StrSubstNo(FieldLengthErr, StrLen(RegistrationNumber), MaxStrLen(Contact."Registration Number")));
     end;
 
     [Test]
