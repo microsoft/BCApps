@@ -6576,6 +6576,117 @@ codeunit 148306 "Expense Report Test"
         VerifyExpenseReportSummaryPageValuesInDataset(ExpenseReportHeader, MileageAmount, PerDiemAmount, OtherExpenseAmount);
     end;
 
+    [Test]
+    procedure SplitExpenseReportLineByPercentageCreatesLinesBelow()
+    var
+        ExpenseUser: Record "Expense User";
+        SourceCategory: Record "Expense Category";
+        TargetCategory: array[2] of Record "Expense Category";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        NewLine: Record "Expense Report Line";
+        TempSplitLine: Record "Expense Split Line" temporary;
+        ExpenseSplitLine: Record "Expense Split Line";
+        ExpenseSplitMgt: Codeunit "Expense Split Mgt.";
+        SourceLineNo: Integer;
+    begin
+        // [SCENARIO] Splitting a line into several allocation lines creates a new line for each of them directly below the original line, and each references the original line.
+        Initialize();
+
+        // [GIVEN] An expense report with a line of 200 and a second line below it.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(SourceCategory, SourceCategory."Reimbursement Type"::"Employee Paid", SourceCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseCategory(TargetCategory[1], SourceCategory."Reimbursement Type"::"Employee Paid", SourceCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseCategory(TargetCategory[2], SourceCategory."Reimbursement Type"::"Employee Paid", SourceCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
+        LibraryExpense.CreateExpenseReportLine(ExpenseReportLine, ExpenseReportHeader, ExpenseUser."No.", SourceCategory.Code, '', true, '', 200);
+        SourceLineNo := ExpenseReportLine."Line No.";
+        LibraryExpense.CreateExpenseReportLine(NewLine, ExpenseReportHeader, ExpenseUser."No.", SourceCategory.Code, '', true, '', 50);
+
+        // [GIVEN] Two allocation lines: 25 percent and 10 percent, each with its own category.
+        TempSplitLine."Line No." := 1;
+        TempSplitLine."Expense Category" := TargetCategory[1].Code;
+        TempSplitLine.Percentage := 25;
+        TempSplitLine.Insert();
+        TempSplitLine."Line No." := 2;
+        TempSplitLine."Expense Category" := TargetCategory[2].Code;
+        TempSplitLine.Percentage := 10;
+        TempSplitLine.Insert();
+
+        // [WHEN] The first line is split by percentage.
+        ExpenseSplitMgt.SplitLines(ExpenseReportLine, "Expense Split Method"::Percentage, TempSplitLine);
+
+        // [THEN] The original line keeps 130.
+        ExpenseReportLine.Get(ExpenseReportHeader."No.", SourceLineNo);
+        Assert.AreNearlyEqual(130, ExpenseReportLine.Amount, 0.01, ExpenseReportLine.FieldCaption(Amount));
+
+        // [THEN] The two lines after the original are the new lines, with 50 and 20, their categories, and a reference to the original line.
+        NewLine.Reset();
+        NewLine.SetRange("Document No.", ExpenseReportHeader."No.");
+        NewLine.SetFilter("Line No.", '>%1', SourceLineNo);
+        NewLine.FindSet();
+        Assert.AreNearlyEqual(50, NewLine.Amount, 0.01, NewLine.FieldCaption(Amount));
+        Assert.AreEqual(TargetCategory[1].Code, NewLine."Expense Category", NewLine.FieldCaption("Expense Category"));
+        Assert.AreEqual(ExpenseReportHeader."No.", NewLine."Split Expense Report No.", NewLine.FieldCaption("Split Expense Report No."));
+        Assert.AreEqual(SourceLineNo, NewLine."Split Expense Report Line No.", NewLine.FieldCaption("Split Expense Report Line No."));
+        NewLine.Next();
+        Assert.AreNearlyEqual(20, NewLine.Amount, 0.01, NewLine.FieldCaption(Amount));
+        Assert.AreEqual(TargetCategory[2].Code, NewLine."Expense Category", NewLine.FieldCaption("Expense Category"));
+        Assert.AreEqual(SourceLineNo, NewLine."Split Expense Report Line No.", NewLine.FieldCaption("Split Expense Report Line No."));
+
+        // [THEN] The line that was below the original line is still after the new lines.
+        NewLine.Next();
+        Assert.AreNearlyEqual(50, NewLine.Amount, 0.01, NewLine.FieldCaption(Amount));
+        Assert.AreEqual(0, NewLine."Split Expense Report Line No.", NewLine.FieldCaption("Split Expense Report Line No."));
+
+        // [THEN] The split lines are kept, with the original amount and the new expense report lines they created.
+        ExpenseSplitLine.SetRange("Expense Report No.", ExpenseReportHeader."No.");
+        ExpenseSplitLine.SetRange("Expense Report Line No.", SourceLineNo);
+        Assert.RecordCount(ExpenseSplitLine, 2);
+        ExpenseSplitLine.FindSet();
+        Assert.AreNearlyEqual(200, ExpenseSplitLine."Original Amount", 0.01, ExpenseSplitLine.FieldCaption("Original Amount"));
+        Assert.AreEqual(TargetCategory[1].Code, ExpenseSplitLine."Expense Category", ExpenseSplitLine.FieldCaption("Expense Category"));
+        Assert.AreEqual(ExpenseReportHeader."No.", ExpenseSplitLine."New Expense Report No.", ExpenseSplitLine.FieldCaption("New Expense Report No."));
+        NewLine.Reset();
+        NewLine.Get(ExpenseSplitLine."New Expense Report No.", ExpenseSplitLine."New Expense Report Line No.");
+        Assert.AreEqual(TargetCategory[1].Code, NewLine."Expense Category", NewLine.FieldCaption("Expense Category"));
+        ExpenseSplitLine.Next();
+        NewLine.Get(ExpenseSplitLine."New Expense Report No.", ExpenseSplitLine."New Expense Report Line No.");
+        Assert.AreEqual(TargetCategory[2].Code, NewLine."Expense Category", NewLine.FieldCaption("Expense Category"));
+    end;
+
+    [Test]
+    procedure SplitExpenseReportLineToItemizedCategoryIsNotAllowed()
+    var
+        ExpenseUser: Record "Expense User";
+        SourceCategory: Record "Expense Category";
+        TargetCategory: Record "Expense Category";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        TempSplitLine: Record "Expense Split Line" temporary;
+        ExpenseSplitMgt: Codeunit "Expense Split Mgt.";
+    begin
+        // [SCENARIO] A line cannot be split to a category that requires itemization.
+        Initialize();
+
+        // [GIVEN] An expense report line and an expense category that requires itemization.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(SourceCategory, SourceCategory."Reimbursement Type"::"Employee Paid", SourceCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpenseCategory(TargetCategory, TargetCategory."Reimbursement Type"::"Employee Paid", TargetCategory."Expense Detail Required"::Itemize);
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
+        LibraryExpense.CreateExpenseReportLine(ExpenseReportLine, ExpenseReportHeader, ExpenseUser."No.", SourceCategory.Code, '', true, '', 200);
+        TempSplitLine."Line No." := 1;
+        TempSplitLine."Expense Category" := TargetCategory.Code;
+        TempSplitLine.Amount := 50;
+        TempSplitLine.Insert();
+
+        // [WHEN] The line is split to the itemized category.
+        asserterror ExpenseSplitMgt.SplitLines(ExpenseReportLine, "Expense Split Method"::Amount, TempSplitLine);
+
+        // [THEN] An error is raised and the amount of the original line is not changed.
+        Assert.ExpectedError('requires itemization, per diem, or mileage');
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";

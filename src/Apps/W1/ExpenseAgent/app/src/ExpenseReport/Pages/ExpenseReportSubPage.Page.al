@@ -582,6 +582,22 @@ page 6999 "Expense Report SubPage"
                         CurrPage.Update(true);
                     end;
                 }
+                action("Split Expense")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Split Expense';
+                    Enabled = IsSplitAllowed;
+                    Image = Allocate;
+                    ToolTip = 'Split the expense by moving a percentage or an amount of this line to a new line with a different expense category, project, or project task.';
+
+                    trigger OnAction()
+                    var
+                        ExpenseSplitMgt: Codeunit "Expense Split Mgt.";
+                    begin
+                        if ExpenseSplitMgt.SplitWithDialog(Rec) then
+                            CurrPage.Update(false);
+                    end;
+                }
                 action(Expense)
                 {
                     Image = Document;
@@ -680,6 +696,7 @@ page 6999 "Expense Report SubPage"
         TotalReimbursableAmount, TotalRefundableAmount : Decimal;
         IsMileageCategory, IsPerDiemCategory, IsParticipantCategory, IsItemizationCategory, IsEnforcedItemizationCategory : Boolean;
         IsRuleApplied: Boolean;
+        IsSplitAllowed: Boolean;
         TotalMileage: Decimal;
         AllowVATReclaim: Boolean;
         PolicyEvaluationEnabled: Boolean;
@@ -702,6 +719,8 @@ page 6999 "Expense Report SubPage"
         IsItemizationCategory := Rec.IsItemizationRequired();
         IsEnforcedItemizationCategory := Rec.IsEnforcedItemizationRequired();
         IsParticipantCategory := Rec."Expense Detail Required" = Rec."Expense Detail Required"::Participants;
+        IsSplitAllowed := (Rec."Document No." <> '') and (Rec."Line No." <> 0) and
+            not (Rec."Expense Detail Required" in [Rec."Expense Detail Required"::Itemize, Rec."Expense Detail Required"::"Per Diem"]);
 
         IsRuleApplied := not IsNullGuid(Rec."Applied Rule Id");
         if IsMileageCategory then
