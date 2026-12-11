@@ -8,7 +8,7 @@ using Microsoft.Purchases.Document;
 using Microsoft.Sales.Document;
 using Microsoft.Service.Document;
 
-codeunit 10818 "Payment Discount VAT Context ES"
+codeunit 10818 "Pmt. Discount VAT Context ES"
 {
     [EventSubscriber(ObjectType::Table, Database::"Sales Line", 'OnAfterCalcVATAmountLines', '', false, false)]
     local procedure OnAfterCalcSalesVATAmountLines(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; var VATAmountLine: Record "VAT Amount Line"; QtyType: Option General,Invoicing,Shipping)
