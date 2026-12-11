@@ -3171,11 +3171,12 @@ codeunit 134776 "Document Attachment Tests"
         DocumentAttachment.Reset();
         DocumentAttachment.SetRange("Table ID", Database::"Service Invoice Header");
         DocumentAttachment.SetRange("No.", ServiceInvoiceHeader."No.");
-        DocumentAttachment.SetRange("File Extension", 'pdf');
+        DocumentAttachment.SetFilter(ID, '>%1', DocumentAttachment.ID);
         Assert.RecordCount(DocumentAttachment, 1);
         DocumentAttachment.FindFirst();
+        Assert.AreEqual('pdf', DocumentAttachment."File Extension", 'Unexpected file extension.');
         Assert.IsSubstring(DocumentAttachment."File Name", ServiceInvoiceHeader."No.");
-        DocumentAttachment.SetRange("File Extension");
+        DocumentAttachment.SetRange(ID);
 
         // [THEN] Notification "Document has been printed to attachments." displayed
         Assert.AreEqual(PrintedToAttachmentTxt, LibraryVariableStorage.DequeueText(), 'Unexpected notification.');
@@ -3278,11 +3279,12 @@ codeunit 134776 "Document Attachment Tests"
         DocumentAttachment.Reset();
         DocumentAttachment.SetRange("Table ID", Database::"Service Cr.Memo Header");
         DocumentAttachment.SetRange("No.", ServiceCrMemoHeader."No.");
-        DocumentAttachment.SetRange("File Extension", 'pdf');
+        DocumentAttachment.SetFilter(ID, '>%1', DocumentAttachment.ID);
         Assert.RecordCount(DocumentAttachment, 1);
         DocumentAttachment.FindFirst();
+        Assert.AreEqual('pdf', DocumentAttachment."File Extension", 'Unexpected file extension.');
         Assert.IsSubstring(DocumentAttachment."File Name", ServiceCrMemoHeader."No.");
-        DocumentAttachment.SetRange("File Extension");
+        DocumentAttachment.SetRange(ID);
 
         // [THEN] Notification "Document has been printed to attachments." displayed
         Assert.AreEqual(PrintedToAttachmentTxt, LibraryVariableStorage.DequeueText(), 'Unexpected notification.');
