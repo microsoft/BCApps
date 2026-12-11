@@ -104,29 +104,66 @@ codeunit 148007 "C5 Schema Reader Tests"
         Assert.ExpectedError('Zip File Blob is empty in C5SchemaParameters.');
     end;
 
+    [Test]
+    procedure TestMissingArchiveClearsPreviousBlob()
+    var
+        C5SchemaParameters: Record "C5 Schema Parameters";
+    begin
+        // [SCENARIO] A missing archive does not reuse a previously loaded archive.
+        // [GIVEN] A valid archive has populated the schema parameters.
+        CopyZipFileToBlob('Data.zip', C5SchemaParameters);
+        C5SchemaParameters.CalcFields("Zip File Blob");
+        Assert.IsTrue(C5SchemaParameters."Zip File Blob".HasValue(), 'The initial archive must be loaded.');
+
+        // [WHEN] A missing archive is requested.
+        CopyZipFileToBlob('Non_existing_file.zip', C5SchemaParameters);
+
+        // [THEN] The schema reader reports an empty archive instead of processing the previous one.
+        asserterror Codeunit.Run(Codeunit::"C5 Schema Reader", C5SchemaParameters);
+        Assert.ExpectedError('Zip File Blob is empty in C5SchemaParameters.');
+    end;
+
+    [Test]
+    procedure TestArchiveCanBeReloadedWithoutChangingBytes()
+    var
+        C5SchemaParameters: Record "C5 Schema Parameters";
+        Base64Convert: Codeunit "Base64 Convert";
+        ArchiveStream: InStream;
+        OriginalArchive: Text;
+    begin
+        // [SCENARIO] Reloading a packaged archive preserves its bytes after loading another archive.
+        // [GIVEN] The bytes of a valid archive have been captured.
+        CopyZipFileToBlob('Data.zip', C5SchemaParameters);
+        C5SchemaParameters.CalcFields("Zip File Blob");
+        C5SchemaParameters."Zip File Blob".CreateInStream(ArchiveStream);
+        OriginalArchive := Base64Convert.ToBase64(ArchiveStream);
+
+        // [WHEN] Another archive is loaded before reloading the original archive.
+        CopyZipFileToBlob('FilesMissing.zip', C5SchemaParameters);
+        CopyZipFileToBlob('Data.zip', C5SchemaParameters);
+
+        // [THEN] The reloaded archive matches the original byte for byte.
+        C5SchemaParameters.CalcFields("Zip File Blob");
+        C5SchemaParameters."Zip File Blob".CreateInStream(ArchiveStream);
+        Assert.AreEqual(OriginalArchive, Base64Convert.ToBase64(ArchiveStream), 'Reloading must retain every archive byte.');
+    end;
+
     local procedure CopyZipFileToBlob(FileName: Text; var C5SchemaParametersOut: Record "C5 Schema Parameters")
     var
-        C5DataLoaderTests: Codeunit "C5 Data Loader Tests";
-        FileManagement: Codeunit "File Management";
-        ZipFile: File;
         ZipInStream: InStream;
         BlobOutStream: OutStream;
-        FilePath: Text;
+        ResourceNames: List of [Text];
     begin
-        FilePath := C5DataLoaderTests.GetHardcodedPathToArchives() + FileName;
         C5SchemaParametersOut.DeleteAll();
-        if FileManagement.ServerFileExists(FilePath) then begin
-
-            ZipFile.Open(FilePath);
-            ZipFile.CreateInStream(ZipInStream);
+        ResourceNames := NavApp.ListResources();
+        if ResourceNames.Contains(FileName) then begin
+            NavApp.GetResource(FileName, ZipInStream);
 
             C5SchemaParametersOut.GetSingleInstance();
             C5SchemaParametersOut."Zip File Blob".CreateOutStream(BlobOutStream);
             CopyStream(BlobOutStream, ZipInStream);
             C5SchemaParametersOut.Modify();
             Commit();
-
-            ZipFile.Close();
         end;
     end;
 }
