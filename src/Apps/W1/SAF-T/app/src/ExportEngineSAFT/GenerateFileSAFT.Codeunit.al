@@ -974,6 +974,14 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.FinalizeXmlNode();
     end;
 
+    local procedure GetLineProductCode(IsProduct: Boolean; No: Code[20]): Code[20]
+    begin
+        // Only items and resources are exported as products, so the product code of other lines would refer to no product
+        if IsProduct then
+            exit(No);
+        exit('');
+    end;
+
     local procedure ExportProductTax(VATProdPostingGroup: Code[20])
     var
         TaxCode: Code[9];
@@ -2033,7 +2041,7 @@ codeunit 5289 "Generate File SAF-T"
         Params.Add('IsService', Format(IsService));
         XmlHelper.SetAdditionalParams(Params);
         XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-        XmlHelper.AppendXmlNode('ProductCode', SalesInvoiceLine."No.");
+        XmlHelper.AppendXmlNode('ProductCode', GetLineProductCode(SalesInvoiceLine.Type in [SalesInvoiceLine.Type::Item, SalesInvoiceLine.Type::Resource], SalesInvoiceLine."No."));
         XmlHelper.AppendXmlNode('ProductDescription', SalesInvoiceLine.Description);
         XmlHelper.AppendXmlNode('Quantity', FormatAmount(SalesInvoiceLine.Quantity));
         XmlHelper.AppendXmlNode('InvoiceUOM', SAFTDataMgt.GetSAFTCodeText(SalesInvoiceLine."Unit of Measure Code"));
@@ -2206,7 +2214,7 @@ codeunit 5289 "Generate File SAF-T"
         Params.Add('IsService', Format(IsService));
         XmlHelper.SetAdditionalParams(Params);
         XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-        XmlHelper.AppendXmlNode('ProductCode', SalesCrMemoLine."No.");
+        XmlHelper.AppendXmlNode('ProductCode', GetLineProductCode(SalesCrMemoLine.Type in [SalesCrMemoLine.Type::Item, SalesCrMemoLine.Type::Resource], SalesCrMemoLine."No."));
         XmlHelper.AppendXmlNode('ProductDescription', SalesCrMemoLine.Description);
         XmlHelper.AppendXmlNode('Quantity', FormatAmount(SalesCrMemoLine.Quantity));
         XmlHelper.AppendXmlNode('InvoiceUOM', SAFTDataMgt.GetSAFTCodeText(SalesCrMemoLine."Unit of Measure Code"));
@@ -2435,7 +2443,7 @@ codeunit 5289 "Generate File SAF-T"
         Params.Add('IsService', Format(IsService));
         XmlHelper.SetAdditionalParams(Params);
         XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-        XmlHelper.AppendXmlNode('ProductCode', PurchInvLine."No.");
+        XmlHelper.AppendXmlNode('ProductCode', GetLineProductCode(PurchInvLine.Type in [PurchInvLine.Type::Item, PurchInvLine.Type::Resource], PurchInvLine."No."));
         XmlHelper.AppendXmlNode('ProductDescription', PurchInvLine.Description);
         XmlHelper.AppendXmlNode('Quantity', FormatAmount(PurchInvLine.Quantity));
         XmlHelper.AppendXmlNode('InvoiceUOM', SAFTDataMgt.GetSAFTCodeText(PurchInvLine."Unit of Measure Code"));
@@ -2618,7 +2626,7 @@ codeunit 5289 "Generate File SAF-T"
         Params.Add('IsService', Format(IsService));
         XmlHelper.SetAdditionalParams(Params);
         XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-        XmlHelper.AppendXmlNode('ProductCode', PurchCrMemoLine."No.");
+        XmlHelper.AppendXmlNode('ProductCode', GetLineProductCode(PurchCrMemoLine.Type in [PurchCrMemoLine.Type::Item, PurchCrMemoLine.Type::Resource], PurchCrMemoLine."No."));
         XmlHelper.AppendXmlNode('ProductDescription', PurchCrMemoLine.Description);
         XmlHelper.AppendXmlNode('Quantity', FormatAmount(PurchCrMemoLine.Quantity));
         XmlHelper.AppendXmlNode('InvoiceUOM', SAFTDataMgt.GetSAFTCodeText(PurchCrMemoLine."Unit of Measure Code"));
