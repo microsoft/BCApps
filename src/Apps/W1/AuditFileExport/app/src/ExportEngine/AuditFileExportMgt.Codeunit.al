@@ -103,6 +103,7 @@ codeunit 5261 "Audit File Export Mgt."
         DummyNoOfJobs: Integer;
         NotBefore: DateTime;
     begin
+        OnBeforeRestartTaskOnExportLine(AuditFileExportLine);
         if not CheckLineStatusForRestart(AuditFileExportLine) then
             exit;
         if not AuditFileExportLine.FindSet() then
@@ -753,6 +754,15 @@ codeunit 5261 "Audit File Export Mgt."
     local procedure OnBeforeModifyAuditFileExportHeaderToStartExport(var AuditFileExportHeader: Record "Audit File Export Header")
     begin
 
+    end;
+
+    /// <summary>
+    /// Raised before the generation of the selected audit file export lines is restarted, so that the restart can be stopped with an error.
+    /// </summary>
+    /// <param name="AuditFileExportLine">The selected audit file export lines.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeRestartTaskOnExportLine(var AuditFileExportLine: Record "Audit File Export Line")
+    begin
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Audit File Export Mgt.", 'OnAuditFileExportLineCompleted', '', false, false)]
