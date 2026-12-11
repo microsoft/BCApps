@@ -33,6 +33,12 @@ page 469 "Tax Area List"
                 {
                     ApplicationArea = SalesTax;
                 }
+                field("Sales Tax Calculation Mode"; Rec."Sales Tax Calculation Mode")
+                {
+                    ApplicationArea = SalesTax;
+                    Editable = false;
+                    Visible = DocumentTaxModeConfigurable;
+                }
             }
         }
         area(factboxes)
@@ -53,5 +59,13 @@ page 469 "Tax Area List"
     actions
     {
     }
+
+    trigger OnOpenPage()
+    begin
+        DocumentTaxModeConfigurable := Rec.IsDocumentTaxModeConfigurable();
+    end;
+
+    var
+        DocumentTaxModeConfigurable: Boolean;
 }
 

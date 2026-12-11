@@ -3701,6 +3701,14 @@ table 5902 "Service Line"
         OnAfterUpdateAmounts(Rec);
     end;
 
+    procedure CalcServSalesTaxLines(var ServiceHeader: Record "Service Header"; var ServiceLine1: Record "Service Line")
+    var
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
+    begin
+        ServTaxDocumentIntegration.CalculateServiceDocumentTax(ServiceHeader, ServiceLine1, TempSalesTaxAmountLine);
+    end;
+
     local procedure NotifyOnMissingSetup(FieldNumber: Integer)
     var
         DiscountNotificationMgt: Codeunit "Discount Notification Mgt.";

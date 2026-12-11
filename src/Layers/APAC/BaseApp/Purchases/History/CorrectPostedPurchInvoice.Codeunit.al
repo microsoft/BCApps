@@ -10,6 +10,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory;
@@ -1034,7 +1035,10 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         Currency: Record Currency;
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
     begin
+        if CorrectionTax.HasReversedPrepayments("Sales Tax Document Area"::Purchase, PurchInvLine."Document No.") then
+            exit;
         if not PurchaseLine.Get(
             PurchaseLine."Document Type"::Order,
             PurchInvLine."Order No.",

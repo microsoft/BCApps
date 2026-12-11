@@ -24,6 +24,7 @@ using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Preview;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.FixedAssets.Depreciation;
@@ -146,6 +147,8 @@ codeunit 80 "Sales-Post"
         [SecurityFiltering(SecurityFilter::Ignored)]
         GLEntry: Record "G/L Entry";
         TempSalesLineGlobal: Record "Sales Line" temporary;
+        TempDocumentTaxSalesLine: Record "Sales Line" temporary;
+        TempDocumentTaxAmountLine: Record "Sales Tax Amount Line" temporary;
         xSalesLine: Record "Sales Line";
         SalesLineACY: Record "Sales Line";
         TotalSalesLine: Record "Sales Line";
@@ -184,6 +187,8 @@ codeunit 80 "Sales-Post"
         TempDeferralHeader: Record "Deferral Header" temporary;
         TempDeferralLine: Record "Deferral Line" temporary;
         ErrorMessageMgt: Codeunit "Error Message Management";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxIntegration: Codeunit "Sales Tax Document Integration";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         ResJnlPostLine: Codeunit "Res. Jnl.-Post Line";
         ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
@@ -220,6 +225,9 @@ codeunit 80 "Sales-Post"
         PreciseTotalChargeAmt: Decimal;
         LastLineRetrieved: Boolean;
         RoundingLineInserted: Boolean;
+        DocumentTaxEnabled: Boolean;
+        DocumentTaxAllocatedLCY: Decimal;
+        DocumentTaxQuantityChangedErr: Label 'The quantities, prices, discounts, or tax settings have changed since sales tax was calculated. Restart posting to recalculate the document tax.';
         DropShipOrder: Boolean;
         DocumentIsReadyToBeChecked: Boolean;
         PostponedValueEntries: List of [BigInteger];
@@ -501,6 +509,12 @@ codeunit 80 "Sales-Post"
         LineCount := 0;
         RoundingLineInserted := false;
         AdjustFinalInvWith100PctPrepmt(TempSalesLineGlobal);
+
+        if DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then
+            DocumentTaxIntegration.RemoveSalesPostingRoundingLines(SalesHeader, TempSalesLineGlobal);
+        DocumentTaxEnabled := DocumentTaxCalculate.PreviewSalesDocumentQuantity(
+            SalesHeader, TempSalesLineGlobal, 1, true, true, TempDocumentTaxSalesLine, TempDocumentTaxAmountLine);
+        DocumentTaxAllocatedLCY := 0;
 
         TempVATAmountLineRemainder.DeleteAll();
         IsHandled := false;
@@ -1292,6 +1306,8 @@ codeunit 80 "Sales-Post"
         InvoicePostingInterface.SetTotalLines(TotalSalesLine, TotalSalesLineLCY);
         InvoicePostingInterface.PostLines(SalesHeader, GenJnlPostLine, Window, TotalAmount);
         OnPostInvoiceOnAfterPostLines(SalesHeader, SrcCode, GenJnlLineDocType, GenJnlLineDocNo, GenJnlLineExtDocNo, GenJnlPostLine);
+        if DocumentTaxEnabled then
+            PostDocumentSalesTax(SalesHeader);
 
         // Post customer entry
         if GuiAllowed() and not HideProgressWindow then
@@ -1316,10 +1332,49 @@ codeunit 80 "Sales-Post"
                 InvoicePostingInterface.PostBalancingEntry(SalesHeader, GenJnlPostLine);
         end;
 
+        if DocumentTaxEnabled then
+            DocumentTaxIntegration.ConsumeDocumentTaxDifferences(
+                "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.",
+                GenJnlLineDocType.AsInteger(), GenJnlLineDocNo);
+
         OnAfterPostGLAndCustomer(
             SalesHeader, GenJnlPostLine, TotalSalesLine, TotalSalesLineLCY, SuppressCommit,
             WhseShptHeader, WhseShip, TempWhseShptHeader, SalesInvHeader, SalesCrMemoHeader, CustLedgEntry,
             SrcCode, GenJnlLineDocNo, GenJnlLineExtDocNo, GenJnlLineDocType, PreviewMode, DropShipOrder);
+    end;
+
+    local procedure PostDocumentSalesTax(SalesHeader: Record "Sales Header")
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        PrepaymentTax: Codeunit "Sales Tax Prepayment Mgt.";
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
+        TaxBalanceLCY: Decimal;
+    begin
+        TempDocumentTaxSalesLine.Reset();
+        TempDocumentTaxSalesLine.SetRange("VAT Calculation Type", TempDocumentTaxSalesLine."VAT Calculation Type"::"Sales Tax");
+        if not TempDocumentTaxSalesLine.FindFirst() then
+            exit;
+        GenJnlLine.InitNewLine(
+            SalesHeader."Posting Date", SalesHeader."Document Date", SalesHeader."VAT Reporting Date", SalesHeader."Posting Description",
+            SalesHeader."Shortcut Dimension 1 Code", SalesHeader."Shortcut Dimension 2 Code", SalesHeader."Dimension Set ID", SalesHeader."Reason Code");
+        GenJnlLine.CopyDocumentFields(GenJnlLineDocType, GenJnlLineDocNo, GenJnlLineExtDocNo, SrcCode, '');
+        GenJnlLine.CopyFromSalesHeader(SalesHeader);
+        GenJnlLine."System-Created Entry" := true;
+        GenJnlLine."Gen. Posting Type" := GenJnlLine."Gen. Posting Type"::Sale;
+        GenJnlLine."VAT Bus. Posting Group" := TempDocumentTaxSalesLine."VAT Bus. Posting Group";
+        GenJnlLine."VAT Prod. Posting Group" := TempDocumentTaxSalesLine."VAT Prod. Posting Group";
+        GenJnlLine."Tax Area Code" := SalesHeader."Tax Area Code";
+        DocumentTaxIntegration.PostDocumentTaxes(
+            TempDocumentTaxAmountLine, GenJnlLine, GenJnlPostLine,
+            SalesHeader."Currency Code", SalesHeader."Currency Factor", SalesHeader.IsCreditDocType(), TaxBalanceLCY);
+        PrepaymentTax.ApplySalesDeductions(SalesHeader, TempSalesLineGlobal, TempDocumentTaxSalesLine, TempDocumentTaxAmountLine, true);
+        CorrectionTax.SavePosted(
+            "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.", GenJnlLineDocNo,
+            SalesHeader."Tax Area Code", SalesHeader."Currency Code", SalesHeader."Currency Factor", TempDocumentTaxAmountLine);
+        if SalesHeader.IsCreditDocType() then
+            TotalSalesLineLCY."Amount Including VAT" += TaxBalanceLCY - DocumentTaxAllocatedLCY
+        else
+            TotalSalesLineLCY."Amount Including VAT" += TaxBalanceLCY + DocumentTaxAllocatedLCY;
     end;
 
     /// <summary>
@@ -3417,6 +3472,20 @@ codeunit 80 "Sales-Post"
         if IsHandled then
             exit;
 
+        if DocumentTaxEnabled and not RoundingLineInserted and
+           ((SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Sales Tax") or
+            TempDocumentTaxSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No."))
+        then begin
+            OriginalDeferralAmount := SalesLine.GetDeferralAmount();
+            ApplyDocumentTaxAmounts(SalesLine, SalesLineQty);
+            if (SalesLineQty <> 0) and (SalesLine."Deferral Code" <> '') then begin
+                GetInvoicePostingSetup();
+                InvoicePostingInterface.CalcDeferralAmounts(SalesHeader, SalesLine, OriginalDeferralAmount);
+            end;
+            OnAfterDivideAmount(SalesHeader, SalesLine, QtyType, SalesLineQty, TempVATAmountLine, TempVATAmountLineRemainder);
+            exit;
+        end;
+
         if (SalesLineQty = 0) or (SalesLine."Unit Price" = 0) then begin
             SalesLine."Line Amount" := 0;
             SalesLine."Line Discount Amount" := 0;
@@ -3544,6 +3613,46 @@ codeunit 80 "Sales-Post"
         OnAfterDivideAmount(SalesHeader, SalesLine, QtyType, SalesLineQty, TempVATAmountLine, TempVATAmountLineRemainder);
     end;
 
+    local procedure ApplyDocumentTaxAmounts(var SalesLine: Record "Sales Line"; SalesLineQty: Decimal)
+    begin
+        if SalesLineQty = 0 then begin
+            if TempDocumentTaxSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then
+                Error(DocumentTaxQuantityChangedErr);
+            SalesLine."Line Amount" := 0;
+            SalesLine."Line Discount Amount" := 0;
+            SalesLine."Inv. Discount Amount" := 0;
+            SalesLine.Amount := 0;
+            SalesLine."VAT Base Amount" := 0;
+            SalesLine."Amount Including VAT" := 0;
+            exit;
+        end;
+        if not TempDocumentTaxSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then
+            Error(DocumentTaxQuantityChangedErr);
+        if (TempDocumentTaxSalesLine.Quantity <> SalesLineQty) or
+           (TempDocumentTaxSalesLine."Inv. Discount Amount" <> SalesLine."Inv. Disc. Amount to Invoice") or
+           (TempDocumentTaxSalesLine."Type" <> SalesLine."Type") or
+           (TempDocumentTaxSalesLine."No." <> SalesLine."No.") or
+           (TempDocumentTaxSalesLine."VAT Calculation Type" <> SalesLine."VAT Calculation Type") or
+           (TempDocumentTaxSalesLine."VAT Bus. Posting Group" <> SalesLine."VAT Bus. Posting Group") or
+           (TempDocumentTaxSalesLine."VAT Prod. Posting Group" <> SalesLine."VAT Prod. Posting Group") or
+           (TempDocumentTaxSalesLine."Tax Area Code" <> SalesLine."Tax Area Code") or
+           (TempDocumentTaxSalesLine."Tax Group Code" <> SalesLine."Tax Group Code") or
+           (TempDocumentTaxSalesLine."Tax Liable" <> SalesLine."Tax Liable") or
+           (TempDocumentTaxSalesLine."Currency Code" <> SalesLine."Currency Code") or
+           (TempDocumentTaxSalesLine."Qty. per Unit of Measure" <> SalesLine."Qty. per Unit of Measure") or
+           (TempDocumentTaxSalesLine."Unit Price" <> SalesLine."Unit Price") or
+           (TempDocumentTaxSalesLine."Line Discount %" <> SalesLine."Line Discount %")
+        then
+            Error(DocumentTaxQuantityChangedErr);
+        SalesLine."Line Amount" := TempDocumentTaxSalesLine."Line Amount";
+        SalesLine."Line Discount Amount" := TempDocumentTaxSalesLine."Line Discount Amount";
+        SalesLine."Inv. Discount Amount" := TempDocumentTaxSalesLine."Inv. Discount Amount";
+        SalesLine.Amount := TempDocumentTaxSalesLine.Amount;
+        SalesLine."VAT Base Amount" := TempDocumentTaxSalesLine."VAT Base Amount";
+        SalesLine."Amount Including VAT" := TempDocumentTaxSalesLine."Amount Including VAT";
+        SalesLine."VAT %" := TempDocumentTaxSalesLine."VAT %";
+    end;
+
     local procedure DivideAmountInitLineAmountAndLineDiscountAmount(SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; SalesLineQty: Decimal; IncludePrepayments: Boolean; var TempVATAmountLine: Record "VAT Amount Line" temporary)
     var
         IsHandled: Boolean;
@@ -3647,6 +3756,8 @@ codeunit 80 "Sales-Post"
             TotalSalesLineLCY."Unit Cost (LCY)" += Round(SalesLineQty * SalesLine."Unit Cost (LCY)");
         end;
 
+        if DocumentTaxEnabled and (SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Sales Tax") then
+            DocumentTaxAllocatedLCY += SalesLine."Amount Including VAT" - SalesLine.Amount;
         OnAfterRoundAmount(SalesHeader, SalesLine, SalesLineQty);
     end;
 
@@ -3724,6 +3835,8 @@ codeunit 80 "Sales-Post"
                     (1 + (1 - SalesLine.GetVatBaseDiscountPct(SalesHeader) / 100) * SalesLine."VAT %" / 100),
                     Currency."Amount Rounding Precision"));
             SalesLine.Validate("Amount Including VAT", InvoiceRoundingAmount);
+            if DocumentTaxEnabled and (SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Sales Tax") then
+                DocumentTaxIntegration.CalculateSalesRoundingTax(SalesHeader, SalesLine, TempDocumentTaxAmountLine);
             SalesLine."Line No." := BiggestLineNo;
             OnInvoiceRoundingOnAfterSetLineNo(SalesHeader, SalesLine);
             LastLineRetrieved := false;
@@ -3982,6 +4095,82 @@ codeunit 80 "Sales-Post"
             VATAmountText := VATAmountTxt
         else
             VATAmountText := StrSubstNo(VATRateTxt, TotalSalesLine.GetVATPct());
+        NewTotalSalesLine := TotalSalesLine;
+        NewTotalSalesLineLCY := TotalSalesLineLCY;
+    end;
+
+    internal procedure PrepareDocumentTaxLines(
+        SalesHeader: Record "Sales Header"; var TempSourceSalesLine: Record "Sales Line" temporary;
+        var TempSalesLine: Record "Sales Line" temporary; QtyType: Option General,Invoicing,Shipping; IncludePrepayments: Boolean)
+    var
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
+        SalesLine: Record "Sales Line";
+        LineQuantity: Decimal;
+        DeferralCode: Code[10];
+    begin
+        OnBeforeGetSalesLinesTemp(SalesHeader, TempSalesLine, TempSourceSalesLine, QtyType);
+        TempSourceSalesLine.SetSalesHeader(SalesHeader);
+        TempSourceSalesLine.CalcVATAmountLines(QtyType, SalesHeader, TempSourceSalesLine, TempVATAmountLine, IncludePrepayments);
+        GetGLSetup();
+        GetCurrency(SalesHeader."Currency Code");
+        if TempSourceSalesLine.FindSet() then
+            repeat
+                SalesLine := TempSourceSalesLine;
+                LineQuantity := GetSalesLineQty(SalesHeader, SalesLine, QtyType, false);
+                DeferralCode := SalesLine."Deferral Code";
+                SalesLine."Deferral Code" := '';
+                DivideAmount(SalesHeader, SalesLine, QtyType, LineQuantity, TempVATAmountLine, TempVATAmountLineRemainder, IncludePrepayments);
+                SalesLine."Deferral Code" := DeferralCode;
+                SalesLine.Quantity := LineQuantity;
+                case QtyType of
+                    QtyType::Invoicing:
+                        SalesLine."Quantity (Base)" := SalesLine."Qty. to Invoice (Base)";
+                    QtyType::Shipping:
+                        if SalesHeader.IsCreditDocType() then
+                            SalesLine."Quantity (Base)" := SalesLine."Return Qty. to Receive (Base)"
+                        else
+                            SalesLine."Quantity (Base)" := SalesLine."Qty. to Ship (Base)";
+                end;
+                TempSalesLine := SalesLine;
+                TempSalesLine.Insert();
+            until TempSourceSalesLine.Next() = 0;
+    end;
+
+    internal procedure SumDocumentTaxLines(
+        SalesHeader: Record "Sales Header"; var TempSalesLine: Record "Sales Line" temporary;
+        var NewTotalSalesLine: Record "Sales Line"; var NewTotalSalesLineLCY: Record "Sales Line";
+        var TotalAdjCostLCY: Decimal)
+    begin
+        SumDocumentTaxLines(SalesHeader, TempSalesLine, NewTotalSalesLine, NewTotalSalesLineLCY, TotalAdjCostLCY, 0);
+    end;
+
+    internal procedure SumDocumentTaxLines(
+        SalesHeader: Record "Sales Header"; var TempSalesLine: Record "Sales Line" temporary;
+        var NewTotalSalesLine: Record "Sales Line"; var NewTotalSalesLineLCY: Record "Sales Line";
+        var TotalAdjCostLCY: Decimal; QtyType: Option General,Invoicing,Shipping)
+    var
+        SalesLine: Record "Sales Line";
+        AdjCostLCY: Decimal;
+    begin
+        Clear(TotalSalesLine);
+        Clear(TotalSalesLineLCY);
+        TotalAdjCostLCY := 0;
+        GetGLSetup();
+        GetCurrency(SalesHeader."Currency Code");
+        if TempSalesLine.FindSet() then
+            repeat
+                SalesLine := TempSalesLine;
+                if SalesLine.Type <> SalesLine.Type::" " then begin
+                    // The document adapter has already allocated tax and added any rounding line.
+                    RoundAmount(SalesHeader, SalesLine, SalesLine.Quantity);
+                    if QtyType in [QtyType::General, QtyType::Invoicing] then begin
+                        AdjCostLCY := CostCalcMgt.CalcSalesLineCostLCY(SalesLine, QtyType);
+                        TotalAdjCostLCY += GetSalesLineAdjCostLCY(SalesLine, QtyType, AdjCostLCY);
+                        OnSumSalesLines2OnAfterCalcTotalAdjCostLCY(TotalAdjCostLCY, SalesLine);
+                    end;
+                end;
+            until TempSalesLine.Next() = 0;
         NewTotalSalesLine := TotalSalesLine;
         NewTotalSalesLineLCY := TotalSalesLineLCY;
     end;

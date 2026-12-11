@@ -121,6 +121,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         CurrExchRate: Record "Currency Exchange Rate";
         VATEntry: Record "VAT Entry";
         TaxDetail: Record "Tax Detail";
+        DocumentSalesTaxLine: Record "Sales Tax Amount Line";
         UnrealizedCustLedgEntry: Record "Cust. Ledger Entry";
         UnrealizedVendLedgEntry: Record "Vendor Ledger Entry";
         TempGLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link" temporary;
@@ -259,6 +260,22 @@ codeunit 12 "Gen. Jnl.-Post Line"
     /// <param name="GenJnlLine2">Return value: General Journal Line that is being be posted.</param>
     /// <returns>No. of the last General Ledger Entry that has been created.</returns>
     procedure RunWithCheck(var GenJnlLine2: Record "Gen. Journal Line"): BigInteger
+    begin
+        Clear(DocumentSalesTaxLine);
+        exit(RunWithCheckInternal(GenJnlLine2));
+    end;
+
+    internal procedure PostDocumentSalesTaxLine(var GenJnlLine: Record "Gen. Journal Line"; SalesTaxAmountLine: Record "Sales Tax Amount Line")
+    begin
+        SalesTaxAmountLine.TestField("Tax Jurisdiction Code");
+        GenJnlLine.TestField("VAT Calculation Type", GenJnlLine."VAT Calculation Type"::"Sales Tax");
+        GenJnlLine.TestField("VAT Posting", GenJnlLine."VAT Posting"::"Manual VAT Entry");
+        DocumentSalesTaxLine := SalesTaxAmountLine;
+        RunWithCheckInternal(GenJnlLine);
+        Clear(DocumentSalesTaxLine);
+    end;
+
+    local procedure RunWithCheckInternal(var GenJnlLine2: Record "Gen. Journal Line"): BigInteger
     var
         GenJnlLine: Record "Gen. Journal Line";
         IsHandled: Boolean;
@@ -288,6 +305,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         GenJnlLine: Record "Gen. Journal Line";
         IsHandled: Boolean;
     begin
+        Clear(DocumentSalesTaxLine);
         IsHandled := false;
         OnBeforeRunWithoutCheck(GenJnlLine, GenJnlLine2, GLEntryNo, isHandled);
         if IsHandled then
@@ -738,6 +756,39 @@ codeunit 12 "Gen. Jnl.-Post Line"
         OnBeforePostVAT(GenJnlLine, GLEntry, VATPostingSetup, IsHandled, AddCurrGLEntryVATAmt, NextConnectionNo, TaxDetail);
         if IsHandled then
             exit;
+        if DocumentSalesTaxLine."Tax Jurisdiction Code" <> '' then begin
+            TaxDetail.SetTaxCalculationFilters(
+                DocumentSalesTaxLine."Tax Jurisdiction Code", DocumentSalesTaxLine."Tax Group Code", GenJnlLine."Posting Date");
+            TaxDetail.SetRange("Tax Type", DocumentSalesTaxLine."Tax Type");
+            if DocumentSalesTaxLine."Tax Type" = DocumentSalesTaxLine."Tax Type"::"Sales and Use Tax" then
+                if DocumentSalesTaxLine."Use Tax" then
+                    TaxDetail.SetFilter("Tax Type", '%1|%2', DocumentSalesTaxLine."Tax Type"::"Sales and Use Tax", DocumentSalesTaxLine."Tax Type"::"Use Tax Only")
+                else
+                    TaxDetail.SetFilter("Tax Type", '%1|%2', DocumentSalesTaxLine."Tax Type"::"Sales and Use Tax", DocumentSalesTaxLine."Tax Type"::"Sales Tax Only");
+            if not TaxDetail.FindLast() then begin
+                TaxDetail.Init();
+                TaxDetail."Tax Jurisdiction Code" := DocumentSalesTaxLine."Tax Jurisdiction Code";
+                TaxDetail."Tax Group Code" := DocumentSalesTaxLine."Tax Group Code";
+                TaxDetail."Tax Type" := DocumentSalesTaxLine."Tax Type";
+            end;
+            VATAmount := GLEntry."VAT Amount";
+            VATBase := GenJnlLine."VAT Base Amount (LCY)";
+            SrcCurrVATAmount := AddCurrGLEntryVATAmt;
+            SrcCurrVATBase := GenJnlLine."Source Curr. VAT Base Amount";
+            if GenJnlLine."Use Tax" then begin
+                VATAmount := -VATAmount;
+                VATBase := -VATBase;
+                SrcCurrVATAmount := -SrcCurrVATAmount;
+                SrcCurrVATBase := -SrcCurrVATBase;
+                GenJnlLine."VAT Difference" := -GenJnlLine."VAT Difference";
+            end;
+            InsertVAT(
+                GenJnlLine, VATPostingSetup, GLEntry.Amount, VATAmount, VATBase,
+                GenJnlLine."Source Currency Code", GLEntry."Additional-Currency Amount", SrcCurrVATAmount, SrcCurrVATBase);
+            NextConnectionNo += 1;
+            OnAfterPostVAT(GenJnlLine, GLEntry, VATPostingSetup, TaxDetail, NextConnectionNo, AddCurrGLEntryVATAmt, AddCurrencyCode, UseCurrFactorOnly);
+            exit;
+        end;
         case GenJnlLine."VAT Calculation Type" of
             GenJnlLine."VAT Calculation Type"::"Normal VAT",
             GenJnlLine."VAT Calculation Type"::"Reverse Charge VAT",
@@ -1019,6 +1070,17 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
         GLEntryVATAmountNotEmpty := (VATPostingParameters."Full VAT Amount" <> 0) or (NonDeductibleVAT.GetNonDeductibleVATAmount(GenJnlLine) <> 0);
         OnInsertVATOnBeforeVATForGLEntry(GenJnlLine, GLEntryVATAmountNotEmpty);
+        if DocumentSalesTaxLine."Tax Jurisdiction Code" <> '' then begin
+            if GenJnlLine."Use Tax" then begin
+                VATPostingParameters."Full VAT Amount" := -VATPostingParameters."Full VAT Amount";
+                VATPostingParameters."Full VAT Amount ACY" := -VATPostingParameters."Full VAT Amount ACY";
+            end;
+            if GLEntryVATAmountNotEmpty or (VATPostingParameters."Full VAT Amount ACY" <> 0) then
+                InitGLEntryVAT(
+                    GenJnlLine, GenJnlLine."Account No.", '', VATPostingParameters."Full VAT Amount",
+                    VATPostingParameters."Full VAT Amount ACY", true);
+            exit;
+        end;
         if GLEntryVATAmountNotEmpty or
            ((VATPostingParameters."Full VAT Amount ACY" <> 0) and (VATPostingParameters."Source Currency Code" = AddCurrencyCode))
         then

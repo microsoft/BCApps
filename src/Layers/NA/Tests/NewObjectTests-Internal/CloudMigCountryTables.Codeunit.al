@@ -39,8 +39,6 @@ codeunit 135161 "Cloud Mig Country Tables"
         ListOfTablesToMigrate.Add(Database::"Posted Bank Rec. Line");
         ListOfTablesToMigrate.Add(Database::"Posted Deposit Header");
         ListOfTablesToMigrate.Add(Database::"Posted Deposit Line");
-        ListOfTablesToMigrate.Add(Database::"Sales Tax Amount Difference");
-        ListOfTablesToMigrate.Add(Database::"Sales Tax Amount Line");
         ListOfTablesToMigrate.Add(Database::"Sales Tax Setup Wizard");
         ListOfTablesToMigrate.Add(Database::"SAT Account Code");
         ListOfTablesToMigrate.Add(Database::"SAT Payment Method Code");
@@ -79,8 +77,6 @@ codeunit 135161 "Cloud Mig Country Tables"
         ListOfTablesToMigrate.Add(Database::"Posted Bank Rec. Line");
         ListOfTablesToMigrate.Add(Database::"Posted Deposit Header");
         ListOfTablesToMigrate.Add(Database::"Posted Deposit Line");
-        ListOfTablesToMigrate.Add(Database::"Sales Tax Amount Difference");
-        ListOfTablesToMigrate.Add(Database::"Sales Tax Amount Line");
         ListOfTablesToMigrate.Add(Database::"Sales Tax Setup Wizard");
         ListOfTablesToMigrate.Add(Database::"SAT Account Code");
         ListOfTablesToMigrate.Add(Database::"SAT Payment Method Code");

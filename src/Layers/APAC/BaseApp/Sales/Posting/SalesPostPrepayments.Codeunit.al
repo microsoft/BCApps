@@ -54,20 +54,26 @@ codeunit 442 "Sales-Post Prepayments"
     end;
 
     var
+        GenJournalTemplate: Record "Gen. Journal Template";
+        GenPostingSetup: Record "General Posting Setup";
         GLSetup: Record "General Ledger Setup";
         SalesSetup: Record "Sales & Receivables Setup";
-        GenPostingSetup: Record "General Posting Setup";
         TempGlobalPrepmtInvLineBuf: Record "Prepayment Inv. Line Buffer" temporary;
+        TempDocumentTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
+        TempDocumentRoundingTax: Record "Sales Tax Amount Line" temporary;
         TempSalesLine: Record "Sales Line" temporary;
         TempGlobalPrepmtInvLineBufGST: Record "Prepayment Inv. Line Buffer" temporary;
-        GenJournalTemplate: Record "Gen. Journal Template";
-        ErrorMessageMgt: Codeunit "Error Message Management";
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        DocumentTaxCalculate: Codeunit "Sales Tax Calculate";
+        DocumentTaxPrepayment: Codeunit "Sales Tax Prepayment Mgt.";
+        ErrorMessageMgt: Codeunit "Error Message Management";
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        DocumentTaxAllocatedLCY: Decimal;
+        DocumentTaxEnabled: Boolean;
         PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
-        SuppressCommit: Boolean;
         PreviewMode: Boolean;
+        SuppressCommit: Boolean;
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -182,6 +188,10 @@ codeunit 442 "Sales-Post Prepayments"
         OnBeforePostPrepayments(SalesHeader2, DocumentType, SuppressCommit, PreviewMode);
 
         SalesHeader := SalesHeader2;
+        DocumentTaxEnabled := DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code");
+        TempDocumentRoundingTax.Reset();
+        TempDocumentRoundingTax.DeleteAll();
+        DocumentTaxAllocatedLCY := 0;
         GLSetup.GetRecordOnce();
         SalesSetup.Get();
         TempGlobalPrepmtInvLineBufGST.DeleteAll();
@@ -308,6 +318,10 @@ codeunit 442 "Sales-Post Prepayments"
                 TotalPrepmtInvLineBufferLCY := TotalPrepmtInvLineBuffer;
             end else
                 AdjustInvLineBuffers(SalesHeader, TempPrepmtInvLineBuffer, TotalPrepmtInvLineBufferLCY, DocumentType);
+            if DocumentTaxEnabled and
+               (TempPrepmtInvLineBuffer."VAT Calculation Type" = TempPrepmtInvLineBuffer."VAT Calculation Type"::"Sales Tax")
+            then
+                DocumentTaxAllocatedLCY += TempPrepmtInvLineBuffer."Amount Incl. VAT" - TempPrepmtInvLineBuffer.Amount;
             TempPrepmtInvLineBuffer.Modify();
         until TempPrepmtInvLineBuffer.Next() = 0;
 
@@ -327,6 +341,12 @@ codeunit 442 "Sales-Post Prepayments"
               SalesHeader, TempPrepmtInvLineBuffer, DocumentType, PostingDescription,
               GenJnlLineDocType, GenJnlLineDocNo, GenJnlLineExtDocNo, SrcCode, PostingNoSeriesCode);
         until TempPrepmtInvLineBuffer.Next(-1) = 0;
+        if DocumentTaxEnabled then begin
+            PostDocumentPrepaymentTax(
+                SalesHeader, TempPrepmtInvLineBuffer, TotalPrepmtInvLineBufferLCY, DocumentType,
+                GenJnlLineDocType, GenJnlLineDocNo, GenJnlLineExtDocNo, SrcCode, PostingNoSeriesCode, PostingDescription);
+            DocumentTaxPrepayment.Save(TempDocumentTaxAllocation, DocumentType = DocumentType::"Credit Memo", false);
+        end;
         // Post customer entry
         if GuiAllowed then
             Window.Update(4, 1);
@@ -1007,6 +1027,7 @@ codeunit 442 "Sales-Post Prepayments"
     procedure InitInvoiceRoundingLine(SalesHeader: Record "Sales Header"; TotalAmount: Decimal; var SalesLine: Record "Sales Line"): Boolean
     var
         Currency: Record Currency;
+        Integration: Codeunit "Sales Tax Document Integration";
         InvoiceRoundingAmount: Decimal;
     begin
         Currency.Initialize(SalesHeader."Currency Code");
@@ -1029,6 +1050,21 @@ codeunit 442 "Sales-Post Prepayments"
         SalesLine."System-Created Entry" := true;
         SalesLine.Type := SalesLine.Type::"G/L Account";
         SalesLine.Validate("No.", GetInvRoundingAccNo(SalesHeader."Customer Posting Group"));
+        if DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") and
+           (SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Sales Tax")
+        then begin
+            SalesLine."Amount Including VAT" := InvoiceRoundingAmount;
+            SalesLine.Quantity := 0;
+            SalesLine."Quantity (Base)" := 0;
+            TempDocumentRoundingTax.Reset();
+            TempDocumentRoundingTax.DeleteAll();
+            Integration.CalculateSalesRoundingTax(SalesHeader, SalesLine, TempDocumentRoundingTax);
+            SalesLine.Quantity := 1;
+            SalesLine."Quantity (Base)" := 1;
+            SalesLine."Unit Price" := SalesLine.Amount;
+            SalesLine."Prepayment Amount" := SalesLine.Amount;
+            exit(true);
+        end;
         SalesLine.Validate(Quantity, 1);
         if SalesHeader."Prices Including VAT" then
             SalesLine.Validate("Unit Price", InvoiceRoundingAmount)
@@ -1163,6 +1199,11 @@ codeunit 442 "Sales-Post Prepayments"
         NewVATBaseAmountRnded: Decimal;
         RemainderExists: Boolean;
     begin
+        if DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then begin
+            DocumentTaxPrepayment.CalculateSales(SalesHeader, SalesLine, DocumentType, TempDocumentTaxAllocation);
+            OnAfterUpdateVATOnLines(SalesHeader, SalesLine, VATAmountLine, DocumentType);
+            exit;
+        end;
         GLSetup.GetRecordOnce();
         Currency.Initialize(SalesHeader."Currency Code");
 
@@ -1379,6 +1420,9 @@ codeunit 442 "Sales-Post Prepayments"
     var
         PrevVatAmountLine: Record "VAT Amount Line";
         Currency: Record Currency;
+        TempTaxSalesLine: Record "Sales Line" temporary;
+        TempTaxAllocation: Record "Sales Tax Prepayment Buffer" temporary;
+        SavedSalesLine: Record "Sales Line";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         NewAmount: Decimal;
         NewPrepmtVATDiffAmt: Decimal;
@@ -1388,6 +1432,28 @@ codeunit 442 "Sales-Post Prepayments"
         Currency.Initialize(SalesHeader."Currency Code");
 
         VATAmountLine.DeleteAll();
+        if DocumentTaxCalculate.IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then begin
+            SavedSalesLine.Copy(SalesLine);
+            SalesLine.Reset();
+            SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+            SalesLine.SetRange("Document No.", SalesHeader."No.");
+            if SalesLine.FindSet() then
+                repeat
+                    TempTaxSalesLine := SalesLine;
+                    TempTaxSalesLine.Insert();
+                until SalesLine.Next() = 0;
+            SalesLine.Copy(SavedSalesLine);
+            DocumentTaxPrepayment.CalculateSales(SalesHeader, TempTaxSalesLine, DocumentType, TempTaxAllocation);
+            if TempTaxSalesLine.FindSet() then
+                repeat
+                    if (TempTaxSalesLine."Prepayment Amount" <> 0) or (TempTaxSalesLine."Prepmt. Amt. Incl. VAT" <> 0) then
+                        DocumentTaxPrepayment.AddVATAmountLine(
+                            VATAmountLine, TempTaxSalesLine."Prepayment VAT Identifier", TempTaxSalesLine."Prepayment Tax Group Code",
+                            TempTaxSalesLine."Prepayment Amount", TempTaxSalesLine."Prepmt. Amt. Incl. VAT", TempTaxSalesLine."Prepmt. VAT Calc. Type");
+                until TempTaxSalesLine.Next() = 0;
+            OnAfterCalcVATAmountLines(SalesHeader, SalesLine, VATAmountLine, DocumentType, Currency);
+            exit;
+        end;
 
         ApplyFilter(SalesHeader, DocumentType, SalesLine);
         if SalesLine.Find('-') then
@@ -1731,6 +1797,10 @@ codeunit 442 "Sales-Post Prepayments"
         GenJnlLine.CopyDocumentFields(DocType, DocNo, ExtDocNo, SrcCode, PostingNoSeriesCode);
         GenJnlLine.CopyFromSalesHeaderPrepmt(SalesHeader);
         GenJnlLine.CopyFromPrepmtInvoiceBuffer(PrepmtInvLineBuffer);
+        if DocumentTaxEnabled and not PrepmtInvLineBuffer.Adjustment and
+           (PrepmtInvLineBuffer."VAT Calculation Type" = PrepmtInvLineBuffer."VAT Calculation Type"::"Sales Tax")
+        then
+            DocumentTaxPrepayment.PrepareJournalLine(GenJnlLine);
 
         if not PrepmtInvLineBuffer.Adjustment then
             GenJnlLine."Gen. Posting Type" := GenJnlLine."Gen. Posting Type"::Sale;
@@ -1975,7 +2045,10 @@ codeunit 442 "Sales-Post Prepayments"
                 repeat
                     if SalesLine."Prepmt. Line Amount" <> SalesLine."Prepmt. Amt. Inv." then begin
                         SalesLine."Prepmt. Amt. Inv." := SalesLine."Prepmt. Line Amount";
-                        SalesLine."Prepmt. Amount Inv. Incl. VAT" := SalesLine."Prepmt. Amt. Incl. VAT";
+                        if DocumentTaxEnabled then
+                            UpdateDocumentTaxPrepaymentAmounts(SalesLine)
+                        else
+                            SalesLine."Prepmt. Amount Inv. Incl. VAT" := SalesLine."Prepmt. Amt. Incl. VAT";
                         SalesLine.CalcPrepaymentToDeduct();
                         SalesLine."Prepmt VAT Diff. to Deduct" :=
                           SalesLine."Prepmt VAT Diff. to Deduct" + SalesLine."Prepayment VAT Difference";
@@ -1992,13 +2065,16 @@ codeunit 442 "Sales-Post Prepayments"
             if SalesLine.FindSet(true) then
                 repeat
                     SalesLine."Prepmt. Amt. Inv." := SalesLine."Prepmt Amt Deducted";
-                    if SalesHeader."Prices Including VAT" then
-                        SalesLine."Prepmt. Amount Inv. Incl. VAT" := SalesLine."Prepmt. Amt. Inv."
+                    if DocumentTaxEnabled then
+                        UpdateDocumentTaxPrepaymentAmounts(SalesLine)
                     else
-                        SalesLine."Prepmt. Amount Inv. Incl. VAT" :=
-                          Round(
-                            SalesLine."Prepmt. Amt. Inv." * (100 + SalesLine."Prepayment VAT %") / 100,
-                            GetCurrencyAmountRoundingPrecision(SalesLine."Currency Code"));
+                        if SalesHeader."Prices Including VAT" then
+                            SalesLine."Prepmt. Amount Inv. Incl. VAT" := SalesLine."Prepmt. Amt. Inv."
+                        else
+                            SalesLine."Prepmt. Amount Inv. Incl. VAT" :=
+                              Round(
+                                SalesLine."Prepmt. Amt. Inv." * (100 + SalesLine."Prepayment VAT %") / 100,
+                                GetCurrencyAmountRoundingPrecision(SalesLine."Currency Code"));
                     SalesLine."Prepmt. Amt. Incl. VAT" := SalesLine."Prepmt. Amount Inv. Incl. VAT";
                     SalesLine."Prepayment Amount" := SalesLine."Prepmt. Amt. Inv.";
                     SalesLine."Prepmt Amt to Deduct" := 0;
@@ -2008,6 +2084,46 @@ codeunit 442 "Sales-Post Prepayments"
                     SalesLine.Modify();
                 until SalesLine.Next() = 0;
         end;
+    end;
+
+    local procedure UpdateDocumentTaxPrepaymentAmounts(var SalesLine: Record "Sales Line")
+    begin
+        SalesLine."Prepmt. Amount Inv. Incl. VAT" := SalesLine."Prepmt. Amt. Inv." +
+            DocumentTaxPrepayment.GetRecordedTax("Sales Tax Document Area"::Sales, SalesLine."Document No.", SalesLine."Line No.", false, true);
+        SalesLine."Prepmt. VAT Amount Inv. (LCY)" :=
+            DocumentTaxPrepayment.GetRecordedTax("Sales Tax Document Area"::Sales, SalesLine."Document No.", SalesLine."Line No.", true, false);
+    end;
+
+    local procedure PostDocumentPrepaymentTax(
+        SalesHeader: Record "Sales Header"; PrepmtBuffer: Record "Prepayment Inv. Line Buffer";
+        var TotalBufferLCY: Record "Prepayment Inv. Line Buffer"; DocumentType: Option Invoice,"Credit Memo";
+        DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; ExtDocNo: Text[35]; SrcCode: Code[10];
+        PostingNoSeriesCode: Code[20]; PostingDescription: Text[100])
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        Currency: Record Currency;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        Integration: Codeunit "Sales Tax Document Integration";
+        TaxBalanceLCY: Decimal;
+    begin
+        GenJnlLine.InitNewLine(
+            SalesHeader."Posting Date", SalesHeader."Document Date", SalesHeader."VAT Reporting Date", PostingDescription,
+            SalesHeader."Shortcut Dimension 1 Code", SalesHeader."Shortcut Dimension 2 Code", SalesHeader."Dimension Set ID", SalesHeader."Reason Code");
+        GenJnlLine.CopyDocumentFields(DocType, DocNo, ExtDocNo, SrcCode, PostingNoSeriesCode);
+        GenJnlLine.CopyFromSalesHeaderPrepmt(SalesHeader);
+        GenJnlLine."Gen. Posting Type" := GenJnlLine."Gen. Posting Type"::Sale;
+        GenJnlLine."VAT Bus. Posting Group" := PrepmtBuffer."VAT Bus. Posting Group";
+        GenJnlLine."VAT Prod. Posting Group" := PrepmtBuffer."VAT Prod. Posting Group";
+        GenJnlLine."Tax Area Code" := SalesHeader."Tax Area Code";
+        GenJnlLine."System-Created Entry" := true;
+        DocumentTaxPrepayment.CopyTaxLines(TempDocumentTaxAllocation, TempTaxLine, 1);
+        Currency.Initialize(SalesHeader."Currency Code");
+        Integration.MergeRoundingTaxLines(
+            TempDocumentRoundingTax, TempTaxLine, SalesHeader."Currency Factor", Currency."Amount Rounding Precision");
+        Integration.PostDocumentTaxes(
+            TempTaxLine, GenJnlLine, GenJnlPostLine, SalesHeader."Currency Code", SalesHeader."Currency Factor",
+            DocumentType = DocumentType::"Credit Memo", TaxBalanceLCY);
+        TotalBufferLCY."Amount Incl. VAT" += TaxBalanceLCY - DocumentTaxAllocatedLCY;
     end;
 
     local procedure UpdatePostedSalesDocument(DocumentType: Option Invoice,"Credit Memo"; DocumentNo: Code[20]; var CustLedgerEntry: Record "Cust. Ledger Entry")

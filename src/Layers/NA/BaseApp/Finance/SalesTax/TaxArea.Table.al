@@ -75,6 +75,18 @@ table 318 "Tax Area"
         {
             Caption = 'Use External Tax Engine';
         }
+        field(10013; "Sales Tax Calculation Mode"; Enum "Sales Tax Calculation Mode")
+        {
+            Caption = 'Sales Tax Calculation Mode';
+            InitValue = Legacy;
+            ToolTip = 'Specifies the calculation policy for document sales tax integration. Legacy preserves the existing calculation policy.';
+
+            trigger OnValidate()
+            begin
+                if not IsDocumentTaxModeConfigurable() then
+                    TestField("Sales Tax Calculation Mode", "Sales Tax Calculation Mode"::Legacy);
+            end;
+        }
     }
 
     keys
@@ -117,6 +129,36 @@ table 318 "Tax Area"
         TaxAreaLine: Record "Tax Area Line";
         TaxJurisdiction: Record "Tax Jurisdiction";
         TaxAreaInUseErr: Label 'You cannot delete this tax rate because it is used on one or more existing documents.';
+        DocumentTaxModeRequiredErr: Label 'Select a US or CA document sales tax calculation mode for tax area %1 before using document tax calculation.', Comment = '%1 = tax area code';
+
+    procedure IsDocumentTaxModeConfigurable(): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure GetSalesTaxCalculationMode(): Enum "Sales Tax Calculation Mode"
+    begin
+        case "Country/Region" of
+            "Country/Region"::US:
+                exit("Sales Tax Calculation Mode"::"US Document");
+            "Country/Region"::CA:
+                exit("Sales Tax Calculation Mode"::"CA Document");
+            else
+                FieldError("Country/Region");
+        end;
+    end;
+
+    procedure GetDocumentTaxCountry(): Enum "Sales Tax Country"
+    begin
+        case GetSalesTaxCalculationMode() of
+            "Sales Tax Calculation Mode"::"US Document":
+                exit("Sales Tax Country"::US);
+            "Sales Tax Calculation Mode"::"CA Document":
+                exit("Sales Tax Country"::CA);
+            else
+                Error(DocumentTaxModeRequiredErr, Code);
+        end;
+    end;
 
     /// <summary>
     /// Creates a new tax area with associated tax jurisdictions for city and state.

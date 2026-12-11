@@ -5,6 +5,7 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Pricing;
@@ -211,7 +212,7 @@ page 5914 "Service Order Statistics"
                         Rec.LookupAdjmtValueEntries(0);
                     end;
                 }
-                field("No. of VAT Lines_General"; TempVATAmountLine1.Count)
+                field("No. of VAT Lines_General"; GetTaxLineCount(1))
                 {
                     ApplicationArea = Service;
                     Caption = 'No. of VAT Lines';
@@ -220,6 +221,10 @@ page 5914 "Service Order Statistics"
 
                     trigger OnDrillDown()
                     begin
+                        if DocumentTaxEnabled then begin
+                            ShowDocumentTaxDetails(1);
+                            exit;
+                        end;
                         VATLinesDrillDown(TempVATAmountLine1, false);
                         UpdateHeaderInfo(1, TempVATAmountLine1);
                     end;
@@ -288,12 +293,19 @@ page 5914 "Service Order Statistics"
                         }
                         field("VAT Amount_Invoicing"; VATAmount[2])
                         {
+                            DrillDown = true;
                             ApplicationArea = Service;
                             AutoFormatExpression = Rec."Currency Code";
                             AutoFormatType = 1;
                             Caption = 'VAT Amount';
                             Editable = false;
                             ToolTip = 'Specifies the total VAT amount that has been calculated for all the lines in the service order.';
+
+                            trigger OnDrillDown()
+                            begin
+                                if DocumentTaxEnabled then
+                                    ShowDocumentTaxDetails(2);
+                            end;
                         }
                         field("Total Incl. VAT_Invoicing"; TotalAmount2[2])
                         {
@@ -770,7 +782,7 @@ page 5914 "Service Order Statistics"
                     Editable = false;
                     ToolTip = 'Specifies the volume of the items on the service lines in the order.';
                 }
-                field("No. of VAT Lines_Shipping"; TempVATAmountLine3.Count)
+                field("No. of VAT Lines_Shipping"; GetTaxLineCount(3))
                 {
                     ApplicationArea = Service;
                     Caption = 'No. of VAT Lines';
@@ -779,6 +791,10 @@ page 5914 "Service Order Statistics"
 
                     trigger OnDrillDown()
                     begin
+                        if DocumentTaxEnabled then begin
+                            ShowDocumentTaxDetails(3);
+                            exit;
+                        end;
                         VATLinesDrillDown(TempVATAmountLine3, false);
                     end;
                 }
@@ -1209,24 +1225,36 @@ page 5914 "Service Order Statistics"
         Clear(TotalServLine);
         Clear(TotalServLineLCY);
         Clear(ServAmtsMgt);
+        DocumentTaxEnabled := SalesTaxCalculate.IsDocumentTaxCalculationEnabled(Rec."Tax Area Code");
 
         for i := 1 to 7 do begin
             TempServLine.DeleteAll();
             Clear(TempServLine);
-            ServAmtsMgt.GetServiceLines(Rec, TempServLine, i - 1);
+            if DocumentTaxEnabled then begin
+                Clear(ServLine);
+                ServAmtsMgt.SumServiceLinesTemp(
+                    Rec, ServLine, i - 1, TotalServLine[i], TotalServLineLCY[i],
+                    VATAmount[i], VATAmountText[i], ProfitLCY[i], ProfitPct[i], TotalAdjCostLCY[i]);
+                if i <= 3 then begin
+                    Clear(ServLine);
+                    ServiceTaxIntegration.PreviewServiceQuantity(Rec, ServLine, i - 1, TempServLine, TempDocumentTaxLine[i]);
+                end;
+            end else begin
+                ServAmtsMgt.GetServiceLines(Rec, TempServLine, i - 1);
 
-            case i of
-                1:
-                    ServLine.CalcVATAmountLines(0, Rec, TempServLine, TempVATAmountLine1, false);
-                2:
-                    ServLine.CalcVATAmountLines(0, Rec, TempServLine, TempVATAmountLine2, false);
-                3:
-                    ServLine.CalcVATAmountLines(0, Rec, TempServLine, TempVATAmountLine3, false);
+                case i of
+                    1:
+                        ServLine.CalcVATAmountLines(0, Rec, TempServLine, TempVATAmountLine1, false);
+                    2:
+                        ServLine.CalcVATAmountLines(0, Rec, TempServLine, TempVATAmountLine2, false);
+                    3:
+                        ServLine.CalcVATAmountLines(0, Rec, TempServLine, TempVATAmountLine3, false);
+                end;
+
+                ServAmtsMgt.SumServiceLinesTemp(
+                  Rec, TempServLine, i - 1, TotalServLine[i], TotalServLineLCY[i],
+                  VATAmount[i], VATAmountText[i], ProfitLCY[i], ProfitPct[i], TotalAdjCostLCY[i]);
             end;
-
-            ServAmtsMgt.SumServiceLinesTemp(
-              Rec, TempServLine, i - 1, TotalServLine[i], TotalServLineLCY[i],
-              VATAmount[i], VATAmountText[i], ProfitLCY[i], ProfitPct[i], TotalAdjCostLCY[i]);
 
             if i = 3 then
                 TotalAdjCostLCY[i] := TotalServLineLCY[i]."Unit Cost (LCY)";
@@ -1281,6 +1309,7 @@ page 5914 "Service Order Statistics"
     var
         ServiceLine: Record "Service Line";
     begin
+        DocumentTaxEnabled := SalesTaxCalculate.IsDocumentTaxCalculationEnabled(Rec."Tax Area Code");
         SalesSetup.Get();
         if SalesSetup."Calc. Inv. Discount" then begin
             ServiceLine.SetRange("Document Type", Rec."Document Type");
@@ -1306,18 +1335,6 @@ page 5914 "Service Order Statistics"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label 'Service %1 Statistics';
-#pragma warning restore AA0470
-        Text001: Label 'Total';
-        Text002: Label 'Amount';
-#pragma warning disable AA0470
-        Text003: Label '%1 must not be 0.';
-        Text004: Label '%1 must not be greater than %2.';
-        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.', Comment = 'You cannot change the invoice discount because there is a Cust. Invoice Disc. record for Invoice Disc. Code 10000.';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         Cust: Record Customer;
         SalesSetup: Record "Sales & Receivables Setup";
         ServAmtsMgt: Codeunit "Serv-Amounts Mgt.";
@@ -1335,6 +1352,16 @@ page 5914 "Service Order Statistics"
         AllowInvDisc: Boolean;
         AllowVATDifference: Boolean;
 #pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label 'Service %1 Statistics';
+#pragma warning restore AA0470
+        Text001: Label 'Total';
+        Text002: Label 'Amount';
+#pragma warning disable AA0470
+        Text003: Label '%1 must not be 0.';
+        Text004: Label '%1 must not be greater than %2.';
+        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.', Comment = 'You cannot change the invoice discount because there is a Cust. Invoice Disc. record for Invoice Disc. Code 10000.';
+#pragma warning restore AA0470
         Text006: Label 'Placeholder';
 #pragma warning restore AA0074
 
@@ -1342,9 +1369,13 @@ page 5914 "Service Order Statistics"
         TempVATAmountLine1: Record "VAT Amount Line" temporary;
         TempVATAmountLine2: Record "VAT Amount Line" temporary;
         TempVATAmountLine3: Record "VAT Amount Line" temporary;
+        TempDocumentTaxLine: array[3] of Record "Sales Tax Amount Line" temporary;
         TotalServLine: array[7] of Record "Service Line";
         TotalServLineLCY: array[7] of Record "Service Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
         VATLinesForm: Page "VAT Amount Lines";
+        DocumentTaxEnabled: Boolean;
         TotalAmount1: array[7] of Decimal;
         TotalAmount2: array[7] of Decimal;
         i: Integer;
@@ -1403,6 +1434,8 @@ page 5914 "Service Order Statistics"
 
     local procedure GetVATSpecification(QtyType: Option General,Details,Shipping)
     begin
+        if DocumentTaxEnabled then
+            exit;
         case QtyType of
             QtyType::General:
                 begin
@@ -1445,6 +1478,14 @@ page 5914 "Service Order Statistics"
         CheckAllowInvDisc();
         if not (ModifiedIndexNo in [1, 2]) then
             exit;
+        if DocumentTaxEnabled then begin
+            ServiceTaxIntegration.UpdateServiceStatistics(
+                Rec, TempDocumentTaxLine[ModifiedIndexNo], ModifiedIndexNo - 1, true,
+                TotalServLine[ModifiedIndexNo]."Inv. Discount Amount");
+            PrevNo := '';
+            CurrPage.Update(false);
+            exit;
+        end;
 
         if ModifiedIndexNo = 1 then
             InvDiscBaseAmount := TempVATAmountLine1.GetTotalInvDiscBaseAmount(false, Rec."Currency Code")
@@ -1570,6 +1611,30 @@ page 5914 "Service Order Statistics"
         if TotalServLineLCY[2].Amount = 0 then
             exit(0);
         exit(Round(100 * (AdjProfitLCY[2] + AdjProfitLCY[4]) / TotalServLineLCY[2].Amount, 0.01));
+    end;
+
+    local procedure GetTaxLineCount(IndexNo: Integer): Integer
+    begin
+        if DocumentTaxEnabled then
+            exit(TempDocumentTaxLine[IndexNo].Count());
+        if IndexNo = 1 then
+            exit(TempVATAmountLine1.Count());
+        exit(TempVATAmountLine3.Count());
+    end;
+
+    local procedure ShowDocumentTaxDetails(IndexNo: Integer)
+    var
+        TaxDetails: Page "Document Sales Tax Details";
+    begin
+        TaxDetails.SetLines(
+            TempDocumentTaxLine[IndexNo], Rec."Currency Code", Rec."Currency Factor", AllowVATDifference and (IndexNo = 2));
+        TaxDetails.RunModal();
+        TaxDetails.GetLines(TempDocumentTaxLine[IndexNo]);
+        if TempDocumentTaxLine[IndexNo].GetAnyLineModified() then begin
+            ServiceTaxIntegration.UpdateServiceStatistics(Rec, TempDocumentTaxLine[IndexNo], IndexNo - 1, false, 0);
+            PrevNo := '';
+            CurrPage.Update(false);
+        end;
     end;
 
     protected procedure VATLinesDrillDown(var VATLinesToDrillDown: Record "VAT Amount Line"; ThisTabAllowsVATEditing: Boolean)

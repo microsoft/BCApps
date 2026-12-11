@@ -1,0 +1,5 @@
+[
+  "src/Layers/NA/BaseApp/Finance/SalesTax/TaxArea.Table.al",
+  "src/Layers/NA/BaseApp/Finance/SalesTax/TaxJurisdiction.Table.al",
+  "src/Layers/NA/BaseApp/Purchases/Document/PurchaseLine.Table.al"
+]

@@ -5,6 +5,7 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Pricing;
@@ -223,7 +224,13 @@ page 6030 "Service Statistics"
             }
             part(SubForm; "VAT Specification Subform")
             {
+                Visible = not DocumentTaxEnabled;
                 ApplicationArea = Service;
+            }
+            part(DocumentTaxLines; "Document Sales Tax Lines")
+            {
+                ApplicationArea = Service;
+                Visible = DocumentTaxEnabled;
             }
             group("Service Line")
             {
@@ -676,16 +683,23 @@ page 6030 "Service Statistics"
         Clear(TotalServLine);
         Clear(TotalServLineLCY);
         Clear(ServAmtsMgt);
+        DocumentTaxEnabled := SalesTaxCalculate.IsDocumentTaxCalculationEnabled(Rec."Tax Area Code");
 
         for i := 1 to 7 do
             if i in [1, 5, 6, 7] then begin
                 TempServLine.DeleteAll();
                 Clear(TempServLine);
-                ServAmtsMgt.GetServiceLines(Rec, TempServLine, i - 1);
-
-                ServAmtsMgt.SumServiceLinesTemp(
-                  Rec, TempServLine, i - 1, TotalServLine[i], TotalServLineLCY[i],
-                  VATAmount[i], VATAmountText[i], ProfitLCY[i], ProfitPct[i], TotalAdjCostLCY[i]);
+                if DocumentTaxEnabled then begin
+                    Clear(ServLine);
+                    ServAmtsMgt.SumServiceLinesTemp(
+                        Rec, ServLine, i - 1, TotalServLine[i], TotalServLineLCY[i],
+                        VATAmount[i], VATAmountText[i], ProfitLCY[i], ProfitPct[i], TotalAdjCostLCY[i]);
+                end else begin
+                    ServAmtsMgt.GetServiceLines(Rec, TempServLine, i - 1);
+                    ServAmtsMgt.SumServiceLinesTemp(
+                      Rec, TempServLine, i - 1, TotalServLine[i], TotalServLineLCY[i],
+                      VATAmount[i], VATAmountText[i], ProfitLCY[i], ProfitPct[i], TotalAdjCostLCY[i]);
+                end;
 
                 if TotalServLineLCY[i].Amount = 0 then
                     ProfitPct[i] := 0
@@ -727,8 +741,13 @@ page 6030 "Service Statistics"
 
         TempServLine.DeleteAll();
         Clear(TempServLine);
-        ServAmtsMgt.GetServiceLines(Rec, TempServLine, 0);
-        ServLine.CalcVATAmountLines(0, Rec, TempServLine, TempVATAmountLine, false);
+        if DocumentTaxEnabled then begin
+            Clear(ServLine);
+            ServiceTaxIntegration.PreviewServiceQuantity(Rec, ServLine, 0, TempServLine, TempDocumentTaxLine);
+        end else begin
+            ServAmtsMgt.GetServiceLines(Rec, TempServLine, 0);
+            ServLine.CalcVATAmountLines(0, Rec, TempServLine, TempVATAmountLine, false);
+        end;
         TempVATAmountLine.ModifyAll(Modified, false);
 
         SetVATSpecification();
@@ -738,6 +757,7 @@ page 6030 "Service Statistics"
     var
         ServiceCalcDiscount: Codeunit "Service-Calc. Discount";
     begin
+        DocumentTaxEnabled := SalesTaxCalculate.IsDocumentTaxCalculationEnabled(Rec."Tax Area Code");
         ServiceCalcDiscount.CalculateIncDiscForHeader(Rec);
         SalesSetup.Get();
         AllowInvDisc := not (SalesSetup."Calc. Inv. Discount" and CustInvDiscRecExists(Rec."Invoice Disc. Code"));
@@ -760,8 +780,12 @@ page 6030 "Service Statistics"
         TotalServLineLCY: array[7] of Record "Service Line";
         Cust: Record Customer;
         TempVATAmountLine: Record "VAT Amount Line" temporary;
+        TempDocumentTaxLine: Record "Sales Tax Amount Line" temporary;
         SalesSetup: Record "Sales & Receivables Setup";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        ServiceTaxIntegration: Codeunit "Serv. Tax Document Integration";
         ServAmtsMgt: Codeunit "Serv-Amounts Mgt.";
+        DocumentTaxEnabled: Boolean;
         TotalAmount1: array[7] of Decimal;
         TotalAmount2: array[7] of Decimal;
         AdjProfitPct: array[7] of Decimal;
@@ -844,12 +868,26 @@ page 6030 "Service Statistics"
 
     local procedure GetVATSpecification()
     begin
+        if DocumentTaxEnabled then begin
+            CurrPage.DocumentTaxLines.Page.GetLines(TempDocumentTaxLine);
+            if TempDocumentTaxLine.GetAnyLineModified() then begin
+                ServiceTaxIntegration.UpdateServiceStatistics(Rec, TempDocumentTaxLine, 0, false, 0);
+                PrevNo := '';
+                CurrPage.Update(false);
+            end;
+            exit;
+        end;
         CurrPage.SubForm.PAGE.GetTempVATAmountLine(TempVATAmountLine);
         UpdateHeaderInfo(1, TempVATAmountLine);
     end;
 
     local procedure SetVATSpecification()
     begin
+        if DocumentTaxEnabled then begin
+            CurrPage.DocumentTaxLines.Page.SetLines(
+                TempDocumentTaxLine, Rec."Currency Code", Rec."Currency Factor", AllowVATDifference);
+            exit;
+        end;
         CurrPage.SubForm.PAGE.SetSourceHeader(Rec);
         CurrPage.SubForm.PAGE.SetTempVATAmountLine(TempVATAmountLine);
         CurrPage.SubForm.PAGE.InitGlobals(
@@ -877,6 +915,14 @@ page 6030 "Service Statistics"
         InvDiscBaseAmount: Decimal;
     begin
         CheckAllowInvDisc();
+        if DocumentTaxEnabled then begin
+            CurrPage.DocumentTaxLines.Page.GetLines(TempDocumentTaxLine);
+            ServiceTaxIntegration.UpdateServiceStatistics(
+                Rec, TempDocumentTaxLine, 0, true, TotalServLine[1]."Inv. Discount Amount");
+            PrevNo := '';
+            CurrPage.Update(false);
+            exit;
+        end;
         InvDiscBaseAmount := TempVATAmountLine.GetTotalInvDiscBaseAmount(false, Rec."Currency Code");
         if InvDiscBaseAmount = 0 then
             Error(Text003, TempVATAmountLine.FieldCaption("Inv. Disc. Base Amount"));

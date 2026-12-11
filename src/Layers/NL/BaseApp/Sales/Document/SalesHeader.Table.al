@@ -3644,6 +3644,11 @@ table 36 "Sales Header"
                       RespCenter.TableCaption(), UserSetupMgt.GetSalesFilter("Assigned User ID"));
             end;
         }
+        field(10018; "STE Transaction ID"; Text[20])
+        {
+            Caption = 'STE Transaction ID';
+            Editable = false;
+        }
         field(11000000; "Transaction Mode Code"; Code[20])
         {
             Caption = 'Transaction Mode Code';

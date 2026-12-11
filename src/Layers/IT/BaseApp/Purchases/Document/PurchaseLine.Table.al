@@ -3974,6 +3974,11 @@ table 39 "Purchase Line"
                 MatchedOrderLineMgmt.ApplyPurchaseLineReceiptSettingToMatches(Rec);
             end;
         }
+        field(10001; "Tax To Be Expensed"; Decimal)
+        {
+            AutoFormatType = 0;
+            Caption = 'Tax To Be Expensed';
+        }
         field(12100; "No. of Fixed Asset Cards"; Integer)
         {
             BlankZero = true;
@@ -5843,6 +5848,7 @@ table 39 "Purchase Line"
     var
         VATBaseAmount: Decimal;
         NonDeductAmount: Decimal;
+        TaxToBeExpensed: Decimal;
         LineAmountChanged: Boolean;
         IsHandled: Boolean;
     begin
@@ -5858,6 +5864,7 @@ table 39 "Purchase Line"
 
         VATBaseAmount := "VAT Base Amount";
         NonDeductAmount := NonDeductibleVAT.GetNonDeductibleVATAmount(Rec);
+        TaxToBeExpensed := "Tax To Be Expensed";
         "Recalculate Invoice Disc." := "Recalculate Invoice Disc." or "Allow Invoice Disc.";
 
         UpdateLineAmount(LineAmountChanged);
@@ -5871,6 +5878,8 @@ table 39 "Purchase Line"
         if VATBaseAmount <> "VAT Base Amount" then
             LineAmountChanged := true;
         LineAmountChanged := LineAmountChanged or (NonDeductAmount <> NonDeductibleVAT.GetNonDeductibleVATAmount(Rec));
+        if TaxToBeExpensed <> "Tax To Be Expensed" then
+            LineAmountChanged := LineAmountChanged or SalesTaxCalculate.IsDocumentTaxCalculationEnabled(PurchHeader."Tax Area Code");
 
         if LineAmountChanged then begin
             UpdateDeferralAmounts();
@@ -5944,6 +5953,8 @@ table 39 "Purchase Line"
     procedure UpdateVATAmounts()
     var
         PurchLine2: Record "Purchase Line";
+        TempPreviewPurchaseLine: Record "Purchase Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
         TotalLineAmount: Decimal;
         TotalInvDiscAmount: Decimal;
         TotalAmount: Decimal;
@@ -5965,6 +5976,19 @@ table 39 "Purchase Line"
         PurchLine2.SetRange("Tax Group Code", "Tax Group Code");
         PurchLine2.SetRange("Tax Area Code", "Tax Area Code");
         OnUpdateVATAmountsOnAfterSetFilters(Rec, PurchLine2);
+        TotalLineAmount := "Line Amount";
+        TotalInvDiscAmount := "Inv. Discount Amount";
+        TotalAmount := Amount;
+        TotalAmountInclVAT := "Amount Including VAT";
+        TotalVATDifference := "VAT Difference";
+        TotalQuantityBase := "Quantity (Base)";
+
+        if "VAT Calculation Type" = "VAT Calculation Type"::"Sales Tax" then
+            if SalesTaxCalculate.PreviewPurchaseDocumentTax(PurchHeader, Rec, true, TempPreviewPurchaseLine, TempSalesTaxAmountLine) then begin
+                OnAfterSalesTaxCalculate(Rec, PurchHeader, Currency);
+                OnAfterUpdateVATAmounts(Rec, TotalLineAmount, TotalInvDiscAmount, TotalAmount, TotalAmountInclVAT, TotalVATDifference, TotalQuantityBase);
+                exit;
+            end;
 
         if "Line Amount" = "Inv. Discount Amount" then begin
             Amount := 0;
@@ -9100,6 +9124,13 @@ table 39 "Purchase Line"
         exit("Include in VAT Transac. Rep.");
     end;
 
+    procedure CalcSalesTaxLines(var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line")
+    var
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+    begin
+        SalesTaxCalculate.CalculatePurchaseDocumentTax(PurchHeader, PurchLine, TempSalesTaxAmountLine);
+    end;
+
     local procedure CheckWMS()
     var
         SkipCheckLocationOnWMS: Boolean;
@@ -9492,6 +9523,15 @@ table 39 "Purchase Line"
         OnBeforeGetDeferralAmount(Rec, DeferralAmount, IsHandled);
         if IsHandled then
             exit;
+
+        if "VAT Calculation Type" = "VAT Calculation Type"::"Sales Tax" then begin
+            GetPurchHeader();
+            if SalesTaxCalculate.IsDocumentTaxCalculationEnabled(PurchHeader."Tax Area Code") then begin
+                DeferralAmount := Amount + "Tax To Be Expensed";
+                OnAfterGetDeferralAmount(Rec, DeferralAmount);
+                exit;
+            end;
+        end;
 
         if "VAT Base Amount" <> 0 then
             DeferralAmount := "VAT Base Amount"

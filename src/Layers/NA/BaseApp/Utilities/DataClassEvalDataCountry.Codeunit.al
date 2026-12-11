@@ -48,8 +48,6 @@ codeunit 1752 "Data Class. Eval. Data Country"
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"MX Electronic Invoicing Setup");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Document Header");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Document Line");
-        DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Sales Tax Amount Line");
-        DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Sales Tax Amount Difference");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Vendor Location");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"GIFI Code");
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Data Dictionary Info");

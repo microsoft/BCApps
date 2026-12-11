@@ -5956,6 +5956,8 @@ table 37 "Sales Line"
     procedure UpdateVATAmounts()
     var
         SalesLine2: Record "Sales Line";
+        TempPreviewSalesLine: Record "Sales Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
         TotalLineAmount: Decimal;
         TotalInvDiscAmount: Decimal;
         TotalAmount: Decimal;
@@ -5981,6 +5983,13 @@ table 37 "Sales Line"
         OnUpdateVATAmountsOnAfterSetSalesLineFilters(Rec, SalesLine2, IsHandled);
         if IsHandled then
             exit;
+
+        if "VAT Calculation Type" = "VAT Calculation Type"::"Sales Tax" then
+            if SalesTaxCalculate.PreviewSalesDocumentTax(SalesHeader, Rec, true, TempPreviewSalesLine, TempSalesTaxAmountLine) then begin
+                OnAfterSalesTaxCalculate(Rec, SalesHeader, Currency);
+                OnAfterUpdateVATAmounts(Rec, Currency);
+                exit;
+            end;
 
         LineIsInvDiscountAmount := "Line Amount" = "Inv. Discount Amount";
         OnUpdateVATAmountsOnBeforeIfLineIsInvDiscountAmount(Rec, LineIsInvDiscountAmount);
@@ -9469,6 +9478,13 @@ table 37 "Sales Line"
         GetSalesSetup();
         if SalesSetup."Document Default Line Type" <> SalesSetup."Document Default Line Type"::" " then
             exit(SalesSetup."Document Default Line Type");
+    end;
+
+    procedure CalcSalesTaxLines(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line")
+    var
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+    begin
+        SalesTaxCalculate.CalculateSalesDocumentTax(SalesHeader, SalesLine, TempSalesTaxAmountLine);
     end;
 
     local procedure CheckWMS()

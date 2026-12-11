@@ -397,6 +397,8 @@ codeunit 135160 "Cloud Migration Property Test"
         ListOfTablesToMigrate.Add(Database::"Sales Price Access");
         ListOfTablesToMigrate.Add(Database::"Sales Shipment Header");
         ListOfTablesToMigrate.Add(Database::"Sales Shipment Line");
+        ListOfTablesToMigrate.Add(Database::"Sales Tax Amount Difference");
+        ListOfTablesToMigrate.Add(Database::"Sales Tax Amount Line");
         ListOfTablesToMigrate.Add(Database::"Salesperson/Purchaser");
         ListOfTablesToMigrate.Add(Database::"Salutation Formula");
         ListOfTablesToMigrate.Add(Database::"Salutation");

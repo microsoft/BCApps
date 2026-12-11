@@ -16,7 +16,7 @@ using Microsoft.Sales.History;
 /// Provides comprehensive sales tax calculation functionality for transactions.
 /// Handles complex tax scenarios including tax-on-tax calculations and multi-jurisdictional rates.
 /// </summary>
-codeunit 398 "Sales Tax Calculate"
+codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sales Tax Document Line Events"
 {
     Permissions = TableData "Sales Header" = rim,
                   TableData "Sales Line" = rim,
@@ -72,6 +72,627 @@ codeunit 398 "Sales Tax Calculate"
 #pragma warning restore AA0074
         ExternalTaxEngine: Interface "External Tax Engine";
         ExternalTaxEngineInitialized: Boolean;
+        MixedDocumentTaxModeErr: Label 'Tax area %1 must use the same document sales tax calculation mode as tax area %2.', Comment = '%1 = line tax area code, %2 = document tax area code';
+        TaxAreaWithoutJurisdictionsErr: Label 'Specify at least one tax jurisdiction for tax area %1 before using document tax calculation.', Comment = '%1 = tax area code';
+        TaxDifferenceWithoutBaseErr: Label 'Clear the manual tax difference for tax jurisdiction %1 before reducing its tax base to zero.', Comment = '%1 = tax jurisdiction code';
+
+    procedure PreviewSalesDocumentTax(
+        SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; IncludeCurrentLine: Boolean;
+        var TempPreviewSalesLine: Record "Sales Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    var
+        SourceSalesLine: Record "Sales Line";
+        TempSourceSalesLine: Record "Sales Line" temporary;
+        TempSalesLine: Record "Sales Line" temporary;
+    begin
+        if not IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then
+            exit(false);
+        if IncludeCurrentLine then begin
+            SalesLine.TestField("Document Type", SalesHeader."Document Type");
+            SalesLine.TestField("Document No.", SalesHeader."No.");
+        end;
+
+        if SalesLine.IsTemporary() then begin
+            TempSourceSalesLine.Copy(SalesLine, true);
+            TempSourceSalesLine.Reset();
+            TempSourceSalesLine.SetRange("Document Type", SalesHeader."Document Type");
+            TempSourceSalesLine.SetRange("Document No.", SalesHeader."No.");
+            if TempSourceSalesLine.FindSet() then
+                repeat
+                    TempSalesLine := TempSourceSalesLine;
+                    TempSalesLine.Insert();
+                until TempSourceSalesLine.Next() = 0;
+        end else begin
+            SourceSalesLine.SetRange("Document Type", SalesHeader."Document Type");
+            SourceSalesLine.SetRange("Document No.", SalesHeader."No.");
+            if SourceSalesLine.FindSet() then
+                repeat
+                    TempSalesLine := SourceSalesLine;
+                    TempSalesLine.Insert();
+                until SourceSalesLine.Next() = 0;
+        end;
+        if IncludeCurrentLine then
+            if TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then begin
+                TempSalesLine.TransferFields(SalesLine, false);
+                TempSalesLine.Modify();
+            end else begin
+                TempSalesLine := SalesLine;
+                TempSalesLine.Insert();
+            end;
+
+        if not CalculateSalesDocumentTax(SalesHeader, TempSalesLine, TempSalesTaxAmountLine) then
+            exit(false);
+        TempPreviewSalesLine.Reset();
+        TempPreviewSalesLine.DeleteAll();
+        TempSalesLine.Reset();
+        if TempSalesLine.FindSet() then
+            repeat
+                TempPreviewSalesLine := TempSalesLine;
+                TempPreviewSalesLine.Insert();
+            until TempSalesLine.Next() = 0;
+        if IncludeCurrentLine then
+            if TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then
+                SalesLine.TransferFields(TempSalesLine, false);
+        exit(true);
+    end;
+
+    procedure PreviewPurchaseDocumentTax(
+        PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; IncludeCurrentLine: Boolean;
+        var TempPreviewPurchaseLine: Record "Purchase Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    var
+        SourcePurchaseLine: Record "Purchase Line";
+        TempSourcePurchaseLine: Record "Purchase Line" temporary;
+        TempPurchaseLine: Record "Purchase Line" temporary;
+    begin
+        if not IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code") then
+            exit(false);
+        if IncludeCurrentLine then begin
+            PurchaseLine.TestField("Document Type", PurchaseHeader."Document Type");
+            PurchaseLine.TestField("Document No.", PurchaseHeader."No.");
+        end;
+
+        if PurchaseLine.IsTemporary() then begin
+            TempSourcePurchaseLine.Copy(PurchaseLine, true);
+            TempSourcePurchaseLine.Reset();
+            TempSourcePurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+            TempSourcePurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+            if TempSourcePurchaseLine.FindSet() then
+                repeat
+                    TempPurchaseLine := TempSourcePurchaseLine;
+                    TempPurchaseLine.Insert();
+                until TempSourcePurchaseLine.Next() = 0;
+        end else begin
+            SourcePurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+            SourcePurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+            if SourcePurchaseLine.FindSet() then
+                repeat
+                    TempPurchaseLine := SourcePurchaseLine;
+                    TempPurchaseLine.Insert();
+                until SourcePurchaseLine.Next() = 0;
+        end;
+        if IncludeCurrentLine then
+            if TempPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.") then begin
+                TempPurchaseLine.TransferFields(PurchaseLine, false);
+                TempPurchaseLine.Modify();
+            end else begin
+                TempPurchaseLine := PurchaseLine;
+                TempPurchaseLine.Insert();
+            end;
+
+        if not CalculatePurchaseDocumentTax(PurchaseHeader, TempPurchaseLine, TempSalesTaxAmountLine) then
+            exit(false);
+        TempPreviewPurchaseLine.Reset();
+        TempPreviewPurchaseLine.DeleteAll();
+        TempPurchaseLine.Reset();
+        if TempPurchaseLine.FindSet() then
+            repeat
+                TempPreviewPurchaseLine := TempPurchaseLine;
+                TempPreviewPurchaseLine.Insert();
+            until TempPurchaseLine.Next() = 0;
+        if IncludeCurrentLine then
+            if TempPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.") then
+                PurchaseLine.TransferFields(TempPurchaseLine, false);
+        exit(true);
+    end;
+
+    procedure PreviewSalesDocumentStatistics(
+        SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        var TempPreviewSalesLine: Record "Sales Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        var TotalSalesLine: Record "Sales Line"; var TotalSalesLineLCY: Record "Sales Line"; var TotalAdjCostLCY: Decimal): Boolean
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+    begin
+        if not IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then
+            exit(false);
+        SalesTaxDocumentIntegration.PreviewSalesStatistics(
+            SalesHeader, SalesLine, TempPreviewSalesLine, TempSalesTaxAmountLine, TotalSalesLine, TotalSalesLineLCY, TotalAdjCostLCY);
+        exit(true);
+    end;
+
+    procedure PreviewPurchaseDocumentStatistics(
+        PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        var TempPreviewPurchaseLine: Record "Purchase Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        var TotalPurchaseLine: Record "Purchase Line"; var TotalPurchaseLineLCY: Record "Purchase Line"): Boolean
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+    begin
+        if not IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code") then
+            exit(false);
+        SalesTaxDocumentIntegration.PreviewPurchaseStatistics(
+            PurchaseHeader, PurchaseLine, TempPreviewPurchaseLine, TempSalesTaxAmountLine, TotalPurchaseLine, TotalPurchaseLineLCY);
+        exit(true);
+    end;
+
+    procedure PreviewSalesDocumentQuantity(
+        SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        QtyType: Option General,Invoicing,Shipping; ForPosting: Boolean; IncludePrepayments: Boolean;
+        var TempPreviewSalesLine: Record "Sales Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+    begin
+        if not IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then
+            exit(false);
+        SalesTaxDocumentIntegration.CalculateSalesQuantity(
+            SalesHeader, SalesLine, QtyType, ForPosting, IncludePrepayments, TempPreviewSalesLine, TempSalesTaxAmountLine);
+        exit(true);
+    end;
+
+    procedure PreviewPurchaseDocumentQuantity(
+        PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        QtyType: Option General,Invoicing,Shipping; ForPosting: Boolean;
+        var TempPreviewPurchaseLine: Record "Purchase Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+    begin
+        if not IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code") then
+            exit(false);
+        SalesTaxDocumentIntegration.CalculatePurchaseQuantity(
+            PurchaseHeader, PurchaseLine, QtyType, ForPosting, TempPreviewPurchaseLine, TempSalesTaxAmountLine);
+        exit(true);
+    end;
+
+    procedure PreviewSalesDocumentStatistics(
+        SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        var TempPreviewSalesLine: Record "Sales Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        var TotalSalesLine: Record "Sales Line"; var TotalSalesLineLCY: Record "Sales Line"; var TotalAdjCostLCY: Decimal;
+        QtyType: Option General,Invoicing,Shipping): Boolean
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+    begin
+        if not IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then
+            exit(false);
+        SalesTaxDocumentIntegration.PreviewSalesQuantityStatistics(
+            SalesHeader, SalesLine, TempPreviewSalesLine, TempSalesTaxAmountLine, TotalSalesLine, TotalSalesLineLCY, TotalAdjCostLCY, QtyType);
+        exit(true);
+    end;
+
+    procedure PreviewPurchaseDocumentStatistics(
+        PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        var TempPreviewPurchaseLine: Record "Purchase Line" temporary; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        var TotalPurchaseLine: Record "Purchase Line"; var TotalPurchaseLineLCY: Record "Purchase Line";
+        QtyType: Option General,Invoicing,Shipping): Boolean
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+    begin
+        if not IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code") then
+            exit(false);
+        SalesTaxDocumentIntegration.PreviewPurchaseQuantityStatistics(
+            PurchaseHeader, PurchaseLine, TempPreviewPurchaseLine, TempSalesTaxAmountLine, TotalPurchaseLine, TotalPurchaseLineLCY, QtyType);
+        exit(true);
+    end;
+
+    procedure UpdateSalesDocumentStatistics(
+        var SalesHeader: Record "Sales Header"; var TempEditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        UpdateInvoiceDiscount: Boolean; InvoiceDiscountAmount: Decimal): Boolean
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+    begin
+        if not IsDocumentTaxCalculationEnabled(SalesHeader."Tax Area Code") then
+            exit(false);
+        SalesTaxDocumentIntegration.UpdateSalesStatistics(SalesHeader, TempEditedTaxLine, UpdateInvoiceDiscount, InvoiceDiscountAmount);
+        exit(true);
+    end;
+
+    procedure UpdatePurchaseDocumentStatistics(
+        var PurchaseHeader: Record "Purchase Header"; var TempEditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        UpdateInvoiceDiscount: Boolean; InvoiceDiscountAmount: Decimal): Boolean
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+    begin
+        if not IsDocumentTaxCalculationEnabled(PurchaseHeader."Tax Area Code") then
+            exit(false);
+        SalesTaxDocumentIntegration.UpdatePurchaseStatistics(PurchaseHeader, TempEditedTaxLine, UpdateInvoiceDiscount, InvoiceDiscountAmount);
+        exit(true);
+    end;
+
+    internal procedure IsDocumentTaxCalculationEnabled(TaxAreaCode: Code[20]): Boolean
+    var
+        DocumentTaxArea: Record "Tax Area";
+    begin
+        if TaxAreaCode = '' then
+            exit(false);
+        DocumentTaxArea.Get(TaxAreaCode);
+        if not DocumentTaxArea.IsDocumentTaxModeConfigurable() then
+            exit(false);
+        exit(DocumentTaxArea.GetSalesTaxCalculationMode() <> "Sales Tax Calculation Mode"::Legacy);
+    end;
+
+    procedure CalculateSalesDocumentTax(
+        var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    begin
+        exit(CalculateSalesDocumentTax(SalesHeader, SalesLine, TempSalesTaxAmountLine, false));
+    end;
+
+    internal procedure CalculateSalesDocumentTax(
+        var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; QuantityContext: Boolean): Boolean
+    begin
+        exit(CalculateSalesDocumentTax(SalesHeader, SalesLine, TempSalesTaxAmountLine, QuantityContext, false));
+    end;
+
+    internal procedure CalculateSalesDocumentTax(
+        var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line";
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; QuantityContext: Boolean; DeferExcise: Boolean): Boolean
+    var
+        HeaderTaxArea: Record "Tax Area";
+        DocumentCurrency: Record Currency;
+        SavedSalesLine: Record "Sales Line";
+        TempSalesLine: Record "Sales Line" temporary;
+        TempDocumentTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        TempUntaxedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
+        DocumentTaxCountry: Enum "Sales Tax Country";
+        DocumentExchangeFactor: Decimal;
+        DocumentTaxRounding: Decimal;
+        UpdateDeferralSchedule: Boolean;
+    begin
+        if CorrectionTax.CalculateSales(SalesHeader, SalesLine, TempSalesTaxAmountLine) then
+            exit(true);
+        if not QuantityContext then
+            if CorrectionTax.CalculateReplacementSales(SalesHeader, SalesLine, TempSalesTaxAmountLine) then
+                exit(true);
+        if SalesHeader."Tax Area Code" = '' then
+            exit(false);
+        HeaderTaxArea.Get(SalesHeader."Tax Area Code");
+        if not HeaderTaxArea.IsDocumentTaxModeConfigurable() then
+            exit(false);
+        if HeaderTaxArea.GetSalesTaxCalculationMode() = "Sales Tax Calculation Mode"::Legacy then
+            exit(false);
+
+        SalesHeader.TestField("Prices Including VAT", false);
+        SalesHeader.TestField("VAT Base Discount %", 0);
+        DocumentTaxCountry := HeaderTaxArea.GetDocumentTaxCountry();
+        if SalesHeader."Currency Code" = '' then
+            DocumentCurrency.InitRoundingPrecision()
+        else begin
+            DocumentCurrency.Get(SalesHeader."Currency Code");
+            DocumentCurrency.TestField("Amount Rounding Precision");
+            SalesHeader.TestField("Currency Factor");
+        end;
+        if SalesHeader."Currency Factor" = 0 then
+            DocumentExchangeFactor := 1
+        else
+            DocumentExchangeFactor := SalesHeader."Currency Factor";
+
+        SavedSalesLine.Copy(SalesLine);
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        if SalesLine.FindSet() then
+            repeat
+                if SalesLine.Type <> SalesLine.Type::" " then begin
+                    SalesLine.TestField("VAT Calculation Type", SalesLine."VAT Calculation Type"::"Sales Tax");
+                    CheckDocumentTaxArea(SalesLine."Tax Area Code", SalesLine."Tax Group Code", HeaderTaxArea);
+                    TempSalesLine := SalesLine;
+                    TempSalesLine.Amount := TempSalesLine."Line Amount" - TempSalesLine."Inv. Discount Amount";
+                    TempSalesLine."VAT Base Amount" := TempSalesLine.Amount;
+                    TempSalesLine."Amount Including VAT" := TempSalesLine.Amount;
+                    TempSalesLine."VAT %" := 0;
+                    TempSalesLine.Insert();
+                end;
+            until SalesLine.Next() = 0;
+        SalesLine.Copy(SavedSalesLine);
+        if TempSalesLine.IsEmpty() then
+            exit(false);
+
+        TempSalesLine.CalcSums("Line Amount", "Inv. Discount Amount");
+        SalesHeader.Amount := TempSalesLine."Line Amount" - TempSalesLine."Inv. Discount Amount";
+        TempSalesTaxAmountLine.Reset();
+        TempSalesTaxAmountLine.DeleteAll();
+        Clear(TaxArea);
+        Clear(TaxAreaLine);
+        Clear(TaxDetail);
+        Clear(TaxJurisdiction);
+        TaxOnTaxCalculated := false;
+        CalculationOrderViolation := false;
+        TempSalesLine.SetFilter("Tax Area Code", '<>%1', '');
+        TempSalesLine.SetFilter("Tax Group Code", '<>%1', '');
+        TempSalesLine.SetRange("Tax Liable", true);
+        if TempSalesLine.FindSet() then
+            repeat
+                AccumulateSalesDocumentLine(TempSalesTaxAmountLine, TempSalesLine, SalesHeader, DocumentTaxCountry, DocumentExchangeFactor);
+            until TempSalesLine.Next() = 0;
+
+        LoadDocumentTaxDifferences(TempDocumentTaxAmountDifference, "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.");
+        if DeferExcise then begin
+            TempDocumentTaxAmountDifference.SetRange("Tax Type", TempDocumentTaxAmountDifference."Tax Type"::"Excise Tax");
+            TempDocumentTaxAmountDifference.DeleteAll();
+            TempDocumentTaxAmountDifference.Reset();
+        end;
+        if QuantityContext then
+            RemoveUnappliedDocumentTaxDifferences(TempDocumentTaxAmountDifference, TempSalesTaxAmountLine);
+        CalculateDocumentTax(
+            TempSalesTaxAmountLine, TempDocumentTaxAmountDifference, SalesHeader."Posting Date",
+            DocumentCurrency."Amount Rounding Precision", DocumentExchangeFactor);
+        CheckDocumentTaxDifferenceBases(TempSalesTaxAmountLine, TempDocumentTaxAmountDifference);
+        TempSalesLine.Reset();
+        TempSalesLine.SetSalesHeader(SalesHeader);
+        TempSalesLine.SetRange("Tax Liable", true);
+        DocumentTaxRounding := 0;
+        AllocateSalesDocumentTax(
+            TempSalesTaxAmountLine, TempSalesLine, SalesHeader, DocumentTaxCountry, DocumentTaxCountry = DocumentTaxCountry::CA,
+            DocumentExchangeFactor, DocumentCurrency."Amount Rounding Precision", DocumentTaxRounding);
+
+        // Exempt lines must not contribute to taxable thresholds or consume tax rounding remainders.
+        TempSalesLine.SetRange("Tax Liable", false);
+        if not TempSalesLine.IsEmpty() then begin
+            DocumentTaxRounding := 0;
+            AllocateSalesDocumentTax(
+                TempUntaxedSalesTaxAmountLine, TempSalesLine, SalesHeader, DocumentTaxCountry, DocumentTaxCountry = DocumentTaxCountry::CA,
+                DocumentExchangeFactor, DocumentCurrency."Amount Rounding Precision", DocumentTaxRounding);
+        end;
+        TempSalesLine.Reset();
+        if TempSalesLine.FindSet() then
+            repeat
+                SalesLine.Get(TempSalesLine."Document Type", TempSalesLine."Document No.", TempSalesLine."Line No.");
+                UpdateDeferralSchedule := false;
+                if not SalesLine.IsTemporary() and (SalesLine."Deferral Code" <> '') then
+                    UpdateDeferralSchedule := SalesLine.GetDeferralAmount() <> TempSalesLine.GetDeferralAmount();
+                SalesLine.TransferFields(TempSalesLine, false);
+                if UpdateDeferralSchedule then
+                    SalesLine.UpdateDeferralAmounts();
+                SalesLine.Modify();
+            until TempSalesLine.Next() = 0;
+        SalesLine.Copy(SavedSalesLine);
+        if TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then
+            SalesLine.Get(TempSalesLine."Document Type", TempSalesLine."Document No.", TempSalesLine."Line No.");
+        exit(true);
+    end;
+
+    procedure CalculatePurchaseDocumentTax(
+        var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary): Boolean
+    begin
+        exit(CalculatePurchaseDocumentTax(PurchaseHeader, PurchaseLine, TempSalesTaxAmountLine, false));
+    end;
+
+    internal procedure CalculatePurchaseDocumentTax(
+        var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; QuantityContext: Boolean): Boolean
+    begin
+        exit(CalculatePurchaseDocumentTax(PurchaseHeader, PurchaseLine, TempSalesTaxAmountLine, QuantityContext, false));
+    end;
+
+    internal procedure CalculatePurchaseDocumentTax(
+        var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line";
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; QuantityContext: Boolean; DeferExcise: Boolean): Boolean
+    var
+        HeaderTaxArea: Record "Tax Area";
+        DocumentCurrency: Record Currency;
+        SavedPurchaseLine: Record "Purchase Line";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        TempDocumentTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        TempUntaxedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
+        DocumentTaxCountry: Enum "Sales Tax Country";
+        DocumentExchangeFactor: Decimal;
+        DocumentTaxRounding: Decimal;
+        UpdateDeferralSchedule: Boolean;
+    begin
+        if CorrectionTax.CalculatePurchase(PurchaseHeader, PurchaseLine, TempSalesTaxAmountLine) then
+            exit(true);
+        if not QuantityContext then
+            if CorrectionTax.CalculateReplacementPurchase(PurchaseHeader, PurchaseLine, TempSalesTaxAmountLine) then
+                exit(true);
+        if PurchaseHeader."Tax Area Code" = '' then
+            exit(false);
+        HeaderTaxArea.Get(PurchaseHeader."Tax Area Code");
+        if not HeaderTaxArea.IsDocumentTaxModeConfigurable() then
+            exit(false);
+        if HeaderTaxArea.GetSalesTaxCalculationMode() = "Sales Tax Calculation Mode"::Legacy then
+            exit(false);
+
+        PurchaseHeader.TestField("Prices Including VAT", false);
+        PurchaseHeader.TestField("VAT Base Discount %", 0);
+        DocumentTaxCountry := HeaderTaxArea.GetDocumentTaxCountry();
+        if PurchaseHeader."Currency Code" = '' then
+            DocumentCurrency.InitRoundingPrecision()
+        else begin
+            DocumentCurrency.Get(PurchaseHeader."Currency Code");
+            DocumentCurrency.TestField("Amount Rounding Precision");
+            PurchaseHeader.TestField("Currency Factor");
+        end;
+        if PurchaseHeader."Currency Factor" = 0 then
+            DocumentExchangeFactor := 1
+        else
+            DocumentExchangeFactor := PurchaseHeader."Currency Factor";
+
+        SavedPurchaseLine.Copy(PurchaseLine);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        if PurchaseLine.FindSet() then
+            repeat
+                if PurchaseLine.Type <> PurchaseLine.Type::" " then begin
+                    PurchaseLine.TestField("VAT Calculation Type", PurchaseLine."VAT Calculation Type"::"Sales Tax");
+                    CheckDocumentTaxArea(PurchaseLine."Tax Area Code", PurchaseLine."Tax Group Code", HeaderTaxArea);
+                    TempPurchaseLine := PurchaseLine;
+                    TempPurchaseLine.Amount := TempPurchaseLine."Line Amount" - TempPurchaseLine."Inv. Discount Amount";
+                    TempPurchaseLine."VAT Base Amount" := TempPurchaseLine.Amount;
+                    TempPurchaseLine."Amount Including VAT" := TempPurchaseLine.Amount;
+                    TempPurchaseLine."VAT %" := 0;
+                    TempPurchaseLine."Tax To Be Expensed" := 0;
+                    TempPurchaseLine.Insert();
+                end;
+            until PurchaseLine.Next() = 0;
+        PurchaseLine.Copy(SavedPurchaseLine);
+        if TempPurchaseLine.IsEmpty() then
+            exit(false);
+
+        TempPurchaseLine.CalcSums("Line Amount", "Inv. Discount Amount");
+        PurchaseHeader.Amount := TempPurchaseLine."Line Amount" - TempPurchaseLine."Inv. Discount Amount";
+        TempSalesTaxAmountLine.Reset();
+        TempSalesTaxAmountLine.DeleteAll();
+        Clear(TaxArea);
+        Clear(TaxAreaLine);
+        Clear(TaxDetail);
+        Clear(TaxJurisdiction);
+        TaxOnTaxCalculated := false;
+        CalculationOrderViolation := false;
+        TempPurchaseLine.SetFilter("Tax Area Code", '<>%1', '');
+        TempPurchaseLine.SetFilter("Tax Group Code", '<>%1', '');
+        TempPurchaseLine.SetRange("Tax Liable", true);
+        if TempPurchaseLine.FindSet() then
+            repeat
+                AccumulatePurchaseDocumentLine(TempSalesTaxAmountLine, TempPurchaseLine, PurchaseHeader, DocumentTaxCountry, DocumentExchangeFactor);
+            until TempPurchaseLine.Next() = 0;
+
+        LoadDocumentTaxDifferences(TempDocumentTaxAmountDifference, "Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.");
+        if DeferExcise then begin
+            TempDocumentTaxAmountDifference.SetRange("Tax Type", TempDocumentTaxAmountDifference."Tax Type"::"Excise Tax");
+            TempDocumentTaxAmountDifference.DeleteAll();
+            TempDocumentTaxAmountDifference.Reset();
+        end;
+        if QuantityContext then
+            RemoveUnappliedDocumentTaxDifferences(TempDocumentTaxAmountDifference, TempSalesTaxAmountLine);
+        CalculateDocumentTax(
+            TempSalesTaxAmountLine, TempDocumentTaxAmountDifference, PurchaseHeader."Posting Date",
+            DocumentCurrency."Amount Rounding Precision", DocumentExchangeFactor);
+        CheckDocumentTaxDifferenceBases(TempSalesTaxAmountLine, TempDocumentTaxAmountDifference);
+        TempPurchaseLine.Reset();
+        TempPurchaseLine.SetRange("Tax Liable", true);
+        DocumentTaxRounding := 0;
+        AllocatePurchaseDocumentTax(
+            TempSalesTaxAmountLine, TempPurchaseLine, PurchaseHeader, DocumentTaxCountry, DocumentTaxCountry = DocumentTaxCountry::CA,
+            DocumentExchangeFactor, DocumentCurrency."Amount Rounding Precision", DocumentTaxRounding);
+
+        TempPurchaseLine.SetRange("Tax Liable", false);
+        if not TempPurchaseLine.IsEmpty() then begin
+            DocumentTaxRounding := 0;
+            AllocatePurchaseDocumentTax(
+                TempUntaxedSalesTaxAmountLine, TempPurchaseLine, PurchaseHeader, DocumentTaxCountry, DocumentTaxCountry = DocumentTaxCountry::CA,
+                DocumentExchangeFactor, DocumentCurrency."Amount Rounding Precision", DocumentTaxRounding);
+        end;
+        TempPurchaseLine.Reset();
+        // The legacy allocator does not persist its final balance update for zero-amount lines.
+        TempPurchaseLine.SetRange(Amount, 0);
+        if TempPurchaseLine.FindSet() then
+            repeat
+                TempPurchaseLine."Amount Including VAT" := Round(TempPurchaseLine."Amount Including VAT", DocumentCurrency."Amount Rounding Precision");
+                if TempPurchaseLine.Quantity = 0 then
+                    TempPurchaseLine.Validate("Outstanding Amount", TempPurchaseLine."Amount Including VAT")
+                else
+                    TempPurchaseLine.Validate(
+                        "Outstanding Amount",
+                        Round(
+                            TempPurchaseLine."Amount Including VAT" * TempPurchaseLine."Outstanding Quantity" / TempPurchaseLine.Quantity,
+                            DocumentCurrency."Amount Rounding Precision"));
+                TempPurchaseLine.Modify();
+            until TempPurchaseLine.Next() = 0;
+        TempPurchaseLine.Reset();
+        if TempPurchaseLine.FindSet() then
+            repeat
+                PurchaseLine.Get(TempPurchaseLine."Document Type", TempPurchaseLine."Document No.", TempPurchaseLine."Line No.");
+                UpdateDeferralSchedule := false;
+                if not PurchaseLine.IsTemporary() and (PurchaseLine."Deferral Code" <> '') then
+                    UpdateDeferralSchedule := PurchaseLine.GetDeferralAmount() <> TempPurchaseLine.GetDeferralAmount();
+                PurchaseLine.TransferFields(TempPurchaseLine, false);
+                if UpdateDeferralSchedule then
+                    PurchaseLine.UpdateDeferralAmounts();
+                PurchaseLine.Modify();
+            until TempPurchaseLine.Next() = 0;
+        PurchaseLine.Copy(SavedPurchaseLine);
+        if TempPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.") then
+            PurchaseLine.Get(TempPurchaseLine."Document Type", TempPurchaseLine."Document No.", TempPurchaseLine."Line No.");
+        exit(true);
+    end;
+
+    local procedure RemoveUnappliedDocumentTaxDifferences(
+        var TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        TempTaxAmountDifference.Reset();
+        if TempTaxAmountDifference.FindSet() then
+            repeat
+                TempSalesTaxAmountLine.Reset();
+                TempSalesTaxAmountLine.SetRange("Tax Area Code for Key", TempTaxAmountDifference."Tax Area Code");
+                TempSalesTaxAmountLine.SetRange("Tax Jurisdiction Code", TempTaxAmountDifference."Tax Jurisdiction Code");
+                TempSalesTaxAmountLine.SetRange("Tax Group Code", TempTaxAmountDifference."Tax Group Code");
+                TempSalesTaxAmountLine.SetRange("Expense/Capitalize", TempTaxAmountDifference."Expense/Capitalize");
+                TempSalesTaxAmountLine.SetRange("Tax Type", TempTaxAmountDifference."Tax Type");
+                TempSalesTaxAmountLine.SetRange("Use Tax", TempTaxAmountDifference."Use Tax");
+                if TempSalesTaxAmountLine.IsEmpty() then
+                    TempTaxAmountDifference.Delete();
+            until TempTaxAmountDifference.Next() = 0;
+        TempSalesTaxAmountLine.Reset();
+        TempTaxAmountDifference.Reset();
+    end;
+
+    local procedure CheckDocumentTaxDifferenceBases(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        var TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary)
+    begin
+        TempTaxAmountDifference.Reset();
+        TempTaxAmountDifference.SetFilter("Tax Difference", '<>%1', 0);
+        TempTaxAmountDifference.SetFilter("Tax Type", '<>%1', TempTaxAmountDifference."Tax Type"::"Excise Tax");
+        if TempTaxAmountDifference.FindSet() then
+            repeat
+                TempSalesTaxAmountLine.Reset();
+                TempSalesTaxAmountLine.SetRange("Tax Area Code for Key", TempTaxAmountDifference."Tax Area Code");
+                TempSalesTaxAmountLine.SetRange("Tax Jurisdiction Code", TempTaxAmountDifference."Tax Jurisdiction Code");
+                TempSalesTaxAmountLine.SetRange("Tax Group Code", TempTaxAmountDifference."Tax Group Code");
+                TempSalesTaxAmountLine.SetRange("Expense/Capitalize", TempTaxAmountDifference."Expense/Capitalize");
+                TempSalesTaxAmountLine.SetRange("Tax Type", TempTaxAmountDifference."Tax Type");
+                TempSalesTaxAmountLine.SetRange("Use Tax", TempTaxAmountDifference."Use Tax");
+                TempSalesTaxAmountLine.SetRange(Positive, TempTaxAmountDifference.Positive);
+                TempSalesTaxAmountLine.SetFilter("Tax Base Amount", '<>%1', 0);
+                if TempSalesTaxAmountLine.IsEmpty() then
+                    Error(TaxDifferenceWithoutBaseErr, TempTaxAmountDifference."Tax Jurisdiction Code");
+            until TempTaxAmountDifference.Next() = 0;
+        TempTaxAmountDifference.Reset();
+        TempSalesTaxAmountLine.Reset();
+    end;
+
+    internal procedure CheckDocumentTaxArea(TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; DocumentTaxArea: Record "Tax Area")
+    var
+        LineTaxArea: Record "Tax Area";
+        LineTaxAreaLine: Record "Tax Area Line";
+    begin
+        if (TaxAreaCode = '') or (TaxGroupCode = '') then
+            exit;
+        LineTaxArea.Get(TaxAreaCode);
+        if LineTaxArea.GetSalesTaxCalculationMode() <> DocumentTaxArea.GetSalesTaxCalculationMode() then
+            Error(MixedDocumentTaxModeErr, LineTaxArea.Code, DocumentTaxArea.Code);
+        LineTaxAreaLine.SetRange("Tax Area", LineTaxArea.Code);
+        if LineTaxAreaLine.IsEmpty() then
+            Error(TaxAreaWithoutJurisdictionsErr, LineTaxArea.Code);
+    end;
+
+    internal procedure LoadDocumentTaxDifferences(
+        var TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        DocumentProductArea: Enum "Sales Tax Document Area"; DocumentType: Integer; DocumentNo: Code[20])
+    var
+        DocumentTaxAmountDifference: Record "Sales Tax Amount Difference";
+    begin
+        TempTaxAmountDifference.Reset();
+        TempTaxAmountDifference.DeleteAll();
+        DocumentTaxAmountDifference.SetRange("Document Product Area", DocumentProductArea);
+        DocumentTaxAmountDifference.SetRange("Document Type", DocumentType);
+        DocumentTaxAmountDifference.SetRange("Document No.", DocumentNo);
+        if DocumentTaxAmountDifference.FindSet() then
+            repeat
+                TempTaxAmountDifference := DocumentTaxAmountDifference;
+                TempTaxAmountDifference.Insert();
+            until DocumentTaxAmountDifference.Next() = 0;
+    end;
 
     procedure InitializeExternalTaxEngine()
     begin
@@ -148,98 +769,20 @@ codeunit 398 "Sales Tax Calculate"
         var SalesTaxAmountLine: Record "Sales Tax Amount Line"; TaxCountry2: Enum "Sales Tax Country"; ExchangeFactor2: Decimal;
         TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; LineType: Integer; LineAmount: Decimal; VATBaseAmount: Decimal; LineQuantity: Decimal; PostingDate: Date; TaxLiable: Boolean; UseTax: Boolean;
         DocumentArea: Enum "Sales Tax Document Area")
-    var
-        TaxArea2: Record "Tax Area";
-        TaxAreaLine2: Record "Tax Area Line";
-        TaxJurisdiction2: Record "Tax Jurisdiction";
     begin
-        SalesTaxAmountLine.Reset();
-        if (LineType <> 0) and (TaxAreaCode <> '') then begin
-            TaxAreaLine2.SetCurrentKey("Tax Area", "Calculation Order");
-            TaxAreaLine2.SetRange("Tax Area", TaxAreaCode);
-            TaxAreaLine2.FindSet();
-            repeat
-                case TaxCountry2 of
-                    TaxCountry2::US:
-                        SalesTaxAmountLine.SetRange("Tax Area Code for Key", TaxAreaCode); // Area Code
-                    TaxCountry2::CA:
-                        SalesTaxAmountLine.SetRange("Tax Area Code for Key", ''); // Jurisdictions
-                end;
-                SalesTaxAmountLine.SetRange("Tax Group Code", TaxGroupCode);
-                SalesTaxAmountLine.SetRange("Tax Jurisdiction Code", TaxAreaLine2."Tax Jurisdiction Code");
-                if DocumentArea = DocumentArea::"Posted Purchase" then
-                    SalesTaxAmountLine.SetRange("Use Tax", UseTax);
-                if not SalesTaxAmountLine.FindFirst() then begin
-                    SalesTaxAmountLine.Init();
-                    case TaxCountry2 of
-                        TaxCountry2::US:
-                            SalesTaxAmountLine."Tax Area Code for Key" := TaxAreaCode; // Area Code
-                        TaxCountry2::CA:
-                            SalesTaxAmountLine."Tax Area Code for Key" := ''; // Jurisdictions
-                    end;
-                    SalesTaxAmountLine."Tax Group Code" := TaxGroupCode;
-                    SalesTaxAmountLine."Tax Area Code" := TaxAreaCode;
-                    SalesTaxAmountLine."Tax Jurisdiction Code" := TaxAreaLine2."Tax Jurisdiction Code";
-                    if TaxCountry2 = TaxCountry2::US then begin
-                        if SalesTaxAmountLine."Tax Area Code" <> TaxArea2.Code then
-                            TaxArea2.Get(SalesTaxAmountLine."Tax Area Code");
-                        SalesTaxAmountLine."Round Tax" := TaxArea2."Round Tax";
-                        if SalesTaxAmountLine."Tax Jurisdiction Code" <> TaxJurisdiction2.Code then
-                            TaxJurisdiction2.Get(SalesTaxAmountLine."Tax Jurisdiction Code");
-                        SalesTaxAmountLine."Is Report-to Jurisdiction" :=
-                          (SalesTaxAmountLine."Tax Jurisdiction Code" = TaxJurisdiction2."Report-to Jurisdiction");
-                    end;
-                    SalesTaxAmountLine."Line Amount" := LineAmount / ExchangeFactor2;
-                    SetTaxBaseAmount(SalesTaxAmountLine, VATBaseAmount, ExchangeFactor2, false);
-                    SalesTaxAmountLine.Quantity := LineQuantity;
-                    SalesTaxAmountLine."Tax Liable" := TaxLiable;
-
-                    case DocumentArea of
-                        DocumentArea::"Posted Sale",
-                        DocumentArea::"Posted Service":
-                            SalesTaxAmountLine.Positive := LineAmount > 0;
-                        DocumentArea::"Posted Purchase":
-                            begin
-                                SalesTaxAmountLine."Use Tax" := UseTax;
-                                TaxDetail.Reset();
-                                TaxDetail.SetRange("Tax Jurisdiction Code", SalesTaxAmountLine."Tax Jurisdiction Code");
-                                if SalesTaxAmountLine."Tax Group Code" = '' then
-                                    TaxDetail.SetFilter("Tax Group Code", '%1', SalesTaxAmountLine."Tax Group Code")
-                                else
-                                    TaxDetail.SetFilter("Tax Group Code", '%1|%2', '', SalesTaxAmountLine."Tax Group Code");
-                                if PostingDate = 0D then
-                                    TaxDetail.SetFilter("Effective Date", '<=%1', WorkDate())
-                                else
-                                    TaxDetail.SetFilter("Effective Date", '<=%1', PostingDate);
-                                TaxDetail.SetFilter("Tax Type", '%1|%2', TaxDetail."Tax Type"::"Sales and Use Tax",
-                                TaxDetail."Tax Type"::"Sales Tax Only");
-                                if TaxDetail.FindLast() then
-                                    SalesTaxAmountLine."Expense/Capitalize" := TaxDetail."Expense/Capitalize";
-                            end;
-                    end;
-
-                    SalesTaxAmountLine."Calculation Order" := TaxAreaLine2."Calculation Order";
-                    SalesTaxAmountLine.Insert();
-                end else begin
-                    SalesTaxAmountLine."Line Amount" := SalesTaxAmountLine."Line Amount" + (LineAmount / ExchangeFactor2);
-                    SetTaxBaseAmount(SalesTaxAmountLine, VATBaseAmount, ExchangeFactor2, true);
-                    SalesTaxAmountLine.Quantity := SalesTaxAmountLine.Quantity + LineQuantity;
-                    if TaxLiable then
-                        SalesTaxAmountLine."Tax Liable" := TaxLiable;
-                    SalesTaxAmountLine.Modify();
-                end;
-            until TaxAreaLine2.Next() = 0;
-        end;
+        AccumulateDocumentTaxLine(
+            SalesTaxAmountLine, TaxCountry2, ExchangeFactor2, TaxAreaCode, TaxGroupCode, LineType,
+            LineAmount, VATBaseAmount, LineQuantity, PostingDate, TaxLiable, UseTax, DocumentArea);
     end;
 
+#if not CLEAN28
     local procedure SetTaxBaseAmount(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; Value: Decimal; ExchangeFactor2: Decimal; Increment: Boolean)
+    var
+        SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
     begin
-        if Increment then
-            SalesTaxAmountLine."Tax Base Amount FCY" += Value
-        else
-            SalesTaxAmountLine."Tax Base Amount FCY" := Value;
-        SalesTaxAmountLine."Tax Base Amount" := SalesTaxAmountLine."Tax Base Amount FCY" / ExchangeFactor2;
+        SalesTaxDocumentCalculate.SetTaxBaseAmount(SalesTaxAmountLine, Value, ExchangeFactor2, Increment);
     end;
+#endif
 
     /// <summary>
     /// Calculates total sales tax amount for a transaction based on tax area and group codes.
@@ -255,7 +798,6 @@ codeunit 398 "Sales Tax Calculate"
     /// <returns>Total calculated tax amount</returns>
     procedure CalculateTax(TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; TaxLiable: Boolean; Date: Date; Amount: Decimal; Quantity: Decimal; ExchangeRate: Decimal) TaxAmount: Decimal
     var
-        MaxAmount: Decimal;
         TaxBaseAmount: Decimal;
         IsHandled: Boolean;
     begin
@@ -288,7 +830,7 @@ codeunit 398 "Sales Tax Calculate"
                     CalculationOrderViolation := true
                 else
                     LastCalculationOrder := TaxAreaLine."Calculation Order";
-                SetTaxDetailFilter(TaxDetail, TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
+                TaxDetail.SetTaxCalculationFilters(TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
                 TaxDetail.SetFilter("Tax Type", '%1|%2', TaxDetail."Tax Type"::"Sales and Use Tax",
                   TaxDetail."Tax Type"::"Sales Tax Only");
                 if TaxDetail.FindLast() and not TaxDetail."Expense/Capitalize" then begin
@@ -304,40 +846,28 @@ codeunit 398 "Sales Tax Calculate"
                     TempTaxDetailMaximums := TaxDetail;
                     if not TempTaxDetailMaximums.Find() then
                         TempTaxDetailMaximums.Insert();
+                    TaxAmount := TaxAmount + TaxDetail.CalculateTaxAmount(TaxBaseAmount, Quantity);
                     if (Abs(TaxBaseAmount) <= TaxDetail."Maximum Amount/Qty.") or
                        (TaxDetail."Maximum Amount/Qty." = 0)
-                    then begin
-                        TaxAmount := TaxAmount + TaxBaseAmount * TaxDetail."Tax Below Maximum" / 100;
-                        TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - TaxBaseAmount;
-                        TempTaxDetailMaximums.Modify();
-                    end else begin
-                        MaxAmount := TaxBaseAmount / Abs(TaxBaseAmount) * TaxDetail."Maximum Amount/Qty.";
-                        TaxAmount :=
-                          TaxAmount + ((MaxAmount * TaxDetail."Tax Below Maximum") +
-                                       ((TaxBaseAmount - MaxAmount) * TaxDetail."Tax Above Maximum")) / 100;
+                    then
+                        TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - TaxBaseAmount
+                    else
                         TempTaxDetailMaximums."Maximum Amount/Qty." := 0;
-                        TempTaxDetailMaximums.Modify();
-                    end;
+                    TempTaxDetailMaximums.Modify();
                 end;
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Excise Tax");
                 if TaxDetail.FindLast() and not TaxDetail."Expense/Capitalize" then begin
                     TempTaxDetailMaximums := TaxDetail;
                     if not TempTaxDetailMaximums.Find() then
                         TempTaxDetailMaximums.Insert();
+                    TaxAmount := TaxAmount + TaxDetail.CalculateTaxAmount(Amount, Quantity);
                     if (Abs(Quantity) <= TaxDetail."Maximum Amount/Qty.") or
                        (TaxDetail."Maximum Amount/Qty." = 0)
-                    then begin
-                        TaxAmount := TaxAmount + Quantity * TaxDetail."Tax Below Maximum";
-                        TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - Quantity;
-                        TempTaxDetailMaximums.Modify();
-                    end else begin
-                        MaxAmount := Quantity / Abs(Quantity) * TaxDetail."Maximum Amount/Qty.";
-                        TaxAmount :=
-                          TaxAmount + (MaxAmount * TaxDetail."Tax Below Maximum") +
-                          ((Quantity - MaxAmount) * TaxDetail."Tax Above Maximum");
+                    then
+                        TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - Quantity
+                    else
                         TempTaxDetailMaximums."Maximum Amount/Qty." := 0;
-                        TempTaxDetailMaximums.Modify();
-                    end;
+                    TempTaxDetailMaximums.Modify();
                 end;
             until TaxAreaLine.Next(-1) = 0;
         end;
@@ -372,7 +902,6 @@ codeunit 398 "Sales Tax Calculate"
         InclinationHigher: Decimal;
         ConstantHigher: Decimal;
         SplitAmount: Decimal;
-        MaxAmount: Decimal;
         Inserted: Boolean;
         Found: Boolean;
     begin
@@ -405,7 +934,7 @@ codeunit 398 "Sales Tax Calculate"
                     CalculationOrderViolation := true
                 else
                     LastCalculationOrder := TaxAreaLine."Calculation Order";
-                SetTaxDetailFilter(TaxDetail, TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
+                TaxDetail.SetTaxCalculationFilters(TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
                 TaxDetail.SetFilter("Tax Type", '%1|%2', TaxDetail."Tax Type"::"Sales and Use Tax",
                   TaxDetail."Tax Type"::"Sales Tax Only");
                 if TaxDetail.FindLast() then begin
@@ -497,16 +1026,7 @@ codeunit 398 "Sales Tax Calculate"
                 end;
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Excise Tax");
                 if TaxDetail.FindLast() then begin
-                    if (Abs(Quantity) <= TaxDetail."Maximum Amount/Qty.") or
-                       (TaxDetail."Maximum Amount/Qty." = 0)
-                    then
-                        ConstantHigher := Quantity * TaxDetail."Tax Below Maximum"
-                    else begin
-                        MaxAmount := Quantity / Abs(Quantity) * TaxDetail."Maximum Amount/Qty.";
-                        ConstantHigher :=
-                          (MaxAmount * TaxDetail."Tax Below Maximum") +
-                          ((Quantity - MaxAmount) * TaxDetail."Tax Above Maximum");
-                    end;
+                    ConstantHigher := TaxDetail.CalculateTaxAmount(Amount, Quantity);
                     ConstantHigher := Abs(ConstantHigher);
 
                     for i := 1 to Steps do
@@ -560,7 +1080,6 @@ codeunit 398 "Sales Tax Calculate"
     procedure InitSalesTaxLines(TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; TaxLiable: Boolean; Amount: Decimal; Quantity: Decimal; Date: Date; DesiredTaxAmount: Decimal)
     var
         GenJnlLine: Record "Gen. Journal Line";
-        MaxAmount: Decimal;
         TaxAmount: Decimal;
         AddedTaxAmount: Decimal;
         TaxBaseAmount: Decimal;
@@ -593,7 +1112,7 @@ codeunit 398 "Sales Tax Calculate"
                     CalculationOrderViolation := true
                 else
                     LastCalculationOrder := TaxAreaLine."Calculation Order";
-                SetTaxDetailFilter(TaxDetail, TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
+                TaxDetail.SetTaxCalculationFilters(TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
                 TaxDetail.SetFilter("Tax Type", '%1|%2', TaxDetail."Tax Type"::"Sales and Use Tax",
                   TaxDetail."Tax Type"::"Sales Tax Only");
                 if TaxDetail.FindLast() and
@@ -615,20 +1134,14 @@ codeunit 398 "Sales Tax Calculate"
                         if not TempTaxDetailMaximums.Find() then
                             TempTaxDetailMaximums.Insert();
 
+                        AddedTaxAmount := TaxDetail.CalculateTaxAmount(TaxBaseAmount, Quantity);
                         if (Abs(TaxBaseAmount) <= TaxDetail."Maximum Amount/Qty.") or
                            (TaxDetail."Maximum Amount/Qty." = 0)
-                        then begin
-                            AddedTaxAmount := TaxBaseAmount * TaxDetail."Tax Below Maximum" / 100;
-                            TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - Quantity;
-                            TempTaxDetailMaximums.Modify();
-                        end else begin
-                            MaxAmount := TaxBaseAmount / Abs(TaxBaseAmount) * TaxDetail."Maximum Amount/Qty.";
-                            AddedTaxAmount :=
-                              ((MaxAmount * TaxDetail."Tax Below Maximum") +
-                               ((TaxBaseAmount - MaxAmount) * TaxDetail."Tax Above Maximum")) / 100;
+                        then
+                            TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - Quantity
+                        else
                             TempTaxDetailMaximums."Maximum Amount/Qty." := 0;
-                            TempTaxDetailMaximums.Modify();
-                        end;
+                        TempTaxDetailMaximums.Modify();
                     end else
                         AddedTaxAmount := 0;
                     TaxAmount := TaxAmount + AddedTaxAmount;
@@ -647,20 +1160,14 @@ codeunit 398 "Sales Tax Calculate"
                         TempTaxDetailMaximums := TaxDetail;
                         if not TempTaxDetailMaximums.Find() then
                             TempTaxDetailMaximums.Insert();
+                        AddedTaxAmount := TaxDetail.CalculateTaxAmount(Amount, Quantity);
                         if (Abs(Quantity) <= TaxDetail."Maximum Amount/Qty.") or
                            (TaxDetail."Maximum Amount/Qty." = 0)
-                        then begin
-                            AddedTaxAmount := Quantity * TaxDetail."Tax Below Maximum";
-                            TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - Quantity;
-                            TempTaxDetailMaximums.Modify();
-                        end else begin
-                            MaxAmount := Quantity / Abs(Quantity) * TaxDetail."Maximum Amount/Qty.";
-                            AddedTaxAmount :=
-                              (MaxAmount * TaxDetail."Tax Below Maximum") +
-                              ((Quantity - MaxAmount) * TaxDetail."Tax Above Maximum");
+                        then
+                            TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - Quantity
+                        else
                             TempTaxDetailMaximums."Maximum Amount/Qty." := 0;
-                            TempTaxDetailMaximums.Modify();
-                        end;
+                        TempTaxDetailMaximums.Modify();
                     end else
                         AddedTaxAmount := 0;
                     TaxAmount := TaxAmount + AddedTaxAmount;
@@ -705,7 +1212,7 @@ codeunit 398 "Sales Tax Calculate"
         TaxAreaLine.SetRange("Tax Area", TaxAreaCode);
         if TaxAreaLine.Find('+') then
             repeat
-                SetTaxDetailFilter(TaxDetail, TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
+                TaxDetail.SetTaxCalculationFilters(TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Excise Tax");
                 if TaxDetail.FindLast() and
                    ((TaxDetail."Tax Below Maximum" <> 0) or (TaxDetail."Tax Above Maximum" <> 0)) and
@@ -773,6 +1280,241 @@ codeunit 398 "Sales Tax Calculate"
         exit(true);
     end;
 
+    procedure AccumulateSalesDocumentLine(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header";
+        TaxCountry: Enum "Sales Tax Country"; ExchangeFactor: Decimal)
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+        DocumentLineEvents: Interface "Sales Tax Document Line Events";
+    begin
+        if (TaxCountry = TaxCountry::US) and (TaxArea.Code <> SalesLine."Tax Area Code") then
+            TaxArea.Get(SalesLine."Tax Area Code");
+        DocumentLineEvents := this;
+        SalesTaxDocumentIntegration.AccumulateSalesLine(
+            TempSalesTaxAmountLine, SalesLine, SalesHeader, TaxCountry, ExchangeFactor, TaxArea, TaxAreaLine, TaxDetail, TaxJurisdiction, DocumentLineEvents);
+        OnAfterAddSalesLine(TempSalesTaxAmountLine, SalesLine, SalesHeader, ExchangeFactor);
+    end;
+
+    procedure AccumulatePurchaseDocumentLine(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header";
+        TaxCountry: Enum "Sales Tax Country"; ExchangeFactor: Decimal)
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+        DocumentLineEvents: Interface "Sales Tax Document Line Events";
+    begin
+        if (TaxCountry = TaxCountry::US) and (TaxArea.Code <> PurchLine."Tax Area Code") then
+            TaxArea.Get(PurchLine."Tax Area Code");
+        DocumentLineEvents := this;
+        SalesTaxDocumentIntegration.AccumulatePurchaseLine(
+            TempSalesTaxAmountLine, PurchLine, PurchHeader, TaxCountry, ExchangeFactor, TaxArea, TaxAreaLine, TaxJurisdiction, DocumentLineEvents);
+        OnAfterAddPurchLine(TempSalesTaxAmountLine, PurchLine, PurchHeader, ExchangeFactor);
+    end;
+
+    procedure AllocateSalesDocumentTax(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header";
+        TaxCountry: Enum "Sales Tax Country"; RoundByJurisdiction: Boolean; ExchangeFactor: Decimal; AmountRoundingPrecision: Decimal;
+        var TotalTaxAmountRounding: Decimal)
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+        DocumentLineEvents: Interface "Sales Tax Document Line Events";
+    begin
+        DocumentLineEvents := this;
+        SalesTaxDocumentIntegration.AllocateSalesLines(
+            TempSalesTaxAmountLine, SalesLine, SalesHeader, TaxCountry, RoundByJurisdiction, ExchangeFactor, AmountRoundingPrecision,
+            TotalTaxAmountRounding, TaxDetail, TaxAreaLine, DocumentLineEvents);
+    end;
+
+    procedure AllocatePurchaseDocumentTax(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header";
+        TaxCountry: Enum "Sales Tax Country"; RoundByJurisdiction: Boolean; ExchangeFactor: Decimal; AmountRoundingPrecision: Decimal;
+        var TotalTaxAmountRounding: Decimal)
+    var
+        SalesTaxDocumentIntegration: Codeunit "Sales Tax Document Integration";
+        DocumentLineEvents: Interface "Sales Tax Document Line Events";
+    begin
+        DocumentLineEvents := this;
+        SalesTaxDocumentIntegration.AllocatePurchaseLines(
+            TempSalesTaxAmountLine, PurchLine, PurchHeader, TaxCountry, RoundByJurisdiction, ExchangeFactor, AmountRoundingPrecision,
+            TotalTaxAmountRounding, TaxAreaLine, DocumentLineEvents);
+    end;
+
+    procedure SalesTaxFiltersSet(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnAddSalesLineOnAfterTempSalesTaxAmountLineSetFilters(TempSalesTaxAmountLine);
+    end;
+
+    procedure SalesTaxJurisdictionSet(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line"; TaxAreaLine: Record "Tax Area Line")
+    begin
+        OnAddSalesLineOnAfterSetSalesTaxAmountLineFilter(TempSalesTaxAmountLine, SalesLine, TaxAreaLine);
+    end;
+
+    procedure BeforeInsertSalesTaxLine(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; var SalesLine: Record "Sales Line")
+    begin
+        OnAddSalesLineOnBeforeTempSalesTaxAmountLineInsert(TempSalesTaxLine, SalesLine);
+    end;
+
+    procedure BeforeModifySalesTaxLine(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line")
+    begin
+        OnAddSalesLineOnBeforeModifySalesTaxAmountLine(TempSalesTaxAmountLine, SalesLine);
+    end;
+
+    procedure PurchaseTaxFiltersSet(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnAddPurchLineOnAfterTempSalesTaxAmountLineSetFilters(TempSalesTaxAmountLine);
+    end;
+
+    procedure SalesLineFiltersSet(var SalesLine: Record "Sales Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnDistTaxOverSalesLinesOnAfterSetSalesLineFilters(SalesLine, TempSalesTaxAmountLine);
+    end;
+
+    procedure SalesTaxLineAmountSet(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; var Amount: Decimal)
+    begin
+        OnDistTaxOverSalesLinesOnTempSalesTaxLineLoopOnAfterSetTempSalesTaxLineAmount(TempSalesTaxLine, SalesLine, SalesHeader, Amount);
+    end;
+
+    procedure SalesLineVATBaseAmountSet(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
+    begin
+        OnDistTaxOverSalesLinesOnTempSalesTaxLineLoopOnAfterSetSalesLineVATBaseAmount(SalesLine, SalesHeader);
+    end;
+
+    procedure BeforeFindSalesLineAmounts(var SalesLine: Record "Sales Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnDistTaxOverSalesLinesOnBeforeFindSalesLineAmounts(SalesLine, TempSalesTaxAmountLine);
+    end;
+
+    procedure SalesLineFinalVATBaseAmountSet(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
+    begin
+        OnDistTaxOverSalesLinesOnSalesLineLoopOnAfterSetSalesLineVATBaseAmount(SalesLine, SalesHeader);
+    end;
+
+    procedure BeforeFindPurchaseLines(var PurchLine: Record "Purchase Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnDistTaxOverPurchLinesOnBeforeFindPurchLineSetTempSalesTaxLineAmount(PurchLine, TempSalesTaxAmountLine);
+    end;
+
+    procedure PurchaseTaxLineAmountSet(var TempSalesTaxLine: Record "Sales Tax Amount Line" temporary; PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header"; var Amount: Decimal)
+    begin
+        OnDistTaxOverPurchLinesOnTempSalesTaxLineLoopOnAfterSetTempSalesTaxLineAmount(TempSalesTaxLine, PurchLine, PurchHeader, Amount);
+    end;
+
+    procedure PurchaseLineVATBaseAmountSet(var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header")
+    begin
+        OnDistTaxOverPurchLinesOnTempSalesTaxLineLoopOnAfterSetPurchLineVATBaseAmount(PurchLine, PurchHeader);
+    end;
+
+    procedure PurchaseLineVATPercentUpdated(var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header")
+    begin
+        OnAfterUpdatePurchaseLineVatPct(PurchLine, PurchHeader);
+    end;
+
+    procedure BeforeFindPurchaseLineAmounts(var PurchLine: Record "Purchase Line"; var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnDistTaxOverPurchLinesOnBeforeFindPurchLineAmounts(PurchLine, TempSalesTaxAmountLine);
+    end;
+
+    procedure PurchaseLineFinalVATBaseAmountSet(var PurchLine: Record "Purchase Line"; PurchHeader: Record "Purchase Header")
+    begin
+        OnDistTaxOverPurchLinesOnPurchLineLoopOnAfterSetPurchLineVATBaseAmount(PurchLine, PurchHeader);
+    end;
+
+    procedure AccumulateDocumentTaxLine(
+        var SalesTaxAmountLine: Record "Sales Tax Amount Line"; TaxCountry: Enum "Sales Tax Country"; ExchangeFactor: Decimal;
+        TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; LineType: Integer; LineAmount: Decimal; VATBaseAmount: Decimal; LineQuantity: Decimal; PostingDate: Date; TaxLiable: Boolean; UseTax: Boolean;
+        DocumentArea: Enum "Sales Tax Document Area")
+    var
+        SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
+    begin
+        SalesTaxDocumentCalculate.AccumulateLine(
+            SalesTaxAmountLine, TaxCountry, ExchangeFactor, TaxAreaCode, TaxGroupCode, LineType,
+            LineAmount, VATBaseAmount, LineQuantity, PostingDate, TaxLiable, UseTax, DocumentArea, TaxDetail);
+    end;
+
+    procedure CalculateDocumentTax(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
+        PostingDate: Date; AmountRoundingPrecision: Decimal; ExchangeFactor: Decimal)
+    var
+        SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
+        DocumentEvents: Interface "Sales Tax Document Events";
+    begin
+        DocumentEvents := this;
+        SalesTaxDocumentCalculate.Calculate(
+            TempSalesTaxAmountLine, TempTaxAmountDifference, TaxDetail, PostingDate, AmountRoundingPrecision, ExchangeFactor, TaxAreaLine."Tax Area",
+            LastCalculationOrder, TaxOnTaxCalculated, CalculationOrderViolation, DocumentEvents);
+    end;
+
+    procedure SummarizeDocumentTax(
+        var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SummarizedSalesTaxAmountLine: Record "Sales Tax Amount Line";
+        TaxCountry: Enum "Sales Tax Country"; RoundByJurisdiction: Boolean; AmountRoundingPrecision: Decimal)
+    var
+        SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
+    begin
+        SalesTaxDocumentCalculate.Summarize(
+            TempSalesTaxAmountLine, SummarizedSalesTaxAmountLine, TaxCountry, RoundByJurisdiction, AmountRoundingPrecision, TaxArea);
+    end;
+
+    procedure RoundDocumentTax(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; RoundTax: Option "To Nearest",Up,Down; TotalTaxAmount: Decimal; TaxAreaCode: Code[20]; TaxGroupCode: Code[20])
+    var
+        SalesTaxDocumentCalculate: Codeunit "Sales Tax Document Calculate";
+    begin
+        SalesTaxDocumentCalculate.RoundTaxAmount(SalesTaxAmountLine, RoundTax, TotalTaxAmount, TaxAreaCode, TaxGroupCode);
+    end;
+
+    procedure BeforeApplyTaxDifference(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; var IsHandled: Boolean)
+    begin
+        OnBeforeApplyTaxDifference(SalesTaxAmountLine, IsHandled);
+        OnBeforeApplyDocumentTaxDifference(SalesTaxAmountLine, IsHandled);
+    end;
+
+    procedure BeforeApplyStoredDifference(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnEndSalesTaxCalculationOnBeforeTempSalesTaxLineModify(SalesTaxAmountLine);
+        OnBeforeApplyStoredDocumentTaxDiff(SalesTaxAmountLine);
+    end;
+
+    procedure AfterCalculateMaximum(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; TaxDetail: Record "Tax Detail"; var MaxAmount: Decimal; var AddedTaxAmount: Decimal; TaxBaseAmount: Decimal)
+    begin
+        OnEndSalesTaxCalculationOnAfterCalculateMaxAmount(SalesTaxAmountLine, TaxDetail, MaxAmount, AddedTaxAmount, TaxBaseAmount);
+        OnAfterCalculateDocumentTaxMaximum(SalesTaxAmountLine, TaxDetail, MaxAmount, AddedTaxAmount, TaxBaseAmount);
+    end;
+
+    procedure BeforeCopyCalculatedLine(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var TaxBaseAmount: Decimal; var AddedTaxAmount: Decimal; var TotalTaxAmount: Decimal)
+    begin
+        OnEndSalesTaxCalculationOnBeforeSalesTaxAmountLine2Copy(SalesTaxAmountLine, TaxBaseAmount, AddedTaxAmount, TotalTaxAmount);
+        OnBeforeCopyCalculatedDocumentTax(SalesTaxAmountLine, TaxBaseAmount, AddedTaxAmount, TotalTaxAmount);
+    end;
+
+    procedure BeforeInsertCalculatedLine(var CalculatedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnEndSalesTaxCalculationOnBeforeSalesTaxAmountLine2Insert(CalculatedSalesTaxAmountLine, SalesTaxAmountLine);
+        OnBeforeInsertCalculatedDocumentTax(CalculatedSalesTaxAmountLine, SalesTaxAmountLine);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeApplyDocumentTaxDifference(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeApplyStoredDocumentTaxDiff(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterCalculateDocumentTaxMaximum(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; TaxDetail: Record "Tax Detail"; var MaxAmount: Decimal; var AddedTaxAmount: Decimal; TaxBaseAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeCopyCalculatedDocumentTax(var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var TaxBaseAmount: Decimal; var AddedTaxAmount: Decimal; var TotalTaxAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeInsertCalculatedDocumentTax(var CalculatedSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; var SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+    end;
+
     procedure ClearMaximums()
     begin
         TempTaxDetailMaximums.DeleteAll();
@@ -798,8 +1540,6 @@ codeunit 398 "Sales Tax Calculate"
 
     procedure AddSalesLine(SalesLine: Record "Sales Line")
     var
-        TotalPositive: Boolean;
-        SalesLinePositive: Boolean;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -830,82 +1570,7 @@ codeunit 398 "Sales Tax Calculate"
         if not GetSalesTaxCountry(SalesLine."Tax Area Code") then
             exit;
 
-        SalesLine.TestField("Tax Group Code");
-        TempSalesTaxAmountLine.Reset();
-        case TaxCountry of
-            TaxCountry::US:
-                // Area Code
-                begin
-                    TempSalesTaxAmountLine.SetRange("Tax Area Code for Key", SalesLine."Tax Area Code");
-                    TempSalesTaxAmountLine."Tax Area Code for Key" := SalesLine."Tax Area Code";
-                end;
-            TaxCountry::CA:
-                // Jurisdictions
-                begin
-                    TempSalesTaxAmountLine.SetRange("Tax Area Code for Key", '');
-                    TempSalesTaxAmountLine."Tax Area Code for Key" := '';
-                end;
-        end;
-        TempSalesTaxAmountLine.SetRange("Tax Group Code", SalesLine."Tax Group Code");
-        OnAddSalesLineOnAfterTempSalesTaxAmountLineSetFilters(TempSalesTaxAmountLine);
-
-        TaxAreaLine.SetCurrentKey("Tax Area", "Calculation Order");
-        TaxAreaLine.SetRange("Tax Area", SalesLine."Tax Area Code");
-
-        TotalPositive := SalesHeader.Amount > 0;
-        SalesLinePositive := SalesLine."Line Amount" > 0;
-        TaxDetail.SetRange("Tax Group Code", SalesLine."Tax Group Code");
-        TaxDetail.SetFilter("Effective Date", '<=%1', SalesHeader."Posting Date");
-
-        if TaxAreaLine.FindSet() then
-            repeat
-                TempSalesTaxAmountLine.SetRange("Tax Jurisdiction Code", TaxAreaLine."Tax Jurisdiction Code");
-                TempSalesTaxAmountLine."Tax Jurisdiction Code" := TaxAreaLine."Tax Jurisdiction Code";
-
-                TempSalesTaxAmountLine.SetRange(Positive, SalesLinePositive);
-                TempSalesTaxAmountLine.Positive := SalesLinePositive;
-                TaxDetail.SetRange("Tax Jurisdiction Code", TaxAreaLine."Tax Jurisdiction Code");
-                if (TotalPositive <> SalesLinePositive) and (SalesHeader.Amount <> 0) then
-                    if TaxDetail.FindLast() then
-                        if TaxDetail."Maximum Amount/Qty." <> 0 then begin
-                            TempSalesTaxAmountLine.SetRange(Positive, TotalPositive);
-                            TempSalesTaxAmountLine.Positive := TotalPositive;
-                        end;
-
-                OnAddSalesLineOnAfterSetSalesTaxAmountLineFilter(TempSalesTaxAmountLine, SalesLine, TaxAreaLine);
-                if not TempSalesTaxAmountLine.FindFirst() then begin
-                    TempSalesTaxAmountLine.Init();
-                    TempSalesTaxAmountLine."Tax Group Code" := SalesLine."Tax Group Code";
-                    TempSalesTaxAmountLine."Tax Area Code" := SalesLine."Tax Area Code";
-                    TempSalesTaxAmountLine."Tax Jurisdiction Code" := TaxAreaLine."Tax Jurisdiction Code";
-                    if TaxCountry = TaxCountry::US then begin
-                        TempSalesTaxAmountLine."Round Tax" := TaxArea."Round Tax";
-                        TaxJurisdiction.Get(TempSalesTaxAmountLine."Tax Jurisdiction Code");
-                        TempSalesTaxAmountLine."Is Report-to Jurisdiction" := (TempSalesTaxAmountLine."Tax Jurisdiction Code" = TaxJurisdiction."Report-to Jurisdiction");
-                    end;
-                    SetTaxBaseAmount(
-                        TempSalesTaxAmountLine, SalesLine."Line Amount" - SalesLine."Inv. Discount Amount", ExchangeFactor, false);
-                    TempSalesTaxAmountLine."Line Amount" := SalesLine."Line Amount" / ExchangeFactor;
-                    TempSalesTaxAmountLine."Tax Liable" := SalesLine."Tax Liable";
-                    TempSalesTaxAmountLine.Quantity := SalesLine."Quantity (Base)";
-                    TempSalesTaxAmountLine."Invoice Discount Amount" := SalesLine."Inv. Discount Amount";
-                    TempSalesTaxAmountLine."Calculation Order" := TaxAreaLine."Calculation Order";
-                    OnAddSalesLineOnBeforeTempSalesTaxAmountLineInsert(TempSalesTaxAmountLine, SalesLine);
-                    TempSalesTaxAmountLine.Insert();
-                end else begin
-                    TempSalesTaxAmountLine."Line Amount" := TempSalesTaxAmountLine."Line Amount" + (SalesLine."Line Amount" / ExchangeFactor);
-                    TempSalesTaxAmountLine."Tax Liable" := SalesLine."Tax Liable";
-                    SetTaxBaseAmount(
-                        TempSalesTaxAmountLine, SalesLine."Line Amount" - SalesLine."Inv. Discount Amount", ExchangeFactor, true);
-                    TempSalesTaxAmountLine."Tax Amount" := 0;
-                    TempSalesTaxAmountLine.Quantity := TempSalesTaxAmountLine.Quantity + SalesLine."Quantity (Base)";
-                    TempSalesTaxAmountLine."Invoice Discount Amount" := TempSalesTaxAmountLine."Invoice Discount Amount" + SalesLine."Inv. Discount Amount";
-                    OnAddSalesLineOnBeforeModifySalesTaxAmountLine(TempSalesTaxAmountLine, SalesLine);
-                    TempSalesTaxAmountLine.Modify();
-                end;
-            until TaxAreaLine.Next() = 0;
-
-        OnAfterAddSalesLine(TempSalesTaxAmountLine, SalesLine, SalesHeader, ExchangeFactor);
+        AccumulateSalesDocumentLine(TempSalesTaxAmountLine, SalesLine, SalesHeader, TaxCountry, ExchangeFactor);
     end;
 
     procedure AddSalesInvoiceLines(DocNo: Code[20])
@@ -972,7 +1637,6 @@ codeunit 398 "Sales Tax Calculate"
 
     procedure AddPurchLine(PurchLine: Record "Purchase Line")
     var
-        TaxDetail2: Record "Tax Detail";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -999,76 +1663,7 @@ codeunit 398 "Sales Tax Calculate"
         if not GetSalesTaxCountry(PurchLine."Tax Area Code") then
             exit;
 
-        PurchLine.TestField("Tax Group Code");
-
-        TempSalesTaxAmountLine.Reset();
-        case TaxCountry of
-            TaxCountry::US:
-                // Area Code
-                begin
-                    TempSalesTaxAmountLine.SetRange("Tax Area Code for Key", PurchLine."Tax Area Code");
-                    TempSalesTaxAmountLine."Tax Area Code for Key" := PurchLine."Tax Area Code";
-                end;
-            TaxCountry::CA:
-                // Jurisdictions
-                begin
-                    TempSalesTaxAmountLine.SetRange("Tax Area Code for Key", '');
-                    TempSalesTaxAmountLine."Tax Area Code for Key" := '';
-                end;
-        end;
-        TempSalesTaxAmountLine.SetRange("Tax Group Code", PurchLine."Tax Group Code");
-        TempSalesTaxAmountLine.SetRange("Use Tax", PurchLine."Use Tax");
-        OnAddPurchLineOnAfterTempSalesTaxAmountLineSetFilters(TempSalesTaxAmountLine);
-
-        TaxAreaLine.SetCurrentKey("Tax Area", "Calculation Order");
-        TaxAreaLine.SetRange("Tax Area", PurchLine."Tax Area Code");
-        if TaxAreaLine.FindSet() then
-            repeat
-                TempSalesTaxAmountLine.SetRange("Tax Jurisdiction Code", TaxAreaLine."Tax Jurisdiction Code");
-                TempSalesTaxAmountLine."Tax Jurisdiction Code" := TaxAreaLine."Tax Jurisdiction Code";
-                if not TempSalesTaxAmountLine.FindFirst() then begin
-                    TempSalesTaxAmountLine.Init();
-                    TempSalesTaxAmountLine."Tax Group Code" := PurchLine."Tax Group Code";
-                    TempSalesTaxAmountLine."Tax Area Code" := PurchLine."Tax Area Code";
-                    TempSalesTaxAmountLine."Tax Jurisdiction Code" := TaxAreaLine."Tax Jurisdiction Code";
-                    if TaxCountry = TaxCountry::US then begin
-                        TempSalesTaxAmountLine."Round Tax" := TaxArea."Round Tax";
-                        TaxJurisdiction.Get(TempSalesTaxAmountLine."Tax Jurisdiction Code");
-                        TempSalesTaxAmountLine."Is Report-to Jurisdiction" := (TempSalesTaxAmountLine."Tax Jurisdiction Code" = TaxJurisdiction."Report-to Jurisdiction");
-                    end;
-                    SetTaxBaseAmount(
-                        TempSalesTaxAmountLine, PurchLine."Line Amount" - PurchLine."Inv. Discount Amount", ExchangeFactor, false);
-                    TempSalesTaxAmountLine."Line Amount" := PurchLine."Line Amount" / ExchangeFactor;
-                    TempSalesTaxAmountLine."Tax Liable" := PurchLine."Tax Liable";
-                    TempSalesTaxAmountLine."Use Tax" := PurchLine."Use Tax";
-                    SetTaxDetailFilter(TaxDetail2, TempSalesTaxAmountLine."Tax Jurisdiction Code", TempSalesTaxAmountLine."Tax Group Code", PurchHeader."Posting Date");
-                    if TempSalesTaxAmountLine."Use Tax" then
-                        TaxDetail2.SetFilter("Tax Type", '%1|%2', TaxDetail2."Tax Type"::"Sales and Use Tax",
-                          TaxDetail2."Tax Type"::"Use Tax Only")
-                    else
-                        TaxDetail2.SetFilter("Tax Type", '%1|%2', TaxDetail2."Tax Type"::"Sales and Use Tax",
-                          TaxDetail2."Tax Type"::"Sales Tax Only");
-
-                    if TaxDetail2.FindLast() then
-                        TempSalesTaxAmountLine."Expense/Capitalize" := TaxDetail2."Expense/Capitalize";
-
-                    TempSalesTaxAmountLine."Calculation Order" := TaxAreaLine."Calculation Order";
-                    TempSalesTaxAmountLine.Quantity := PurchLine."Quantity (Base)";
-                    TempSalesTaxAmountLine."Invoice Discount Amount" := PurchLine."Inv. Discount Amount";
-                    TempSalesTaxAmountLine.Insert();
-                end else begin
-                    TempSalesTaxAmountLine."Line Amount" := TempSalesTaxAmountLine."Line Amount" + (PurchLine."Line Amount" / ExchangeFactor);
-                    TempSalesTaxAmountLine."Tax Liable" := PurchLine."Tax Liable";
-                    SetTaxBaseAmount(
-                        TempSalesTaxAmountLine, PurchLine."Line Amount" - PurchLine."Inv. Discount Amount", ExchangeFactor, true);
-                    TempSalesTaxAmountLine."Tax Amount" := 0;
-                    TempSalesTaxAmountLine.Quantity := TempSalesTaxAmountLine.Quantity + PurchLine."Quantity (Base)";
-                    TempSalesTaxAmountLine."Invoice Discount Amount" := TempSalesTaxAmountLine."Invoice Discount Amount" + PurchLine."Inv. Discount Amount";
-                    TempSalesTaxAmountLine.Modify();
-                end;
-            until TaxAreaLine.Next() = 0;
-
-        OnAfterAddPurchLine(TempSalesTaxAmountLine, PurchLine, PurchHeader, ExchangeFactor);
+        AccumulatePurchaseDocumentLine(TempSalesTaxAmountLine, PurchLine, PurchHeader, TaxCountry, ExchangeFactor);
     end;
 
     procedure AddPurchInvoiceLines(DocNo: Code[20])
@@ -1283,17 +1878,6 @@ codeunit 398 "Sales Tax Calculate"
 
     procedure EndSalesTaxCalculation(Date: Date)
     var
-        TempSalesTaxAmountLine2: Record "Sales Tax Amount Line" temporary;
-        TaxDetail2: Record "Tax Detail";
-        AddedTaxAmount: Decimal;
-        TotalTaxAmount: Decimal;
-        MaxAmount: Decimal;
-        TaxBaseAmt: Decimal;
-        LastTaxAreaCode: Code[20];
-        LastTaxType: Integer;
-        LastTaxGroupCode: Code[20];
-        LastPositive: Boolean;
-        RoundTax: Option "To Nearest",Up,Down;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1310,163 +1894,13 @@ codeunit 398 "Sales Tax Calculate"
         if IsHandled then
             exit;
 
-        TempSalesTaxAmountLine.Reset();
-        TempSalesTaxAmountLine.SetRange("Tax Type", TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax");
-        if TempSalesTaxAmountLine.FindSet() then
-            repeat
-                SetTaxDetailFilter(TaxDetail, TempSalesTaxAmountLine."Tax Jurisdiction Code", TempSalesTaxAmountLine."Tax Group Code", Date);
-                TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Sales and Use Tax");
-                if TempSalesTaxAmountLine."Use Tax" then
-                    TaxDetail.SetFilter("Tax Type", '%1|%2', TaxDetail."Tax Type"::"Sales and Use Tax",
-                      TaxDetail."Tax Type"::"Use Tax Only")
-                else
-                    TaxDetail.SetFilter("Tax Type", '%1|%2', TaxDetail."Tax Type"::"Sales and Use Tax",
-                      TaxDetail."Tax Type"::"Sales Tax Only");
-                TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Excise Tax");
-                if TaxDetail.FindLast() then begin
-                    TempSalesTaxAmountLine."Tax Type" := TempSalesTaxAmountLine."Tax Type"::"Excise Tax";
-                    TempSalesTaxAmountLine.Insert();
-                    TempSalesTaxAmountLine."Tax Type" := TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax";
-                end;
-            until TempSalesTaxAmountLine.Next() = 0;
-        TempSalesTaxAmountLine.Reset();
-        if TempSalesTaxAmountLine.FindSet(true) then
-            repeat
-                TempTaxAmountDifference.Reset();
-                TempTaxAmountDifference.SetRange("Tax Area Code", TempSalesTaxAmountLine."Tax Area Code for Key");
-                TempTaxAmountDifference.SetRange("Tax Jurisdiction Code", TempSalesTaxAmountLine."Tax Jurisdiction Code");
-                TempTaxAmountDifference.SetRange("Tax Group Code", TempSalesTaxAmountLine."Tax Group Code");
-                TempTaxAmountDifference.SetRange("Expense/Capitalize", TempSalesTaxAmountLine."Expense/Capitalize");
-                TempTaxAmountDifference.SetRange("Tax Type", TempSalesTaxAmountLine."Tax Type");
-                TempTaxAmountDifference.SetRange("Use Tax", TempSalesTaxAmountLine."Use Tax");
-                TempTaxAmountDifference.SetRange(Positive, TempSalesTaxAmountLine.Positive);
-                if TempTaxAmountDifference.FindFirst() then begin
-                    TempSalesTaxAmountLine."Tax Difference" := TempTaxAmountDifference."Tax Difference";
-                    OnEndSalesTaxCalculationOnBeforeTempSalesTaxLineModify(TempSalesTaxAmountLine);
-                    TempSalesTaxAmountLine.Modify();
-                end;
-            until TempSalesTaxAmountLine.Next() = 0;
-        TempSalesTaxAmountLine.Reset();
-        TempSalesTaxAmountLine.SetCurrentKey("Tax Area Code for Key", "Tax Group Code", "Tax Type", "Calculation Order");
-        if TempSalesTaxAmountLine.FindLast() then begin
-            LastTaxAreaCode := TempSalesTaxAmountLine."Tax Area Code for Key";
-            LastCalculationOrder := -9999;
-            LastTaxType := TempSalesTaxAmountLine."Tax Type";
-            LastTaxGroupCode := TempSalesTaxAmountLine."Tax Group Code";
-            RoundTax := TempSalesTaxAmountLine."Round Tax";
-            repeat
-                if (LastTaxAreaCode <> TempSalesTaxAmountLine."Tax Area Code for Key") or
-                   (LastTaxGroupCode <> TempSalesTaxAmountLine."Tax Group Code")
-                then begin
-                    HandleRoundTaxUpOrDown(TempSalesTaxAmountLine2, RoundTax, TotalTaxAmount, LastTaxAreaCode, LastTaxGroupCode);
-                    LastTaxAreaCode := TempSalesTaxAmountLine."Tax Area Code for Key";
-                    LastTaxType := TempSalesTaxAmountLine."Tax Type";
-                    LastTaxGroupCode := TempSalesTaxAmountLine."Tax Group Code";
-                    TaxOnTaxCalculated := false;
-                    LastCalculationOrder := -9999;
-                    CalculationOrderViolation := false;
-                    TotalTaxAmount := 0;
-                    RoundTax := TempSalesTaxAmountLine."Round Tax";
-                end;
-                if TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax" then
-                    TaxBaseAmt := TempSalesTaxAmountLine."Tax Base Amount"
-                else
-                    TaxBaseAmt := TempSalesTaxAmountLine.Quantity;
-                if (LastCalculationOrder = TempSalesTaxAmountLine."Calculation Order") and (LastPositive = TempSalesTaxAmountLine.Positive) then
-                    CalculationOrderViolation := true;
-                LastCalculationOrder := TempSalesTaxAmountLine."Calculation Order";
-                LastPositive := TempSalesTaxAmountLine.Positive;
-
-                SetTaxDetailFilter(TaxDetail2, TempSalesTaxAmountLine."Tax Jurisdiction Code", TempSalesTaxAmountLine."Tax Group Code", Date);
-                TaxDetail2.SetRange("Tax Type", TempSalesTaxAmountLine."Tax Type");
-                if TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax" then
-                    if TempSalesTaxAmountLine."Use Tax" then
-                        TaxDetail2.SetFilter("Tax Type", '%1|%2', TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax",
-                          TempSalesTaxAmountLine."Tax Type"::"Use Tax Only")
-                    else
-                        TaxDetail2.SetFilter("Tax Type", '%1|%2', TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax",
-                          TempSalesTaxAmountLine."Tax Type"::"Sales Tax Only");
-                if TaxDetail2.FindLast() then begin
-                    TaxOnTaxCalculated := TaxOnTaxCalculated or TaxDetail2."Calculate Tax on Tax";
-                    if TaxDetail2."Calculate Tax on Tax" and (TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax") then
-                        TaxBaseAmt := TempSalesTaxAmountLine."Tax Base Amount" + TotalTaxAmount;
-                    if TempSalesTaxAmountLine."Tax Liable" then begin
-                        if (Abs(TaxBaseAmt) <= TaxDetail2."Maximum Amount/Qty.") or
-                           (TaxDetail2."Maximum Amount/Qty." = 0)
-                        then begin
-                            if TempSalesTaxAmountLine."Tax Base Amount FCY" <> TempSalesTaxAmountLine."Tax Base Amount" then begin
-                                AddedTaxAmount := Round((TempSalesTaxAmountLine."Tax Base Amount FCY" * TaxDetail2."Tax Below Maximum") / 100, Currency."Amount Rounding Precision");
-                                AddedTaxAmount := 100 * AddedTaxAmount / ExchangeFactor;
-                            end else
-                                AddedTaxAmount := TaxBaseAmt * TaxDetail2."Tax Below Maximum"
-                        end
-                        else begin
-                            if TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax" then
-                                MaxAmount := TaxBaseAmt / Abs(TempSalesTaxAmountLine."Tax Base Amount") * TaxDetail2."Maximum Amount/Qty."
-                            else
-                                MaxAmount := TempSalesTaxAmountLine.Quantity / Abs(TempSalesTaxAmountLine.Quantity) * TaxDetail2."Maximum Amount/Qty.";
-                            AddedTaxAmount :=
-                              (MaxAmount * TaxDetail2."Tax Below Maximum") +
-                              ((TaxBaseAmt - MaxAmount) * TaxDetail2."Tax Above Maximum");
-                            OnEndSalesTaxCalculationOnAfterCalculateMaxAmount(TempSalesTaxAmountLine, TaxDetail2, MaxAmount, AddedTaxAmount, TaxBaseAmt);
-                        end;
-                        if TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax" then
-                            AddedTaxAmount := AddedTaxAmount / 100.0;
-                    end else
-                        AddedTaxAmount := 0;
-                    TempSalesTaxAmountLine."Tax Amount" := TempSalesTaxAmountLine."Tax Amount" + AddedTaxAmount;
-                    TotalTaxAmount := TotalTaxAmount + AddedTaxAmount;
-                end;
-                ApplyTaxDifference(TempSalesTaxAmountLine, TotalTaxAmount);
-                TempSalesTaxAmountLine."Amount Including Tax" := TempSalesTaxAmountLine."Tax Amount" + TempSalesTaxAmountLine."Tax Base Amount";
-                if TaxOnTaxCalculated and CalculationOrderViolation then
-                    ShowMissingTaxAreaValuesErr(TaxAreaLine, CalculationOrderViolation);
-                OnEndSalesTaxCalculationOnBeforeSalesTaxAmountLine2Copy(TempSalesTaxAmountLine, TaxBaseAmt, AddedTaxAmount, TotalTaxAmount);
-                TempSalesTaxAmountLine2.Copy(TempSalesTaxAmountLine);
-                if (TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Excise Tax") and not TaxDetail2."Calculate Tax on Tax" then
-                    TempSalesTaxAmountLine2."Tax %" := 0
-                else
-                    if TempSalesTaxAmountLine."Tax Base Amount" <> 0 then
-                        TempSalesTaxAmountLine2."Tax %" := 100 * (TempSalesTaxAmountLine."Amount Including Tax" - TempSalesTaxAmountLine."Tax Base Amount") / TempSalesTaxAmountLine."Tax Base Amount"
-                    else
-                        if (TempSalesTaxAmountLine."Tax %" = 0) and TempSalesTaxAmountLine."Tax Liable" then
-                            TempSalesTaxAmountLine2."Tax %" := TaxDetail2."Tax Below Maximum"
-                        else
-                            TempSalesTaxAmountLine2."Tax %" := TempSalesTaxAmountLine."Tax %";
-                OnEndSalesTaxCalculationOnBeforeSalesTaxAmountLine2Insert(TempSalesTaxAmountLine2, TempSalesTaxAmountLine);
-                TempSalesTaxAmountLine2.Insert();
-            until TempSalesTaxAmountLine.Next(-1) = 0;
-            HandleRoundTaxUpOrDown(TempSalesTaxAmountLine2, RoundTax, TotalTaxAmount, LastTaxAreaCode, LastTaxGroupCode);
-        end;
-        TempSalesTaxAmountLine.DeleteAll();
-        TempSalesTaxAmountLine2.Reset();
-        if TempSalesTaxAmountLine2.FindSet() then
-            repeat
-                TempSalesTaxAmountLine.Copy(TempSalesTaxAmountLine2);
-                TempSalesTaxAmountLine.Insert();
-            until TempSalesTaxAmountLine2.Next() = 0;
+        CalculateDocumentTax(TempSalesTaxAmountLine, TempTaxAmountDifference, Date, Currency."Amount Rounding Precision", ExchangeFactor);
 
         OnAfterEndSalesTaxCalulation(TempSalesTaxAmountLine, SalesHeaderRead, PurchHeaderRead, ServHeaderRead, Date);
     end;
 
-    local procedure ApplyTaxDifference(var TempSalesTaxAmountLine2: Record "Sales Tax Amount Line"; var TotalTaxAmount: Decimal)
-    var
-        IsHandled: Boolean;
-    begin
-        IsHandled := false;
-        OnBeforeApplyTaxDifference(TempSalesTaxAmountLine2, IsHandled);
-        if IsHandled then
-            exit;
-
-        TempSalesTaxAmountLine2."Tax Amount" := TempSalesTaxAmountLine2."Tax Amount" + TempSalesTaxAmountLine2."Tax Difference";
-        TotalTaxAmount := TotalTaxAmount + TempSalesTaxAmountLine2."Tax Difference";
-    end;
-
     procedure GetSummarizedSalesTaxTable(var SummarizedSalesTaxAmtLine: Record "Sales Tax Amount Line")
     var
-        TaxJurisdiction2: Record "Tax Jurisdiction";
-        RemTaxAmt: Decimal;
-        PrevTaxJurisdictionCode: Code[10];
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1491,66 +1925,7 @@ codeunit 398 "Sales Tax Calculate"
         if IsHandled then
             exit;
 
-        Clear(TaxJurisdiction2);
-        TempSalesTaxAmountLine.Reset();
-
-        SummarizedSalesTaxAmtLine.DeleteAll();
-        if TempSalesTaxAmountLine.FindSet() then
-            repeat
-                Clear(SummarizedSalesTaxAmtLine);
-                case TaxCountry of
-                    TaxCountry::US:
-                        begin
-                            SummarizedSalesTaxAmtLine."Tax Area Code for Key" := TempSalesTaxAmountLine."Tax Area Code for Key";
-                            if TaxArea.Code <> SummarizedSalesTaxAmtLine."Tax Area Code for Key" then
-                                TaxArea.Get(SummarizedSalesTaxAmtLine."Tax Area Code for Key");
-                            SummarizedSalesTaxAmtLine."Print Description" := TaxArea.Description;
-                        end;
-                    TaxCountry::CA:
-                        begin
-                            SummarizedSalesTaxAmtLine."Tax Jurisdiction Code" := TempSalesTaxAmountLine."Tax Jurisdiction Code";
-                            if TaxJurisdiction2.Code <> SummarizedSalesTaxAmtLine."Tax Jurisdiction Code" then
-                                TaxJurisdiction2.Get(SummarizedSalesTaxAmtLine."Tax Jurisdiction Code");
-                            SummarizedSalesTaxAmtLine."Print Order" := TaxJurisdiction2."Print Order";
-                            SummarizedSalesTaxAmtLine."Print Description" := TaxJurisdiction2."Print Description";
-                            if StrPos(SummarizedSalesTaxAmtLine."Print Description", '%1') <> 0 then
-                                SummarizedSalesTaxAmtLine."Tax %" := TempSalesTaxAmountLine."Tax %";
-                        end;
-                end;
-                if not SummarizedSalesTaxAmtLine.Find('=') then
-                    SummarizedSalesTaxAmtLine.Insert();
-                if (TempSalesTaxAmountLine."Tax Difference" <> 0) or
-                   (TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Excise Tax")
-                then
-                    SummarizedSalesTaxAmtLine."Tax Amount" += TempSalesTaxAmountLine."Tax Amount"
-                else
-                    SummarizedSalesTaxAmtLine."Tax Amount" += TempSalesTaxAmountLine."Tax Base Amount FCY" * TempSalesTaxAmountLine."Tax %" / 100;
-                SummarizedSalesTaxAmtLine.Modify();
-            until TempSalesTaxAmountLine.Next() = 0;
-
-        SummarizedSalesTaxAmtLine.SetRange("Tax Amount", 0);
-        SummarizedSalesTaxAmtLine.DeleteAll();
-        SummarizedSalesTaxAmtLine.SetRange("Tax Amount");
-
-        if SummarizedSalesTaxAmtLine.FindSet() then
-            repeat
-                if (SummarizedSalesTaxAmtLine."Tax Jurisdiction Code" <> PrevTaxJurisdictionCode) and RoundByJurisdiction then begin
-                    PrevTaxJurisdictionCode := SummarizedSalesTaxAmtLine."Tax Jurisdiction Code";
-                    RemTaxAmt := 0;
-                end;
-                if TaxCountry = TaxCountry::CA then
-                    SummarizedSalesTaxAmtLine."Tax Amount" := Round(SummarizedSalesTaxAmtLine."Tax Amount", Currency."Amount Rounding Precision")
-                else begin
-                    SummarizedSalesTaxAmtLine."Tax Amount" += RemTaxAmt;
-                    RemTaxAmt := SummarizedSalesTaxAmtLine."Tax Amount" - Round(SummarizedSalesTaxAmtLine."Tax Amount", Currency."Amount Rounding Precision");
-                    SummarizedSalesTaxAmtLine."Tax Amount" -= RemTaxAmt;
-                end;
-                SummarizedSalesTaxAmtLine.Modify();
-            until SummarizedSalesTaxAmtLine.Next() = 0;
-
-        SummarizedSalesTaxAmtLine.SetRange("Tax Amount", 0);
-        SummarizedSalesTaxAmtLine.DeleteAll();
-        SummarizedSalesTaxAmtLine.SetRange("Tax Amount");
+        SummarizeDocumentTax(TempSalesTaxAmountLine, SummarizedSalesTaxAmtLine, TaxCountry, RoundByJurisdiction, Currency."Amount Rounding Precision");
     end;
 
     procedure GetSalesTaxAmountLineTable(var TempSalesTaxAmountLineTo: Record "Sales Tax Amount Line" temporary)
@@ -1593,13 +1968,7 @@ codeunit 398 "Sales Tax Calculate"
 
     procedure DistTaxOverSalesLines(var SalesLine: Record "Sales Line")
     var
-        TempSalesTaxLine2: Record "Sales Tax Amount Line" temporary;
-        TempSalesLine2: Record "Sales Line" temporary;
-        TaxAmount: Decimal;
-        Amount: Decimal;
-        ReturnTaxAmount: Decimal;
         IsHandled: Boolean;
-        SkipCheckTaxAmtLinePos: Boolean;
     begin
         IsHandled := false;
         OnBeforeDistTaxOverSalesLines(SalesLine, IsHandled);
@@ -1621,113 +1990,13 @@ codeunit 398 "Sales Tax Calculate"
             if not GetSalesTaxCountry(SalesHeader."Tax Area Code") then
                 exit;
         end;
-        SalesLine.ModifyAll("VAT %", 0);
-
-        ResetTaxAmountsInSalesLines(SalesLine, SalesHeader."Tax Area Code");
-
-        TempSalesTaxAmountLine.Reset();
-        if TempSalesTaxAmountLine.FindSet() then
-            repeat
-                SkipCheckTaxAmtLinePos := false;
-                SetTaxDetailFilter(TaxDetail, TempSalesTaxAmountLine."Tax Jurisdiction Code", TempSalesTaxAmountLine."Tax Group Code", SalesHeader."Posting Date");
-                TaxDetail.SetRange("Tax Type", TempSalesTaxAmountLine."Tax Type");
-                if TaxDetail.FindLast() then
-                    if TaxDetail."Maximum Amount/Qty." <> 0 then
-                        SkipCheckTaxAmtLinePos := true;
-
-                if (TempSalesTaxAmountLine."Tax Jurisdiction Code" <> TempSalesTaxLine2."Tax Jurisdiction Code") and RoundByJurisdiction then begin
-                    TempSalesTaxLine2."Tax Jurisdiction Code" := TempSalesTaxAmountLine."Tax Jurisdiction Code";
-                    TotalTaxAmountRounding := 0;
-                end;
-                if TaxCountry = TaxCountry::US then
-                    SalesLine.SetRange("Tax Area Code", TempSalesTaxAmountLine."Tax Area Code");
-                SalesLine.SetRange("Tax Group Code", TempSalesTaxAmountLine."Tax Group Code");
-                SalesLine.SetCurrentKey(Amount);
-                OnDistTaxOverSalesLinesOnAfterSetSalesLineFilters(SalesLine, TempSalesTaxAmountLine);
-                SalesLine.FindSet(true);
-                repeat
-                    if ((TaxCountry = TaxCountry::US) or
-                        ((TaxCountry = TaxCountry::CA) and TaxAreaLine.Get(SalesLine."Tax Area Code", TempSalesTaxAmountLine."Tax Jurisdiction Code"))) and
-                       (CheckTaxAmtLinePos(SalesLine."Line Amount" - SalesLine."Inv. Discount Amount",
-                          TempSalesTaxAmountLine.Positive) or SkipCheckTaxAmtLinePos)
-                    then begin
-                        if TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax" then begin
-                            Amount := (SalesLine."Line Amount" - SalesLine."Inv. Discount Amount");
-                            OnDistTaxOverSalesLinesOnTempSalesTaxLineLoopOnAfterSetTempSalesTaxLineAmount(TempSalesTaxAmountLine, SalesLine, SalesHeader, Amount);
-                            if TempSalesTaxAmountLine."Tax Difference" <> 0 then
-                                TaxAmount := Amount * TempSalesTaxAmountLine."Tax Amount" / TempSalesTaxAmountLine."Tax Base Amount"
-                            else
-                                TaxAmount := Amount * TempSalesTaxAmountLine."Tax %" / 100;
-                        end else
-                            if (SalesLine."Quantity (Base)" = 0) or (TempSalesTaxAmountLine.Quantity = 0) then
-                                TaxAmount := 0
-                            else
-                                TaxAmount := TempSalesTaxAmountLine."Tax Amount" * ExchangeFactor * SalesLine."Quantity (Base)" / TempSalesTaxAmountLine.Quantity;
-                        if TaxAmount = 0 then
-                            ReturnTaxAmount := 0
-                        else begin
-                            ReturnTaxAmount := Round(TaxAmount + TotalTaxAmountRounding, Currency."Amount Rounding Precision");
-                            TotalTaxAmountRounding := TaxAmount + TotalTaxAmountRounding - ReturnTaxAmount;
-                        end;
-                        SalesLine.Amount :=
-                          SalesLine."Line Amount" - SalesLine."Inv. Discount Amount";
-                        SalesLine."VAT Base Amount" := SalesLine.Amount;
-                        OnDistTaxOverSalesLinesOnTempSalesTaxLineLoopOnAfterSetSalesLineVATBaseAmount(SalesLine, SalesHeader);
-                        if TempSalesLine2.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.") then begin
-                            TempSalesLine2."Amount Including VAT" := TempSalesLine2."Amount Including VAT" + ReturnTaxAmount;
-                            TempSalesLine2.Modify();
-                        end else begin
-                            TempSalesLine2.Copy(SalesLine);
-                            TempSalesLine2."Amount Including VAT" := SalesLine.Amount + ReturnTaxAmount;
-                            TempSalesLine2.Insert();
-                        end;
-                        if SalesLine."Tax Liable" then
-                            SalesLine."Amount Including VAT" := TempSalesLine2."Amount Including VAT"
-                        else
-                            SalesLine."Amount Including VAT" := SalesLine.Amount;
-                        if SalesLine.Amount <> 0 then
-                            SalesLine."VAT %" += TempSalesTaxAmountLine."Tax %"
-                        else
-                            SalesLine."VAT %" := 0;
-                        SalesLine.Modify();
-                    end;
-                until SalesLine.Next() = 0;
-            until TempSalesTaxAmountLine.Next() = 0;
-        SalesLine.SetRange("Tax Area Code");
-        SalesLine.SetRange("Tax Group Code");
-        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
-        SalesLine.SetRange("Document No.", SalesHeader."No.");
-        OnDistTaxOverSalesLinesOnBeforeFindSalesLineAmounts(SalesLine, TempSalesTaxAmountLine);
-        if SalesLine.FindSet(true) then
-            repeat
-                SalesLine."Amount Including VAT" := Round(SalesLine."Amount Including VAT", Currency."Amount Rounding Precision");
-                SalesLine.Amount :=
-                  Round(SalesLine."Line Amount" - SalesLine."Inv. Discount Amount", Currency."Amount Rounding Precision");
-                SalesLine."VAT Base Amount" := SalesLine.Amount;
-                OnDistTaxOverSalesLinesOnSalesLineLoopOnAfterSetSalesLineVATBaseAmount(SalesLine, SalesHeader);
-                if SalesLine.Quantity = 0 then
-                    SalesLine.Validate("Outstanding Amount", SalesLine."Amount Including VAT")
-                else
-                    SalesLine.Validate(
-                      "Outstanding Amount",
-                      Round(
-                        SalesLine."Amount Including VAT" * SalesLine."Outstanding Quantity" / SalesLine.Quantity,
-                        Currency."Amount Rounding Precision"));
-                if ((SalesLine."Tax Area Code" = '') and (TempSalesTaxAmountLine."Tax Area Code" <> '')) or (SalesLine."Tax Group Code" = '') then
-                    SalesLine."Amount Including VAT" := SalesLine.Amount;
-                SalesLine.Modify();
-            until SalesLine.Next() = 0;
+        AllocateSalesDocumentTax(
+            TempSalesTaxAmountLine, SalesLine, SalesHeader, TaxCountry, RoundByJurisdiction, ExchangeFactor,
+            Currency."Amount Rounding Precision", TotalTaxAmountRounding);
     end;
 
     procedure DistTaxOverPurchLines(var PurchLine: Record "Purchase Line")
     var
-        TempSalesTaxLine2: Record "Sales Tax Amount Line" temporary;
-        TempPurchaseLine2: Record "Purchase Line" temporary;
-        TempPurchaseLine3: Record "Purchase Line" temporary;
-        TaxAmount: Decimal;
-        ReturnTaxAmount: Decimal;
-        Amount: Decimal;
-        ExpenseTaxAmountRounding: Decimal;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1736,7 +2005,6 @@ codeunit 398 "Sales Tax Calculate"
             exit;
 
         TotalTaxAmountRounding := 0;
-        ExpenseTaxAmountRounding := 0;
         if not PurchHeaderRead then begin
             if not PurchHeader.Get(PurchLine."Document Type", PurchLine."Document No.") then
                 exit;
@@ -1750,125 +2018,9 @@ codeunit 398 "Sales Tax Calculate"
                 exit;
         end;
 
-        ResetTaxAmountsInPurchLines(PurchLine, PurchHeader."Tax Area Code");
-        PurchLine.SetPurchHeader(PurchHeader);
-
-        TempSalesTaxAmountLine.Reset();
-        // LOCKING
-        if TempSalesTaxAmountLine.FindSet() then
-            repeat
-                if (TempSalesTaxAmountLine."Tax Jurisdiction Code" <> TempSalesTaxLine2."Tax Jurisdiction Code") and RoundByJurisdiction then begin
-                    TempSalesTaxLine2."Tax Jurisdiction Code" := TempSalesTaxAmountLine."Tax Jurisdiction Code";
-                    TotalTaxAmountRounding := 0;
-                    ExpenseTaxAmountRounding := 0;
-                end;
-                if TaxCountry = TaxCountry::US then
-                    PurchLine.SetRange("Tax Area Code", TempSalesTaxAmountLine."Tax Area Code");
-                PurchLine.SetRange("Tax Group Code", TempSalesTaxAmountLine."Tax Group Code");
-                PurchLine.SetRange("Use Tax", TempSalesTaxAmountLine."Use Tax");
-                PurchLine.SetCurrentKey(Amount);
-                OnDistTaxOverPurchLinesOnBeforeFindPurchLineSetTempSalesTaxLineAmount(PurchLine, TempSalesTaxAmountLine);
-                PurchLine.FindSet(true);
-                repeat
-                    if (TaxCountry = TaxCountry::US) or
-                       ((TaxCountry = TaxCountry::CA) and TaxAreaLine.Get(PurchLine."Tax Area Code", TempSalesTaxAmountLine."Tax Jurisdiction Code"))
-                    then begin
-                        if TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax" then begin
-                            Amount := (PurchLine."Line Amount" - PurchLine."Inv. Discount Amount");
-                            OnDistTaxOverPurchLinesOnTempSalesTaxLineLoopOnAfterSetTempSalesTaxLineAmount(TempSalesTaxAmountLine, PurchLine, PurchHeader, Amount);
-                            if (TempSalesTaxAmountLine."Tax Difference" <> 0) and (PurchLine."Selected Alloc. Account No." = '') then
-                                TaxAmount := Amount * TempSalesTaxAmountLine."Tax Amount" / TempSalesTaxAmountLine."Tax Base Amount"
-                            else
-                                TaxAmount := Amount * TempSalesTaxAmountLine."Tax %" / 100;
-                        end else
-                            if (PurchLine."Quantity (Base)" = 0) or (TempSalesTaxAmountLine.Quantity = 0) then
-                                TaxAmount := 0
-                            else
-                                TaxAmount := TempSalesTaxAmountLine."Tax Amount" * ExchangeFactor * PurchLine."Quantity (Base)" / TempSalesTaxAmountLine.Quantity;
-                        if (PurchLine."Use Tax" or TempSalesTaxAmountLine."Expense/Capitalize") and (TaxAmount <> 0) then begin
-                            ExpenseTaxAmountRounding := ExpenseTaxAmountRounding + TaxAmount;
-                            if TempPurchaseLine3.Get(PurchLine."Document Type", PurchLine."Document No.", PurchLine."Line No.") then begin
-                                TempPurchaseLine3."Tax To Be Expensed" :=
-                                  Round(
-                                    TempPurchaseLine3."Tax To Be Expensed" + ExpenseTaxAmountRounding,
-                                    Currency."Amount Rounding Precision");
-                                TempPurchaseLine3.Modify();
-                            end else begin
-                                TempPurchaseLine3.Copy(PurchLine);
-                                TempPurchaseLine3."Tax To Be Expensed" :=
-                                   Round(
-                                    ExpenseTaxAmountRounding,
-                                    Currency."Amount Rounding Precision");
-                                TempPurchaseLine3.Insert();
-                            end;
-                            PurchLine."Tax To Be Expensed" := TempPurchaseLine3."Tax To Be Expensed";
-                            ExpenseTaxAmountRounding :=
-                              ExpenseTaxAmountRounding -
-                              Round(
-                                ExpenseTaxAmountRounding,
-                                Currency."Amount Rounding Precision");
-                        end else begin
-                            if not TempPurchaseLine3.Get(PurchLine."Document Type", PurchLine."Document No.", PurchLine."Line No.") then begin
-                                TempPurchaseLine3.Copy(PurchLine);
-                                TempPurchaseLine3."Tax To Be Expensed" := 0;
-                                TempPurchaseLine3.Insert();
-                            end;
-                            PurchLine."Tax To Be Expensed" := TempPurchaseLine3."Tax To Be Expensed";
-                        end;
-                        if PurchLine."Use Tax" then
-                            TaxAmount := 0;
-                        if TaxAmount = 0 then
-                            ReturnTaxAmount := 0
-                        else begin
-                            ReturnTaxAmount := Round(TaxAmount + TotalTaxAmountRounding, Currency."Amount Rounding Precision");
-                            TotalTaxAmountRounding := TaxAmount + TotalTaxAmountRounding - ReturnTaxAmount;
-                        end;
-                        PurchLine.Amount := PurchLine."Line Amount" - PurchLine."Inv. Discount Amount";
-                        PurchLine."VAT Base Amount" := PurchLine.Amount;
-                        OnDistTaxOverPurchLinesOnTempSalesTaxLineLoopOnAfterSetPurchLineVATBaseAmount(PurchLine, PurchHeader);
-                        if TempPurchaseLine2.Get(PurchLine."Document Type", PurchLine."Document No.", PurchLine."Line No.") then begin
-                            TempPurchaseLine2."Amount Including VAT" := TempPurchaseLine2."Amount Including VAT" + ReturnTaxAmount;
-                            TempPurchaseLine2.Modify();
-                        end else begin
-                            TempPurchaseLine2.Copy(PurchLine);
-                            TempPurchaseLine2."Amount Including VAT" := PurchLine.Amount + ReturnTaxAmount;
-                            TempPurchaseLine2.Insert();
-                        end;
-                        if PurchLine."Tax Liable" then
-                            PurchLine."Amount Including VAT" := TempPurchaseLine2."Amount Including VAT"
-                        else
-                            PurchLine."Amount Including VAT" := PurchLine.Amount;
-                        UpdatePurchaseLineVatPct(PurchLine);
-                        PurchLine.Modify();
-                    end;
-                until PurchLine.Next() = 0;
-            until TempSalesTaxAmountLine.Next() = 0;
-        PurchLine.SetRange("Tax Area Code");
-        PurchLine.SetRange("Tax Group Code");
-        PurchLine.SetRange("Use Tax");
-        PurchLine.SetRange("Document Type", PurchHeader."Document Type");
-        PurchLine.SetRange("Document No.", PurchHeader."No.");
-        OnDistTaxOverPurchLinesOnBeforeFindPurchLineAmounts(PurchLine, TempSalesTaxAmountLine);
-        if PurchLine.FindSet(true) then
-            repeat
-                PurchLine."Amount Including VAT" := Round(PurchLine."Amount Including VAT", Currency."Amount Rounding Precision");
-                PurchLine.Amount :=
-                  Round(PurchLine."Line Amount" - PurchLine."Inv. Discount Amount", Currency."Amount Rounding Precision");
-                PurchLine."VAT Base Amount" := PurchLine.Amount;
-                OnDistTaxOverPurchLinesOnPurchLineLoopOnAfterSetPurchLineVATBaseAmount(PurchLine, PurchHeader);
-                if PurchLine.Quantity = 0 then
-                    PurchLine.Validate("Outstanding Amount", PurchLine."Amount Including VAT")
-                else
-                    PurchLine.Validate(
-                      "Outstanding Amount",
-                      Round(
-                        PurchLine."Amount Including VAT" * PurchLine."Outstanding Quantity" / PurchLine.Quantity,
-                        Currency."Amount Rounding Precision"));
-                if ((PurchLine."Tax Area Code" = '') and (TempSalesTaxAmountLine."Tax Area Code" <> '')) or (PurchLine."Tax Group Code" = '') then
-                    PurchLine."Amount Including VAT" := PurchLine.Amount;
-                if PurchLine.Amount <> 0 then
-                    PurchLine.Modify();
-            until PurchLine.Next() = 0;
+        AllocatePurchaseDocumentTax(
+            TempSalesTaxAmountLine, PurchLine, PurchHeader, TaxCountry, RoundByJurisdiction, ExchangeFactor,
+            Currency."Amount Rounding Precision", TotalTaxAmountRounding);
     end;
 
 #if not CLEAN28
@@ -2134,7 +2286,6 @@ codeunit 398 "Sales Tax Calculate"
 
     procedure CalculateExpenseTax(TaxAreaCode: Code[20]; TaxGroupCode: Code[20]; TaxLiable: Boolean; Date: Date; Amount: Decimal; Quantity: Decimal; ExchangeRate: Decimal) TaxAmount: Decimal
     var
-        MaxAmount: Decimal;
         TaxBaseAmount: Decimal;
         IsHandled: Boolean;
     begin
@@ -2170,7 +2321,7 @@ codeunit 398 "Sales Tax Calculate"
                     CalculationOrderViolation := true
                 else
                     LastCalculationOrder := TaxAreaLine."Calculation Order";
-                SetTaxDetailFilter(TaxDetail, TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
+                TaxDetail.SetTaxCalculationFilters(TaxAreaLine."Tax Jurisdiction Code", TaxGroupCode, Date);
                 TaxDetail.SetFilter("Tax Type", '%1|%2', TaxDetail."Tax Type"::"Sales and Use Tax", TaxDetail."Tax Type"::"Sales Tax Only");
                 if TaxDetail.FindLast() and TaxDetail."Expense/Capitalize" then begin
                     TaxOnTaxCalculated := TaxOnTaxCalculated or TaxDetail."Calculate Tax on Tax";
@@ -2181,40 +2332,28 @@ codeunit 398 "Sales Tax Calculate"
                     TempTaxDetailMaximums := TaxDetail;
                     if not TempTaxDetailMaximums.Find() then
                         TempTaxDetailMaximums.Insert();
+                    TaxAmount := TaxAmount + TaxDetail.CalculateTaxAmount(TaxBaseAmount, Quantity);
                     if (Abs(TaxBaseAmount) <= TaxDetail."Maximum Amount/Qty.") or
                        (TaxDetail."Maximum Amount/Qty." = 0)
-                    then begin
-                        TaxAmount := TaxAmount + TaxBaseAmount * TaxDetail."Tax Below Maximum" / 100;
-                        TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - TaxBaseAmount;
-                        TempTaxDetailMaximums.Modify();
-                    end else begin
-                        MaxAmount := TaxBaseAmount / Abs(TaxBaseAmount) * TaxDetail."Maximum Amount/Qty.";
-                        TaxAmount :=
-                          TaxAmount + ((MaxAmount * TaxDetail."Tax Below Maximum") +
-                                       ((TaxBaseAmount - MaxAmount) * TaxDetail."Tax Above Maximum")) / 100;
+                    then
+                        TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - TaxBaseAmount
+                    else
                         TempTaxDetailMaximums."Maximum Amount/Qty." := 0;
-                        TempTaxDetailMaximums.Modify();
-                    end;
+                    TempTaxDetailMaximums.Modify();
                 end;
                 TaxDetail.SetRange("Tax Type", TaxDetail."Tax Type"::"Excise Tax");
                 if TaxDetail.FindLast() and TaxDetail."Expense/Capitalize" then begin
                     TempTaxDetailMaximums := TaxDetail;
                     if not TempTaxDetailMaximums.Find() then
                         TempTaxDetailMaximums.Insert();
+                    TaxAmount := TaxAmount + TaxDetail.CalculateTaxAmount(Amount, Quantity);
                     if (Abs(Quantity) <= TaxDetail."Maximum Amount/Qty.") or
                        (TaxDetail."Maximum Amount/Qty." = 0)
-                    then begin
-                        TaxAmount := TaxAmount + Quantity * TaxDetail."Tax Below Maximum";
-                        TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - Quantity;
-                        TempTaxDetailMaximums.Modify();
-                    end else begin
-                        MaxAmount := Quantity / Abs(Quantity) * TaxDetail."Maximum Amount/Qty.";
-                        TaxAmount :=
-                          TaxAmount + (MaxAmount * TaxDetail."Tax Below Maximum") +
-                          ((Quantity - MaxAmount) * TaxDetail."Tax Above Maximum");
+                    then
+                        TempTaxDetailMaximums."Maximum Amount/Qty." := TempTaxDetailMaximums."Maximum Amount/Qty." - Quantity
+                    else
                         TempTaxDetailMaximums."Maximum Amount/Qty." := 0;
-                        TempTaxDetailMaximums.Modify();
-                    end;
+                    TempTaxDetailMaximums.Modify();
                 end;
             until TaxAreaLine.Next(-1) = 0;
         end;
@@ -2226,80 +2365,8 @@ codeunit 398 "Sales Tax Calculate"
     end;
 
     procedure HandleRoundTaxUpOrDown(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; RoundTax: Option "To Nearest",Up,Down; TotalTaxAmount: Decimal; TaxAreaCode: Code[20]; TaxGroupCode: Code[20])
-    var
-        RoundedAmount: Decimal;
-        RoundingError: Decimal;
     begin
-        if (RoundTax = RoundTax::"To Nearest") or (TotalTaxAmount = 0) then
-            exit;
-        case RoundTax of
-            RoundTax::Up:
-                RoundedAmount := Round(TotalTaxAmount, 0.01, '>');
-            RoundTax::Down:
-                RoundedAmount := Round(TotalTaxAmount, 0.01, '<');
-        end;
-        RoundingError := RoundedAmount - TotalTaxAmount;
-        SalesTaxAmountLine.Reset();
-        SalesTaxAmountLine.SetRange("Tax Area Code for Key", TaxAreaCode);
-        SalesTaxAmountLine.SetRange("Tax Group Code", TaxGroupCode);
-        SalesTaxAmountLine.SetRange("Is Report-to Jurisdiction", true);
-        if SalesTaxAmountLine.FindFirst() then begin
-            SalesTaxAmountLine.Delete();
-            SalesTaxAmountLine."Tax Amount" := SalesTaxAmountLine."Tax Amount" + RoundingError;
-            SalesTaxAmountLine."Amount Including Tax" := SalesTaxAmountLine."Tax Amount" + SalesTaxAmountLine."Tax Base Amount";
-            if SalesTaxAmountLine."Tax Type" = SalesTaxAmountLine."Tax Type"::"Excise Tax" then
-                SalesTaxAmountLine."Tax %" := 0
-            else
-                if SalesTaxAmountLine."Tax Base Amount" <> 0 then
-                    SalesTaxAmountLine."Tax %" := 100 * (SalesTaxAmountLine."Amount Including Tax" - SalesTaxAmountLine."Tax Base Amount") / SalesTaxAmountLine."Tax Base Amount";
-            SalesTaxAmountLine.Insert();
-        end;
-    end;
-
-    local procedure CheckTaxAmtLinePos(SalesLineAmt: Decimal; TaxAmtLinePos: Boolean): Boolean
-    begin
-        exit(
-          ((SalesLineAmt > 0) and TaxAmtLinePos) or
-          ((SalesLineAmt <= 0) and not TaxAmtLinePos)
-          );
-    end;
-
-    local procedure ResetTaxAmountsInPurchLines(var PurchaseLine: Record "Purchase Line"; TaxAreaCode: Code[20])
-    begin
-        if TaxCountry = TaxCountry::US then
-            PurchaseLine.SetRange("Tax Area Code", TaxAreaCode);
-        if PurchaseLine.FindSet(true) then
-            repeat
-                TempSalesTaxAmountLine.SetRange("Tax Area Code", TaxAreaCode);
-                TempSalesTaxAmountLine.SetRange("Tax Group Code", PurchaseLine."Tax Group Code");
-                TempSalesTaxAmountLine.SetRange("Use Tax", PurchaseLine."Use Tax");
-                if TempSalesTaxAmountLine.IsEmpty() then begin
-                    PurchaseLine.Amount := PurchaseLine."Line Amount" - PurchaseLine."Inv. Discount Amount";
-                    PurchaseLine."Amount Including VAT" := PurchaseLine.Amount;
-                    PurchaseLine."VAT Base Amount" := PurchaseLine.Amount;
-                    PurchaseLine."VAT %" := 0;
-                    PurchaseLine."Tax To Be Expensed" := 0;
-                    PurchaseLine.Modify();
-                end;
-            until PurchaseLine.Next() = 0;
-    end;
-
-    local procedure ResetTaxAmountsInSalesLines(var SalesLine: Record "Sales Line"; TaxAreaCode: Code[20])
-    begin
-        if TaxCountry = TaxCountry::US then
-            SalesLine.SetRange("Tax Area Code", TaxAreaCode);
-        if SalesLine.FindSet(true) then
-            repeat
-                TempSalesTaxAmountLine.SetRange("Tax Area Code", TaxAreaCode);
-                TempSalesTaxAmountLine.SetRange("Tax Group Code", SalesLine."Tax Group Code");
-                if TempSalesTaxAmountLine.IsEmpty() then begin
-                    SalesLine.Amount := SalesLine."Line Amount" - SalesLine."Inv. Discount Amount";
-                    SalesLine."Amount Including VAT" := SalesLine.Amount;
-                    SalesLine."VAT Base Amount" := SalesLine.Amount;
-                    SalesLine."VAT %" := 0;
-                    SalesLine.Modify();
-                end;
-            until SalesLine.Next() = 0;
+        RoundDocumentTax(SalesTaxAmountLine, RoundTax, TotalTaxAmount, TaxAreaCode, TaxGroupCode);
     end;
 
     internal procedure SetTotalTaxAmountRounding(NewTotalTaxAmountRounding: Decimal)
@@ -2311,30 +2378,6 @@ codeunit 398 "Sales Tax Calculate"
     internal procedure GetTotalTaxAmountRounding(): Decimal
     begin
         exit(TotalTaxAmountRounding);
-    end;
-
-    local procedure SetTaxDetailFilter(var TaxDetail2: Record "Tax Detail"; TaxJurisdictionCode: Code[10]; TaxGroupCode: Code[20]; Date: Date)
-    begin
-        TaxDetail2.Reset();
-        TaxDetail2.SetRange("Tax Jurisdiction Code", TaxJurisdictionCode);
-        if TaxGroupCode = '' then
-            TaxDetail2.SetFilter("Tax Group Code", '%1', TaxGroupCode)
-        else
-            TaxDetail2.SetFilter("Tax Group Code", '%1|%2', '', TaxGroupCode);
-        if Date = 0D then
-            TaxDetail2.SetFilter("Effective Date", '<=%1', WorkDate())
-        else
-            TaxDetail2.SetFilter("Effective Date", '<=%1', Date);
-    end;
-
-    local procedure UpdatePurchaseLineVatPct(var PurchLine: Record "Purchase Line")
-    begin
-        if PurchLine.Amount <> 0 then
-            PurchLine."VAT %" := Round(100 * (PurchLine."Amount Including VAT" - PurchLine.Amount) / PurchLine.Amount, 0.00001)
-        else
-            PurchLine."VAT %" := 0;
-
-        OnAfterUpdatePurchaseLineVatPct(PurchLine, PurchHeader);
     end;
 
     local procedure ShowMissingTaxAreaValuesErr(TaxAreaLine2: Record "Tax Area Line"; CalculationOrderViolation2: Boolean)

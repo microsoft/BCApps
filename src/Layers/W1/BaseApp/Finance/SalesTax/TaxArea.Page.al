@@ -42,6 +42,11 @@ page 464 "Tax Area"
                         end;
                     end;
                 }
+                field("Sales Tax Calculation Mode"; Rec."Sales Tax Calculation Mode")
+                {
+                    ApplicationArea = SalesTax;
+                    Visible = DocumentTaxModeConfigurable;
+                }
             }
             part(Control7; "Tax Area Line")
             {
@@ -83,6 +88,7 @@ page 464 "Tax Area"
     begin
         ShowTaxDetails := true;
         ShowTaxDescriptionWarning := true;
+        DocumentTaxModeConfigurable := Rec.IsDocumentTaxModeConfigurable();
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -102,5 +108,6 @@ page 464 "Tax Area"
         ShowTaxDetails: Boolean;
         TaxAreaDescriptionWarningMsg: Label 'Descriptions longer than 30 characters may cause problems with printing Purchase Invoice';
         ShowTaxDescriptionWarning: Boolean;
+        DocumentTaxModeConfigurable: Boolean;
 }
 
