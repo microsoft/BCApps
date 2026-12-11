@@ -96,6 +96,15 @@ report 103 "Customer Register"
             column(G_L_Register__No__Caption; G_L_Register__No__CaptionLbl)
             {
             }
+            column(RemainingAmountCaption; RemainingAmountCaptionLbl)
+            {
+            }
+            column(OriginalAmountLCYCaption; OriginalAmountLCYCaptionLbl)
+            {
+            }
+            column(CustVATRegistrationNoCaption; Cust.FieldCaption("VAT Registration No."))
+            {
+            }
             column(TotalCaption; TotalCaptionLbl)
             {
             }
@@ -146,6 +155,26 @@ report 103 "Customer Register"
                 column(Cust__Ledger_Entry__Entry_No__; "Entry No.")
                 {
                 }
+                column(ExternalDocumentNo; "External Document No.")
+                {
+                    IncludeCaption = true;
+                }
+                column(RemainingAmount; RemainingAmount)
+                {
+                    AutoFormatExpression = "Currency Code";
+                    AutoFormatType = 1;
+                }
+                column(OriginalAmountLCY; OriginalAmountLCY)
+                {
+                    AutoFormatType = 1;
+                }
+                column(CustVATRegistrationNo; Cust."VAT Registration No.")
+                {
+                }
+                column(ICPartnerCode; "IC Partner Code")
+                {
+                    IncludeCaption = true;
+                }
                 column(CustDebitAmountLCY_Control65; CustDebitAmountLCY)
                 {
                     AutoFormatType = 1;
@@ -182,6 +211,13 @@ report 103 "Customer Register"
                     end else
                         CustAmount := DtldCustLedgEntry.Amount;
 
+                    if PrintAmountsInLCY then
+                        RemainingAmount := "Remaining Amt. (LCY)"
+                    else
+                        RemainingAmount := "Remaining Amount";
+
+                    // Per entry, always in LCY, regardless of the Show Amounts in LCY option. Not accumulated like CustAmountLCY.
+                    OriginalAmountLCY := DtldCustLedgEntry."Amount (LCY)";
                     CustAmountLCY := DtldCustLedgEntry."Amount (LCY)";
                     CustDebitAmountLCY := DtldCustLedgEntry."Debit Amount (LCY)";
                     CustCreditAmountLCY := DtldCustLedgEntry."Credit Amount (LCY)";
@@ -193,7 +229,11 @@ report 103 "Customer Register"
                 trigger OnPreDataItem()
                 begin
                     SetRange("Entry No.", "G/L Register"."From Entry No.", "G/L Register"."To Entry No.");
+<<<<<<< HEAD
+                    SetAutoCalcFields("Remaining Amount", "Remaining Amt. (LCY)");
+=======
                     SetFilter("G/L Register No.", '0|%1', "G/L Register"."No.");
+>>>>>>> ad57367f67de1f6a7c781ac9fef7d9200078610a
                     ClearAmounts();
                 end;
             }
@@ -239,6 +279,14 @@ report 103 "Customer Register"
             LayoutFile = './Sales/Reports/CustomerRegister.rdlc';
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
+        layout(WordBody)
+        {
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Sales/Reports/CustomerRegisterBody.docx';
+            Caption = 'Body-only: Customer Register Word';
+            Summary = 'Landscape orientated. Lists customer ledger entries grouped by G/L register with posting date, document, customer, original and remaining amounts, and totals in LCY.';
+        }
     }
 
     labels
@@ -257,6 +305,8 @@ report 103 "Customer Register"
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         GLRegFilter: Text;
         CustAmount: Decimal;
+        RemainingAmount: Decimal;
+        OriginalAmountLCY: Decimal;
         CustAmountLCY: Decimal;
         CustDebitAmountLCY: Decimal;
         CustCreditAmountLCY: Decimal;
@@ -271,6 +321,8 @@ report 103 "Customer Register"
         Cust__Ledger_Entry__Applies_to_Doc__No__CaptionLbl: Label 'Applies-to Doc. No.';
         Cust__Ledger_Entry__Due_Date_CaptionLbl: Label 'Due Date';
         G_L_Register__No__CaptionLbl: Label 'Register No.';
+        RemainingAmountCaptionLbl: Label 'Remaining Amount';
+        OriginalAmountLCYCaptionLbl: Label 'Original Amount (LCY)';
         TotalCaptionLbl: Label 'Total';
         CustDebitAmountLCYCaptionLbl: Label 'Debit (LCY)';
         CustCreditAmountLCYCaptionLbl: Label 'Credit (LCY)';
