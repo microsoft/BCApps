@@ -47,6 +47,7 @@ report 10034 "Create Transmission IRIS"
         FormBoxesNotReportedTxt: Label 'The form box(es) below will not be reported to IRS. Do you want to continue?\';
         TransmissionExistsQst: Label 'A transmission for the period %1 already exists. Do you want to replace it?', Comment = '%1 - period year, e.g. 2024';
         PeriodNoErr: Label 'The period %1 was not found. Make sure it exists on the IRS Reporting Periods page.', Comment = '%1 - period year, e.g. 2024';
+        TransmissionChangedErr: Label 'The transmission changed or no longer exists. Open the transmission again and retry the action.';
 
     trigger OnPostReport()
     var
@@ -57,6 +58,7 @@ report 10034 "Create Transmission IRIS"
         IRSReportingPeriod: Codeunit "IRS Reporting Period";
         ConfirmMgt: Codeunit "Confirm Management";
         PrevPeriodNo: Code[20];
+        ReplacedTransmissions: Dictionary of [Guid, BigInteger];
     begin
         CurrReportingPeriod.Get(PeriodNo);
         PrevPeriodNo := IRSReportingPeriod.GetReportingPeriod(CalcDate('<-1Y>', CurrReportingPeriod."Ending Date"));
@@ -65,11 +67,15 @@ report 10034 "Create Transmission IRIS"
 
         Transmission.SetRange("Period No.", PeriodNo);
         OnPostReportOnBeforeTransmissionFindFirst(Transmission);
-        if Transmission.FindFirst() then
+        if Transmission.FindSet() then begin
+            repeat
+                ReplacedTransmissions.Add(Transmission.SystemId, Transmission.SystemRowVersion);
+            until Transmission.Next() = 0;
             if not ConfirmMgt.GetResponseOrDefault(StrSubstNo(TransmissionExistsQst, PeriodNo), false) then
                 Error('');
+        end;
 
-        FormBoxNotReportedList := DataCheckIRIS.GetFormBoxListWithEmptyAmtXmlElemName(PeriodNo);
+        FormBoxNotReportedList := DataCheckIRIS.GetUnreportedFormBoxes(PeriodNo);
         if FormBoxNotReportedList.Count > 0 then begin
             FormBoxesNotReportedMsg := FormBoxesNotReportedTxt;
             foreach FormBoxNotReported in FormBoxNotReportedList do
@@ -78,8 +84,24 @@ report 10034 "Create Transmission IRIS"
                 Error('');
         end;
 
-        Transmission.DeleteAll(true);
         IRSFormsFacade.CreateTransmission(Transmission, PeriodNo);
+        DeleteReplacedTransmissions(ReplacedTransmissions);
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure DeleteReplacedTransmissions(ReplacedTransmissions: Dictionary of [Guid, BigInteger])
+    var
+        Transmission: Record "Transmission IRIS";
+        TransmissionSystemId: Guid;
+    begin
+        Transmission.LockTable();
+        foreach TransmissionSystemId in ReplacedTransmissions.Keys() do begin
+            if not Transmission.GetBySystemId(TransmissionSystemId) then
+                Error(TransmissionChangedErr);
+            if Transmission.SystemRowVersion <> ReplacedTransmissions.Get(TransmissionSystemId) then
+                Error(TransmissionChangedErr);
+            Transmission.Delete(true);
+        end;
     end;
 
     internal procedure SetPeriod(NewPeriodNo: Text[4])
