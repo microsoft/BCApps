@@ -46,6 +46,7 @@ using Microsoft.Integration.SyncEngine;
 using Microsoft.Intercompany.Inbox;
 using Microsoft.Intercompany.Journal;
 using Microsoft.Intercompany.Outbox;
+using Microsoft.Intercompany.Partner;
 using Microsoft.Inventory.Analysis;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -257,6 +258,7 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeDepreciationBooksGLIntegration();
         UpgradePurchaseLineReceiptOnInvoice();
         UpgradeWarehouseActivitySourceTypeForJobPlanningLine();
+        DisableICPartnerCodeIndexesIfICNotUsed();
     end;
 
     local procedure ClearTemporaryTables()
@@ -4229,6 +4231,20 @@ codeunit 104000 "Upgrade - BaseApp"
             until WarehouseRequest.Next() = 0;
 
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetWarehouseActivitySourceTypeForJobPlanningLineUpgradeTag());
+    end;
+
+    local procedure DisableICPartnerCodeIndexesIfICNotUsed()
+    var
+        ICPartner: Record "IC Partner";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag()) then
+            exit;
+
+        ICPartner.DisableICPartnerCodeIndexesIfICNotUsed();
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag());
     end;
 
 

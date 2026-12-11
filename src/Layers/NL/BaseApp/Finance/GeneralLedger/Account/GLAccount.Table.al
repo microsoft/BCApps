@@ -426,7 +426,7 @@ table 15 "G/L Account"
                                                         "VAT Reporting Date" = field(upperlimit("VAT Reporting Date Filter")),
                                                         "Dimension Set ID" = field("Dimension Set ID Filter")));
             Caption = 'Balance at Date';
-            ToolTip = 'Specifies the G/L account balance on the last date included in the Date Filter field.';
+            ToolTip = 'Specifies the G/L account balance on the last date included in the Date Filter field. A negative balance indicates a credit balance.';
             Editable = false;
             FieldClass = FlowField;
         }
@@ -509,7 +509,7 @@ table 15 "G/L Account"
                                                         "Global Dimension 2 Code" = field("Global Dimension 2 Filter"),
                                                         "Dimension Set ID" = field("Dimension Set ID Filter")));
             Caption = 'Balance';
-            ToolTip = 'Specifies the balance on this account.';
+            ToolTip = 'Specifies the balance on this account. A negative balance indicates a credit balance.';
             Editable = false;
             FieldClass = FlowField;
         }
@@ -847,7 +847,7 @@ table 15 "G/L Account"
                                                                               "VAT Reporting Date" = field(upperlimit("VAT Reporting Date Filter")),
                                                                               "Posting Date" = field(upperlimit("Date Filter"))));
             Caption = 'Add.-Currency Balance at Date';
-            ToolTip = 'Specifies the G/L account balance, in the additional reporting currency, on the last date included in the Date Filter field.';
+            ToolTip = 'Specifies the G/L account balance, in the additional reporting currency, on the last date included in the Date Filter field. A negative balance indicates a credit balance.';
             Editable = false;
             FieldClass = FlowField;
         }
@@ -864,7 +864,7 @@ table 15 "G/L Account"
                                                                               "Global Dimension 1 Code" = field("Global Dimension 1 Filter"),
                                                                               "Global Dimension 2 Code" = field("Global Dimension 2 Filter")));
             Caption = 'Additional-Currency Balance';
-            ToolTip = 'Specifies the balance on this account, in the additional reporting currency.';
+            ToolTip = 'Specifies the balance on this account, in the additional reporting currency. A negative balance indicates a credit balance.';
             Editable = false;
             FieldClass = FlowField;
         }
@@ -922,6 +922,20 @@ table 15 "G/L Account"
             ToolTip = 'Specifies accounts that you often enter in the Bal. Account No. field on intercompany journal or document lines.';
             TableRelation = "IC G/L Account"."No.";
         }
+#if not CLEAN30
+#pragma warning disable AS0136
+#endif
+        /// <summary>
+        /// Excludes default account name description from journal entries when posting transactions.
+        /// </summary>
+        field(70; "Omit Default Descr. in Jnl."; Boolean)
+#if not CLEAN30
+#pragma warning restore AS0136
+#endif
+        {
+            Caption = 'Omit Default Descr. in Jnl.';
+            ToolTip = 'Specifies if the default description is automatically inserted in the Description field on journal lines created for this general ledger account.';
+        }
         /// <summary>
         /// Net change amount in source currency for the account within the specified date filters.
         /// </summary>
@@ -955,7 +969,7 @@ table 15 "G/L Account"
                                                                           "VAT Reporting Date" = field(upperlimit("VAT Reporting Date Filter")),
                                                                           "Posting Date" = field(upperlimit("Date Filter"))));
             Caption = 'Source Curr. Balance at Date';
-            ToolTip = 'Specifies the G/L account foreign currency balance on the last date included in the Date Filter field.';
+            ToolTip = 'Specifies the G/L account foreign currency balance on the last date included in the Date Filter field. A negative balance indicates a credit balance.';
             Editable = false;
             FieldClass = FlowField;
         }
@@ -972,7 +986,7 @@ table 15 "G/L Account"
                                                                           "Global Dimension 1 Code" = field("Global Dimension 1 Filter"),
                                                                           "Global Dimension 2 Code" = field("Global Dimension 2 Filter")));
             Caption = 'Source Currency Balance';
-            ToolTip = 'Specifies the foreign currency balance on the G/L account.';
+            ToolTip = 'Specifies the foreign currency balance on the G/L account. A negative balance indicates a credit balance.';
             Editable = false;
             FieldClass = FlowField;
         }
@@ -1067,10 +1081,6 @@ table 15 "G/L Account"
         {
             Caption = 'API Account Type';
             Editable = false;
-        }
-        field(11400; "Omit Default Descr. in Jnl."; Boolean)
-        {
-            Caption = 'Omit Default Descr. in Jnl.';
         }
     }
 

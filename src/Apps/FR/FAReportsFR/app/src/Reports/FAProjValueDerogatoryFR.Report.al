@@ -1256,16 +1256,14 @@ report 10817 "FA-Proj. Value (Derogatory) FR"
             PeriodLengthDays := 365;
     end;
 
-    [Scope('OnPrem')]
-    procedure SetMandatoryFields(DepreciationBookCodeFrom: Code[10]; StartingDateFrom: Date; EndingDateFrom: Date)
+    internal procedure SetMandatoryFields(DepreciationBookCodeFrom: Code[10]; StartingDateFrom: Date; EndingDateFrom: Date)
     begin
         DeprBookCode := DepreciationBookCodeFrom;
         StartingDate := StartingDateFrom;
         EndingDate := EndingDateFrom;
     end;
 
-    [Scope('OnPrem')]
-    procedure SetPeriodFields(PeriodLengthFrom: Integer; DaysInFirstPeriodFrom: Integer; IncludePostedFromFrom: Date; UseAccountingPeriodFrom: Boolean)
+    internal procedure SetPeriodFields(PeriodLengthFrom: Integer; DaysInFirstPeriodFrom: Integer; IncludePostedFromFrom: Date; UseAccountingPeriodFrom: Boolean)
     begin
         PeriodLengthDays := PeriodLengthFrom;
         DaysInFirstPeriodCount := DaysInFirstPeriodFrom;
@@ -1273,15 +1271,13 @@ report 10817 "FA-Proj. Value (Derogatory) FR"
         UseAccountingPeriodFlag := UseAccountingPeriodFrom;
     end;
 
-    [Scope('OnPrem')]
-    procedure SetTotalFields(GroupTotalsFrom: Option; PrintDetailsFrom: Boolean)
+    internal procedure SetTotalFields(GroupTotalsFrom: Option; PrintDetailsFrom: Boolean)
     begin
         GroupTotalsOption := GroupTotalsFrom;
         PrintDetails := PrintDetailsFrom;
     end;
 
-    [Scope('OnPrem')]
-    procedure SetBudgetField(BudgetNameCodeFrom: Code[10]; BalAccountFrom: Boolean; ProjectedDisposalFrom: Boolean; PrintAmountsPerDateFrom: Boolean)
+    internal procedure SetBudgetField(BudgetNameCodeFrom: Code[10]; BalAccountFrom: Boolean; ProjectedDisposalFrom: Boolean; PrintAmountsPerDateFrom: Boolean)
     begin
         BudgetNameCode := BudgetNameCodeFrom;
         BalAccount := BalAccountFrom;
@@ -1403,4 +1399,3 @@ report 10817 "FA-Proj. Value (Derogatory) FR"
         exit(0);
     end;
 }
-
