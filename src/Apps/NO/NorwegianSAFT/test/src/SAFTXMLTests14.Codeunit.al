@@ -34,11 +34,122 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         Assert: Codeunit Assert;
         IsInitialized: Boolean;
         GenerateSAFTFileImmediatelyQst: Label 'Since you did not schedule the SAF-T file generation, it will be generated immediately which can take a while. Do you want to continue?';
+        RestartExportLineQst: Label 'One or more export lines are in progress or completed.\Do you want to restart the export for this line?';
+        LocalCurrencyMustBeNOKErr: Label 'Local Currency Code must be NOK.';
         TaxInformationXPathLbl: Label '/n1:AuditFile/n1:GeneralLedgerEntries/n1:Journal/n1:Transaction/n1:Line/n1:TaxInformation', Locked = true;
         Mapping13NotDoneErr: Label 'One or more G/L accounts do not have a mapping setup. Open the SAF-T Mapping Setup page for the selected mapping range and map each G/L account either to the category code and mapping number.';
 
     [Test]
+    procedure BlankLocalCurrencyBlocksExport()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+    begin
+        // [SCENARIO] SAF-T 1.4 rejects a blank local currency before creating export lines.
+        CreateExportSetup(SAFTExportHeader);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := '';
+        GeneralLedgerSetup.Modify();
+
+        asserterror SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
+
+        Assert.ExpectedError(LocalCurrencyMustBeNOKErr);
+        SAFTExportLine.SetRange(ID, SAFTExportHeader.ID);
+        Assert.RecordIsEmpty(SAFTExportLine);
+    end;
+
+    [Test]
+    procedure NonNOKLocalCurrencyBlocksExport()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+    begin
+        // [SCENARIO] SAF-T 1.4 rejects a non-NOK local currency before creating export lines.
+        CreateExportSetup(SAFTExportHeader);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'EUR';
+        GeneralLedgerSetup.Modify();
+
+        asserterror SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
+
+        Assert.ExpectedError(LocalCurrencyMustBeNOKErr);
+        SAFTExportLine.SetRange(ID, SAFTExportHeader.ID);
+        Assert.RecordIsEmpty(SAFTExportLine);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    [HandlerFunctions('ConfirmYesHandler')]
+    procedure NonNOKLocalCurrencyBlocksRestart()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+        OriginalTaskID: Guid;
+    begin
+        // [SCENARIO] Changing LCY after a completed export blocks Restart without changing the existing file.
+        CreateExportSetup(SAFTExportHeader);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
+        LibraryVariableStorage.Enqueue(GenerateSAFTFileImmediatelyQst);
+        SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
+        SAFTExportHeader.Find();
+        SAFTExportHeader.TestField(Status, SAFTExportHeader.Status::Completed);
+#pragma warning disable AA0210
+        SAFTExportLine.SetRange("Master Data", false);
+#pragma warning restore AA0210
+        SAFTTestHelper.FindSAFTExportLine(SAFTExportLine, SAFTExportHeader.ID);
+        SAFTExportLine.TestField(Status, SAFTExportLine.Status::Completed);
+        OriginalTaskID := SAFTExportLine."Task ID";
+
+        GeneralLedgerSetup."LCY Code" := 'EUR';
+        GeneralLedgerSetup.Modify();
+        LibraryVariableStorage.Enqueue(RestartExportLineQst);
+        asserterror SAFTExportMgt.RestartTaskOnExportLine(SAFTExportLine);
+
+        Assert.ExpectedError(LocalCurrencyMustBeNOKErr);
+        SAFTExportLine.Find();
+        SAFTExportLine.TestField(Status, SAFTExportLine.Status::Completed);
+        SAFTExportLine.TestField("Task ID", OriginalTaskID);
+        SAFTExportLine.CalcFields("SAF-T File");
+        SAFTExportLine.TestField("SAF-T File");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure NonNOKLocalCurrencyBlocksFileGeneration()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+    begin
+        // [SCENARIO] File generation rechecks LCY in case it changed after foreground validation.
+        CreateExportSetup(SAFTExportHeader);
+        SAFTExportLine.ID := SAFTExportHeader.ID;
+        SAFTExportLine."Line No." := 1;
+        SAFTExportLine.Insert(true);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'EUR';
+        GeneralLedgerSetup.Modify();
+        Commit();
+
+        asserterror Codeunit.Run(Codeunit::"Generate SAF-T 1.4 File", SAFTExportLine);
+
+        Assert.ExpectedError(LocalCurrencyMustBeNOKErr);
+        SAFTExportLine.Find();
+        SAFTExportLine.TestField(Status, SAFTExportLine.Status::"Not Started");
+        SAFTExportLine.CalcFields("SAF-T File");
+        Assert.IsFalse(SAFTExportLine."SAF-T File".HasValue(), 'A non-NOK local currency must not produce a file.');
+    end;
+
+    [Test]
     [HandlerFunctions('MappingErrorPageHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ZeroNetChangeAccountWithoutCategoryBlocksExport()
     begin
         // [SCENARIO] An account with offsetting entries still requires a category for SAF-T 1.4.
@@ -47,6 +158,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
 
     [Test]
     [HandlerFunctions('MappingErrorPageHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ZeroNetChangeAccountWithoutMappingNoBlocksExport()
     begin
         // [SCENARIO] An account with offsetting entries still requires a mapping number for SAF-T 1.4.
@@ -213,6 +325,8 @@ codeunit 148111 "SAF-T XML Tests 1.4"
 
         // [GIVEN] A purchase VAT entry with a foreign source currency and a source tax amount with 18 decimal places.
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
 
         // [WHEN] The linked G/L entry is exported to SAF-T 1.4.
         // [THEN] DebitTaxAmount retains all source currency decimals and DebitNOKTaxAmount matches the VAT entry.
@@ -221,6 +335,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
 
     local procedure CreateZeroNetChangeAccount(var SAFTExportHeader: Record "SAF-T Export Header"; var GLAccount: Record "G/L Account"; var UnusedGLAccount: Record "G/L Account")
     var
+        GeneralLedgerSetup: Record "General Ledger Setup";
         SAFTMappingRange: Record "SAF-T Mapping Range";
         SAFTMappingCategory: Record "SAF-T Mapping Category";
         SAFTMapping: Record "SAF-T Mapping";
@@ -232,6 +347,9 @@ codeunit 148111 "SAF-T XML Tests 1.4"
     begin
         Initialize();
         SAFTTestHelper.SetupMasterData(1, false);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
         LibraryERM.CreateGLAccount(GLAccount);
         LibraryERM.CreateGLAccount(UnusedGLAccount);
         StartingDate := SAFTTestHelper.GetWorkDateInYearWithNoGLEntries();
@@ -404,6 +522,8 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         GeneralLedgerSetup.Get();
         CreateExportSetup(SAFTExportHeader);
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
         Customer.FindFirst();
         GLAccount.FindFirst();
         TransactionNo := GetNextTransactionNo();
@@ -437,9 +557,9 @@ codeunit 148111 "SAF-T XML Tests 1.4"
                 '/n1:AuditFile/n1:GeneralLedgerEntries/n1:Journal/n1:Transaction/n1:Line/n1:' + AmountNode),
             'Currency amount nodes were not exported.');
         Assert.RecordCount(TempXMLBuffer, 2);
-        VerifyAmountChildren(TempAmountXMLBuffer, TempXMLBuffer, Currency.Code, '0.1', '0.123456789012345678', '0.810000007290000072');
+        VerifyAmountChildren(TempAmountXMLBuffer, TempXMLBuffer, Currency."ISO Code", '0.1', '0.123456789012345678', '0.810000007290000072');
         TempXMLBuffer.Next();
-        VerifyAmountChildren(TempAmountXMLBuffer, TempXMLBuffer, Currency.Code, '0.2',
+        VerifyAmountChildren(TempAmountXMLBuffer, TempXMLBuffer, Currency."ISO Code", '0.2',
             '0.246913578024691356', '0.810000007290000072');
     end;
 
@@ -491,6 +611,8 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         SalesHeader.Validate("Prices Including VAT", false);
         if UseForeignCurrency then begin
             LibraryERM.CreateCurrency(Currency);
+            Currency.Validate("ISO Code", 'USD');
+            Currency.Modify(true);
             LibraryERM.CreateExchangeRate(Currency.Code, SalesHeader."Posting Date", 0.5, 0.5);
             SalesHeader.Validate("Currency Code", Currency.Code);
         end;
@@ -553,6 +675,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
 
     local procedure VerifyTaxStructure(var TempXMLBuffer: Record "XML Buffer" temporary; VATEntry: Record "VAT Entry"; IsDebit: Boolean; ExpectNOKAmount: Boolean; SourceCurrencyCode: Code[10]; SourceCurrencyVATAmount: Decimal)
     var
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
         AmountNode: Text;
         NOKAmountNode: Text;
         OppositeAmountNode: Text;
@@ -565,7 +688,7 @@ codeunit 148111 "SAF-T XML Tests 1.4"
         AssertNoNodes(TempXMLBuffer, TaxInformationXPathLbl + '/n1:' + OppositeAmountNode);
         AssertNoNodes(TempXMLBuffer, TaxInformationXPathLbl + '/n1:TaxAmount');
         if SourceCurrencyCode <> '' then begin
-            AssertSingleValue(TempXMLBuffer, TaxInformationXPathLbl + '/n1:' + AmountNode + '/n1:CurrencyCode', SourceCurrencyCode);
+            AssertSingleValue(TempXMLBuffer, TaxInformationXPathLbl + '/n1:' + AmountNode + '/n1:CurrencyCode', SAFTExportMgt.GetISOCurrencyCode(SourceCurrencyCode));
             AssertSingleValue(TempXMLBuffer, TaxInformationXPathLbl + '/n1:' + AmountNode + '/n1:CurrencyAmount',
                 Format(Abs(SourceCurrencyVATAmount), 0, 9));
         end else begin
