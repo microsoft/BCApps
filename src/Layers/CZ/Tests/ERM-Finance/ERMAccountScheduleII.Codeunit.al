@@ -27,6 +27,7 @@
         LibraryUtility: Codeunit "Library - Utility";
         LibraryJournals: Codeunit "Library - Journals";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        CodeCoverageMgt: Codeunit "Code Coverage Mgt.";
         DimFilterErr: Label 'Wrong Dimension filter.';
         DimFilterStrTok: Label '%1 FILTER';
         DimFilterStringTok: Label 'Dimension 1 Filter: %1, Dimension 2 Filter: %2, Dimension 3 Filter: %3, Dimension 4 Filter: %4';
@@ -46,6 +47,11 @@
         SheetNameTok: Label 'Sheet%1', Locked = true;
         SheetNotListedErr: Label 'The sheet selection page must list sheet %1 of the workbook.', Comment = '%1 = Sheet number';
         LastRunByCurrentUserErr: Label 'The Your Last Run value must be calculated for the user in the User Security ID Filter flow filter.';
+        FinancialReportCalculationCountErr: Label 'Visibility-only marking must not repeat financial calculations.';
+        FinancialReportCellValueErr: Label 'The financial report cell value is incorrect.';
+        FinancialReportCellErrorErr: Label 'The financial report cell error state is incorrect.';
+        FinancialReportHiddenRowErr: Label 'A hidden financial report row is visible.';
+        FinancialReportPerformanceMsg: Label 'Financial report performance fixture interaction.', Locked = true;
         IsInitialized: Boolean;
 
     [Test]
@@ -3350,6 +3356,228 @@
         ColumnLayoutPage.Close();
     end;
 
+    [Test]
+    procedure CellCacheReusesFormulaAcrossMarkedOnlyChanges()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        CalculationsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Visibility marking does not discard calculated formula dependencies.
+        Initialize();
+
+        // [GIVEN] A dimension-filtered report "R" with a hidden helper row and two periods.
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        CalculationsBefore := StartFinancialReportCalculationCoverage('OnBeforeCalcGLAcc');
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
+
+        // [WHEN] Only the current row is marked for display and then all rows are reconsidered.
+        AccScheduleLine.Mark(true);
+        AccScheduleLine.MarkedOnly(true);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
+        AccScheduleLine.MarkedOnly(false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] Each of the two account rows was calculated only once.
+        VerifyFinancialReportCalculationCount('OnBeforeCalcGLAcc', CalculationsBefore, 2);
+    end;
+
+    [Test]
+    procedure CellCacheRetainsDivisionErrorAcrossMarkedOnlyChanges()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        CalculationsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A reused formula cell retains its division error when marking changes.
+        Initialize();
+
+        // [GIVEN] A formula "F" divides the hidden helper row by zero.
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        AccScheduleLine.Validate(Totaling, 'A/0');
+        AccScheduleLine.Modify(true);
+        CalculationsBefore := StartFinancialReportCalculationCoverage('OnBeforeCalcGLAcc');
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 0, true, false);
+
+        // [WHEN] Visibility marking is enabled and disabled.
+        AccScheduleLine.Mark(true);
+        AccScheduleLine.MarkedOnly(true);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 0, true, false);
+        AccScheduleLine.MarkedOnly(false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 0, true, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] The helper row was calculated once and every result retained the error.
+        VerifyFinancialReportCalculationCount('OnBeforeCalcGLAcc', CalculationsBefore, 1);
+    end;
+
+    [Test]
+    procedure CellCacheRetainsPeriodErrorAcrossMarkedOnlyChanges()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        CalculationsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A reused cell retains its period error when marking changes.
+        Initialize();
+
+        // [GIVEN] A formula "F" has an invalid calculation period.
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        AccScheduleLine.SetRange("Date Filter", 0D);
+        CalculationsBefore := StartFinancialReportCalculationCoverage('OnAfterCalcCellValue');
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 0, false, true);
+
+        // [WHEN] Visibility marking is enabled and disabled.
+        AccScheduleLine.Mark(true);
+        AccScheduleLine.MarkedOnly(true);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 0, false, true);
+        AccScheduleLine.MarkedOnly(false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 0, false, true);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] The two account cells and their formula were calculated only once.
+        VerifyFinancialReportCalculationCount('OnAfterCalcCellValue', CalculationsBefore, 3);
+    end;
+
+    [Test]
+    procedure FinancialReportOverviewReusesVisibilityCalculations()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+        CalculationsBefore: Integer;
+        StartedAt: DateTime;
+        ElapsedMilliseconds: BigInteger;
+        SqlStatementsBefore: BigInteger;
+        SqlRowsBefore: BigInteger;
+        TelemetryDimensions: Dictionary of [Text, Text];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Display reuses both periods calculated for conditional row visibility.
+        Initialize();
+
+        // [GIVEN] A report "R" has conditional rows and a hidden formula dependency.
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+        CalculationsBefore := StartFinancialReportCalculationCoverage('OnBeforeCalcGLAcc');
+        StartedAt := CurrentDateTime();
+        SqlStatementsBefore := SessionInformation.SqlStatementsExecuted();
+        SqlRowsBefore := SessionInformation.SqlRowsRead();
+
+        // [WHEN] The standard on-screen financial report is opened.
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+
+        // [THEN] Only the conditional account row and formula row are displayed with both periods.
+        VerifyFinancialReportOverviewValues(AccScheduleOverview);
+        AccScheduleOverview.Close();
+        ElapsedMilliseconds := CurrentDateTime() - StartedAt;
+        TelemetryDimensions.Add('ElapsedMilliseconds', Format(ElapsedMilliseconds, 0, 9));
+        TelemetryDimensions.Add('SqlStatementsExecuted', Format(SessionInformation.SqlStatementsExecuted() - SqlStatementsBefore, 0, 9));
+        TelemetryDimensions.Add('SqlRowsRead', Format(SessionInformation.SqlRowsRead() - SqlRowsBefore, 0, 9));
+        Session.LogMessage('FINREP658644', FinancialReportPerformanceMsg, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, TelemetryDimensions);
+        CodeCoverageMgt.StopApplicationCoverage();
+        VerifyFinancialReportCalculationCount('OnBeforeCalcGLAcc', CalculationsBefore, 4);
+    end;
+
+    [Test]
+    procedure CellCacheInvalidatesFinancialFilters()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        AlternateDimensionValueCode: Code[20];
+        CalculationsBefore: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Date and dimension changes invalidate cached financial values.
+        Initialize();
+
+        // [GIVEN] A report "R" has different values by date and dimension.
+        AlternateDimensionValueCode := CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        CalculationsBefore := StartFinancialReportCalculationCoverage('OnBeforeCalcGLAcc');
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
+
+        // [WHEN] The date and then the dimension filter change.
+        AccScheduleLine.SetRange("Date Filter", WorkDate() - 1);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 30, false, false);
+        AccScheduleLine.SetRange("Date Filter", WorkDate());
+        AccScheduleLine.SetRange("Dimension 1 Filter", AlternateDimensionValueCode);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 3000, false, false);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] Each changed context recalculates both account rows, but the unchanged context does not.
+        VerifyFinancialReportCalculationCount('OnBeforeCalcGLAcc', CalculationsBefore, 6);
+    end;
+
+    [Test]
+    procedure CellCacheInvalidatesRowAndColumnDefinitions()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        OtherAccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        OtherColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Different definitions do not reuse another definition's cells with the same keys.
+        Initialize();
+
+        // [GIVEN] A report "R" has a calculated cell.
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        AccScheduleLine.SetRange("Schedule Name");
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
+
+        // [WHEN] Another column definition uses the same line number for a different period.
+        CreateFinancialReportPerformanceComparisonColumn(OtherColumnLayout, ColumnLayout[1]);
+
+        // [THEN] The new column definition returns its own amount.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, OtherColumnLayout, 30, false, false);
+
+        // [WHEN] Another row definition uses the same line number for a different formula.
+        CreateFinancialReportPerformanceLiteralRow(OtherAccScheduleLine, AccScheduleLine);
+
+        // [THEN] The new row definition returns its own amount.
+        VerifyFinancialReportCell(AccSchedManagement, OtherAccScheduleLine, OtherColumnLayout, 1000, false, false);
+    end;
+
+    [Test]
+    procedure CellCacheInvalidatesEffectiveCurrency()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Explicit and column-selected additional currency values do not reuse LCY cells.
+        Initialize();
+
+        // [GIVEN] A report "R" has different LCY and additional-currency amounts.
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
+
+        // [WHEN] Additional currency is requested and then LCY is requested again.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 600, false, false, true);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
+
+        // [WHEN] The column selects additional currency and then returns to LCY.
+        ColumnLayout[1]."Show in ACY" := true;
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 600, false, false);
+        ColumnLayout[1]."Show in ACY" := false;
+
+        // [THEN] The original LCY value is returned rather than a cached additional-currency amount.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
+    end;
+
     local procedure Initialize()
     var
         FinancialReportMgt: Codeunit "Financial Report Mgt.";
@@ -3357,6 +3585,7 @@
         LibraryVariableStorage.Clear();
         Clear(LibraryReportValidation);
         LibrarySetupStorage.Restore();
+        CodeCoverageMgt.StopApplicationCoverage();
 
         if IsInitialized then
             exit;
@@ -3460,6 +3689,101 @@
         ColumnLayout.Validate("Column Header", LibraryUtility.GenerateGUID());
         ColumnLayout.Validate("Column Type", "Column Layout Type"::"Net Change");
         ColumnLayout.Modify(true);
+    end;
+
+    local procedure CreateFinancialReportPerformanceComparisonColumn(var ColumnLayout: Record "Column Layout"; SourceColumnLayout: Record "Column Layout")
+    var
+        ColumnLayoutName: Record "Column Layout Name";
+        ComparisonDateFormula: DateFormula;
+    begin
+        LibraryERM.CreateColumnLayoutName(ColumnLayoutName);
+        ColumnLayout := SourceColumnLayout;
+        ColumnLayout."Column Layout Name" := ColumnLayoutName.Name;
+        Evaluate(ComparisonDateFormula, '<-1D>');
+        ColumnLayout.Validate("Comparison Date Formula", ComparisonDateFormula);
+        ColumnLayout.Insert(true);
+    end;
+
+    local procedure CreateFinancialReportPerformanceEntry(GLAccountNo: Code[20]; DimensionValueCode: Code[20]; PostingDate: Date; Amount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.Init();
+        GLEntry."Entry No." := LibraryUtility.GetNewRecNo(GLEntry, GLEntry.FieldNo("Entry No."));
+        GLEntry.Validate("G/L Account No.", GLAccountNo);
+        GLEntry.Validate("Global Dimension 1 Code", DimensionValueCode);
+        GLEntry."Posting Date" := PostingDate;
+        GLEntry.Amount := Amount;
+        GLEntry."Additional-Currency Amount" := Amount * 2;
+        GLEntry.Insert();
+    end;
+
+    local procedure CreateFinancialReportPerformanceFixture(var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: array[2] of Record "Column Layout"): Code[20]
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        ColumnLayoutName: Record "Column Layout Name";
+        DimensionValue: array[2] of Record "Dimension Value";
+        FinancialReport: Record "Financial Report";
+        GLAccountNo: array[2] of Code[20];
+        ComparisonDateFormula: DateFormula;
+    begin
+        LibraryDimension.CreateDimensionValue(DimensionValue[1], LibraryERM.GetGlobalDimensionCode(1));
+        LibraryDimension.CreateDimensionValue(DimensionValue[2], LibraryERM.GetGlobalDimensionCode(1));
+        GLAccountNo[1] := LibraryERM.CreateGLAccountNo();
+        GLAccountNo[2] := LibraryERM.CreateGLAccountNo();
+        CreateFinancialReportPerformanceEntry(GLAccountNo[1], DimensionValue[1].Code, WorkDate(), 100);
+        CreateFinancialReportPerformanceEntry(GLAccountNo[2], DimensionValue[1].Code, WorkDate(), 200);
+        CreateFinancialReportPerformanceEntry(GLAccountNo[1], DimensionValue[1].Code, WorkDate() - 1, 10);
+        CreateFinancialReportPerformanceEntry(GLAccountNo[2], DimensionValue[1].Code, WorkDate() - 1, 20);
+        CreateFinancialReportPerformanceEntry(GLAccountNo[1], DimensionValue[2].Code, WorkDate(), 1000);
+        CreateFinancialReportPerformanceEntry(GLAccountNo[2], DimensionValue[2].Code, WorkDate(), 2000);
+
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLineWithGLAcc(AccScheduleLine, AccScheduleName.Name, GLAccountNo[1], AccScheduleLine.Show::No);
+        AccScheduleLine.Validate("Row No.", 'A');
+        AccScheduleLine.Validate(Description, 'A');
+        AccScheduleLine.Modify(true);
+        CreateAccScheduleLineWithGLAcc(AccScheduleLine, AccScheduleName.Name, GLAccountNo[2], AccScheduleLine.Show::"If Any Column Not Zero");
+        AccScheduleLine.Validate("Row No.", 'B');
+        AccScheduleLine.Validate(Description, 'B');
+        AccScheduleLine.Modify(true);
+        CreateAccScheduleLine(AccScheduleLine, AccScheduleName.Name, AccScheduleLine."Totaling Type"::Formula, 'A+B');
+        AccScheduleLine.Validate("Row No.", 'F');
+        AccScheduleLine.Validate(Description, 'F');
+        AccScheduleLine.Validate(Show, AccScheduleLine.Show::"If Any Column Not Zero");
+        AccScheduleLine.Modify(true);
+        AccScheduleLine.SetRange("Schedule Name", AccScheduleName.Name);
+        AccScheduleLine.SetRange("Date Filter", WorkDate());
+        AccScheduleLine.SetRange("Dimension 1 Filter", DimensionValue[1].Code);
+
+        LibraryERM.CreateColumnLayoutName(ColumnLayoutName);
+        CreateColumnLayoutLine(ColumnLayout[1], ColumnLayoutName.Name, ColumnLayout[1]."Column Type"::"Net Change", '');
+        CreateColumnLayoutLine(ColumnLayout[2], ColumnLayoutName.Name, ColumnLayout[2]."Column Type"::"Net Change", '');
+        Evaluate(ComparisonDateFormula, '<-1D>');
+        ColumnLayout[2].Validate("Comparison Date Formula", ComparisonDateFormula);
+        ColumnLayout[2].Modify(true);
+
+        FinancialReport.Get(AccScheduleName.Name);
+        FinancialReport.Validate("Financial Report Column Group", ColumnLayoutName.Name);
+        FinancialReport.DateFilter := Format(WorkDate());
+        FinancialReport.Dim1Filter := DimensionValue[1].Code;
+        Clear(FinancialReport.StartDateFilterFormula);
+        Clear(FinancialReport.EndDateFilterFormula);
+        FinancialReport.DateFilterPeriodFormula := '';
+        FinancialReport.Modify(true);
+        exit(DimensionValue[2].Code);
+    end;
+
+    local procedure CreateFinancialReportPerformanceLiteralRow(var AccScheduleLine: Record "Acc. Schedule Line"; var SourceAccScheduleLine: Record "Acc. Schedule Line")
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+    begin
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        AccScheduleLine := SourceAccScheduleLine;
+        AccScheduleLine."Schedule Name" := AccScheduleName.Name;
+        AccScheduleLine.Validate(Totaling, '1000');
+        AccScheduleLine.Insert(true);
+        AccScheduleLine.CopyFilters(SourceAccScheduleLine);
     end;
 
     local procedure CreateLines(AccScheduleName: Record "Acc. Schedule Name"; Totaling: Text[250]; TotalingType: Enum "Acc. Schedule Line Totaling Type"; NumberOfRows: Integer)
@@ -3766,6 +4090,49 @@
             ToColumnLayout.TestField("Column Header", FromColumnLayout."Column Header");
             ToColumnLayout.TestField("Column Type", FromColumnLayout."Column Type");
         until FromColumnLayout.Next() = 0;
+    end;
+
+    local procedure StartFinancialReportCalculationCoverage(CodeLine: Text): Integer
+    var
+        CodeCoverage: Record "Code Coverage";
+    begin
+        CodeCoverageMgt.StartApplicationCoverage();
+        exit(CodeCoverageMgt.GetNoOfHitsCoverageForObject(CodeCoverage."Object Type"::Codeunit, Codeunit::AccSchedManagement, CodeLine));
+    end;
+
+    local procedure VerifyFinancialReportCalculationCount(CodeLine: Text; CalculationsBefore: Integer; ExpectedCount: Integer)
+    var
+        CodeCoverage: Record "Code Coverage";
+    begin
+        Assert.AreEqual(
+            ExpectedCount,
+            CodeCoverageMgt.GetNoOfHitsCoverageForObject(CodeCoverage."Object Type"::Codeunit, Codeunit::AccSchedManagement, CodeLine) - CalculationsBefore,
+            FinancialReportCalculationCountErr);
+    end;
+
+    local procedure VerifyFinancialReportCell(var AccSchedManagement: Codeunit AccSchedManagement; var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; ExpectedAmount: Decimal; ExpectedDivisionError: Boolean; ExpectedPeriodError: Boolean)
+    begin
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount, ExpectedDivisionError, ExpectedPeriodError, false);
+    end;
+
+    local procedure VerifyFinancialReportCell(var AccSchedManagement: Codeunit AccSchedManagement; var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; ExpectedAmount: Decimal; ExpectedDivisionError: Boolean; ExpectedPeriodError: Boolean; CalcAddCurr: Boolean)
+    begin
+        Assert.AreEqual(ExpectedAmount, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, CalcAddCurr), FinancialReportCellValueErr);
+        Assert.AreEqual(ExpectedDivisionError, AccSchedManagement.GetDivisionError(), FinancialReportCellErrorErr);
+        Assert.AreEqual(ExpectedPeriodError, AccSchedManagement.GetPeriodError(), FinancialReportCellErrorErr);
+    end;
+
+    local procedure VerifyFinancialReportOverviewValues(var AccScheduleOverview: TestPage "Acc. Schedule Overview")
+    begin
+        Assert.IsTrue(AccScheduleOverview.First(), RowNotFoundErr);
+        AccScheduleOverview.Description.AssertEquals('B');
+        AccScheduleOverview.ColumnValues1.AssertEquals(200);
+        AccScheduleOverview.ColumnValues2.AssertEquals(20);
+        Assert.IsTrue(AccScheduleOverview.Next(), RowNotFoundErr);
+        AccScheduleOverview.Description.AssertEquals('F');
+        AccScheduleOverview.ColumnValues1.AssertEquals(300);
+        AccScheduleOverview.ColumnValues2.AssertEquals(30);
+        Assert.IsFalse(AccScheduleOverview.Next(), FinancialReportHiddenRowErr);
     end;
 
     local procedure CreateColumnLayoutWithName(ColumnHeader: Text[30]): Code[10]
