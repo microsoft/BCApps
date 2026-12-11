@@ -17,6 +17,7 @@ using System.Utilities;
 codeunit 30199 "Shpfy Authentication Mgt."
 {
     Access = Internal;
+    Permissions = tabledata "Shpfy Store Authentication" = rim;
 
     var
         // https://shopify.dev/api/usage/access-scopes
@@ -43,9 +44,13 @@ codeunit 30199 "Shpfy Authentication Mgt."
         TokenRefreshedTxt: Label 'Refreshed the Shopify expiring offline access token.', Locked = true;
         TokenRefreshTransientTxt: Label 'A transient error occurred while refreshing the Shopify access token. The existing token is still valid and will be retried later.', Locked = true;
         TokenRefreshExpiredTxt: Label 'The Shopify refresh token has expired. The store must be reconnected.', Locked = true;
+        TokenAlreadyReplacedTxt: Label 'A rejected Shopify access token was already replaced by another session or company. The request is retried with the new token.', Locked = true;
+        SharedTokenReplacedTxt: Label 'Request Access replaced the Shopify access token shared by the companies connected to the store.', Locked = true;
+        AccessNotRequestedTxt: Label 'The Shopify store has a shared access token, but this company has not requested access to it.', Locked = true;
         ReconnectRequiredTitleLbl: Label 'Shopify reconnection required';
         ReconnectDetailedLbl: Label 'The stored access token could not be refreshed automatically. This usually means the 90-day refresh window lapsed or access was revoked in Shopify. Choose Reconnect to sign in to Shopify again and restore synchronization.';
         TokenExchangeFailedErr: Label 'Could not obtain an access token from Shopify for store "%1". Please try connecting the store again.', Comment = '%1 = Store';
+        AccessRequestedKeyTok: Label 'AccessRequested(%1)', Comment = '%1 = Store', Locked = true;
 
     [NonDebuggable]
     local procedure GetClientId(): Text
@@ -130,6 +135,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
     [NonDebuggable]
     local procedure GetToken(Store: Text; AuthorizationCode: SecretText)
     var
+        StoreAuthentication: Record "Shpfy Store Authentication";
         RequestBody: JsonObject;
         Credentials: Dictionary of [Text, SecretText];
         ResponseBody: Text;
@@ -142,13 +148,17 @@ codeunit 30199 "Shpfy Authentication Mgt."
         Credentials.Add('$.client_secret', GetClientSecret());
         Credentials.Add('$.code', AuthorizationCode);
 
+        // Lock before the exchange: the new token revokes the old one, so another company must not refresh meanwhile.
+        LockStoreAuthentication(Store.ToLower(), StoreAuthentication);
         StatusCode := ExecuteTokenRequest(Store, RequestBody, Credentials, ResponseBody);
         if not IsSuccessStatusCode(StatusCode) then
             Error(TokenExchangeFailedErr, Store);
         if not ResponseHasAccessToken(ResponseBody) then
             Error(TokenExchangeFailedErr, Store);
 
-        SaveInstalledToken(Store, ResponseBody);
+        SaveInstalledToken(Store, StoreAuthentication, ResponseBody);
+        // Shopify already revoked the previous token, so a later error must not roll back the new one.
+        Commit();
     end;
 
     [NonDebuggable]
@@ -192,23 +202,37 @@ codeunit 30199 "Shpfy Authentication Mgt."
     end;
 
     [NonDebuggable]
-    local procedure SaveInstalledToken(Store: Text; ResponseBody: Text)
+    local procedure SaveInstalledToken(Store: Text; var StoreAuthentication: Record "Shpfy Store Authentication"; ResponseBody: Text)
     var
         RegisteredStoreNew: Record "Shpfy Registered Store New";
     begin
         Store := Store.ToLower();
+        if not StoreAuthentication.GetAccessToken().IsEmpty() then
+            Session.LogMessage('0000X6X', SharedTokenReplacedTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok, 'CompanyHadAccess', Format(IsAccessRequested(Store), 0, 9));
+        SaveTokenResponse(StoreAuthentication, ResponseBody);
+        SetAccessRequested(Store);
         if not RegisteredStoreNew.Get(Store) then begin
             RegisteredStoreNew.Init();
             RegisteredStoreNew.Store := CopyStr(Store, 1, MaxStrLen(RegisteredStoreNew.Store));
             RegisteredStoreNew.Insert();
         end;
         RegisteredStoreNew."Requested Scope" := GetScope();
+        RegisteredStoreNew."Actual Scope" := StoreAuthentication."Actual Scope";
         RegisteredStoreNew.Modify();
-        SaveTokenResponse(RegisteredStoreNew, ResponseBody);
+    end;
+
+    local procedure LockStoreAuthentication(Store: Text; var StoreAuthentication: Record "Shpfy Store Authentication")
+    begin
+        StoreAuthentication.LockTable();
+        if StoreAuthentication.Get(Store) then
+            exit;
+        StoreAuthentication.Init();
+        StoreAuthentication.Store := CopyStr(Store, 1, MaxStrLen(StoreAuthentication.Store));
+        StoreAuthentication.Insert();
     end;
 
     [NonDebuggable]
-    local procedure SaveTokenResponse(var RegisteredStoreNew: Record "Shpfy Registered Store New"; ResponseBody: Text)
+    local procedure SaveTokenResponse(var StoreAuthentication: Record "Shpfy Store Authentication"; ResponseBody: Text)
     var
         JObject: JsonObject;
         JToken: JsonToken;
@@ -239,7 +263,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
                 ActualScope := JValue.AsText();
         end;
         if ActualScope <> '' then
-            RegisteredStoreNew."Actual Scope" := CopyStr(ActualScope, 1, MaxStrLen(RegisteredStoreNew."Actual Scope"));
+            StoreAuthentication."Actual Scope" := CopyStr(ActualScope, 1, MaxStrLen(StoreAuthentication."Actual Scope"));
 
         if JObject.Get('expires_in', JToken) and JToken.IsValue then begin
             JValue := JToken.AsValue();
@@ -247,9 +271,9 @@ codeunit 30199 "Shpfy Authentication Mgt."
                 ExpiresInSeconds := JValue.AsBigInteger();
         end;
         if ExpiresInSeconds > 0 then
-            RegisteredStoreNew."Token Expires At" := AddSeconds(CurrentDateTime(), ExpiresInSeconds)
+            StoreAuthentication."Token Expires At" := AddSeconds(CurrentDateTime(), ExpiresInSeconds)
         else
-            RegisteredStoreNew."Token Expires At" := 0DT;
+            StoreAuthentication."Token Expires At" := 0DT;
 
         if JObject.Get('refresh_token_expires_in', JToken) and JToken.IsValue then begin
             JValue := JToken.AsValue();
@@ -257,13 +281,14 @@ codeunit 30199 "Shpfy Authentication Mgt."
                 RefreshExpiresInSeconds := JValue.AsBigInteger();
         end;
         if RefreshExpiresInSeconds > 0 then
-            RegisteredStoreNew."Refresh Token Expires At" := AddSeconds(CurrentDateTime(), RefreshExpiresInSeconds)
+            StoreAuthentication."Refresh Token Expires At" := AddSeconds(CurrentDateTime(), RefreshExpiresInSeconds)
         else
-            RegisteredStoreNew."Refresh Token Expires At" := 0DT;
+            StoreAuthentication."Refresh Token Expires At" := 0DT;
 
-        RegisteredStoreNew.Modify();
+        StoreAuthentication."Token Generation" := CreateGuid();
+        StoreAuthentication.Modify();
 
-        RegisteredStoreNew.SetAccessToken(AccessToken);
+        StoreAuthentication.SetAccessToken(AccessToken);
 
         if JObject.Get('refresh_token', JToken) and JToken.IsValue then begin
             JValue := JToken.AsValue();
@@ -272,7 +297,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
         end;
         if RefreshTokenText <> '' then begin
             RefreshToken := RefreshTokenText;
-            RegisteredStoreNew.SetRefreshToken(RefreshToken);
+            StoreAuthentication.SetRefreshToken(RefreshToken);
         end;
     end;
 
@@ -280,78 +305,105 @@ codeunit 30199 "Shpfy Authentication Mgt."
     /// Ensures the store has a valid, non-expired offline access token before use: legacy
     /// non-expiring tokens are migrated on first use, expiring tokens refreshed near expiry.
     /// Uses double-checked locking; the row lock is held across the token request so concurrent
-    /// sessions cannot retire each other's refresh token. The lock is per-company.
+    /// sessions cannot retire each other's refresh token. The row is shared by all companies,
+    /// so the lock also serializes refreshes across companies connected to the same store.
     /// </summary>
     /// <param name="Store">The store URL.</param>
     internal procedure EnsureValidAccessToken(Store: Text)
     var
-        RegisteredStoreNew: Record "Shpfy Registered Store New";
+        StoreAuthentication: Record "Shpfy Store Authentication";
     begin
         Store := Store.ToLower();
-        if not RegisteredStoreNew.Get(Store) then
+        if not IsAccessRequested(Store) then
+            exit;
+        if not StoreAuthentication.Get(Store) then
             exit;
 
-        if RegisteredStoreNew.HasRefreshToken() then begin
-            if not TokenNeedsRefresh(RegisteredStoreNew) then
+        if StoreAuthentication.HasRefreshToken() then begin
+            if not TokenNeedsRefresh(StoreAuthentication) then
                 exit;
         end else
-            if not ShouldAttemptMigration(RegisteredStoreNew) then
+            if not ShouldAttemptMigration(StoreAuthentication) then
                 exit;
 
-        RegisteredStoreNew.LockTable();
-        if not RegisteredStoreNew.Get(Store) then
+        StoreAuthentication.LockTable();
+        if not StoreAuthentication.Get(Store) then
             exit;
 
-        if RegisteredStoreNew.HasRefreshToken() then begin
-            if TokenNeedsRefresh(RegisteredStoreNew) then
-                RefreshAccessToken(Store, RegisteredStoreNew, 1);
+        if StoreAuthentication.HasRefreshToken() then begin
+            if TokenNeedsRefresh(StoreAuthentication) then
+                RefreshAccessToken(Store, StoreAuthentication, 1);
         end else
-            TryMigrate(Store, RegisteredStoreNew);
+            TryMigrate(Store, StoreAuthentication);
 
         Commit();
     end;
 
     /// <summary>
     /// Forces a token refresh (or migration) on an unexpected 401, throttled to at most once per
-    /// minute per store. Returns true if a refresh was attempted (caller may retry), false if throttled.
+    /// minute per store. Returns true if the caller may retry: either a refresh was attempted, or the
+    /// rejected token was already replaced by another session or company. Returns false if throttled.
     /// </summary>
     /// <param name="Store">The store URL.</param>
-    internal procedure ForceTokenRefresh(Store: Text): Boolean
+    /// <param name="RejectedGeneration">The token generation that Shopify rejected.</param>
+    internal procedure ForceTokenRefresh(Store: Text; RejectedGeneration: Guid): Boolean
     var
-        RegisteredStoreNew: Record "Shpfy Registered Store New";
+        StoreAuthentication: Record "Shpfy Store Authentication";
     begin
         Store := Store.ToLower();
-        if not RegisteredStoreNew.Get(Store) then
+        if not StoreAuthentication.Get(Store) then
             exit(false);
 
-        if not ShouldForceRefresh(RegisteredStoreNew) then
+        if StoreAuthentication."Token Generation" <> RejectedGeneration then begin
+            LogTokenAlreadyReplaced();
+            exit(true);
+        end;
+        if not ShouldForceRefresh(StoreAuthentication) then
             exit(false);
 
-        RegisteredStoreNew.LockTable();
-        if not RegisteredStoreNew.Get(Store) then
+        StoreAuthentication.LockTable();
+        if not StoreAuthentication.Get(Store) then
             exit(false);
-        if not ShouldForceRefresh(RegisteredStoreNew) then
+        if StoreAuthentication."Token Generation" <> RejectedGeneration then begin
+            LogTokenAlreadyReplaced();
+            exit(true);
+        end;
+        if not ShouldForceRefresh(StoreAuthentication) then
             exit(false);
 
-        RegisteredStoreNew."Last Force Refresh At" := CurrentDateTime();
-        RegisteredStoreNew.Modify();
+        StoreAuthentication."Last Force Refresh At" := CurrentDateTime();
+        StoreAuthentication.Modify();
         // Persist the cooldown before the refresh so a terminal-failure rollback can't discard it.
         Commit();
 
-        if RegisteredStoreNew.HasRefreshToken() then
-            RefreshAccessToken(Store, RegisteredStoreNew, 3)
+        // The commit released the lock, so another session or company may have replaced the token meanwhile.
+        StoreAuthentication.LockTable();
+        if not StoreAuthentication.Get(Store) then
+            exit(false);
+        if StoreAuthentication."Token Generation" <> RejectedGeneration then begin
+            Commit();
+            LogTokenAlreadyReplaced();
+            exit(true);
+        end;
+        if StoreAuthentication.HasRefreshToken() then
+            RefreshAccessToken(Store, StoreAuthentication, 3)
         else
-            TryMigrate(Store, RegisteredStoreNew);
+            TryMigrate(Store, StoreAuthentication);
 
         Commit();
         exit(true);
     end;
 
-    local procedure ShouldForceRefresh(RegisteredStoreNew: Record "Shpfy Registered Store New"): Boolean
+    local procedure LogTokenAlreadyReplaced()
     begin
-        if RegisteredStoreNew."Last Force Refresh At" = 0DT then
+        Session.LogMessage('0000X6Y', TokenAlreadyReplacedTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
+    end;
+
+    local procedure ShouldForceRefresh(StoreAuthentication: Record "Shpfy Store Authentication"): Boolean
+    begin
+        if StoreAuthentication."Last Force Refresh At" = 0DT then
             exit(true);
-        exit(CurrentDateTime() - RegisteredStoreNew."Last Force Refresh At" >= GetForceRefreshCooldown());
+        exit(CurrentDateTime() - StoreAuthentication."Last Force Refresh At" >= GetForceRefreshCooldown());
     end;
 
     local procedure GetForceRefreshCooldown(): Duration
@@ -359,23 +411,23 @@ codeunit 30199 "Shpfy Authentication Mgt."
         exit(60 * 1000); // Force a reactive refresh for a store at most once per minute.
     end;
 
-    local procedure TryMigrate(Store: Text; var RegisteredStoreNew: Record "Shpfy Registered Store New")
+    local procedure TryMigrate(Store: Text; var StoreAuthentication: Record "Shpfy Store Authentication")
     begin
         // Throttle migration attempts: a legacy store has no refresh token, so without this guard
         // every API call in a sync loop would re-attempt a failing migration (lock + HTTP + commit).
-        if not ShouldAttemptMigration(RegisteredStoreNew) then
+        if not ShouldAttemptMigration(StoreAuthentication) then
             exit;
-        RegisteredStoreNew."Last Migration Attempt" := CurrentDateTime();
-        RegisteredStoreNew.Modify();
-        if not RegisteredStoreNew.GetAccessToken().IsEmpty() then
-            MigrateToExpiringToken(Store, RegisteredStoreNew);
+        StoreAuthentication."Last Migration Attempt" := CurrentDateTime();
+        StoreAuthentication.Modify();
+        if not StoreAuthentication.GetAccessToken().IsEmpty() then
+            MigrateToExpiringToken(Store, StoreAuthentication);
     end;
 
-    local procedure ShouldAttemptMigration(RegisteredStoreNew: Record "Shpfy Registered Store New"): Boolean
+    local procedure ShouldAttemptMigration(StoreAuthentication: Record "Shpfy Store Authentication"): Boolean
     begin
-        if RegisteredStoreNew."Last Migration Attempt" = 0DT then
+        if StoreAuthentication."Last Migration Attempt" = 0DT then
             exit(true);
-        exit(CurrentDateTime() - RegisteredStoreNew."Last Migration Attempt" >= GetMigrationCooldown());
+        exit(CurrentDateTime() - StoreAuthentication."Last Migration Attempt" >= GetMigrationCooldown());
     end;
 
     local procedure GetMigrationCooldown(): Duration
@@ -384,7 +436,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
     end;
 
     [NonDebuggable]
-    local procedure MigrateToExpiringToken(Store: Text; var RegisteredStoreNew: Record "Shpfy Registered Store New")
+    local procedure MigrateToExpiringToken(Store: Text; var StoreAuthentication: Record "Shpfy Store Authentication")
     var
         RequestBody: JsonObject;
         Credentials: Dictionary of [Text, SecretText];
@@ -399,21 +451,21 @@ codeunit 30199 "Shpfy Authentication Mgt."
         RequestBody.Add('requested_token_type', OfflineAccessTokenTypeTok);
         RequestBody.Add('expiring', 1);
         Credentials.Add('$.client_secret', GetClientSecret());
-        Credentials.Add('$.subject_token', RegisteredStoreNew.GetAccessToken());
+        Credentials.Add('$.subject_token', StoreAuthentication.GetAccessToken());
 
         StatusCode := ExecuteTokenRequest(Store, RequestBody, Credentials, ResponseBody);
 
         // Migration is best-effort: the non-expiring token still works until January 1, 2027,
         // so a transient failure must not break the connector. On success the old token is revoked.
         if IsSuccessStatusCode(StatusCode) and ResponseHasAccessToken(ResponseBody) then begin
-            SaveTokenResponse(RegisteredStoreNew, ResponseBody);
+            SaveTokenResponse(StoreAuthentication, ResponseBody);
             Session.LogMessage('0000UIW', TokenMigratedTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
         end else
             Session.LogMessage('0000UIX', TokenMigrationFailedTxt, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
     end;
 
     [NonDebuggable]
-    local procedure RefreshAccessToken(Store: Text; var RegisteredStoreNew: Record "Shpfy Registered Store New"; MaxAttempts: Integer)
+    local procedure RefreshAccessToken(Store: Text; var StoreAuthentication: Record "Shpfy Store Authentication"; MaxAttempts: Integer)
     var
         RequestBody: JsonObject;
         Credentials: Dictionary of [Text, SecretText];
@@ -421,7 +473,7 @@ codeunit 30199 "Shpfy Authentication Mgt."
         StatusCode: Integer;
         Attempt: Integer;
     begin
-        if RefreshTokenExpired(RegisteredStoreNew) then begin
+        if RefreshTokenExpired(StoreAuthentication) then begin
             Session.LogMessage('0000UIY', TokenRefreshExpiredTxt, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
             Error(CreateReconnectErrorInfo(Store));
         end;
@@ -435,12 +487,12 @@ codeunit 30199 "Shpfy Authentication Mgt."
             RequestBody.Add('refresh_token', '');
             Credentials.Add('$.client_secret', GetClientSecret());
             // Retry reuses the SAME refresh token: Shopify returns the same response for up to 1 hour.
-            Credentials.Add('$.refresh_token', RegisteredStoreNew.GetRefreshToken());
+            Credentials.Add('$.refresh_token', StoreAuthentication.GetRefreshToken());
 
             StatusCode := ExecuteTokenRequest(Store, RequestBody, Credentials, ResponseBody);
 
             if IsSuccessStatusCode(StatusCode) and ResponseHasAccessToken(ResponseBody) then begin
-                SaveTokenResponse(RegisteredStoreNew, ResponseBody);
+                SaveTokenResponse(StoreAuthentication, ResponseBody);
                 Session.LogMessage('0000UIZ', TokenRefreshedTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
                 exit;
             end;
@@ -457,27 +509,27 @@ codeunit 30199 "Shpfy Authentication Mgt."
 
         // Transient failures only (refresh token still valid, no 401): temporary Shopify/network
         // problem, not a reconnect. Error only if the current token is already expired.
-        if TokenExpired(RegisteredStoreNew) then
+        if TokenExpired(StoreAuthentication) then
             Error(TokenRefreshTransientErr, Store);
         Session.LogMessage('0000UJ1', TokenRefreshTransientTxt, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
     end;
 
-    local procedure TokenNeedsRefresh(RegisteredStoreNew: Record "Shpfy Registered Store New"): Boolean
+    local procedure TokenNeedsRefresh(StoreAuthentication: Record "Shpfy Store Authentication"): Boolean
     begin
         // A non-expiring token (no expiry recorded) never needs refreshing.
-        if RegisteredStoreNew."Token Expires At" = 0DT then
+        if StoreAuthentication."Token Expires At" = 0DT then
             exit(false);
-        exit(CurrentDateTime() + GetRefreshBufferMs() >= RegisteredStoreNew."Token Expires At");
+        exit(CurrentDateTime() + GetRefreshBufferMs() >= StoreAuthentication."Token Expires At");
     end;
 
-    local procedure TokenExpired(RegisteredStoreNew: Record "Shpfy Registered Store New"): Boolean
+    local procedure TokenExpired(StoreAuthentication: Record "Shpfy Store Authentication"): Boolean
     begin
-        exit((RegisteredStoreNew."Token Expires At" <> 0DT) and (CurrentDateTime() >= RegisteredStoreNew."Token Expires At"));
+        exit((StoreAuthentication."Token Expires At" <> 0DT) and (CurrentDateTime() >= StoreAuthentication."Token Expires At"));
     end;
 
-    local procedure RefreshTokenExpired(RegisteredStoreNew: Record "Shpfy Registered Store New"): Boolean
+    local procedure RefreshTokenExpired(StoreAuthentication: Record "Shpfy Store Authentication"): Boolean
     begin
-        exit((RegisteredStoreNew."Refresh Token Expires At" <> 0DT) and (CurrentDateTime() >= RegisteredStoreNew."Refresh Token Expires At"));
+        exit((StoreAuthentication."Refresh Token Expires At" <> 0DT) and (CurrentDateTime() >= StoreAuthentication."Refresh Token Expires At"));
     end;
 
     local procedure GetRefreshBufferMs(): Duration
@@ -519,10 +571,52 @@ codeunit 30199 "Shpfy Authentication Mgt."
     internal procedure AccessTokenExist(Store: Text): Boolean
     var
         RegisteredStoreNew: Record "Shpfy Registered Store New";
+        StoreAuthentication: Record "Shpfy Store Authentication";
     begin
+        if not IsAccessRequested(Store) then
+            exit(false);
         if RegisteredStoreNew.Get(Store) then
             if RegisteredStoreNew."Requested Scope" = GetScope() then
-                exit(not RegisteredStoreNew.GetAccessToken().IsEmpty());
+                if StoreAuthentication.Get(Store) then
+                    exit(not StoreAuthentication.GetAccessToken().IsEmpty());
+    end;
+
+    /// <summary>
+    /// Returns the access token shared by all companies connected to the store, and its generation.
+    /// Returns an empty token if the current company has not requested access to the store.
+    /// </summary>
+    /// <param name="Store">The store URL.</param>
+    /// <param name="TokenGeneration">Identifies the returned token; pass it to ForceTokenRefresh if Shopify rejects it.</param>
+    [NonDebuggable]
+    internal procedure GetAccessToken(Store: Text; var TokenGeneration: Guid) AccessToken: SecretText
+    var
+        StoreAuthentication: Record "Shpfy Store Authentication";
+    begin
+        if not IsAccessRequested(Store) then begin
+            if StoreAuthentication.Get(Store.ToLower()) then
+                if not StoreAuthentication.GetAccessToken().IsEmpty() then
+                    Session.LogMessage('0000X6Z', AccessNotRequestedTxt, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
+            exit;
+        end;
+        if not StoreAuthentication.Get(Store.ToLower()) then
+            exit;
+        TokenGeneration := StoreAuthentication."Token Generation";
+        AccessToken := StoreAuthentication.GetAccessToken();
+    end;
+
+    /// <summary>
+    /// Marks that the current company requested access through Shopify and may use the shared token.
+    /// Kept in app-private company storage, so writing to the registration tables cannot fake it.
+    /// </summary>
+    /// <param name="Store">The store URL.</param>
+    internal procedure SetAccessRequested(Store: Text)
+    begin
+        IsolatedStorage.Set(StrSubstNo(AccessRequestedKeyTok, Store.ToLower()), Store.ToLower(), DataScope::Company);
+    end;
+
+    local procedure IsAccessRequested(Store: Text): Boolean
+    begin
+        exit(IsolatedStorage.Contains(StrSubstNo(AccessRequestedKeyTok, Store.ToLower()), DataScope::Company));
     end;
 
     /// <summary>
@@ -532,14 +626,14 @@ codeunit 30199 "Shpfy Authentication Mgt."
     /// <param name="Store">The store URL.</param>
     internal procedure IsRefreshTokenExpired(Store: Text): Boolean
     var
-        RegisteredStoreNew: Record "Shpfy Registered Store New";
+        StoreAuthentication: Record "Shpfy Store Authentication";
     begin
         Store := Store.ToLower();
-        if not RegisteredStoreNew.Get(Store) then
+        if not StoreAuthentication.Get(Store) then
             exit(false);
-        if not RegisteredStoreNew.HasRefreshToken() then
+        if not StoreAuthentication.HasRefreshToken() then
             exit(false);
-        exit(RefreshTokenExpired(RegisteredStoreNew));
+        exit(RefreshTokenExpired(StoreAuthentication));
     end;
 
     internal procedure ReconnectFromNotification(ReconnectNotification: Notification)

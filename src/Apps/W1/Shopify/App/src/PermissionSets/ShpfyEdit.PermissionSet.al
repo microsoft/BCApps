@@ -78,6 +78,7 @@ permissionset 30102 "Shpfy - Edit"
         tabledata "Shpfy Shop Location" = IMD,
         tabledata "Shpfy Skipped Record" = IMD,
         tabledata "Shpfy Staff Member" = IMD,
+        tabledata "Shpfy Store Authentication" = imd,
         tabledata "Shpfy Synchronization Info" = IMD,
         tabledata "Shpfy Tag" = IMD,
         tabledata "Shpfy Tax Area" = IMD,

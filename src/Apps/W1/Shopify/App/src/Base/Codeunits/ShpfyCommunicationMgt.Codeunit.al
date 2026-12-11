@@ -281,12 +281,13 @@ codeunit 30103 "Shpfy Communication Mgt."
         HttpResponseMessage: HttpResponseMessage;
         RetryCounter: Integer;
         Sent: Boolean;
+        TokenGeneration: Guid;
     begin
         FeatureTelemetry.LogUptake('0000HUV', 'Shopify', Enum::"Feature Uptake Status"::Used);
         if CheckOutgoingRequest then
             CheckOutgoingRequests(Url, Method, Request);
 
-        CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage);
+        CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage, TokenGeneration);
 
         Wait := 100;
 
@@ -301,11 +302,11 @@ codeunit 30103 "Shpfy Communication Mgt."
 
         Sent := HttpClient.Send(HttpRequestMessage, HttpResponseMessage);
         if Sent then begin
-            if HandleUnauthorizedResponse(HttpResponseMessage) then begin
+            if HandleUnauthorizedResponse(HttpResponseMessage, TokenGeneration) then begin
                 Clear(HttpClient);
                 Clear(HttpRequestMessage);
                 Clear(HttpResponseMessage);
-                CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage);
+                CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage, TokenGeneration);
                 Sent := HttpClient.Send(HttpRequestMessage, HttpResponseMessage);
             end;
             Clear(RetryCounter);
@@ -316,7 +317,7 @@ codeunit 30103 "Shpfy Communication Mgt."
                 Clear(HttpClient);
                 Clear(HttpRequestMessage);
                 Clear(HttpResponseMessage);
-                CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage);
+                CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage, TokenGeneration);
                 Sent := HttpClient.Send(HttpRequestMessage, HttpResponseMessage);
             end;
         end;
@@ -408,7 +409,8 @@ codeunit 30103 "Shpfy Communication Mgt."
     /// <param name="Method">Parameter of type Text.</param>
     /// <param name="Request">Parameter of type Text.</param>
     /// <param name="HttpRequestMsg">Parameter of type HttpRequestMessage.</param>
-    local procedure CreateHttpRequestMessage(Url: text; Method: Text; Request: Text; var HttpRequestMsg: HttpRequestMessage)
+    /// <param name="TokenGeneration">Returns the generation of the access token added to the request.</param>
+    local procedure CreateHttpRequestMessage(Url: text; Method: Text; Request: Text; var HttpRequestMsg: HttpRequestMessage; var TokenGeneration: Guid)
     var
         HttpContent: HttpContent;
         ContentHttpHeaders: HttpHeaders;
@@ -418,7 +420,7 @@ codeunit 30103 "Shpfy Communication Mgt."
         HttpRequestMsg.SetRequestUri(url);
         HttpRequestMsg.GetHeaders(HttpHeaders);
 
-        AccessToken := GetAccessToken(Shop);
+        AccessToken := GetAccessToken(Shop, TokenGeneration);
 
         HttpHeaders.Add('X-Shopify-Access-Token', AccessToken);
         HttpRequestMsg.Method := Method;
@@ -433,17 +435,17 @@ codeunit 30103 "Shpfy Communication Mgt."
         end;
     end;
 
-    local procedure GetAccessToken(var ShopifyShop: Record "Shpfy Shop"): SecretText
+    local procedure GetAccessToken(var ShopifyShop: Record "Shpfy Shop"; var TokenGeneration: Guid): SecretText
     var
         Store: Text;
     begin
         ShopifyShop.Testfield(Enabled, true);
         Store := ShopifyShop.GetStoreName();
         if Store <> '' then
-            exit(GetAccessToken(Store));
+            exit(GetAccessToken(Store, TokenGeneration));
     end;
 
-    local procedure GetAccessToken(Store: Text): SecretText
+    local procedure GetAccessToken(Store: Text; var TokenGeneration: Guid): SecretText
     var
         RegisteredStoreNew: Record "Shpfy Registered Store New";
         AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
@@ -454,7 +456,7 @@ codeunit 30103 "Shpfy Communication Mgt."
         AuthenticationMgt.EnsureValidAccessToken(Store);
         if RegisteredStoreNew.Get(Store) then
             if RegisteredStoreNew."Requested Scope" = AuthenticationMgt.GetScope() then begin
-                AccessToken := RegisteredStoreNew.GetAccessToken();
+                AccessToken := AuthenticationMgt.GetAccessToken(Store, TokenGeneration);
                 if not AccessToken.IsEmpty() then
                     exit(AccessToken)
                 else
@@ -607,19 +609,19 @@ codeunit 30103 "Shpfy Communication Mgt."
         end;
     end;
 
-    local procedure HandleUnauthorizedResponse(HttpResponseMessage: HttpResponseMessage): Boolean
+    local procedure HandleUnauthorizedResponse(HttpResponseMessage: HttpResponseMessage; TokenGeneration: Guid): Boolean
     var
         AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
         Store: Text;
     begin
-        // An expiring offline token may have been retired unexpectedly. Force a single refresh
-        // (or migration) so the request can be retried with a fresh token.
+        // An expiring offline token may have been retired unexpectedly, e.g. by another company
+        // reconnecting the store. Retry with the newer token, or force a single refresh (or migration).
         if HttpResponseMessage.HttpStatusCode() <> 401 then
             exit(false);
         Store := Shop.GetStoreName();
         if Store = '' then
             exit(false);
-        exit(AuthenticationMgt.ForceTokenRefresh(Store));
+        exit(AuthenticationMgt.ForceTokenRefresh(Store, TokenGeneration));
     end;
 
     /// <summary> 

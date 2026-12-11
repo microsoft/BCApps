@@ -78,6 +78,7 @@ permissionset 30100 "Shpfy - Read"
         tabledata "Shpfy Shop Location" = R,
         tabledata "Shpfy Skipped Record" = R,
         tabledata "Shpfy Staff Member" = R,
+        tabledata "Shpfy Store Authentication" = R,
         tabledata "Shpfy Synchronization Info" = R,
         tabledata "Shpfy Tag" = R,
         tabledata "Shpfy Tax Area" = R,

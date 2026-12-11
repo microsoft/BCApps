@@ -25,7 +25,8 @@ for every API interaction (`OnClientSend`, `OnClientPost`, `OnClientGet`,
 request via `ShpfyAuthenticationMgt.EnsureValidAccessToken` (refresh a
 near-expiry token or migrate a legacy non-expiring one, on demand), and
 `ExecuteWebRequest` forces a single token refresh and retry on an
-unexpected 401. A lapsed 90-day refresh token is terminal: the Shop Card
+unexpected 401, or just retries if another company already replaced the
+token. A lapsed 90-day refresh token is terminal: the Shop Card
 shows a reconnect notification. See the app-level business-logic.md for
 the full token lifecycle.
 
