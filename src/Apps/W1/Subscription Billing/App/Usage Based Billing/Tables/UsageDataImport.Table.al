@@ -180,7 +180,7 @@ table 8013 "Usage Data Import"
     begin
         OnDeleteUsageDataBillingLines();
 
-        if UsageDataSupplier.Get("Supplier No.") then begin
+        if UsageDataSupplier.Get("Supplier No.") and ImportedDataCanBeRecreated() then begin
             UsageDataProcessing := UsageDataSupplier.Type;
             UsageDataProcessing.DeleteImportedData(Rec);
         end;
@@ -190,6 +190,14 @@ table 8013 "Usage Data Import"
         Rec."Processing Step" := "Processing Step"::None;
         Rec.SetReason('');
         Rec.Modify(false);
+    end;
+
+    local procedure ImportedDataCanBeRecreated(): Boolean
+    var
+        UsageDataBlob: Record "Usage Data Blob";
+    begin
+        UsageDataBlob.SetRange("Usage Data Import Entry No.", Rec."Entry No.");
+        exit(not UsageDataBlob.IsEmpty());
     end;
 
     local procedure CheckAndDeleteUsageDataBilling()
