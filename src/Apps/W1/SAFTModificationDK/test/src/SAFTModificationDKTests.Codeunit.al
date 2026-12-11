@@ -1312,6 +1312,151 @@ codeunit 148057 "SAF-T Modification DK Tests"
             AuditFileExportHeader, 3, InvoiceXPath + '[n:TaxCode="' + FirstVATPostingSetup."Sales Tax Code SAF-T" + '"]/n:TaxType', 'VAT');
         VerifyAuditFileNodeValue(
             AuditFileExportHeader, 3, InvoiceXPath + '[n:TaxCode="' + SecondVATPostingSetup."Sales Tax Code SAF-T" + '"]/n:TaxType', 'VAT');
+
+        // [THEN] The tax totals of each tax code have the VAT rate, the tax base and the tax amount of the invoice lines with this tax code
+        VerifyTaxTotalsOfInvoiceWithoutVATEntries(AuditFileExportHeader, InvoiceXPath, InvoiceNo, FirstVATPostingSetup);
+        VerifyTaxTotalsOfInvoiceWithoutVATEntries(AuditFileExportHeader, InvoiceXPath, InvoiceNo, SecondVATPostingSetup);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure TaxTotalsOfPurchaseDocumentsWithReverseChargeVATAreRoundedWithAmountRoundingPrecision()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        LibraryERM: Codeunit "Library - ERM";
+        VendorNo: Code[20];
+        ItemNo: Code[20];
+        DocumentNo: Code[20];
+        DocumentNos: List of [Code[20]];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Reverse charge VAT in the tax totals of purchase documents without VAT entries is rounded with the amount rounding precision of the local currency
+        InitializeSAFTExport();
+
+        // [GIVEN] Amount rounding precision 0.05 of the local currency
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Amount Rounding Precision" := 0.05;
+        GeneralLedgerSetup.Modify();
+
+        // [GIVEN] VAT posting setup "S" with reverse charge VAT of 25 %
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT", 25);
+        VATPostingSetup.Validate("Reverse Chrg. VAT Acc.", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Modify(true);
+        SetupVATPostingSetupsForSAFT();
+        VATPostingSetup.Get(VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+
+        // [GIVEN] Posted purchase invoice and credit memo with "S" and amount 100.05, posted with VAT 25.00, without VAT entries
+        VendorNo := CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        ItemNo := CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group");
+        DocumentNos.Add(PostPurchaseDocumentWithDirectUnitCost(Enum::"Purchase Document Type"::Invoice, VendorNo, ItemNo, 100.05));
+        DocumentNos.Add(PostPurchaseDocumentWithDirectUnitCost(Enum::"Purchase Document Type"::"Credit Memo", VendorNo, ItemNo, 100.05));
+        foreach DocumentNo in DocumentNos do
+            DeleteVATEntriesOfDocument(DocumentNo);
+
+        // [WHEN] Export the audit file
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The tax totals of both documents have the tax base 100.05 and the posted VAT 25.00 instead of 25.01
+        foreach DocumentNo in DocumentNos do begin
+            VerifyAuditFileNodeDecimalValue(
+                AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(DocumentNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxBase', 100.05);
+            VerifyAuditFileNodeDecimalValue(
+                AuditFileExportHeader, 3, GetPurchaseTaxTotalsXPath(DocumentNo, VATPostingSetup."Purchase Tax Code SAF-T") + '/n:TaxAmount/n:Amount', 25);
+        end;
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure InvoiceLinesOfGLAccountsHaveNoProductCodeInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        ItemNo: Code[20];
+        SalesInvoiceNo: Code[20];
+        SalesCreditMemoNo: Code[20];
+        PurchaseInvoiceNo: Code[20];
+        PurchaseCreditMemoNo: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Only invoice lines of items and resources have a product code, because only items and resources are exported as products
+        InitializeSAFTExport();
+
+        // [GIVEN] Posted sales and purchase invoices and credit memos, each with an item line of item "I" and a G/L account line
+        ItemNo := CreateItemWithDescription();
+        SalesInvoiceNo := PostSalesDocumentWithGLAccountLine(Enum::"Sales Document Type"::Invoice, CreateDanishCustomer(), ItemNo);
+        SalesCreditMemoNo := PostSalesDocumentWithGLAccountLine(Enum::"Sales Document Type"::"Credit Memo", CreateDanishCustomer(), ItemNo);
+        PurchaseInvoiceNo := PostPurchaseDocumentWithGLAccountLine(Enum::"Purchase Document Type"::Invoice, CreateDanishVendor(), ItemNo);
+        PurchaseCreditMemoNo := PostPurchaseDocumentWithGLAccountLine(Enum::"Purchase Document Type"::"Credit Memo", CreateDanishVendor(), ItemNo);
+
+        // [WHEN] Export the audit file
+        // [THEN] The audit files meet the key constraints of the schema, so the product code of each invoice line refers to a product
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The item lines have the product code "I" and the G/L account lines have no product code
+        VerifyInvoiceLineProductCodes(AuditFileExportHeader, 'SalesInvoices', SalesInvoiceNo, ItemNo);
+        VerifyInvoiceLineProductCodes(AuditFileExportHeader, 'SalesInvoices', SalesCreditMemoNo, ItemNo);
+        VerifyInvoiceLineProductCodes(AuditFileExportHeader, 'PurchaseInvoices', PurchaseInvoiceNo, ItemNo);
+        VerifyInvoiceLineProductCodes(AuditFileExportHeader, 'PurchaseInvoices', PurchaseCreditMemoNo, ItemNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure TaxTotalsOfPurchaseDocumentsWithReverseChargeVATWithoutVATEntriesInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchInvLine: Record "Purch. Inv. Line";
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        LibraryERM: Codeunit "Library - ERM";
+        VendorNo: Code[20];
+        ItemNo: Code[20];
+        InvoiceNo: Code[20];
+        CreditMemoNo: Code[20];
+        TaxTotalsXPath: Text;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Tax totals of purchase invoices and credit memos with reverse charge VAT and without VAT entries have the VAT of the VAT posting setup
+        InitializeSAFTExport();
+
+        // [GIVEN] VAT posting setup "S" with reverse charge VAT of 25 %
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT", 25);
+        VATPostingSetup.Validate("Reverse Chrg. VAT Acc.", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Modify(true);
+        SetupVATPostingSetupsForSAFT();
+        VATPostingSetup.Get(VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+
+        // [GIVEN] Posted purchase invoice "I" and credit memo "C" with "S", without VAT entries, for example after VAT date compression
+        VendorNo := CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group");
+        ItemNo := CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group");
+        InvoiceNo := PostPurchaseDocument(Enum::"Purchase Document Type"::Invoice, VendorNo, ItemNo, WorkDate(), '');
+        CreditMemoNo := PostPurchaseDocument(Enum::"Purchase Document Type"::"Credit Memo", VendorNo, ItemNo, WorkDate(), '');
+        DeleteVATEntriesOfDocument(InvoiceNo);
+        DeleteVATEntriesOfDocument(CreditMemoNo);
+
+        // [WHEN] Export the audit file
+        ExportAndVerifySAFTFiles(AuditFileExportHeader, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false, 3);
+
+        // [THEN] The tax totals of "I" and "C" have the VAT rate of "S" and the reverse charge VAT of their tax base
+        PurchInvLine.SetRange("Document No.", InvoiceNo);
+        PurchInvLine.FindFirst();
+        TaxTotalsXPath :=
+            '/n:AuditFile/n:SourceDocuments/n:PurchaseInvoices/n:Invoice[n:InvoiceNo="' + InvoiceNo + '"]/n:DocumentTotals/n:TaxInformationTotals[n:TaxCode="' +
+            VATPostingSetup."Purchase Tax Code SAF-T" + '"]';
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxPercentage', VATPostingSetup."VAT %");
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxBase', PurchInvLine."VAT Base Amount");
+        VerifyAuditFileNodeDecimalValue(
+            AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxAmount/n:Amount', Round(PurchInvLine."VAT Base Amount" * VATPostingSetup."VAT %" / 100, 0.01));
+
+        PurchCrMemoLine.SetRange("Document No.", CreditMemoNo);
+        PurchCrMemoLine.FindFirst();
+        TaxTotalsXPath :=
+            '/n:AuditFile/n:SourceDocuments/n:PurchaseInvoices/n:Invoice[n:InvoiceNo="' + CreditMemoNo + '"]/n:DocumentTotals/n:TaxInformationTotals[n:TaxCode="' +
+            VATPostingSetup."Purchase Tax Code SAF-T" + '"]';
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxPercentage', VATPostingSetup."VAT %");
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxBase', PurchCrMemoLine."VAT Base Amount");
+        VerifyAuditFileNodeDecimalValue(
+            AuditFileExportHeader, 3, TaxTotalsXPath + '/n:TaxAmount/n:Amount', Round(PurchCrMemoLine."VAT Base Amount" * VATPostingSetup."VAT %" / 100, 0.01));
     end;
 
     [Test]
@@ -1381,6 +1526,74 @@ codeunit 148057 "SAF-T Modification DK Tests"
     end;
 
     [Test]
+    procedure DataCheckIgnoresCustomerDataWhenCustomersAreNotExportedInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        Customer: Record Customer;
+        CustomerPostingGroup: Record "Customer Posting Group";
+        CustomerBankAccount: Record "Customer Bank Account";
+        Assert: Codeunit Assert;
+        LibraryUtility: Codeunit "Library - Utility";
+        GLAccountMappingCode: Code[20];
+        DataCheckErrors: Text;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Data check does not report the receivables account, the address and the bank account of a customer when no section exports them
+        InitializeSAFTExport();
+
+        // [GIVEN] Customer "C" with a posted sales invoice in the period
+        Customer.Get(CreateDanishCustomer());
+        PostSalesInvoice(Customer."No.", '');
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+
+        // [GIVEN] "C" has an unmapped receivables account "R", no city and bank account "B" without IBAN and bank branch number
+        CreateCustomerPostingGroupWithNewAccount(CustomerPostingGroup);
+        Customer."Customer Posting Group" := CustomerPostingGroup.Code;
+        Customer.City := '';
+        Customer.Modify();
+        CustomerBankAccount.Init();
+        CustomerBankAccount."Customer No." := Customer."No.";
+        CustomerBankAccount.Code := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(CustomerBankAccount.Code));
+        CustomerBankAccount.Insert();
+
+        // [GIVEN] Export of customers, sales invoices and payments is disabled
+        SetExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Customers, false);
+        SetExportDataTypeEnabled(Enum::"Audit File Export Data Type"::SalesInvoices, false);
+        SetExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Payments, false);
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
+        DataCheckErrors := GetDataCheckErrors(AuditFileExportHeader);
+
+        // [THEN] Data check does not report "R", the city of "C" and "B"
+        Assert.IsFalse(
+            DataCheckErrors.Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, CustomerPostingGroup."Receivables Account")),
+            'Data check must not report the receivables account when it is not exported.');
+        Assert.IsFalse(
+            DataCheckErrors.Contains(StrSubstNo(AddressFieldMissingTxt, Customer.FieldCaption(City), Customer.TableCaption(), Customer."No.")),
+            'Data check must not report the address of the customer when it is not exported.');
+        Assert.IsFalse(
+            DataCheckErrors.Contains(StrSubstNo(BankAccountSortCodeMissingTxt, CustomerBankAccount.Code)),
+            'Data check must not report the bank account of the customer when it is not exported.');
+
+        // [WHEN] Export of customers is enabled
+        SetExportDataTypeEnabled(Enum::"Audit File Export Data Type"::Customers, true);
+        DataCheckErrors := GetDataCheckErrors(AuditFileExportHeader);
+
+        // [THEN] Data check reports "R", the city of "C" and "B"
+        Assert.IsTrue(
+            DataCheckErrors.Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, CustomerPostingGroup."Receivables Account")),
+            'Data check must report the unmapped receivables account.');
+        Assert.IsTrue(
+            DataCheckErrors.Contains(StrSubstNo(AddressFieldMissingTxt, Customer.FieldCaption(City), Customer.TableCaption(), Customer."No.")),
+            'Data check must report the missing city of the customer.');
+        Assert.IsTrue(
+            DataCheckErrors.Contains(StrSubstNo(BankAccountSortCodeMissingTxt, CustomerBankAccount.Code)),
+            'Data check must report the bank account of the customer.');
+    end;
+
+    [Test]
     procedure DataCheckIgnoresUnmappedAccountOfPostingGroupNotExportedInSAFTVersion21()
     var
         AuditFileExportHeader: Record "Audit File Export Header";
@@ -1428,7 +1641,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         // [GIVEN] Posted sales invoice with a G/L account line "L" without G/L entries, whose G/L account "A" is not mapped
         InvoiceNo := PostSalesDocument(Enum::"Sales Document Type"::Invoice, CreateDanishCustomer(), '', CreateItemWithDescription(), WorkDate(), '');
         GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
-        InsertSalesInvoiceLineWithoutGLEntries(SalesInvoiceLine, InvoiceNo);
+        InsertSalesInvoiceLineWithoutGLEntries(SalesInvoiceLine, InvoiceNo, false);
 
         // [WHEN] Check the audit file export document with SAF-T version 2.1
         CreateSAFTExportDoc(
@@ -1467,7 +1680,7 @@ codeunit 148057 "SAF-T Modification DK Tests"
         // [GIVEN] Posted sales invoice with a G/L account line "L" without G/L entries, whose G/L account "A" is not mapped
         InvoiceNo := PostSalesDocument(Enum::"Sales Document Type"::Invoice, CreateDanishCustomer(), '', CreateItemWithDescription(), WorkDate(), '');
         GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
-        InsertSalesInvoiceLineWithoutGLEntries(SalesInvoiceLine, InvoiceNo);
+        InsertSalesInvoiceLineWithoutGLEntries(SalesInvoiceLine, InvoiceNo, false);
 
         // [GIVEN] Export of sales invoices is disabled
         AuditExportDataTypeSetup.Get(Enum::"Audit File Export Format"::SAFT, Enum::"Audit File Export Data Type"::SalesInvoices);
@@ -1483,6 +1696,136 @@ codeunit 148057 "SAF-T Modification DK Tests"
             GetDataCheckErrors(AuditFileExportHeader).Contains(
                 StrSubstNo(InvoiceLineAccountNotMappedTxt, SalesInvoiceLine."No.", SalesInvoiceLine."Line No.", InvoiceNo)),
             'Data check must not report the account of an invoice line that is not exported.');
+    end;
+
+    [Test]
+    procedure DataCheckUsesOwnAccountOfGLAccountLineWithoutGLEntriesAndSharedPostingGroups()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+        InvoiceNo: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] The account of a G/L account line without G/L entries is its own G/L account, also when another line of the document has the same posting groups and dimensions
+        InitializeSAFTExport();
+
+        // [GIVEN] Posted sales invoice with an item line "I" and a G/L account line "L" without G/L entries
+        // [GIVEN] "L" has the posting groups and the dimensions of "I", and its G/L account "A" is not mapped
+        InvoiceNo := PostSalesDocument(Enum::"Sales Document Type"::Invoice, CreateDanishCustomer(), '', CreateItemWithDescription(), WorkDate(), '');
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+        InsertSalesInvoiceLineWithoutGLEntries(SalesInvoiceLine, InvoiceNo, true);
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
+
+        // [THEN] Data check reports that "A" of line "L" is not mapped, instead of checking the account of the G/L entries of "I"
+        Assert.IsTrue(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(
+                StrSubstNo(InvoiceLineAccountNotMappedTxt, SalesInvoiceLine."No.", SalesInvoiceLine."Line No.", InvoiceNo)),
+            'Data check must report the unmapped account of the G/L account line.');
+    end;
+
+    [Test]
+    procedure DataCheckIgnoresDocumentWithoutVATEntriesWhenPurchaseInvoicesAreNotExported()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+        InvoiceNo: Code[20];
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Data check does not report the missing VAT posting setup of a purchase invoice without VAT entries when purchase invoices are not exported
+        InitializeSAFTExport();
+
+        // [GIVEN] Posted purchase invoice "P" without VAT entries whose VAT posting setup "S" was deleted afterwards
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 25);
+        InvoiceNo :=
+            PostPurchaseDocument(
+                Enum::"Purchase Document Type"::Invoice, CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"),
+                CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group"), WorkDate(), '');
+        DeleteVATEntriesOfDocument(InvoiceNo);
+        VATPostingSetup.Delete();
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+
+        // [GIVEN] Export of purchase invoices is disabled
+        AuditExportDataTypeSetup.Get(Enum::"Audit File Export Format"::SAFT, Enum::"Audit File Export Data Type"::PurchaseInvoices);
+        AuditExportDataTypeSetup."Export Enabled" := false;
+        AuditExportDataTypeSetup.Modify();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
+
+        // [THEN] Data check does not report "S" of "P"
+        Assert.IsFalse(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(
+                StrSubstNo(VATPostingSetupMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", InvoiceNo)),
+            'Data check must not report the VAT posting setup of a document that is not exported.');
+
+        // [WHEN] Export of purchase invoices is enabled
+        AuditExportDataTypeSetup."Export Enabled" := true;
+        AuditExportDataTypeSetup.Modify();
+
+        // [THEN] Data check reports "S" of "P"
+        Assert.IsTrue(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(
+                StrSubstNo(VATPostingSetupMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", InvoiceNo)),
+            'Data check must report the missing VAT posting setup of an exported purchase invoice.');
+    end;
+
+    [Test]
+    procedure DataCheckIgnoresAcquisitionCostAccountWhenAssetsAreNotExported()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+        FixedAsset: Record "Fixed Asset";
+        FAPostingGroup: Record "FA Posting Group";
+        GLAccountMappingLine: Record "G/L Account Mapping Line";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+        PeriodDate: Date;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Data check does not report the unmapped acquisition cost account of a fixed asset when assets are not exported
+        // [GIVEN] Fixed asset with acquisition cost posted before the export period
+        PostFixedAssetAcquisition(InitializeSAFTExport());
+        FixedAsset.FindFirst();
+        FAPostingGroup.Get(FixedAsset."FA Posting Group");
+
+        // [GIVEN] G/L account mapping of the export period without the acquisition cost account "A", which has no entries in the period
+        PeriodDate := CalcDate('<1Y>', WorkDate());
+        GLAccountMappingCode := CreateGLAccountMapping(PeriodDate);
+        GLAccountMappingLine.Get(GLAccountMappingCode, FAPostingGroup."Acquisition Cost Account");
+        GLAccountMappingLine.Delete();
+
+        // [GIVEN] Export of assets is disabled
+        AuditExportDataTypeSetup.Get(Enum::"Audit File Export Format"::SAFT, Enum::"Audit File Export Data Type"::Assets);
+        AuditExportDataTypeSetup."Export Enabled" := false;
+        AuditExportDataTypeSetup.Modify();
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", PeriodDate, PeriodDate, false, false);
+
+        // [THEN] Data check does not report "A", because it is only exported in the Assets section
+        Assert.IsFalse(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, FAPostingGroup."Acquisition Cost Account")),
+            'Data check must not report the acquisition cost account when assets are not exported.');
+
+        // [WHEN] Export of assets is enabled
+        AuditExportDataTypeSetup."Export Enabled" := true;
+        AuditExportDataTypeSetup.Modify();
+
+        // [THEN] Data check reports "A"
+        Assert.IsTrue(
+            GetDataCheckErrors(AuditFileExportHeader).Contains(StrSubstNo(ReferencedGLAccountNotMappedTxt, FAPostingGroup."Acquisition Cost Account")),
+            'Data check must report the unmapped acquisition cost account when assets are exported.');
     end;
 
     [Test]
@@ -1747,6 +2090,55 @@ codeunit 148057 "SAF-T Modification DK Tests"
             GetDataCheckErrors(AuditFileExportHeader).Contains(
                 StrSubstNo(TaxCodeDescriptionMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group")),
             'Data check must report the VAT posting setup without description.');
+    end;
+
+    [Test]
+    procedure DataCheckFailsForVATPostingSetupWithoutTaxCodesInSAFTVersion21()
+    var
+        AuditFileExportHeader: Record "Audit File Export Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+        Assert: Codeunit Assert;
+        GLAccountMappingCode: Code[20];
+        DataCheckErrors: Text;
+    begin
+        // [FEATURE] [RegF][DK] SAF-T Financial format version 2.1
+        // [SCENARIO 663758] Data check fails for a VAT posting setup without SAF-T tax codes in SAF-T 2.1, because the tax code is mandatory in the exported tax information
+        InitializeSAFTExport();
+
+        // [GIVEN] VAT posting setup "S" without sales and purchase tax codes, for example created after the SAF-T setup
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 25);
+        VATPostingSetup."Sales Tax Code SAF-T" := '';
+        VATPostingSetup."Purchase Tax Code SAF-T" := '';
+        VATPostingSetup.Modify();
+        GLAccountMappingCode := CreateGLAccountMapping(WorkDate());
+
+        // [WHEN] Check the audit file export document with SAF-T version 2.1
+        CreateSAFTExportDoc(
+            AuditFileExportHeader, GLAccountMappingCode, Enum::"SAF-T Modification"::"DK 2.1", WorkDate(), WorkDate(), false, false);
+        DataCheckErrors := GetDataCheckErrors(AuditFileExportHeader);
+
+        // [THEN] Data check reports the missing sales and purchase tax codes of "S"
+        Assert.IsTrue(
+            DataCheckErrors.Contains(
+                StrSubstNo(TaxCodeMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", VATPostingSetup.FieldCaption("Sales Tax Code SAF-T"))),
+            'Data check must report the missing sales tax code.');
+        Assert.IsTrue(
+            DataCheckErrors.Contains(
+                StrSubstNo(TaxCodeMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", VATPostingSetup.FieldCaption("Purchase Tax Code SAF-T"))),
+            'Data check must report the missing purchase tax code.');
+
+        // [THEN] Data check with SAF-T version 1.0 does not report the missing tax codes, because the tax code is optional there
+        SetSAFTModification(Enum::"SAF-T Modification"::DK);
+        DataCheckErrors := GetDataCheckErrors(AuditFileExportHeader);
+        Assert.IsFalse(
+            DataCheckErrors.Contains(
+                StrSubstNo(TaxCodeMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", VATPostingSetup.FieldCaption("Sales Tax Code SAF-T"))),
+            'Data check must not report the missing sales tax code in SAF-T 1.0.');
+        Assert.IsFalse(
+            DataCheckErrors.Contains(
+                StrSubstNo(TaxCodeMissingTxt, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group", VATPostingSetup.FieldCaption("Purchase Tax Code SAF-T"))),
+            'Data check must not report the missing purchase tax code in SAF-T 1.0.');
     end;
 
     [Test]
@@ -2248,6 +2640,87 @@ codeunit 148057 "SAF-T Modification DK Tests"
         exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
     end;
 
+    local procedure PostPurchaseDocumentWithDirectUnitCost(DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; ItemNo: Code[20]; DirectUnitCost: Decimal): Code[20]
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        LibraryPurchase: Codeunit "Library - Purchase";
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, DocumentType, VendorNo);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, Enum::"Purchase Line Type"::Item, ItemNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", DirectUnitCost);
+        PurchaseLine.Modify(true);
+        exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+    end;
+
+    local procedure PostSalesDocumentWithGLAccountLine(DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]; ItemNo: Code[20]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        GLAccountSalesLine: Record "Sales Line";
+        LibrarySales: Codeunit "Library - Sales";
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, CustomerNo);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, Enum::"Sales Line Type"::Item, ItemNo, 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        LibrarySales.CreateSalesLine(
+            GLAccountSalesLine, SalesHeader, Enum::"Sales Line Type"::"G/L Account",
+            CreateGLAccountWithPostingGroups(SalesLine."Gen. Prod. Posting Group", SalesLine."VAT Prod. Posting Group"), 1);
+        GLAccountSalesLine.Validate("Unit Price", 50);
+        GLAccountSalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure PostPurchaseDocumentWithGLAccountLine(DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; ItemNo: Code[20]): Code[20]
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        GLAccountPurchaseLine: Record "Purchase Line";
+        LibraryPurchase: Codeunit "Library - Purchase";
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, DocumentType, VendorNo);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, Enum::"Purchase Line Type"::Item, ItemNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(
+            GLAccountPurchaseLine, PurchaseHeader, Enum::"Purchase Line Type"::"G/L Account",
+            CreateGLAccountWithPostingGroups(PurchaseLine."Gen. Prod. Posting Group", PurchaseLine."VAT Prod. Posting Group"), 1);
+        GLAccountPurchaseLine.Validate("Direct Unit Cost", 50);
+        GLAccountPurchaseLine.Modify(true);
+        exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+    end;
+
+    local procedure CreateGLAccountWithPostingGroups(GenProdPostingGroup: Code[20]; VATProdPostingGroup: Code[20]): Code[20]
+    var
+        GLAccount: Record "G/L Account";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        // The G/L account line gets the posting groups of the G/L account, so it uses the posting setups of the item line
+        GLAccount.Get(LibraryERM.CreateGLAccountNo());
+        GLAccount."Gen. Prod. Posting Group" := GenProdPostingGroup;
+        GLAccount."VAT Prod. Posting Group" := VATProdPostingGroup;
+        GLAccount.Modify();
+        exit(GLAccount."No.");
+    end;
+
+    local procedure VerifyInvoiceLineProductCodes(AuditFileExportHeader: Record "Audit File Export Header"; SectionName: Text; DocumentNo: Code[20]; ItemNo: Code[20])
+    var
+        InvoiceXPath: Text;
+    begin
+        // The item line is the first line and the G/L account line the second line of the document
+        InvoiceXPath := '/n:AuditFile/n:SourceDocuments/n:' + SectionName + '/n:Invoice[n:InvoiceNo="' + DocumentNo + '"]';
+        VerifyAuditFileNodeValue(AuditFileExportHeader, 3, InvoiceXPath + '/n:Line[1]/n:ProductCode', ItemNo);
+        GetAuditFileNodeValue(AuditFileExportHeader, 3, InvoiceXPath + '/n:Line[2]/n:LineNumber');
+        VerifyAuditFileNodeAbsent(AuditFileExportHeader, 3, InvoiceXPath + '/n:Line[2]/n:ProductCode');
+    end;
+
+    local procedure GetPurchaseTaxTotalsXPath(DocumentNo: Code[20]; TaxCode: Code[9]): Text
+    begin
+        exit(
+            '/n:AuditFile/n:SourceDocuments/n:PurchaseInvoices/n:Invoice[n:InvoiceNo="' + DocumentNo + '"]/n:DocumentTotals/n:TaxInformationTotals[n:TaxCode="' + TaxCode + '"]');
+    end;
+
     local procedure PostPurchaseInvoiceWithLot(VendorNo: Code[20]; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Quantity: Decimal)
     var
         PurchaseHeader: Record "Purchase Header";
@@ -2297,6 +2770,57 @@ codeunit 148057 "SAF-T Modification DK Tests"
         SalesLine.Validate("Unit Price", 200);
         SalesLine.Modify(true);
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure VerifyTaxTotalsOfInvoiceWithoutVATEntries(AuditFileExportHeader: Record "Audit File Export Header"; TaxTotalsXPath: Text; InvoiceNo: Code[20]; VATPostingSetup: Record "VAT Posting Setup")
+    var
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        Assert: Codeunit Assert;
+        TaxCodeXPath: Text;
+    begin
+        SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
+#pragma warning disable AA0210
+        SalesInvoiceLine.SetRange("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+#pragma warning restore AA0210
+        SalesInvoiceLine.FindFirst();
+        Assert.AreNotEqual(0, SalesInvoiceLine."Amount Including VAT" - SalesInvoiceLine.Amount, 'The invoice line must have VAT.');
+
+        TaxCodeXPath := TaxTotalsXPath + '[n:TaxCode="' + VATPostingSetup."Sales Tax Code SAF-T" + '"]';
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxCodeXPath + '/n:TaxPercentage', SalesInvoiceLine."VAT %");
+        VerifyAuditFileNodeDecimalValue(AuditFileExportHeader, 3, TaxCodeXPath + '/n:TaxBase', SalesInvoiceLine."VAT Base Amount");
+        VerifyAuditFileNodeDecimalValue(
+            AuditFileExportHeader, 3, TaxCodeXPath + '/n:TaxAmount/n:Amount', Round(SalesInvoiceLine."Amount Including VAT" - SalesInvoiceLine.Amount, 0.01));
+    end;
+
+    local procedure VerifyAuditFileNodeDecimalValue(AuditFileExportHeader: Record "Audit File Export Header"; FileNo: Integer; XPath: Text; ExpectedValue: Decimal)
+    var
+        Assert: Codeunit Assert;
+        ActualValue: Decimal;
+    begin
+        // Amounts are exported in XML format, which does not keep trailing zeros, so the values are compared as decimals
+        Evaluate(ActualValue, GetAuditFileNodeValue(AuditFileExportHeader, FileNo, XPath), 9);
+        Assert.AreEqual(ExpectedValue, ActualValue, StrSubstNo(NodeValueIncorrectErr, XPath));
+    end;
+
+    local procedure GetAuditFileNodeValue(AuditFileExportHeader: Record "Audit File Export Header"; FileNo: Integer; XPath: Text): Text
+    var
+        AuditFile: Record "Audit File";
+        Assert: Codeunit Assert;
+        AuditFileDocument: XmlDocument;
+        AuditFileNamespaceManager: XmlNamespaceManager;
+        FoundNode: XmlNode;
+        XmlInStream: InStream;
+    begin
+        AuditFile.SetRange("Export ID", AuditFileExportHeader.ID);
+        AuditFile.SetRange("File No.", FileNo);
+        AuditFile.FindFirst();
+        AuditFile.CalcFields("File Content");
+        AuditFile."File Content".CreateInStream(XmlInStream, TextEncoding::UTF8);
+        XmlDocument.ReadFrom(XmlInStream, AuditFileDocument);
+        AuditFileNamespaceManager.NameTable(AuditFileDocument.NameTable());
+        AuditFileNamespaceManager.AddNamespace('n', NamespaceUriTxt);
+        Assert.IsTrue(AuditFileDocument.SelectSingleNode(XPath, AuditFileNamespaceManager, FoundNode), StrSubstNo(NodeMustBeAddedErr, XPath));
+        exit(FoundNode.AsXmlElement().InnerText());
     end;
 
     local procedure DeleteVATEntriesOfDocument(DocumentNo: Code[20])
@@ -2563,6 +3087,15 @@ codeunit 148057 "SAF-T Modification DK Tests"
         exit(GLAccountMappingHeader.Code);
     end;
 
+    local procedure SetExportDataTypeEnabled(ExportDataType: Enum "Audit File Export Data Type"; Enabled: Boolean)
+    var
+        AuditExportDataTypeSetup: Record "Audit Export Data Type Setup";
+    begin
+        AuditExportDataTypeSetup.Get(Enum::"Audit File Export Format"::SAFT, ExportDataType);
+        AuditExportDataTypeSetup."Export Enabled" := Enabled;
+        AuditExportDataTypeSetup.Modify();
+    end;
+
     local procedure CreateCustomerPostingGroupWithNewAccount(var CustomerPostingGroup: Record "Customer Posting Group")
     var
         LibraryERM: Codeunit "Library - ERM";
@@ -2593,18 +3126,21 @@ codeunit 148057 "SAF-T Modification DK Tests"
         AuditFileExportHeader.Modify(true);
     end;
 
-    local procedure InsertSalesInvoiceLineWithoutGLEntries(var SalesInvoiceLine: Record "Sales Invoice Line"; InvoiceNo: Code[20])
+    local procedure InsertSalesInvoiceLineWithoutGLEntries(var SalesInvoiceLine: Record "Sales Invoice Line"; InvoiceNo: Code[20]; KeepPostingGroups: Boolean)
     var
         LibraryERM: Codeunit "Library - ERM";
     begin
-        // A G/L account line without quantity and amount has no G/L entries, so its own account is exported as the account of the line
+        // A G/L account line without quantity and amount has no G/L entries, so its own account is exported as the account of the line.
+        // With the posting groups and the dimensions of the last line, the line matches the G/L entries of the last line.
         SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
         SalesInvoiceLine.FindLast();
         SalesInvoiceLine."Line No." += 10000;
         SalesInvoiceLine.Type := SalesInvoiceLine.Type::"G/L Account";
         SalesInvoiceLine."No." := LibraryERM.CreateGLAccountNo();
-        SalesInvoiceLine."Gen. Bus. Posting Group" := '';
-        SalesInvoiceLine."Gen. Prod. Posting Group" := '';
+        if not KeepPostingGroups then begin
+            SalesInvoiceLine."Gen. Bus. Posting Group" := '';
+            SalesInvoiceLine."Gen. Prod. Posting Group" := '';
+        end;
         SalesInvoiceLine.Quantity := 0;
         SalesInvoiceLine.Amount := 0;
         SalesInvoiceLine."Amount Including VAT" := 0;
@@ -2913,9 +3449,11 @@ codeunit 148057 "SAF-T Modification DK Tests"
         NodeMustBeAddedErr: Label 'Node %1 must be added.', Comment = '%1 - node name';
         NodeMustNotBeAddedErr: Label 'Node %1 must not be added.', Comment = '%1 - node name or XPath';
         TaxCodeDescriptionMissingTxt: Label 'VAT posting setup %1 %2 must have a description', Locked = true;
+        TaxCodeMissingTxt: Label 'VAT posting setup %1 %2 must have a %3, because the tax code is mandatory', Locked = true;
         AddressFieldMissingTxt: Label '%1 must be specified for %2 %3, because', Locked = true;
         VATPostingSetupMissingTxt: Label 'VAT posting setup %1 %2 does not exist. It is used by document %3', Locked = true;
         ReferencedGLAccountNotMappedTxt: Label 'G/L account %1 of ', Locked = true;
+        BankAccountSortCodeMissingTxt: Label 'Bank account %1 must have either an IBAN', Locked = true;
         InvoiceLineAccountNotMappedTxt: Label 'G/L account %1 is exported as the account of line %2 of document %3 ', Locked = true;
         DataCheckFailedErr: Label 'Data check failed: %1', Comment = '%1 - error messages';
         AuditFilesNotCreatedErr: Label 'Expected %1 audit files but %2 were created. %3', Comment = '%1 - expected number, %2 - actual number, %3 - export errors';

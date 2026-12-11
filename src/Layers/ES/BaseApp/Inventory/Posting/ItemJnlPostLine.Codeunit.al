@@ -1399,7 +1399,7 @@ codeunit 22 "Item Jnl.-Post Line"
             exit;
 
         Clear(OldItemLedgEntry);
-        ItemLedgEntry2.ReadIsolation(IsolationLevel::ReadUnCommitted);
+        ItemLedgEntry2.ReadIsolation(IsolationLevel::ReadCommitted);
         FirstReservation := true;
         FirstApplication := true;
         StartApplication := false;

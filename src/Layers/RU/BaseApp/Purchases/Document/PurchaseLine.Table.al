@@ -2655,7 +2655,7 @@ table 39 "Purchase Line"
             begin
                 GetPurchHeader();
                 if "Deferral Code" = xRec."Deferral Code" then begin
-                    if PurchHeader.Status = PurchHeader.Status::Released then
+                    if (PurchHeader.Status = PurchHeader.Status::Released) and not StatusCheckSuspended then
                         exit;
                 end else
                     PurchHeader.TestField(Status, PurchHeader.Status::Open);
