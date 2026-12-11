@@ -1,5 +1,26 @@
 # Todo: Missing documentation of the expense agent module.
 
+# Expense Agent policy itemization capability
+
+The `microsoft/expense/beta` API always returns the `expenseCapabilities` entry
+`ITEMIZATIONFORPOLICIES` with `isEnabled: true`. Capability names use the
+existing uppercase Code field format. It indicates support for itemization
+driven by enabled category policies with nonblank policy text, except for
+mileage and per diem expenses. It doesn't indicate whether a particular
+expense requires itemization and doesn't depend on the **Evaluate Policies**
+setting.
+
+Rule validation reports missing itemization only when **Expense Detail Required**
+is **Itemize**, not when itemization applies only because of a category policy.
+Existing itemizations still undergo currency validation.
+
+The `expenses` API exposes the read-only boolean `supportsItemization`. It's
+true when the expense's detail requirement is **Itemize** or a category policy
+makes itemization applicable. It's false for mileage, per diem, or an expense
+without either condition. This indicates itemization applicability, not whether
+the expense's current status permits editing. Other child-record validations,
+such as requiring a subcategory for explicit **Itemize**, still apply.
+
 # Expense Agent no-receipt API
 
 The `microsoft/expense/beta` API exposes no-receipt support through the
@@ -99,11 +120,43 @@ Release still rejects stale/missing declarations and the combination of an
 original receipt and a lost-receipt declaration. Existing report approval
 safeguards remain in force.
 
+## Receipt requirement check
+
+To learn whether an expense needs a receipt without saving it, POST to
+`expenseUsers({id})/receiptRequirementChecks`:
+
+```json
+{"expenseCategory": "MEALS", "amount": 25, "currencyCode": "EUR", "expenseDate": "2027-11-03"}
+```
+
+The response returns the request values with `receiptRequired`. It is `false`
+when **Allow No Receipt** is enabled and the amount in local currency is below
+the category's **Amount Limit for No Receipt**, or when the category's
+attachment enforcement is `Warning` or blank, because a missing receipt then
+never blocks release. Otherwise it is `true`: the expense report can't be
+released without a receipt or a current no receipt declaration. The amount is
+converted to local currency with the exchange rate on `expenseDate`, or on the
+work date when the date is blank. `expenseCategory` and a non-zero `amount` are
+required. `currencyCode` and `expenseDate` can be
+omitted for local currency amounts. As on `expenses`, a `currencyCode` equal to
+the LCY code is treated as local currency, and the response returns the LCY
+code for local currency amounts.
+
+The check saves nothing and uses no number series. It uses the same procedures
+(codeunit **EA Receipt Requirement**) that expenses and expense report lines
+use to calculate the currency factor, the LCY amount and the no receipt type,
+so its result matches a saved expense. It fails like expense validation: the
+category must be filled in and active, the currency must exist and have an
+exchange rate on the date. For a card expense report line, send the line's
+category, amount, currency and date. The endpoint supports `$batch`. The
+`ReceiptCompliance` capability (ordinal 16) reports that it's available; like
+`NoReceipt`, it requires **Allow No Receipt**.
+
 ## Regression coverage
 
 `Expense No Receipt API Test` covers top-level and scoped blank drafts, additive fields, default
-enum serialization, currency-only PATCH, and explicit-attestation action
-parameters. `Expense No Rule Test` covers strict LCY thresholds, category and
+enum serialization, currency-only PATCH, explicit-attestation action
+parameters, and receipt requirement checks. `Expense No Rule Test` covers strict LCY thresholds, category and
 setup changes, stale declarations, generation/regeneration/cancellation,
 original-receipt and Open-only guards, and the automatic transition from lost
 receipt to exemption. `Expense Capabilities API Test` verifies the company
