@@ -439,6 +439,10 @@ table 5407 "Prod. Order Component"
                 ProdOrderCompReserve.VerifyChange(Rec, xRec);
                 GetUpdateFromSKU();
                 CreateDimFromDefaultDim();
+                DimMgt.UpdateGlobalDimFromDimSetID(
+                    "Dimension Set ID",
+                    "Shortcut Dimension 1 Code",
+                    "Shortcut Dimension 2 Code");                
             end;
         }
         field(31; "Shortcut Dimension 1 Code"; Code[20])
