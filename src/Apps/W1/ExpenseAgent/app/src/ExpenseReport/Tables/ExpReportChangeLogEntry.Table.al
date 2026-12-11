@@ -5,7 +5,6 @@
 namespace Microsoft.ExpenseAgent;
 
 using System.Reflection;
-using System.Security.AccessControl;
 
 table 6944 "Exp. Report Change Log Entry"
 {
@@ -87,20 +86,6 @@ table 6944 "Exp. Report Change Log Entry"
             Caption = 'New Value';
             DataClassification = CustomerContent;
             ToolTip = 'Specifies the value of the field after the change.';
-        }
-        field(12; "User ID"; Code[50])
-        {
-            Caption = 'Changed By';
-            DataClassification = EndUserIdentifiableInformation;
-            TableRelation = User."User Name";
-            ValidateTableRelation = false;
-            ToolTip = 'Specifies the user who made the change.';
-        }
-        field(13; "Changed At"; DateTime)
-        {
-            Caption = 'Date and Time';
-            DataClassification = SystemMetadata;
-            ToolTip = 'Specifies the date and time when the change was made.';
         }
     }
 

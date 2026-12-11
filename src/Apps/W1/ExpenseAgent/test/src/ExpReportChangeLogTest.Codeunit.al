@@ -36,6 +36,7 @@ codeunit 148375 "Exp. Report Change Log Test"
         OldValueMustBeLoggedErr: Label 'The change log entry must contain the old value.';
         FieldCaptionMustBeLoggedErr: Label 'The change log entry must contain the caption of the changed field.';
         UserMustBeLoggedErr: Label 'The change log entry must contain the user who made the change.';
+        DateTimeMustBeLoggedErr: Label 'The change log entry must contain the date and time when the change was made.';
         ExpenseNoMustBeLoggedErr: Label 'The change log entry must contain the expense number of the line.';
         PolicyEvalVersionMustChangeErr: Label 'An accounting correction must preserve the existing policy invalidation behavior.';
         ChangeMustBeShownErr: Label 'The change history must show the change.';
@@ -269,7 +270,7 @@ codeunit 148375 "Exp. Report Change Log Test"
         Assert.IsTrue(ExpReportChangeLogEntries.FindFirstField("New Value", CustomerNo), ChangeMustBeShownErr);
         ExpReportChangeLogEntries."Field Caption".AssertEquals(ExpenseReportLine.FieldCaption("Billable to Customer"));
         ExpReportChangeLogEntries."Old Value".AssertEquals('');
-        ExpReportChangeLogEntries."User ID".AssertEquals(UpperCase(UserId()));
+        ExpReportChangeLogEntries.SystemCreatedBy.AssertEquals(UserSecurityId());
         ExpReportChangeLogEntries.Close();
         ExpenseReportPage.Close();
         LibraryVariableStorage.AssertEmpty();
@@ -315,7 +316,7 @@ codeunit 148375 "Exp. Report Change Log Test"
         Assert.AreEqual(Format(ExpenseReportLine."Line No."), ExpReportChangeLogEntries.Filter.GetFilter("Document Line No."), ChangeMustBeShownErr);
         Assert.IsTrue(ExpReportChangeLogEntries.FindFirstField("New Value", NewMerchantName), ChangeMustBeShownErr);
         ExpReportChangeLogEntries."Field Caption".AssertEquals(ExpenseReportLine.FieldCaption("Merchant Name"));
-        ExpReportChangeLogEntries."User ID".AssertEquals(UpperCase(UserId()));
+        ExpReportChangeLogEntries.SystemCreatedBy.AssertEquals(UserSecurityId());
         ExpReportChangeLogEntries.Close();
         PostedExpenseReportPage.Close();
     end;
@@ -424,7 +425,7 @@ codeunit 148375 "Exp. Report Change Log Test"
         // [THEN] The change history shows the merchant change.
         Assert.IsTrue(ExpReportChangeLogEntries.FindFirstField("New Value", NewMerchantName), ChangeMustBeShownErr);
         ExpReportChangeLogEntries."Field Caption".AssertEquals(ExpenseReportLine.FieldCaption("Merchant Name"));
-        ExpReportChangeLogEntries."User ID".AssertEquals(UpperCase(UserId()));
+        ExpReportChangeLogEntries.SystemCreatedBy.AssertEquals(UserSecurityId());
         ExpReportChangeLogEntries.Close();
         PostedExpenseReportPage.Close();
     end;
@@ -804,10 +805,11 @@ codeunit 148375 "Exp. Report Change Log Test"
 
     local procedure VerifyChangeLogEntryAuditInfo(ExpReportChangeLogEntry: Record "Exp. Report Change Log Entry")
     var
-        ExpectedUserID: Code[50];
+        ExpectedUserSecurityId: Guid;
     begin
-        ExpectedUserID := CopyStr(UserId(), 1, MaxStrLen(ExpectedUserID));
-        Assert.AreEqual(ExpectedUserID, ExpReportChangeLogEntry."User ID", UserMustBeLoggedErr);
+        ExpectedUserSecurityId := UserSecurityId();
+        Assert.AreEqual(ExpectedUserSecurityId, ExpReportChangeLogEntry.SystemCreatedBy, UserMustBeLoggedErr);
+        Assert.IsTrue(ExpReportChangeLogEntry.SystemCreatedAt <> 0DT, DateTimeMustBeLoggedErr);
     end;
 
     [ModalPageHandler]

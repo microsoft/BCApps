@@ -23,11 +23,15 @@ page 7146 "Exp. Report Change Log Entries"
         {
             repeater(Entries)
             {
-                field("Changed At"; Rec."Changed At")
+                field(SystemCreatedAt; Rec.SystemCreatedAt)
                 {
+                    Caption = 'System Created At';
+                    ToolTip = 'Specifies the date and time when the entry was created.';
                 }
-                field("User ID"; Rec."User ID")
+                field(SystemCreatedBy; Rec.SystemCreatedBy)
                 {
+                    Caption = 'System Created By';
+                    ToolTip = 'Specifies the user who created the entry.';
                 }
                 field("Document No."; Rec."Document No.")
                 {
