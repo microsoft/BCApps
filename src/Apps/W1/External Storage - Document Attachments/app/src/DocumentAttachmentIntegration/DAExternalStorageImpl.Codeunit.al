@@ -208,6 +208,7 @@ codeunit 8751 "DA External Storage Impl." implements "File Scenario"
         ExternalFileStorage.Initialize(FileScenario);
         if ExternalFileStorage.CreateFile(FileName, InStream) then begin
             LastCreatedExternalFilePath := FileName;
+            DocumentAttachment."Stored Internally" := true;
             DocumentAttachment."Stored Externally" := true;
             DocumentAttachment."External Upload Date" := CurrentDateTime();
             DocumentAttachment."External File Path" := FileName;
