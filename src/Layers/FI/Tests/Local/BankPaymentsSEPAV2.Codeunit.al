@@ -1,9 +1,13 @@
+#if not CLEAN30
 codeunit 144004 "Bank Payments - SEPA V2"
 {
     // // [FEATURE] [Bank Payments]
 
     Subtype = Test;
     TestPermissions = Disabled;
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
 
     trigger OnRun()
     begin
@@ -772,7 +776,7 @@ codeunit 144004 "Bank Payments - SEPA V2"
         CountryRegion: Record "Country/Region";
     begin
         CountryRegion.Get(CountryCode);
-        CountryRegion."SEPA Allowed" := SepaAllowed;
+        CountryRegion."SEPA Payments Allowed" := SepaAllowed;
         CountryRegion.Modify();
     end;
 
@@ -1231,3 +1235,4 @@ codeunit 144004 "Bank Payments - SEPA V2"
         SuggestVendorPayments.OK().Invoke();
     end;
 }
+#endif

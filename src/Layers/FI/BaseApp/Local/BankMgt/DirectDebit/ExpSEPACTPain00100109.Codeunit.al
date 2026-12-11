@@ -5,15 +5,24 @@
 
 namespace Microsoft.Bank.DirectDebit;
 
+#if not CLEAN30
 using Microsoft.Bank.Payment;
 using Microsoft.Finance.GeneralLedger.Journal;
+#endif
 
+#if not CLEAN30
 codeunit 13413 "Exp. SEPA CT pain.001.001.09"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
     TableNo = "Gen. Journal Line";
 
     trigger OnRun()
+    var
+        Feature: Codeunit "FI Banking Payment Feature";
     begin
+        Feature.EnsureLegacyProcessingAllowed();
         if (Rec.GetFilter("Journal Template Name") <> '') and (Rec.GetFilter("Journal Batch Name") <> '') and (Rec.GetFilter("Document No.") <> '') then
             Error(ExportRefPmtErr);
 
@@ -27,4 +36,5 @@ codeunit 13413 "Exp. SEPA CT pain.001.001.09"
         RefPmtExp: Record "Ref. Payment - Exported";
         ExportRefPmtErr: Label 'Your export format is not set up to export bank Payments with this function. Use the function in the Bank Payment to Send window instead.';
 }
+#endif
 

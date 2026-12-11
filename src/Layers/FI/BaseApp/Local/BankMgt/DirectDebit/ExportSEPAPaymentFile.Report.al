@@ -5,6 +5,7 @@
 
 namespace Microsoft.Bank.DirectDebit;
 
+#if not CLEAN30
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Payment;
 using Microsoft.Bank.Setup;
@@ -19,9 +20,14 @@ using System.IO;
 using System.Telemetry;
 using System.Utilities;
 using System.Xml;
+#endif
 
+#if not CLEAN30
 report 13403 "Export SEPA Payment File"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
     Caption = 'Export SEPA Payment File';
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -98,7 +104,9 @@ report 13403 "Export SEPA Payment File"
     trigger OnInitReport()
     var
         SEPARefPmtExported: Record "Ref. Payment - Exported";
+        Feature: Codeunit "FI Banking Payment Feature";
     begin
+        Feature.EnsureLegacyProcessingAllowed();
         SEPARefPmtExported.Reset();
         SEPARefPmtExported.SetCurrentKey("Payment Date", "Vendor No.", "Entry No.");
         SEPARefPmtExported.SetRange(Transferred, false);
@@ -460,13 +468,13 @@ report 13403 "Export SEPA Payment File"
                 BankAcc.TestField("SWIFT Code");
                 if not Country.Get(BankAcc."Country/Region Code") then
                     BankAcc.FieldError("Country/Region Code");
-                if not Country."SEPA Allowed" then
+                if not Country."SEPA Payments Allowed" then
                     Error(Text13405, RefPaymentExported."Payment Account");
 
                 VendorBankAcc.Get(RefPaymentExported."Vendor No.", RefPaymentExported."Vendor Account");
                 if not Country.Get(VendorBankAcc."Country/Region Code") then
                     VendorBankAcc.FieldError("Country/Region Code");
-                if Country."SEPA Allowed" then
+                if Country."SEPA Payments Allowed" then
                     VendorBankAcc.TestField(IBAN)
                 else
                     if VendorBankAcc.IBAN = '' then
@@ -535,3 +543,4 @@ report 13403 "Export SEPA Payment File"
     begin
     end;
 }
+#endif

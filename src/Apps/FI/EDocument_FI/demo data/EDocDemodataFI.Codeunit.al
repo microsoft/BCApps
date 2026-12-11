@@ -9,6 +9,7 @@ using Microsoft.DemoData.Finance;
 using Microsoft.DemoTool;
 using Microsoft.eServices.EDocument.DemoData;
 using Microsoft.Purchases.Document;
+using System.Environment.Configuration;
 
 codeunit 13439 "EDoc. Demodata FI"
 {
@@ -27,9 +28,23 @@ codeunit 13439 "EDoc. Demodata FI"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Create E-Doc. Sample Invoices", OnUpdateRequiredDataInPurchaseHeaderForPosting, '', false, false)]
     local procedure OnUpdateRequiredDataInPurchaseHeaderForPosting(var PurchaseHeader: Record "Purchase Header")
+#if not CLEAN30
+    var
+        FeatureManagementFacade: Codeunit "Feature Management Facade";
+#endif
     begin
-        PurchaseHeader.Validate("Message Type", PurchaseHeader."Message Type"::Message);
-        PurchaseHeader.Validate("Invoice Message", PurchaseHeader."No.");
+#if not CLEAN30
+        if not FeatureManagementFacade.IsEnabled('BankingAndPaymentsFI') then begin
+#pragma warning disable AL0432
+            PurchaseHeader.Validate("Message Type", PurchaseHeader."Message Type"::Message);
+            PurchaseHeader.Validate("Invoice Message", PurchaseHeader."No.");
+#pragma warning restore AL0432
+        end else
+#endif
+        begin
+            PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
+            PurchaseHeader.Validate("Payment Message", PurchaseHeader."No.");
+        end;
         PurchaseHeader.Modify(true);
     end;
 

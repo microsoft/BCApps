@@ -5,14 +5,20 @@
 
 namespace Microsoft.Bank.Reports;
 
+#if not CLEAN30
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Payment;
 using Microsoft.Bank.Setup;
 using System.IO;
 using System.Utilities;
+#endif
 
+#if not CLEAN30
 report 32000000 "Import Ref. Payment"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
     Caption = 'Import Ref. Payment';
     ProcessingOnly = true;
 
@@ -199,6 +205,13 @@ report 32000000 "Import Ref. Payment"
     {
     }
 
+    trigger OnInitReport()
+    var
+        Feature: Codeunit "FI Banking Payment Feature";
+    begin
+        Feature.EnsureLegacyProcessingAllowed();
+    end;
+
     var
         BankAccount: Record "Bank Account";
         FileSetup: Record "Reference File Setup";
@@ -270,4 +283,5 @@ report 32000000 "Import Ref. Payment"
         FileName := NewFileName;
     end;
 }
+#endif
 

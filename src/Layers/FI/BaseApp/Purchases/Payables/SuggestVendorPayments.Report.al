@@ -5,7 +5,9 @@
 namespace Microsoft.Purchases.Payables;
 
 using Microsoft.Bank.BankAccount;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
@@ -218,12 +220,15 @@ report 393 "Suggest Vendor Payments"
                                     UsePriority := true;
                             end;
                         }
+#if not CLEAN30
                         field(SendToBank; SendToBank)
                         {
                             ApplicationArea = Basic, Suite;
                             Caption = 'Sent to Bank';
+                            Visible = LegacyBankingPaymentsEnabled;
                             ToolTip = 'Specifies if you want the batch job to only include vendor ledger entries for which payments have already been sent to the bank.';
                         }
+#endif
                         field(SkipExportedPayments; SkipExportedPayments)
                         {
                             ApplicationArea = Basic, Suite;
@@ -459,7 +464,13 @@ report 393 "Suggest Vendor Payments"
     trigger OnInitReport()
     var
         EnvironmentInfo: Codeunit "Environment Information";
+#if not CLEAN30
+        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
+#endif
     begin
+#if not CLEAN30
+        LegacyBankingPaymentsEnabled := not FIBankingPaymentFeature.IsEnabled();
+#endif
         if EnvironmentInfo.IsSaaS() then
             CheckOtherJournalBatches := true;
     end;
@@ -537,7 +548,10 @@ report 393 "Suggest Vendor Payments"
         ShowPostingDateWarning: Boolean;
         VendorBalance: Decimal;
         ServiceFieldsVisibiity: Boolean;
+#if not CLEAN30
         SendToBank: Boolean;
+        LegacyBankingPaymentsEnabled: Boolean;
+#endif
         JnlTemplateName: Code[10];
         JnlBatchName: Code[10];
 
@@ -616,7 +630,12 @@ report 393 "Suggest Vendor Payments"
 
     local procedure GetVendLedgEntries(Positive: Boolean; Future: Boolean)
     var
+#if not CLEAN30
+#pragma warning disable AL0432
         RefPaymentLines: Record "Ref. Payment - Exported";
+#pragma warning restore AL0432
+        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
+#endif
         IsHandled: Boolean;
     begin
         VendLedgEntry.Reset();
@@ -644,7 +663,11 @@ report 393 "Suggest Vendor Payments"
                 IsHandled := false;
                 OnGetVendLedgEntriesOnBeforeLoop(VendLedgEntry, PostingDate, LastDueDateToPayReq, Future, IsHandled);
                 if not IsHandled then
-                    if SendToBank then begin // + NSFI BANK
+                    OnGetVendLedgEntriesOnBeforeSaveAmount(VendLedgEntry, GenJnlLine2, LastDueDateToPayReq, PostingDate, IsHandled);
+                if not IsHandled then
+#if not CLEAN30
+                    if (not FIBankingPaymentFeature.IsEnabled()) and SendToBank then begin // + NSFI BANK
+#pragma warning disable AL0432
                         RefPaymentLines.Reset();
                         if GenJnlLine2."Bal. Account Type" = GenJnlLine2."Bal. Account Type"::"Bank Account" then
                             RefPaymentLines.SetFilter("Payment Account", GenJnlLine2."Bal. Account No.");
@@ -663,7 +686,10 @@ report 393 "Suggest Vendor Payments"
                                 CODEUNIT.Run(CODEUNIT::"Vend. Entry-Edit", VendLedgEntry);
                             end;
                         end;
-                    end else begin // - NSFI BANK
+#pragma warning restore AL0432
+                    end else // - NSFI BANK
+#endif
+                    begin
                         SaveAmount();
                         if VendLedgEntry."Accepted Pmt. Disc. Tolerance" or (VendLedgEntry."Accepted Payment Tolerance" <> 0) then begin
                             VendLedgEntry."Accepted Pmt. Disc. Tolerance" := false;
@@ -678,7 +704,12 @@ report 393 "Suggest Vendor Payments"
 
     local procedure SaveAmount()
     var
+#if not CLEAN30
+#pragma warning disable AL0432
         RefPaymentLines: Record "Ref. Payment - Exported";
+#pragma warning restore AL0432
+        FIBankingPaymentFeatureSA: Codeunit "FI Banking Payment Feature";
+#endif
         PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
     begin
         GenJnlLine.Init();
@@ -706,7 +737,9 @@ report 393 "Suggest Vendor Payments"
             GenJnlLine.Amount := -VendLedgEntry."Remaining Amount";
         GenJnlLine.Validate(Amount);
 
-        if SendToBank then begin// + NSFI BANK
+#if not CLEAN30
+        if (not FIBankingPaymentFeatureSA.IsEnabled()) and SendToBank then begin // + NSFI BANK
+#pragma warning disable AL0432
             RefPaymentLines.Reset();
             if GenJnlLine2."Bal. Account Type" = GenJnlLine2."Bal. Account Type"::"Bank Account" then
                 RefPaymentLines.SetFilter("Payment Account", GenJnlLine2."Bal. Account No.");
@@ -718,7 +751,9 @@ report 393 "Suggest Vendor Payments"
             repeat
                 GenJnlLine.Amount := RefPaymentLines.Amount;
             until RefPaymentLines.Next() = 0;
+#pragma warning restore AL0432
         end; // - NSFI BANK
+#endif
 
         if UsePriority then
             TempPayableVendorLedgerEntry.Priority := Vendor.Priority
@@ -727,6 +762,7 @@ report 393 "Suggest Vendor Payments"
         TempPayableVendorLedgerEntry."Vendor No." := VendLedgEntry."Vendor No.";
         TempPayableVendorLedgerEntry."Entry No." := NextEntryNo;
         TempPayableVendorLedgerEntry."Vendor Ledg. Entry No." := VendLedgEntry."Entry No.";
+        OnSaveAmountOnBeforeSetPayableAmounts(GenJnlLine, VendLedgEntry, GenJnlLine2);
         TempPayableVendorLedgerEntry.Amount := GenJnlLine.Amount;
         TempPayableVendorLedgerEntry."Amount (LCY)" := GenJnlLine."Amount (LCY)";
         TempPayableVendorLedgerEntry.Positive := (TempPayableVendorLedgerEntry.Amount > 0);
@@ -781,7 +817,12 @@ report 393 "Suggest Vendor Payments"
         GenJnlLine1: Record "Gen. Journal Line";
         DimBuf: Record "Dimension Buffer";
         RemainingAmtAvailable: Decimal;
+#if not CLEAN30
+#pragma warning disable AL0432
         RefPaymentLines: Record "Ref. Payment - Exported";
+#pragma warning restore AL0432
+        FIBankingPaymentFeatureMG: Codeunit "FI Banking Payment Feature";
+#endif
         HandledEntry: Boolean;
     begin
         TempVendorPaymentBuffer.Reset();
@@ -848,18 +889,24 @@ report 393 "Suggest Vendor Payments"
                                 TempVendorPaymentBuffer.Amount := TempPayableVendorLedgerEntry.Amount;
 
                                 // +NSFI BANK
-                                TempVendorPaymentBuffer."Message Type" := VendLedgEntry."Message Type";
-                                TempVendorPaymentBuffer."Invoice Message" := VendLedgEntry."Invoice Message";
-                                RefPaymentLines.Reset();
-                                if GenJnlLine2."Bal. Account Type" = GenJnlLine2."Bal. Account Type"::"Bank Account" then
-                                    RefPaymentLines.SetFilter("Payment Account", GenJnlLine2."Bal. Account No.");
-                                RefPaymentLines.SetRange(Transferred, true);
-                                RefPaymentLines.SetRange("Posted to G/L", false);
-                                RefPaymentLines.SetRange("Entry No.", VendLedgEntry."Entry No.");
-                                if RefPaymentLines.Find('+') then begin
-                                    TempVendorPaymentBuffer."Bal. Account No." := RefPaymentLines."Payment Account";
-                                    TempVendorPaymentBuffer."Payment Date" := RefPaymentLines."Payment Date";
+#if not CLEAN30
+                                if not FIBankingPaymentFeatureMG.IsEnabled() then begin
+#pragma warning disable AL0432
+                                    TempVendorPaymentBuffer."Message Type" := VendLedgEntry."Message Type";
+                                    TempVendorPaymentBuffer."Invoice Message" := VendLedgEntry."Invoice Message";
+                                    RefPaymentLines.Reset();
+                                    if GenJnlLine2."Bal. Account Type" = GenJnlLine2."Bal. Account Type"::"Bank Account" then
+                                        RefPaymentLines.SetFilter("Payment Account", GenJnlLine2."Bal. Account No.");
+                                    RefPaymentLines.SetRange(Transferred, true);
+                                    RefPaymentLines.SetRange("Posted to G/L", false);
+                                    RefPaymentLines.SetRange("Entry No.", VendLedgEntry."Entry No.");
+                                    if RefPaymentLines.Find('+') then begin
+                                        TempVendorPaymentBuffer."Bal. Account No." := RefPaymentLines."Payment Account";
+                                        TempVendorPaymentBuffer."Payment Date" := RefPaymentLines."Payment Date";
+                                    end;
+#pragma warning restore AL0432
                                 end;
+#endif
                                 // -NSFI BANK
 
                                 Window2.Update(1, VendLedgEntry."Vendor No.");
@@ -888,9 +935,11 @@ report 393 "Suggest Vendor Payments"
 
         Clear(TempOldVendorPaymentBuffer);
         // +NAFI BANK
-        if SendToBank then
+#if not CLEAN30
+        if (not FIBankingPaymentFeatureMG.IsEnabled()) and SendToBank then
             TempVendorPaymentBuffer.SetCurrentKey("Payment Date", "Vendor No.", "Document No.")
         else
+#endif
             // -NSFI BANK
             TempVendorPaymentBuffer.SetCurrentKey("Document No.");
 
@@ -947,7 +996,10 @@ report 393 "Suggest Vendor Payments"
 
         GenJnlLine."Account Type" := GenJnlLine."Account Type"::Vendor;
         GenJnlLine.SetHideValidation(true);
-        GenJnlLine."Posting Date" := GetDomesticPaymentDate(TempVendorPaymentBuffer."Vendor Ledg. Entry No.");
+        IsHandled := false;
+        OnInsertGenJournalLineOnBeforeSetPostingDate(GenJnlLine, TempVendorPaymentBuffer, IsHandled);
+        if not IsHandled then
+            GenJnlLine."Posting Date" := GetDomesticPaymentDate(TempVendorPaymentBuffer."Vendor Ledg. Entry No.");
         if GenJnlLine."Posting Date" = 0D then
             ShowPostingDateWarning := ShowPostingDateWarning or
             SetPostingDate(GenJnlLine, GetVendorLedgerEntryDueDate(TempVendorPaymentBuffer."Vendor Ledg. Entry No."), PostingDate);
@@ -1303,16 +1355,48 @@ report 393 "Suggest Vendor Payments"
         end;
     end;
 
+#if CLEAN30
+#pragma warning disable AA0137 // EntryNo is only consumed by pre-CLEAN30 code below
+#endif
     local procedure GetDomesticPaymentDate(EntryNo: Integer): Date
+#if not CLEAN30
     var
+#pragma warning disable AL0432
         RefPaymentExported: Record "Ref. Payment - Exported";
+#pragma warning restore AL0432
+        FIBankingPaymentFeatureGDP: Codeunit "FI Banking Payment Feature";
+#endif
     begin
-        RefPaymentExported.SetRange(Transferred, true);
-        RefPaymentExported.SetRange("Posted to G/L", false);
-        RefPaymentExported.SetRange("Entry No.", EntryNo);
-        if RefPaymentExported.FindLast() then
-            exit(RefPaymentExported."Payment Date");
+#if CLEAN30
+#pragma warning restore AA0137
+#endif
+#if not CLEAN30
+        if not FIBankingPaymentFeatureGDP.IsEnabled() then begin
+#pragma warning disable AL0432
+            RefPaymentExported.SetRange(Transferred, true);
+            RefPaymentExported.SetRange("Posted to G/L", false);
+            RefPaymentExported.SetRange("Entry No.", EntryNo);
+            if RefPaymentExported.FindLast() then
+                exit(RefPaymentExported."Payment Date");
+#pragma warning restore AL0432
+        end;
+#endif
         exit(0D);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetVendLedgEntriesOnBeforeSaveAmount(VendorLedgerEntry: Record "Vendor Ledger Entry"; GenJournalLine: Record "Gen. Journal Line"; LastDueDateToPay: Date; var PostingDate: Date; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnSaveAmountOnBeforeSetPayableAmounts(var GenJournalLine: Record "Gen. Journal Line"; VendorLedgerEntry: Record "Vendor Ledger Entry"; JournalContext: Record "Gen. Journal Line")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertGenJournalLineOnBeforeSetPostingDate(var GenJournalLine: Record "Gen. Journal Line"; TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary; var IsHandled: Boolean)
+    begin
     end;
 
     [IntegrationEvent(false, false)]

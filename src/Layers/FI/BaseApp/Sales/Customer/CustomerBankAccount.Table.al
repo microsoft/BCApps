@@ -4,7 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Sales.Customer;
 
+#if not CLEAN30
 using Microsoft.Bank.BankAccount;
+using Microsoft.Bank.Payment;
+#endif
 using Microsoft.Bank.Setup;
 using Microsoft.Finance.Currency;
 using Microsoft.Foundation.Address;
@@ -177,12 +180,15 @@ table 287 "Customer Bank Account"
 
             trigger OnValidate()
             begin
-                if ("Country/Region Code" = '') or ("Country/Region Code" = 'FI') then begin
-                    if StrLen("Bank Account No.") > 15 then
-                        Error(Text1090000, FieldCaption("Bank Account No."));
-                    if "Bank Account No." <> '' then
-                        BankNosCheck.CheckBankAccount("Bank Account No.", Code);
-                end;
+#if not CLEAN30
+                if not FIBankingPaymentFeature.IsEnabled() then
+                    if ("Country/Region Code" = '') or ("Country/Region Code" = 'FI') then begin
+                        if StrLen("Bank Account No.") > 15 then
+                            Error(Text1090000, FieldCaption("Bank Account No."));
+                        if "Bank Account No." <> '' then
+                            BankNosCheck.CheckBankAccount("Bank Account No.", Code);
+                    end;
+#endif
 
                 OnValidateBankAccount(Rec, 'Bank Account No.');
             end;
@@ -216,7 +222,10 @@ table 287 "Customer Bank Account"
             trigger OnValidate()
             begin
                 PostCode.CheckClearPostCodeCityCounty(City, "Post Code", County, "Country/Region Code", xRec."Country/Region Code");
-                Validate("Bank Account No.");
+#if not CLEAN30
+                if not FIBankingPaymentFeature.IsEnabled() then
+                    Validate("Bank Account No.");
+#endif
             end;
         }
         /// <summary>
@@ -326,10 +335,22 @@ table 287 "Customer Bank Account"
             TableRelation = "Bank Clearing Standard";
             ToolTip = 'Specifies the format standard to be used in bank transfers if you use the Bank Clearing Code field to identify you as the sender.';
         }
+#if not CLEANSCHEMA33
+#pragma warning disable AA0232
         field(32000001; "Clearing Code"; Text[35])
         {
             Caption = 'Clearing Code';
+            ObsoleteReason = 'Moved to Banking and Payments FI app.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#pragma warning restore AA0232
+#endif
     }
 
     keys
@@ -368,8 +389,11 @@ table 287 "Customer Bank Account"
 
     var
         PostCode: Record "Post Code";
+#if not CLEAN30
         BankNosCheck: Codeunit "Bank Nos Check";
+        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
         Text1090000: Label 'Domestic %1 must not exceed 15 characters.';
+#endif
         BankAccIdentifierIsEmptyErr: Label 'You must specify either a Bank Account No. or an IBAN.';
         BankAccDeleteErr: Label 'You cannot delete this bank account because it is associated with one or more open ledger entries.';
 

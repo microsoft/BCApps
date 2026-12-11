@@ -174,12 +174,17 @@ table 270 "Bank Account"
 
             trigger OnValidate()
             begin
-                if ("Country/Region Code" = '') or ("Country/Region Code" = 'FI') then begin
-                    if StrLen("Bank Account No.") > 15 then
-                        Error(Text1090000, FieldCaption("Bank Account No."));
-                    if "Bank Account No." <> '' then
-                        BankNosCheck.CheckBankAccount("Bank Account No.", "No.");
-                end;
+#if not CLEAN30
+                if not FIBankingPaymentFeature.IsEnabled() then
+                    if ("Country/Region Code" = '') or ("Country/Region Code" = 'FI') then begin
+                        if StrLen("Bank Account No.") > 15 then
+                            Error(Text1090000, FieldCaption("Bank Account No."));
+#pragma warning disable AL0432
+                        if "Bank Account No." <> '' then
+                            BankNosCheck.CheckBankAccount("Bank Account No.", "No.");
+#pragma warning restore AL0432
+                    end;
+#endif
 
                 OnValidateBankAccount(Rec, 'Bank Account No.');
             end;
@@ -336,7 +341,10 @@ table 270 "Bank Account"
             trigger OnValidate()
             begin
                 PostCode.CheckClearPostCodeCityCounty(City, "Post Code", County, "Country/Region Code", xRec."Country/Region Code");
-                Validate("Bank Account No.");
+#if not CLEAN30
+                if not FIBankingPaymentFeature.IsEnabled() then
+                    Validate("Bank Account No.");
+#endif
             end;
         }
         /// <summary>
@@ -1127,7 +1135,12 @@ table 270 "Bank Account"
         NoSeries: Codeunit "No. Series";
         MoveEntries: Codeunit MoveEntries;
         UpdateContFromBank: Codeunit "BankCont-Update";
+#if not CLEAN30
+#pragma warning disable AL0432
         BankNosCheck: Codeunit "Bank Nos Check";
+#pragma warning restore AL0432
+        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
+#endif
         DimMgt: Codeunit DimensionManagement;
         InsertFromContact: Boolean;
 
@@ -1135,7 +1148,9 @@ table 270 "Bank Account"
 #pragma warning disable AA0470
         Text000: Label 'You cannot change %1 because there are one or more open ledger entries for this bank account.';
         Text003: Label 'Do you wish to create a contact for %1 %2?';
+#if not CLEAN30
         Text1090000: Label 'Domestic %1 must not exceed 15 characters.';
+#endif
         BankAccIdentifierIsEmptyErr: Label 'You must specify either a %1 or an %2.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074

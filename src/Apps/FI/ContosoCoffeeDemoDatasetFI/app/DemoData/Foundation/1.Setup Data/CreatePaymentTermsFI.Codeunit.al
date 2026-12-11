@@ -6,6 +6,7 @@
 namespace Microsoft.DemoData.Foundation;
 
 using Microsoft.Foundation.PaymentTerms;
+using System.Environment.Configuration;
 
 codeunit 13438 "Create Payment Terms FI"
 {
@@ -26,7 +27,19 @@ codeunit 13438 "Create Payment Terms FI"
     end;
 
     local procedure ValidateRecordFields(var PaymentTerms: Record "Payment Terms"; DisregPmtDiscatFullPmt: Boolean)
+#if not CLEAN30
+    var
+        FeatureManagementFacade: Codeunit "Feature Management Facade";
+#endif
     begin
-        PaymentTerms.Validate("Disreg. Pmt. Disc. at Full Pmt", DisregPmtDiscatFullPmt);
+#if not CLEAN30
+        if not FeatureManagementFacade.IsEnabled('BankingAndPaymentsFI') then begin
+#pragma warning disable AL0432
+            PaymentTerms.Validate("Disreg. Pmt. Disc. at Full Pmt", DisregPmtDiscatFullPmt);
+#pragma warning restore AL0432
+            exit;
+        end;
+#endif
+        PaymentTerms.Validate("Disreg. Full Payment Discount", DisregPmtDiscatFullPmt);
     end;
 }

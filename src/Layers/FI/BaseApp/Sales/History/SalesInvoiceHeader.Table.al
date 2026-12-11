@@ -1,4 +1,4 @@
-﻿// ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -1277,11 +1277,23 @@ table 112 "Sales Invoice Header"
                 UpdateDisputeStatus();
             end;
         }
+#if not CLEANSCHEMA33
+#pragma warning disable AA0232
         field(32000000; "Reference No."; Code[20])
         {
             Caption = 'Reference No.';
             Editable = true;
+            ObsoleteReason = 'Moved to Banking and Payments FI app.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#pragma warning restore AA0232
+#endif
     }
 
     keys
@@ -1363,11 +1375,16 @@ table 112 "Sales Invoice Header"
 
     var
         SalesCommentLine: Record "Sales Comment Line";
+#if not CLEAN30
         SalesSetup: Record "Sales & Receivables Setup";
+        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
+#endif
         DimMgt: Codeunit DimensionManagement;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         UserSetupMgt: Codeunit "User Setup Management";
         DocTxt: Label 'Invoice';
+        PaymentReference: Text;
+        PaymentReferenceLbl: Text;
 
     /// <summary>
     /// Checks if the invoice is fully open (no payments applied).
@@ -1641,10 +1658,16 @@ table 112 "Sales Invoice Header"
     /// <returns>The payment reference text.</returns>
     procedure GetPaymentReference(): Text
     begin
-        SalesSetup.Get();
-        if SalesSetup."Print Reference No." then
-            exit("Reference No.");
-        exit('');
+#if not CLEAN30
+        if not FIBankingPaymentFeature.IsEnabled() then begin
+            SalesSetup.Get();
+            if SalesSetup."Print Reference No." then
+                exit("Reference No.");
+            exit('');
+        end;
+#endif
+        OnGetPaymentReference(PaymentReference);
+        exit(PaymentReference);
     end;
 
     /// <summary>
@@ -1653,7 +1676,12 @@ table 112 "Sales Invoice Header"
     /// <returns>The payment reference label text.</returns>
     procedure GetPaymentReferenceLbl(): Text
     begin
-        exit(FieldCaption("Reference No."));
+#if not CLEAN30
+        if not FIBankingPaymentFeature.IsEnabled() then
+            exit(FieldCaption("Reference No."));
+#endif
+        OnGetPaymentReferenceLbl(PaymentReferenceLbl);
+        exit(PaymentReferenceLbl);
     end;
 
     /// <summary>
@@ -1999,6 +2027,23 @@ table 112 "Sales Invoice Header"
     begin
     end;
 
+    /// <summary>
+    /// Raised to retrieve the payment reference for the sales invoice.
+    /// </summary>
+    /// <param name="PaymentReference">Returns the payment reference text.</param>
+    [IntegrationEvent(true, false)]
+    local procedure OnGetPaymentReference(var PaymentReference: Text)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised to retrieve the payment reference label for display.
+    /// </summary>
+    /// <param name="PaymentReferenceLbl">Returns the payment reference label text.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnGetPaymentReferenceLbl(var PaymentReferenceLbl: Text)
+    begin
+    end;
 
     /// <summary>
     /// Raised after setting filters when looking up the applies-to document number.

@@ -1684,11 +1684,23 @@ table 23 Vendor
             Caption = 'Receipt on Invoice Policy';
             ToolTip = 'Specifies whether receipt on invoice is enabled automatically for new purchase orders from this vendor.';
         }
+#if not CLEANSCHEMA33
+#pragma warning disable AA0232
         field(32000000; "Business Identity Code"; Text[20])
         {
             Caption = 'Business Identity Code';
             OptimizeForTextSearch = true;
+            ObsoleteReason = 'Moved to Banking and Payments FI app.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#pragma warning restore AA0232
+#endif
     }
 
     keys
