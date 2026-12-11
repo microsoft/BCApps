@@ -63,6 +63,24 @@ codeunit 6941 "EA Http Client"
         ErpScopeCompanyIdTok: Label 'company_id', Locked = true;
         ErpScopeIdentityMissingErr: Label 'The request to the Expense Agent service was blocked because the company scope could not be calculated: the %1 value is missing. Make sure the environment is connected to Microsoft Entra ID and that you are working in an existing company, and then try again.', Comment = '%1 = name of the missing identity value, for example tenant_id, environment_name or company_id';
         ErpScopeInvalidTextErr: Label 'The request to the Expense Agent service was blocked because the company scope could not be calculated: an identity value contains invalid characters.';
+        ExpenseAppBaseUrlOnPremTxt: Label 'http://localhost:5173/', Locked = true;
+        ExpenseAppBaseUrlProdTxt: Label 'https://go.microsoft.com/fwlink/?LinkId=2365219', Locked = true;
+        ExpenseAppBaseUrlTieTxt: Label 'https://go.microsoft.com/fwlink/?LinkId=2365220', Locked = true;
+
+    internal procedure GetExpenseAppBaseUrl(): Text
+    var
+        EnvironmentInfo: Codeunit "Environment Information";
+        URLHelper: Codeunit "URL Helper";
+    begin
+        if EnvironmentInfo.IsOnPrem() then
+            exit(ExpenseAppBaseUrlOnPremTxt);
+        if not EnvironmentInfo.IsSaaSInfrastructure() then
+            exit('');
+        if URLHelper.IsTIE() or URLHelper.IsPPE() then
+            exit(ExpenseAppBaseUrlTieTxt);
+
+        exit(ExpenseAppBaseUrlProdTxt);
+    end;
 
     [NonDebuggable]
     procedure SubmitExpenseWithAttachments(ConversationId: Text; Context: Text; OnBehalfUser: Text; var TempAttachment: Record "EA Email Attachment" temporary): Boolean

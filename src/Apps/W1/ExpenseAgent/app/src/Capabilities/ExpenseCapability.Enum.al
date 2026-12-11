@@ -131,4 +131,12 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Receipt Compliance', Locked = true;
     }
+
+    /// <summary>
+    /// Expense reports expose their active approver and can be filtered by that approver.
+    /// </summary>
+    value(11; ActiveApproverRouting)
+    {
+        Caption = 'Active Approver Routing', Locked = true;
+    }
 }
