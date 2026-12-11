@@ -96,7 +96,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         CFWorksheetLine.Insert();
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
         ExpectedDate := DocumentDate;
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -164,7 +164,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
         ExpectedDate := CFWorksheetLine."Document Date";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -234,7 +234,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
         ExpectedDate := CFWorksheetLine."Document Date";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -303,7 +303,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
         ExpectedDate := CFWorksheetLine."Document Date";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -383,7 +383,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedDate := CalcDate(PaymentTerms."Discount Date Calculation", CFWorksheetLine."Document Date");
         ExpectedAmount := Round(CFWorksheetLine."Amount (LCY)" * (100 - LibraryCFHelper.GetPmtTermsDiscountPercentage(PaymentTerms)) / 100);
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -433,7 +433,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedDate := CalcDate(PaymentTerms."Discount Date Calculation", CFWorksheetLine."Document Date");
         ExpectedAmount := Round(CFWorksheetLine."Amount (LCY)" * (100 - LibraryCFHelper.GetPmtTermsDiscountPercentage(PaymentTerms)) / 100);
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -483,7 +483,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedDate := CalcDate(PaymentTerms."Due Date Calculation", CFWorksheetLine."Document Date");
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -535,7 +535,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         ExpectedDate := CalcDate(PaymentTerms."Due Date Calculation", CFWorksheetLine."Document Date");
         ExpectedAmount := CFWorksheetLine."Amount (LCY)";
 
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date", ExpectedDate,
@@ -568,7 +568,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
 
         CFWorksheetLine."Document Date" := 0D;
         CFWorksheetLine.Insert();
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         CFWorksheetLine.Delete();
     end;
@@ -602,7 +602,7 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         CFWorksheetLine."Document Date" := WorkDate();
         CFWorksheetLine.Insert();
         Amount := Round(CFWorksheetLine."Amount (LCY)" * (100 - LibraryCFHelper.GetPmtTermsDiscountPercentage(PaymentTerms)) / 100);
-        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+        CalculateCFAmountAndCFDate(CFWorksheetLine);
         // Modify();
         Assert.AreEqual(
           CFWorksheetLine."Cash Flow Date",
@@ -617,6 +617,15 @@ codeunit 134557 "ERM Cash Flow UnitTests"
           StrSubstNo(IncorrectField, CFWorksheetLine.FieldCaption("Amount (LCY)"), Amount, CFWorksheetLine."Amount (LCY)"));
 
         CFWorksheetLine.Delete();
+    end;
+
+    local procedure CalculateCFAmountAndCFDate(var CFWorksheetLine: Record "Cash Flow Worksheet Line")
+    begin
+#if not CLEAN30
+        CFWorksheetLine.CalculateCFAmountAndCFDate(CFWorksheetLine."Amount (LCY)");
+#else
+        CFWorksheetLine.CalculateCFAmountAndCFDate();
+#endif
     end;
 
     local procedure PreFillCFWorksheetLine(var CFWorksheetLine: Record "Cash Flow Worksheet Line"; CashFlowNo: Code[20]; TestDescription: Text[100]; PaymentTermsCode: Code[10])
