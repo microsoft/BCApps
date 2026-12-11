@@ -62,7 +62,7 @@ page 9667 "Header/Footer Theme Assignment"
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'Header/Footer Part';
-                ToolTip = 'Specifies the header/footer part applied to this report''s layouts. Leave empty for none.';
+                ToolTip = 'Specifies the header/footer part. Use the assist-edit to inherit defaults, use no part, or select an approved shared or report-local part.';
 
                 trigger OnAssistEdit()
                 begin
@@ -79,7 +79,7 @@ page 9667 "Header/Footer Theme Assignment"
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'Theme Part';
-                ToolTip = 'Specifies the theme part applied to this report''s layouts. Leave empty for none.';
+                ToolTip = 'Specifies the theme part. Use the assist-edit to inherit defaults, use no part, or select an approved shared or report-local part.';
 
                 trigger OnAssistEdit()
                 begin
@@ -130,8 +130,8 @@ page 9667 "Header/Footer Theme Assignment"
     trigger OnAfterGetCurrRecord()
     begin
         LayoutNameDisplay := Rec."Layout Name";
-        HeaderPartDisplay := LookupHelper.DecodeLayoutName(Rec."Header Part Name");
-        ThemePartDisplay := LookupHelper.DecodeLayoutName(Rec."Theme Part Name");
+        HeaderPartDisplay := LookupHelper.PartAssignmentDisplay(Rec."Header Part Name");
+        ThemePartDisplay := LookupHelper.PartAssignmentDisplay(Rec."Theme Part Name");
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -174,10 +174,10 @@ page 9667 "Header/Footer Theme Assignment"
     var
         Composite: Text;
     begin
-        if not LookupHelper.LookupCompositePart(Enum::"Report Layout Subtype"::HeaderFooter, Composite) then
+        if not LookupHelper.LookupCompositePart(ReportID, '', Enum::"Report Layout Subtype"::HeaderFooter, Composite) then
             exit;
         Rec."Header Part Name" := CopyStr(Composite, 1, MaxStrLen(Rec."Header Part Name"));
-        HeaderPartDisplay := LookupHelper.DecodeLayoutName(Composite);
+        HeaderPartDisplay := LookupHelper.PartAssignmentDisplay(Composite);
         Rec.Modify();
         CurrPage.Update(false);
     end;
@@ -186,10 +186,10 @@ page 9667 "Header/Footer Theme Assignment"
     var
         Composite: Text;
     begin
-        if not LookupHelper.LookupCompositePart(Enum::"Report Layout Subtype"::Theme, Composite) then
+        if not LookupHelper.LookupCompositePart(ReportID, '', Enum::"Report Layout Subtype"::Theme, Composite) then
             exit;
         Rec."Theme Part Name" := CopyStr(Composite, 1, MaxStrLen(Rec."Theme Part Name"));
-        ThemePartDisplay := LookupHelper.DecodeLayoutName(Composite);
+        ThemePartDisplay := LookupHelper.PartAssignmentDisplay(Composite);
         Rec.Modify();
         CurrPage.Update(false);
     end;

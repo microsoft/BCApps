@@ -18,9 +18,10 @@ using System.Utilities;
 
 report 1320 "Notification Email"
 {
-    WordLayout = './System/Notifications/NotificationEmail.docx';
     Caption = 'Notification Email';
-    DefaultLayout = Word;
+    DefaultRenderingLayout = WordBody;
+    DefaultHeaderFooterPart = None;
+    DefaultThemePart = DefaultTheme;
 
     dataset
     {
@@ -127,6 +128,30 @@ report 1320 "Notification Email"
 
         actions
         {
+        }
+    }
+
+    rendering
+    {
+#if not CLEAN30
+        layout(Word)
+        {
+            Type = Word;
+            LayoutFile = './System/Notifications/NotificationEmail.docx';
+            Caption = 'Notification Email Word';
+            Summary = 'Report layout made for notification emails. Use a Word editor to modify the layout.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '30.0';
+        }
+#endif
+        layout(WordBody)
+        {
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './System/Notifications/NotificationEmailBody.docx';
+            Caption = 'Body-Only: Notification Email Word';
+            Summary = 'Notification email content, document links, and notification settings links. Formatting is supplied by the selected theme.';
         }
     }
 

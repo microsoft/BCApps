@@ -257,17 +257,19 @@ page 9666 "Report Theme and Header/Footer"
         NewThemeVisible := (not LookupSubtypeSet) or (LookupSubtype = LookupSubtype::Theme);
         NewHeaderFooterVisible := (not LookupSubtypeSet) or (LookupSubtype = LookupSubtype::HeaderFooter);
 
-        Rec.FilterGroup(2);
         if LookupSubtypeSet then begin
-            Rec.SetRange("Report ID", LookupHelper.GetTenantReportDefaultsReportID());
-            Rec.SetRange("Layout Subtype", LookupSubtype);
-        end else
+            LookupHelper.SetPartLookupScope(Rec, LookupReportID, LookupCompany, LookupSubtype);
+        end else begin
+            Rec.FilterGroup(2);
             Rec.SetFilter("Layout Subtype", '%1|%2', Rec."Layout Subtype"::HeaderFooter, Rec."Layout Subtype"::Theme);
+        end;
         Rec.FilterGroup(0);
     end;
 
-    internal procedure SetLookupSubtype(Subtype: Enum "Report Layout Subtype")
+    internal procedure SetLookupScope(ReportID: Integer; AssignmentCompany: Text; Subtype: Enum "Report Layout Subtype")
     begin
+        LookupReportID := ReportID;
+        LookupCompany := AssignmentCompany;
         LookupSubtype := Subtype;
         LookupSubtypeSet := true;
     end;
@@ -297,6 +299,8 @@ page 9666 "Report Theme and Header/Footer"
             ReturnReportID,
             ReturnLayoutName);
 
+        if LookupSubtypeSet then
+            LookupHelper.SetPartLookupScope(Rec, LookupReportID, LookupCompany, LookupSubtype);
         SetFocusedRecord(ReturnReportID, ReturnLayoutName);
     end;
 
@@ -488,6 +492,8 @@ page 9666 "Report Theme and Header/Footer"
         ReportLayoutsImpl: Codeunit "Report Layouts Impl.";
         LookupHelper: Codeunit "Composite Layout Lookup Helper";
         LookupSubtype: Enum "Report Layout Subtype";
+        LookupReportID: Integer;
+        LookupCompany: Text;
         EmptyGuid: Guid;
         LookupSubtypeSet: Boolean;
         NewThemeVisible: Boolean;
@@ -500,12 +506,12 @@ page 9666 "Report Theme and Header/Footer"
         ThemeTypeTxt: Label 'Theme';
         HeaderFooterTypeTxt: Label 'Header/Footer';
         TenantDefinedTxt: Label 'Tenant-defined';
-        PartInfoLbl: Label 'Name: %1\Description: %2\Type: %3\Status: %4\Publisher: %5\Used in %6 report configuration(s).', Comment = '%1 = part name; %2 = description; %3 = type (Theme or Header/Footer); %4 = status; %5 = publisher; %6 = number of report configurations that reference the part';
+        PartInfoLbl: Label 'Name: %1\Description: %2\Type: %3\Status: %4\Publisher: %5\Used in %6 report assignment(s).', Comment = '%1 = part name; %2 = description; %3 = type (Theme or Header/Footer); %4 = status; %5 = publisher; %6 = number of configuration and selection rows that reference the part';
         DeleteArtifactQst: Label 'Delete the artifact %1?', Comment = '%1 = artifact name';
         DeleteArtifactsQst: Label 'Delete the %1 selected artifacts?', Comment = '%1 = number of artifacts';
-        DeletePartsWithReferencesQst: Label 'The %1 selected parts are assigned in %2 report configuration(s). Deleting them will clear those assignments and the affected reports will render without these parts. Do you want to continue?', Comment = '%1 = number of parts; %2 = number of configurations';
-        DeletePartWithReferencesQst: Label 'The part "%1" is assigned in %2 report configuration(s). Deleting it will clear those assignments and the affected reports will render without this part. Do you want to continue?', Comment = '%1 = artifact name; %2 = number of configurations';
+        DeletePartsWithReferencesQst: Label 'The %1 selected parts have %2 report assignment(s). Deleting them will clear those assignments and may change the inherited parts. Do you want to continue?', Comment = '%1 = number of parts; %2 = number of configuration and selection rows';
+        DeletePartWithReferencesQst: Label 'The part "%1" has %2 report assignment(s). Deleting it will clear those assignments and may change the inherited parts. Do you want to continue?', Comment = '%1 = artifact name; %2 = number of configuration and selection rows';
         StatusChangedMsg: Label 'The status of %1 part(s) was changed to %2.', Comment = '%1 = number of parts; %2 = new status';
         StatusChangedSingleMsg: Label 'The status of "%1" was changed to %2.', Comment = '%1 = part name; %2 = new status';
-        DemoteAssignedQst: Label 'The selected part(s) are currently assigned in %1 report configuration(s) and will keep applying when reports are printed, even after this status change. Change the status anyway?', Comment = '%1 = number of configurations';
+        DemoteAssignedQst: Label 'The selected part(s) currently have %1 report assignment(s) and will keep applying when reports are printed, even after this status change. Change the status anyway?', Comment = '%1 = number of configuration and selection rows';
 }
