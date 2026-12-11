@@ -13,6 +13,7 @@ using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Registration;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
+using Microsoft.Service.History;
 using System.Utilities;
 
 xmlport 37200 "Sales Cr.Memo - PEPPOL30"
@@ -199,12 +200,22 @@ xmlport 37200 "Sales Cr.Memo - PEPPOL30"
                 trigger OnBeforePassVariable()
                 var
                     PEPPOLDocumentInfoProvider: Interface "PEPPOL Document Info Provider";
+                    ProcessedDocType: Option Sale,Service;
                 begin
+                    Clear(InvoiceDocRefID);
+                    Clear(InvoiceDocRefIssueDate);
+                    Clear(SalesCrMemoHeader);
+                    if PostedSourceRecRef.Number = Database::"Sales Cr.Memo Header" then
+                        PostedSourceRecRef.SetTable(SalesCrMemoHeader)
+                    else
+                        if PostedSourceRecRef.Number = Database::"Service Cr.Memo Header" then begin
+                            SalesCrMemoHeader.TransferFields(SalesHeader);
+                            ProcessedDocType := ProcessedDocType::Service;
+                        end;
+
                     PEPPOLDocumentInfoProvider := GetFormat();
                     PEPPOLDocumentInfoProvider.GetCrMemoBillingReferenceInfo(
-                    SalesCrMemoHeader,
-                      InvoiceDocRefID,
-                      InvoiceDocRefIssueDate);
+                      SalesCrMemoHeader, InvoiceDocRefID, InvoiceDocRefIssueDate, ProcessedDocType);
 
                     if InvoiceDocRefID = '' then
                         currXMLport.Skip();
