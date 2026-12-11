@@ -3574,9 +3574,9 @@ table 81 "Gen. Journal Line"
             Caption = 'Index Entry';
         }
         /// <summary>
-        /// Source document line number for FA posting reference and traceability.
+        /// Source document line number or ledger entry number for posting reference and traceability.
         /// </summary>
-        field(5617; "Source Line No."; Integer)
+        field(5617; "Source Line No."; BigInteger)
         {
             Caption = 'Source Line No.';
         }

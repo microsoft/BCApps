@@ -158,8 +158,8 @@ codeunit 226 "CustEntry-Apply Posted Entries"
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
         Window: Dialog;
-        EntryNoBeforeApplication: Integer;
-        EntryNoAfterApplication: Integer;
+        EntryNoBeforeApplication: BigInteger;
+        EntryNoAfterApplication: BigInteger;
         HideProgressWindow: Boolean;
         SuppressCommit: Boolean;
         IsHandled: Boolean;
@@ -235,7 +235,7 @@ codeunit 226 "CustEntry-Apply Posted Entries"
         UpdateAnalysisView.UpdateAll(0, true);
     end;
 
-    local procedure FindLastApplDtldCustLedgEntry(): Integer
+    local procedure FindLastApplDtldCustLedgEntry(): BigInteger
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

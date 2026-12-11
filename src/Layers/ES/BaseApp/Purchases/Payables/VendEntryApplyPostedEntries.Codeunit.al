@@ -153,8 +153,8 @@ codeunit 227 "VendEntry-Apply Posted Entries"
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
         Window: Dialog;
-        EntryNoBeforeApplication: Integer;
-        EntryNoAfterApplication: Integer;
+        EntryNoBeforeApplication: BigInteger;
+        EntryNoAfterApplication: BigInteger;
         HideProgressWindow: Boolean;
         SuppressCommit: Boolean;
         IsHandled: Boolean;
@@ -228,7 +228,7 @@ codeunit 227 "VendEntry-Apply Posted Entries"
         UpdateAnalysisView.UpdateAll(0, true);
     end;
 
-    local procedure FindLastApplDtldVendLedgEntry(): Integer
+    local procedure FindLastApplDtldVendLedgEntry(): BigInteger
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

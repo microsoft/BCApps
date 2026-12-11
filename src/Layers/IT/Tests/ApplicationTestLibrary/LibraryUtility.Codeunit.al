@@ -212,7 +212,7 @@ codeunit 131000 "Library - Utility"
         FieldRef: FieldRef;
         FieldRef2: FieldRef;
         KeyRef: KeyRef;
-        FieldCount: Integer;
+        FieldCount: BigInteger;
         LineNumberFound: Boolean;
     begin
         // Find the value of Line No. for a new line in the Record passed as Record Ref.
