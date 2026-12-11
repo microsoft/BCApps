@@ -453,6 +453,15 @@ page 5200 "Employee Card"
                     RunPageLink = "Employee No." = field("No.");
                     ToolTip = 'Open the list of addresses that are registered for the employee.';
                 }
+                action(BankAccounts)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Bank Accounts';
+                    Image = BankAccount;
+                    RunObject = Page "Employee Bank Account List";
+                    RunPageLink = "Employee No." = field("No.");
+                    ToolTip = 'View or set up the employee''s bank accounts. You can set up any number of bank accounts for each employee and mark one of them as preferred.';
+                }
                 action("&Relatives")
                 {
                     ApplicationArea = Basic, Suite;
@@ -697,6 +706,9 @@ page 5200 "Employee Card"
                 {
                 }
                 actionref("Sent Emails_Promoted"; "Sent Emails")
+                {
+                }
+                actionref(BankAccounts_Promoted; BankAccounts)
                 {
                 }
                 actionref("&Picture_Promoted"; "&Picture")

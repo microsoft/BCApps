@@ -5,6 +5,7 @@
 namespace Microsoft.Bank.ElectronicFundsTransfer;
 
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.HumanResources.Employee;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 
@@ -13,10 +14,15 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
     var
         NotVendorAccountErr: Label 'The account type or balance account type should be vendor on the following General Journal Line: Journal Template Name = %1, Line No. = %2.', Comment = '%1=Journal Template Name, %2=Line Number';
         NotCustomerAccountErr: Label 'The account type or balance account type should be customer on the following General Journal Line: Journal Template Name = %1, Line No. = %2.', Comment = '%1=Journal Template Name, %2=Line Number';
+        NotEmployeeAccountErr: Label 'The account type or balance account type should be employee on the following General Journal Line: Journal Template Name = %1, Line No. = %2.', Comment = '%1=Journal Template Name, %2=Line Number';
         EmptyRecipientBankAccountErr: Label 'The recepient bank account cannot be empty on the following General Journal Line: Journal Batch Name: %1, Journal Template Name: %2, Line No.: %3.', Comment = '%1=Journal Batch Name, %2=Journal Template Name, %3=Line Number';
         InvalidRecepientBankAccountErr: Label 'Invalid recepient bank account on the following General Journal Line: Journal Template Name = %1, Line No. = %2.', Comment = '%1=Journal Template Name, %2=Line Number';
         InvalidVendorBankAccountErr: Label 'This vendor bank account cannot be used for electronic payments: Vendor No. = %1, Code = %2.', Comment = '%1=Vendor Number, %2=Code property';
         InvalidCustomerBankAccountErr: Label 'This customer bank account cannot be used for electronic payments: Customer No. = %1, Code = %2.', Comment = '%1=Customer Number, %2=Code property';
+        NoPreferredEmployeeBankAccountErr: Label 'Employee %1 does not have a preferred bank account. Set up a bank account for the employee and select the Preferred check box.', Comment = '%1=Employee Number';
+        EmployeeBankAccountNotFoundErr: Label 'The employee bank account %1 does not exist for employee %2.', Comment = '%1=Employee Bank Account Code, %2=Employee Number';
+        EmployeeRecipientBankAccountMismatchErr: Label 'The recipient bank account %1 does not match employee %2 on the following General Journal Line: Journal Template Name = %3, Line No. = %4. For employee payments, the recipient bank account must be the employee number.', Comment = '%1=Recipient Bank Account, %2=Employee Number, %3=Journal Template Name, %4=Line Number';
+        InvalidEmployeeBankAccountErr: Label 'This employee bank account cannot be used for electronic payments: Employee No. = %1, Code = %2.', Comment = '%1=Employee Number, %2=Code property';
         GenJnlLineDoesNotExistErr: Label 'The General Journal Line with Journal Template Name %1, Journal Batch Name %2 and Line No. %3 does not exist.', Comment = '%1=Journal Template Name, %2=Journal Batch Name, %3=Line Number';
 
     procedure GetRecipientVendorBankAccount(var VendBankAccount: Record "Vendor Bank Account"; var TempEFTExportWorkset: Record "EFT Export Workset" temporary; VendorNo: Code[20])
@@ -61,6 +67,60 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
 
         if not CustBankAccount."Use for Electronic Payments" then
             Error(InvalidCustomerBankAccountErr, CustBankAccount."Customer No.", CustBankAccount.Code);
+    end;
+
+    procedure GetRecipientEmployee(var Employee: Record Employee; var EmployeeBankAccount: Record "Employee Bank Account"; var TempEFTExportWorkset: Record "EFT Export Workset" temporary; EmployeeNo: Code[20])
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        GetGenJournalLine(GenJournalLine, TempEFTExportWorkset);
+
+        GetRecipientEmployee(Employee, EmployeeBankAccount, GenJournalLine, EmployeeNo);
+    end;
+
+    procedure GetRecipientEmployee(var Employee: Record Employee; var EmployeeBankAccount: Record "Employee Bank Account"; GenJnlLine: Record "Gen. Journal Line"; EmployeeNo: Code[20])
+    begin
+        ValidateAccountType(GenJnlLine, GenJnlLine."Account Type"::Employee, NotEmployeeAccountErr);
+
+        ValidateRecipientBankAccount(GenJnlLine);
+
+        if not Employee.Get(EmployeeNo) then
+            Error(InvalidRecepientBankAccountErr, GenJnlLine."Journal Template Name", GenJnlLine."Line No.");
+        if GenJnlLine."Recipient Bank Account" <> EmployeeNo then
+            Error(EmployeeRecipientBankAccountMismatchErr, GenJnlLine."Recipient Bank Account", EmployeeNo, GenJnlLine."Journal Template Name", GenJnlLine."Line No.");
+
+        if not EmployeeBankAccount.GetEmployeeBankAccount(EmployeeNo, GenJnlLine."Employee Bank Account Code") then
+            if GenJnlLine."Employee Bank Account Code" = '' then
+                Error(NoPreferredEmployeeBankAccountErr, EmployeeNo)
+            else
+                Error(EmployeeBankAccountNotFoundErr, GenJnlLine."Employee Bank Account Code", EmployeeNo);
+
+        if not EmployeeBankAccount."Use for Electronic Payments" then
+            Error(InvalidEmployeeBankAccountErr, EmployeeBankAccount."Employee No.", EmployeeBankAccount.Code);
+    end;
+
+    /// <summary>
+    /// Specifies whether the EFT export line pays an employee, either as account or as balancing account.
+    /// </summary>
+    procedure IsEmployeePayment(var TempEFTExportWorkset: Record "EFT Export Workset" temporary): Boolean
+    begin
+        exit(
+          (TempEFTExportWorkset."Account Type" = TempEFTExportWorkset."Account Type"::Employee) or
+          (TempEFTExportWorkset."Bal. Account Type" = TempEFTExportWorkset."Bal. Account Type"::Employee));
+    end;
+
+    /// <summary>
+    /// Returns the number of the employee that is paid by the EFT export line.
+    /// </summary>
+    procedure GetEmployeeNo(var TempEFTExportWorkset: Record "EFT Export Workset" temporary): Code[20]
+    begin
+        if TempEFTExportWorkset."Account Type" = TempEFTExportWorkset."Account Type"::Employee then
+            exit(TempEFTExportWorkset."Account No.");
+
+        if TempEFTExportWorkset."Bal. Account Type" = TempEFTExportWorkset."Bal. Account Type"::Employee then
+            exit(TempEFTExportWorkset."Bal. Account No.");
+
+        exit('');
     end;
 
     local procedure ValidateAccountType(GenJnlLine: Record "Gen. Journal Line"; AccountType: Enum "Gen. Journal Account Type"; ErrorMsg: Text)

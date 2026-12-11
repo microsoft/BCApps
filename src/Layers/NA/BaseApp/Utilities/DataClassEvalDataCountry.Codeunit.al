@@ -33,6 +33,7 @@ codeunit 1752 "Data Class. Eval. Data Country"
         DataClassificationEvalData: Codeunit "Data Classification Eval. Data";
     begin
         ClassifyEmployee();
+        ClassifyEmployeeBankAccount();
         ClassifyPayableEmployeeLedgerEntry();
         ClassifyDetailedEmployeeLedgerEntry();
         ClassifyEmployeeLedgerEntry();
@@ -295,6 +296,14 @@ codeunit 1752 "Data Class. Eval. Data Country"
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo("Last Name"));
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo("Middle Name"));
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo("First Name"));
+    end;
+
+    local procedure ClassifyEmployeeBankAccount()
+    var
+        DummyEmployeeBankAccount: Record "Employee Bank Account";
+        DataClassificationMgt: Codeunit "Data Classification Mgt.";
+    begin
+        DataClassificationMgt.SetFieldToPersonal(DATABASE::"Employee Bank Account", DummyEmployeeBankAccount.FieldNo("Transit No."));
     end;
 
     local procedure ClassifyVATReportHeader()
