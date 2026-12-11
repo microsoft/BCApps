@@ -588,7 +588,7 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
     local procedure MoveAmounts(var PurchaseLine: Record "Purchase Line"; var AllocationPurchaseLine: Record "Purchase Line"; var AllocationLine: Record "Allocation Line"; var AllocationAccount: Record "Allocation Account")
     var
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
-        AmountRoundingPrecision: Decimal;
+        UnitAmountRoundingPrecision: Decimal;
     begin
         PurchaseLine."Unit Cost" := AllocationPurchaseLine."Unit Cost";
 
@@ -601,8 +601,8 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
                 if PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT" then
                     PurchaseLine.Validate("Direct Unit Cost", GetUnitPrice(PurchaseLine, AllocationLine.Amount))
                 else begin
-                    AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
-                    PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, AmountRoundingPrecision));
+                    UnitAmountRoundingPrecision := AllocationAccountMgt.GetCurrencyUnitAmountPrecision(PurchaseLine."Currency Code");
+                    PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, UnitAmountRoundingPrecision));
                 end;
                 PurchaseLine."Line Amount" := AllocationLine.Amount;
                 PurchaseLine.Amount := AllocationLine.Amount;
