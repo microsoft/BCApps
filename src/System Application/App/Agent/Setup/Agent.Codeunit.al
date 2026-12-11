@@ -109,6 +109,19 @@ codeunit 4321 Agent
     end;
 
     /// <summary>
+    /// Gets the agent's discovery description.
+    /// </summary>
+    /// <param name="AgentUserSecurityID">The user security ID of the agent.</param>
+    /// <returns>The description, or empty text if the agent is missing or cannot be used in the current company.</returns>
+    procedure GetDescription(AgentUserSecurityID: Guid): Text
+    var
+        AgentImpl: Codeunit "Agent Impl.";
+    begin
+        FeatureAccessManagement.AgentManagementAllowed(true);
+        exit(AgentImpl.GetDescription(AgentUserSecurityID));
+    end;
+
+    /// <summary>
     /// Get the user name of the agent.
     /// </summary>
     /// <param name="AgentUserSecurityID">The user security ID of the agent.</param>

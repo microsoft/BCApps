@@ -278,6 +278,37 @@ codeunit 4301 "Agent Impl."
         exit(Agent."Display Name")
     end;
 
+    procedure GetDescription(AgentUserSecurityID: Guid): Text
+    var
+        AgentMetadataProvider: Enum "Agent Metadata Provider";
+        AgentMetadata: Interface IAgentMetadata;
+    begin
+        // Keep the provider callback outside the Agent record's scope.
+        if not TryGetAccessibleAgentMetadataProvider(AgentUserSecurityID, AgentMetadataProvider) then
+            exit('');
+
+        AgentMetadata := AgentMetadataProvider;
+        exit(AgentMetadata.GetDescription(AgentUserSecurityID));
+    end;
+
+    local procedure TryGetAccessibleAgentMetadataProvider(AgentUserSecurityID: Guid; var AgentMetadataProvider: Enum "Agent Metadata Provider"): Boolean
+    var
+        Agent: Record Agent;
+    begin
+        if IsNullGuid(AgentUserSecurityID) then
+            exit(false);
+
+        Agent.SetLoadFields("Agent Metadata Provider", "Can Current User Use Agent", "Can Access Current Company");
+        if not Agent.Get(AgentUserSecurityID) then
+            exit(false);
+
+        if not Agent."Can Current User Use Agent" or not Agent."Can Access Current Company" then
+            exit(false);
+
+        AgentMetadataProvider := Agent."Agent Metadata Provider";
+        exit(true);
+    end;
+
     procedure SetDisplayName(AgentUserSecurityID: Guid; DisplayName: Text[80])
     var
         Agent: Record Agent;

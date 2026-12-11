@@ -26,6 +26,11 @@ table 133951 "Mock Agent Setup"
             ToolTip = 'Specifies the instructions of the mock agent.';
             Caption = 'Instructions';
         }
+        field(3; Description; Text[250])
+        {
+            ToolTip = 'Specifies the description of the mock agent.';
+            Caption = 'Description';
+        }
     }
 
     keys

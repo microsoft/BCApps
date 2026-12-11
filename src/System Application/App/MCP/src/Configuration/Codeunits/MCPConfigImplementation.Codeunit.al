@@ -648,6 +648,18 @@ codeunit 8351 "MCP Config Implementation"
         Agent.SetFilter("Publisher Type", '%1|%2', Agent."Publisher Type"::User, Agent."Publisher Type"::"Third Party");
     end;
 
+    internal procedure GetAgentDescription(AgentUserSecurityId: Guid): Text
+    var
+        Agent: Codeunit Agent;
+        FeatureAccessManagement: Codeunit "Feature Access Management";
+    begin
+        // The Agent SDK errors when agent management isn't allowed, e.g. on-prem.
+        if not FeatureAccessManagement.AgentManagementAllowed(false) then
+            exit('');
+
+        exit(Agent.GetDescription(AgentUserSecurityId));
+    end;
+
     local procedure TryGetAgent(AgentUserSecurityId: Guid; var Agent: Record Agent): Boolean
     var
         User: Record User;
