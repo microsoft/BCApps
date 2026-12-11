@@ -129,6 +129,11 @@ page 149038 "AIT Log Entry API"
                 {
                     Caption = 'Error Call Stack';
                 }
+                field(evaluation; EvaluationText)
+                {
+                    Caption = 'Evaluation';
+                    Editable = false;
+                }
                 field(lastModifiedDateTime; Rec.SystemModifiedAt)
                 {
                     Caption = 'Last Modified Date Time';
@@ -140,6 +145,7 @@ page 149038 "AIT Log Entry API"
     trigger OnAfterGetRecord()
     var
         AgentTestContextImpl: Codeunit "Agent Test Context Impl.";
+        EvaluationJson: JsonObject;
     begin
         InputText := Rec.GetInputBlob();
         OutputText := Rec.GetOutputBlob();
@@ -149,6 +155,10 @@ page 149038 "AIT Log Entry API"
         TestMethodLineDescription := Rec.GetTestMethodLineDescription();
         CopilotCredits := AgentTestContextImpl.GetCopilotCreditsForLogEntry(Rec."Entry No.");
         AgentTaskIDs := AgentTestContextImpl.GetAgentTaskIDsForLogEntry(Rec."Entry No.");
+        EvaluationText := '';
+        EvaluationJson := Rec.GetEvaluation();
+        if EvaluationJson.Keys().Count() > 0 then
+            EvaluationJson.WriteTo(EvaluationText);
     end;
 
     var
@@ -156,6 +166,7 @@ page 149038 "AIT Log Entry API"
         OutputText: Text;
         MessageTxt: Text;
         ErrorCallStackText: Text;
+        EvaluationText: Text;
         SuiteDescription: Text[250];
         TestMethodLineDescription: Text[250];
         CopilotCredits: Decimal;

@@ -104,6 +104,15 @@ page 149034 "AIT Test Method Lines"
                 field(Accuracy; Rec."Test Method Line Accuracy")
                 {
                 }
+                field("Avg. Core Score"; Rec."Avg. Core Score")
+                {
+                    BlankZero = true;
+
+                    trigger OnDrillDown()
+                    begin
+                        ShowScores();
+                    end;
+                }
                 field(ExecutionRatio; ExecutionRatio)
                 {
                     Editable = false;
@@ -275,6 +284,17 @@ page 149034 "AIT Test Method Lines"
                 RunObject = page "AIT Log Entries";
                 RunPageLink = "Test Suite Code" = field("Test Suite Code"), "Test Method Line No." = field("Line No."), Version = field("Version Filter");
             }
+            action(Scores)
+            {
+                Caption = 'Scores';
+                Image = AnalysisView;
+                ToolTip = 'Shows the average scores, metrics and tags that the evals of the line reported.';
+
+                trigger OnAction()
+                begin
+                    ShowScores();
+                end;
+            }
             action(Compare)
             {
                 Caption = 'View runs';
@@ -363,6 +383,18 @@ page 149034 "AIT Test Method Lines"
         if BaseNo = 0 then
             exit(0);
         exit(Round((100 * (No - BaseNo)) / BaseNo, 0.1));
+    end;
+
+    local procedure ShowScores()
+    var
+        AITLogEntry: Record "AIT Log Entry";
+        AITEvalScores: Page "AIT Eval Scores";
+    begin
+        AITLogEntry.SetRange("Test Suite Code", Rec."Test Suite Code");
+        AITLogEntry.SetRange("Test Method Line No.", Rec."Line No.");
+        AITLogEntry.SetFilter(Version, Rec.GetFilter("Version Filter"));
+        AITEvalScores.LoadSummary(AITLogEntry);
+        AITEvalScores.Run();
     end;
 
     internal procedure Refresh()

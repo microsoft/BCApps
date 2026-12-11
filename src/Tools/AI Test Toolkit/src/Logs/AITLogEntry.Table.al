@@ -181,6 +181,24 @@ table 149034 "AIT Log Entry"
             Caption = 'Total Tokens Consumed';
             ToolTip = 'Specifies the aggregated number of tokens consumed by the eval. This is applicable only when using Microsoft AI Module. Tokens consumed by agent sessions are not included in this number.';
         }
+        field(60; "Core Score"; Decimal)
+        {
+            Caption = 'Core Score';
+            ToolTip = 'Specifies the main quality score that the eval reported.';
+            Editable = false;
+            FieldClass = FlowField;
+            CalcFormula = lookup("AIT Eval Score".Value where("Log Entry No." = field("Entry No."), "Core Score" = const(true)));
+            AutoFormatType = 0;
+            DecimalPlaces = 0 : 5;
+        }
+        field(61; "Core Score Name"; Text[100])
+        {
+            Caption = 'Core Score Name';
+            ToolTip = 'Specifies the name of the main quality score that the eval reported.';
+            Editable = false;
+            FieldClass = FlowField;
+            CalcFormula = lookup("AIT Eval Score".Name where("Log Entry No." = field("Entry No."), "Core Score" = const(true)));
+        }
     }
 
     keys
@@ -210,6 +228,50 @@ table 149034 "AIT Log Entry"
             "Start Time" := "End Time" - "Duration (ms)";
         if "Duration (ms)" = 0 then
             "Duration (ms)" := "End Time" - "Start Time";
+    end;
+
+    trigger OnDelete()
+    var
+        AITEvalScore: Record "AIT Eval Score";
+    begin
+        AITEvalScore.SetRange("Log Entry No.", "Entry No.");
+        AITEvalScore.DeleteAll();
+    end;
+
+    /// <summary>
+    /// Gets the scores, metrics and tags that the eval reported, as a JSON object with the properties scores, coreScore, metrics and tags.
+    /// </summary>
+    /// <returns>The evaluation, or an empty JSON object if the eval reported nothing.</returns>
+    procedure GetEvaluation() Evaluation: JsonObject
+    var
+        AITEvalScore: Record "AIT Eval Score";
+        Scores, Metrics, Tags : JsonObject;
+        CoreScoreName: Text;
+    begin
+        AITEvalScore.SetRange("Log Entry No.", "Entry No.");
+        if not AITEvalScore.FindSet() then
+            exit;
+
+        repeat
+            case AITEvalScore.Kind of
+                AITEvalScore.Kind::Score:
+                    begin
+                        Scores.Add(AITEvalScore.Name, AITEvalScore.Value);
+                        if AITEvalScore."Core Score" then
+                            CoreScoreName := AITEvalScore.Name;
+                    end;
+                AITEvalScore.Kind::Metric:
+                    Metrics.Add(AITEvalScore.Name, AITEvalScore.Value);
+                AITEvalScore.Kind::Tag:
+                    Tags.Add(AITEvalScore.Name, AITEvalScore."Text Value");
+            end;
+        until AITEvalScore.Next() = 0;
+
+        Evaluation.Add('scores', Scores);
+        if CoreScoreName <> '' then
+            Evaluation.Add('coreScore', CoreScoreName);
+        Evaluation.Add('metrics', Metrics);
+        Evaluation.Add('tags', Tags);
     end;
 
     procedure SetInputBlob(NewInput: Text)
