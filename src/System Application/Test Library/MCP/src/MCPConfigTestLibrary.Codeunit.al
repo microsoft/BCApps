@@ -74,13 +74,13 @@ codeunit 130131 "MCP Config Test Library"
             until TempMCPSystemTool.Next() = 0;
     end;
 
-    procedure GetChatSystemTools(var SystemTools: Dictionary of [Text, Text])
+    procedure GetPageSystemTools(var SystemTools: Dictionary of [Text, Text])
     var
         TempMCPSystemTool: Record "MCP System Tool" temporary;
-        MCPChatToolsFeature: Codeunit "MCP Chat Tools Feature";
+        MCPPageToolsFeature: Codeunit "MCP Page Tools Feature";
     begin
         Clear(SystemTools);
-        MCPChatToolsFeature.LoadSystemTools(TempMCPSystemTool);
+        MCPPageToolsFeature.LoadSystemTools(TempMCPSystemTool);
         if TempMCPSystemTool.FindSet() then
             repeat
                 SystemTools.Add(TempMCPSystemTool."Tool Name", TempMCPSystemTool."Tool Description");

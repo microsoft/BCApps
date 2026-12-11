@@ -63,10 +63,10 @@ page 8350 "MCP Config List"
                     ToolTip = 'Specifies whether tools for Business Central agents are enabled for this configuration.';
                     Editable = false;
                 }
-                field(ChatTools; Rec.EnableChatTools)
+                field(PageTools; Rec.EnablePageTools)
                 {
-                    Caption = 'Chat Tools';
-                    ToolTip = 'Specifies whether the Chat Tools feature is enabled for this configuration.';
+                    Caption = 'Page Tools';
+                    ToolTip = 'Specifies whether the Page Tools feature is enabled for this configuration.';
                     Editable = false;
                 }
             }

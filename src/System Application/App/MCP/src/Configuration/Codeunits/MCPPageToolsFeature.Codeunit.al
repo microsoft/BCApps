@@ -5,7 +5,7 @@
 
 namespace System.MCP;
 
-codeunit 8378 "MCP Chat Tools Feature" implements "MCP Server Features"
+codeunit 8378 "MCP Page Tools Feature" implements "MCP Server Features"
 {
     Access = Internal;
     InherentEntitlements = X;
@@ -15,14 +15,14 @@ codeunit 8378 "MCP Chat Tools Feature" implements "MCP Server Features"
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
     begin
-        MCPConfigImplementation.EnableChatTools(ConfigId, Active);
+        MCPConfigImplementation.EnablePageTools(ConfigId, Active);
     end;
 
     procedure IsActive(ConfigId: Guid): Boolean
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
     begin
-        exit(MCPConfigImplementation.IsChatToolsEnabled(ConfigId));
+        exit(MCPConfigImplementation.IsPageToolsEnabled(ConfigId));
     end;
 
     procedure HasSettings(): Boolean
@@ -45,7 +45,7 @@ codeunit 8378 "MCP Chat Tools Feature" implements "MCP Server Features"
         SystemTools: Dictionary of [Text, Text];
         ToolName: Text;
     begin
-        SystemTools := MCPUtilities.GetSystemToolsInChat();
+        SystemTools := MCPUtilities.GetSystemToolsInPageTools();
         foreach ToolName in SystemTools.Keys() do
             InsertTool(MCPSystemTool, CopyStr(ToolName, 1, MaxStrLen(MCPSystemTool."Tool Name")), CopyStr(SystemTools.Get(ToolName), 1, MaxStrLen(MCPSystemTool."Tool Description")));
     end;
@@ -57,12 +57,12 @@ codeunit 8378 "MCP Chat Tools Feature" implements "MCP Server Features"
 
     local procedure InsertTool(var MCPSystemTool: Record "MCP System Tool"; ToolName: Text[100]; ToolDescription: Text[250])
     begin
-        MCPSystemTool."Server Feature" := MCPSystemTool."Server Feature"::"Chat Tools";
+        MCPSystemTool."Server Feature" := MCPSystemTool."Server Feature"::"Page Tools";
         MCPSystemTool."Tool Name" := ToolName;
         MCPSystemTool."Tool Description" := ToolDescription;
         MCPSystemTool.Insert();
     end;
 
     var
-        DescriptionLbl: Label 'Exposes system tools that let clients use Business Central chat capabilities.';
+        DescriptionLbl: Label 'Exposes page tools that let clients access Business Central data.';
 }
