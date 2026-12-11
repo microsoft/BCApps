@@ -286,7 +286,7 @@ codeunit 6973 "Create Expense Categories"
         AddSubcategorySeed(TempSubcategory, XINTERNETTxt, XHOTELSTxt, XHotelInternetDescTxt, XSubHotelInternetPostingTxt, true, false);
         AddSubcategorySeed(TempSubcategory, XINCIDENTSTxt, XHOTELSTxt, XHotelIncidentsDescTxt, XSubHotelIncidentsPostingTxt, true, false);
         AddSubcategorySeed(TempSubcategory, XLAUNDRYTxt, XHOTELSTxt, XHotelLaundryDescTxt, XSubLaundryPostingTxt, true, false);
-        AddSubcategorySeed(TempSubcategory, XROOMSERVICETxt, XHOTELSTxt, XHotelRoomServiceDescTxt, XSubRoomServicePostingTxt, true, false);
+        AddSubcategorySeed(TempSubcategory, GetROOMSERVICETxt(), XHOTELSTxt, XHotelRoomServiceDescTxt, XSubRoomServicePostingTxt, true, false);
         AddSubcategorySeed(TempSubcategory, XPARKINGTxt, XHOTELSTxt, XHotelParkingDescTxt, XSubHotelParkingPostingTxt, true, false);
         AddSubcategorySeed(TempSubcategory, XOTHERTxt, XHOTELSTxt, XHotelOtherDescTxt, XSubOtherPostingTxt, true, false);
         AddSubcategorySeed(TempSubcategory, XTIPSTxt, XHOTELSTxt, XHotelTipsDescTxt, XTipsPostingTxt, true, false);
@@ -575,7 +575,14 @@ codeunit 6973 "Create Expense Categories"
     end;
 
     internal procedure GetROOMSERVICETxt(): Code[20]
+    var
+        ExistingSubcategory: Record "Expense Subcategory";
     begin
+        // Keep the 29.x demo code when the company has not adopted ROOM-SERVICE.
+        if not ExistingSubcategory.Get(XHOTELSTxt, XROOMSERVICETxt) then
+            if ExistingSubcategory.Get(XHOTELSTxt, XLegacyRoomServiceTok) then
+                exit(XLegacyRoomServiceTok);
+
         exit(XROOMSERVICETxt);
     end;
 
@@ -1185,6 +1192,7 @@ codeunit 6973 "Create Expense Categories"
         XLAUNDRYTxt: Label 'LAUNDRY', Locked = true;
         XHotelLaundryDescTxt: Label 'Expenses for laundry, dry-cleaning, or pressing services provided by the hotel during a business trip.', MaxLength = 250;
         XROOMSERVICETxt: Label 'ROOM-SERVICE', Locked = true;
+        XLegacyRoomServiceTok: Label 'ROOM-SER', Locked = true;
         XHotelRoomServiceDescTxt: Label 'Expenses for meals, minibar items, and beverages provided via hotel room service during a business stay.', MaxLength = 250;
         XHotelParkingDescTxt: Label 'Expenses for valet or self-parking services provided by the hotel during a business stay.', MaxLength = 250;
         XHotelOtherDescTxt: Label 'Hotel-related expenses incurred during a business stay that do not fall into defined hotel subcategories.', MaxLength = 250;
