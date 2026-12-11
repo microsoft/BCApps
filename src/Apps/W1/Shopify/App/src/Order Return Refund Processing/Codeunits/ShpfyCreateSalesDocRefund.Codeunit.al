@@ -642,13 +642,11 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
         then
             exit(false);
 
-        OrderTransaction.SetCurrentKey("Refund Id", Type, Status);
         OrderTransaction.SetRange("Refund Id", RefundHeader."Refund Id");
         if not OrderTransaction.IsEmpty() then
             exit(false);
 
         OrderTransaction.Reset();
-        OrderTransaction.SetCurrentKey("Shopify Order Id", Status);
         OrderTransaction.SetRange("Shopify Order Id", RefundHeader."Order Id");
         OrderTransaction.SetRange(Status, "Shpfy Transaction Status"::Success);
         OrderTransaction.SetFilter(Type, '%1|%2', "Shpfy Transaction Type"::Capture, "Shpfy Transaction Type"::Sale);
