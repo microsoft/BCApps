@@ -715,7 +715,7 @@ codeunit 137037 "SCM Inventory Adjustment"
         PurchaseLine: Record "Purchase Line";
         Qty: Decimal;
     begin
-        Qty := LibraryRandom.RandInt(10);
+        Qty := 1;
         LibraryInventory.CreateItem(Item);
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
         PurchaseHeader.Validate("Posting Date", PostingDate);
