@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Reporting;
 
+using Microsoft.Finance.Analysis;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
@@ -22,6 +23,7 @@ using System.Utilities;
 /// <summary>
 /// Calculates VAT settlement amounts for a specified period and posts VAT settlement entries to General Ledger.
 /// Processes open VAT entries by posting setup and transfers amounts to designated VAT settlement accounts.
+/// Updates analysis views configured for automatic updates when the settlement is posted.
 /// </summary>
 report 20 "Calc. and Post VAT Settlement"
 {
@@ -742,9 +744,13 @@ report 20 "Calc. and Post VAT Settlement"
     }
 
     trigger OnPostReport()
+    var
+        UpdateAnalysisView: Codeunit "Update Analysis View";
     begin
         if GenJnlPostLine.IsGLEntryInconsistent() then
             GenJnlPostLine.ShowInconsistentEntries();
+        if PostSettlement then
+            UpdateAnalysisView.UpdateAll(0, true);
         OnAfterPostReport();
     end;
 
