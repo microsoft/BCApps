@@ -291,6 +291,8 @@ page 7000076 "Docs. in Posted PO Subform"
         if not PostedDoc.Find('=><') then
             exit;
 
+        OnSettleDocsOnAfterSetSelectionFilter(PostedDoc);
+
         PostedDoc.SetRange(Status, PostedDoc.Status::Open);
         if not PostedDoc.Find('-') then
             Error(
@@ -364,6 +366,11 @@ page 7000076 "Docs. in Posted PO Subform"
         PartialSettlePayable.SetTableView(PostedDoc);
         PartialSettlePayable.RunModal();
         CurrPage.Update(false);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnSettleDocsOnAfterSetSelectionFilter(var PostedCarteraDoc: Record "Posted Cartera Doc.")
+    begin
     end;
 }
 
