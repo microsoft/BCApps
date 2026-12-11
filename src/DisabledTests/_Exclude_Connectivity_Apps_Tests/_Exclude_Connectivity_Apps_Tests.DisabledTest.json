@@ -1,5 +1,6 @@
 [{
   "codeunitId": 139533,
   "codeunitName": "Connect. Apps Checklist Tests",
-  "method": "TestChecklistInitializationForEval"
+  "method": "TestChecklistInitializationForEval",
+  "scope": "BCApps"
 }]
