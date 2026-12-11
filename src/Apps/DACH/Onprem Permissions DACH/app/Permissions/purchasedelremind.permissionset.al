@@ -4,9 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 #pragma warning disable AA0247
 
-#if CLEAN30
-using Microsoft.Purchases.DeliveryReminders;
-#endif
+namespace Microsoft.Purchases.DeliveryReminders;
 
 permissionset 26001 "PURCHASE-DEL.REMIND."
 {
