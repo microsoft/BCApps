@@ -2441,6 +2441,65 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         Assert.AreEqual(299.75, PostedAmount, 'Total posted amount must equal Quantity * Direct Unit Cost');
     end;
 
+    [Test]
+    procedure GeneratedAllocationLinesMatchPostedAmountsWhenUnitCostNeedsRounding()
+    var
+        DestinationGLAccount: Record "G/L Account";
+        AllocationAccount: Record "Allocation Account";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        // [FEATURE] [Allocation Account]
+        // [SCENARIO 663754] Lines generated from a fixed allocation account keep Line Amount consistent with Quantity * Direct Unit Cost, so the document matches the posted entries
+        Initialize();
+
+        // [GIVEN] Destination G/L Account "G"
+        DestinationGLAccount.Get(LibraryERM.CreateGLAccountWithPurchSetup());
+
+        // [GIVEN] Fixed Allocation Account with seven equal G/L distributions of share 14
+        CreateFixedAllocationAccountWithEqualDistributions(AllocationAccount, DestinationGLAccount."No.", 7, 14);
+
+        // [GIVEN] Unit-Amount Rounding Precision = 0.00001
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := 0.00001;
+        GeneralLedgerSetup.Modify();
+
+        // [GIVEN] Purchase Invoice with Allocation Account line, Quantity = 15, Direct Unit Cost = 117.73 (Line Amount = 1765.95)
+        CreatePurchInvoiceWithAllocationAccount(PurchaseHeader, AllocationAccount."No.", 15, 117.73);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindFirst();
+
+        // [WHEN] Lines are generated from the allocation account line
+        CreateLinesFromAllocationAccountLine(PurchaseLine);
+        PurchaseLine.Delete();
+
+        // [THEN] Every generated line has Line Amount = Quantity * Direct Unit Cost and the total equals 1765.95
+        PurchaseLine.Reset();
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::"G/L Account");
+        Assert.RecordCount(PurchaseLine, 7);
+        PurchaseLine.FindSet();
+        repeat
+            PurchaseLine.TestField("Line Amount", Round(PurchaseLine.Quantity * PurchaseLine."Direct Unit Cost"));
+        until PurchaseLine.Next() = 0;
+        PurchaseLine.CalcSums("Line Amount");
+        PurchaseLine.TestField("Line Amount", 1765.95);
+
+        // [WHEN] Purchase Invoice is posted
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [THEN] The total posted line amount equals the document total 1765.95
+        PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+        PurchInvLine.SetRange(Type, PurchInvLine.Type::"G/L Account");
+        PurchInvLine.CalcSums("Line Amount");
+        PurchInvLine.TestField("Line Amount", 1765.95);
+    end;
+
     local procedure CreatePurchInvoiceWithAllocationAccount(var PurchaseHeader: Record "Purchase Header"; AllocationAccountNo: Code[20]; Quantity: Decimal; DirectUnitCost: Decimal)
     var
         PurchaseLine: Record "Purchase Line";
@@ -3049,6 +3108,28 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         AllocAccountDistribution."Destination Account Number" := DestinationAccountNo;
         AllocAccountDistribution.Share := 15;
         AllocAccountDistribution.Insert(true);
+    end;
+
+    local procedure CreateFixedAllocationAccountWithEqualDistributions(var AllocationAccount: Record "Allocation Account"; DestinationAccountNo: Code[20]; NumberOfDistributions: Integer; Share: Decimal)
+    var
+        AllocAccountDistribution: Record "Alloc. Account Distribution";
+        i: Integer;
+    begin
+        AllocationAccount."No." := Format(LibraryRandom.RandText(5));
+        AllocationAccount."Account Type" := AllocationAccount."Account Type"::Fixed;
+        AllocationAccount."Document Lines Split" := AllocationAccount."Document Lines Split"::"Split Amount";
+        AllocationAccount.Name := Any.AlphabeticText(MaxStrLen(AllocationAccount.Name));
+        AllocationAccount.Insert(true);
+
+        for i := 1 to NumberOfDistributions do begin
+            Clear(AllocAccountDistribution);
+            AllocAccountDistribution."Allocation Account No." := AllocationAccount."No.";
+            AllocAccountDistribution."Line No." := i * 10000;
+            AllocAccountDistribution."Destination Account Type" := AllocAccountDistribution."Destination Account Type"::"G/L Account";
+            AllocAccountDistribution."Destination Account Number" := DestinationAccountNo;
+            AllocAccountDistribution.Share := Share;
+            AllocAccountDistribution.Insert(true);
+        end;
     end;
 
     local procedure CreateFixedAllocationAccountWithThreeInheritFromParentDistributions(var AllocationAccount: Record "Allocation Account")
