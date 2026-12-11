@@ -377,6 +377,7 @@ codeunit 18 "Financial Report Mgt."
             exit;
 
         AccountSchedule.SetFinancialReportName(FinancialReport.Name);
+        AccountSchedule.SetUseAmtsInAddCurr(FinancialReport.UseAmountsInAddCurrency);
         AccountSchedule.Run();
     end;
 
@@ -655,6 +656,7 @@ codeunit 18 "Financial Report Mgt."
         CalcAccScheduleLineDateFilter(FinancialReport, AccScheduleLine);
         AccountSchedule.SetFinancialReportName(FinancialReport.Name);
         AccountSchedule.SetDimPerspectiveName(FinancialReport.DimPerspective);
+        AccountSchedule.SetUseAmtsInAddCurr(FinancialReport.UseAmountsInAddCurrency);
         AccountSchedule.SetFilters(
             AccScheduleLine.GetFilter("Date Filter"),
             FinancialReport.GLBudgetFilter,
