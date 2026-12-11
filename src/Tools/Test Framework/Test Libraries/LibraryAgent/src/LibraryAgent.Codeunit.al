@@ -123,6 +123,7 @@ codeunit 130560 "Library - Agent"
     /// <summary>
     /// Writes the turn to output for an agent test including task details, success status, and error reason.
     /// Sets the answer used for evaluation in the AI Test Context.
+    /// Failed turns stopped by the system include the system stop and available terminal-step errors before the caller's validation failure.
     /// </summary>
     /// <param name="AgentTask">The agent task to write to output.</param>
     /// <param name="TurnSuccessful">Whether the turn completed successfully.</param>
@@ -273,7 +274,7 @@ codeunit 130560 "Library - Agent"
     /// <param name="AgentUserSecurityId">The security ID of the agent user to give the task to.</param>
     /// <param name="AgentTask">The agent task record. Task will be created for input queries; must be the existing task for interventions.</param>
     /// <param name="AgentTestResourceProvider">Interface for resolving attachment files from the consuming test app's resources.</param>
-    /// <returns>True if the task completed without unexpected errors. This does not mean the task produced correct results — only that it finished. False indicates an unexpected error or timeout.</returns>
+    /// <returns>True if the task paused, completed, or was stopped by the user or system. This does not indicate test success. False indicates that the wait timed out.</returns>
     procedure RunTurnAndWait(AgentUserSecurityId: Guid; var AgentTask: Record "Agent Task"; AgentTestResourceProvider: Interface IAgentTestResourceProvider): Boolean
     begin
         exit(LibraryAgentImpl.RunTurnAndWait(AgentUserSecurityId, AgentTask, true, AgentTestResourceProvider));
@@ -286,7 +287,7 @@ codeunit 130560 "Library - Agent"
     /// </summary>
     /// <param name="AgentUserSecurityId">The security ID of the agent user to give the task to.</param>
     /// <param name="AgentTask">The agent task record. Task will be created for input queries; must be the existing task for interventions.</param>
-    /// <returns>True if the task completed without unexpected errors. This does not mean the task produced correct results — only that it finished. False indicates an unexpected error or timeout.</returns>
+    /// <returns>True if the task paused, completed, or was stopped by the user or system. This does not indicate test success. False indicates that the wait timed out.</returns>
     procedure RunTurnAndWait(AgentUserSecurityId: Guid; var AgentTask: Record "Agent Task"): Boolean
     var
         NoOpResourceProvider: Codeunit "NoOp Agent Test Res. Provider";
@@ -321,6 +322,8 @@ codeunit 130560 "Library - Agent"
     /// Writes the turn output and determines if the test should continue to the next turn.
     /// Calls Commit() after writing output.
     /// Validates that the task did not pause for an unexpected intervention (no intervention_request in expected_data).
+    /// For a failed turn stopped by the system, raises the system-stop diagnostic after writing output.
+    /// Successful turns are not reclassified, allowing tests that explicitly expect a system stop.
     /// </summary>
     /// <param name="AgentTask">The agent task for the current turn.</param>
     /// <param name="TurnSuccessful">Whether the current turn completed successfully.</param>

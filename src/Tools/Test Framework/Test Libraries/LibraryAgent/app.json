@@ -30,6 +30,11 @@
       "id": "66d1f41b-f670-4788-a2b3-0f82b4e5c05b",
       "name": "Agent Test Internal Library",
       "publisher": "Microsoft"
+    },
+    {
+      "id": "61b33245-5a4d-4e9b-8cd4-e7b5c667cb63",
+      "name": "Test Runner Tests",
+      "publisher": "Microsoft"
     }
   ],
   "screenshots": [],
