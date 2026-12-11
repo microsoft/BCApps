@@ -710,7 +710,6 @@ codeunit 8060 "Create Billing Documents"
         PurchaseHeader.Insert(true);
         PurchaseHeader.SetHideValidationDialog(true);
         PurchaseHeader."Recurring Billing" := true;
-        // Header is still being built; subscribers (e.g. IRS 1099) may call Modify(true) during validation.
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
         PurchaseHeader.Validate("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
         PurchaseHeader.Validate("Buy-from Vendor No.", VendorContract."Buy-from Vendor No.");
