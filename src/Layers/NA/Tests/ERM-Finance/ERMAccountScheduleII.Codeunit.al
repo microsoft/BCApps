@@ -52,6 +52,13 @@
         FinancialReportCellErrorErr: Label 'The financial report cell error state is incorrect.';
         FinancialReportHiddenRowErr: Label 'A hidden financial report row is visible.';
         FinancialReportPerformanceMsg: Label 'Financial report performance fixture interaction.', Locked = true;
+        FinancialReportVisibilityWorkErr: Label 'Unexpected number of financial report calculations during visibility selection.';
+        FinancialReportDisplayWorkErr: Label 'Unexpected number of financial report calculations during display.';
+        ObservedFinancialReportName: Code[10];
+        FinancialReportVisibilityPhase: Boolean;
+        FinancialReportVisibilityCalculations: Integer;
+        FinancialReportDisplayCalculations: Integer;
+        FinancialReportDisplayErrorObserved: Boolean;
         IsInitialized: Boolean;
 
     [Test]
@@ -3645,6 +3652,259 @@
         VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout[1], 300, false, false);
     end;
 
+    [Test]
+    procedure FinancialReportVisibilityStopsAtFirstMatchingColumn()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A qualifying first column defers later calculations until display.
+        Initialize();
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        FinancialReportObserver.SetFinancialReportCalculationObservation(AccScheduleLine."Schedule Name");
+        BindSubscription(FinancialReportObserver);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+
+        VerifyFinancialReportOverviewValues(AccScheduleOverview);
+        AccScheduleOverview.Close();
+        UnbindSubscription(FinancialReportObserver);
+        FinancialReportObserver.VerifyFinancialReportCalculationPhases(2, 2);
+    end;
+
+    [Test]
+    procedure FinancialReportVisibilityChecksLaterMatchingColumn()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A zero first column does not prevent a later column from showing a row.
+        Initialize();
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        SetFinancialReportPerformanceComparisonDate(ColumnLayout[1], '<-2D>');
+        FinancialReportObserver.SetFinancialReportCalculationObservation(AccScheduleLine."Schedule Name");
+        BindSubscription(FinancialReportObserver);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+
+        VerifyFinancialReportOverviewValues(AccScheduleOverview, 0, 20, 0, 30);
+        AccScheduleOverview.Close();
+        UnbindSubscription(FinancialReportObserver);
+        FinancialReportObserver.VerifyFinancialReportCalculationPhases(4, 0);
+    end;
+
+    [Test]
+    procedure FinancialReportVisibilityChecksEveryNonmatchingColumn()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Conditional rows with no qualifying column remain hidden.
+        Initialize();
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        SetFinancialReportPerformanceComparisonDate(ColumnLayout[1], '<-2D>');
+        SetFinancialReportPerformanceComparisonDate(ColumnLayout[2], '<-3D>');
+        FinancialReportObserver.SetFinancialReportCalculationObservation(AccScheduleLine."Schedule Name");
+        BindSubscription(FinancialReportObserver);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+
+        Assert.IsFalse(AccScheduleOverview.First(), FinancialReportHiddenRowErr);
+        AccScheduleOverview.Close();
+        UnbindSubscription(FinancialReportObserver);
+        FinancialReportObserver.VerifyFinancialReportCalculationPhases(4, 0);
+    end;
+
+    [Test]
+    procedure FinancialReportVisibilityUsesRoundedColumnValues()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A first-column amount rounded to zero does not establish visibility.
+        Initialize();
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        ColumnLayout[1].Validate("Rounding Factor", ColumnLayout[1]."Rounding Factor"::"1000000");
+        ColumnLayout[1].Modify(true);
+        FinancialReportObserver.SetFinancialReportCalculationObservation(AccScheduleLine."Schedule Name");
+        BindSubscription(FinancialReportObserver);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+
+        VerifyFinancialReportOverviewValues(AccScheduleOverview, 0, 20, 0, 30);
+        AccScheduleOverview.Close();
+        UnbindSubscription(FinancialReportObserver);
+        FinancialReportObserver.VerifyFinancialReportCalculationPhases(4, 0);
+    end;
+
+    [Test]
+    procedure FinancialReportVisibilityPreservesLaterColumnAdjustment()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        FinancialReportColumnEvents: Codeunit "Financial Report Column Events";
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A later column event can clear an earlier qualifying value.
+        Initialize();
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        FinancialReportColumnEvents.SetColumnAdjustments(ColumnLayout[1]."Column Layout Name", 0, 0);
+        FinancialReportObserver.SetFinancialReportCalculationObservation(AccScheduleLine."Schedule Name");
+        BindSubscription(FinancialReportColumnEvents);
+        BindSubscription(FinancialReportObserver);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+
+        Assert.IsFalse(AccScheduleOverview.First(), FinancialReportHiddenRowErr);
+        AccScheduleOverview.Close();
+        UnbindSubscription(FinancialReportObserver);
+        UnbindSubscription(FinancialReportColumnEvents);
+        FinancialReportObserver.VerifyFinancialReportCalculationPhases(4, 0);
+    end;
+
+    [Test]
+    procedure FinancialReportVisibilityDisplaysEventAdjustedValues()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        FinancialReportColumnEvents: Codeunit "Financial Report Column Events";
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Visibility and rendering retain values adjusted by a later column event.
+        Initialize();
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        FinancialReportColumnEvents.SetColumnAdjustments(ColumnLayout[1]."Column Layout Name", 0, 42);
+        FinancialReportObserver.SetFinancialReportCalculationObservation(AccScheduleLine."Schedule Name");
+        BindSubscription(FinancialReportColumnEvents);
+        BindSubscription(FinancialReportObserver);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+
+        VerifyFinancialReportOverviewValues(AccScheduleOverview, 0, 42, 0, 42);
+        AccScheduleOverview.Close();
+        UnbindSubscription(FinancialReportObserver);
+        UnbindSubscription(FinancialReportColumnEvents);
+        FinancialReportObserver.VerifyFinancialReportCalculationPhases(4, 0);
+    end;
+
+    [Test]
+    procedure FinancialReportVisibilityCalculatesDeferredCellErrors()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        FinancialReportObserver: Codeunit "ERM Account Schedule II";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Rendering a deferred division-error cell retains its unfavorable error style.
+        Initialize();
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        ColumnLayout[1].Validate("Column No.", 'C1');
+        ColumnLayout[1].Modify(true);
+        ColumnLayout[2].Validate("Column Type", ColumnLayout[2]."Column Type"::Formula);
+        Clear(ColumnLayout[2]."Comparison Date Formula");
+        ColumnLayout[2].Validate(Formula, 'C1/0');
+        ColumnLayout[2].Modify(true);
+        FinancialReportObserver.SetFinancialReportCalculationObservation(AccScheduleLine."Schedule Name");
+        BindSubscription(FinancialReportObserver);
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+
+        VerifyFinancialReportOverviewValues(AccScheduleOverview, 200, 0, 300, 0);
+        AccScheduleOverview.Close();
+        UnbindSubscription(FinancialReportObserver);
+        FinancialReportObserver.VerifyFinancialReportDeferredError();
+    end;
+
+    [Test]
+    procedure FinancialReportVisibilityReconsidersHiddenRowsAfterFilterChange()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] A date-filter change reconsiders previously hidden conditional rows.
+        Initialize();
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        SetFinancialReportPerformanceComparisonDate(ColumnLayout[1], '<-2D>');
+        SetFinancialReportPerformanceComparisonDate(ColumnLayout[2], '<-3D>');
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+        Assert.IsFalse(AccScheduleOverview.First(), FinancialReportHiddenRowErr);
+
+        AccScheduleOverview.DateFilter.SetValue(Format(WorkDate() + 2));
+
+        VerifyFinancialReportOverviewValues(AccScheduleOverview);
+        AccScheduleOverview.Close();
+    end;
+
+    [Test]
+    procedure FinancialReportVisibilityPreservesOppositeSign()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: array[2] of Record "Column Layout";
+        AccScheduleOverviewPage: Page "Acc. Schedule Overview";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658644] Opposite-sign presentation does not reverse positive-balance visibility.
+        Initialize();
+        CreateFinancialReportPerformanceFixture(AccScheduleLine, ColumnLayout);
+        AccScheduleLine.SetRange("Row No.", 'B');
+        AccScheduleLine.FindFirst();
+        AccScheduleLine.Validate("Show Opposite Sign", true);
+        AccScheduleLine.Validate(Show, AccScheduleLine.Show::"When Positive Balance");
+        AccScheduleLine.Modify(true);
+        AccScheduleLine.SetRange("Row No.");
+        AccScheduleOverviewPage.SetFinancialReportName(AccScheduleLine."Schedule Name");
+
+        AccScheduleOverview.Trap();
+        AccScheduleOverviewPage.Run();
+
+        VerifyFinancialReportOverviewValues(AccScheduleOverview, -200, -20, 300, 30);
+        AccScheduleOverview.Close();
+    end;
+
     local procedure Initialize()
     var
         FinancialReportMgt: Codeunit "Financial Report Mgt.";
@@ -4159,6 +4419,24 @@
         until FromColumnLayout.Next() = 0;
     end;
 
+    procedure SetFinancialReportCalculationObservation(FinancialReportName: Code[10])
+    begin
+        ObservedFinancialReportName := FinancialReportName;
+        FinancialReportVisibilityPhase := false;
+        FinancialReportVisibilityCalculations := 0;
+        FinancialReportDisplayCalculations := 0;
+        FinancialReportDisplayErrorObserved := false;
+    end;
+
+    local procedure SetFinancialReportPerformanceComparisonDate(var ColumnLayout: Record "Column Layout"; Formula: Text)
+    var
+        ComparisonDateFormula: DateFormula;
+    begin
+        Evaluate(ComparisonDateFormula, Formula);
+        ColumnLayout.Validate("Comparison Date Formula", ComparisonDateFormula);
+        ColumnLayout.Modify(true);
+    end;
+
     local procedure StartFinancialReportCalculationCoverage(CodeLine: Text): Integer
     var
         CodeCoverage: Record "Code Coverage";
@@ -4177,6 +4455,12 @@
             FinancialReportCalculationCountErr);
     end;
 
+    procedure VerifyFinancialReportCalculationPhases(ExpectedVisibility: Integer; ExpectedDisplay: Integer)
+    begin
+        Assert.AreEqual(ExpectedVisibility, FinancialReportVisibilityCalculations, FinancialReportVisibilityWorkErr);
+        Assert.AreEqual(ExpectedDisplay, FinancialReportDisplayCalculations, FinancialReportDisplayWorkErr);
+    end;
+
     local procedure VerifyFinancialReportCell(var AccSchedManagement: Codeunit AccSchedManagement; var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; ExpectedAmount: Decimal; ExpectedDivisionError: Boolean; ExpectedPeriodError: Boolean)
     begin
         VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount, ExpectedDivisionError, ExpectedPeriodError, false);
@@ -4189,16 +4473,26 @@
         Assert.AreEqual(ExpectedPeriodError, AccSchedManagement.GetPeriodError(), FinancialReportCellErrorErr);
     end;
 
+    procedure VerifyFinancialReportDeferredError()
+    begin
+        Assert.IsTrue(FinancialReportDisplayErrorObserved, FinancialReportCellErrorErr);
+    end;
+
     local procedure VerifyFinancialReportOverviewValues(var AccScheduleOverview: TestPage "Acc. Schedule Overview")
+    begin
+        VerifyFinancialReportOverviewValues(AccScheduleOverview, 200, 20, 300, 30);
+    end;
+
+    local procedure VerifyFinancialReportOverviewValues(var AccScheduleOverview: TestPage "Acc. Schedule Overview"; FirstRowFirstColumn: Decimal; FirstRowSecondColumn: Decimal; SecondRowFirstColumn: Decimal; SecondRowSecondColumn: Decimal)
     begin
         Assert.IsTrue(AccScheduleOverview.First(), RowNotFoundErr);
         AccScheduleOverview.Description.AssertEquals('B');
-        AccScheduleOverview.ColumnValues1.AssertEquals(200);
-        AccScheduleOverview.ColumnValues2.AssertEquals(20);
+        AccScheduleOverview.ColumnValues1.AssertEquals(FirstRowFirstColumn);
+        AccScheduleOverview.ColumnValues2.AssertEquals(FirstRowSecondColumn);
         Assert.IsTrue(AccScheduleOverview.Next(), RowNotFoundErr);
         AccScheduleOverview.Description.AssertEquals('F');
-        AccScheduleOverview.ColumnValues1.AssertEquals(300);
-        AccScheduleOverview.ColumnValues2.AssertEquals(30);
+        AccScheduleOverview.ColumnValues1.AssertEquals(SecondRowFirstColumn);
+        AccScheduleOverview.ColumnValues2.AssertEquals(SecondRowSecondColumn);
         Assert.IsFalse(AccScheduleOverview.Next(), FinancialReportHiddenRowErr);
     end;
 
@@ -4528,6 +4822,34 @@
         Assert.IsTrue(NameValueLookup.Next(), StrSubstNo(SheetNotListedErr, 2));
         NameValueLookup.Name.AssertEquals(LibraryVariableStorage.DequeueText());
         NameValueLookup.OK().Invoke();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::AccSchedManagement, 'OnBeforeCalcCell', '', false, false)]
+    local procedure ObserveFinancialReportCalculationPhase(var AccSchedLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; CalcAddCurr: Boolean; var Result: Decimal; var IsHandled: Boolean; var Recalculate: Boolean)
+    begin
+        if AccSchedLine."Schedule Name" = ObservedFinancialReportName then
+            FinancialReportVisibilityPhase := not AccSchedLine.MarkedOnly();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::AccSchedManagement, 'OnBeforeCalcGLAcc', '', false, false)]
+    local procedure ObserveFinancialReportLeafCalculation(var GLAcc: Record "G/L Account"; var AccSchedLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; CalcAddCurr: Boolean; var ColValue: Decimal; var IsHandled: Boolean)
+    begin
+        if AccSchedLine."Schedule Name" <> ObservedFinancialReportName then
+            exit;
+
+        if FinancialReportVisibilityPhase then
+            FinancialReportVisibilityCalculations += 1
+        else
+            FinancialReportDisplayCalculations += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Acc. Schedule Overview", 'OnGetStyleOnBeforeAssignColumnStyle', '', false, false)]
+    local procedure ObserveFinancialReportDeferredCellError(AccScheduleLine: Record "Acc. Schedule Line"; ColumnNo: Integer; RowLineNo: Integer; ColumnLineNo: Integer; var ColumnStyle: Text; ColumnValues: array[15] of Decimal)
+    begin
+        if (AccScheduleLine."Schedule Name" = ObservedFinancialReportName) and
+           (not FinancialReportVisibilityPhase) and (ColumnNo = 2) and (ColumnStyle = 'Unfavorable')
+        then
+            FinancialReportDisplayErrorObserved := true;
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"Export Acc. Sched. to Excel", 'OnIntegerOnAfterGetRecordOnAfterAccSchedLineSetFilter', '', false, false)]

@@ -11,6 +11,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.Period;
+using System.Environment;
 using System.Reflection;
 using System.Telemetry;
 using System.Text;
@@ -1553,36 +1554,20 @@ page 490 "Acc. Schedule Overview"
     var
         AccScheduleLine: Record "Acc. Schedule Line";
         SelectedRecordMarked: Boolean;
-        ColumnNo: Integer;
+        EvaluateAllVisibilityColumns: Boolean;
     begin
         Rec.MarkedOnly(false);
         AccScheduleLine := Rec;
         if not TempFinancialReport.ShowLinesWithShowNo then begin
+            // A later column event can change values calculated for earlier columns.
+            EvaluateAllVisibilityColumns := HasColumnValueSubscriber();
             if Rec.FindSet() then
                 repeat
                     if Rec.Show = Rec.Show::Yes then
                         Rec.Mark(true)
                     else begin
                         Rec.Mark(false);
-                        LoadColumns();
-                        ColumnNo := 1;
-                        while ColumnNo <= ArrayLen(ColumnValues) do begin
-                            ColumnValues[ColumnNo] *= Rec."Show Opposite Sign" ? -1 : 1;
-                            case Rec.Show of
-                                Rec.Show::"If Any Column Not Zero":
-                                    if ColumnValues[ColumnNo] <> 0 then
-                                        Rec.Mark(true);
-                                Rec.Show::"When Positive Balance":
-                                    if ColumnValues[ColumnNo] > 0 then
-                                        Rec.Mark(true);
-                                Rec.Show::"When Negative Balance":
-                                    if ColumnValues[ColumnNo] < 0 then
-                                        Rec.Mark(true);
-                            end;
-                            if Rec.Mark() then
-                                ColumnNo := ArrayLen(ColumnValues);
-                            ColumnNo += 1;
-                        end;
+                        Rec.Mark(IsRowVisible(EvaluateAllVisibilityColumns));
                     end;
                     if Rec.Mark() and (AccScheduleLine.SystemId = Rec.SystemId) then
                         SelectedRecordMarked := true;
@@ -1670,7 +1655,61 @@ page 490 "Acc. Schedule Overview"
         OnAfterOnOpenPage(Rec, TempFinancialReport."Financial Report Column Group");
     end;
 
+    local procedure HasColumnValueSubscriber(): Boolean
+    var
+        EventSubscription: Record "Event Subscription";
+        ManualSubscriberInstanceLbl: Label 'Manual', Locked = true;
+    begin
+        EventSubscription.SetRange("Publisher Object Type", EventSubscription."Publisher Object Type"::Page);
+        EventSubscription.SetRange("Publisher Object ID", Page::"Acc. Schedule Overview");
+        EventSubscription.SetRange("Published Function", 'OnOnAfterGetRecordOnAfterAssignColumnValue');
+        EventSubscription.SetRange(Active, true);
+        if EventSubscription.FindSet() then
+            repeat
+                if (EventSubscription."Subscriber Instance" <> ManualSubscriberInstanceLbl) or
+                   (EventSubscription."Active Manual Instances" > 0)
+                then
+                    exit(true);
+            until EventSubscription.Next() = 0;
+        exit(false);
+    end;
+
+    local procedure IsRowVisible(EvaluateAllColumns: Boolean): Boolean
+    var
+        ColumnNo: Integer;
+    begin
+        if not EvaluateAllColumns then
+            exit(LoadColumns(true));
+
+        LoadColumns();
+        for ColumnNo := 1 to ArrayLen(ColumnValues) do
+            if ColumnMakesRowVisible(ColumnValues[ColumnNo]) then
+                exit(true);
+        exit(false);
+    end;
+
+    local procedure ColumnMakesRowVisible(ColumnValue: Decimal): Boolean
+    begin
+        if Rec."Show Opposite Sign" then
+            ColumnValue := -ColumnValue;
+
+        case Rec.Show of
+            Rec.Show::"If Any Column Not Zero":
+                exit(ColumnValue <> 0);
+            Rec.Show::"When Positive Balance":
+                exit(ColumnValue > 0);
+            Rec.Show::"When Negative Balance":
+                exit(ColumnValue < 0);
+        end;
+        exit(false);
+    end;
+
     local procedure LoadColumns()
+    begin
+        LoadColumns(false);
+    end;
+
+    local procedure LoadColumns(StopAfterVisible: Boolean) RowVisible: Boolean
     var
         ColumnNo: Integer;
     begin
@@ -1682,18 +1721,28 @@ page 490 "Acc. Schedule Overview"
         repeat
             ColumnNo := ColumnNo + 1;
             if (ColumnNo > ColumnOffset) and (ColumnNo - ColumnOffset <= ArrayLen(ColumnValues)) then begin
-                ColumnValues[ColumnNo - ColumnOffset] :=
-                  RoundIfNotNone(
-                    MatrixMgt.RoundAmount(
-                      AccSchedManagement.CalcCell(Rec, TempColumnLayout, TempFinancialReport.UseAmountsInAddCurrency),
-                      TempColumnLayout."Rounding Factor"),
-                    TempColumnLayout."Rounding Factor");
-                OnOnAfterGetRecordOnAfterAssignColumnValue(ColumnValues, ColumnNo, ColumnOffset, TempColumnLayout, TempFinancialReport.UseAmountsInAddCurrency);
-                ColumnLayoutArr[ColumnNo - ColumnOffset] := TempColumnLayout;
-                GetStyle(ColumnNo - ColumnOffset, Rec."Line No.", TempColumnLayout."Line No.");
+                LoadColumnValue(ColumnNo);
+                if StopAfterVisible then
+                    if ColumnMakesRowVisible(ColumnValues[ColumnNo - ColumnOffset]) then begin
+                        RowVisible := true;
+                        break;
+                    end;
             end;
         until TempColumnLayout.Next() = 0;
         AccSchedManagement.ForceRecalculate(false);
+    end;
+
+    local procedure LoadColumnValue(var ColumnNo: Integer)
+    begin
+        ColumnValues[ColumnNo - ColumnOffset] :=
+          RoundIfNotNone(
+            MatrixMgt.RoundAmount(
+              AccSchedManagement.CalcCell(Rec, TempColumnLayout, TempFinancialReport.UseAmountsInAddCurrency),
+              TempColumnLayout."Rounding Factor"),
+            TempColumnLayout."Rounding Factor");
+        OnOnAfterGetRecordOnAfterAssignColumnValue(ColumnValues, ColumnNo, ColumnOffset, TempColumnLayout, TempFinancialReport.UseAmountsInAddCurrency);
+        ColumnLayoutArr[ColumnNo - ColumnOffset] := TempColumnLayout;
+        GetStyle(ColumnNo - ColumnOffset, Rec."Line No.", TempColumnLayout."Line No.");
     end;
 
     local procedure ValidateStartEndDateFilterFormula()
