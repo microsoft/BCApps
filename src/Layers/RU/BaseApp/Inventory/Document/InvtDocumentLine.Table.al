@@ -84,6 +84,7 @@ table 5851 "Invt. Document Line"
                 if "Item No." <> xRec."Item No." then begin
                     "Variant Code" := '';
                     "Bin Code" := '';
+                    "Zone Code" := '';
                     if ("Location Code" <> '') and ("Item No." <> '') then begin
                         GetLocation("Location Code");
                         if Location."Bin Mandatory" and not Location."Directed Put-away and Pick" then
@@ -462,6 +463,7 @@ table 5851 "Invt. Document Line"
 
                 if "Variant Code" <> xRec."Variant Code" then begin
                     "Bin Code" := '';
+                    "Zone Code" := '';
                     if ("Location Code" <> '') and ("Item No." <> '') then begin
                         GetLocation("Location Code");
                         if Location."Bin Mandatory" and not Location."Directed Put-away and Pick" then
@@ -486,9 +488,9 @@ table 5851 "Invt. Document Line"
                 if (("Document Type" = "Document Type"::Shipment) and (Quantity >= 0)) or
                    (("Document Type" = "Document Type"::Receipt) and (Quantity < 0))
                 then
-                    BinCode := WMSManagement.BinContentLookUp("Location Code", "Item No.", "Variant Code", '', "Bin Code")
+                    BinCode := WMSManagement.BinContentLookUp("Location Code", "Item No.", "Variant Code", "Zone Code", "Bin Code")
                 else
-                    BinCode := WMSManagement.BinLookUp("Location Code", "Item No.", "Variant Code", '');
+                    BinCode := WMSManagement.BinLookUp("Location Code", "Item No.", "Variant Code", "Zone Code");
 
                 if BinCode <> '' then
                     Validate("Bin Code", BinCode);
@@ -508,13 +510,39 @@ table 5851 "Invt. Document Line"
                     if "Bin Code" <> '' then begin
                         GetLocation("Location Code");
                         Location.TestField("Bin Mandatory");
-                        Location.TestField("Directed Put-away and Pick", false);
                         GetBin("Location Code", "Bin Code");
                         TestField("Location Code", Bin."Location Code");
+                        if ("Zone Code" <> '') and (Bin."Zone Code" <> "Zone Code") then
+                            FieldError("Zone Code");
+                        "Zone Code" := Bin."Zone Code";
+                        if Location."Directed Put-away and Pick" then
+                            if not WMSManagement.IsItemJournalBinEnabled("Location Code", "Bin Code") then
+                                FieldError("Bin Code");
                     end;
                 end;
 
                 ReserveInvtDocLine.VerifyChange(Rec, xRec);
+            end;
+        }
+        field(5408; "Zone Code"; Code[10])
+        {
+            Caption = 'Zone Code';
+            ToolTip = 'Specifies the warehouse zone that contains the bin on this line.';
+            TableRelation = Zone.Code where("Location Code" = field("Location Code"));
+
+            trigger OnValidate()
+            var
+                Bin: Record Bin;
+                Zone: Record Zone;
+            begin
+                if "Zone Code" <> '' then begin
+                    TestField("Location Code");
+                    Zone.Get("Location Code", "Zone Code");
+                    if ("Bin Code" <> '') and Bin.Get("Location Code", "Bin Code") then
+                        if Bin."Zone Code" <> "Zone Code" then
+                            "Bin Code" := '';
+                end else
+                    "Bin Code" := '';
             end;
         }
         field(5404; "Qty. per Unit of Measure"; Decimal)
@@ -1132,6 +1160,27 @@ table 5851 "Invt. Document Line"
         else
             if Bin.Code <> BinCode then
                 Bin.Get(LocationCode, BinCode);
+    end;
+
+    /// <summary>
+    /// Checks that a line at a directed put-away and pick location uses a bin in a zone where Allow Item Journal is turned on.
+    /// </summary>
+    procedure CheckDirectedLocationBin()
+    var
+        DirectedBin: Record Bin;
+    begin
+        if ("Item No." = '') or ("Location Code" = '') or (Quantity = 0) then
+            exit;
+        GetLocation("Location Code");
+        if not Location."Directed Put-away and Pick" then
+            exit;
+
+        TestField("Bin Code");
+        if not WMSManagement.IsItemJournalBinEnabled("Location Code", "Bin Code") then
+            FieldError("Bin Code");
+        DirectedBin.Get("Location Code", "Bin Code");
+        if ("Zone Code" <> '') and ("Zone Code" <> DirectedBin."Zone Code") then
+            FieldError("Zone Code");
     end;
 
     procedure SuspendStatusCheck(Suspend: Boolean)

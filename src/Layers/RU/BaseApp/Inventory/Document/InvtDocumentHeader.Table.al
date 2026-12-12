@@ -77,7 +77,6 @@ table 5850 "Invt. Document Header"
             trigger OnValidate()
             begin
                 Location.Get("Location Code");
-                Location.TestField("Directed Put-away and Pick", false);
 
                 UpdateItemDocLines(FieldNo("Location Code"));
                 CreateDimFromDefaultDim();

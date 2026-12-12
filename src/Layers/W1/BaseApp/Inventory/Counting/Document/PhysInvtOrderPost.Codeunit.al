@@ -8,6 +8,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Preview;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.NoSeries;
+using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Costing;
 using Microsoft.Inventory.Counting.Comment;
 using Microsoft.Inventory.Counting.History;
@@ -22,6 +23,7 @@ using Microsoft.Inventory.Setup;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Utilities;
 using Microsoft.Warehouse.Journal;
+using Microsoft.Warehouse.Structure;
 using System.Utilities;
 
 codeunit 5884 "Phys. Invt. Order-Post"
@@ -322,6 +324,7 @@ codeunit 5884 "Phys. Invt. Order-Post"
         ItemJnlLine."Item Category Code" := PhysInvtOrderLine."Item Category Code";
         ItemJnlLine."Location Code" := PhysInvtOrderLine."Location Code";
         ItemJnlLine."Bin Code" := PhysInvtOrderLine."Bin Code";
+        ItemJnlLine."Zone Code" := PhysInvtOrderLine."Zone Code";
         ItemJnlLine."Shortcut Dimension 1 Code" := PhysInvtOrderLine."Shortcut Dimension 1 Code";
         ItemJnlLine."Shortcut Dimension 2 Code" := PhysInvtOrderLine."Shortcut Dimension 2 Code";
         ItemJnlLine."Dimension Set ID" := PhysInvtOrderLine."Dimension Set ID";
@@ -516,9 +519,12 @@ codeunit 5884 "Phys. Invt. Order-Post"
     var
         WhseJnlLine: Record "Warehouse Journal Line";
         TempWhseJnlLine2: Record "Warehouse Journal Line" temporary;
+        BinContent: Record "Bin Content";
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         WMSMgt: Codeunit "WMS Management";
         WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line";
+        PhysInvtPendingShortage: Codeunit "Phys. Invt. Pending Shortage";
+        ExcludeQtyBase: Decimal;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -538,14 +544,131 @@ codeunit 5884 "Phys. Invt. Order-Post"
                 WhseJnlLine."Entry Type" := WhseJnlLine."Entry Type"::"Negative Adjmt.";
 
             ItemTrackingMgt.SplitWhseJnlLine(WhseJnlLine, TempWhseJnlLine2, TempWhseTrackingSpecification, false);
+            if not Positive then begin
+                ExcludeQtyBase := PhysInvtPendingShortage.GetPhysInvtOrderLineShortageQtyBase(PhysInvtOrderLine);
+                if Location."Directed Put-away and Pick" and
+                   (WhseJnlLine."From Bin Code" <> '') and
+                   (WhseJnlLine."From Bin Code" <> Location."Adjustment Bin Code")
+                then begin
+                    SetBinContentFilters(BinContent, WhseJnlLine);
+                    BinContent.ClearTrackingFilters();
+                    BinContent.ReadIsolation(IsolationLevel::UpdLock);
+                    if BinContent.FindFirst() then
+                        BinContent.CheckDecreaseAcrossUnits(WhseJnlLine."Qty. (Absolute, Base)", ExcludeQtyBase);
+                end;
+                SplitDecreaseByBinContentUnit(TempWhseJnlLine2);
+            end;
             if TempWhseJnlLine2.Find('-') then
                 repeat
                     OnPostWhseJnlLineOnBeforeCheckWhseJnlLine(TempWhseJnlLine2, Positive, Location, PhysInvtOrderLine);
-                    WMSMgt.CheckWhseJnlLine(TempWhseJnlLine2, 1, 0, false);
+                    WMSMgt.CheckWhseJnlLine(TempWhseJnlLine2, 1, ExcludeQtyBase, false);
                     WhseJnlRegisterLine.Run(TempWhseJnlLine2);
                     Clear(WhseJnlRegisterLine);
                 until TempWhseJnlLine2.Next() = 0;
         end;
+    end;
+
+    local procedure SplitDecreaseByBinContentUnit(var TempWhseJnlLine: Record "Warehouse Journal Line" temporary)
+    var
+        TempSplitWhseJnlLine: Record "Warehouse Journal Line" temporary;
+        BinContent: Record "Bin Content";
+        RemainingQtyBase: Decimal;
+        SplitLineNo: Integer;
+    begin
+        // Orders count in the base unit, but bin content at directed locations is held per warehouse unit of measure.
+        // Take the decrease first from the line's own unit and then from the other units that hold the counted stock.
+        if not Location."Directed Put-away and Pick" then
+            exit;
+        if not TempWhseJnlLine.FindSet() then
+            exit;
+
+        repeat
+            RemainingQtyBase := TempWhseJnlLine."Qty. (Absolute, Base)";
+            if (TempWhseJnlLine."From Bin Code" <> '') and (TempWhseJnlLine."From Bin Code" <> Location."Adjustment Bin Code") then begin
+                SetBinContentFilters(BinContent, TempWhseJnlLine);
+                BinContent.SetRange("Unit of Measure Code", TempWhseJnlLine."Unit of Measure Code");
+                TakeFromBinContent(BinContent, TempWhseJnlLine, TempSplitWhseJnlLine, RemainingQtyBase, SplitLineNo);
+                BinContent.SetFilter("Unit of Measure Code", '<>%1', TempWhseJnlLine."Unit of Measure Code");
+                TakeFromBinContent(BinContent, TempWhseJnlLine, TempSplitWhseJnlLine, RemainingQtyBase, SplitLineNo);
+            end;
+            // Any quantity that the bin doesn't hold stays in the line's unit, so the standard decrease check reports it.
+            if RemainingQtyBase > 0 then
+                InsertSplitWhseJnlLine(
+                    TempSplitWhseJnlLine, TempWhseJnlLine, TempWhseJnlLine."Unit of Measure Code", TempWhseJnlLine."Qty. per Unit of Measure",
+                    RemainingQtyBase, SplitLineNo);
+        until TempWhseJnlLine.Next() = 0;
+
+        TempWhseJnlLine.DeleteAll();
+        if TempSplitWhseJnlLine.FindSet() then
+            repeat
+                TempWhseJnlLine := TempSplitWhseJnlLine;
+                TempWhseJnlLine.Insert();
+            until TempSplitWhseJnlLine.Next() = 0;
+    end;
+
+    local procedure SetBinContentFilters(var BinContent: Record "Bin Content"; TempWhseJnlLine: Record "Warehouse Journal Line" temporary)
+    begin
+        BinContent.Reset();
+        BinContent.SetRange("Location Code", TempWhseJnlLine."Location Code");
+        BinContent.SetRange("Bin Code", TempWhseJnlLine."From Bin Code");
+        BinContent.SetRange("Item No.", TempWhseJnlLine."Item No.");
+        BinContent.SetRange("Variant Code", TempWhseJnlLine."Variant Code");
+        if TempWhseJnlLine."Serial No." <> '' then
+            BinContent.SetRange("Serial No. Filter", TempWhseJnlLine."Serial No.");
+        if TempWhseJnlLine."Lot No." <> '' then
+            BinContent.SetRange("Lot No. Filter", TempWhseJnlLine."Lot No.");
+        if TempWhseJnlLine."Package No." <> '' then
+            BinContent.SetRange("Package No. Filter", TempWhseJnlLine."Package No.");
+    end;
+
+    local procedure TakeFromBinContent(var BinContent: Record "Bin Content"; TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var TempSplitWhseJnlLine: Record "Warehouse Journal Line" temporary; var RemainingQtyBase: Decimal; var SplitLineNo: Integer)
+    var
+        TakeQtyBase: Decimal;
+    begin
+        if RemainingQtyBase <= 0 then
+            exit;
+        if BinContent.FindSet() then
+            repeat
+                BinContent.CalcFields("Quantity (Base)");
+                if BinContent."Quantity (Base)" > 0 then begin
+                    if BinContent."Quantity (Base)" < RemainingQtyBase then
+                        TakeQtyBase := BinContent."Quantity (Base)"
+                    else
+                        TakeQtyBase := RemainingQtyBase;
+                    InsertSplitWhseJnlLine(
+                        TempSplitWhseJnlLine, TempWhseJnlLine, BinContent."Unit of Measure Code", BinContent."Qty. per Unit of Measure",
+                        TakeQtyBase, SplitLineNo);
+                    RemainingQtyBase -= TakeQtyBase;
+                end;
+            until (BinContent.Next() = 0) or (RemainingQtyBase <= 0);
+    end;
+
+    local procedure InsertSplitWhseJnlLine(var TempSplitWhseJnlLine: Record "Warehouse Journal Line" temporary; TempWhseJnlLine: Record "Warehouse Journal Line" temporary; UnitOfMeasureCode: Code[10]; QtyPerUnitOfMeasure: Decimal; QtyBase: Decimal; var SplitLineNo: Integer)
+    var
+        UOMMgt: Codeunit "Unit of Measure Management";
+        WMSMgt: Codeunit "WMS Management";
+        Sign: Integer;
+    begin
+        Sign := 1;
+        if TempWhseJnlLine."Qty. (Base)" < 0 then
+            Sign := -1;
+        if QtyPerUnitOfMeasure = 0 then
+            QtyPerUnitOfMeasure := 1;
+
+        SplitLineNo += 1;
+        TempSplitWhseJnlLine := TempWhseJnlLine;
+        TempSplitWhseJnlLine."Line No." := SplitLineNo;
+        TempSplitWhseJnlLine."Unit of Measure Code" := UnitOfMeasureCode;
+        TempSplitWhseJnlLine."Qty. per Unit of Measure" := QtyPerUnitOfMeasure;
+        TempSplitWhseJnlLine."Qty. (Absolute, Base)" := QtyBase;
+        TempSplitWhseJnlLine."Qty. (Base)" := Sign * QtyBase;
+        TempSplitWhseJnlLine."Qty. (Absolute)" := Round(QtyBase / QtyPerUnitOfMeasure, UOMMgt.QtyRndPrecision());
+        TempSplitWhseJnlLine.Quantity := Sign * TempSplitWhseJnlLine."Qty. (Absolute)";
+        if Location."Bin Capacity Policy" <> Location."Bin Capacity Policy"::"Never Check Capacity" then
+            WMSMgt.CalcCubageAndWeight(
+                TempSplitWhseJnlLine."Item No.", UnitOfMeasureCode, TempSplitWhseJnlLine."Qty. (Absolute)",
+                TempSplitWhseJnlLine.Cubage, TempSplitWhseJnlLine.Weight);
+        TempSplitWhseJnlLine.Insert();
     end;
 
     local procedure PostPhysInventoryOrderLine()
@@ -601,6 +724,7 @@ codeunit 5884 "Phys. Invt. Order-Post"
 
     local procedure ChecLocationDirectedPutAwayAndPick()
     var
+        WMSMgt: Codeunit "WMS Management";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -608,7 +732,10 @@ codeunit 5884 "Phys. Invt. Order-Post"
         if IsHandled then
             exit;
 
-        Location.TestField("Directed Put-away and Pick", false);
+        if Location."Directed Put-away and Pick" and
+           not WMSMgt.IsItemJournalBinEnabled(PhysInvtOrderLine."Location Code", PhysInvtOrderLine."Bin Code")
+        then
+            PhysInvtOrderLine.FieldError("Bin Code");
     end;
 
     local procedure IsDifference() Result: Boolean

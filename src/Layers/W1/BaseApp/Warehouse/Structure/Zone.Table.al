@@ -69,6 +69,21 @@ table 7300 Zone
             Caption = 'Zone Ranking';
             ToolTip = 'Specifies the ranking of the zone, which is copied to all bins created within the zone.';
         }
+        field(30; "Allow Item Journal"; Boolean)
+        {
+            Caption = 'Allow Item Journal';
+            ToolTip = 'Specifies whether item journals and supported inventory documents can post inventory changes directly to this zone at locations that use directed put-away and pick.';
+
+            trigger OnValidate()
+            var
+                ZoneLocation: Record Location;
+            begin
+                if "Allow Item Journal" then begin
+                    ZoneLocation.Get("Location Code");
+                    ZoneLocation.TestField("Directed Put-away and Pick", true);
+                end;
+            end;
+        }
         field(40; "Cross-Dock Bin Zone"; Boolean)
         {
             Caption = 'Cross-Dock Bin Zone';

@@ -12,6 +12,7 @@ using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Warehouse.InternalDocument;
+using Microsoft.Warehouse.Journal;
 using Microsoft.Warehouse.Ledger;
 using Microsoft.Warehouse.Worksheet;
 
@@ -38,6 +39,10 @@ report 7391 "Whse. Get Bin Content"
                     BinType.Get("Bin Type Code");
                 if BinType.Receive and not "Cross-Dock Bin" then
                     CurrReport.Skip();
+
+                if DestinationType2 = DestinationType2::ItemJournalLine then
+                    if SkipBinForItemJournal("Bin Content") then
+                        CurrReport.Skip();
 
                 QtyToEmptyBase := GetQtyToEmptyBase(DummyItemTrackingSetup);
                 ShouldSkipReportForQty := QtyToEmptyBase <= 0;
@@ -144,6 +149,7 @@ report 7391 "Whse. Get Bin Content"
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalTemplate: Record "Item Journal Template";
         UOMMgt: Codeunit "Unit of Measure Management";
+        WMSManagement: Codeunit "WMS Management";
         ProgressWindow: Dialog;
 #pragma warning disable AA0074
         Text001: Label 'Report must be initialized.';
@@ -294,7 +300,9 @@ report 7391 "Whse. Get Bin Content"
             ItemJournalTemplate.Type::Item:
                 begin
                     SelectedLocation.Get(BinContent."Location Code");
-                    if SelectedLocation."Directed Put-away and Pick" then
+                    if SelectedLocation."Directed Put-away and Pick" and
+                       not WMSManagement.IsItemJournalBinEnabled(BinContent."Location Code", BinContent."Bin Code")
+                    then
                         Error(DirectedWhseLocationErr, SelectedLocation.TableCaption(), SelectedLocation.Code, SelectedLocation.FieldCaption("Directed Put-away and Pick"));
                     ItemLedgerEntryType := Enum::"Item Ledger Entry Type"::"Negative Adjmt.";
                 end;
@@ -329,6 +337,25 @@ report 7391 "Whse. Get Bin Content"
         OnInsertItemJournalLineOnBeforeInsert(ItemJournalLine, BinContent);
         ItemJournalLine.Insert();
         OnAfterInsertItemJnlLine(ItemJournalLine, BinContent);
+    end;
+
+    local procedure SkipBinForItemJournal(BinContent: Record "Bin Content"): Boolean
+    var
+        SelectedLocation: Record Location;
+        Zone: Record Zone;
+    begin
+        SelectedLocation.SetLoadFields("Directed Put-away and Pick");
+        if not SelectedLocation.Get(BinContent."Location Code") then
+            exit(false);
+        if not SelectedLocation."Directed Put-away and Pick" then
+            exit(false);
+        if WMSManagement.IsItemJournalBinEnabled(BinContent."Location Code", BinContent."Bin Code") then
+            exit(false);
+
+        // Without any zone that allows item journals, keep the existing directed-location error.
+        Zone.SetRange("Location Code", BinContent."Location Code");
+        Zone.SetRange("Allow Item Journal", true);
+        exit(not Zone.IsEmpty());
     end;
 
     local procedure InsertTransferLine(BinContent: Record "Bin Content")

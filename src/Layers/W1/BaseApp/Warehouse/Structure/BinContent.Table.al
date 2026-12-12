@@ -5,6 +5,7 @@
 namespace Microsoft.Warehouse.Structure;
 
 using Microsoft.Foundation.UOM;
+using Microsoft.Inventory.Counting.Journal;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
@@ -620,7 +621,21 @@ table 7302 "Bin Content"
         CalcFields("Quantity (Base)", "Negative Adjmt. Qty. (Base)", "Pick Quantity (Base)", "ATO Components Pick Qty (Base)");
         exit(
           "Quantity (Base)" -
-          (("Pick Quantity (Base)" + "ATO Components Pick Qty (Base)") - ExcludeQtyBase + "Negative Adjmt. Qty. (Base)"));
+          (("Pick Quantity (Base)" + "ATO Components Pick Qty (Base)") - ExcludeQtyBase + "Negative Adjmt. Qty. (Base)" +
+           CalcPendingPhysInvtShortageQtyBase(false)));
+    end;
+
+    /// <summary>
+    /// Calculates the quantity in the bin that is held back by pending negative differences on Physical Inventory Journal
+    /// lines and finished Physical Inventory Orders at directed put-away and pick locations.
+    /// </summary>
+    /// <param name="AllUnitsOfMeasure">Specifies whether the quantity is calculated for all units of measure of the bin content.</param>
+    /// <returns>The pending shortage quantity in the base unit of measure.</returns>
+    procedure CalcPendingPhysInvtShortageQtyBase(AllUnitsOfMeasure: Boolean): Decimal
+    var
+        PhysInvtPendingShortage: Codeunit "Phys. Invt. Pending Shortage";
+    begin
+        exit(PhysInvtPendingShortage.CalcBinContentShortageQtyBase(Rec, AllUnitsOfMeasure));
     end;
 
     procedure CalcQtyAvailToTakeUOM() Result: Decimal
@@ -647,14 +662,27 @@ table 7302 "Bin Content"
             exit(Result);
 
         TotalQtyBase := CalcTotalQtyBase();
-        TotalNegativeAdjmtQtyBase := CalcTotalNegativeAdjmtQtyBase();
-        TotalATOComponentsPickQtyBase := CalcTotalATOComponentsPickQtyBase();
+        TotalNegativeAdjmtQtyBase := CalcTotalNegativeAdjmtQtyBase() + CalcPendingPhysInvtShortageQtyBase(true);
+        TotalATOComponentsPickQtyBase := CalcTotalATOComponentsPickQtyBase(false);
         SetFilterOnUnitOfMeasure();
         CalcFields("Pick Quantity (Base)");
         OnCalcTotalQtyAvailToTakeOnAfterCalcPickQuantityBase(Rec, ExcludeQtyBase, TotalNegativeAdjmtQtyBase);
         exit(
           TotalQtyBase -
           ("Pick Quantity (Base)" + TotalATOComponentsPickQtyBase - ExcludeQtyBase + TotalNegativeAdjmtQtyBase));
+    end;
+
+    procedure CheckDecreaseAcrossUnits(QtyBase: Decimal; ExcludeQtyBase: Decimal)
+    var
+        QtyAvailToPickBase: Decimal;
+    begin
+        SetRange("Unit of Measure Filter");
+        CalcFields("Pick Quantity (Base)");
+        QtyAvailToPickBase :=
+            CalcTotalQtyBase() - "Pick Quantity (Base)" - CalcTotalATOComponentsPickQtyBase(true) -
+            CalcTotalNegativeAdjmtQtyBase() - CalcPendingPhysInvtShortageQtyBase(true) + ExcludeQtyBase;
+        if QtyAvailToPickBase < QtyBase then
+            FieldError("Quantity (Base)", StrSubstNo(Text006, Abs(QtyBase)));
     end;
 
     procedure CalcQtyAvailToPick(ExcludeQtyBase: Decimal) Result: Decimal
@@ -1319,7 +1347,7 @@ table 7302 "Bin Content"
         OnAfterCalcTotalNegativeAdjmtQtyBase(Rec, WarehouseJournalLine, TotalNegativeAdjmtQtyBase);
     end;
 
-    local procedure CalcTotalATOComponentsPickQtyBase(): Decimal
+    local procedure CalcTotalATOComponentsPickQtyBase(AllUnitsOfMeasure: Boolean): Decimal
     var
         WarehouseActivityLine: Record "Warehouse Activity Line";
     begin
@@ -1329,7 +1357,7 @@ table 7302 "Bin Content"
         WarehouseActivityLine.SetRange("Bin Code", "Bin Code");
         WarehouseActivityLine.SetRange("Item No.", "Item No.");
         WarehouseActivityLine.SetRange("Variant Code", "Variant Code");
-        if Location."Allow Breakbulk" then
+        if Location."Allow Breakbulk" and not AllUnitsOfMeasure then
             WarehouseActivityLine.SetRange("Unit of Measure Code", "Unit of Measure Code");
         WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::Pick);
         WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Take);
@@ -1720,4 +1748,3 @@ table 7302 "Bin Content"
     begin
     end;
 }
-

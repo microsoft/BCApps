@@ -13,6 +13,7 @@ using Microsoft.Inventory.Item.Catalog;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
+using Microsoft.Warehouse.Journal;
 using Microsoft.Warehouse.Ledger;
 using Microsoft.Warehouse.Structure;
 using System.Security.AccessControl;
@@ -108,7 +109,7 @@ table 5878 "Phys. Invt. Record Line"
                 "Time Recorded" := PhysInvtRecordHeader."Time Recorded";
                 "Person Recorded" := PhysInvtRecordHeader."Person Recorded";
                 "Location Code" := PhysInvtRecordHeader."Location Code";
-                "Bin Code" := PhysInvtRecordHeader."Bin Code";
+                Validate("Bin Code", PhysInvtRecordHeader."Bin Code");
                 "Use Item Tracking" := PhysInvtTrackingMgt.SuggestUseTrackingLines(Item);
                 GetShelfNo();
 
@@ -167,8 +168,20 @@ table 5878 "Phys. Invt. Record Line"
             DataClassification = SystemMetadata;
             TableRelation = Bin.Code where("Location Code" = field("Location Code"));
 
+            trigger OnLookup()
+            var
+                WMSManagement: Codeunit "WMS Management";
+                BinCode: Code[20];
+            begin
+                BinCode := WMSManagement.BinLookUp("Location Code", "Item No.", "Variant Code", "Zone Code");
+                if BinCode <> '' then
+                    Validate("Bin Code", BinCode);
+            end;
+
             trigger OnValidate()
             var
+                Bin: Record Bin;
+                Zone: Record Zone;
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -180,8 +193,37 @@ table 5878 "Phys. Invt. Record Line"
                     TestField("Location Code");
                     Location.Get("Location Code");
                     Location.TestField("Bin Mandatory", true);
-                    Location.TestField("Directed Put-away and Pick", false);
+                    Bin.Get("Location Code", "Bin Code");
+                    if ("Zone Code" <> '') and (Bin."Zone Code" <> "Zone Code") then
+                        FieldError("Zone Code");
+                    "Zone Code" := Bin."Zone Code";
+                    if Location."Directed Put-away and Pick" then begin
+                        Zone.Get("Location Code", Bin."Zone Code");
+                        Zone.TestField("Allow Item Journal", true);
+                    end;
                 end;
+            end;
+        }
+        field(24; "Zone Code"; Code[10])
+        {
+            Caption = 'Zone Code';
+            ToolTip = 'Specifies the warehouse zone that contains the bin on this line.';
+            DataClassification = SystemMetadata;
+            TableRelation = Zone.Code where("Location Code" = field("Location Code"));
+
+            trigger OnValidate()
+            var
+                Bin: Record Bin;
+                Zone: Record Zone;
+            begin
+                if "Zone Code" <> '' then begin
+                    TestField("Location Code");
+                    Zone.Get("Location Code", "Zone Code");
+                    if ("Bin Code" <> '') and Bin.Get("Location Code", "Bin Code") then
+                        if Bin."Zone Code" <> "Zone Code" then
+                            "Bin Code" := '';
+                end else
+                    "Bin Code" := '';
             end;
         }
         field(30; Description; Text[100])

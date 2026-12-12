@@ -35,6 +35,7 @@ report 790 "Calculate Inventory"
                 trigger OnAfterGetRecord()
                 var
                     ByBin: Boolean;
+                    ByItemJournalZoneBin: Boolean;
                     ExecuteLoop: Boolean;
                     InsertTempSKU: Boolean;
                     IsHandled: Boolean;
@@ -52,8 +53,10 @@ report 790 "Calculate Inventory"
                     if ColumnDim <> '' then
                         TransferDim("Dimension Set ID");
 
-                    if not "Drop Shipment" then
+                    if not "Drop Shipment" then begin
                         ByBin := Location."Bin Mandatory" and not Location."Directed Put-away and Pick";
+                        ByItemJournalZoneBin := Location."Directed Put-away and Pick" and LocationHasItemJournalZones("Location Code");
+                    end;
 
                     IsHandled := false;
                     OnAfterGetRecordItemLedgEntryOnBeforeUpdateBuffer(Item, "Item Ledger Entry", ByBin, IsHandled);
@@ -98,7 +101,10 @@ report 790 "Calculate Inventory"
                                     end;
                             end;
                         end else
-                            UpdateBuffer('', Quantity, true);
+                            if ByItemJournalZoneBin then
+                                UpdateItemJournalZoneBuffer(Quantity)
+                            else
+                                UpdateBuffer('', Quantity, true);
                 end;
 
                 trigger OnPreDataItem()
@@ -371,6 +377,7 @@ report 790 "Calculate Inventory"
         WarehouseEntryTableIsCompletelyEmpty: Boolean;
         PosQty: Decimal;
         NegQty: Decimal;
+        ItemJournalZoneUnitOfMeasureCode: Code[10];
         ItemNotOnInventoryErr: Label 'Items Not on Inventory.';
 
 #pragma warning disable AA0074
@@ -478,6 +485,8 @@ report 790 "Calculate Inventory"
                     ItemJnlLine.Validate("Bin Code", BinCode2)
                 else
                     ItemJnlLine.Validate("Bin Code", '');
+                if ItemJournalZoneUnitOfMeasureCode <> '' then
+                    ItemJnlLine.Validate("Unit of Measure Code", ItemJournalZoneUnitOfMeasureCode);
                 ItemJnlLine.Validate("Source Code", SourceCodeSetup."Phys. Inventory Journal");
                 ItemJnlLine."Qty. (Phys. Inventory)" := PhysInvQuantity;
                 ItemJnlLine."Phys. Inventory" := true;
@@ -507,7 +516,7 @@ report 790 "Calculate Inventory"
                 OnAfterInsertItemJnlLine(ItemJnlLine);
 
                 if Location.Code <> '' then
-                    if Location."Directed Put-away and Pick" then
+                    if Location."Directed Put-away and Pick" and (BinCode2 = '') then
                         ReserveWarehouse(ItemJnlLine);
 
                 if ColumnDim = '' then
@@ -665,6 +674,8 @@ report 790 "Calculate Inventory"
         OnCalcWhseQtyOnAfterWhseEntrySetFilters(WhseEntry);
         WhseEntry.CalcSums("Qty. (Base)");
         WhseQuantity := WhseEntry."Qty. (Base)";
+        // Bins in zones that allow item journals are counted on their own bin-level lines.
+        WhseQuantity -= CalcItemJournalZoneQtyBase(TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Location Code", TempQuantityOnHandBuffer."Variant Code");
         WhseEntry.SetRange("Bin Code", AdjmtBin);
 
         if WhseItemTrackingSetup."Serial No. Required" then begin
@@ -888,6 +899,91 @@ report 790 "Calculate Inventory"
         exit((NewQuantity <> 0) or ZeroQty);
     end;
 
+    local procedure LocationHasItemJournalZones(LocationCode: Code[10]): Boolean
+    var
+        Zone: Record Zone;
+    begin
+        if LocationCode = '' then
+            exit(false);
+        Zone.SetRange("Location Code", LocationCode);
+        Zone.SetRange("Allow Item Journal", true);
+        exit(not Zone.IsEmpty());
+    end;
+
+    local procedure UpdateItemJournalZoneBuffer(ItemLedgerQuantity: Decimal)
+    var
+        Zone: Record Zone;
+        ZoneWhseEntry: Record "Warehouse Entry";
+        CountLocationLevel: Boolean;
+    begin
+        // Stock outside zones that allow item journals keeps the location-level adjustment-bin reconciliation.
+        // When a bin filter is used, only bin-level lines are calculated.
+        CountLocationLevel := Item.GetFilter("Bin Filter") = '';
+        if CountLocationLevel then
+            UpdateBuffer('', ItemLedgerQuantity, true);
+
+        if TempSKU.Get("Item Ledger Entry"."Location Code", "Item Ledger Entry"."Item No.", "Item Ledger Entry"."Variant Code") then
+            exit;
+        if "Item Ledger Entry"."Variant Code" <> '' then
+            if not ItemVariantExists("Item Ledger Entry"."Item No.", "Item Ledger Entry"."Variant Code") then
+                exit;
+        TempSKU."Item No." := "Item Ledger Entry"."Item No.";
+        TempSKU."Variant Code" := "Item Ledger Entry"."Variant Code";
+        TempSKU."Location Code" := "Item Ledger Entry"."Location Code";
+        TempSKU.Insert();
+
+        GetLocation("Item Ledger Entry"."Location Code");
+        Zone.SetRange("Location Code", "Item Ledger Entry"."Location Code");
+        Zone.SetRange("Allow Item Journal", true);
+        if not Zone.FindSet() then
+            exit;
+
+        ZoneWhseEntry.SetCurrentKey("Item No.", "Bin Code", "Location Code", "Variant Code");
+        ZoneWhseEntry.SetRange("Item No.", "Item Ledger Entry"."Item No.");
+        ZoneWhseEntry.SetRange("Location Code", "Item Ledger Entry"."Location Code");
+        ZoneWhseEntry.SetRange("Variant Code", "Item Ledger Entry"."Variant Code");
+        repeat
+            ZoneWhseEntry.SetRange("Zone Code", Zone.Code);
+            Item.CopyFilter("Bin Filter", ZoneWhseEntry."Bin Code");
+            if ZoneWhseEntry.Find('-') then
+                repeat
+                    ZoneWhseEntry.SetRange("Bin Code", ZoneWhseEntry."Bin Code");
+                    if (ZoneWhseEntry."Bin Code" <> Location."Adjustment Bin Code") and
+                       not ItemBinLocationIsCalculated(ZoneWhseEntry."Bin Code")
+                    then begin
+                        ZoneWhseEntry.CalcSums("Qty. (Base)");
+                        UpdateBuffer(ZoneWhseEntry."Bin Code", ZoneWhseEntry."Qty. (Base)", false);
+                        if CountLocationLevel then
+                            UpdateBuffer('', -ZoneWhseEntry."Qty. (Base)", true);
+                    end;
+                    ZoneWhseEntry.Find('+');
+                    Item.CopyFilter("Bin Filter", ZoneWhseEntry."Bin Code");
+                until ZoneWhseEntry.Next() = 0;
+        until Zone.Next() = 0;
+    end;
+
+    local procedure CalcItemJournalZoneQtyBase(ItemNo: Code[20]; LocationCode: Code[10]; VariantCode: Code[10]) Result: Decimal
+    var
+        Zone: Record Zone;
+        ZoneWhseEntry: Record "Warehouse Entry";
+    begin
+        Zone.SetRange("Location Code", LocationCode);
+        Zone.SetRange("Allow Item Journal", true);
+        if not Zone.FindSet() then
+            exit(0);
+
+        ZoneWhseEntry.SetCurrentKey("Item No.", "Bin Code", "Location Code", "Variant Code");
+        ZoneWhseEntry.SetRange("Item No.", ItemNo);
+        ZoneWhseEntry.SetRange("Location Code", LocationCode);
+        ZoneWhseEntry.SetRange("Variant Code", VariantCode);
+        ZoneWhseEntry.SetFilter("Bin Code", '<>%1', Location."Adjustment Bin Code");
+        repeat
+            ZoneWhseEntry.SetRange("Zone Code", Zone.Code);
+            ZoneWhseEntry.CalcSums("Qty. (Base)");
+            Result += ZoneWhseEntry."Qty. (Base)";
+        until Zone.Next() = 0;
+    end;
+
     local procedure ItemBinLocationIsCalculated(BinCode: Code[20]): Boolean
     var
         IsHandled: Boolean;
@@ -989,7 +1085,14 @@ report 790 "Calculate Inventory"
 
                 GetLocation(TempQuantityOnHandBuffer."Location Code");
                 if Location."Directed Put-away and Pick" then
-                    CalcWhseQty(Location."Adjustment Bin Code", PosQty, NegQty);
+                    if TempQuantityOnHandBuffer."Bin Code" = '' then
+                        CalcWhseQty(Location."Adjustment Bin Code", PosQty, NegQty)
+                    else begin
+                        // Bin-level lines in zones that allow item journals don't reconcile the adjustment bin,
+                        // so state from a previous adjustment-bin calculation must not carry over.
+                        AdjustPosQty := false;
+                        ItemTrackingSplit := false;
+                    end;
 
                 if (NegQty - TempQuantityOnHandBuffer.Quantity <> TempQuantityOnHandBuffer.Quantity - PosQty) or ItemTrackingSplit then begin
                     if PosQty = TempQuantityOnHandBuffer.Quantity then
@@ -1024,12 +1127,49 @@ report 790 "Calculate Inventory"
 
                 OnCalcPhysInvQtyAndInsertItemJnlLineOnBeforeCheckIfInsertNeeded(TempQuantityOnHandBuffer);
                 if (PosQty = 0) and (NegQty = 0) and not AdjustPosQty then
-                    InsertItemJnlLine(
-                      TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Variant Code", TempQuantityOnHandBuffer."Dimension Entry No.",
-                      TempQuantityOnHandBuffer."Bin Code", TempQuantityOnHandBuffer.Quantity, TempQuantityOnHandBuffer.Quantity);
+                    if Location."Directed Put-away and Pick" and (TempQuantityOnHandBuffer."Bin Code" <> '') then
+                        InsertItemJournalZoneBinLines()
+                    else
+                        InsertItemJnlLine(
+                          TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Variant Code", TempQuantityOnHandBuffer."Dimension Entry No.",
+                          TempQuantityOnHandBuffer."Bin Code", TempQuantityOnHandBuffer.Quantity, TempQuantityOnHandBuffer.Quantity);
             until TempQuantityOnHandBuffer.Next() = 0;
             TempQuantityOnHandBuffer.DeleteAll();
         end;
+    end;
+
+    local procedure InsertItemJournalZoneBinLines()
+    var
+        ZoneBinWhseEntry: Record "Warehouse Entry";
+        LineInserted: Boolean;
+    begin
+        // Like the Warehouse Physical Inventory Journal, count each warehouse unit of measure separately so that posting
+        // a difference updates the bin content in the unit that holds the stock.
+        ZoneBinWhseEntry.SetCurrentKey("Item No.", "Bin Code", "Location Code", "Variant Code", "Unit of Measure Code");
+        ZoneBinWhseEntry.SetRange("Item No.", TempQuantityOnHandBuffer."Item No.");
+        ZoneBinWhseEntry.SetRange("Bin Code", TempQuantityOnHandBuffer."Bin Code");
+        ZoneBinWhseEntry.SetRange("Location Code", TempQuantityOnHandBuffer."Location Code");
+        ZoneBinWhseEntry.SetRange("Variant Code", TempQuantityOnHandBuffer."Variant Code");
+        if ZoneBinWhseEntry.FindSet() then
+            repeat
+                ZoneBinWhseEntry.SetRange("Unit of Measure Code", ZoneBinWhseEntry."Unit of Measure Code");
+                ZoneBinWhseEntry.CalcSums(Quantity);
+                if ZoneBinWhseEntry.Quantity <> 0 then begin
+                    ItemJournalZoneUnitOfMeasureCode := ZoneBinWhseEntry."Unit of Measure Code";
+                    InsertItemJnlLine(
+                      TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Variant Code", TempQuantityOnHandBuffer."Dimension Entry No.",
+                      TempQuantityOnHandBuffer."Bin Code", ZoneBinWhseEntry.Quantity, ZoneBinWhseEntry.Quantity);
+                    ItemJournalZoneUnitOfMeasureCode := '';
+                    LineInserted := true;
+                end;
+                ZoneBinWhseEntry.FindLast();
+                ZoneBinWhseEntry.SetRange("Unit of Measure Code");
+            until ZoneBinWhseEntry.Next() = 0;
+
+        if not LineInserted then
+            InsertItemJnlLine(
+              TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Variant Code", TempQuantityOnHandBuffer."Dimension Entry No.",
+              TempQuantityOnHandBuffer."Bin Code", TempQuantityOnHandBuffer.Quantity, TempQuantityOnHandBuffer.Quantity);
     end;
 
     local procedure CreateDimFromDefault() DimEntryNo: BigInteger

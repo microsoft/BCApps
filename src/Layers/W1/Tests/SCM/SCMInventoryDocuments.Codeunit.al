@@ -1065,8 +1065,6 @@ codeunit 137140 "SCM Inventory Documents"
         LocationReceipt: Record Location;
         LocationPutAwayAndPick: Record Location;
     begin
-        // [SCENARIO] It is possible to use a location with require receipt for inventory receipt document but
-        // not for directed put-away and pick.
         Initialize();
 
         // [GIVEN] An item.
@@ -1082,10 +1080,8 @@ codeunit 137140 "SCM Inventory Documents"
 
         // [THEN] No error is thrown.
 
-        // [WHEN] Setting location with require put-away and pick.
-        asserterror InvtDocumentHeader.Validate("Location Code", LocationPutAwayAndPick.Code);
-
-        // [THEN] An error is thrown.
+        InvtDocumentHeader.Validate("Location Code", LocationPutAwayAndPick.Code);
+        InvtDocumentHeader.TestField("Location Code", LocationPutAwayAndPick.Code);
     end;
 
     [Test]
@@ -1097,8 +1093,6 @@ codeunit 137140 "SCM Inventory Documents"
         LocationShipment: Record Location;
         LocationPutAwayAndPick: Record Location;
     begin
-        // [SCENARIO] It is possible to use a location with require receipt for inventory shipment document but
-        // not for directed put-away and pick.
         Initialize();
 
         // [GIVEN] An item.
@@ -1114,10 +1108,8 @@ codeunit 137140 "SCM Inventory Documents"
 
         // [THEN] No error is thrown.
 
-        // [WHEN] Setting location with require put-away and pick.
-        asserterror InvtDocumentHeader.Validate("Location Code", LocationPutAwayAndPick.Code);
-
-        // [THEN] An error is thrown.
+        InvtDocumentHeader.Validate("Location Code", LocationPutAwayAndPick.Code);
+        InvtDocumentHeader.TestField("Location Code", LocationPutAwayAndPick.Code);
     end;
 
     [Test]
