@@ -1493,7 +1493,7 @@ codeunit 99000822 "Mfg. Item Jnl.-Post Line"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnSetupSplitJnlLineOnSetDisableItemTracking', '', true, false)]
     local procedure OnSetupSplitJnlLineOnSetDisableItemTracking(var ItemJournalLine: Record "Item Journal Line"; var DisableItemTracking: Boolean)
     begin
-        DisableItemTracking := not ItemJournalLine.ItemPosting();
+        DisableItemTracking := not ItemJournalLine.ItemPosting() or IsCapacityReversalWithoutOutput(ItemJournalLine);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnSetupSplitJnlLineOnCheckOperationNo', '', true, false)]
@@ -1502,10 +1502,11 @@ codeunit 99000822 "Mfg. Item Jnl.-Post Line"
         Error(MustNotDefineItemTrackingErr, ItemJournalLine.FieldCaption("Operation No."), ItemJournalLine."Operation No.");
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnAfterPrepareItem', '', true, false)]
-    local procedure OnAfterPrepareItem(var ItemJnlLineToPost: Record "Item Journal Line")
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnAfterCheckItemAndVariant', '', true, false)]
+    local procedure OnAfterCheckItemAndVariant(var ItemJournalLine: Record "Item Journal Line"; CalledFromAdjustment: Boolean)
     begin
-        CheckItemAndItemVariantProductionBlocked(ItemJnlLineToPost);
+        if not CalledFromAdjustment then
+            CheckItemAndItemVariantProductionBlocked(ItemJournalLine);
     end;
 
     local procedure CheckItemAndItemVariantProductionBlocked(ItemJournalLine: Record "Item Journal Line")
@@ -1580,5 +1581,13 @@ codeunit 99000822 "Mfg. Item Jnl.-Post Line"
         ReversedCapacityLedgerEntry.Reversed := true;
         ReversedCapacityLedgerEntry."Reversed by Entry No." := CapLedgEntry."Entry No.";
         ReversedCapacityLedgerEntry.Modify();
+    end;
+
+    local procedure IsCapacityReversalWithoutOutput(ItemJournalLine: Record "Item Journal Line"): Boolean
+    begin
+        exit(
+            (ItemJournalLine."Entry Type" = ItemJournalLine."Entry Type"::Output) and
+            (ItemJournalLine."Rev. Capacity Ledger Entry No." <> 0) and
+            (ItemJournalLine."Output Quantity" = 0));
     end;
 }

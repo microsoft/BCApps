@@ -67,6 +67,7 @@ codeunit 6950 "Expense Agent Privacy Subs."
             Database::"Expense Activity Log Entry", ExpenseActivityLogEntry.FieldNo("Actor Record System ID"));
         DataClassificationMgt.SetFieldToPersonal(
             Database::"Expense Activity Log Entry", ExpenseActivityLogEntry.FieldNo("Actor Display Name"));
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"Exp. Report Change Log Entry");
         DataClassificationEvalData.SetTableFieldsToNormal(Database::"Expense Vendor");
 #if not CLEAN29
 #pragma warning disable AL0432 // Object is obsoleted
@@ -91,5 +92,23 @@ codeunit 6950 "Expense Agent Privacy Subs."
         DataClassificationEvalData.SetTableFieldsToNormal(Database::"Mileage Rate Setup");
         DataClassificationEvalData.SetTableFieldsToNormal(Database::"Expense Vehicle Type");
         DataClassificationEvalData.SetTableFieldsToNormal(Database::"Expense Alternate Approver");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"Expense Activities Cue");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Expense Management Cue");
+
+        // Corporate Card tables
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card Statement");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card Exception");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card MCC Map");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card Merchant Rule");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card Provider");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card Trans");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card Trans Detail");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card Settlement");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card Settlement Line");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Card Receipt Data");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Card Receipt Item");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Card Receipt Participant");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Card Receipt VAT Spec.");
     end;
 }

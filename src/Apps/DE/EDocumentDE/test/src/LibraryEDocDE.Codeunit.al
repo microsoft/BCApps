@@ -6,9 +6,8 @@ namespace Microsoft.eServices.EDocument.Formats;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
-#if not CLEAN30
 using Microsoft.eServices.EDocument;
-#endif
+using Microsoft.Foundation.Attachment;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
 using System.Reflection;
@@ -23,10 +22,68 @@ codeunit 13925 "Library - E-Doc DE"
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         CapturedPaymentMeansHeaderRecordId: RecordId;
+        CustomerVATRegNoCheckRecordId: RecordId;
         DefaultCoarseRoutingTxt: Label '99', Locked = true;
         SEPADirectDebitMeansCodeTok: Label '59', Locked = true;
         CapturedEDocumentServiceCode: Code[20];
+        ExcludedAttachmentFileName: Text[250];
         EDocumentServiceEventCount: Integer;
+        CustomerVATRegNoCheckServiceCode: Code[20];
+        CustomerVATRegNoCheckPhase: Enum "E-Document Processing Phase";
+        SkipCustomerVATRegNoCheckValue: Boolean;
+        CapturedSkipCustomerVATRegNoCheck: Boolean;
+        AddedContractID: Text[35];
+        AddedProjectID: Text[35];
+        RAMNamespaceTxt: Label 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100', Locked = true;
+
+    /// <summary>
+    /// Configures the customer identifier check override for a matching document, service and processing phase,
+    /// and resets the captured skip flag. Bind this codeunit with BindSubscription before validation and unbind afterwards.
+    /// </summary>
+    /// <param name="HeaderRecordId">The source document header record ID to match.</param>
+    /// <param name="ServiceCode">The E-Document Service code to match.</param>
+    /// <param name="ProcessingPhase">The E-Document processing phase to match.</param>
+    /// <param name="SkipCheck">True to skip the customer identifier check; false to require it.</param>
+    procedure SetCustomerVATRegNoCheckOverride(HeaderRecordId: RecordId; ServiceCode: Code[20]; ProcessingPhase: Enum "E-Document Processing Phase"; SkipCheck: Boolean)
+    begin
+        CustomerVATRegNoCheckRecordId := HeaderRecordId;
+        CustomerVATRegNoCheckServiceCode := ServiceCode;
+        CustomerVATRegNoCheckPhase := ProcessingPhase;
+        SkipCustomerVATRegNoCheckValue := SkipCheck;
+        Clear(CapturedSkipCustomerVATRegNoCheck);
+    end;
+
+    /// <summary>
+    /// Returns the incoming skip flag captured by the last matching customer identifier check event, before the override.
+    /// </summary>
+    /// <returns>The captured skip flag, or false if no matching event has been captured since configuring the override.</returns>
+    procedure GetCapturedSkipCustomerVATRegNoCheck(): Boolean
+    begin
+        exit(CapturedSkipCustomerVATRegNoCheck);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"XRechnung Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
+    local procedure OverrideXRechnungCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
+    begin
+        OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"ZUGFeRD Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
+    local procedure OverrideZUGFeRDCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
+    begin
+        OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
+    end;
+
+    local procedure OverrideCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
+    begin
+        if (SourceDocumentHeader.RecordId() = CustomerVATRegNoCheckRecordId) and
+           (EDocumentService.Code = CustomerVATRegNoCheckServiceCode) and
+           (EDocumentProcessingPhase = CustomerVATRegNoCheckPhase)
+        then begin
+            CapturedSkipCustomerVATRegNoCheck := SkipCustomerVATRegNoCheck;
+            SkipCustomerVATRegNoCheck := SkipCustomerVATRegNoCheckValue;
+        end;
+    end;
 
     /// <summary>
     /// Resets the OnAfterFindEDocumentService capture state. Bind this codeunit with
@@ -94,6 +151,54 @@ codeunit 13925 "Library - E-Doc DE"
     local procedure CaptureZUGFeRDOnInsertPaymentMethodOnBeforeAddToRoot(var PaymentMethodElement: XmlElement; HeaderRecRef: RecordRef)
     begin
         CapturedPaymentMeansHeaderRecordId := HeaderRecRef.RecordId();
+    end;
+
+    /// <summary>
+    /// Makes the bound subscriber exclude document attachments with the given file name from the ZUGFeRD export.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
+    /// </summary>
+    /// <param name="FileName">The file name, without extension, of the attachments to exclude.</param>
+    procedure SetExcludedAttachmentFileName(FileName: Text[250])
+    begin
+        ExcludedAttachmentFileName := FileName;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnInsertAttachmentOnAfterSetFilters, '', false, false)]
+    local procedure ExcludeZUGFeRDAttachmentOnInsertAttachmentOnAfterSetFilters(TableNo: Integer; DocumentNo: Code[20]; var DocumentAttachment: Record "Document Attachment")
+    begin
+        if ExcludedAttachmentFileName <> '' then
+            DocumentAttachment.SetFilter("File Name", '<>%1', ExcludedAttachmentFileName);
+    end;
+
+    /// <summary>
+    /// Makes the bound subscriber append a contract reference (BT-12) and a project reference (BT-11) to the ZUGFeRD header trade agreement.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
+    /// </summary>
+    /// <param name="ContractID">The contract reference to append.</param>
+    /// <param name="ProjectID">The project reference to append.</param>
+    procedure SetZUGFeRDAddedAgreementReferences(ContractID: Text[35]; ProjectID: Text[35])
+    begin
+        AddedContractID := ContractID;
+        AddedProjectID := ProjectID;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertApplicableHeaderTradeAgreement, '', false, false)]
+    local procedure AddZUGFeRDReferencesOnAfterInsertApplicableHeaderTradeAgreement(var HeaderTradeAgreementElement: XmlElement; HeaderRecordRef: RecordRef)
+    var
+        ContractReferencedDocumentElement: XmlElement;
+        SpecifiedProcuringProjectElement: XmlElement;
+    begin
+        if AddedContractID <> '' then begin
+            ContractReferencedDocumentElement := XmlElement.Create('ContractReferencedDocument', RAMNamespaceTxt);
+            ContractReferencedDocumentElement.Add(XmlElement.Create('IssuerAssignedID', RAMNamespaceTxt, AddedContractID));
+            HeaderTradeAgreementElement.Add(ContractReferencedDocumentElement);
+        end;
+        if AddedProjectID <> '' then begin
+            SpecifiedProcuringProjectElement := XmlElement.Create('SpecifiedProcuringProject', RAMNamespaceTxt);
+            SpecifiedProcuringProjectElement.Add(XmlElement.Create('ID', RAMNamespaceTxt, AddedProjectID));
+            SpecifiedProcuringProjectElement.Add(XmlElement.Create('Name', RAMNamespaceTxt, AddedProjectID));
+            HeaderTradeAgreementElement.Add(SpecifiedProcuringProjectElement);
+        end;
     end;
 
     /// <summary>

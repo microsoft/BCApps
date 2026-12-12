@@ -260,11 +260,6 @@
     "method": "AssignedProjectsBlockedWhenProjectFieldsDisabledViaAPI"
   },
   {
-    "codeunitId": 148305,
-    "codeunitName": "Expense Test",
-    "method": "DescriptionMustBeFlowFromExpenseToExpenseItemization"
-  },
-  {
     "codeunitId": 148337,
     "codeunitName": "Expense Vendor Matching Test",
     "method": "FindOrCreateExpenseVendor_VATMatchesBCVendor_CreatesMatchedExpenseVendor"
@@ -308,5 +303,110 @@
     "codeunitId": 148348,
     "codeunitName": "Expense VAT Spec. API Test",
     "method": "AgentVATSpecificationIsInsertedThroughAPI"
+  },
+  {
+    "codeunitId": 148371,
+    "codeunitName": "EA Receipt Match API Tests",
+    "method": "CardExpenseMatchesAPIReturnsMatchingCardExpense"
+  },
+  {
+    "codeunitId": 148371,
+    "codeunitName": "EA Receipt Match API Tests",
+    "method": "CardExpenseMatchesAPIChecksGivenCardExpense"
+  },
+  {
+    "codeunitId": 148371,
+    "codeunitName": "EA Receipt Match API Tests",
+    "method": "CardExpenseMatchesAPIReturnsEmptyWhenGivenCardExpenseDoesNotFit"
+  },
+  {
+    "codeunitId": 148371,
+    "codeunitName": "EA Receipt Match API Tests",
+    "method": "CardExpenseMatchesAPISelectsExpenseByCardLast4"
+  },
+  {
+    "codeunitId": 148371,
+    "codeunitName": "EA Receipt Match API Tests",
+    "method": "CardExpenseMatchesAPICheckReturnsEmptyForOtherCardLast4"
+  },
+  {
+    "codeunitId": 148371,
+    "codeunitName": "EA Receipt Match API Tests",
+    "method": "ExpensesAPICardExpenseAwaitingReportIncludesOpenAndReleasedExpenses"
+  },
+  {
+    "codeunitId": 148371,
+    "codeunitName": "EA Receipt Match API Tests",
+    "method": "ExpenseUsersAPIExpandFiltersExpensesOnCardExpenseAwaitingReportBeforeTop"
+  },
+  {
+    "codeunitId": 148371,
+    "codeunitName": "EA Receipt Match API Tests",
+    "method": "CardReceiptDataAPIDeepInsertThenApplyAttachesReceipt"
+  },
+  {
+    "codeunitId": 148372,
+    "codeunitName": "EA Corporate Cards API Tests",
+    "method": "ExpenseUsersAPIReturnsOnlyUnblockedCardsOfFirstExpenseUser"
+  },
+  {
+    "codeunitId": 148372,
+    "codeunitName": "EA Corporate Cards API Tests",
+    "method": "ExpenseUsersAPIReturnsOnlyCardsOfSecondExpenseUser"
+  },
+  {
+    "codeunitId": 148372,
+    "codeunitName": "EA Corporate Cards API Tests",
+    "method": "CorporateCardsAPIFilteredOnExpenseUserNumberReturnsError"
+  },
+  {
+    "codeunitId": 148372,
+    "codeunitName": "EA Corporate Cards API Tests",
+    "method": "CorporateCardsAPIWithoutExpenseUserReturnsError"
+  },
+  {
+    "codeunitId": 148372,
+    "codeunitName": "EA Corporate Cards API Tests",
+    "method": "CorporateCardsAPIReturnsConfiguredAndLegacyDigits"
+  },
+  {
+    "codeunitId": 148374,
+    "codeunitName": "EA Card Report Line API Tests",
+    "method": "AddCardExpenseToReportAPIAddsOpenCardExpenseWithoutCategory"
+  },
+  {
+    "codeunitId": 148374,
+    "codeunitName": "EA Card Report Line API Tests",
+    "method": "AddCardExpenseToReportAPIAddsReleasedCardExpense"
+  },
+  {
+    "codeunitId": 148374,
+    "codeunitName": "EA Card Report Line API Tests",
+    "method": "AddCardExpenseToReportAPIRejectsLinkedManualExpense"
+  },
+  {
+    "codeunitId": 148374,
+    "codeunitName": "EA Card Report Line API Tests",
+    "method": "AddCardExpenseToReportAPIRejectsOtherUsersCardExpense"
+  },
+  {
+    "codeunitId": 148374,
+    "codeunitName": "EA Card Report Line API Tests",
+    "method": "ExpensesAPICardExpenseAwaitingReportListsOnlyCardExpensesNotOnReport"
+  },
+  {
+    "codeunitId": 148374,
+    "codeunitName": "EA Card Report Line API Tests",
+    "method": "CardExpenseMatchesAPIReturnsCardLineOnOpenReport"
+  },
+  {
+    "codeunitId": 148374,
+    "codeunitName": "EA Card Report Line API Tests",
+    "method": "CardReceiptDataUnderExpenseRejectsOtherExpenseId"
+  },
+  {
+    "codeunitId": 148374,
+    "codeunitName": "EA Card Report Line API Tests",
+    "method": "DeletingCardLineAndExpenseThroughAPIKeepsTransactionLinked"
   }
 ]

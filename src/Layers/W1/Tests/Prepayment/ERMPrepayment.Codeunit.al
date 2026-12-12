@@ -4211,6 +4211,47 @@
         Assert.ExpectedError(SalesLine.FieldCaption("Prepmt. Line Amount"));
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesOrderPrepmtLineAmountNotIncreasedAfterPartialPostingWithIncreasedPrepmtAmtToDeduct()
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesLineToUpdate: Record "Sales Line";
+        ReleaseSalesDocument: Codeunit "Release Sales Document";
+    begin
+        // [SCENARIO 656934] Recalculating VAT on lines after partial posting with increased "Prepmt Amt to Deduct" does not require an additional prepayment invoice
+        Initialize();
+        
+        // [GIVEN] Sales Order with Quantity = 10, "Unit Price" = 193.70 and posted 50% Prepayment Invoice = 968.50
+        InitSalesPrepaymentScenario(SalesHeader, SalesLine, false, 50, '');
+        PostedPrepmtInvNosInSetup(SalesReceivablesSetup, CreateNoSeriesWithLine());
+        SalesLine.Validate(Quantity, 10);
+        SalesLine.Validate("Unit Price", 193.7);
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+
+        // [GIVEN] Order is partially shipped and invoiced with Quantity = 4 and "Prepmt Amt to Deduct" increased from 387.40 to 700
+        SalesLine.Find();
+        SalesLine.Validate("Qty. to Ship", 4);
+        SalesLine.Validate("Prepmt Amt to Deduct", 700);
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [WHEN] VAT is recalculated on lines, as when closing the Sales Order Statistics page
+        SalesHeader.Find();
+        ReleaseSalesDocument.CalcAndUpdateVATOnLines(SalesHeader, SalesLineToUpdate);
+
+        // [THEN] "Prepmt. Line Amount" stays equal to "Prepmt. Amt. Inv." = 968.50
+        SalesLine.Find();
+        SalesLine.TestField("Prepmt. Line Amount", SalesLine."Prepmt. Amt. Inv.");
+
+        // [THEN] The remaining quantity can be posted
+        SalesHeader.Find();
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -4239,6 +4280,164 @@
         LibrarySetupStorage.Save(DATABASE::"Purchases & Payables Setup");
         LibrarySetupStorage.Save(DATABASE::"General Ledger Setup");
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"ERM Prepayment");
+    end;
+
+    [Test]
+    procedure SalesPrepmtDeductionLineUsesPrepmtAccountGenProdPostingGroup()
+    var
+        LineGLAccount: Record "G/L Account";
+        GenPostingSetup: Record "General Posting Setup";
+        GenProdPostingGroup: Record "Gen. Product Posting Group";
+        GLEntry: Record "G/L Entry";
+        PrepmtGLAccount: Record "G/L Account";
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        SalesLine: Record "Sales Line";
+        FinalInvNo: Code[20];
+        PrepmtAccountNo: Code[20];
+        PrepmtGenProdPostingGroup: Code[20];
+        PrepmtInvNo: Code[20];
+    begin
+        // [SCENARIO 657966] Prepayment deduction line uses the same Gen. Prod. Posting Group as the prepayment invoice line
+        Initialize();
+
+        // [GIVEN] A prepayment account with a different Gen. Prod. Posting Group
+        PrepmtAccountNo := CreatePrepmtVATSetup(LineGLAccount, LineGLAccount."Gen. Posting Type"::Sale);
+        PrepmtGLAccount.Get(PrepmtAccountNo);
+        LibraryERM.CreateGenProdPostingGroup(GenProdPostingGroup);
+        GenProdPostingGroup."Def. VAT Prod. Posting Group" := PrepmtGLAccount."VAT Prod. Posting Group";
+        GenProdPostingGroup.Modify();
+        PrepmtGLAccount.Validate("Gen. Prod. Posting Group", GenProdPostingGroup.Code);
+        PrepmtGLAccount.Modify(true);
+
+        // [GIVEN] Sales Order with 100% prepayment and an item posting group
+        CustomerNo := CreateCustomerWithPostingSetup(LineGLAccount);
+        CreateSalesHeaderWithPrepaymentPercentage(SalesHeader, CustomerNo);
+        SalesHeader.Validate("Prepayment %", 100);
+        SalesHeader.Modify(true);
+        CreateSalesLinesWithQtyToShip(SalesLine, SalesHeader, LineGLAccount);
+
+        // [WHEN] Post the prepayment invoice and the final sales invoice
+        PrepmtInvNo := LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+        LibraryERM.CreateGeneralPostingSetup(GenPostingSetup, SalesHeader."Gen. Bus. Posting Group", GenProdPostingGroup.Code);
+        FinalInvNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] The prepayment invoice line and its G/L entry have the same Gen. Prod. Posting Group
+        SalesInvoiceLine.SetRange("Document No.", PrepmtInvNo);
+        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
+        SalesInvoiceLine.SetRange("No.", PrepmtAccountNo);
+        SalesInvoiceLine.FindFirst();
+        PrepmtGenProdPostingGroup := SalesInvoiceLine."Gen. Prod. Posting Group";
+        GLEntry.SetRange("Document No.", PrepmtInvNo);
+        GLEntry.SetRange("G/L Account No.", PrepmtAccountNo);
+        GLEntry.FindFirst();
+        GLEntry.TestField("Gen. Prod. Posting Group", PrepmtGenProdPostingGroup);
+
+        // [THEN] The prepayment deduction line and its G/L entry retain the same Gen. Prod. Posting Group
+        SalesInvoiceLine.Reset();
+        SalesInvoiceLine.SetRange("Document No.", FinalInvNo);
+        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
+        SalesInvoiceLine.SetRange("No.", PrepmtAccountNo);
+        SalesInvoiceLine.FindFirst();
+        SalesInvoiceLine.TestField("Gen. Prod. Posting Group", PrepmtGenProdPostingGroup);
+        GLEntry.SetRange("Document No.", FinalInvNo);
+        GLEntry.FindFirst();
+        GLEntry.TestField("Gen. Prod. Posting Group", PrepmtGenProdPostingGroup);
+
+        TearDownVATPostingSetup(SalesHeader."VAT Bus. Posting Group");
+    end;
+
+    [Test]
+    procedure CancelInvoiceReversesPrepmtDeductionToPostedPrepmtAccount()
+    var
+        GenPostingSetup: Record "General Posting Setup";
+        GenProdPostingGroup: Record "Gen. Product Posting Group";
+        GLEntry: Record "G/L Entry";
+        LineGLAccount: Record "G/L Account";
+        PrepmtGLAccount: Record "G/L Account";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        SalesLine: Record "Sales Line";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        ExtendedText: Text;
+        DeductionGenProdPostingGroup: Code[20];
+        PrepmtAccountNo: Code[20];
+    begin
+        // [SCENARIO 657966] Cancelling the final invoice reverses the prepayment deduction to the prepayment account posted on the invoice
+        Initialize();
+
+        // [GIVEN] Prepayment account "P" with Gen. Prod. Posting Group "GP" that differs from the item's group "IP"
+        PrepmtAccountNo := CreatePrepmtVATSetup(LineGLAccount, LineGLAccount."Gen. Posting Type"::Sale);
+        PrepmtGLAccount.Get(PrepmtAccountNo);
+        LibraryERM.CreateGenProdPostingGroup(GenProdPostingGroup);
+        GenProdPostingGroup."Def. VAT Prod. Posting Group" := PrepmtGLAccount."VAT Prod. Posting Group";
+        GenProdPostingGroup.Modify();
+        PrepmtGLAccount.Validate("Gen. Prod. Posting Group", GenProdPostingGroup.Code);
+        PrepmtGLAccount.Modify(true);
+
+        // [GIVEN] "P" has extended text
+        ExtendedText := CreateGLAccountExtendedText(PrepmtAccountNo);
+
+        // [GIVEN] General Posting Setup for "IP" has the accounts needed to cancel the invoice
+        GenPostingSetup.Get(LineGLAccount."Gen. Bus. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
+        LibraryERM.SetGeneralPostingSetupInvtAccounts(GenPostingSetup);
+        LibraryERM.SetGeneralPostingSetupSalesAccounts(GenPostingSetup);
+        GenPostingSetup.Modify(true);
+
+        // [GIVEN] Sales Order with 50% prepayment for an item with group "IP" and a posted prepayment invoice
+        CustomerNo := CreateCustomerWithPostingSetup(LineGLAccount);
+        CreateSalesHeaderWithPrepaymentPercentage(SalesHeader, CustomerNo);
+        SalesHeader.Validate("Prepayment %", 50);
+        SalesHeader.Modify(true);
+        CreateSalesLinesWithQtyToShip(SalesLine, SalesHeader, LineGLAccount);
+        LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+
+        // [GIVEN] Posted final invoice with a prepayment deduction line on "P" with group "GP"
+        LibraryERM.CreateGeneralPostingSetup(GenPostingSetup, SalesHeader."Gen. Bus. Posting Group", GenProdPostingGroup.Code);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
+        SalesInvoiceLine.SetRange("No.", PrepmtAccountNo);
+        SalesInvoiceLine.FindFirst();
+        DeductionGenProdPostingGroup := SalesInvoiceLine."Gen. Prod. Posting Group";
+
+        // [GIVEN] General Posting Setups for "GP" and "IP" now have a different Sales Prepayments Account "X"
+        GenPostingSetup."Sales Prepayments Account" := LineGLAccount."No.";
+        GenPostingSetup.Modify();
+        GenPostingSetup.Get(LineGLAccount."Gen. Bus. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
+        GenPostingSetup."Sales Prepayments Account" := LineGLAccount."No.";
+        GenPostingSetup.Modify();
+        Commit();
+
+        // [WHEN] Cancel the posted final invoice
+        CorrectPostedSalesInvoice.CancelPostedInvoice(SalesInvoiceHeader);
+
+        // [THEN] The credit memo has one prepayment line on "P" with the Gen. Prod. Posting Group of the posted deduction line
+        SalesCrMemoHeader.SetRange("Sell-to Customer No.", CustomerNo);
+        SalesCrMemoHeader.FindFirst();
+        SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
+        SalesCrMemoLine.SetRange("Prepayment Line", true);
+        SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::"G/L Account");
+        SalesCrMemoLine.SetRange("No.", PrepmtAccountNo);
+        SalesCrMemoLine.SetRange("Gen. Prod. Posting Group", DeductionGenProdPostingGroup);
+        Assert.RecordCount(SalesCrMemoLine, 1);
+
+        // [THEN] The credit memo has one prepayment extended text line
+        SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::" ");
+        SalesCrMemoLine.SetRange("No.", '');
+        SalesCrMemoLine.SetRange("Gen. Prod. Posting Group");
+        SalesCrMemoLine.SetRange(Description, ExtendedText);
+        Assert.RecordCount(SalesCrMemoLine, 1);
+
+        // [THEN] The credit memo posts nothing to "X"
+        GLEntry.SetRange("Document No.", SalesCrMemoHeader."No.");
+        GLEntry.SetRange("G/L Account No.", LineGLAccount."No.");
+        Assert.RecordIsEmpty(GLEntry);
+
+        TearDownVATPostingSetup(SalesHeader."VAT Bus. Posting Group");
     end;
 
     local procedure InitSalesPrepaymentScenario(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; PriceIncludingVAT: Boolean; PrepaymentPercent: Decimal; CurrencyCode: Code[10])

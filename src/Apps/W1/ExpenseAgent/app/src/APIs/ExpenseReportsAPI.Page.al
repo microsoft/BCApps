@@ -287,6 +287,14 @@ page 6928 "Expense Reports API"
                     SubPageLink = "Source Table ID" = const(Database::"Expense Report Header"),
                                   "Source Record System ID" = field(SystemId);
                 }
+                part(changeLogEntries; "Exp. Report Change Log API")
+                {
+                    Caption = 'Change Log Entries';
+                    EntityName = 'expenseReportChangeLogEntry';
+                    EntitySetName = 'expenseReportChangeLogEntries';
+                    SubPageLink = "Source Table ID" = const(Database::"Expense Report Header"),
+                                  "Source Record System ID" = field(SystemId);
+                }
             }
         }
     }
@@ -544,6 +552,26 @@ page 6928 "Expense Reports API"
             EAKPITrack.UpdateExpenseReportLineEntry(ExpenseReportLine);
         end else
             Error(ExpenseNotFoundErr, ExpenseId);
+
+        ActionContext.SetObjectType(ObjectType::Page);
+        ActionContext.SetObjectId(Page::"Expense Reports API");
+        ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
+        ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
+    procedure AddCardExpenseToReport(var ActionContext: WebServiceActionContext; ExpenseId: Guid)
+    var
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CreateExpenseReport: Codeunit "Create Expense Report";
+        ExpenseNotFoundErr: Label 'Expense with Id %1 not found.', Comment = '%1 = Expense System Id';
+    begin
+        if not Expense.GetBySystemId(ExpenseId) then
+            Error(ExpenseNotFoundErr, ExpenseId);
+
+        ExpenseReportLine := CreateExpenseReport.AddCardExpenseToExpenseReport(Expense, Rec);
+        EAKPITrack.UpdateExpenseReportLineEntry(ExpenseReportLine);
 
         ActionContext.SetObjectType(ObjectType::Page);
         ActionContext.SetObjectId(Page::"Expense Reports API");

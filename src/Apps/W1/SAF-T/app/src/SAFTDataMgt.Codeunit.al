@@ -9,9 +9,11 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.FixedAssets.FixedAsset;
 using Microsoft.FixedAssets.Ledger;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Enums;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
@@ -31,6 +33,11 @@ codeunit 5280 "SAF-T Data Mgt."
     Access = Public;
 
     var
+        TempInvoiceLineGLEntry: Record "G/L Entry" temporary;
+        CachedDocumentType: Enum "Gen. Journal Document Type";
+        CachedGenPostingType: Enum "General Posting Type";
+        CachedDocumentNo: Code[20];
+        CachedPostingDate: Date;
         ZipFileNameSAFTTxt: label 'SAF-T Financial_%1.zip', Locked = true;
         XMLFileNameSAFTTxt: label 'SAF-T Financial_%1_%2_%3_%4.xml', Comment = '%1 - VAT Reg No., %2 - date + time, %3 - number of file, %4 - total number of files', Locked = true;
         ProductTxt: label 'Goods', Locked = true;
@@ -490,6 +497,8 @@ codeunit 5280 "SAF-T Data Mgt."
 
     internal procedure GetFixedAssetAcquisitionLedgerEntry(var AcquisitionFALedgerEntry: Record "FA Ledger Entry"; FixedAssetNo: Code[20])
     begin
+        // The record is reused for several assets, so the entry of the previous asset must not remain when the asset has no acquisition entry
+        Clear(AcquisitionFALedgerEntry);
         AcquisitionFALedgerEntry.SetLoadFields("FA No.", "FA Posting Type", "Document No.", "Posting Date", "Document Date", "Depreciation Starting Date");
         AcquisitionFALedgerEntry.SetRange("FA No.", FixedAssetNo);
         AcquisitionFALedgerEntry.SetRange("FA Posting Type", "FA Ledger Entry FA Posting Type"::"Acquisition Cost");
@@ -697,5 +706,183 @@ codeunit 5280 "SAF-T Data Mgt."
                     AdditionalLength += 4;
             end;
         end;
+    end;
+
+    // G/L entries do not reference the invoice and credit memo lines, so the lines are matched to the posted G/L entries of the document
+    // by the posting groups and the dimension set. When several G/L accounts match, the account from the posting setup is preferred,
+    // otherwise the account with the largest amount is used. When no G/L entries match, the account from the posting setup is used.
+    // A G/L account line is always exported with its own G/L account, also when it has no G/L entries, for example a line with a zero amount.
+    internal procedure GetSalesInvoiceLineAccount(SalesInvoiceLine: Record "Sales Invoice Line"; PostingDate: Date): Code[20]
+    begin
+        if SalesInvoiceLine.Type = SalesInvoiceLine.Type::"G/L Account" then
+            exit(SalesInvoiceLine."No.");
+        LoadInvoiceLineGLEntries("Gen. Journal Document Type"::Invoice, SalesInvoiceLine."Document No.", PostingDate, "General Posting Type"::Sale);
+        exit(
+            GetInvoiceLineGLAccount(
+                SalesInvoiceLine."Gen. Bus. Posting Group", SalesInvoiceLine."Gen. Prod. Posting Group",
+                SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group", SalesInvoiceLine."Dimension Set ID",
+                GetSalesLineSetupAccount(
+                    SalesInvoiceLine.Type, SalesInvoiceLine."No.", SalesInvoiceLine."Posting Group",
+                    SalesInvoiceLine."Gen. Bus. Posting Group", SalesInvoiceLine."Gen. Prod. Posting Group", false)));
+    end;
+
+    internal procedure GetSalesCrMemoLineAccount(SalesCrMemoLine: Record "Sales Cr.Memo Line"; PostingDate: Date): Code[20]
+    begin
+        if SalesCrMemoLine.Type = SalesCrMemoLine.Type::"G/L Account" then
+            exit(SalesCrMemoLine."No.");
+        LoadInvoiceLineGLEntries("Gen. Journal Document Type"::"Credit Memo", SalesCrMemoLine."Document No.", PostingDate, "General Posting Type"::Sale);
+        exit(
+            GetInvoiceLineGLAccount(
+                SalesCrMemoLine."Gen. Bus. Posting Group", SalesCrMemoLine."Gen. Prod. Posting Group",
+                SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", SalesCrMemoLine."Dimension Set ID",
+                GetSalesLineSetupAccount(
+                    SalesCrMemoLine.Type, SalesCrMemoLine."No.", SalesCrMemoLine."Posting Group",
+                    SalesCrMemoLine."Gen. Bus. Posting Group", SalesCrMemoLine."Gen. Prod. Posting Group", true)));
+    end;
+
+    internal procedure GetPurchInvLineAccount(PurchInvLine: Record "Purch. Inv. Line"; PostingDate: Date): Code[20]
+    begin
+        if PurchInvLine.Type = PurchInvLine.Type::"G/L Account" then
+            exit(PurchInvLine."No.");
+        LoadInvoiceLineGLEntries("Gen. Journal Document Type"::Invoice, PurchInvLine."Document No.", PostingDate, "General Posting Type"::Purchase);
+        exit(
+            GetInvoiceLineGLAccount(
+                PurchInvLine."Gen. Bus. Posting Group", PurchInvLine."Gen. Prod. Posting Group",
+                PurchInvLine."VAT Bus. Posting Group", PurchInvLine."VAT Prod. Posting Group", PurchInvLine."Dimension Set ID",
+                GetPurchaseLineSetupAccount(
+                    PurchInvLine.Type, PurchInvLine."No.", PurchInvLine."Posting Group",
+                    PurchInvLine."Gen. Bus. Posting Group", PurchInvLine."Gen. Prod. Posting Group", false)));
+    end;
+
+    internal procedure GetPurchCrMemoLineAccount(PurchCrMemoLine: Record "Purch. Cr. Memo Line"; PostingDate: Date): Code[20]
+    begin
+        if PurchCrMemoLine.Type = PurchCrMemoLine.Type::"G/L Account" then
+            exit(PurchCrMemoLine."No.");
+        LoadInvoiceLineGLEntries("Gen. Journal Document Type"::"Credit Memo", PurchCrMemoLine."Document No.", PostingDate, "General Posting Type"::Purchase);
+        exit(
+            GetInvoiceLineGLAccount(
+                PurchCrMemoLine."Gen. Bus. Posting Group", PurchCrMemoLine."Gen. Prod. Posting Group",
+                PurchCrMemoLine."VAT Bus. Posting Group", PurchCrMemoLine."VAT Prod. Posting Group", PurchCrMemoLine."Dimension Set ID",
+                GetPurchaseLineSetupAccount(
+                    PurchCrMemoLine.Type, PurchCrMemoLine."No.", PurchCrMemoLine."Posting Group",
+                    PurchCrMemoLine."Gen. Bus. Posting Group", PurchCrMemoLine."Gen. Prod. Posting Group", true)));
+    end;
+
+    local procedure LoadInvoiceLineGLEntries(DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; PostingDate: Date; GenPostingType: Enum "General Posting Type")
+    var
+        GLEntryAccountSAFT: Query "G/L Entry Account SAF-T";
+        EntryNo: Integer;
+    begin
+        if (DocumentType = CachedDocumentType) and (DocumentNo = CachedDocumentNo) and
+           (PostingDate = CachedPostingDate) and (GenPostingType = CachedGenPostingType)
+        then
+            exit;
+
+        CachedDocumentType := DocumentType;
+        CachedDocumentNo := DocumentNo;
+        CachedPostingDate := PostingDate;
+        CachedGenPostingType := GenPostingType;
+        TempInvoiceLineGLEntry.Reset();
+        TempInvoiceLineGLEntry.DeleteAll();
+
+        GLEntryAccountSAFT.SetRange(Document_Type, DocumentType);
+        GLEntryAccountSAFT.SetRange(Document_No_, DocumentNo);
+        GLEntryAccountSAFT.SetRange(Posting_Date, PostingDate);
+        GLEntryAccountSAFT.SetRange(Gen__Posting_Type, GenPostingType);
+        GLEntryAccountSAFT.Open();
+        while GLEntryAccountSAFT.Read() do begin
+            EntryNo += 1;
+            TempInvoiceLineGLEntry.Init();
+            TempInvoiceLineGLEntry."Entry No." := EntryNo;
+            TempInvoiceLineGLEntry."G/L Account No." := GLEntryAccountSAFT.G_L_Account_No_;
+            TempInvoiceLineGLEntry."Gen. Bus. Posting Group" := GLEntryAccountSAFT.Gen__Bus__Posting_Group;
+            TempInvoiceLineGLEntry."Gen. Prod. Posting Group" := GLEntryAccountSAFT.Gen__Prod__Posting_Group;
+            TempInvoiceLineGLEntry."VAT Bus. Posting Group" := GLEntryAccountSAFT.VAT_Bus__Posting_Group;
+            TempInvoiceLineGLEntry."VAT Prod. Posting Group" := GLEntryAccountSAFT.VAT_Prod__Posting_Group;
+            TempInvoiceLineGLEntry."Dimension Set ID" := GLEntryAccountSAFT.Dimension_Set_ID;
+            TempInvoiceLineGLEntry.Amount := GLEntryAccountSAFT.Amount;
+            TempInvoiceLineGLEntry.Insert();
+        end;
+        GLEntryAccountSAFT.Close();
+    end;
+
+    local procedure GetInvoiceLineGLAccount(GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20]; VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]; DimensionSetID: Integer; SetupAccountNo: Code[20]) AccountNo: Code[20]
+    var
+        LargestAmount: Decimal;
+    begin
+        TempInvoiceLineGLEntry.Reset();
+        TempInvoiceLineGLEntry.SetRange("Gen. Bus. Posting Group", GenBusPostingGroup);
+        TempInvoiceLineGLEntry.SetRange("Gen. Prod. Posting Group", GenProdPostingGroup);
+        TempInvoiceLineGLEntry.SetRange("VAT Bus. Posting Group", VATBusPostingGroup);
+        TempInvoiceLineGLEntry.SetRange("VAT Prod. Posting Group", VATProdPostingGroup);
+        TempInvoiceLineGLEntry.SetRange("Dimension Set ID", DimensionSetID);
+        if TempInvoiceLineGLEntry.IsEmpty() then
+            exit(SetupAccountNo);
+
+        if SetupAccountNo <> '' then begin
+            TempInvoiceLineGLEntry.SetRange("G/L Account No.", SetupAccountNo);
+            if not TempInvoiceLineGLEntry.IsEmpty() then
+                exit(SetupAccountNo);
+            TempInvoiceLineGLEntry.SetRange("G/L Account No.");
+        end;
+
+        LargestAmount := 0;
+        TempInvoiceLineGLEntry.FindSet();
+        repeat
+            if (AccountNo = '') or (Abs(TempInvoiceLineGLEntry.Amount) > LargestAmount) then begin
+                AccountNo := TempInvoiceLineGLEntry."G/L Account No.";
+                LargestAmount := Abs(TempInvoiceLineGLEntry.Amount);
+            end;
+        until TempInvoiceLineGLEntry.Next() = 0;
+    end;
+
+    local procedure GetSalesLineSetupAccount(LineType: Enum "Sales Line Type"; No: Code[20]; PostingGroup: Code[20]; GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20]; IsCreditMemo: Boolean): Code[20]
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+        FAPostingGroup: Record "FA Posting Group";
+    begin
+        case LineType of
+            "Sales Line Type"::"G/L Account":
+                exit(No);
+            "Sales Line Type"::"Fixed Asset":
+                begin
+                    FAPostingGroup.SetLoadFields("Acq. Cost Acc. on Disposal");
+                    if FAPostingGroup.Get(PostingGroup) then
+                        exit(FAPostingGroup."Acq. Cost Acc. on Disposal");
+                    exit('');
+                end;
+        end;
+
+        GeneralPostingSetup.SetLoadFields("Sales Account", "Sales Credit Memo Account");
+        if not GeneralPostingSetup.Get(GenBusPostingGroup, GenProdPostingGroup) then
+            exit('');
+        if IsCreditMemo and (GeneralPostingSetup."Sales Credit Memo Account" <> '') then
+            exit(GeneralPostingSetup."Sales Credit Memo Account");
+        exit(GeneralPostingSetup."Sales Account");
+    end;
+
+    local procedure GetPurchaseLineSetupAccount(LineType: Enum "Purchase Line Type"; No: Code[20]; PostingGroup: Code[20]; GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20]; IsCreditMemo: Boolean): Code[20]
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+        FAPostingGroup: Record "FA Posting Group";
+    begin
+        case LineType of
+            "Purchase Line Type"::"G/L Account":
+                exit(No);
+            "Purchase Line Type"::"Fixed Asset":
+                begin
+                    FAPostingGroup.SetLoadFields("Acquisition Cost Account");
+                    if FAPostingGroup.Get(PostingGroup) then
+                        exit(FAPostingGroup."Acquisition Cost Account");
+                    exit('');
+                end;
+        end;
+
+        GeneralPostingSetup.SetLoadFields("Purch. Account", "Purch. Credit Memo Account");
+        if not GeneralPostingSetup.Get(GenBusPostingGroup, GenProdPostingGroup) then
+            exit('');
+        if IsCreditMemo and (GeneralPostingSetup."Purch. Credit Memo Account" <> '') then
+            exit(GeneralPostingSetup."Purch. Credit Memo Account");
+        exit(GeneralPostingSetup."Purch. Account");
     end;
 }
