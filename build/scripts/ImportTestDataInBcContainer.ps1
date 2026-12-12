@@ -4,6 +4,7 @@ Param(
 
 Import-Module $PSScriptRoot\AppExtensionsHelper.psm1
 Import-Module $PSScriptRoot\EnlistmentHelperFunctions.psm1
+Import-Module $PSScriptRoot\ParallelTestExecution.psm1
 
 <#
 .SYNOPSIS
@@ -969,7 +970,7 @@ try {
 }
 
 # Create additional tenants by cloning the default tenant (which now has all apps + demo data)
-# Number of tenants (including default) is set via "numberOfTenantsForTesting" in AL-Go settings; there is
+# Maximum tenants (including default) is set via "numberOfTenantsForTesting" in AL-Go settings; there is
 # no default - the setting is required. Keep it at or below the runner's core count: the agents are
 # Standard_D4ads_v5 (4 vCPU), and the tenants share one service tier and one SQL instance inside the
 # container, so oversubscribing slows every test rather than adding throughput.
@@ -977,6 +978,7 @@ $numberOfTenants = Get-ALGoSetting -Key "numberOfTenantsForTesting"
 if ($null -eq $numberOfTenants -or $numberOfTenants -lt 1) {
     throw "AL-Go setting 'numberOfTenantsForTesting' is missing or invalid. Set it to a positive integer in .github/AL-Go-Settings.json."
 }
+$numberOfTenants = Get-TestTenantCount -ContainerName $parameters.ContainerName -Tenant $parameters.tenant -MaximumTenants $numberOfTenants
 New-AdditionalTenants -ContainerName $parameters.ContainerName -NumberOfTenants $numberOfTenants
 
 # Force-sync apps on every tenant so lazy schema objects (e.g. posting-preview number sequences)

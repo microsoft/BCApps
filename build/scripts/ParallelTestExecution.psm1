@@ -3,6 +3,9 @@ Import-Module (Join-Path $PSScriptRoot "BuildOptimization.psm1" -Resolve)
 
 Import-Module (Join-Path $PSScriptRoot "ALAppBuild.psm1" -Resolve)
 
+# One pipeline's prepared selection, shared by setup and test hooks in the same process.
+$script:preparedTestSelection = $null
+
 <#
 .SYNOPSIS
     Gets disabled test entries for an app.
@@ -258,6 +261,7 @@ function Get-InstalledTestAppNames {
 function Get-AppNamesForBucket {
     param(
         [Parameter(Mandatory=$true)]
+        [AllowEmptyCollection()]
         [string[]]$InstalledTestAppNames,
         [Parameter(Mandatory=$true)]
         [string]$TestType,
@@ -280,6 +284,78 @@ function Get-AppNamesForBucket {
         if ($prop -like "LegacyTests-*") { $allLegacyTestApps += $testConfig.$prop }
     }
     return @($InstalledTestAppNames | Where-Object { $_ -notin $allLegacyTestApps })
+}
+
+<#
+.SYNOPSIS
+    Resolves the installed candidate bucket once for tenant setup and test dispatch.
+.DESCRIPTION
+    Setup calls this only after all apps and fixtures are installed. Keep one selection, scoped
+    to the container, tenant and selection settings; never cache a successful test result here.
+#>
+function Get-ProjectTestSelection {
+    param(
+        [Parameter(Mandatory=$true)][string]$ContainerName,
+        [Parameter(Mandatory=$true)][string]$Tenant
+    )
+
+    $context = ConvertTo-Json -InputObject @(
+        $ContainerName, $Tenant, $env:settings, $env:GITHUB_EVENT_NAME, $env:BUILD_OPTIMIZATION_DISABLED,
+        $env:RUNNER_TEMP, $env:GITHUB_SHA, $env:GITHUB_ACTIONS
+    ) -Compress
+    if ($null -ne $script:preparedTestSelection -and $script:preparedTestSelection.Context -eq $context) {
+        return $script:preparedTestSelection.Selection
+    }
+
+    $testType = Get-ALGoSetting -Key "testType"
+    $country = Get-ALGoSetting -Key "country"
+    $bucketNumber = if ($testType -eq "Legacy") { Get-ALGoSetting -Key "bucketNumber" } else { 0 }
+    $installed = @(Get-InstalledTestAppNames -ContainerName $ContainerName -Tenant $Tenant -Country $country)
+    $candidates = @(Get-AppNamesForBucket -InstalledTestAppNames $installed -TestType $testType -BucketNumber $bucketNumber)
+    $selection = Get-SelectedTestApps -AppNamesToTest $candidates -BaseFolder (Get-BaseFolder) `
+        -ChurnEnabled ((Get-ALGoSetting -Key 'enableChurnBasedTesting') -eq $true) `
+        -Country $country -TestType $testType -BucketNumber $bucketNumber `
+        -ApplySelection:($env:GITHUB_EVENT_NAME -eq 'pull_request') -IncludeSelectionDetails
+    $script:preparedTestSelection = @{ Context = $context; Selection = $selection }
+    return $selection
+}
+
+<#
+.SYNOPSIS
+    Sizes selective PR test tenants without changing full-run or retry policy.
+.DESCRIPTION
+    Selected apps conservatively bound concurrency: they may have no methods for this test type.
+    No extra discovery is done. Both isolation phases run sequentially; failed-app reruns require
+    a different tenant, whereas platform-race retries use the original tenant.
+    The configured count remains the maximum, including the default tenant.
+#>
+function Get-TestTenantCount {
+    param(
+        [Parameter(Mandatory=$true)][string]$ContainerName,
+        [Parameter(Mandatory=$true)][string]$Tenant,
+        [Parameter(Mandatory=$true)][ValidateRange(1, [int]::MaxValue)][int]$MaximumTenants
+    )
+
+    # A new setup must not reuse a selection from an earlier installation in this process.
+    $script:preparedTestSelection = $null
+    if ($env:GITHUB_EVENT_NAME -ne 'pull_request' -or
+        (Get-ALGoSetting -Key 'enableChurnBasedTesting') -ne $true) {
+        return $MaximumTenants
+    }
+
+    $selection = Get-ProjectTestSelection -ContainerName $ContainerName -Tenant $Tenant
+    if (-not $selection.IsSelective) {
+        Write-Host "Test tenant sizing: full selection; retaining $MaximumTenants configured tenant(s)."
+        return $MaximumTenants
+    }
+
+    $needed = [Math]::Max(1, $selection.AppNames.Count)
+    if ($selection.AppNames.Count -gt 0 -and (Get-AppRerunBudget) -gt 0) {
+        $needed = [Math]::Max(2, $needed)
+    }
+    $count = [Math]::Min($MaximumTenants, $needed)
+    Write-Host "Test tenant sizing: $($selection.AppNames.Count) selected app(s); using $count of $MaximumTenants configured tenant(s)."
+    return $count
 }
 
 <#
@@ -1103,9 +1179,9 @@ function Invoke-ParallelTestExecution {
     across the container's tenants and caches the result for subsequent override invocations.
 .DESCRIPTION
     Run-AlPipeline calls the per-project RunTestsInBcContainer.ps1 once per test app. The first
-    call computes the bucket's app list and dispatches them all in parallel; subsequent calls in
-    the same job short-circuit on the cached final result. Returns the cached result if there
-    are no apps to run for the project's testType.
+    call reuses the selection prepared during tenant setup (or computes it if absent) and
+    dispatches the selected apps; subsequent calls in the same job short-circuit on the cached
+    final result. An empty selection skips dispatch.
     enableChurnBasedTesting in .github/AL-Go-Settings.json enables affected-app selection on PRs
     and proposal logging only on other events. False or absent bypasses analysis and runs all apps.
 .PARAMETER parameters
@@ -1123,21 +1199,12 @@ function Invoke-PerProjectTestRun {
     if ($null -ne $cached) { return $cached }
 
     $testType = Get-ALGoSetting -Key "testType"
-    $country = Get-ALGoSetting -Key "country"
-    $bucketNumber = if ($testType -eq "Legacy") { Get-ALGoSetting -Key "bucketNumber" } else { 0 }
-
-    $installed = Get-InstalledTestAppNames -ContainerName $parameters.containerName -Tenant $parameters.tenant -Country $country
-    $appNamesToTest = Get-AppNamesForBucket -InstalledTestAppNames $installed -TestType $testType -BucketNumber $bucketNumber
-
-    if ($appNamesToTest.Count -eq 0) {
+    $selection = Get-ProjectTestSelection -ContainerName $parameters.containerName -Tenant $parameters.tenant
+    $appNamesToTest = @($selection.AppNames)
+    if ($selection.CandidateCount -eq 0) {
         Write-Host "No test apps to run for testType '$testType' in this project."
         return $true
     }
-
-    $appNamesToTest = @(Get-SelectedTestApps -AppNamesToTest $appNamesToTest -BaseFolder (Get-BaseFolder) `
-        -ChurnEnabled ((Get-ALGoSetting -Key 'enableChurnBasedTesting') -eq $true) `
-        -Country $country -TestType $testType -BucketNumber $bucketNumber `
-        -ApplySelection:($env:GITHUB_EVENT_NAME -eq 'pull_request'))
     if ($appNamesToTest.Count -eq 0) {
         Write-Host "No affected test apps to run for testType '$testType' in this project."
         Set-CachedEmptyTestSelectionResult -ContainerName $parameters.containerName
@@ -1150,4 +1217,4 @@ function Invoke-PerProjectTestRun {
     return (. $script -parameters $parameters -TestType $testType -AppNamesToTest $appNamesToTest)
 }
 
-Export-ModuleMember -Function Invoke-ParallelTestExecution, Get-AvailableBcTenants, Get-CachedTestRunResult, Get-InstalledTestAppNames, Get-AppNamesForBucket, Invoke-PerProjectTestRun, Get-AppNameFromMetadata, Get-DisabledTestsForApp, Invoke-WarmupDispatch, Merge-TestResultFiles, Get-AppRerunBudget, Test-TransientTestFailure
+Export-ModuleMember -Function Invoke-ParallelTestExecution, Get-AvailableBcTenants, Get-CachedTestRunResult, Get-InstalledTestAppNames, Get-AppNamesForBucket, Invoke-PerProjectTestRun, Get-AppNameFromMetadata, Get-DisabledTestsForApp, Invoke-WarmupDispatch, Merge-TestResultFiles, Get-AppRerunBudget, Test-TransientTestFailure, Get-TestTenantCount

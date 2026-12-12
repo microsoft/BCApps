@@ -307,7 +307,7 @@ Describe "ParallelTestExecution churn selection" {
     }
 
     It "preserves the original empty bucket return without writing a result cache" {
-        Mock -ModuleName ParallelTestExecution Get-AppNamesForBucket { ,@() }
+        Mock -ModuleName ParallelTestExecution Get-AppNamesForBucket { @() }
         Invoke-PerProjectTestRun -parameters @{ containerName = 'selection'; tenant = 'default'; appName = 'Tests A' } |
             Should -BeTrue
         Test-Path (Join-Path $env:RUNNER_TEMP 'parallelTests_selection.json') | Should -BeFalse
@@ -357,6 +357,248 @@ Describe "ParallelTestExecution churn selection" {
         Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 6 -Exactly
     }
 
+}
+
+Describe "ParallelTestExecution demand-based tenants" {
+    BeforeAll {
+        Import-Module (Join-Path $PSScriptRoot '..\ParallelTestExecution.psm1') -Force
+        $script:createdTenantAppInfoStub = -not (Get-Command Get-BcContainerAppInfo -ErrorAction SilentlyContinue)
+        if ($script:createdTenantAppInfoStub) {
+            function global:Get-BcContainerAppInfo {
+                param([string]$containerName, [string]$tenant, [switch]$tenantSpecificProperties, [string]$sort)
+                $null = $containerName, $tenant, $tenantSpecificProperties, $sort
+                throw 'Unexpected container access.'
+            }
+        }
+    }
+
+    AfterAll {
+        if ($script:createdTenantAppInfoStub) {
+            Remove-Item function:global:Get-BcContainerAppInfo
+        }
+    }
+
+    BeforeEach {
+        $script:tenantEnvironment = @{}
+        foreach ($name in @('settings', 'GITHUB_EVENT_NAME', 'RUNNER_TEMP')) {
+            $script:tenantEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
+        }
+        $env:GITHUB_EVENT_NAME = 'pull_request'
+        $env:RUNNER_TEMP = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $env:RUNNER_TEMP | Out-Null
+        $env:settings = '{"testType":"IntegrationTest","country":"w1","enableChurnBasedTesting":true,"maxTestAppReruns":2}'
+        Mock -ModuleName ParallelTestExecution Get-InstalledTestAppNames { @('A', 'B', 'C', 'D', 'E') }
+        Mock -ModuleName BuildOptimization Get-AffectedAppNames {
+            [PSCustomObject]@{ RunAll = $false; AppNames = @('A') }
+        }
+    }
+
+    AfterEach {
+        foreach ($name in $script:tenantEnvironment.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $script:tenantEnvironment[$name])
+        }
+    }
+
+    It "uses <Expected> tenants for <Count> selected apps with cap <Cap> and rerun budget <Budget>" -ForEach @(
+        @{ Count = 0; Cap = 4; Budget = 2; Expected = 1 }
+        @{ Count = 1; Cap = 4; Budget = 2; Expected = 2 }
+        @{ Count = 1; Cap = 4; Budget = 0; Expected = 1 }
+        @{ Count = 2; Cap = 4; Budget = 2; Expected = 2 }
+        @{ Count = 5; Cap = 4; Budget = 2; Expected = 4 }
+        @{ Count = 5; Cap = 2; Budget = 2; Expected = 2 }
+        @{ Count = 1; Cap = 1; Budget = 2; Expected = 1 }
+    ) {
+        $env:settings = (@{ testType = 'IntegrationTest'; country = 'w1'; enableChurnBasedTesting = $true; maxTestAppReruns = $Budget } | ConvertTo-Json)
+        $script:selectedTenantApps = @(@('A', 'B', 'C', 'D', 'E') | Select-Object -First $Count)
+        Mock -ModuleName BuildOptimization Get-AffectedAppNames {
+            [PSCustomObject]@{ RunAll = $false; AppNames = $script:selectedTenantApps }
+        }
+        Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants $Cap | Should -Be $Expected
+        Get-CachedTestRunResult -ContainerName 'sizing' | Should -BeNullOrEmpty
+    }
+
+    It "retains the configured cap without early analysis for <Event> with churn <Enabled>" -ForEach @(
+        @{ Event = 'push'; Enabled = $true }
+        @{ Event = 'workflow_dispatch'; Enabled = $true }
+        @{ Event = 'schedule'; Enabled = $true }
+        @{ Event = 'merge_group'; Enabled = $true }
+        @{ Event = 'pull_request'; Enabled = $false }
+        @{ Event = 'pull_request'; Enabled = $null }
+    ) {
+        $env:GITHUB_EVENT_NAME = $Event
+        $env:settings = (@{ enableChurnBasedTesting = $Enabled } | ConvertTo-Json)
+        Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants 4 | Should -Be 4
+        Should -Invoke -ModuleName ParallelTestExecution Get-InstalledTestAppNames -Times 0
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 0
+    }
+
+    It "retains the cap and all candidates for <Case> analysis" -ForEach @(
+        @{ Case = 'full'; Affected = [PSCustomObject]@{ RunAll = $true; AppNames = @() } }
+        @{ Case = 'unknown'; Affected = $null }
+        @{ Case = 'malformed'; Affected = [PSCustomObject]@{ AppNames = @() } }
+    ) {
+        $script:tenantAffected = $Affected
+        Mock -ModuleName BuildOptimization Get-AffectedAppNames { $script:tenantAffected }
+        Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants 4 | Should -Be 4
+        InModuleScope ParallelTestExecution {
+            $selection = Get-ProjectTestSelection -ContainerName 'sizing' -Tenant 'default'
+            $selection.AppNames | Should -Be @('A', 'B', 'C', 'D', 'E')
+        }
+    }
+
+    It "does not turn a failed analysis into an empty selection" {
+        Mock -ModuleName BuildOptimization Get-AffectedAppNames { throw 'analysis failed' }
+        { Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants 4 } |
+            Should -Throw '*analysis failed*'
+        Get-CachedTestRunResult -ContainerName 'sizing' | Should -BeNullOrEmpty
+    }
+
+    It "uses the real Legacy bucket and retains mandatory NewObjects in the prepared selection" {
+        $env:settings = '{"testType":"Legacy","bucketNumber":2,"country":"w1","enableChurnBasedTesting":true,"maxTestAppReruns":2}'
+        Mock -ModuleName ParallelTestExecution Get-InstalledTestAppNames { @('Tests-NewObjects-Internal', 'A') }
+        Mock -ModuleName BuildOptimization Get-AffectedAppNames {
+            [PSCustomObject]@{ RunAll = $false; AppNames = @('Tests-NewObjects-Internal') }
+        }
+        Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants 4 | Should -Be 2
+        InModuleScope ParallelTestExecution {
+            (Get-ProjectTestSelection -ContainerName 'sizing' -Tenant 'default').AppNames |
+                Should -Be @('Tests-NewObjects-Internal')
+        }
+    }
+
+    It "reuses a known-empty prepared selection at the actual per-project hook" {
+        Mock -ModuleName BuildOptimization Get-AffectedAppNames {
+            [PSCustomObject]@{ RunAll = $false; AppNames = @('Other') }
+        }
+        Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants 4 | Should -Be 1
+        $hook = Join-Path $PSScriptRoot '..\..\projects\Test Apps W1\.AL-Go\RunTestsInBcContainer.ps1'
+        & $hook -parameters @{ containerName = 'sizing'; tenant = 'default' } | Should -BeTrue
+        Get-CachedTestRunResult -ContainerName 'sizing' | Should -BeTrue
+        Should -Invoke -ModuleName ParallelTestExecution Get-InstalledTestAppNames -Times 1 -Exactly
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 1 -Exactly
+    }
+
+    It "dispatches the same prepared apps through both phases without repeating analysis" {
+        Mock -ModuleName ParallelTestExecution Get-DisabledTestsForApp { @() }
+        Mock -ModuleName ParallelTestExecution Get-AvailableBcTenantInfo {
+            @(
+                [PSCustomObject]@{ Id = 'default'; DatabaseName = 'default' }
+                [PSCustomObject]@{ Id = 'tenant2'; DatabaseName = 'tenant2' }
+            )
+        }
+        Mock -ModuleName ParallelTestExecution Get-BcContainerAppInfo {
+            [PSCustomObject]@{ Name = 'A'; AppId = 'a-id'; IsInstalled = $true }
+        }
+        Mock -ModuleName ParallelTestExecution Start-TestAppDispatch { }
+        Mock -ModuleName ParallelTestExecution Merge-TenantTestResults { }
+        Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants 4 | Should -Be 2
+        $hook = Join-Path $PSScriptRoot '..\..\projects\Test Apps W1\.AL-Go\RunTestsInBcContainer.ps1'
+        & $hook -parameters @{ containerName = 'sizing'; tenant = 'default'; appName = 'B' } | Should -BeTrue
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 1 -Exactly -ParameterFilter {
+            $AppName -eq 'A' -and -not $Parameters.ContainsKey('requiredTestIsolation')
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Start-TestAppDispatch -Times 1 -Exactly -ParameterFilter {
+            $AppName -eq 'A' -and $Parameters['requiredTestIsolation'] -eq 'Disabled'
+        }
+        Should -Invoke -ModuleName ParallelTestExecution Get-InstalledTestAppNames -Times 1 -Exactly
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 1 -Exactly
+    }
+
+    It "handles an authoritative empty installed list without impact analysis" {
+        Mock -ModuleName ParallelTestExecution Get-InstalledTestAppNames { @() }
+        Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants 4 | Should -Be 1
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 0
+    }
+
+    It "recomputes for new setup, container or selection settings instead of reusing stale apps" {
+        Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants 4 | Should -Be 2
+        Get-TestTenantCount -ContainerName 'sizing' -Tenant 'default' -MaximumTenants 4 | Should -Be 2
+        InModuleScope ParallelTestExecution {
+            $null = Get-ProjectTestSelection -ContainerName 'other' -Tenant 'default'
+            $env:settings = '{"testType":"UnitTest","country":"w1","enableChurnBasedTesting":true}'
+            $null = Get-ProjectTestSelection -ContainerName 'other' -Tenant 'default'
+        }
+        Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 4 -Exactly
+    }
+}
+
+Describe "ImportTestDataInBcContainer tenant selection wiring" {
+    BeforeAll {
+        Import-Module (Join-Path $PSScriptRoot '..\ParallelTestExecution.psm1') -Force
+        $script:tenantHookStubs = @()
+        foreach ($command in @('Get-BcContainerAppInfo', 'Get-BcContainerServerConfiguration',
+            'Get-CompanyInBcContainer', 'New-CompanyInBcContainer', 'Install-BcContainerApp')) {
+            if (-not (Get-Command $command -ErrorAction SilentlyContinue)) {
+                Set-Item "function:global:$command" {
+                    param($containerName, $tenant, [switch]$tenantSpecificProperties, $sort,
+                        $companyName, [switch]$evaluationCompany, $appName, $appVersion)
+                    $null = $containerName, $tenant, $tenantSpecificProperties, $sort,
+                        $companyName, $evaluationCompany, $appName, $appVersion
+                    throw 'Unexpected container access.'
+                }
+                $script:tenantHookStubs += $command
+            }
+        }
+    }
+
+    AfterAll {
+        foreach ($command in $script:tenantHookStubs) {
+            Remove-Item "function:global:$command"
+        }
+    }
+
+    It "selects from installed apps after fixture setup and before cloning for <Selected> selected apps" -ForEach @(
+        @{ Selected = 0; ExpectedClones = 0 }
+        @{ Selected = 1; ExpectedClones = 1 }
+    ) {
+        $previousSettings = $env:settings
+        $previousEvent = $env:GITHUB_EVENT_NAME
+        try {
+            $env:GITHUB_EVENT_NAME = 'pull_request'
+            $env:settings = '{"testType":"UnitTest","country":"w1","enableChurnBasedTesting":true,"maxTestAppReruns":2,"numberOfTenantsForTesting":4}'
+            $hookState = @{ Installed = $false; Selected = $Selected; Order = [System.Collections.Generic.List[string]]::new() }
+            $ContainerName = 'hook'
+            Mock Get-BcContainerServerConfiguration { @{ Multitenant = 'true' } }
+            Mock Get-BcContainerAppInfo -MockWith ({
+                [PSCustomObject]@{ Name = 'A'; Version = '1.0'; Scope = 'Global'; IsPublished = $true; IsInstalled = $hookState.Installed }
+            }.GetNewClosure())
+            Mock Install-BcContainerApp -MockWith ({ $hookState.Installed = $true; $hookState.Order.Add('install') }.GetNewClosure())
+            Mock Get-CompanyInBcContainer { @() }
+            Mock New-CompanyInBcContainer -MockWith ({ $hookState.Order.Add('company') }.GetNewClosure())
+            Mock -ModuleName ParallelTestExecution Get-ApplicationGroup {
+                [PSCustomObject]@{ IsTest = $true; ApplicationName = 'A'; AppJsonPath = '' }
+            }
+            Mock -ModuleName ParallelTestExecution Get-BcContainerAppInfo -MockWith ({
+                $hookState.Installed | Should -BeTrue
+                $hookState.Order.Add('installed candidates')
+                [PSCustomObject]@{ Name = 'A'; AppId = 'a-id'; IsInstalled = $hookState.Installed }
+            }.GetNewClosure()) -ParameterFilter { $tenant -eq 'default' -and $tenantSpecificProperties }
+            Mock -ModuleName BuildOptimization Get-AffectedAppNames -MockWith ({
+                $hookState.Order.Add('selection')
+                [PSCustomObject]@{ RunAll = $false; AppNames = @(if ($hookState.Selected) { 'A' }) }
+            }.GetNewClosure())
+            Mock Invoke-ScriptInBcContainer -MockWith ({
+                param($scriptblock, $argumentList)
+                if ($scriptblock.ToString() -match 'Copy-NAVDatabase') {
+                    $argumentList[0] | Should -Be 2
+                    $hookState.Order.Add('clone')
+                    'tenant2'
+                } elseif ($scriptblock.ToString() -match 'Sync-NAVApp') {
+                    $hookState.Order.Add('sync')
+                }
+            }.GetNewClosure())
+            $hook = Join-Path $PSScriptRoot '..\..\projects\Test Apps W1\.AL-Go\ImportTestDataInBcContainer.ps1'
+            & $hook -parameters @{ ContainerName = $ContainerName; tenant = 'default'; credential = $null }
+            $expected = @('install', 'company', 'installed candidates', 'selection')
+            if ($ExpectedClones) { $expected += 'clone' }
+            $expected += 'sync'
+            @($hookState.Order) | Should -Be $expected
+            Should -Invoke -ModuleName BuildOptimization Get-AffectedAppNames -Times 1 -Exactly
+        } finally {
+            $env:settings = $previousSettings
+            $env:GITHUB_EVENT_NAME = $previousEvent
+        }
+    }
 }
 
 Describe "ParallelTestExecution app-name resolution" {
@@ -929,6 +1171,23 @@ Describe "ParallelTestExecution app-level phases" {
             Invoke-ParallelTestExecution -parameters $script:testParameters -scriptPath 'unused.ps1' `
                 -testType 'Uncategorized' -appNamesToTest @('A', 'B') | Should -BeTrue
             $script:dispatches.Phase | Should -Be @('Codeunit', 'Codeunit', 'Disabled', 'Disabled')
+        }
+    }
+
+    It "finishes both phases on one tenant after <Outcome> without waiting for another tenant" -ForEach @(
+        @{ Outcome = 'Transient'; Passed = $true; Phases = @('Codeunit', 'Codeunit', 'Disabled') }
+        @{ Outcome = 'Failed'; Passed = $false; Phases = @('Codeunit', 'Disabled') }
+    ) {
+        InModuleScope ParallelTestExecution -Parameters @{ Outcome = $Outcome; Passed = $Passed; Phases = $Phases } {
+            Mock Get-AvailableBcTenantInfo { [PSCustomObject]@{ Id = 'default'; DatabaseName = 'default' } }
+            $script:outcomes = @{ 'Codeunit:A' = @($Outcome, 'Passed') }
+            Invoke-ParallelTestExecution -parameters $script:testParameters -scriptPath 'unused.ps1' `
+                -testType 'IntegrationTest' -appNamesToTest @('A') | Should -Be $Passed
+            $script:dispatches.Phase | Should -Be $Phases
+            @($script:dispatches.Tenant | Select-Object -Unique) | Should -Be @('default')
+            Should -Invoke Merge-TenantTestResults -Times 1 -Exactly -ParameterFilter {
+                ($resultSuffixes -join ',') -eq 'default,disabled-default'
+            }
         }
     }
 
