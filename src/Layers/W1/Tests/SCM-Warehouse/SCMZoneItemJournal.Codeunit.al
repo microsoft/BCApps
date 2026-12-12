@@ -466,7 +466,6 @@ codeunit 137935 "SCM Zone Item Journal"
         Initialize();
         CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 10, '');
         ItemJournalLine."Bin Code" := EnabledBin.Code;
-        ItemJournalLine."Zone Code" := EnabledBin."Zone Code";
         ItemJournalLine.Modify();
         SetZoneEnabled(EnabledBin, false);
         Commit();
@@ -475,6 +474,28 @@ codeunit 137935 "SCM Zone Item Journal"
 
         Assert.ExpectedError('Bin Code');
         VerifyInventory(0, 0, 0);
+    end;
+
+    [Test]
+    procedure ImportedDestinationBinCannotPostWhenAllZonesDisabled()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        NewLocation: Record Location;
+        NewBin: Record Bin;
+    begin
+        Initialize();
+        SeedStock(EnabledBin, 10);
+        CreateOtherDirectedLocation(NewLocation, NewBin);
+        CreateTransfer(ItemJournalLine, NewBin, 1);
+        ItemJournalLine."New Zone Code" := '';
+        ItemJournalLine.Modify();
+        SetZoneEnabled(NewBin, false);
+        Commit();
+
+        asserterror PostJournal(ItemJournalLine);
+
+        Assert.ExpectedError('New Bin Code');
+        VerifyInventory(10, 10, 0);
     end;
 
     [Test]
@@ -2449,6 +2470,74 @@ codeunit 137935 "SCM Zone Item Journal"
         // [THEN] One BOX of five base units is removed from the BOX bin content.
         VerifyInventory(15, 15, 0);
         VerifyLastWarehouseEntry(EnabledBin, -1, -5, ItemUnitOfMeasure.Code, 5);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateOrderBinsRequestPageHandler')]
+    procedure SplitPhysicalOrderShortageProtectsOutstandingPick()
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+    begin
+        Initialize();
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 5);
+        SeedStock(EnabledBin, 10);
+        CreateOutstandingPick(8);
+        SeedStock(EnabledBin, 2, ItemUnitOfMeasure.Code);
+        CalculatePhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, '');
+        PhysInvtOrderLine.TestField("Qty. Expected (Base)", 20);
+        RecordPhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, 5);
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
+        Commit();
+
+        asserterror Codeunit.Run(Codeunit::"Phys. Invt. Order-Post", PhysInvtOrderHeader);
+
+        Assert.ExpectedError('available');
+        VerifyInventory(20, 20, 0);
+        PhysInvtOrderHeader.Get(PhysInvtOrderHeader."No.");
+        PhysInvtOrderHeader.TestField(Status, PhysInvtOrderHeader.Status::Finished);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateOrderBinsRequestPageHandler')]
+    procedure SplitPhysicalOrderShortageRecalculatesWeightAndCubage()
+    var
+        BaseUnitOfMeasure: Record "Item Unit of Measure";
+        BoxUnitOfMeasure: Record "Item Unit of Measure";
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        WarehouseEntry: Record "Warehouse Entry";
+    begin
+        Initialize();
+        BaseUnitOfMeasure.Get(Item."No.", Item."Base Unit of Measure");
+        BaseUnitOfMeasure.Validate(Weight, 2);
+        BaseUnitOfMeasure.Validate(Cubage, 3);
+        BaseUnitOfMeasure.Modify(true);
+        LibraryInventory.CreateItemUnitOfMeasureCode(BoxUnitOfMeasure, Item."No.", 5);
+        BoxUnitOfMeasure.Validate(Weight, 13);
+        BoxUnitOfMeasure.Validate(Cubage, 17);
+        BoxUnitOfMeasure.Modify(true);
+        Location.Validate("Bin Capacity Policy", Location."Bin Capacity Policy"::"Allow More Than Max. Capacity");
+        Location.Modify(true);
+        SeedStock(EnabledBin, 10);
+        SeedStock(EnabledBin, 2, BoxUnitOfMeasure.Code);
+        CalculatePhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, '');
+        RecordPhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, 8);
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
+
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Post", PhysInvtOrderHeader);
+
+        VerifyInventory(8, 8, 0);
+        WarehouseEntry.SetRange("Item No.", Item."No.");
+        WarehouseEntry.SetRange("Location Code", Location.Code);
+        WarehouseEntry.SetRange("Bin Code", EnabledBin.Code);
+        WarehouseEntry.SetRange("Source Type", Database::"Phys. Invt. Order Line");
+        WarehouseEntry.SetRange("Unit of Measure Code", BoxUnitOfMeasure.Code);
+        WarehouseEntry.FindLast();
+        WarehouseEntry.TestField("Qty. (Base)", -2);
+        WarehouseEntry.TestField(Weight, -5.2);
+        WarehouseEntry.TestField(Cubage, -6.8);
     end;
 
     [Test]

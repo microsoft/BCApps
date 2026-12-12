@@ -519,6 +519,7 @@ codeunit 5884 "Phys. Invt. Order-Post"
     var
         WhseJnlLine: Record "Warehouse Journal Line";
         TempWhseJnlLine2: Record "Warehouse Journal Line" temporary;
+        BinContent: Record "Bin Content";
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         WMSMgt: Codeunit "WMS Management";
         WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line";
@@ -545,6 +546,16 @@ codeunit 5884 "Phys. Invt. Order-Post"
             ItemTrackingMgt.SplitWhseJnlLine(WhseJnlLine, TempWhseJnlLine2, TempWhseTrackingSpecification, false);
             if not Positive then begin
                 ExcludeQtyBase := PhysInvtPendingShortage.GetPhysInvtOrderLineShortageQtyBase(PhysInvtOrderLine);
+                if Location."Directed Put-away and Pick" and
+                   (WhseJnlLine."From Bin Code" <> '') and
+                   (WhseJnlLine."From Bin Code" <> Location."Adjustment Bin Code")
+                then begin
+                    SetBinContentFilters(BinContent, WhseJnlLine);
+                    BinContent.ClearTrackingFilters();
+                    BinContent.ReadIsolation(IsolationLevel::UpdLock);
+                    if BinContent.FindFirst() then
+                        BinContent.CheckDecreaseAcrossUnits(WhseJnlLine."Qty. (Absolute, Base)", ExcludeQtyBase);
+                end;
                 SplitDecreaseByBinContentUnit(TempWhseJnlLine2);
             end;
             if TempWhseJnlLine2.Find('-') then
@@ -635,6 +646,7 @@ codeunit 5884 "Phys. Invt. Order-Post"
     local procedure InsertSplitWhseJnlLine(var TempSplitWhseJnlLine: Record "Warehouse Journal Line" temporary; TempWhseJnlLine: Record "Warehouse Journal Line" temporary; UnitOfMeasureCode: Code[10]; QtyPerUnitOfMeasure: Decimal; QtyBase: Decimal; var SplitLineNo: Integer)
     var
         UOMMgt: Codeunit "Unit of Measure Management";
+        WMSMgt: Codeunit "WMS Management";
         Sign: Integer;
     begin
         Sign := 1;
@@ -652,6 +664,10 @@ codeunit 5884 "Phys. Invt. Order-Post"
         TempSplitWhseJnlLine."Qty. (Base)" := Sign * QtyBase;
         TempSplitWhseJnlLine."Qty. (Absolute)" := Round(QtyBase / QtyPerUnitOfMeasure, UOMMgt.QtyRndPrecision());
         TempSplitWhseJnlLine.Quantity := Sign * TempSplitWhseJnlLine."Qty. (Absolute)";
+        if Location."Bin Capacity Policy" <> Location."Bin Capacity Policy"::"Never Check Capacity" then
+            WMSMgt.CalcCubageAndWeight(
+                TempSplitWhseJnlLine."Item No.", UnitOfMeasureCode, TempSplitWhseJnlLine."Qty. (Absolute)",
+                TempSplitWhseJnlLine.Cubage, TempSplitWhseJnlLine.Weight);
         TempSplitWhseJnlLine.Insert();
     end;
 

@@ -663,13 +663,26 @@ table 7302 "Bin Content"
 
         TotalQtyBase := CalcTotalQtyBase();
         TotalNegativeAdjmtQtyBase := CalcTotalNegativeAdjmtQtyBase() + CalcPendingPhysInvtShortageQtyBase(true);
-        TotalATOComponentsPickQtyBase := CalcTotalATOComponentsPickQtyBase();
+        TotalATOComponentsPickQtyBase := CalcTotalATOComponentsPickQtyBase(false);
         SetFilterOnUnitOfMeasure();
         CalcFields("Pick Quantity (Base)");
         OnCalcTotalQtyAvailToTakeOnAfterCalcPickQuantityBase(Rec, ExcludeQtyBase, TotalNegativeAdjmtQtyBase);
         exit(
           TotalQtyBase -
           ("Pick Quantity (Base)" + TotalATOComponentsPickQtyBase - ExcludeQtyBase + TotalNegativeAdjmtQtyBase));
+    end;
+
+    procedure CheckDecreaseAcrossUnits(QtyBase: Decimal; ExcludeQtyBase: Decimal)
+    var
+        QtyAvailToPickBase: Decimal;
+    begin
+        SetRange("Unit of Measure Filter");
+        CalcFields("Pick Quantity (Base)");
+        QtyAvailToPickBase :=
+            CalcTotalQtyBase() - "Pick Quantity (Base)" - CalcTotalATOComponentsPickQtyBase(true) -
+            CalcTotalNegativeAdjmtQtyBase() - CalcPendingPhysInvtShortageQtyBase(true) + ExcludeQtyBase;
+        if QtyAvailToPickBase < QtyBase then
+            FieldError("Quantity (Base)", StrSubstNo(Text006, Abs(QtyBase)));
     end;
 
     procedure CalcQtyAvailToPick(ExcludeQtyBase: Decimal) Result: Decimal
@@ -1334,7 +1347,7 @@ table 7302 "Bin Content"
         OnAfterCalcTotalNegativeAdjmtQtyBase(Rec, WarehouseJournalLine, TotalNegativeAdjmtQtyBase);
     end;
 
-    local procedure CalcTotalATOComponentsPickQtyBase(): Decimal
+    local procedure CalcTotalATOComponentsPickQtyBase(AllUnitsOfMeasure: Boolean): Decimal
     var
         WarehouseActivityLine: Record "Warehouse Activity Line";
     begin
@@ -1344,7 +1357,7 @@ table 7302 "Bin Content"
         WarehouseActivityLine.SetRange("Bin Code", "Bin Code");
         WarehouseActivityLine.SetRange("Item No.", "Item No.");
         WarehouseActivityLine.SetRange("Variant Code", "Variant Code");
-        if Location."Allow Breakbulk" then
+        if Location."Allow Breakbulk" and not AllUnitsOfMeasure then
             WarehouseActivityLine.SetRange("Unit of Measure Code", "Unit of Measure Code");
         WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::Pick);
         WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Take);
@@ -1735,4 +1748,3 @@ table 7302 "Bin Content"
     begin
     end;
 }
-
