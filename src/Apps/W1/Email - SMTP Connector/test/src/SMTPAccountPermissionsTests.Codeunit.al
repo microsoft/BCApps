@@ -203,6 +203,7 @@ codeunit 139781 "SMTP Account Permissions Tests"
             PermissionsMock.Start();
         PermissionsMock.Set(RoleId);
         PermissionsMock.Assign('Media - Read');
+        PermissionsMock.Assign('SMTP Test Trigger');
         if RoleId in ['Email - Edit', 'SMTP Test Delete'] then
             Assert.IsFalse(SMTPAccount.WritePermission(), 'The test must not retain configuration write permission.');
     end;
