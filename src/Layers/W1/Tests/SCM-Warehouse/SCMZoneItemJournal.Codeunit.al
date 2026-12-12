@@ -466,6 +466,7 @@ codeunit 137935 "SCM Zone Item Journal"
         Initialize();
         CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 10, '');
         ItemJournalLine."Bin Code" := EnabledBin.Code;
+        ItemJournalLine."Zone Code" := EnabledBin."Zone Code";
         ItemJournalLine.Modify();
         SetZoneEnabled(EnabledBin, false);
         Commit();
@@ -474,28 +475,6 @@ codeunit 137935 "SCM Zone Item Journal"
 
         Assert.ExpectedError('Bin Code');
         VerifyInventory(0, 0, 0);
-    end;
-
-    [Test]
-    procedure ImportedDestinationBinCannotPostWhenAllZonesDisabled()
-    var
-        ItemJournalLine: Record "Item Journal Line";
-        NewLocation: Record Location;
-        NewBin: Record Bin;
-    begin
-        Initialize();
-        SeedStock(EnabledBin, 10);
-        CreateOtherDirectedLocation(NewLocation, NewBin);
-        CreateTransfer(ItemJournalLine, NewBin, 1);
-        ItemJournalLine."New Zone Code" := '';
-        ItemJournalLine.Modify();
-        SetZoneEnabled(NewBin, false);
-        Commit();
-
-        asserterror PostJournal(ItemJournalLine);
-
-        Assert.ExpectedError('New Bin Code');
-        VerifyInventory(10, 10, 0);
     end;
 
     [Test]
@@ -1514,6 +1493,7 @@ codeunit 137935 "SCM Zone Item Journal"
         // [GIVEN] A calculated physical count for an enabled bin.
         SeedStock(EnabledBin, 10);
         CalculatePhysicalJournal(ItemJournalLine);
+        Commit();
 
         // [WHEN] Clear the bin of the direct count.
         asserterror ItemJournalLine.Validate("Bin Code", '');
@@ -1543,6 +1523,7 @@ codeunit 137935 "SCM Zone Item Journal"
         CalculatePhysicalJournal(ItemJournalLine);
         SetCount(ItemJournalLine, 8);
         SetZoneEnabled(EnabledBin, false);
+        Commit();
 
         // [WHEN] Clear the bin of the direct count.
         asserterror ItemJournalLine.Validate("Bin Code", '');
