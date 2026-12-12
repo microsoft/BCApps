@@ -143,6 +143,13 @@ page 6918 "Expense Users API"
                     SubPageLink = "Expense User SystemId" = field(SystemId);
                 }
 
+                part(receiptRequirementChecks; "EA Receipt Req. Checks API")
+                {
+                    EntityName = 'receiptRequirementCheck';
+                    EntitySetName = 'receiptRequirementChecks';
+                    SubPageLink = "Expense User SystemId" = field(SystemId);
+                }
+
                 part(corporateCards; "Expense Corporate Cards API")
                 {
                     EntityName = 'corporateCard';
