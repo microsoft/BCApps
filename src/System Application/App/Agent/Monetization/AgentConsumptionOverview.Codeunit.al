@@ -6,34 +6,29 @@
 namespace System.Agents;
 
 using System.AI;
-using System.Environment.Consumption;
 
 codeunit 4333 "Agent Consumption Overview"
 {
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "Agent Task" = r,
-                  tabledata "AI Consumption Log Entry" = r;
 
     /// <summary>
     /// Gets the total Copilot credits consumed by the agent task.
     /// </summary>
     /// <remarks>
-    /// When the new AI consumption model is active for the tenant, the AI credits are read from the AI consumption log.
+    /// When the new AI consumption model is active for the tenant, credits are read only from retained consumption summaries, not legacy consumption.
     /// AI credits are calculated after the consumption is reported, so the value for a task that ran in the last few minutes can still increase.
+    /// Totals can decrease as consumption history expires; they are not lifetime totals.
+    /// Task totals are tenant-wide and independent of the current user's agent access. A nonzero task ID must exist.
     /// </remarks>
     /// <param name="TaskId">The ID of the agent task to get consumed credits for.</param>
     /// <returns>The total Copilot credits consumed by the agent task.</returns>
     procedure GetCopilotCreditsConsumed(TaskId: BigInteger): Decimal
     var
         AgentUtilities: Codeunit "Agent Utilities";
-        CopilotQuota: Codeunit "Copilot Quota";
     begin
         if TaskId = 0 then
             exit(0);
-
-        if CopilotQuota.IsV2ConsumptionActive() then
-            exit(GetAICreditsConsumed(TaskId));
 
         exit(AgentUtilities.GetConsumedCopilotCredits(TaskId));
     end;
@@ -45,16 +40,14 @@ codeunit 4333 "Agent Consumption Overview"
     procedure OpenAgentConsumptionOverview(AgentUserSecurityId: Guid)
     var
         AgentTaskConsumption: Record "Agent Task Consumption";
-        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
         CopilotQuota: Codeunit "Copilot Quota";
     begin
+        AgentTaskConsumption.SetRange("Agent User Security ID", AgentUserSecurityId);
         if CopilotQuota.IsV2ConsumptionActive() then begin
-            AIConsumptionLogEntry.SetRange("Executing User Security Id", AgentUserSecurityId);
-            RunAgentAIConsumption(AIConsumptionLogEntry);
+            RunAgentAIConsumption(AgentTaskConsumption);
             exit;
         end;
 
-        AgentTaskConsumption.SetRange("Agent User Security ID", AgentUserSecurityId);
         Page.Run(Page::"Agent Consumption Overview", AgentTaskConsumption);
     end;
 
@@ -65,16 +58,14 @@ codeunit 4333 "Agent Consumption Overview"
     procedure OpenAgentTaskConsumptionOverview(TaskId: BigInteger)
     var
         AgentTaskConsumption: Record "Agent Task Consumption";
-        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
         CopilotQuota: Codeunit "Copilot Quota";
     begin
+        AgentTaskConsumption.SetRange("Task ID", TaskId);
         if CopilotQuota.IsV2ConsumptionActive() then begin
-            AIConsumptionLogEntry.SetRange("Agent Task Id", TaskId);
-            RunAgentAIConsumption(AIConsumptionLogEntry);
+            RunAgentAIConsumption(AgentTaskConsumption);
             exit;
         end;
 
-        AgentTaskConsumption.SetRange("Task ID", TaskId);
         Page.Run(Page::"Agent Consumption Overview", AgentTaskConsumption);
     end;
 
@@ -85,17 +76,15 @@ codeunit 4333 "Agent Consumption Overview"
     procedure OpenAgentTaskConsumptionOverview(TaskIDFilter: Text)
     var
         AgentTaskConsumption: Record "Agent Task Consumption";
-        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
         CopilotQuota: Codeunit "Copilot Quota";
         AgentConsumptionOverview: Page "Agent Consumption Overview";
     begin
+        AgentTaskConsumption.SetFilter("Task ID", TaskIDFilter);
         if CopilotQuota.IsV2ConsumptionActive() then begin
-            AIConsumptionLogEntry.SetFilter("Agent Task Id", TaskIDFilter);
-            RunAgentAIConsumption(AIConsumptionLogEntry);
+            RunAgentAIConsumption(AgentTaskConsumption);
             exit;
         end;
 
-        AgentTaskConsumption.SetFilter("Task ID", TaskIDFilter);
         AgentConsumptionOverview.SetTableView(AgentTaskConsumption);
         AgentConsumptionOverview.Run();
     end;
@@ -105,36 +94,15 @@ codeunit 4333 "Agent Consumption Overview"
     /// </summary>
     /// <param name="AgentTaskConsumption">The agent task consumption record with the filters to apply.</param>
     internal procedure RedirectToAgentAIConsumption(var AgentTaskConsumption: Record "Agent Task Consumption")
-    var
-        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
     begin
-        AIConsumptionLogEntry.SetFilter("Executing User Security Id", AgentTaskConsumption.GetFilter("Agent User Security ID"));
-        AIConsumptionLogEntry.SetFilter("Agent Task Id", AgentTaskConsumption.GetFilter("Task ID"));
-        AIConsumptionLogEntry.SetFilter("Consumption DateTime", AgentTaskConsumption.GetFilter("Consumption Timestamp"));
-        AIConsumptionLogEntry.SetFilter("Company Name", AgentTaskConsumption.GetFilter("Company Name"));
-        RunAgentAIConsumption(AIConsumptionLogEntry);
+        RunAgentAIConsumption(AgentTaskConsumption);
     end;
 
-    local procedure RunAgentAIConsumption(var AIConsumptionLogEntry: Record "AI Consumption Log Entry")
+    local procedure RunAgentAIConsumption(var AgentTaskConsumption: Record "Agent Task Consumption")
     var
         AgentAIConsumption: Page "Agent AI Consumption";
     begin
-        AgentAIConsumption.SetTableView(AIConsumptionLogEntry);
+        AgentAIConsumption.SetTableView(AgentTaskConsumption);
         AgentAIConsumption.Run();
-    end;
-
-    local procedure GetAICreditsConsumed(TaskId: BigInteger): Decimal
-    var
-        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
-    begin
-        // As in the old consumption model, the task total does not depend on the company or on the agents the user can access,
-        // so totals across companies and users, such as the AI evaluation credit limits, include every task.
-        if not AIConsumptionLogEntry.ReadPermission() then
-            exit(0);
-
-        AIConsumptionLogEntry.SetRange("Reporting State", AIConsumptionLogEntry."Reporting State"::Completed);
-        AIConsumptionLogEntry.SetRange("Agent Task Id", TaskId);
-        AIConsumptionLogEntry.CalcSums("AI Credits");
-        exit(AIConsumptionLogEntry."AI Credits");
     end;
 }

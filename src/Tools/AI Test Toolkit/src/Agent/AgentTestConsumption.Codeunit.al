@@ -73,6 +73,7 @@ codeunit 149047 "Agent Test Consumption"
     /// <summary>
     /// When the new AI consumption model is active, AI credits are calculated after the consumption is reported, so the credits
     /// logged when the agent task finished can still be 0. The latest credits are therefore read once for each logged task.
+    /// These totals cover retained consumption and can decrease as history expires.
     /// </summary>
     local procedure SumCopilotCredits(var AgentTestConsumptionLog: Record "Agent Test Consumption Log"): Decimal
     var
