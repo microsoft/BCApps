@@ -16,6 +16,7 @@ using Microsoft.Inventory.Setup;
 using Microsoft.Projects.Project.Job;
 using Microsoft.Projects.Project.Setup;
 using Microsoft.Purchases.History;
+using System.Security.User;
 using System.Telemetry;
 using System.Utilities;
 
@@ -36,6 +37,7 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         Item: Record Item;
         FilterItem: Record Item;
         GLSetup: Record "General Ledger Setup";
+        AllowedPostingRangeGLSetup: Record "General Ledger Setup";
         Currency: Record Currency;
         InvtSetup: Record "Inventory Setup";
         SourceCodeSetup: Record "Source Code Setup";
@@ -202,7 +204,7 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         CommitAdjustedItems := CommitAdjustedItems and not IsOnlineAdjmt;
 
         GLSetup.Get();
-        PostingDateForClosedPeriod := GLSetup.FirstAllowedPostingDate();
+        PostingDateForClosedPeriod := GetFirstAllowedPostingDate();
         OnInitializeAdjmtOnAfterGetPostingDate(PostingDateForClosedPeriod);
 
         GetAddReportingCurrency();
@@ -226,6 +228,27 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         if WindowIsOpen then
             Window.Close();
         WindowIsOpen := false;
+    end;
+
+    local procedure GetFirstAllowedPostingDate(): Date
+    var
+        UserSetupManagement: Codeunit "User Setup Management";
+        AllowPostingTo: Date;
+    begin
+        AllowedPostingRangeGLSetup := GLSetup;
+        if GLSetupAllowPostingDatesEmpty() then begin
+            AllowPostingTo := AllowedPostingRangeGLSetup."Allow Posting To";
+            UserSetupManagement.GetDateRange(
+                AllowedPostingRangeGLSetup."Allow Posting From", AllowPostingTo,
+                AllowedPostingRangeGLSetup."Allow Posting From DateFormula", AllowedPostingRangeGLSetup."Allow Posting To DateFormula",
+                AllowedPostingRangeGLSetup.RecordId());
+        end;
+        exit(AllowedPostingRangeGLSetup.FirstAllowedPostingDate());
+    end;
+
+    local procedure GLSetupAllowPostingDatesEmpty(): Boolean
+    begin
+        exit((GLSetup."Allow Posting From" = 0D) and (GLSetup."Allow Posting To" = 0D));
     end;
 
     local procedure GetAddReportingCurrency()
@@ -2021,7 +2044,8 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         ItemJnlLine."Item No." := OrigValueEntry."Item No.";
         ItemJnlLine."Location Code" := OrigValueEntry."Location Code";
         ItemJnlLine."Variant Code" := OrigValueEntry."Variant Code";
-        if GLSetup.IsPostingAllowed(OrigValueEntry."Posting Date") and InventoryPeriod.IsValidDate(OrigValueEntry."Posting Date") then
+        // Only dates before the allowed range or in a closed inventory period are moved; later dates keep the original date so posting raises the existing error.
+        if AllowedPostingRangeGLSetup.IsPostingAllowed(OrigValueEntry."Posting Date") and InventoryPeriod.IsValidDate(OrigValueEntry."Posting Date") then
             ItemJnlLine."Posting Date" := OrigValueEntry."Posting Date"
         else
             ItemJnlLine."Posting Date" := PostingDateForClosedPeriod;
