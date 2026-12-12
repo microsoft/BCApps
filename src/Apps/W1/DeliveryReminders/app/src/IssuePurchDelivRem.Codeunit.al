@@ -30,6 +30,10 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
         if not DeliveryReminderLine.Find('-') then
             Error(NothingToIssueErr);
 
+        SourceCodeSetup.Get('');
+        SourceCodeSetup.TestField("Delivery Reminder DR");
+        SourceCode := SourceCodeSetup."Delivery Reminder DR";
+
         Window.Open(
             DeliveryReminderLbl +
             CheckingLinesLbl +
@@ -53,7 +57,7 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
         LineCount := 0;
-        if DeliveryReminderLine.Find('-') then
+        if DeliveryReminderLine.FindSet() then
             repeat
                 if DeliveryReminderLine.Type = DeliveryReminderLine.Type::" " then
                     DeliveryReminderLine.TestField(Quantity, 0);
@@ -67,9 +71,6 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
                 Window.Update(2, LineCount);
             until DeliveryReminderLine.Next() = 0;
         // Issuing
-        SourceCodeSetup.Get('');
-        SourceCode := SourceCodeSetup."Delivery Reminder DR";
-
         IssuedDeliveryReminderHeader.Init();
         IssuedDeliveryReminderHeader.TransferFields(DeliveryReminderHeader);
         IssuedDeliveryReminderHeader."No." := DocumentNo;
@@ -88,7 +89,7 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
 
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
-        if DeliveryReminderLine.Find('-') then
+        if DeliveryReminderLine.FindSet() then
             repeat
                 if DeliveryReminderLine.Quantity <> 0 then begin
                     DelivReminLedgerEntries.Init();
@@ -127,7 +128,7 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
         DeliveryReminderCommentLine.Reset();
         DeliveryReminderCommentLine.SetRange("Document Type", DeliveryReminderCommentLine."Document Type"::"Delivery Reminder");
         DeliveryReminderCommentLine.SetRange("No.", DeliveryReminderHeader."No.");
-        if DeliveryReminderCommentLine.Find('-') then
+        if DeliveryReminderCommentLine.FindSet() then
             repeat
                 IssDelivReminCommLine2 := DeliveryReminderCommentLine;
                 IssDelivReminCommLine2."Document Type" := DeliveryReminderCommentLine."Document Type"::"Issued Delivery Reminder";

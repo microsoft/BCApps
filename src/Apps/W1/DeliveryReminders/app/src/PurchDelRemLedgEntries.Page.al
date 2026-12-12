@@ -10,7 +10,9 @@ page 11806 "Purch. Del. Rem. Ledg. Entries"
 {
     Caption = 'Deliv. Reminder Ledger Entries';
     DataCaptionExpression = CaptionString;
+    DeleteAllowed = false;
     Editable = false;
+    InsertAllowed = false;
     PageType = List;
     SourceTable = "Purch. Del. Rem. Ledger Entry";
 

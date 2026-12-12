@@ -16,6 +16,7 @@ page 11805 "Issued Purch. Deliv. Rem. List"
     ModifyAllowed = false;
     PageType = List;
     SourceTable = "Iss. Purch. Deliv. Rem. Header";
+    SourceTableView = order(descending);
     UsageCategory = History;
 
     layout

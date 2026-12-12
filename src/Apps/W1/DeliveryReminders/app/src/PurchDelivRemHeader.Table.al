@@ -47,6 +47,7 @@ table 11800 "Purch. Deliv. Rem. Header"
                 end;
 
                 GetVend("Vendor No.");
+                Vend.CheckBlockedVendOnDocs(Vend, false);
                 Name := Vend.Name;
                 "Name 2" := Vend."Name 2";
                 Address := Vend.Address;
@@ -264,25 +265,16 @@ table 11800 "Purch. Deliv. Rem. Header"
         PurchSetup.Get();
         IsHandled := false;
         OnBeforeInsert(Rec, IsHandled);
-        if not IsHandled then begin
+        if not IsHandled then
             if "No." = '' then begin
                 PurchSetup.TestField("Delivery Reminder Nos. DR");
                 PurchSetup.TestField("Issued Del. Reminder Nos. DR");
-                    "No. Series" := PurchSetup."Delivery Reminder Nos. DR";
-                    if NoSeries.AreRelated("No. Series", xRec."No. Series") then
-                        "No. Series" := xRec."No. Series";
-                    "No." := NoSeries.GetNextNo("No. Series", "Posting Date");
+                "No. Series" := PurchSetup."Delivery Reminder Nos. DR";
+                if NoSeries.AreRelated("No. Series", xRec."No. Series") then
+                    "No. Series" := xRec."No. Series";
+                "No." := NoSeries.GetNextNo("No. Series", "Posting Date");
             end;
-            "Posting Description" := StrSubstNo(ReminderDescriptionLbl, "No.");
-            if ("No. Series" <> '') and (PurchSetup."Delivery Reminder Nos. DR" = PurchSetup."Issued Del. Reminder Nos. DR") then
-                "Issuing No. Series" := "No. Series"
-            else
-                if NoSeries.IsAutomatic(PurchSetup."Issued Del. Reminder Nos. DR") then
-                    "Issuing No. Series" := PurchSetup."Issued Del. Reminder Nos. DR";
-        end;
-        if "Posting Date" = 0D then
-            "Posting Date" := WorkDate();
-        "Document Date" := WorkDate();
+        InitRecord(not IsHandled);
 
         if GetFilter("Vendor No.") <> '' then
             if GetRangeMin("Vendor No.") = GetRangeMax("Vendor No.") then
@@ -301,6 +293,15 @@ table 11800 "Purch. Deliv. Rem. Header"
         DeleteLinesQst: Label 'All entered Lines will be deleted?';
         ChangeDeletesLinesMsg: Label 'This change will cause the existing lines to be deleted for this reminder.\\';
         ContinueQst: Label 'Do you want to continue?';
+
+    /// <summary>
+    /// Initializes reminder defaults after the document number has been assigned.
+    /// </summary>
+    procedure InitRecord()
+    begin
+        PurchSetup.Get();
+        InitRecord(true);
+    end;
 
     procedure AssistEdit(OldReminderHeader: Record "Purch. Deliv. Rem. Header"): Boolean
     var
@@ -321,6 +322,27 @@ table 11800 "Purch. Deliv. Rem. Header"
             end;
         end else
             exit(true);
+    end;
+
+    local procedure InitRecord(InitializeNumberingDefaults: Boolean)
+    var
+        NoSeries: Codeunit "No. Series";
+    begin
+        OnBeforeInitRecord(Rec);
+
+        if InitializeNumberingDefaults then begin
+            "Posting Description" := StrSubstNo(ReminderDescriptionLbl, "No.");
+            if ("No. Series" <> '') and (PurchSetup."Delivery Reminder Nos. DR" = PurchSetup."Issued Del. Reminder Nos. DR") then
+                "Issuing No. Series" := "No. Series"
+            else
+                if NoSeries.IsAutomatic(PurchSetup."Issued Del. Reminder Nos. DR") then
+                    "Issuing No. Series" := PurchSetup."Issued Del. Reminder Nos. DR";
+        end;
+        if "Posting Date" = 0D then
+            "Posting Date" := WorkDate();
+        "Document Date" := WorkDate();
+
+        OnAfterInitRecord(Rec);
     end;
 
     local procedure GetVend(VendNo: Code[20])
@@ -344,6 +366,16 @@ table 11800 "Purch. Deliv. Rem. Header"
             DeliveryReminderLine.DeleteAll();
             Modify();
         end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeInitRecord(var DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterInitRecord(var DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header")
+    begin
     end;
 
     [IntegrationEvent(false, false)]

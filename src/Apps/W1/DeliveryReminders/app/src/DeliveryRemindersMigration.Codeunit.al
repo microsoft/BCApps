@@ -131,7 +131,7 @@ codeunit 11821 "Delivery Reminders Migration"
     begin
         Source.LockTable();
         Source.SetFilter(Company, '%1|%2', '', CompanyName());
-        if Source.FindSet(true) then
+        if Source.FindSet() then
             repeat
                 if TryMapLegacyRecordId(Source."Record ID", DestinationRecordId) then begin
                     SourceLinkId := Format(Source."Link ID", 0, 9);
@@ -246,7 +246,7 @@ codeunit 11821 "Delivery Reminders Migration"
         Source.Open(SourceTableId);
         Source.LockTable();
         Destination.Open(DestinationTableId);
-        if Source.FindSet(true) then
+        if Source.FindSet() then
             repeat
                 Destination.Reset();
                 Destination.Init();

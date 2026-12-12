@@ -74,6 +74,8 @@ codeunit 11807 "DR Navigate Handler"
     [EventSubscriber(ObjectType::Page, Page::Navigate, 'OnBeforeShowRecords', '', false, false)]
     local procedure OnBeforeShowRecords(var TempDocumentEntry: Record "Document Entry"; DocNoFilter: Text; PostingDateFilter: Text; var IsHandled: Boolean; ContactNo: Code[250])
     begin
+        if IsHandled then
+            exit;
         if not DeliveryRemindersMgt.IsEnabled() then
             exit;
 
@@ -81,11 +83,13 @@ codeunit 11807 "DR Navigate Handler"
             DATABASE::"Iss. Purch. Deliv. Rem. Header":
                 begin
                     SetIssuedDeliveryReminderHeaderFilters(DocNoFilter, PostingDateFilter);
+                    IsHandled := true;
                     Page.Run(0, IssuedDeliveryReminderHeader);
                 end;
             DATABASE::"Purch. Del. Rem. Ledger Entry":
                 begin
                     SetDeliveryReminderLedgerEntryFilters(DocNoFilter, PostingDateFilter);
+                    IsHandled := true;
                     Page.Run(0, DeliveryReminderLedgerEntry);
                 end;
         end;

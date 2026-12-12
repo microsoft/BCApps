@@ -52,11 +52,15 @@ report 11802 "Create Purch. Deliv. Rem."
             trigger OnAfterGetRecord()
             begin
                 Window.Update(1, "No.");
-                if "Buy-from Vendor No." = '' then
+                if "Buy-from Vendor No." = '' then begin
                     CurrReport.Skip();
+                    exit;
+                end;
                 Vendor.Get("Buy-from Vendor No.");
-                if Vendor."Delivery Reminder Terms DR" = '' then
+                if Vendor."Delivery Reminder Terms DR" = '' then begin
                     CurrReport.Skip();
+                    exit;
+                end;
 
                 DeliveryReminderTerms.Get(Vendor."Delivery Reminder Terms DR");
             end;

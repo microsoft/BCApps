@@ -70,13 +70,13 @@ page 11809 "Purch. Deliv. Rem. Terms"
     trigger OnInit()
     var
         FeatureTelemetry: Codeunit "Feature Telemetry";
-        DeliverTok: Label 'DACH Delivery Reminder', Locked = true;
     begin
         FeatureTelemetry.LogUptake('0001Q0R', DeliverTok, Enum::"Feature Uptake Status"::"Set up");
     end;
 
     var
         DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
+        DeliverTok: Label 'Delivery Reminders', Locked = true;
 
     trigger OnOpenPage()
     begin

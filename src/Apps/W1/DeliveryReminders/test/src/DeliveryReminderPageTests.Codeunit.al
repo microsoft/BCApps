@@ -15,6 +15,7 @@ codeunit 148861 "Delivery Reminder Page Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -28,6 +29,7 @@ codeunit 148861 "Delivery Reminder Page Tests"
         LibraryRandom: Codeunit "Library - Random";
         LibraryApplicationArea: Codeunit "Library - Application Area";
         LibraryUtility: Codeunit "Library - Utility";
+        NavigationNotHandledErr: Label 'Delivery reminder drill-down must be fully handled before the base Navigate logic runs.';
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
@@ -35,20 +37,24 @@ codeunit 148861 "Delivery Reminder Page Tests"
     procedure ShowRecordsIssuedDelivReminderHeaderNavigate()
     var
         IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
+        NavigateSubscriber: Codeunit "Delivery Reminder Page Tests";
         Navigate: TestPage Navigate;
         IssuedDeliveryRemindersList: TestPage "Issued Purch. Deliv. Rem. List";
     begin
+        // [SCENARIO] Find Entries opens the issued reminder list without continuing the base drill-down.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function ShowRecords for Page 344 - Navigate.
-        // Setup: Create Issued Delivery Reminder Header, Open Navigate and Find.
+
+        // [GIVEN] Find Entries contains an issued delivery reminder.
         CreateIssuedDelivReminderHeader(IssuedDelivReminderHeader);
         OpenNavigatePageAndFindEntry(Navigate, IssuedDelivReminderHeader."No.");
         IssuedDeliveryRemindersList.Trap();
 
-        // Exercise.
+        // [WHEN] Show the issued reminder, failing if the base drill-down continues.
+        BindSubscription(NavigateSubscriber);
         Navigate.Show.Invoke();
+        UnbindSubscription(NavigateSubscriber);
 
-        // Verify: Verify Reminder No on Page IssuedDeliveryRemindersList.
+        // [THEN] The issued reminder list shows the matching document.
         IssuedDeliveryRemindersList."No.".AssertEquals(IssuedDelivReminderHeader."No.");
         IssuedDeliveryRemindersList.Close();
         Navigate.Close();
@@ -60,20 +66,24 @@ codeunit 148861 "Delivery Reminder Page Tests"
     procedure ShowRecordsDeliveryReminderLedgerEntryNavigate()
     var
         DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry";
+        NavigateSubscriber: Codeunit "Delivery Reminder Page Tests";
         DelivReminderLedgerEntries: TestPage "Purch. Del. Rem. Ledg. Entries";
         Navigate: TestPage Navigate;
     begin
+        // [SCENARIO] Find Entries opens reminder ledger entries without continuing the base drill-down.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function ShowRecords for Page 344 - Navigate.
-        // Setup: Create Delivery Reminder Ledger Entry, Open Navigate and Find.
+
+        // [GIVEN] Find Entries contains a delivery reminder ledger entry.
         CreateDeliveryReminderLedgerEntry(DeliveryReminderLedgerEntry);
         OpenNavigatePageAndFindEntry(Navigate, DeliveryReminderLedgerEntry."Reminder No.");
         DelivReminderLedgerEntries.Trap();
 
-        // Exercise.
+        // [WHEN] Show the ledger entry, failing if the base drill-down continues.
+        BindSubscription(NavigateSubscriber);
         Navigate.Show.Invoke();
+        UnbindSubscription(NavigateSubscriber);
 
-        // Verify: Verify Reminder No on Page DelivReminderLedgerEntries.
+        // [THEN] The ledger entries page shows the matching reminder.
         DelivReminderLedgerEntries."Reminder No.".AssertEquals(DeliveryReminderLedgerEntry."Reminder No.");
         DelivReminderLedgerEntries.Close();
         Navigate.Close();
@@ -390,6 +400,13 @@ codeunit 148861 "Delivery Reminder Page Tests"
         ReportSelections.Sequence := LibraryUTUtility.GetNewCode10();
         ReportSelections."Report ID" := ReportID;
         ReportSelections.Insert();
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::Navigate, 'OnAfterShowRecords', '', false, false)]
+    local procedure FailOnUnhandledReminderDrillDown(var DocumentEntry: Record "Document Entry")
+    begin
+        if DocumentEntry."Table ID" in [Database::"Iss. Purch. Deliv. Rem. Header", Database::"Purch. Del. Rem. Ledger Entry"] then
+            Error(NavigationNotHandledErr);
     end;
 
     [ReportHandler]

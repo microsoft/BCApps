@@ -127,7 +127,7 @@ report 11803 "Issue Purch. Deliv. Rem."
         ViewDeliveryRemindersQst: Label 'Would you like to see these Delivery Reminders?';
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostReportOnBeforePrintIssuedDeliveryReminder(var IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header"; var PrintDoc: Boolean)
+    local procedure OnPostReportOnBeforePrintIssuedDeliveryReminder(var IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header"; var PrintDocuments: Boolean)
     begin
     end;
 }

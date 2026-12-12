@@ -216,6 +216,7 @@ report 11801 "Issued Purch. Deliv. Reminder"
 
                     trigger OnPreDataItem()
                     begin
+                        AddLoadFields(Type);
                         if Find('-') then begin
                             StartLineNo := 0;
                             repeat

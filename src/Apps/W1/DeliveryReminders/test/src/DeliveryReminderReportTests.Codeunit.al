@@ -6,8 +6,10 @@
 namespace Microsoft.Purchases.DeliveryReminders;
 
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 
+// [FEATURE] [Purchases] [Delivery Reminder] [Reports]
 codeunit 148862 "Delivery Reminder Report Tests"
 {
     Subtype = Test;
@@ -29,6 +31,57 @@ codeunit 148862 "Delivery Reminder Report Tests"
         ZeroQuantityErr: Label '%1 has to be 0.', Comment = '%1 = Quantity field caption';
         ValueSpecifiedErr: Label '%1 must be specified.', Comment = '%1 = Field caption';
         AllowedRangeErr: Label '%1 is not within your allowed range of posting dates.', Comment = '%1 = Posting date field caption';
+        DelivRemindersCreatedMsg: Label '%1 Delivery Reminders had been created.', Comment = '%1 = Number of reminders created';
+
+    [Test]
+    [HandlerFunctions('NoDeliveryRemindersCreatedMessageHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure CreateReminderSkipsOrderWithoutVendor()
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        // [SCENARIO] The creation report skips an order without a vendor instead of looking up a blank vendor number.
+        DRTestLibrary.Initialize();
+
+        // [GIVEN] A purchase order without a vendor.
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No." := LibraryUTUtility.GetNewCode();
+        PurchaseHeader.Insert();
+        PurchaseHeader.SetRecFilter();
+
+        // [WHEN] Run reminder creation for the order.
+        Report.Run(Report::"Create Purch. Deliv. Rem.", false, false, PurchaseHeader);
+
+        // [THEN] The message handler verifies successful completion with zero reminders created.
+    end;
+
+    [Test]
+    [HandlerFunctions('NoDeliveryRemindersCreatedMessageHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure CreateReminderSkipsVendorWithoutTerms()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Vendor: Record Vendor;
+    begin
+        // [SCENARIO] The creation report skips a vendor without reminder terms instead of looking up a blank terms code.
+        DRTestLibrary.Initialize();
+
+        // [GIVEN] A purchase order whose vendor has no delivery reminder terms.
+        Vendor."No." := LibraryUTUtility.GetNewCode();
+        Vendor.Insert();
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
+        PurchaseHeader."No." := LibraryUTUtility.GetNewCode();
+        PurchaseHeader."Buy-from Vendor No." := Vendor."No.";
+        PurchaseHeader.Insert();
+        PurchaseHeader.SetRecFilter();
+
+        // [WHEN] Run reminder creation for the order.
+        Report.Run(Report::"Create Purch. Deliv. Rem.", false, false, PurchaseHeader);
+
+        // [THEN] The message handler verifies successful completion with zero reminders created.
+    end;
 
     [Test]
     [HandlerFunctions('DeliveryReminderTestRequestPageHandler')]
@@ -38,16 +91,17 @@ codeunit 148862 "Delivery Reminder Report Tests"
     var
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
     begin
+        // [SCENARIO] The test report warns when mandatory delivery reminder header fields are missing.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderHeader - Report 11800 - Delivery Reminder - Test.
-        // Setup:  Create Delivery Reminder Header.
+
+        // [GIVEN] A delivery reminder header without a vendor, posting date or document date.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
-        // Exercise.
+        // [WHEN] Run the delivery reminder test report.
         REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
-        // Verify: Verify Warning for Vendor No, Posting Date, Document Date Warning on Report Delivery Reminder - Test.
+        // [THEN] The dataset contains warnings for all three missing fields.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_', StrSubstNo(ValueSpecifiedErr, DeliveryReminderHeader.FieldCaption("Vendor No.")));
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_', StrSubstNo(ValueSpecifiedErr, DeliveryReminderHeader.FieldCaption("Posting Date")));
@@ -63,18 +117,19 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         Vendor: Record Vendor;
     begin
+        // [SCENARIO] The test report warns when the delivery reminder vendor does not exist.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderHeader - Report 11800 - Delivery Reminder - Test.
-        // Setup:  Create Delivery Reminder Header with Vendor No without creating Vendor.
+
+        // [GIVEN] A delivery reminder header referencing a nonexistent vendor.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
         DeliveryReminderHeader."Vendor No." := LibraryUTUtility.GetNewCode();
         DeliveryReminderHeader.Modify();
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
-        // Exercise.
+        // [WHEN] Run the delivery reminder test report.
         REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
-        // Verify: Verify Warning for Vendor No does not exist on Report Delivery Reminder - Test.
+        // [THEN] The dataset contains a warning identifying the nonexistent vendor.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_',
           StrSubstNo(RecordNotFoundErr, Vendor.TableCaption(), DeliveryReminderHeader."Vendor No."));
@@ -89,9 +144,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         Vendor: Record Vendor;
     begin
+        // [SCENARIO] The test report warns when the reminder currency differs from the vendor currency.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderHeader - Report 11800 - Delivery Reminder - Test.
-        // Setup:  Create Vendor, Delivery Reminder Header with Vendor No and Currency Code.
+
+        // [GIVEN] A vendor using local currency and a delivery reminder header using EUR.
         Vendor."No." := LibraryUTUtility.GetNewCode();
         Vendor.Insert();
 
@@ -101,10 +157,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderHeader.Modify();
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
-        // Exercise.
+        // [WHEN] Run the delivery reminder test report.
         REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
-        // Verify: Verify Warning for Currency Code on Report Delivery Reminder - Test.
+        // [THEN] The dataset contains a warning specifying the expected vendor currency.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_',
           StrSubstNo(FieldValueErr, DeliveryReminderHeader.FieldCaption("Currency Code"), Vendor."Currency Code"));
@@ -119,9 +175,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         GeneralLedgerSetup: Record "General Ledger Setup";
     begin
+        // [SCENARIO] The test report warns when the reminder posting date precedes the allowed posting period.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderHeader - Report 11800 - Delivery Reminder - Test.
-        // Setup: Update General Ledger Setup with Allow Posting From, Create Delivery Reminder Header with Posting Date less than Allow Posting From.
+
+        // [GIVEN] A reminder dated on the work date and an allowed posting period starting later.
         GeneralLedgerSetup.Get();
         GeneralLedgerSetup."Allow Posting From" :=
           CalcDate('<' + '+' + Format(LibraryRandom.RandInt(5)) + 'D>', WorkDate());
@@ -132,10 +189,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderHeader.Modify();
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
-        // Exercise.
+        // [WHEN] Run the delivery reminder test report.
         REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
-        // Verify: Verify Warning for Posting Date range on Report Delivery Reminder - Test.
+        // [THEN] The dataset contains a warning that the posting date is outside the allowed period.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_',
           StrSubstNo(AllowedRangeErr, DeliveryReminderHeader.FieldCaption("Posting Date")));
@@ -150,9 +207,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         GeneralLedgerSetup: Record "General Ledger Setup";
     begin
+        // [SCENARIO] The test report warns when the reminder posting date follows the allowed posting period.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderHeader - Report 11800 - Delivery Reminder - Test.
-        // Setup: Update General Ledger Setup with Allow Posting To, Create Delivery Reminder Header with Posting Date greater than Allow Posting To.
+
+        // [GIVEN] An allowed posting period ending on the work date and a reminder dated later.
         GeneralLedgerSetup.Get();
         GeneralLedgerSetup."Allow Posting To" := WorkDate();
         GeneralLedgerSetup.Modify();
@@ -163,10 +221,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderHeader.Modify();
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
-        // Exercise.
+        // [WHEN] Run the delivery reminder test report.
         REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
-        // Verify: Verify Warning for Posting Date range on Report Delivery Reminder - Test.
+        // [THEN] The dataset contains a warning that the posting date is outside the allowed period.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number_',
           StrSubstNo(AllowedRangeErr, DeliveryReminderHeader.FieldCaption("Posting Date")));
@@ -182,9 +240,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
         DeliveryReminderLine2: Record "Purch. Deliv. Rem. Line";
     begin
+        // [SCENARIO] The test report warns when a blank-type delivery reminder line has a nonzero quantity.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderLine - Report 11800 - Delivery Reminder - Test.
-        // Setup: Create Delivery Reminder Header, Create multiple Delivery Reminder Line with Type as blank with Quantity and Type as Item.
+
+        // [GIVEN] A reminder containing a blank-type line with quantity one and an item line.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
 
         CreateDeliveryReminderLine(DeliveryReminderLine, DeliveryReminderHeader."No.", 1);
@@ -197,10 +256,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderLine2.Modify();
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
-        // Exercise.
+        // [WHEN] Run the delivery reminder test report.
         REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
-        // Verify: Verify Warning for Quantity on Report Delivery Reminder - Test.
+        // [THEN] The dataset contains a warning that the blank-type line quantity must be zero.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number__Control97',
           StrSubstNo(ZeroQuantityErr, DeliveryReminderLine.FieldCaption(Quantity)));
@@ -215,9 +274,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
         DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
     begin
+        // [SCENARIO] The test report warns when a delivery reminder item line has no valid purchase order line.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnAfterGetRecord for Dataset DeliveryReminderLine - Report 11800 - Delivery Reminder - Test.
-        // Setup: Create Delivery Reminder Header, Create Delivery Reminder Line with Type as Item and Order details.
+
+        // [GIVEN] A delivery reminder item line referencing a nonexistent purchase order line.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
         CreateDeliveryReminderLine(DeliveryReminderLine, DeliveryReminderHeader."No.", 1);
         DeliveryReminderLine.Type := DeliveryReminderLine.Type::Item;
@@ -228,10 +288,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderLine.Modify();
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
-        // Exercise.
+        // [WHEN] Run the delivery reminder test report.
         REPORT.Run(REPORT::"Purch. Deliv. Rem. - Test");
 
-        // Verify: Verify Warning for Purchase Order on Report Delivery Reminder - Test.
+        // [THEN] The dataset identifies the reminder and contains a warning about the invalid purchase order line.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('Delivery_Reminder_Header_No_', DeliveryReminderHeader."No.");
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number__Control97', 'Delivery Reminder Line has no valid Purch. Order Line');
@@ -246,9 +306,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         IssuedDelivReminderLine: Record "Iss. Purch. Deliv. Rem. Line";
         IssuedDelivReminderLine2: Record "Iss. Purch. Deliv. Rem. Line";
     begin
+        // [SCENARIO] The issued reminder report includes header details and both blank-type and item lines.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to verify Report 11801 - Issued Delivery Reminder.
-        // Setup: Create Issued Delivery Reminder Header, Create Delivery Reminder Line with Type as blank and Type as Item.
+
+        // [GIVEN] An issued reminder with a blank-type line and an item line with distinct descriptions.
         CreateIssuedDelivReminderHeader(IssuedDelivReminderHeader);
 
         CreateIssuedDelivReminderLine(IssuedDelivReminderLine, IssuedDelivReminderHeader."No.", 1);
@@ -265,10 +326,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         Commit();  // commit required due to Function OnRun on Codeunit 11803 -Iss. Delivery Remind. printed.
         ReminderNo := IssuedDelivReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
-        // Exercise.
+        // [WHEN] Run the issued delivery reminder report.
         REPORT.Run(REPORT::"Issued Purch. Deliv. Reminder");
 
-        // Verify: Verify Issued Delivery Header and Line Information on Report Issued Delivery Reminder.
+        // [THEN] The dataset contains the header number, both line descriptions and the item number.
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('Issued_Deliv__Reminder_Header_No_', IssuedDelivReminderHeader."No.");
         LibraryReportDataset.AssertElementWithValueExists('Issued_Deliv__Reminder_Line_Description', IssuedDelivReminderLine.Description);
@@ -284,16 +345,17 @@ codeunit 148862 "Delivery Reminder Report Tests"
     var
         DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
     begin
+        // [SCENARIO] Issuing a reminder requires a posting date when replacing the posting date is requested.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnPreReport with Request page Replace Posting Date as True - Report 11803 - Issue Delivery Reminder.
-        // Setup: Create Delivery Reminder Header.
+
+        // [GIVEN] A delivery reminder header.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
-        // Exercise.
+        // [WHEN] Run the issue report with Replace Posting Date selected and no replacement posting date.
         asserterror REPORT.Run(REPORT::"Issue Purch. Deliv. Rem.");
 
-        // Verify: Verify Posting Date Error Message.
+        // [THEN] An error requests the posting date.
         Assert.ExpectedError('Please enter the posting date.');
     end;
 
@@ -307,9 +369,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
         IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
         IssuedDelivReminderLine: Record "Iss. Purch. Deliv. Rem. Line";
     begin
+        // [SCENARIO] Issuing a reminder with printing selected creates the issued document and invokes its report.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Request page Print as True - Report 11803 - Issue Delivery Reminder.
-        // Setup: Create Delivery Reminder Header and Delivery Reminder Line.
+
+        // [GIVEN] A delivery reminder header with posting dates, a vendor and an item line with quantity one.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
         DeliveryReminderHeader."Vendor No." := LibraryUTUtility.GetNewCode();
         DeliveryReminderHeader."Posting Date" := WorkDate();
@@ -327,10 +390,10 @@ codeunit 148862 "Delivery Reminder Report Tests"
 
         Commit();  // commit required due to Function OnPostReport on Report 11803 - Issue Delivery Reminder.
 
-        // Exercise.
+        // [WHEN] Run the issue delivery reminder report with Print selected.
         REPORT.Run(REPORT::"Issue Purch. Deliv. Rem.");
 
-        // Verify: Verify new created Issued Delivery Reminder Header and Line and added Report Handler for Report Issued Delivery Reminder Print.
+        // [THEN] The print report handler is invoked and the issued header and item line match the reminder.
         IssuedDelivReminderHeader.SetRange("Vendor No.", DeliveryReminderHeader."Vendor No.");
         IssuedDelivReminderHeader.FindFirst();
         IssuedDelivReminderHeader.TestField("Pre-Assigned No.", DeliveryReminderHeader."No.");
@@ -364,6 +427,13 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderLine."Document No." := DocumentNo;
         DeliveryReminderLine."Line No." := LineNo;
         DeliveryReminderLine.Insert();
+    end;
+
+    [MessageHandler]
+    [Scope('OnPrem')]
+    procedure NoDeliveryRemindersCreatedMessageHandler(MessageText: Text[1024])
+    begin
+        Assert.ExpectedMessage(StrSubstNo(DelivRemindersCreatedMsg, 0), MessageText);
     end;
 
     [RequestPageHandler]

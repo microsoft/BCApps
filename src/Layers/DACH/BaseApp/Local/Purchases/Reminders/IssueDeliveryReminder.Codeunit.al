@@ -57,7 +57,7 @@ codeunit 5005270 "Issue Delivery Reminder"
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
         LineCount := 0;
-        if DeliveryReminderLine.Find('-') then
+        if DeliveryReminderLine.FindSet() then
             repeat
                 if DeliveryReminderLine.Type = DeliveryReminderLine.Type::" " then
                     DeliveryReminderLine.TestField(Quantity, 0);
@@ -92,7 +92,7 @@ codeunit 5005270 "Issue Delivery Reminder"
 
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
-        if DeliveryReminderLine.Find('-') then
+        if DeliveryReminderLine.FindSet() then
             repeat
                 if DeliveryReminderLine.Quantity <> 0 then begin
                     DelivReminLedgerEntries.Init();
@@ -131,7 +131,7 @@ codeunit 5005270 "Issue Delivery Reminder"
         DeliveryReminderCommentLine.Reset();
         DeliveryReminderCommentLine.SetRange("Document Type", DeliveryReminderCommentLine."Document Type"::"Delivery Reminder");
         DeliveryReminderCommentLine.SetRange("No.", DeliveryReminderHeader."No.");
-        if DeliveryReminderCommentLine.Find('-') then
+        if DeliveryReminderCommentLine.FindSet() then
             repeat
                 IssDelivReminCommLine2 := DeliveryReminderCommentLine;
                 IssDelivReminCommLine2."Document Type" := DeliveryReminderCommentLine."Document Type"::"Issued Delivery Reminder";
