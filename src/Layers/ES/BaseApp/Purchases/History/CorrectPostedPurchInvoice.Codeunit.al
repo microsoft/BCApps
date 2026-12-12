@@ -868,8 +868,14 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         PurchaseLine: Record "Purchase Line";
         PurchInvLine: Record "Purch. Inv. Line";
         UndoPostingManagement: Codeunit "Undo Posting Management";
+        IsHandled: Boolean;
         RestoreOrderQuantity: Boolean;
     begin
+        IsHandled := false;
+        OnBeforeUpdatePurchaseOrderLinesFromCancelledInvoice(PurchInvHeaderNo, IsHandled);
+        if IsHandled then
+            exit;
+
         RestoreOrderQuantity := IsOrderQtyRestorationEnabled();
 
         PurchInvLine.SetRange("Document No.", PurchInvHeaderNo);
@@ -1218,6 +1224,16 @@ codeunit 1313 "Correct Posted Purch. Invoice"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeUpdatePurchaseOrderLineInvoicedQuantity(var PurchaseLine: Record "Purchase Line"; CancelledQuantity: Decimal; CancelledQtyBase: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised before updating purchase order lines from a cancelled invoice.
+    /// </summary>
+    /// <param name="PurchInvHeaderNo">The cancelled invoice number.</param>
+    /// <param name="IsHandled">Set to true to skip default order line update.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeUpdatePurchaseOrderLinesFromCancelledInvoice(PurchInvHeaderNo: Code[20]; var IsHandled: Boolean)
     begin
     end;
 
