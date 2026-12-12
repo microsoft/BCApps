@@ -593,16 +593,38 @@ codeunit 130561 "Library - Agent Impl."
     procedure FinalizeTurn(var AgentTask: Record "Agent Task"; TurnSuccessful: Boolean; ErrorReason: Text) Continue: Boolean
     var
         AITTestContext: Codeunit "AIT Test Context";
+        SystemStopError: Text;
+        OutputErrorReason: Text;
     begin
         EnsureIsTest();
-        WriteTurnToOutput(AgentTask, TurnSuccessful, ErrorReason);
+        OutputErrorReason := ErrorReason;
+        if not TurnSuccessful then
+            SystemStopError := GetSystemStopError(AgentTask);
+        if SystemStopError <> '' then begin
+            OutputErrorReason := SystemStopError;
+            if ErrorReason <> '' then
+                OutputErrorReason += ' ' + StrSubstNo(TurnValidationFailureErr, ErrorReason);
+        end;
+
+        WriteTurnToOutput(AgentTask, TurnSuccessful, OutputErrorReason);
         Commit();
+
+        if SystemStopError <> '' then
+            Error(TaskStoppedBySystemErr, AgentTask.ID);
 
         ValidateInterventionExpectation(AgentTask);
         if not TurnSuccessful then
             exit(false);
 
         exit(AITTestContext.NextTurn());
+    end;
+
+    local procedure GetSystemStopError(AgentTask: Record "Agent Task"): Text
+    begin
+        if AgentTask.Status = AgentTask.Status::"Stopped by System" then
+            exit(StrSubstNo(TaskStoppedBySystemErr, AgentTask.ID));
+
+        exit('');
     end;
 
     local procedure ValidateInterventionExpectation(AgentTask: Record "Agent Task")
@@ -732,6 +754,8 @@ codeunit 130561 "Library - Agent Impl."
         FeatureAccessManagement: Codeunit "Feature Access Management";
         GlobalAgentTaskTimeout: Duration;
         AgentNotActiveErr: Label 'Agent with user security id %1 is not active.', Comment = '%1 = agent user security id';
+        TaskStoppedBySystemErr: Label 'Agent task %1 was stopped by the system.', Comment = '%1 = agent task ID';
+        TurnValidationFailureErr: Label 'Turn validation failure: %1', Comment = '%1 = the original test validation failure';
         TimeoutExceedsMaximumErr: Label 'The specified timeout %1 exceeds the maximum allowed timeout of %2.', Comment = '%1 = specified timeout, %2 = maximum timeout';
         IdTok: Label 'id', Locked = true;
         TypeTok: Label 'type', Locked = true;

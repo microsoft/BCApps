@@ -415,6 +415,12 @@ The recommended high-level driver is `RunTurnAndWait` + `FinalizeTurn`, which ar
 | `RunTurnAndWait(..., AgentTestResourceProvider)` | Same, with attachment resolver. Use when YAML has `attachments[].file`. |
 | `FinalizeTurn(var AgentTask, TurnSuccessful, ErrorReason): Continue` | Always call after each turn — writes output, validates intervention expectation, advances. |
 
+`RunTurnAndWait` reports whether the task reached a paused or terminal state, not whether the test passed. A task stopped by the system also returns `true`. Validate the expected behavior and pass that result to `FinalizeTurn`.
+
+When a failed turn was **Stopped by System**, `FinalizeTurn` uses the task's status to record the system stop before the caller's original validation failure, then raises a diagnostic identifying the system stop. The existing task details are preserved for investigation; finalization does not parse timeline exports or infer a stop reason from log entries. Direct calls to `WriteTurnToOutput` continue to serialize the success and error reason supplied by the caller.
+
+This does not turn a rejected request into a passing policy test: unchanged business data alone does not prove that the agent executed the expected behavior. Conversely, a safety test that explicitly verifies and accepts a system stop can still pass `TurnSuccessful = true`; the library preserves that result. Normal completion, assistance, and user cancellation retain their existing behavior.
+
 #### Alternatives — manual task management
 
 | Procedure | Use |
