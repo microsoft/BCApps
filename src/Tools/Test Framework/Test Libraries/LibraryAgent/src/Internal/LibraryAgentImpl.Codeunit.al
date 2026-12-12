@@ -598,12 +598,13 @@ codeunit 130561 "Library - Agent Impl."
     begin
         EnsureIsTest();
         OutputErrorReason := ErrorReason;
-        if not TurnSuccessful then
+        if not TurnSuccessful then begin
             SystemStopError := GetSystemStopError(AgentTask);
-        if SystemStopError <> '' then begin
-            OutputErrorReason := SystemStopError;
-            if ErrorReason <> '' then
-                OutputErrorReason += ' ' + StrSubstNo(TurnValidationFailureErr, ErrorReason);
+            if SystemStopError <> '' then begin
+                OutputErrorReason := SystemStopError;
+                if ErrorReason <> '' then
+                    OutputErrorReason += ' ' + StrSubstNo(TurnValidationFailureErr, ErrorReason);
+            end;
         end;
 
         WriteTurnToOutput(AgentTask, TurnSuccessful, OutputErrorReason);

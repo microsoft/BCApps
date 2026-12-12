@@ -3,13 +3,14 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 
-namespace System.TestTools.TestRunner;
+namespace System.TestTools.AITestToolkit;
 
 using System.Agents;
 using System.TestLibraries.Agents;
 using System.TestLibraries.Utilities;
+using System.TestTools.TestRunner;
 
-codeunit 130487 "Agent Turn Diagnostics Tests"
+codeunit 149061 "Agent Turn Diagnostics Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
