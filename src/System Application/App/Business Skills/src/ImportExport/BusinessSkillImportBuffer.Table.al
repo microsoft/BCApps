@@ -131,6 +131,12 @@ table 4161 "Business Skill Import Buffer"
         {
             Clustered = true;
         }
+        key(SkillName; "Skill Name")
+        {
+        }
+        key(FileKind; "Is Skill File", "Is Xml File", "Is Valid")
+        {
+        }
     }
 
     var

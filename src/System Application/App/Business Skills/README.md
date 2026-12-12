@@ -1,7 +1,7 @@
 # Business Skills
 
 Provides tenant-wide business skill authoring, lifecycle management, content history,
-native pages, and XML import/export in
+native pages, and SKILL.md, zip and XML import/export in
 `System.AI.BusinessSkills`.
 
 ## Public entry points
@@ -93,14 +93,16 @@ caller's transaction.
 | Event | Timing |
 |---|---|
 | `OnBeforeChangeSkill(Skill: Record "Business Skill"; ChangeType: Enum "Business Skill Change Type"; CallerAppId: Guid)` | After module validation, before the write |
-| `OnAfterImportSkill(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject)` | After each imported skill and its history are inserted, before the import commits |
-| `OnExportSkillMetadata(SkillId: BigInteger; SkillSystemId: Guid; var Metadata: JsonObject)` | Per exported skill, while writing XML |
+| `OnAfterImportSkill(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject; Groups: JsonArray)` | After each imported or updated skill is written, before that file's import commits |
+| `OnExportSkillMetadata(SkillId: BigInteger; SkillSystemId: Guid; var Metadata: JsonObject)` | Per exported skill, while writing SKILL.md front matter or XML |
+| `OnExportSkillGroups(SkillId: BigInteger; SkillSystemId: Guid; var Groups: JsonArray)` | Per skill in a zip export, to choose the group folders it is written to |
 | `OnAfterDeleteSkill(SkillId: BigInteger; SkillSystemId: Guid)` | After the skill and its manual history are deleted, in the same transaction |
 
 `OnBeforeChangeSkill` change types:
 
 - `Create` and `Import`: raised by the builder before insert. The record carries the
   pending values and has no skill ID yet. Import is reported for XML and Markdown files.
+  A Markdown file that updates an existing skill raises `Update` or `Update Content`.
 - `Copy`: raised with the stored source skill before its content is read. The copy then
   raises `Create` for the new target.
 - `Update` and `Update Content`: raised for every modification through the module,
@@ -115,7 +117,14 @@ own App ID.
 `OnAfterImportSkill` receives the complete parsed YAML front matter of a Markdown file,
 or the JSON object in the optional XML `Metadata` element. Metadata contributed through
 `OnExportSkillMetadata` is written to that element; omit it when no metadata is added.
-The keys `name`, `description`, `version` and `content` are reserved for the core fields.
+The keys `name`, `description`, `version`, `content` and `metadata` are reserved for the core fields.
+
+`Groups` elements have the shape `{"code", "name", "description", "manifest"}`, where
+`manifest` is the full `.claude-plugin/plugin.json` object of the group folder or `{}`.
+An empty array means the General (root) group. On import it lists every group folder the
+skill was found in; the module does not store groups, so creating groups, membership and
+rights checks are the subscriber's responsibility. On export, subscribers add elements
+for the groups a skill belongs to; without subscribers every skill is written at the root.
 
 Direct table writes, history-version deletion and reads do not raise these events.
 
@@ -148,11 +157,28 @@ Direct table writes, history-version deletion and reads do not raise these event
   unlocking require the corresponding platform update. Content updates preserve
   the lock unless explicitly changed. Internal manual updates preserve expected
   SystemId and SystemRowVersion checks.
-- XML export is manual-only; XML and Markdown imports create new inactive manual
-  identities atomically. Markdown YAML frontmatter supplies `name` and `description`;
-  the remaining body supplies instructions. Missing metadata prompts for a single
-  file; batch imports use the filename without its extension for a missing name and
-  leave missing descriptions blank.
+- Import accepts `.md`, `.zip` and `.xml` files. SKILL.md files follow the Agent Skills
+  specification: YAML front matter is required, `name` is 1-64 characters of `a-z`, `0-9`
+  and single inner hyphens, and `description` is 1-1024 characters. The body supplies
+  the instructions and front matter `metadata.version` the version. Invalid files fail.
+- Zip files use the plugin layout: `<group>/.claude-plugin/plugin.json` (optional) and
+  `<group>/skills/<skill>/SKILL.md`; skill folders at the zip root belong to General.
+  A name that differs from its folder, a lowercase `skill.md` and loose Markdown files
+  are imported with a warning. Other files are listed as not imported; OS metadata is ignored.
+- Before importing, a review page lists every file with its proposed group, action and
+  reason. A title matching an existing skill is proposed as Skip; the user can choose
+  Update Existing (manual skills only) or Import as a new skill, and can combine the same
+  skill found in several groups into one skill. After import the page shows each file's
+  result. Each file is imported and committed separately, so one failing file, including
+  a subscriber error, is reported while the others continue; the import cannot run
+  inside an outer transaction. New skills are created as inactive manual skills.
+- Export is manual-only. The list exports a zip in the same plugin layout, with one
+  `plugin.json` per group and a skill copied into each of its groups; folder names are the
+  kebab-cased title, with a numeric suffix on clashes. Version and active state are
+  written as strings under front matter `metadata`. The card exports one SKILL.md.
+  Titles and descriptions over 1024 characters do not round-trip losslessly.
+- XML import creates new inactive manual identities atomically; XML inside a zip is not
+  supported.
   The instruction element is `Content`. The retired `SkillText` element is rejected;
   this is an intentional breaking change to the unreleased format, with no alias.
   Platform NAVDATA omission does not sanitize history or establish BACPAC/SaaS

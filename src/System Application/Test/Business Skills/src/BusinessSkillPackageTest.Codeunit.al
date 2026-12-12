@@ -1,0 +1,338 @@
+// ------------------------------------------------------------------------------------------------
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License. See License.txt in the project root for license information.
+// ------------------------------------------------------------------------------------------------
+namespace System.Test.AI.BusinessSkills;
+
+using System.AI.BusinessSkills;
+using System.IO;
+using System.TestLibraries.AI.BusinessSkills;
+using System.TestLibraries.Utilities;
+using System.Utilities;
+
+/// <summary>
+/// Verifies the import of SKILL.md and zip files and the export of skills to the same layout.
+/// </summary>
+codeunit 130054 "Business Skill Package Test"
+{
+    Subtype = Test;
+    TestType = IntegrationTest;
+    TestPermissions = Disabled;
+    RequiredTestIsolation = Codeunit;
+
+    trigger OnRun()
+    begin
+        // [FEATURE] [Business Skills] [Import] [Export]
+    end;
+
+    [Test]
+    procedure MarkdownImportReadsFrontMatterAndPreservesBody()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Skill: Record "Business Skill";
+        Body: Text;
+    begin
+        // [SCENARIO] A SKILL.md file creates an inactive manual skill with the name, description, version and body of the file.
+        Initialize();
+        Body := '# Instructions' + LF() + LF() + 'Keep **formatting** and trailing spaces  ' + LF() + '---' + LF() + '```xml' + LF() + '<tag>literal & text</tag>' + LF() + '```';
+        AddMarkdownFile(TempImportBuffer, 'SKILL.md',
+            '---' + LF() + 'name: review-sales' + LF() + 'description: >-' + LF() + '  Review sales orders.' + LF() + '  Use before release.' + LF() +
+            'metadata:' + LF() + '  version: "v2.0"' + LF() + '---' + LF() + Body);
+
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One skill must be imported.');
+
+        TempImportBuffer.FindFirst();
+        Assert.AreEqual(TempImportBuffer.Result::Imported, TempImportBuffer.Result, 'The file must be imported without warnings.');
+        Skill.Get(TempImportBuffer."Imported Skill ID");
+        Assert.AreEqual('review-sales', Skill.Title, 'The name becomes the title.');
+        Assert.AreEqual('Review sales orders. Use before release.', Skill.Description, 'The folded description is parsed.');
+        Assert.AreEqual('v2.0', Skill.Version, 'metadata.version becomes the version.');
+        Assert.IsTrue(Skill.Manual, 'Imported skills are manual.');
+        Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'Imported skills are inactive.');
+        Assert.IsTrue(BusinessSkillImpl.ContentEquals(SecretStrSubstNo(Body), BusinessSkillImpl.GetContent(Skill)), 'Only the front matter is removed from the instructions.');
+    end;
+
+    [Test]
+    procedure InvalidMarkdownIsReportedAsFailed()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Skill: Record "Business Skill";
+    begin
+        // [SCENARIO] Files that do not follow the standard are reported with the reason and do not create skills.
+        Initialize();
+        AddMarkdownFile(TempImportBuffer, 'plain.md', '# No front matter');
+        AddMarkdownFile(TempImportBuffer, 'invalid-name.md', SkillText('Sales Review', 'Description'));
+        AddMarkdownFile(TempImportBuffer, 'no-description.md', SkillText('no-description', ''));
+        AddMarkdownFile(TempImportBuffer, 'long-description.md', SkillText('long-description', PadStr('', 1025, 'x')));
+        AddMarkdownFile(TempImportBuffer, 'unclosed.md', '---' + LF() + 'name: unclosed');
+        AddMarkdownFile(TempImportBuffer, 'invalid-yaml.md', '---' + LF() + 'name: [unterminated' + LF() + '---' + LF() + 'Body');
+
+        Assert.AreEqual(0, PackageImport.ImportPlan(TempImportBuffer), 'No skill must be imported.');
+
+        AssertResult(TempImportBuffer, 'plain.md', TempImportBuffer.Result::Failed, 'must start with YAML front matter');
+        AssertResult(TempImportBuffer, 'invalid-name.md', TempImportBuffer.Result::Failed, 'The name Sales Review is not valid');
+        AssertResult(TempImportBuffer, 'no-description.md', TempImportBuffer.Result::Failed, 'must contain a description');
+        AssertResult(TempImportBuffer, 'long-description.md', TempImportBuffer.Result::Failed, 'must not exceed 1024 characters');
+        AssertResult(TempImportBuffer, 'unclosed.md', TempImportBuffer.Result::Failed, 'invalid YAML front matter');
+        AssertResult(TempImportBuffer, 'invalid-yaml.md', TempImportBuffer.Result::Failed, 'invalid YAML front matter');
+        Assert.IsTrue(Skill.IsEmpty(), 'Invalid files must not create skills.');
+    end;
+
+    [Test]
+    procedure ZipImportClassifiesFiles()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        DataCompression: Codeunit "Data Compression";
+    begin
+        // [SCENARIO] A zip file in the plugin layout imports its skill files, reports other files and ignores operating system files.
+        Initialize();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'root-skill/SKILL.md', SkillText('root-skill', 'Root skill'));
+        AddZipEntry(DataCompression, 'root-skill/reference.md', '# Reference');
+        AddZipEntry(DataCompression, 'root-skill/script.py', 'print()');
+        AddZipEntry(DataCompression, 'sales/skills/quote-review/SKILL.md', SkillText('quote-review', 'Quote review'));
+        AddZipEntry(DataCompression, 'sales/skills/renamed/skill.md', SkillText('other-name', 'Renamed'));
+        AddZipEntry(DataCompression, 'sales/skills/broken/SKILL.md', SkillText('Broken Name', 'Broken'));
+        AddZipEntry(DataCompression, 'sales/README.md', '# Readme');
+        AddZipEntry(DataCompression, 'loose.md', SkillText('loose', 'Loose skill'));
+        AddZipEntry(DataCompression, '__MACOSX/root-skill/._SKILL.md', 'junk');
+        AddZipEntry(DataCompression, 'sales/.DS_Store', 'junk');
+        BuildPlan(DataCompression, TempImportBuffer);
+
+        Assert.AreEqual(8, TempImportBuffer.Count(), 'Operating system files must be ignored.');
+        AssertPlan(TempImportBuffer, 'root-skill/SKILL.md', TempImportBuffer.Action::Import, '');
+        AssertPlan(TempImportBuffer, 'root-skill/reference.md', TempImportBuffer.Action::Skip, '');
+        AssertPlan(TempImportBuffer, 'root-skill/script.py', TempImportBuffer.Action::"Not Supported", '');
+        AssertPlan(TempImportBuffer, 'sales/skills/quote-review/SKILL.md', TempImportBuffer.Action::Import, 'sales');
+        AssertPlan(TempImportBuffer, 'sales/skills/renamed/skill.md', TempImportBuffer.Action::Import, 'sales');
+        AssertPlan(TempImportBuffer, 'sales/skills/broken/SKILL.md', TempImportBuffer.Action::Import, 'sales');
+        AssertPlan(TempImportBuffer, 'sales/README.md', TempImportBuffer.Action::Skip, 'sales');
+        AssertPlan(TempImportBuffer, 'loose.md', TempImportBuffer.Action::Import, '');
+
+        Assert.AreEqual(4, PackageImport.ImportPlan(TempImportBuffer), 'The valid skill files must be imported.');
+
+        AssertResult(TempImportBuffer, 'root-skill/SKILL.md', TempImportBuffer.Result::Imported, '');
+        AssertResult(TempImportBuffer, 'root-skill/reference.md', TempImportBuffer.Result::Skipped, 'resource of a skill');
+        AssertResult(TempImportBuffer, 'root-skill/script.py', TempImportBuffer.Result::"Not Imported", 'Only Markdown skill files');
+        AssertResult(TempImportBuffer, 'sales/skills/quote-review/SKILL.md', TempImportBuffer.Result::Imported, '');
+        AssertResult(TempImportBuffer, 'sales/skills/renamed/skill.md', TempImportBuffer.Result::Warning, 'differs from its folder name');
+        AssertResult(TempImportBuffer, 'sales/skills/broken/SKILL.md', TempImportBuffer.Result::Failed, 'is not valid');
+        AssertResult(TempImportBuffer, 'sales/README.md', TempImportBuffer.Result::Skipped, 'not a SKILL.md file');
+        AssertResult(TempImportBuffer, 'loose.md', TempImportBuffer.Result::Warning, 'standard skill layout');
+    end;
+
+    [Test]
+    procedure SkippedFileCanBeImported()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        DataCompression: Codeunit "Data Compression";
+    begin
+        // [SCENARIO] The user can import a valid Markdown file that is proposed to be skipped, but not an unsupported file.
+        Initialize();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'sales/extra.md', SkillText('extra', 'Extra'));
+        AddZipEntry(DataCompression, 'sales/data.csv', 'a,b');
+        BuildPlan(DataCompression, TempImportBuffer);
+
+        FindRow(TempImportBuffer, 'sales/data.csv');
+        asserterror TempImportBuffer.Validate(Action, TempImportBuffer.Action::Import);
+        Assert.ExpectedError('Only the action of a Markdown or XML file can be changed.');
+
+        FindRow(TempImportBuffer, 'sales/extra.md');
+        TempImportBuffer.Validate(Action, TempImportBuffer.Action::Import);
+        TempImportBuffer.Modify();
+        TempImportBuffer.Reset();
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'The overridden file must be imported.');
+    end;
+
+    [Test]
+    procedure DuplicateNamesAreSkippedOrUpdateExisting()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Skill: Record "Business Skill";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] A file with the name of an existing skill is proposed to be skipped, and can update the existing manual skill.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('review-sales', SecretStrSubstNo('Original'));
+        AddMarkdownFile(TempImportBuffer, 'SKILL.md', SkillText('review-sales', 'Updated description'));
+
+        TempImportBuffer.FindFirst();
+        Assert.AreEqual(TempImportBuffer.Action::Skip, TempImportBuffer.Action, 'A duplicate must be proposed to be skipped.');
+        Assert.AreEqual(SkillId, TempImportBuffer."Existing Skill ID", 'The existing manual skill must be found.');
+        TempImportBuffer.Validate(Action, TempImportBuffer.Action::"Update Existing");
+        TempImportBuffer.Modify();
+
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'The existing skill must be updated.');
+
+        Assert.AreEqual(1, Skill.Count(), 'Updating must not create another skill.');
+        Skill.Get(SkillId);
+        Assert.AreEqual('Updated description', Skill.Description, 'The description must be updated.');
+        Assert.IsTrue(BusinessSkillImpl.ContentEquals(SecretStrSubstNo('Body'), BusinessSkillImpl.GetContent(Skill)), 'The content must be updated.');
+    end;
+
+    [Test]
+    procedure SameSkillInSeveralGroupsCanBeCombined()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Skill: Record "Business Skill";
+        DataCompression: Codeunit "Data Compression";
+    begin
+        // [SCENARIO] The same skill in several groups is reported, and the user can import it as one skill in all these groups.
+        Initialize();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'sales/skills/shared/SKILL.md', SkillText('shared', 'Shared'));
+        AddZipEntry(DataCompression, 'finance/skills/shared/SKILL.md', SkillText('shared', 'Shared'));
+        BuildPlan(DataCompression, TempImportBuffer);
+
+        FindRow(TempImportBuffer, 'sales/skills/shared/SKILL.md');
+        Assert.AreEqual(2, TempImportBuffer."Name Count", 'The duplicate name must be counted.');
+        Assert.IsTrue(TempImportBuffer.Reason.Contains('finance'), 'The other group must be reported.');
+        PackageImport.SetCombineGroups(TempImportBuffer, true);
+        TempImportBuffer.Reset();
+
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One combined skill must be imported.');
+        Assert.AreEqual(1, Skill.Count(), 'Only one skill must be created.');
+        AssertResult(TempImportBuffer, 'finance/skills/shared/SKILL.md', TempImportBuffer.Result::Imported, 'Imported as one skill');
+    end;
+
+    [Test]
+    procedure ExportWritesSkillFoldersAtRoot()
+    var
+        Selection: Record "Business Skill";
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        DataCompression: Codeunit "Data Compression";
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        Entries: List of [Text];
+    begin
+        // [SCENARIO] Without groups, the zip file has a <skill-name>/SKILL.md folder per skill with unique names, which imports again.
+        Initialize();
+        LibraryBusinessSkill.CreateSkill('Review Sales', SecretStrSubstNo('First'));
+        LibraryBusinessSkill.CreateSkill('Review: Sales', SecretStrSubstNo('Second'));
+        Selection.SetRange(Manual, true);
+        Port.BuildExportZip(Selection, TempBlob);
+
+        TempBlob.CreateInStream(Input);
+        DataCompression.OpenZipArchive(Input, false);
+        DataCompression.GetEntryList(Entries);
+        DataCompression.CloseZipArchive();
+        Assert.AreEqual(2, Entries.Count(), 'Each skill must have one entry.');
+        Assert.IsTrue(Entries.Contains('review-sales/SKILL.md'), 'The skill name is the kebab-case title.');
+        Assert.IsTrue(Entries.Contains('review-sales-2/SKILL.md'), 'Clashing names get a suffix.');
+
+        TempBlob.CreateInStream(Input);
+        PackageImport.AddFile('BusinessSkills.zip', Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+        TempImportBuffer.SetRange("Is Valid", true);
+        Assert.AreEqual(2, TempImportBuffer.Count(), 'The exported files must be valid SKILL.md files.');
+        TempImportBuffer.SetRange(Action, TempImportBuffer.Action::Import);
+        Assert.AreEqual(2, TempImportBuffer.Count(), 'The kebab-case names do not match the existing titles, so both files are proposed for import.');
+    end;
+
+    [Test]
+    procedure ExportRejectsAppOwnedSkills()
+    var
+        Selection: Record "Business Skill";
+        TempBlob: Codeunit "Temp Blob";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] Only manual skills can be exported.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateAppOwnedSkill('APPSKILL', 'App skill', SecretStrSubstNo('Body'));
+        Selection.SetRange(ID, SkillId);
+        asserterror Port.BuildExportZip(Selection, TempBlob);
+        Assert.ExpectedError('Only manually owned skills can be exported.');
+    end;
+
+    local procedure Initialize()
+    begin
+        LibraryBusinessSkill.DeleteAll();
+    end;
+
+    local procedure AddMarkdownFile(var TempImportBuffer: Record "Business Skill Import Buffer" temporary; FileName: Text; Value: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Output: OutStream;
+        Input: InStream;
+    begin
+        TempBlob.CreateOutStream(Output, TextEncoding::UTF8);
+        Output.WriteText(Value);
+        TempBlob.CreateInStream(Input, TextEncoding::UTF8);
+        PackageImport.AddFile(FileName, Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+    end;
+
+    local procedure BuildPlan(var DataCompression: Codeunit "Data Compression"; var TempImportBuffer: Record "Business Skill Import Buffer" temporary)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+    begin
+        DataCompression.SaveZipArchive(TempBlob);
+        DataCompression.CloseZipArchive();
+        TempBlob.CreateInStream(Input);
+        PackageImport.AddFile('skills.zip', Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+    end;
+
+    local procedure AddZipEntry(var DataCompression: Codeunit "Data Compression"; EntryPath: Text; Value: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Output: OutStream;
+        Input: InStream;
+    begin
+        TempBlob.CreateOutStream(Output, TextEncoding::UTF8);
+        Output.WriteText(Value);
+        TempBlob.CreateInStream(Input, TextEncoding::UTF8);
+        DataCompression.AddEntry(Input, EntryPath);
+    end;
+
+    local procedure FindRow(var TempImportBuffer: Record "Business Skill Import Buffer" temporary; Path: Text)
+    begin
+        TempImportBuffer.Reset();
+        TempImportBuffer.SetRange(Path, Path);
+        TempImportBuffer.FindFirst();
+        TempImportBuffer.SetRange(Path);
+    end;
+
+    local procedure AssertPlan(var TempImportBuffer: Record "Business Skill Import Buffer" temporary; Path: Text; ExpectedAction: Enum "Business Skill Import Action"; ExpectedGroup: Text)
+    begin
+        FindRow(TempImportBuffer, Path);
+        Assert.AreEqual(ExpectedAction, TempImportBuffer.Action, 'Unexpected proposed action for ' + Path);
+        Assert.AreEqual(ExpectedGroup, TempImportBuffer."Group Code", 'Unexpected group for ' + Path);
+        TempImportBuffer.Reset();
+    end;
+
+    local procedure AssertResult(var TempImportBuffer: Record "Business Skill Import Buffer" temporary; Path: Text; ExpectedResult: Enum "Business Skill Import Result"; ExpectedMessagePart: Text)
+    begin
+        FindRow(TempImportBuffer, Path);
+        Assert.AreEqual(ExpectedResult, TempImportBuffer.Result, 'Unexpected result for ' + Path + ': ' + TempImportBuffer."Result Message");
+        if ExpectedMessagePart <> '' then
+            Assert.IsTrue(TempImportBuffer."Result Message".Contains(ExpectedMessagePart), 'Unexpected message for ' + Path + ': ' + TempImportBuffer."Result Message");
+        TempImportBuffer.Reset();
+    end;
+
+    local procedure SkillText(Name: Text; Description: Text): Text
+    var
+        DescriptionLine: Text;
+    begin
+        if Description <> '' then
+            DescriptionLine := 'description: ' + Description + LF();
+        exit('---' + LF() + 'name: ' + Name + LF() + DescriptionLine + '---' + LF() + 'Body');
+    end;
+
+    local procedure LF(): Text
+    var
+        LineFeed: Char;
+    begin
+        LineFeed := 10;
+        exit(Format(LineFeed));
+    end;
+
+    var
+        Assert: Codeunit "Library Assert";
+        LibraryBusinessSkill: Codeunit "Library - Business Skill";
+        BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        Port: Codeunit "Business Skill Port";
+        PackageImport: Codeunit "Business Skill Package Import";
+}

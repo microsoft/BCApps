@@ -5,6 +5,7 @@
 namespace System.Test.AI.BusinessSkills;
 
 using System.AI.BusinessSkills;
+using System.IO;
 using System.TestLibraries.AI.BusinessSkills;
 using System.TestLibraries.Utilities;
 using System.Utilities;
@@ -195,30 +196,191 @@ codeunit 130053 "Business Skill Events Test"
     end;
 
     [Test]
-    procedure MarkdownImportPassesFrontMatter()
+    procedure ZipImportPassesFrontMatterAndGroups()
     var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
         Recorder: Codeunit "Business Skill Events Test";
+        DataCompression: Codeunit "Data Compression";
+        Group: JsonObject;
+    begin
+        // [SCENARIO] Zip import passes the complete front matter and the group of the plugin folder with the persisted skill identity.
+        Initialize();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'finance/.claude-plugin/plugin.json', '{"name":"finance","displayName":"Finance","description":"Finance skills","metadata":{"businesscentral":{"groupCode":"FIN"}}}');
+        AddZipEntry(DataCompression, 'finance/skills/review-sales/SKILL.md', SkillMarkdown('review-sales', 'groups: finance'));
+        BuildPlan(DataCompression, TempImportBuffer);
+
+        BindSubscription(Recorder);
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One skill must be imported.');
+        UnbindSubscription(Recorder);
+
+        Assert.AreEqual('Import', Recorder.GetChangeTypes(), 'Import must report the Import change type.');
+        Assert.AreNotEqual(0, Recorder.GetImportedSkillId(), 'OnAfterImportSkill must report the persisted skill ID.');
+        Assert.AreEqual('finance', Recorder.GetImportedMetadataValue('groups'), 'Custom front matter must be passed to subscribers.');
+        Assert.AreEqual('review-sales', Recorder.GetImportedMetadataValue('name'), 'The complete front matter must be passed to subscribers.');
+        Assert.AreEqual(1, Recorder.GetImportedGroups().Count(), 'The plugin folder must be passed as one group.');
+        Group := GetGroup(Recorder.GetImportedGroups(), 0);
+        Assert.AreEqual('FIN', GetJsonText(Group, 'code'), 'The group code comes from metadata.businesscentral.groupCode.');
+        Assert.AreEqual('Finance', GetJsonText(Group, 'name'), 'The group name comes from displayName.');
+        Assert.AreEqual('Finance skills', GetJsonText(Group, 'description'), 'The group description comes from the manifest.');
+        Assert.IsTrue(GetJsonObject(Group, 'manifest').Contains('displayName'), 'The complete manifest must be passed to subscribers.');
+    end;
+
+    [Test]
+    procedure ZipImportWithoutGroupsPassesEmptyArray()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Recorder: Codeunit "Business Skill Events Test";
+        DataCompression: Codeunit "Data Compression";
+    begin
+        // [SCENARIO] Skill folders at the root of the zip file have no group.
+        Initialize();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'review-sales/SKILL.md', SkillMarkdown('review-sales', ''));
+        BuildPlan(DataCompression, TempImportBuffer);
+
+        BindSubscription(Recorder);
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One skill must be imported.');
+        UnbindSubscription(Recorder);
+
+        Assert.AreEqual(0, Recorder.GetImportedGroups().Count(), 'A root skill folder must pass an empty group array.');
+    end;
+
+    [Test]
+    procedure RejectedImportIsReportedAndOtherFilesImported()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Skill: Record "Business Skill";
+        Rejecter: Codeunit "Business Skill Events Test";
+        DataCompression: Codeunit "Data Compression";
+    begin
+        // [SCENARIO] A subscriber error rejects only its own file; the other files are still imported.
+        Initialize();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'allowed-skill/SKILL.md', SkillMarkdown('allowed-skill', ''));
+        AddZipEntry(DataCompression, 'blocked-skill/SKILL.md', SkillMarkdown('blocked-skill', ''));
+        BuildPlan(DataCompression, TempImportBuffer);
+
+        Rejecter.SetRejectChangeType("Business Skill Change Type"::Import);
+        Rejecter.SetRejectTitle('blocked-skill');
+        BindSubscription(Rejecter);
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'Only the allowed skill must be imported.');
+        UnbindSubscription(Rejecter);
+
+        TempImportBuffer.SetRange("Skill Name", 'blocked-skill');
+        TempImportBuffer.FindFirst();
+        Assert.AreEqual(TempImportBuffer.Result::Failed, TempImportBuffer.Result, 'The rejected file must be reported as failed.');
+        Assert.AreEqual(RejectedErr, TempImportBuffer."Result Message", 'The subscriber error must be reported.');
+        Skill.SetRange(Title, 'blocked-skill');
+        Assert.IsTrue(Skill.IsEmpty(), 'The rejected skill must not be created.');
+        Skill.SetRange(Title, 'allowed-skill');
+        Assert.IsFalse(Skill.IsEmpty(), 'The other skill must be created.');
+    end;
+
+    [Test]
+    procedure ExportGroupsRoundTripThroughZip()
+    var
+        Selection: Record "Business Skill";
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Recorder: Codeunit "Business Skill Events Test";
+        DataCompression: Codeunit "Data Compression";
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        Entries: List of [Text];
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] Groups from OnExportSkillGroups become plugin folders and are passed to OnAfterImportSkill when the zip file is imported.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Review Sales', SecretStrSubstNo('Body'));
+        Recorder.SetExportGroup('FIN', 'Finance');
+        Recorder.SetExportMetadata('owner', 'finance');
+        BindSubscription(Recorder);
+        Selection.SetRange(ID, SkillId);
+        Port.BuildExportZip(Selection, TempBlob);
+
+        TempBlob.CreateInStream(Input);
+        DataCompression.OpenZipArchive(Input, false);
+        DataCompression.GetEntryList(Entries);
+        DataCompression.CloseZipArchive();
+        Assert.IsTrue(Entries.Contains('fin/.claude-plugin/plugin.json'), 'Each group must have a plugin manifest.');
+        Assert.IsTrue(Entries.Contains('fin/skills/review-sales/SKILL.md'), 'The skill must be written to the skills folder of its group.');
+        Assert.AreEqual(2, Entries.Count(), 'The zip file must contain only the manifest and the skill.');
+
+        TempBlob.CreateInStream(Input);
+        PackageImport.AddFile('BusinessSkills.zip', Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+        TempImportBuffer.SetRange("Is Skill File", true);
+        TempImportBuffer.FindFirst();
+        TempImportBuffer.Validate(Action, TempImportBuffer.Action::Import);
+        TempImportBuffer.Modify();
+        TempImportBuffer.Reset();
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'The exported skill must be imported.');
+        UnbindSubscription(Recorder);
+
+        Assert.AreEqual('FIN', GetJsonText(GetGroup(Recorder.GetImportedGroups(), 0), 'code'), 'The group code must round trip.');
+        Assert.AreEqual('Finance', GetJsonText(GetGroup(Recorder.GetImportedGroups(), 0), 'name'), 'The group name must round trip.');
+        Assert.AreEqual('finance', Recorder.GetImportedMetadataValue('owner'), 'Export metadata must round trip.');
+    end;
+
+    local procedure BuildPlan(var DataCompression: Codeunit "Data Compression"; var TempImportBuffer: Record "Business Skill Import Buffer" temporary)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+    begin
+        DataCompression.SaveZipArchive(TempBlob);
+        DataCompression.CloseZipArchive();
+        TempBlob.CreateInStream(Input);
+        PackageImport.AddFile('skills.zip', Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+    end;
+
+    local procedure AddZipEntry(var DataCompression: Codeunit "Data Compression"; EntryPath: Text; Value: Text)
+    var
         TempBlob: Codeunit "Temp Blob";
         Output: OutStream;
         Input: InStream;
-        LF: Char;
     begin
-        // [SCENARIO] Markdown import passes the complete parsed front matter with the persisted skill identity.
-        Initialize();
-        LF := 10;
-        TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
-        Output.WriteText('---' + Format(LF) + 'name: Imported' + Format(LF) + 'description: Imported skill' + Format(LF) +
-            'groups: finance' + Format(LF) + '---' + Format(LF) + 'Body');
-        TempBlob.CreateInStream(Input, BusinessSkillImpl.GetEncoding());
-        BindSubscription(Recorder);
-        Assert.AreEqual(1, Port.ImportFile(Input, 'skill.md', false), 'One skill must be imported.');
-        UnbindSubscription(Recorder);
-
-        Assert.AreNotEqual(0, Recorder.GetImportedSkillId(), 'OnAfterImportSkill must report the persisted skill ID.');
-        Assert.AreEqual('finance', Recorder.GetImportedMetadataValue('groups'), 'Custom front matter must be passed to subscribers.');
-        Assert.AreEqual('Imported', Recorder.GetImportedMetadataValue('name'), 'The complete front matter must be passed to subscribers.');
+        TempBlob.CreateOutStream(Output, TextEncoding::UTF8);
+        Output.WriteText(Value);
+        TempBlob.CreateInStream(Input, TextEncoding::UTF8);
+        DataCompression.AddEntry(Input, EntryPath);
     end;
 
+    local procedure SkillMarkdown(Name: Text; ExtraLine: Text): Text
+    var
+        LF: Text;
+        LineFeed: Char;
+    begin
+        LineFeed := 10;
+        LF := Format(LineFeed);
+        if ExtraLine <> '' then
+            ExtraLine += LF;
+        exit('---' + LF + 'name: ' + Name + LF + 'description: Imported skill' + LF + ExtraLine + '---' + LF + 'Body');
+    end;
+
+    local procedure GetGroup(Groups: JsonArray; Index: Integer): JsonObject
+    var
+        Token: JsonToken;
+    begin
+        Groups.Get(Index, Token);
+        exit(Token.AsObject());
+    end;
+
+    local procedure GetJsonText(Values: JsonObject; ValueKey: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        Values.Get(ValueKey, Token);
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure GetJsonObject(Values: JsonObject; ValueKey: Text): JsonObject
+    var
+        Token: JsonToken;
+    begin
+        Values.Get(ValueKey, Token);
+        exit(Token.AsObject());
+    end;
     local procedure Initialize()
     begin
         LibraryBusinessSkill.DeleteAll();
@@ -228,6 +390,22 @@ codeunit 130053 "Business Skill Events Test"
     begin
         RejectChangeType := ChangeType;
         RejectEnabled := true;
+    end;
+
+    internal procedure SetRejectTitle(Title: Text)
+    begin
+        RejectTitle := Title;
+    end;
+
+    internal procedure SetExportGroup(GroupCode: Text; GroupName: Text)
+    begin
+        ExportGroupCode := GroupCode;
+        ExportGroupName := GroupName;
+    end;
+
+    internal procedure GetImportedGroups(): JsonArray
+    begin
+        exit(ImportedGroups);
     end;
 
     internal procedure SetExportMetadata(MetadataKey: Text; MetadataValue: Text)
@@ -278,7 +456,7 @@ codeunit 130053 "Business Skill Events Test"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill", OnBeforeChangeSkill, '', false, false)]
     local procedure RecordOrRejectChange(Skill: Record "Business Skill"; ChangeType: Enum "Business Skill Change Type"; CallerAppId: Guid)
     begin
-        if RejectEnabled and (ChangeType = RejectChangeType) then
+        if RejectEnabled and (ChangeType = RejectChangeType) and ((RejectTitle = '') or (Skill.Title = RejectTitle)) then
             Error(RejectedErr);
         if ChangeTypes <> '' then
             ChangeTypes += ',';
@@ -287,11 +465,24 @@ codeunit 130053 "Business Skill Events Test"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill", OnAfterImportSkill, '', false, false)]
-    local procedure RecordImport(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject)
+    local procedure RecordImport(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject; Groups: JsonArray)
     begin
         ImportedSkillId := SkillId;
         ImportedSkillSystemId := SkillSystemId;
         ImportedMetadata := Metadata;
+        ImportedGroups := Groups;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill", OnExportSkillGroups, '', false, false)]
+    local procedure AddExportGroup(SkillId: BigInteger; SkillSystemId: Guid; var Groups: JsonArray)
+    var
+        Group: JsonObject;
+    begin
+        if ExportGroupCode = '' then
+            exit;
+        Group.Add('code', ExportGroupCode);
+        Group.Add('name', ExportGroupName);
+        Groups.Add(Group);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill", OnExportSkillMetadata, '', false, false)]
@@ -313,6 +504,7 @@ codeunit 130053 "Business Skill Events Test"
         LibraryBusinessSkill: Codeunit "Library - Business Skill";
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         Port: Codeunit "Business Skill Port";
+        PackageImport: Codeunit "Business Skill Package Import";
         RejectChangeType: Enum "Business Skill Change Type";
         RejectEnabled: Boolean;
         ChangeTypes: Text;
@@ -322,6 +514,10 @@ codeunit 130053 "Business Skill Events Test"
         ImportedSkillId: BigInteger;
         ImportedSkillSystemId: Guid;
         ImportedMetadata: JsonObject;
+        ImportedGroups: JsonArray;
+        RejectTitle: Text;
+        ExportGroupCode: Text;
+        ExportGroupName: Text;
         ExportMetadataKey: Text;
         ExportMetadataValue: Text;
         RejectedErr: Label 'Change rejected by subscriber.', Locked = true;
