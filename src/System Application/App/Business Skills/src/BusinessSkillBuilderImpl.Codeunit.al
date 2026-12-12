@@ -24,7 +24,18 @@ codeunit 4162 "Business Skill Builder Impl."
         TempNewSkill.Status := TempNewSkill.Status::Inactive;
         TempBusinessSkill := TempNewSkill;
         CallingAppId := OwnerAppId;
+        BusinessSkillImpl.SetCallerAppId(OwnerAppId);
+        CreateChangeType := CreateChangeType::Create;
         Initialized := true;
+    end;
+
+    /// <summary>
+    /// Reports the creation as an import to OnBeforeChangeSkill subscribers.
+    /// </summary>
+    procedure SetImported()
+    begin
+        VerifyReady();
+        CreateChangeType := CreateChangeType::Import;
     end;
 
     procedure SetManual(Manual: Boolean)
@@ -106,6 +117,7 @@ codeunit 4162 "Business Skill Builder Impl."
         Skill.Description := TempBusinessSkill.Description;
         Skill.Status := TempBusinessSkill.Status;
         BusinessSkillImpl.SetContent(Skill, SkillContent);
+        BusinessSkillImpl.RaiseOnBeforeChangeSkill(Skill, CreateChangeType);
         Skill.Insert(true);
         BusinessSkillContentHistory.RecordContentVersion(Skill.ID, SkillContent, Skill.Version);
         Created := true;
@@ -221,6 +233,7 @@ codeunit 4162 "Business Skill Builder Impl."
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         BusinessSkillContentHistory: Codeunit "Business Skill Content History";
         CallingAppId: Guid;
+        CreateChangeType: Enum "Business Skill Change Type";
         Initialized: Boolean;
         Created: Boolean;
         ContentLockedSpecified: Boolean;

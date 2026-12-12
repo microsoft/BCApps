@@ -41,12 +41,18 @@ xmlport 4161 "Business Skill Import"
                     }
                     fieldelement(SkillVersion; TempSkill.Version) { XmlName = 'Version'; MinOccurs = Zero; }
                     textelement(Content) { TextType = BigText; }
+                    textelement(Metadata)
+                    {
+                        TextType = BigText;
+                        MinOccurs = Zero;
+                    }
                     trigger OnBeforeInsertRecord()
                     begin
-                        Port.ImportSkillElement(TempSkill, GetImportContent());
+                        Port.ImportSkillElement(TempSkill, GetImportContent(), GetImportMetadata());
                         Clear(TempSkill.Description);
                         Clear(TempSkill.Version);
                         Clear(Content);
+                        Clear(Metadata);
                     end;
                 }
             }
@@ -67,6 +73,22 @@ xmlport 4161 "Business Skill Import"
         exit(Value);
     end;
 
+    local procedure GetImportMetadata(): JsonObject
+    var
+        MetadataObject: JsonObject;
+        Value: Text;
+    begin
+        if Metadata.Length() = 0 then
+            exit(MetadataObject);
+        Metadata.GetSubText(Value, 1, Metadata.Length());
+        if Value.Trim() = '' then
+            exit(MetadataObject);
+        if not MetadataObject.ReadFrom(Value) then
+            Error(InvalidMetadataErr);
+        exit(MetadataObject);
+    end;
+
     var
         Port: Codeunit "Business Skill Port";
+        InvalidMetadataErr: Label 'The skill metadata in the XML file is not a valid JSON object.';
 }

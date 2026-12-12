@@ -44,11 +44,12 @@ codeunit 4163 "Business Skill Impl."
     end;
 
     /// <summary>
-    /// Validates a skill before it is modified.
+    /// Validates a skill before it is modified and lets subscribers reject the pending change.
     /// </summary>
     procedure ValidateSkillModify(var Skill: Record "Business Skill")
     var
         StoredSkill: Record "Business Skill";
+        ContentChanged: Boolean;
     begin
         StoredSkill.Get(Skill.ID);
         if ((Skill."Skill ID" <> StoredSkill."Skill ID") or (Skill."Owning App ID" <> StoredSkill."Owning App ID") or
@@ -57,11 +58,58 @@ codeunit 4163 "Business Skill Impl."
         then
             Error(SkillIdentityImmutableErr);
         Skill.TestField(Version);
+        ContentChanged := not ContentEquals(GetContentFromBuffer(Skill), GetContent(StoredSkill));
         if (Skill.Version <> StoredSkill.Version) and not IsManualSkill(Skill) then
-            if ContentEquals(GetContentFromBuffer(Skill), GetContent(StoredSkill)) then
+            if not ContentChanged then
                 Error(ProgrammaticVersionRequiresContentErr);
         PreventReadOnlyManualSkill(Skill);
         ValidateContent(Skill, GetContentFromBuffer(Skill), ActiveContentRequiredErr);
+        if ContentChanged then
+            RaiseOnBeforeChangeSkill(Skill, "Business Skill Change Type"::"Update Content")
+        else
+            RaiseOnBeforeChangeSkill(Skill, "Business Skill Change Type"::Update);
+    end;
+
+    /// <summary>
+    /// Records the app that called the public entry point, reported to OnBeforeChangeSkill subscribers.
+    /// </summary>
+    procedure SetCallerAppId(AppId: Guid)
+    begin
+        RecordedCallerAppId := AppId;
+        RecordedCallerAppIdSet := true;
+    end;
+
+    /// <summary>
+    /// Raises OnBeforeChangeSkill with the recorded caller, or this module when no public entry point recorded one.
+    /// </summary>
+    procedure RaiseOnBeforeChangeSkill(Skill: Record "Business Skill"; ChangeType: Enum "Business Skill Change Type")
+    var
+        BusinessSkill: Codeunit "Business Skill";
+        CurrentModule: ModuleInfo;
+    begin
+        if not RecordedCallerAppIdSet then begin
+            NavApp.GetCurrentModuleInfo(CurrentModule);
+            SetCallerAppId(CurrentModule.Id);
+        end;
+        BusinessSkill.OnBeforeChangeSkill(Skill, ChangeType, RecordedCallerAppId);
+    end;
+
+    /// <summary>
+    /// Collects export metadata from subscribers and rejects keys that would replace core skill fields.
+    /// </summary>
+    procedure GetExportMetadata(Skill: Record "Business Skill"): JsonObject
+    var
+        BusinessSkill: Codeunit "Business Skill";
+        Metadata: JsonObject;
+        MetadataKey: Text;
+    begin
+        BusinessSkill.OnExportSkillMetadata(Skill.ID, Skill.SystemId, Metadata);
+        foreach MetadataKey in Metadata.Keys() do
+            case LowerCase(MetadataKey) of
+                'name', 'description', 'version', 'content', 'metadata':
+                    Error(ReservedMetadataKeyErr, MetadataKey);
+            end;
+        exit(Metadata);
     end;
 
     procedure IsManualSkill(Skill: Record "Business Skill"): Boolean
@@ -160,6 +208,7 @@ codeunit 4163 "Business Skill Impl."
         SkillContent: SecretText;
     begin
         SourceSkill.Get(SkillId);
+        RaiseOnBeforeChangeSkill(SourceSkill, "Business Skill Change Type"::Copy);
         SkillContent := BusinessSkillContentHistory.GetLatestContent(SourceSkill);
         exit(Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetDescription(SourceSkill.Description).Create());
     end;
@@ -179,6 +228,22 @@ codeunit 4163 "Business Skill Impl."
     begin
         BusinessSkill.Get(SkillId);
         exit(UpdateSkill(BusinessSkill, Title, SkillContent));
+    end;
+
+    /// <summary>
+    /// Replaces the name, description and content of a manual skill with an imported version. A blank version keeps the version
+    /// rules of a manual content change.
+    /// </summary>
+    procedure UpdateImportedSkill(SkillId: BigInteger; Title: Text[250]; Description: Text[2048]; SkillContent: SecretText; SkillVersion: Text[50])
+    var
+        BusinessSkill: Record "Business Skill";
+    begin
+        BusinessSkill.Get(SkillId);
+        if not IsManualSkill(BusinessSkill) then
+            Error(ImportUpdateManualOnlyErr, BusinessSkill.Title);
+        if SkillVersion = '' then
+            SkillVersion := BusinessSkill.Version;
+        UpdateSkill(BusinessSkill, Title, Description, SkillContent, SkillVersion);
     end;
 
     local procedure UpdateSkill(var BusinessSkill: Record "Business Skill"; Title: Text[250]; SkillContent: SecretText): Boolean
@@ -224,6 +289,7 @@ codeunit 4163 "Business Skill Impl."
         BusinessSkill.Get(SkillId);
         BusinessSkill.Status := BusinessSkill.Status::Active;
         ValidateContent(BusinessSkill, GetContent(BusinessSkill), ActivationContentRequiredErr);
+        RaiseOnBeforeChangeSkill(BusinessSkill, "Business Skill Change Type"::Activate);
         BusinessSkill.Modify(true);
     end;
 
@@ -233,6 +299,7 @@ codeunit 4163 "Business Skill Impl."
     begin
         BusinessSkill.Get(SkillId);
         BusinessSkill.Status := BusinessSkill.Status::Inactive;
+        RaiseOnBeforeChangeSkill(BusinessSkill, "Business Skill Change Type"::Deactivate);
         BusinessSkill.Modify(true);
     end;
 
@@ -254,9 +321,12 @@ codeunit 4163 "Business Skill Impl."
     procedure DeleteSkill(SkillId: BigInteger; CallerAppId: Guid)
     var
         BusinessSkill: Record "Business Skill";
+        BusinessSkillFacade: Codeunit "Business Skill";
         ActiveSkillError: ErrorInfo;
         DeleteError: Text;
+        SkillSystemId: Guid;
     begin
+        SetCallerAppId(CallerAppId);
         BusinessSkill.Get(SkillId);
         if BusinessSkill.Status = BusinessSkill.Status::Active then begin
             ActiveSkillError.Message := DeleteActiveSkillErr;
@@ -267,9 +337,12 @@ codeunit 4163 "Business Skill Impl."
         end;
         if not CanDeleteSkill(BusinessSkill, CallerAppId, DeleteError) then
             Error(DeleteError);
+        RaiseOnBeforeChangeSkill(BusinessSkill, "Business Skill Change Type"::Delete);
+        SkillSystemId := BusinessSkill.SystemId;
         BusinessSkill.Delete(true);
         if BusinessSkill.Manual then
             BusinessSkillContentHistory.DeleteHistory(SkillId);
+        BusinessSkillFacade.OnAfterDeleteSkill(SkillId, SkillSystemId);
     end;
 
     /// <summary>
@@ -361,6 +434,7 @@ codeunit 4163 "Business Skill Impl."
     var
         Skill: Record "Business Skill";
     begin
+        SetCallerAppId(CallerAppId);
         GetAppOwnedSkill(CallerAppId, SkillCode, Skill);
         SetContent(Skill.ID, Content, ContentVersion);
     end;
@@ -372,6 +446,7 @@ codeunit 4163 "Business Skill Impl."
     var
         BusinessSkill: Record "Business Skill";
     begin
+        SetCallerAppId(CallerAppId);
         GetAppOwnedSkill(CallerAppId, SkillCode, BusinessSkill);
         UpdateSkill(BusinessSkill, Name, Description, GetContent(BusinessSkill));
     end;
@@ -559,6 +634,10 @@ codeunit 4163 "Business Skill Impl."
 
     var
         BusinessSkillContentHistory: Codeunit "Business Skill Content History";
+        RecordedCallerAppId: Guid;
+        RecordedCallerAppIdSet: Boolean;
+        ReservedMetadataKeyErr: Label 'The metadata key %1 is reserved for the core skill fields.', Comment = '%1 = metadata key';
+        ImportUpdateManualOnlyErr: Label 'The skill %1 is app-owned. Only manually owned skills can be updated from an imported file.', Comment = '%1 = skill name';
         ContentTooLongErr: Label 'Skill content must not exceed %1 characters.', Comment = '%1 = maximum content length';
         ActivationContentRequiredErr: Label 'A skill needs a title and skill content before it can be activated.';
         ActiveContentRequiredErr: Label 'An active skill needs a title and skill content.';

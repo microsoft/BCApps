@@ -101,27 +101,23 @@ page 4160 "Business Skills"
             fileuploadaction(Import)
             {
                 Caption = 'Import';
-                ToolTip = 'Import skills from XML or Markdown files. Imported skills are inactive manual skills with new skill IDs.';
+                ToolTip = 'Import skills from SKILL.md files, zip files with skill folders, or XML files. You can review the files before they are imported. Imported skills are inactive manual skills with new skill IDs.';
                 Image = Import;
                 AllowMultipleFiles = true;
-                AllowedFileExtensions = '.xml', '.md';
+                AllowedFileExtensions = '.zip', '.md', '.xml';
 
                 trigger OnAction(Files: List of [FileUpload])
                 var
                     BusinessSkillPort: Codeunit "Business Skill Port";
-                    SkillsCreated: Integer;
                 begin
-                    SkillsCreated := BusinessSkillPort.ImportSkills(Files);
-                    Commit();
+                    BusinessSkillPort.ImportSkills(Files);
                     CurrPage.Update(false);
-                    if SkillsCreated > 0 then
-                        Message(ImportSummaryLbl, SkillsCreated);
                 end;
             }
             action(Export)
             {
                 Caption = 'Export';
-                ToolTip = 'Export the selected manual skills to an XML file.';
+                ToolTip = 'Export the selected manual skills to a zip file with a SKILL.md file for each skill.';
                 Image = Export;
 
                 trigger OnAction()
@@ -130,7 +126,7 @@ page 4160 "Business Skills"
                     BusinessSkillPort: Codeunit "Business Skill Port";
                 begin
                     CurrPage.SetSelectionFilter(Skill);
-                    BusinessSkillPort.ExportSkills(Skill);
+                    BusinessSkillPort.ExportSkillsToZip(Skill);
                 end;
             }
             action(CopyToEdit)
@@ -196,5 +192,4 @@ page 4160 "Business Skills"
 
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
-        ImportSummaryLbl: Label 'Import complete. Skills created: %1.', Comment = '%1 = created skill count';
 }

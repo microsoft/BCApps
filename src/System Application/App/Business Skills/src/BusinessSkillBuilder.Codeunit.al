@@ -39,6 +39,15 @@ codeunit 4161 "Business Skill Builder"
     end;
 
     /// <summary>
+    /// Marks the new skill as created from an imported file.
+    /// </summary>
+    internal procedure SetImported(): Codeunit "Business Skill Builder"
+    begin
+        BuilderImpl.SetImported();
+        exit(this);
+    end;
+
+    /// <summary>
     /// Sets whether content and its version are locked.
     /// </summary>
     procedure SetContentLocked(ContentLocked: Boolean): Codeunit "Business Skill Builder"
