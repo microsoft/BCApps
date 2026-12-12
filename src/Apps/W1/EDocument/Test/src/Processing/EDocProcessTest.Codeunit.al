@@ -20,6 +20,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Catalog;
@@ -1586,6 +1587,69 @@ codeunit 139883 "E-Doc Process Test"
     end;
 
     [Test]
+    procedure FinishDraftInvoiceKeepsNetPricesForVendorWithPricesInclVAT()
+    var
+        EDocument: Record "E-Document";
+        DraftVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649811] Finishing an invoice draft keeps the draft's VAT-exclusive prices when the vendor uses prices including VAT
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A vendor with Prices Including VAT and a 10% VAT setup
+        // [GIVEN] An invoice draft for that vendor with one line: quantity 1, unit price 100, sub total 100, VAT 10, total 110
+        CreateNetPricedPurchaseDraft(EDocument, DraftVendor, "E-Document Type"::"Purchase Invoice", true);
+
+        // [WHEN] The draft is finished
+        FinishDraft(EDocument);
+
+        // [THEN] The purchase invoice has direct unit cost 100, amount 100 and amount including VAT 110
+        VerifyNetPricedPurchaseDocument(EDocument, "Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
+    procedure FinishDraftCreditMemoKeepsNetPricesForVendorWithPricesInclVAT()
+    var
+        EDocument: Record "E-Document";
+        DraftVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649811] Finishing a credit memo draft keeps the draft's VAT-exclusive prices when the vendor uses prices including VAT
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A vendor with Prices Including VAT and a 10% VAT setup
+        // [GIVEN] A credit memo draft for that vendor with one line: quantity 1, unit price 100, sub total 100, VAT 10, total 110
+        CreateNetPricedPurchaseDraft(EDocument, DraftVendor, "E-Document Type"::"Purchase Credit Memo", true);
+
+        // [WHEN] The draft is finished
+        FinishDraft(EDocument);
+
+        // [THEN] The purchase credit memo has direct unit cost 100, amount 100 and amount including VAT 110
+        VerifyNetPricedPurchaseDocument(EDocument, "Purchase Document Type"::"Credit Memo");
+    end;
+
+    [Test]
+    procedure FinishDraftInvoiceKeepsNetPricesForVendorWithPricesExclVAT()
+    var
+        EDocument: Record "E-Document";
+        DraftVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649811] Finishing an invoice draft keeps the draft's VAT-exclusive prices when the vendor uses prices excluding VAT
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A vendor without Prices Including VAT and a 10% VAT setup
+        // [GIVEN] An invoice draft for that vendor with one line: quantity 1, unit price 100, sub total 100, VAT 10, total 110
+        CreateNetPricedPurchaseDraft(EDocument, DraftVendor, "E-Document Type"::"Purchase Invoice", false);
+
+        // [WHEN] The draft is finished
+        FinishDraft(EDocument);
+
+        // [THEN] The purchase invoice has direct unit cost 100, amount 100 and amount including VAT 110
+        VerifyNetPricedPurchaseDocument(EDocument, "Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
     [HandlerFunctions('EditDimensionSetEntriesHandler')]
     procedure ManuallyAddedDimensionsOnDraftAreCarriedToPurchaseInvoice()
     var
@@ -2785,6 +2849,67 @@ codeunit 139883 "E-Doc Process Test"
         TransformationRule.CreateDefaultTransformations();
 
         IsInitialized := true;
+    end;
+
+    local procedure CreateNetPricedPurchaseDraft(var EDocument: Record "E-Document"; var DraftVendor: Record Vendor; DocumentType: Enum "E-Document Type"; PricesIncludingVAT: Boolean)
+    var
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GLAccountNo: Code[20];
+    begin
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 10);
+        GLAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        LibraryPurchase.CreateVendor(DraftVendor);
+        DraftVendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        DraftVendor.Validate("Prices Including VAT", PricesIncludingVAT);
+        DraftVendor.Modify(true);
+
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        EDocumentPurchaseHeader := LibraryEDoc.MockPurchaseDraftPrepared(EDocument);
+        EDocument.Get(EDocument."Entry No");
+        EDocument."Document Type" := DocumentType;
+        EDocument.Modify();
+
+        EDocumentPurchaseHeader."[BC] Vendor No." := DraftVendor."No.";
+        EDocumentPurchaseHeader."Sales Invoice No." := Format(EDocument."Entry No");
+        EDocumentPurchaseHeader."Sub Total" := 100;
+        EDocumentPurchaseHeader."Total VAT" := 10;
+        EDocumentPurchaseHeader.Total := 110;
+        EDocumentPurchaseHeader.Modify();
+
+        EDocumentPurchaseLine := LibraryEDoc.InsertPurchaseDraftLine(EDocument);
+        EDocumentPurchaseLine."[BC] Purchase Line Type" := "Purchase Line Type"::"G/L Account";
+        EDocumentPurchaseLine."[BC] Purchase Type No." := GLAccountNo;
+        EDocumentPurchaseLine.Description := 'Draft line';
+        EDocumentPurchaseLine.Quantity := 1;
+        EDocumentPurchaseLine."Unit Price" := 100;
+        EDocumentPurchaseLine."Sub Total" := 100;
+        EDocumentPurchaseLine."VAT Rate" := 10;
+        EDocumentPurchaseLine.Modify();
+    end;
+
+    local procedure VerifyNetPricedPurchaseDocument(EDocument: Record "E-Document"; DocumentType: Enum "Purchase Document Type")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual("Import E-Doc. Proc. Status"::Processed, EDocument."Import Processing Status", 'The draft should be finished.');
+        PurchaseHeader.Get(EDocument."Document Record ID");
+        Assert.AreEqual(DocumentType, PurchaseHeader."Document Type", 'Finish draft should create the purchase document type of the draft.');
+
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        Assert.RecordCount(PurchaseLine, 1);
+        PurchaseLine.FindFirst();
+        Assert.AreEqual(100, PurchaseLine."Direct Unit Cost", 'The direct unit cost should be the VAT-exclusive unit price of the draft line.');
+        Assert.AreEqual(100, PurchaseLine.Amount, 'The line amount excluding VAT should be the sub total of the draft line.');
+        Assert.AreEqual(110, PurchaseLine."Amount Including VAT", 'The line amount including VAT should add the VAT on top of the draft line sub total.');
+
+        PurchaseHeader.CalcFields(Amount, "Amount Including VAT");
+        Assert.AreEqual(100, PurchaseHeader.Amount, 'The document amount excluding VAT should be the sub total of the draft.');
+        Assert.AreEqual(110, PurchaseHeader."Amount Including VAT", 'The document amount including VAT should be the total of the draft.');
     end;
 
 #pragma warning disable AA0244
