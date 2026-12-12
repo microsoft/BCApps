@@ -13,10 +13,12 @@ codeunit 7760 "Copilot Capability Install"
     Subtype = Install;
     InherentEntitlements = X;
     InherentPermissions = X;
+    Permissions = tabledata "Copilot Chat Env. Setting" = ri;
 
     trigger OnInstallAppPerDatabase()
     begin
         RegisterCapabilities();
+        InitializeCopilotChatSettings();
     end;
 
     var
@@ -31,6 +33,20 @@ codeunit 7760 "Copilot Capability Install"
         RegisterSaaSCapability(Enum::"Copilot Capability"::Autofill, Enum::"Copilot Availability"::Preview, Enum::"Copilot Billing Type"::"Not Billed", AutofillLearnMoreLbl);
         RegisterSaaSCapability(Enum::"Copilot Capability"::Chat, Enum::"Copilot Availability"::Preview, Enum::"Copilot Billing Type"::"Not Billed", ChatLearnMoreLbl);
         RegisterSaaSCapability(Enum::"Copilot Capability"::Summarize, Enum::"Copilot Availability"::Preview, Enum::"Copilot Billing Type"::"Not Billed", SummarizeLearnMoreLbl);
+    end;
+
+    /// <summary>
+    /// Creates the environment defaults for the Copilot Chat settings (all On) if they don't exist. Existing values and user overrides are never changed.
+    /// </summary>
+    internal procedure InitializeCopilotChatSettings()
+    var
+        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
+    begin
+        if not CopilotChatEnvSetting.IsEmpty() then
+            exit;
+
+        CopilotChatEnvSetting.Init();
+        CopilotChatEnvSetting.Insert();
     end;
 
     local procedure RegisterSaaSCapability(Capability: Enum "Copilot Capability"; Availability: Enum "Copilot Availability"; BillingType: Enum "Copilot Billing Type"; LearnMoreUrl: Text[2048])

@@ -299,6 +299,15 @@ page 7775 "Copilot AI Capabilities"
                     Hyperlink(CheckServiceHealthDocLinkLbl);
                 end;
             }
+            action(CopilotChatSettings)
+            {
+                ApplicationArea = All;
+                Caption = 'Copilot Chat settings';
+                Image = Setup;
+                ToolTip = 'Specify which Copilot Chat capabilities are available in this environment and for individual users.';
+                Visible = CopilotChatSettingsVisible;
+                RunObject = page "Copilot Chat Settings";
+            }
         }
 
         area(Promoted)
@@ -347,6 +356,7 @@ page 7775 "Copilot AI Capabilities"
         if EnvironmentInformation.IsSaaSInfrastructure() then begin
             CopilotNotifications.ShowBillingInTheFutureNotification();
             CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"Copilot Quota Impl.");
+            CopilotChatSettingsVisible := CopilotChatSettingsImpl.HasManageSettingsPermission();
         end;
 
         BingOptIn := PrivacyNotice.GetPrivacyNoticeApprovalState(SystemPrivacyNoticeReg.GetBingPrivacyNoticeName(), true) = Enum::"Privacy Notice Approval State"::Agreed;
@@ -437,6 +447,7 @@ page 7775 "Copilot AI Capabilities"
     var
         AzureOpenAIImpl: Codeunit "Azure OpenAI Impl";
         CopilotCapabilityImpl: Codeunit "Copilot Capability Impl";
+        CopilotChatSettingsImpl: Codeunit "Copilot Chat Settings Impl.";
         PrivacyNotice: Codeunit "Privacy Notice";
         CopilotNotifications: Codeunit "Copilot Notifications";
         WithinEUDBArea: Boolean;
@@ -445,6 +456,7 @@ page 7775 "Copilot AI Capabilities"
         AllowDataMovement: Boolean;
         AllowDataMovementEditable: Boolean;
         HasEarlyPreview: Boolean;
+        CopilotChatSettingsVisible: Boolean;
         CopilotGovernDataLbl: Label 'How do I govern my Copilot data?';
         FAQForDataSecurityAndPrivacyLbl: Label 'FAQ for data security and privacy';
         DataProcessByAOAILbl: Label 'What data is processed by Azure OpenAI Service?';

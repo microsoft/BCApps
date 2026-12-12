@@ -161,6 +161,40 @@ codeunit 1565 "Privacy Notice Impl."
         exit("Privacy Notice Approval State"::"Not set");
     end;
 
+    /// <summary>
+    /// Gets the approval state of a privacy notice for the specified user, independent of the current session user and company.
+    /// The organization-level decision wins; otherwise the specified user's own approval is used. An empty user SID evaluates the organization-level decision only.
+    /// No UI is shown and no data is changed.
+    /// </summary>
+    procedure CheckPrivacyNoticeApprovalStateForUser(PrivacyNoticeId: Code[50]; UserSID: Guid): Enum "Privacy Notice Approval State"
+    var
+        PrivacyNotice: Record "Privacy Notice";
+    begin
+        PrivacyNotice.ReadIsolation(IsolationLevel::ReadCommitted);
+        PrivacyNotice.SetAutoCalcFields(Enabled, Disabled);
+        PrivacyNotice.SetRange("User SID Filter", EmptyGuid);
+
+        if not PrivacyNotice.Get(PrivacyNoticeId) then begin
+            if ShouldApproveByDefault(PrivacyNoticeId) then
+                exit("Privacy Notice Approval State"::Agreed);
+            exit("Privacy Notice Approval State"::"Not set");
+        end;
+
+        if PrivacyNotice.Enabled then
+            exit("Privacy Notice Approval State"::Agreed);
+        if PrivacyNotice.Disabled then
+            exit("Privacy Notice Approval State"::Disagreed);
+
+        if IsNullGuid(UserSID) then
+            exit("Privacy Notice Approval State"::"Not set");
+
+        PrivacyNotice.SetRange("User SID Filter", UserSID);
+        PrivacyNotice.CalcFields(Enabled);
+        if PrivacyNotice.Enabled then
+            exit("Privacy Notice Approval State"::Agreed);
+        exit("Privacy Notice Approval State"::"Not set");
+    end;
+
     procedure CanCurrentUserApproveForOrganization(): Boolean
     var
         [SecurityFiltering(SecurityFilter::Ignored)]
