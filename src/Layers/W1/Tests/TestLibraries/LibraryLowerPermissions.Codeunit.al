@@ -84,6 +84,15 @@ codeunit 132217 "Library - Lower Permissions"
         PermissionsMock.Stop();
     end;
 
+    /// <summary>
+    /// Uses the test runner's permissions without stopping permission mocking.
+    /// </summary>
+    procedure ClearEffectivePermissions()
+    begin
+        if PermissionsMock.IsStarted() then
+            PermissionsMock.ClearAssignments();
+    end;
+
     procedure HasChangedPermissions(): Boolean
     begin
         exit(HasChangedPermissionsBelowO365Full);
