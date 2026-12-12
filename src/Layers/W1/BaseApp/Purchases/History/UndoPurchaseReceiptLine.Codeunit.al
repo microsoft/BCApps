@@ -251,6 +251,7 @@ codeunit 5813 "Undo Purchase Receipt Line"
         PurchRcptHeader: Record "Purch. Rcpt. Header";
         SourceCodeSetup: Record "Source Code Setup";
         TempApplyToEntryList: Record "Item Ledger Entry" temporary;
+        TempUndoneItemLedgEntry: Record "Item Ledger Entry" temporary;
         ItemApplicationEntry: Record "Item Application Entry";
         ItemLedgerEntry: Record "Item Ledger Entry";
         Item: Record Item;
@@ -319,9 +320,15 @@ codeunit 5813 "Undo Purchase Receipt Line"
         if IsHandled then
             exit(ItemLedgEntryNo);
 
-        WhseUndoQty.InsertTempWhseJnlLine(ItemJnlLine,
-          DATABASE::"Purchase Line", PurchLine."Document Type"::Order.AsInteger(), PurchRcptLine."Order No.", PurchRcptLine."Order Line No.",
-          TempWhseJnlLine."Reference Document"::"Posted Rcpt.".AsInteger(), TempWhseJnlLine, NextLineNo);
+        if IsPartiallyInvoicedItemReceipt(PurchRcptLine) then begin
+            CollectNotInvoicedItemLedgEntries(PurchRcptLine, TempUndoneItemLedgEntry);
+            WhseUndoQty.InsertTempWhseJnlLine(ItemJnlLine,
+              DATABASE::"Purchase Line", PurchLine."Document Type"::Order.AsInteger(), PurchRcptLine."Order No.", PurchRcptLine."Order Line No.",
+              TempWhseJnlLine."Reference Document"::"Posted Rcpt.".AsInteger(), TempWhseJnlLine, NextLineNo, TempUndoneItemLedgEntry);
+        end else
+            WhseUndoQty.InsertTempWhseJnlLine(ItemJnlLine,
+              DATABASE::"Purchase Line", PurchLine."Document Type"::Order.AsInteger(), PurchRcptLine."Order No.", PurchRcptLine."Order Line No.",
+              TempWhseJnlLine."Reference Document"::"Posted Rcpt.".AsInteger(), TempWhseJnlLine, NextLineNo);
         OnPostItemJnlLineOnAfterInsertTempWhseJnlLine(PurchRcptLine, ItemJnlLine, TempWhseJnlLine, NextLineNo);
 
         if ItemRcptEntryNoFilled then begin
@@ -391,6 +398,39 @@ codeunit 5813 "Undo Purchase Receipt Line"
               PurchRcptLine.Quantity - PurchRcptLine."Quantity Invoiced", PurchRcptLine."Quantity (Base)" - PurchRcptLine."Qty. Invoiced (Base)", TempGlobalItemLedgEntry, TempGlobalItemEntryRelation, PurchRcptLine."Qty. Rcd. Not Invoiced" <> PurchRcptLine.Quantity);
 
         exit(0); // "Item Shpt. Entry No."
+    end;
+
+    local procedure IsPartiallyInvoicedItemReceipt(PurchRcptLine: Record "Purch. Rcpt. Line"): Boolean
+    begin
+        exit(
+            (PurchRcptLine."Qty. Rcd. Not Invoiced" <> PurchRcptLine.Quantity) and
+            (PurchRcptLine."Job No." = '') and
+            not PurchRcptLine.IsProdOrder());
+    end;
+
+    local procedure CollectNotInvoicedItemLedgEntries(PurchRcptLine: Record "Purch. Rcpt. Line"; var TempNotInvoicedItemLedgEntry: Record "Item Ledger Entry" temporary)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        TempReceiptItemLedgEntry: Record "Item Ledger Entry" temporary;
+    begin
+        if PurchRcptLine."Item Rcpt. Entry No." <> 0 then begin
+            ItemLedgerEntry.Get(PurchRcptLine."Item Rcpt. Entry No.");
+            TempNotInvoicedItemLedgEntry := ItemLedgerEntry;
+            TempNotInvoicedItemLedgEntry.Quantity := PurchRcptLine."Quantity (Base)" - PurchRcptLine."Qty. Invoiced (Base)";
+            TempNotInvoicedItemLedgEntry.Insert();
+            exit;
+        end;
+
+        UndoPostingMgt.CollectItemLedgEntries(
+          TempReceiptItemLedgEntry, DATABASE::"Purch. Rcpt. Line", PurchRcptLine."Document No.", PurchRcptLine."Line No.", PurchRcptLine."Quantity (Base)", 0);
+        TempReceiptItemLedgEntry.SetRange("Completely Invoiced", false);
+        if TempReceiptItemLedgEntry.FindSet() then
+            repeat
+                TempNotInvoicedItemLedgEntry := TempReceiptItemLedgEntry;
+                TempNotInvoicedItemLedgEntry.Quantity := TempReceiptItemLedgEntry.Quantity - TempReceiptItemLedgEntry."Invoiced Quantity";
+                if TempNotInvoicedItemLedgEntry.Quantity > 0 then
+                    TempNotInvoicedItemLedgEntry.Insert();
+            until TempReceiptItemLedgEntry.Next() = 0;
     end;
 
     local procedure ReapplyJobConsumptionFromApplyToEntryList(PurchRcptHeader: Record "Purch. Rcpt. Header"; PurchRcptLine: Record "Purch. Rcpt. Line"; ItemJnlLine: Record "Item Journal Line"; var TempApplyToEntryList: Record "Item Ledger Entry" temporary)

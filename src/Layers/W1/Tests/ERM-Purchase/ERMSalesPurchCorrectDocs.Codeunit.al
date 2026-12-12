@@ -29,6 +29,9 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         QtyErr: Label '%1 is wrong';
         CancelQtyErr: Label '%1 is wrong after cancel';
         CorrectiveCrMemoQtyErr: Label '%1 is wrong after posting the corrective credit memo', Comment = '%1 = field caption';
+        InventoryQtyErr: Label 'Inventory quantity is wrong for %1 after undo receipt.', Comment = '%1 = location code or lot no.';
+        WarehouseQtyErr: Label 'Warehouse quantity must equal inventory for %1 after undo receipt.', Comment = '%1 = location code or lot no.';
+        UndoWarehouseQtyErr: Label 'Quantity reversed in warehouse by undo of receipt %1 is wrong.', Comment = '%1 = posted receipt no.';
         CannotCancelSalesInvInventoryPeriodClosedErr: Label 'You cannot cancel this posted sales invoice because the posting inventory period is already closed.';
         CannotCancelPurchInvInventoryPeriodClosedErr: Label 'You cannot cancel this posted purchase invoice because the posting inventory period is already closed.';
         SalesBlockedGLAccountErr: Label 'You cannot correct this posted sales invoice because G/L Account %1 is blocked.';
@@ -615,6 +618,164 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         VerifyRevertedReceiptLine(PurchRcptLine, RevertedPurchRcptLine);
         // [THEN] Revert Item Ledger Entry is created, Quantity = 2
         VerifyRevertedItemLedgerEntry(Database::"Purch. Rcpt. Line", RevertedPurchRcptLine."Document No.", RevertedPurchRcptLine."Line No.", -2);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure UndoReceiptAfterCancelPartialInvoiceReversesOnlyNotInvoicedWhseQty()
+    var
+        Bin: Record Bin;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0] [Purchase] [Warehouse] [Undo Receipt]
+        // [SCENARIO 663025] Undo receipt after cancelling the invoice posted with the receipt reverses only the not invoiced quantity in warehouse
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Location with mandatory bin "B" that already holds 10 PCS of item "I"
+        CreateBinMandatoryLocation(Bin);
+        ItemNo := LibraryInventory.CreateItemNo();
+        PostPositiveAdjustmentToBin(ItemNo, Bin, 10);
+
+        // [GIVEN] Purchase order for 9 PCS of item "I" on bin "B", received 7 and invoiced 5 in one posting
+        CreatePurchaseOrderOnBin(PurchaseHeader, PurchaseLine, ItemNo, Bin);
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [GIVEN] Posted invoice cancelled with a corrective credit memo
+        CorrectPostedPurchInvoice.CancelPostedInvoice(PurchInvHeader);
+
+        // [WHEN] Undo the receipt
+        PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
+        PurchRcptLine.FindLast();
+        LibraryPurchase.UndoPurchaseReceiptLine(PurchRcptLine);
+
+        // [THEN] Inventory and warehouse quantity on the location are both 10
+        VerifyInventoryAndWarehouseQty(ItemNo, Bin."Location Code", 10);
+
+        // [THEN] Undo receipt reverses 2 PCS in warehouse
+        VerifyUndoReceiptWarehouseQty(PurchRcptLine, -2);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [HandlerFunctions('ConfirmHandlerYes,ItemTrackingLinesPageHandler')]
+    procedure ItemTrackingUndoReceiptAfterCancelReversesOnlyNotInvoicedLotWhseQty()
+    var
+        Bin: Record Bin;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
+    begin
+        // [FEATURE] [AI test 1.0] [Purchase] [Warehouse] [Undo Receipt] [Item Tracking]
+        // [SCENARIO 663025] Undo receipt after cancelling a partial invoice reverses in warehouse only the lot that was not invoiced
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Location with mandatory bin "B"
+        CreateBinMandatoryLocation(Bin);
+
+        // [GIVEN] Purchase order for 9 PCS of a lot tracked item with warehouse tracking on bin "B": lot "L1" received and invoiced 5, lot "L2" received 2 and not invoiced
+        CreatePurchaseOrderOnBin(PurchaseHeader, PurchaseLine, CreateLotWhseTrackedItem(), Bin);
+        PurchaseLine.OpenItemTrackingLines();
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [GIVEN] Posted invoice cancelled with a corrective credit memo
+        CorrectPostedPurchInvoice.CancelPostedInvoice(PurchInvHeader);
+
+        // [WHEN] Undo the receipt
+        PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
+        PurchRcptLine.FindLast();
+        LibraryPurchase.UndoPurchaseReceiptLine(PurchRcptLine);
+
+        // [THEN] Inventory and warehouse quantity are 0 for each lot
+        VerifyInventoryAndWarehouseQtyPerLot(PurchaseLine."No.", Bin."Location Code");
+
+        // [THEN] Undo receipt reverses 2 PCS in warehouse
+        VerifyUndoReceiptWarehouseQty(PurchRcptLine, -2);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [HandlerFunctions('ConfirmHandlerYes,ItemTrackingLinesPageHandler')]
+    procedure ItemTrackingNoWhseTrackingUndoReceiptAfterCancelReversesOnlyNotInvoicedWhseQty()
+    var
+        Bin: Record Bin;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0] [Purchase] [Warehouse] [Undo Receipt] [Item Tracking]
+        // [SCENARIO 663025] Undo receipt after cancelling a partial invoice of a lot tracked item without warehouse tracking reverses only the not invoiced quantity in warehouse
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Location with mandatory bin "B" that already holds 10 PCS of item "I" with lot tracking but without warehouse tracking
+        CreateBinMandatoryLocation(Bin);
+        ItemNo := CreateTrackedItem();
+        PostPositiveAdjustmentToBin(ItemNo, Bin, 10);
+
+        // [GIVEN] Purchase order for 9 PCS of item "I" on bin "B": lot "L1" received and invoiced 5, lot "L2" received 2 and not invoiced
+        CreatePurchaseOrderOnBin(PurchaseHeader, PurchaseLine, ItemNo, Bin);
+        PurchaseLine.OpenItemTrackingLines();
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [GIVEN] Posted invoice cancelled with a corrective credit memo
+        CorrectPostedPurchInvoice.CancelPostedInvoice(PurchInvHeader);
+
+        // [WHEN] Undo the receipt
+        PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
+        PurchRcptLine.FindLast();
+        LibraryPurchase.UndoPurchaseReceiptLine(PurchRcptLine);
+
+        // [THEN] Inventory and warehouse quantity on the location are both 10
+        VerifyInventoryAndWarehouseQty(ItemNo, Bin."Location Code", 10);
+
+        // [THEN] Undo receipt reverses 2 PCS in warehouse
+        VerifyUndoReceiptWarehouseQty(PurchRcptLine, -2);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure UndoNotInvoicedReceiptOnBinReversesFullWhseQty()
+    var
+        Bin: Record Bin;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+    begin
+        // [FEATURE] [AI test 1.0] [Purchase] [Warehouse] [Undo Receipt]
+        // [SCENARIO 663025] Undo of a receipt that was not invoiced still reverses the full received quantity in warehouse
+        Initialize();
+
+        // [GIVEN] Location with mandatory bin "B"
+        CreateBinMandatoryLocation(Bin);
+
+        // [GIVEN] Purchase order for 9 PCS on bin "B", received 7 without invoicing
+        CreatePurchaseOrderOnBin(PurchaseHeader, PurchaseLine, LibraryInventory.CreateItemNo(), Bin);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+
+        // [WHEN] Undo the receipt
+        PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
+        PurchRcptLine.FindLast();
+        LibraryPurchase.UndoPurchaseReceiptLine(PurchRcptLine);
+
+        // [THEN] Inventory and warehouse quantity on the location are both 0
+        VerifyInventoryAndWarehouseQty(PurchaseLine."No.", Bin."Location Code", 0);
+
+        // [THEN] Undo receipt reverses 7 PCS in warehouse
+        VerifyUndoReceiptWarehouseQty(PurchRcptLine, -7);
     end;
 
     [Test]
@@ -2741,6 +2902,47 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         exit(Item."No.");
     end;
 
+    local procedure CreateLotWhseTrackedItem(): Code[20]
+    var
+        Item: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        LibraryInventory.CreateItemTrackingCode(ItemTrackingCode);
+        ItemTrackingCode.Validate("Lot Specific Tracking", true);
+        ItemTrackingCode.Validate("Lot Warehouse Tracking", true);
+        ItemTrackingCode.Modify(true);
+        LibraryInventory.CreateTrackedItem(Item, '', '', ItemTrackingCode.Code);
+        exit(Item."No.");
+    end;
+
+    local procedure CreateBinMandatoryLocation(var Bin: Record Bin)
+    var
+        Location: Record Location;
+    begin
+        LibraryWarehouse.CreateLocationWMS(Location, true, false, false, false, false);
+        LibraryWarehouse.CreateBin(Bin, Location.Code, '', '', '');
+    end;
+
+    local procedure PostPositiveAdjustmentToBin(ItemNo: Code[20]; Bin: Record Bin; Qty: Decimal)
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, ItemNo, Bin."Location Code", Bin.Code, Qty);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+    end;
+
+    local procedure CreatePurchaseOrderOnBin(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; ItemNo: Code[20]; Bin: Record Bin)
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, ItemNo, 9);
+        PurchaseLine.Validate("Location Code", Bin."Location Code");
+        PurchaseLine.Validate("Bin Code", Bin.Code);
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(1, 100, 2));
+        PurchaseLine.Validate("Qty. to Receive", 7);
+        PurchaseLine.Validate("Qty. to Invoice", 5);
+        PurchaseLine.Modify(true);
+    end;
+
     local procedure CreateSalesHeaderWithItemAndChargeItem(var SalesHeader: Record "Sales Header")
     var
         SalesLineItem: Record "Sales Line";
@@ -2863,6 +3065,61 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         Assert.AreEqual(ItemLedgerEntry.Quantity, RevertedQuantity, 'Item ledger entry quantity is incorrect.');
         Assert.AreEqual(ItemLedgerEntry.Quantity, ItemLedgerEntry."Invoiced Quantity", 'Item ledger entry invoiced quantity is incorrect.');
         Assert.IsTrue(ItemLedgerEntry."Completely Invoiced", 'Item ledger entry completely invoiced is incorrect.');
+    end;
+
+    local procedure VerifyInventoryAndWarehouseQty(ItemNo: Code[20]; LocationCode: Code[10]; ExpectedQty: Decimal)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        WarehouseEntry: Record "Warehouse Entry";
+    begin
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Location Code", LocationCode);
+        ItemLedgerEntry.CalcSums(Quantity);
+        Assert.AreEqual(ExpectedQty, ItemLedgerEntry.Quantity, StrSubstNo(InventoryQtyErr, LocationCode));
+
+        WarehouseEntry.SetRange("Item No.", ItemNo);
+        WarehouseEntry.SetRange("Location Code", LocationCode);
+        WarehouseEntry.CalcSums("Qty. (Base)");
+        Assert.AreEqual(ExpectedQty, WarehouseEntry."Qty. (Base)", StrSubstNo(WarehouseQtyErr, LocationCode));
+    end;
+
+    local procedure VerifyInventoryAndWarehouseQtyPerLot(ItemNo: Code[20]; LocationCode: Code[10])
+    var
+        ReceiptItemLedgerEntry: Record "Item Ledger Entry";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        WarehouseEntry: Record "Warehouse Entry";
+    begin
+        ReceiptItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ReceiptItemLedgerEntry.SetRange("Location Code", LocationCode);
+        ReceiptItemLedgerEntry.SetRange("Document Type", ReceiptItemLedgerEntry."Document Type"::"Purchase Receipt");
+        ReceiptItemLedgerEntry.SetRange(Positive, true);
+        Assert.RecordCount(ReceiptItemLedgerEntry, 2);
+        ReceiptItemLedgerEntry.FindSet();
+        repeat
+            ItemLedgerEntry.SetRange("Item No.", ItemNo);
+            ItemLedgerEntry.SetRange("Location Code", LocationCode);
+            ItemLedgerEntry.SetRange("Lot No.", ReceiptItemLedgerEntry."Lot No.");
+            ItemLedgerEntry.CalcSums(Quantity);
+            Assert.AreEqual(0, ItemLedgerEntry.Quantity, StrSubstNo(InventoryQtyErr, ReceiptItemLedgerEntry."Lot No."));
+
+            WarehouseEntry.SetRange("Item No.", ItemNo);
+            WarehouseEntry.SetRange("Location Code", LocationCode);
+            WarehouseEntry.SetRange("Lot No.", ReceiptItemLedgerEntry."Lot No.");
+            WarehouseEntry.CalcSums("Qty. (Base)");
+            Assert.AreEqual(0, WarehouseEntry."Qty. (Base)", StrSubstNo(WarehouseQtyErr, ReceiptItemLedgerEntry."Lot No."));
+        until ReceiptItemLedgerEntry.Next() = 0;
+    end;
+
+    local procedure VerifyUndoReceiptWarehouseQty(PurchRcptLine: Record "Purch. Rcpt. Line"; ExpectedQty: Decimal)
+    var
+        WarehouseEntry: Record "Warehouse Entry";
+    begin
+        WarehouseEntry.SetRange("Item No.", PurchRcptLine."No.");
+        WarehouseEntry.SetRange("Reference Document", WarehouseEntry."Reference Document"::"Posted Rcpt.");
+        WarehouseEntry.SetRange("Reference No.", PurchRcptLine."Document No.");
+        WarehouseEntry.SetFilter("Qty. (Base)", '<0');
+        WarehouseEntry.CalcSums("Qty. (Base)");
+        Assert.AreEqual(ExpectedQty, WarehouseEntry."Qty. (Base)", StrSubstNo(UndoWarehouseQtyErr, PurchRcptLine."Document No."));
     end;
 
     local procedure VerifyPurchaseOrderLineQuantitiesAfterUndoReceive(PurchaseLine: Record "Purchase Line"; Qty: Decimal)
