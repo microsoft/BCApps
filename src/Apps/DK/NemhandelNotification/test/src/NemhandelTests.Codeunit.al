@@ -297,6 +297,8 @@ codeunit 148012 "Nemhandel Tests"
     [HandlerFunctions('NotificationHandler')]
     procedure NotificationNotShownWhenSetRegisteredCVRNumber()
     var
+        CompanyInformation: Record "Company Information";
+        MyNotifications: Record "My Notifications";
         NemhandelTests: Codeunit "Nemhandel Tests";
         CompanyInformationPage: TestPage "Company Information";
     begin
@@ -304,14 +306,22 @@ codeunit 148012 "Nemhandel Tests"
         Initialize();
 
         // [GIVEN] Company Information with CVR number which is not registered in Nemhandelsregisteret.
+        UpdateEvaluationOnCompany(false);
+        MyNotifications.InsertDefault('cd142648-4540-447f-bc5f-cfe29b12f71d', '', '', true);
+        MyNotifications.SetStatus('cd142648-4540-447f-bc5f-cfe29b12f71d', true);
         NemhandelTests.MockCompanyStatusInPageBackgroundTask(Enum::"Nemhandel Company Status"::NotRegistered);
         UpdateRegisteredWithNemhandel(Enum::"Nemhandel Company Status"::NotRegistered);
+        // Use the cached status on opening; only changing the CVR number should start the background check.
+        CompanyInformation.Get();
+        CompanyInformation."Last Nemhandel Status Check DT" := CurrentDateTime();
+        CompanyInformation.Modify();
         BindSubscription(NemhandelTests);
         Commit();
 
         // [GIVEN] Opened Company Information page.
         CompanyInformationPage.OpenEdit();
-        LibraryVariableStorage.DequeueText();   // clear notification about not registered CVR number
+        Assert.ExpectedMessage(NemhandelNotRegisteredTxt, LibraryVariableStorage.DequeueText());
+        LibraryVariableStorage.AssertEmpty();
 
         // [WHEN] Set Registration No. to CVR number which is registered in Nemhandelsregisteret.
         NemhandelTests.MockCompanyStatusInPageBackgroundTask(Enum::"Nemhandel Company Status"::Registered);
