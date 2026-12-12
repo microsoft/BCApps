@@ -91,7 +91,9 @@ Native storage fields and the NST contract are unchanged.
 `Business Skill Group` (table) and `Business Skill Group Member` are tenant-wide tables.
 A group has a code, name, description and owning app; membership links a group code to a
 numeric skill ID, and a skill can be in several groups. Skills without membership belong to
-the virtual General group, which has no rows.
+the virtual General group, which has no rows. The code `GENERAL` is reserved for it:
+creating a group, adding a skill to a group, inserting or renaming a group row, and
+importing a skill into a group with that code fail (an import reports the file as failed).
 
 The `Business Skill Group` codeunit provides `Create`, `Update`, `Delete`, `Exists`,
 `AddSkill`, `RemoveSkill`, `HasSkill`, `GetGroups` and `GetSkills`.

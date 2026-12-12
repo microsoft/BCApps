@@ -566,6 +566,37 @@ codeunit 130053 "Business Skill Events Test"
     end;
 
     [Test]
+    procedure GeneralGroupCodeIsReserved()
+    var
+        SkillGroupRec: Record "Business Skill Group";
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        SkillGroup: Codeunit "Business Skill Group";
+        DataCompression: Codeunit "Data Compression";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] GENERAL is reserved for the virtual General group: it cannot be created, assigned or imported.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Grouped', SecretStrSubstNo('Body'));
+        asserterror SkillGroup.Create('GENERAL', 'General', '');
+        Assert.ExpectedError('The code GENERAL is reserved for the General group');
+        asserterror SkillGroup.AddSkill('GENERAL', SkillId);
+        Assert.ExpectedError('The code GENERAL is reserved for the General group');
+        SkillGroupRec.Code := 'GENERAL';
+        asserterror SkillGroupRec.Insert(true);
+        Assert.ExpectedError('The code GENERAL is reserved for the General group');
+
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'general/skills/review-sales/SKILL.md', SkillMarkdown('review-sales', ''));
+        BuildPlan(DataCompression, TempImportBuffer);
+        Assert.AreEqual(0, PackageImport.ImportPlan(TempImportBuffer), 'A skill in the reserved group must not be imported.');
+        TempImportBuffer.SetRange("Is Skill File", true);
+        TempImportBuffer.FindFirst();
+        Assert.AreEqual(TempImportBuffer.Result::Failed, TempImportBuffer.Result, 'The file must fail.');
+        Assert.IsTrue(TempImportBuffer."Result Message".Contains('reserved for the General group'), 'Unexpected message: ' + TempImportBuffer."Result Message");
+        Assert.IsFalse(SkillGroup.Exists('GENERAL'), 'The reserved group must not be stored.');
+    end;
+
+    [Test]
     procedure SkillCopyAndDeleteMaintainGroups()
     var
         SkillGroup: Codeunit "Business Skill Group";

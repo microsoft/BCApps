@@ -7,7 +7,7 @@ namespace System.AI.BusinessSkills;
 
 /// <summary>
 /// Creates business skill groups and assigns skills to them. A skill can belong to several groups; skills that belong to no group
-/// are shown in the General group, which is not stored.
+/// are shown in the General group, which is not stored. The code GENERAL is reserved for it and cannot be used for a group.
 /// </summary>
 /// <remarks>
 /// A group created by an app is owned by that app; while the app is installed, only the app can change or delete the group.
@@ -25,7 +25,7 @@ codeunit 4170 "Business Skill Group"
     /// <summary>
     /// Creates a skill group owned by the calling app.
     /// </summary>
-    /// <param name="GroupCode">The code of the new group. Fails if a group with this code exists.</param>
+    /// <param name="GroupCode">The code of the new group. Fails if a group with this code exists or the code is GENERAL.</param>
     /// <param name="Name">The name of the group.</param>
     /// <param name="Description">What the skills in the group are used for.</param>
     procedure Create(GroupCode: Code[20]; Name: Text[100]; Description: Text[2048])

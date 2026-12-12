@@ -68,4 +68,18 @@ table 4162 "Business Skill Group"
             Clustered = true;
         }
     }
+
+    trigger OnInsert()
+    var
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+    begin
+        BusinessSkillGroupImpl.VerifyNotReserved(Rec.Code);
+    end;
+
+    trigger OnRename()
+    var
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+    begin
+        BusinessSkillGroupImpl.VerifyNotReserved(Rec.Code);
+    end;
 }

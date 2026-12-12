@@ -20,6 +20,7 @@ codeunit 4171 "Business Skill Group Impl."
     begin
         if GroupCode = '' then
             Error(GroupCodeRequiredErr);
+        VerifyNotReserved(GroupCode);
         if SkillGroup.Get(GroupCode) then
             Error(GroupExistsErr, GroupCode);
         if IsModule(CallerAppId) then
@@ -81,6 +82,7 @@ codeunit 4171 "Business Skill Group Impl."
         Skill: Record "Business Skill";
         Member: Record "Business Skill Group Member";
     begin
+        VerifyNotReserved(GroupCode);
         GetGroup(GroupCode, SkillGroup);
         Skill.Get(SkillId);
         if Member.Get(SkillGroup.Code, SkillId) then
@@ -267,6 +269,20 @@ codeunit 4171 "Business Skill Group Impl."
             Error(ManageNotAllowedErr);
     end;
 
+    /// <summary>
+    /// Returns whether the code is reserved for the General group, which contains the skills without a group and is not stored.
+    /// </summary>
+    procedure IsReservedCode(GroupCode: Code[20]): Boolean
+    begin
+        exit(GroupCode = GeneralGroupCodeTok);
+    end;
+
+    procedure VerifyNotReserved(GroupCode: Code[20])
+    begin
+        if IsReservedCode(GroupCode) then
+            Error(ReservedGroupCodeErr, GroupCode);
+    end;
+
     local procedure GetGroup(GroupCode: Code[20]; var SkillGroup: Record "Business Skill Group")
     begin
         if not SkillGroup.Get(GroupCode) then
@@ -276,6 +292,8 @@ codeunit 4171 "Business Skill Group Impl."
     var
         BusinessSkillGroup: Codeunit "Business Skill Group";
         GroupCodeRequiredErr: Label 'Specify a code for the skill group.';
+        GeneralGroupCodeTok: Label 'GENERAL', Locked = true;
+        ReservedGroupCodeErr: Label 'The code %1 is reserved for the General group, which contains the skills that belong to no group. Use another code.', Comment = '%1 = group code';
         GroupExistsErr: Label 'The skill group %1 already exists.', Comment = '%1 = group code';
         GroupNotFoundErr: Label 'The skill group %1 does not exist.', Comment = '%1 = group code';
         GroupOwnedByAppErr: Label 'The skill group %1 belongs to the %2 app and can be changed only by that app.', Comment = '%1 = group code, %2 = app name';
