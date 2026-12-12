@@ -245,6 +245,25 @@ codeunit 130054 "Business Skill Package Test"
         Assert.ExpectedError('Only manually owned skills can be exported.');
     end;
 
+    [Test]
+    procedure ExportRejectsDescriptionsOverSkillMarkdownLimit()
+    var
+        Selection: Record "Business Skill";
+        TempBlob: Codeunit "Temp Blob";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] A description that SKILL.md cannot hold fails the export and names the skill, instead of producing a file the import rejects.
+        Initialize();
+        LibraryBusinessSkill.CreateSkill('Short description', SecretStrSubstNo('Body'));
+        SkillId := LibraryBusinessSkill.CreateSkill('Long description', CopyStr(PadStr('', 1025, 'x'), 1, 2048), SecretStrSubstNo('Body'));
+        Selection.SetRange(Manual, true);
+        asserterror Port.BuildExportZip(Selection, TempBlob);
+        Assert.ExpectedError('Skill Long description cannot be exported because its description has 1025 characters');
+
+        asserterror Port.ExportSkillToMarkdown(SkillId);
+        Assert.ExpectedError('a SKILL.md description must not exceed 1024 characters');
+    end;
+
     local procedure Initialize()
     begin
         LibraryBusinessSkill.DeleteAll();

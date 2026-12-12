@@ -116,7 +116,7 @@ codeunit 4167 "Business Skill Port"
         FileName: Text;
     begin
         Skill.Get(SkillId);
-        CheckManualSkill(Skill);
+        CheckMarkdownExportable(Skill);
         TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
         WriteSkillMarkdown(Skill, BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok), Output);
         TempBlob.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
@@ -143,7 +143,7 @@ codeunit 4167 "Business Skill Port"
     begin
         if Skill.FindSet() then
             repeat
-                CheckManualSkill(Skill);
+                CheckMarkdownExportable(Skill);
             until Skill.Next() = 0;
         DataCompression.CreateZipArchive();
         if Skill.FindSet() then
@@ -293,10 +293,12 @@ codeunit 4167 "Business Skill Port"
             Values.Add(ValueKey, Value);
     end;
 
-    local procedure CheckManualSkill(Skill: Record "Business Skill")
+    local procedure CheckMarkdownExportable(Skill: Record "Business Skill")
     begin
         if not BusinessSkillImpl.IsManualSkill(Skill) then
             Error(ManualSkillsOnlyErr, Skill."Skill ID");
+        if StrLen(Skill.Description) > BusinessSkillMarkdown.MaxDescriptionLength() then
+            Error(DescriptionTooLongForExportErr, Skill.Title, StrLen(Skill.Description), BusinessSkillMarkdown.MaxDescriptionLength());
     end;
 
     procedure ImportFromXml(XmlText: SecretText): Integer
@@ -386,6 +388,7 @@ codeunit 4167 "Business Skill Port"
         ManualSkillsOnlyErr: Label 'Skill %1 is app-owned. Only manually owned skills can be exported.', Comment = '%1 = skill ID';
         NothingToImportErr: Label 'The uploaded files contain no files to import.';
         InvalidExportGroupErr: Label 'Each group of an exported skill must be an object with a code.';
+        DescriptionTooLongForExportErr: Label 'Skill %1 cannot be exported because its description has %2 characters, and a SKILL.md description must not exceed %3 characters. Shorten the description and export again.', Comment = '%1 = skill title, %2 = description length, %3 = maximum length';
         ZipFileNameTok: Label 'BusinessSkills.zip', Locked = true;
         SkillFileNameTok: Label 'SKILL.md', Locked = true;
         ManifestPathTok: Label '.claude-plugin/plugin.json', Locked = true;

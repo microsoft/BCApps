@@ -176,7 +176,9 @@ Direct table writes, history-version deletion and reads do not raise these event
   `plugin.json` per group and a skill copied into each of its groups; folder names are the
   kebab-cased title, with a numeric suffix on clashes. Version and active state are
   written as strings under front matter `metadata`. The card exports one SKILL.md.
-  Titles and descriptions over 1024 characters do not round-trip losslessly.
+  Titles do not round-trip losslessly. A skill whose description exceeds 1024
+  characters fails the SKILL.md or zip export with an error naming it, before any file
+  is produced.
 - XML import creates new inactive manual identities atomically; XML inside a zip is not
   supported.
   The instruction element is `Content`. The retired `SkillText` element is rejected;
