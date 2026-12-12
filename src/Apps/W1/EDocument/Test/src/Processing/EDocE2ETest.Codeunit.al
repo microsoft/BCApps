@@ -1535,7 +1535,7 @@ codeunit 139624 "E-Doc E2E Test"
     // UI Tests
 
     [Test]
-    [HandlerFunctions('EDocServicesPageHandler')]
+    [HandlerFunctions('EDocServicesPageHandler,PendingResponseSendMessageHandler')]
     procedure UIClickSendInWhenPendingResponseSuccess()
     var
         EDocument: Record "E-Document";
@@ -1543,7 +1543,7 @@ codeunit 139624 "E-Doc E2E Test"
         EDocumentPage: TestPage "E-Document";
     begin
         // [FEATURE] [E-Document] [Processing]
-        // [SCENARIO] Clicking Send on E-Document should only be allowed on "Sending Error" And "Exported".
+        // [SCENARIO] Sending an E-Document awaiting a response is refused without changing its status.
 
         // [GIVEN]
         Initialize(Enum::"Service Integration"::"Mock");
@@ -1551,7 +1551,7 @@ codeunit 139624 "E-Doc E2E Test"
         EDocImplState.SetIsAsync();
         EDocImplState.SetOnGetResponseSuccess();
 
-        // [WHEN] Team member post invoice
+        // [GIVEN] A posted invoice whose asynchronous submission is awaiting a response.
         LibraryLowerPermission.SetTeamMember();
         LibraryEDoc.PostInvoice(Customer);
         EDocument.FindLast();
@@ -1563,8 +1563,12 @@ codeunit 139624 "E-Doc E2E Test"
         LibraryVariableStorage.Enqueue(EDocumentService);
         EDocumentPage.OpenView();
         EDocumentPage.GoToRecord(EDocument);
-        asserterror EDocumentPage.Send.Invoke();
-        Assert.ExpectedError(SendingErrStateErr);
+        // [WHEN] The user clicks Send on the pending-response document.
+        EDocumentPage.Send.Invoke();
+        // [THEN] The refusal message is handled and the document and service statuses remain unchanged.
+        VerifyStatusOnDocumentAndService(EDocument, Enum::"E-Document Status"::"In Progress", EDocumentService, EDocumentServiceStatus, Enum::"E-Document Service Status"::"Pending Response");
+        LibraryVariableStorage.AssertEmpty();
+        EDocumentPage.Close();
 
         // Clean up
         LibraryLowerPermission.SetOutsideO365Scope();
@@ -2295,6 +2299,12 @@ codeunit 139624 "E-Doc E2E Test"
     internal procedure DeleteDocumentOk(Question: Text[1024]; var Reply: Boolean)
     begin
         Reply := true;
+    end;
+
+    [MessageHandler]
+    internal procedure PendingResponseSendMessageHandler(MessageText: Text[1024])
+    begin
+        Assert.AreEqual(SendingErrStateErr, MessageText, 'Sending a pending-response document must explain why it is rejected.');
     end;
 
     local procedure Initialize(Integration: Enum "Service Integration")

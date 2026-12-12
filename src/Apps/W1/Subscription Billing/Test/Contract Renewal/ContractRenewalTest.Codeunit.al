@@ -32,6 +32,7 @@ codeunit 139692 "Contract Renewal Test"
         ConfirmOption: Boolean;
         BaseCalculationPercentage: Decimal;
         CalculationBaseAmount: Decimal;
+        HeaderCannotBeChangedErr: Label 'You cannot make this change because the document is linked to a contract. If you still want to change the field, first delete this document and then make the change to the contract.';
 
     #region Tests
 
@@ -181,25 +182,44 @@ codeunit 139692 "Contract Renewal Test"
     [Test]
     procedure CheckDisallowChangesToContractRenewalQuote()
     var
-        Customer: Record Customer;
         SalesHeader: Record "Sales Header";
         LibraryERM: Codeunit "Library - ERM";
         SalesQuoteTestPage: TestPage "Sales Quote";
     begin
+        // [SCENARIO] A user cannot change the currency on a contract renewal quote.
         Initialize();
-        // Test: Changes in Header & Sales Line should be disallowed
+        // [GIVEN] A persisted contract renewal quote.
+        CreateFakeContractRenewalQuote(SalesHeader);
+        Commit(); // retain data after asserterror
+
+        // [WHEN] The user changes the currency through the page, setting CurrFieldNo.
+        SalesQuoteTestPage.OpenEdit();
+        SalesQuoteTestPage.GoToRecord(SalesHeader);
+        asserterror SalesQuoteTestPage."Currency Code".SetValue(LibraryERM.CreateCurrencyWithRandomExchRates());
+        // [THEN] The contract-linked header guard refuses the change.
+        Assert.ExpectedError(HeaderCannotBeChangedErr);
+    end;
+
+    [Test]
+    procedure CheckDisallowCustomerChangeToContractRenewalQuote()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesQuoteTestPage: TestPage "Sales Quote";
+    begin
+        // [SCENARIO] A user cannot change the customer on a contract renewal quote.
+        Initialize();
+        // [GIVEN] A persisted contract renewal quote and a different customer.
         ContractTestLibrary.CreateCustomer(Customer);
         CreateFakeContractRenewalQuote(SalesHeader);
         Commit(); // retain data after asserterror
 
-        // Check with validation from page (FieldNo must not be zero for check to work)
+        // [WHEN] The user changes the customer through the page instead of programmatic validation (CurrFieldNo = 0).
         SalesQuoteTestPage.OpenEdit();
         SalesQuoteTestPage.GoToRecord(SalesHeader);
-        asserterror SalesQuoteTestPage."Currency Code".SetValue(LibraryERM.CreateCurrencyWithRandomExchRates());
-
-        // Check with direct validation
-        SalesHeader.Get(SalesHeader."Document Type"::Quote, SalesHeader."No.");
-        asserterror SalesHeader.Validate("Sell-to Customer No.", Customer."No.");
+        asserterror SalesQuoteTestPage."Sell-to Customer No.".SetValue(Customer."No.");
+        // [THEN] The contract-linked header guard refuses the change.
+        Assert.ExpectedError(HeaderCannotBeChangedErr);
     end;
 
     [Test]
@@ -606,6 +626,7 @@ codeunit 139692 "Contract Renewal Test"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandler')]
     procedure DisallowSalesQuoteToInvoiceForContractRenewal()
     var
         SalesHeader: Record "Sales Header";
@@ -618,6 +639,7 @@ codeunit 139692 "Contract Renewal Test"
 
         ConfirmOption := true;
         asserterror Codeunit.Run(Codeunit::"Sales-Quote to Invoice Yes/No", SalesHeader);
+        Assert.ExpectedError('This action is not allowed for contract Renewal Quotes.');
     end;
 
     [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler,SelectContractRenewalHandler')]
@@ -1165,10 +1187,14 @@ codeunit 139692 "Contract Renewal Test"
     local procedure CreateFakeContractRenewalQuote(var SalesHeader: Record "Sales Header")
     var
         SalesLine: Record "Sales Line";
+        SalesServiceCommitment: Record "Sales Subscription Line";
         LibrarySales: Codeunit "Library - Sales";
     begin
         LibrarySales.CreateSalesQuoteForCustomerNo(SalesHeader, '');
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"Service Object", '', 1);
+        SalesServiceCommitment.InitRecord(SalesLine);
+        SalesServiceCommitment.Process := Enum::Process::"Contract Renewal";
+        SalesServiceCommitment.Insert(false);
     end;
 
     local procedure DeleteAllContracts()

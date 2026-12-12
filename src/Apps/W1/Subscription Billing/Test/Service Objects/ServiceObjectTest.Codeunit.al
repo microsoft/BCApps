@@ -1104,18 +1104,31 @@ codeunit 148157 "Service Object Test"
     var
         Customer: Record Customer;
         Customer2: Record Customer;
+        CustomerContract: Record "Customer Subscription Contract";
+        CustomerPriceGroup: Record "Customer Price Group";
         Item: Record Item;
         ServiceObject: Record "Subscription Header";
     begin
+        // [SCENARIO] A subscription linked to a contract cannot change to an end-user with a different price group.
         Initialize();
 
+        // [GIVEN] A subscription with an LCY end-user and a line assigned to a customer contract.
         SetupServiceObjectWithServiceCommitment(Item, ServiceObject, false, false);
-        ServiceObject.SetHideValidationDialog(false);
-        ContractTestLibrary.CreateCustomer(Customer);
+        ServiceObject.SetHideValidationDialog(true);
+        ContractTestLibrary.CreateCustomerInLCY(Customer);
         ServiceObject."End-User Customer No." := Customer."No.";
         ServiceObject.Modify(false);
+        ContractTestLibrary.CreateCustomerContract(CustomerContract, Customer."No.");
+        ContractTestLibrary.AssignServiceObjectForItemToCustomerContract(CustomerContract, ServiceObject, false);
+        // [GIVEN] Another customer with a distinct price group.
         ContractTestLibrary.CreateCustomer(Customer2);
+        LibrarySales.CreateCustomerPriceGroup(CustomerPriceGroup);
+        Customer2.Validate("Customer Price Group", CustomerPriceGroup.Code);
+        Customer2.Modify(true);
+        // [WHEN] The end-user is changed without unrelated validation prompts.
         asserterror ServiceObject.Validate("End-User Customer No.", Customer2."No.");
+        // [THEN] The linked-contract guard refuses the change.
+        Assert.ExpectedError('The End-User cannot be changed because at least one Subscription Line is already linked to a contract.');
     end;
 
     [Test]
