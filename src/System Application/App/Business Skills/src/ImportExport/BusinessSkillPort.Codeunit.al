@@ -5,10 +5,11 @@
 
 namespace System.AI.BusinessSkills;
 
+using System.IO;
 using System.Utilities;
 
 /// <summary>
-/// Imports and exports manual skills with their complete instruction text.
+/// Imports and exports manual skills with their complete instruction text, as SKILL.md files, zip files in the plugin layout and XML.
 /// Imported skills are new manual skills: the platform assigns their skill IDs, and the file carries no skill ID or owner.
 /// </summary>
 codeunit 4167 "Business Skill Port"
@@ -66,36 +67,236 @@ codeunit 4167 "Business Skill Port"
         ExportPort.Export();
     end;
 
-    [CommitBehavior(CommitBehavior::Ignore)]
-    procedure ImportSkills(Files: List of [FileUpload]) TotalSkillsCreated: Integer
+    /// <summary>
+    /// Builds an import plan from the uploaded files, lets the user review it and imports the selected files.
+    /// </summary>
+    procedure ImportSkills(Files: List of [FileUpload])
     var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        PackageImport: Codeunit "Business Skill Package Import";
+        ImportReview: Page "Business Skill Import Review";
         InStr: InStream;
         UploadedFile: FileUpload;
     begin
         foreach UploadedFile in Files do begin
-            UploadedFile.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
-            TotalSkillsCreated += ImportFile(InStr, UploadedFile.FileName, Files.Count() = 1);
+            UploadedFile.CreateInStream(InStr);
+            PackageImport.AddFile(UploadedFile.FileName, InStr, TempImportBuffer);
+        end;
+        PackageImport.FinalizePlan(TempImportBuffer);
+        if TempImportBuffer.IsEmpty() then
+            Error(NothingToImportErr);
+        ImportReview.SetPlan(TempImportBuffer);
+        ImportReview.RunModal();
+    end;
+
+    /// <summary>
+    /// Downloads the selected manual skills as a zip file in the plugin layout.
+    /// </summary>
+    procedure ExportSkillsToZip(var Skill: Record "Business Skill")
+    var
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        FileName: Text;
+    begin
+        BuildExportZip(Skill, TempBlob);
+        TempBlob.CreateInStream(InStr);
+        FileName := ZipFileNameTok;
+        DownloadFromStream(InStr, '', '', '', FileName);
+    end;
+
+    /// <summary>
+    /// Downloads one manual skill as a SKILL.md file.
+    /// </summary>
+    procedure ExportSkillToMarkdown(SkillId: BigInteger)
+    var
+        Skill: Record "Business Skill";
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        Output: OutStream;
+        FileName: Text;
+    begin
+        Skill.Get(SkillId);
+        CheckManualSkill(Skill);
+        TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
+        WriteSkillMarkdown(Skill, BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok), Output);
+        TempBlob.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
+        FileName := SkillFileNameTok;
+        DownloadFromStream(InStr, '', '', '', FileName);
+    end;
+
+    /// <summary>
+    /// Builds a zip file with one folder per skill containing its SKILL.md. Skills without groups are written to the root, and
+    /// skills with groups to skills/&lt;skill-name&gt; in each group folder, which also contains a .claude-plugin/plugin.json manifest.
+    /// </summary>
+    procedure BuildExportZip(var Skill: Record "Business Skill"; var TempBlob: Codeunit "Temp Blob")
+    var
+        DataCompression: Codeunit "Data Compression";
+        SkillGroups: Dictionary of [BigInteger, Text];
+        GroupFolders: Dictionary of [Text, Text];
+        UsedNames: List of [Text];
+        Groups: JsonArray;
+        GroupToken: JsonToken;
+        GroupsText: Text;
+        GroupCode: Text;
+        GroupFolder: Text;
+        SkillName: Text;
+    begin
+        if Skill.FindSet() then
+            repeat
+                CheckManualSkill(Skill);
+            until Skill.Next() = 0;
+        DataCompression.CreateZipArchive();
+        if Skill.FindSet() then
+            repeat
+                Groups := GetExportGroups(Skill);
+                Groups.WriteTo(GroupsText);
+                SkillGroups.Add(Skill.ID, GroupsText);
+                foreach GroupToken in Groups do begin
+                    GroupCode := GetGroupText(GroupToken.AsObject(), 'code');
+                    if not GroupFolders.ContainsKey(GroupCode) then begin
+                        GroupFolder := GetUniqueName(UsedNames, '', BusinessSkillMarkdown.ToSkillName(GroupCode, GroupFolderFallbackTok));
+                        GroupFolders.Add(GroupCode, GroupFolder);
+                        AddManifest(DataCompression, GroupToken.AsObject(), GroupFolder);
+                    end;
+                end;
+            until Skill.Next() = 0;
+        if Skill.FindSet() then
+            repeat
+                Groups.ReadFrom(SkillGroups.Get(Skill.ID));
+                if Groups.Count() = 0 then begin
+                    SkillName := GetUniqueName(UsedNames, '', BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok));
+                    AddSkillEntry(DataCompression, Skill, SkillName, SkillName + '/' + SkillFileNameTok);
+                end else
+                    foreach GroupToken in Groups do begin
+                        GroupFolder := GroupFolders.Get(GetGroupText(GroupToken.AsObject(), 'code'));
+                        SkillName := GetUniqueName(UsedNames, GroupFolder, BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok));
+                        AddSkillEntry(DataCompression, Skill, SkillName, GroupFolder + '/skills/' + SkillName + '/' + SkillFileNameTok);
+                    end;
+            until Skill.Next() = 0;
+        DataCompression.SaveZipArchive(TempBlob);
+        DataCompression.CloseZipArchive();
+    end;
+
+    local procedure GetExportGroups(Skill: Record "Business Skill") Groups: JsonArray
+    var
+        BusinessSkill: Codeunit "Business Skill";
+        GroupToken: JsonToken;
+    begin
+        BusinessSkill.OnExportSkillGroups(Skill.ID, Skill.SystemId, Groups);
+        foreach GroupToken in Groups do begin
+            if not GroupToken.IsObject() then
+                Error(InvalidExportGroupErr);
+            if GetGroupText(GroupToken.AsObject(), 'code') = '' then
+                Error(InvalidExportGroupErr);
         end;
     end;
 
-    [CommitBehavior(CommitBehavior::Ignore)]
-    procedure ImportFile(var InStr: InStream; FileName: Text; PromptForMetadata: Boolean): Integer
+    local procedure AddManifest(var DataCompression: Codeunit "Data Compression"; Group: JsonObject; GroupFolder: Text)
     var
-        MarkdownImport: Codeunit "Business Skill Markdown Import";
-        FileExtension: Text;
+        TempBlob: Codeunit "Temp Blob";
+        Manifest: JsonObject;
+        Metadata: JsonObject;
+        BusinessCentral: JsonObject;
+        Token: JsonToken;
+        InStr: InStream;
+        Output: OutStream;
+        ManifestText: Text;
     begin
-        if FileName.LastIndexOf('.') > 0 then
-            FileExtension := LowerCase(CopyStr(FileName, FileName.LastIndexOf('.')));
-        case FileExtension of
-            '.xml':
-                exit(ImportFromStream(InStr));
-            '.md':
-                if MarkdownImport.Import(InStr, FileName, PromptForMetadata) then
-                    exit(1);
-            else
-                Error(UnsupportedFileTypeErr, FileName);
+        if Group.Get('manifest', Token) then
+            if Token.IsObject() then
+                Manifest := Token.AsObject().Clone().AsObject();
+        SetJsonText(Manifest, 'name', GroupFolder);
+        if GetGroupText(Group, 'name') <> '' then
+            SetJsonText(Manifest, 'displayName', GetGroupText(Group, 'name'));
+        if GetGroupText(Group, 'description') <> '' then
+            SetJsonText(Manifest, 'description', GetGroupText(Group, 'description'));
+        if Manifest.Get('metadata', Token) and Token.IsObject() then
+            Metadata := Token.AsObject();
+        if Metadata.Get('businesscentral', Token) and Token.IsObject() then
+            BusinessCentral := Token.AsObject();
+        SetJsonText(BusinessCentral, 'groupCode', GetGroupText(Group, 'code'));
+        SetJsonObject(Metadata, 'businesscentral', BusinessCentral);
+        SetJsonObject(Manifest, 'metadata', Metadata);
+        Manifest.WriteTo(ManifestText);
+        TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
+        Output.WriteText(ManifestText);
+        TempBlob.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
+        DataCompression.AddEntry(InStr, GroupFolder + '/' + ManifestPathTok);
+    end;
+
+    local procedure AddSkillEntry(var DataCompression: Codeunit "Data Compression"; var Skill: Record "Business Skill"; SkillName: Text; EntryPath: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        Output: OutStream;
+    begin
+        TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
+        WriteSkillMarkdown(Skill, SkillName, Output);
+        TempBlob.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
+        DataCompression.AddEntry(InStr, EntryPath);
+    end;
+
+    local procedure WriteSkillMarkdown(var Skill: Record "Business Skill"; SkillName: Text; var Output: OutStream)
+    var
+        Description: Text;
+    begin
+        Description := Skill.Description;
+        if Description.Trim() = '' then
+            Description := Skill.Title;
+        BusinessSkillMarkdown.Write(Output, SkillName, Description, Skill.Version, Skill.Status = Skill.Status::Active,
+            BusinessSkillImpl.GetExportMetadata(Skill), BusinessSkillContentHistory.GetLatestContent(Skill));
+    end;
+
+    local procedure GetUniqueName(var UsedNames: List of [Text]; Folder: Text; BaseName: Text): Text
+    var
+        Candidate: Text;
+        Suffix: Text;
+        Counter: Integer;
+    begin
+        Candidate := BaseName;
+        Counter := 1;
+        while UsedNames.Contains(Folder + '/' + Candidate) do begin
+            Counter += 1;
+            Suffix := '-' + Format(Counter);
+            Candidate := CopyStr(BaseName, 1, BusinessSkillMarkdown.MaxNameLength() - StrLen(Suffix)).TrimEnd('-') + Suffix;
         end;
-        exit(0);
+        UsedNames.Add(Folder + '/' + Candidate);
+        exit(Candidate);
+    end;
+
+    local procedure GetGroupText(Group: JsonObject; GroupKey: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        if not Group.Get(GroupKey, Token) then
+            exit('');
+        if not Token.IsValue() then
+            exit('');
+        if Token.AsValue().IsNull() then
+            exit('');
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure SetJsonText(var Values: JsonObject; ValueKey: Text; Value: Text)
+    begin
+        if Values.Contains(ValueKey) then
+            Values.Replace(ValueKey, Value)
+        else
+            Values.Add(ValueKey, Value);
+    end;
+
+    local procedure SetJsonObject(var Values: JsonObject; ValueKey: Text; Value: JsonObject)
+    begin
+        if Values.Contains(ValueKey) then
+            Values.Replace(ValueKey, Value)
+        else
+            Values.Add(ValueKey, Value);
+    end;
+
+    local procedure CheckManualSkill(Skill: Record "Business Skill")
+    begin
+        if not BusinessSkillImpl.IsManualSkill(Skill) then
+            Error(ManualSkillsOnlyErr, Skill."Skill ID");
     end;
 
     procedure ImportFromXml(XmlText: SecretText): Integer
@@ -133,21 +334,21 @@ codeunit 4167 "Business Skill Port"
         if SourceSkill.Version <> '' then
             Builder.SetContentVersion(SourceSkill.Version);
         SkillId := Builder.Create();
-        RaiseOnAfterImportSkill(SkillId, Metadata);
+        RaiseOnAfterImportSkill(SkillId, Metadata, NoGroups);
         SkillReferences.Add(SourceSkill.ID, SkillId);
         SkillsCreated += 1;
     end;
 
     /// <summary>
-    /// Lets subscribers process an imported skill and its metadata before the import commits.
+    /// Lets subscribers process an imported skill, its metadata and its groups before the import commits.
     /// </summary>
-    internal procedure RaiseOnAfterImportSkill(SkillId: BigInteger; Metadata: JsonObject)
+    internal procedure RaiseOnAfterImportSkill(SkillId: BigInteger; Metadata: JsonObject; Groups: JsonArray)
     var
         ImportedSkill: Record "Business Skill";
         BusinessSkill: Codeunit "Business Skill";
     begin
         ImportedSkill.Get(SkillId);
-        BusinessSkill.OnAfterImportSkill(ImportedSkill.ID, ImportedSkill.SystemId, Metadata);
+        BusinessSkill.OnAfterImportSkill(ImportedSkill.ID, ImportedSkill.SystemId, Metadata, Groups);
     end;
 
     internal procedure ValidateSkillReference(Reference: BigInteger)
@@ -176,9 +377,18 @@ codeunit 4167 "Business Skill Port"
 
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
+        BusinessSkillContentHistory: Codeunit "Business Skill Content History";
+        NoGroups: JsonArray;
         SkillReferences: Dictionary of [BigInteger, BigInteger];
         SkillsCreated: Integer;
         InvalidReferenceErr: Label 'The document contains an invalid or duplicate skill reference.';
         ManualSkillsOnlyErr: Label 'Skill %1 is app-owned. Only manually owned skills can be exported.', Comment = '%1 = skill ID';
-        UnsupportedFileTypeErr: Label 'The file %1 is not supported. Select an XML or Markdown file.', Comment = '%1 = file name';
+        NothingToImportErr: Label 'The uploaded files contain no files to import.';
+        InvalidExportGroupErr: Label 'Each group of an exported skill must be an object with a code.';
+        ZipFileNameTok: Label 'BusinessSkills.zip', Locked = true;
+        SkillFileNameTok: Label 'SKILL.md', Locked = true;
+        ManifestPathTok: Label '.claude-plugin/plugin.json', Locked = true;
+        SkillFolderFallbackTok: Label 'skill', Locked = true;
+        GroupFolderFallbackTok: Label 'group', Locked = true;
 }

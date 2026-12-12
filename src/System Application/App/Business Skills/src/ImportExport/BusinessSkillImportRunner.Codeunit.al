@@ -1,0 +1,83 @@
+// ------------------------------------------------------------------------------------------------
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License. See License.txt in the project root for license information.
+// ------------------------------------------------------------------------------------------------
+
+namespace System.AI.BusinessSkills;
+
+/// <summary>
+/// Imports one file of an import package. Run it with Codeunit.Run so that an error rolls back only this file.
+/// </summary>
+codeunit 4169 "Business Skill Import Runner"
+{
+    Access = Internal;
+    InherentEntitlements = X;
+    InherentPermissions = X;
+    TableNo = "Business Skill Import Buffer";
+
+    trigger OnRun()
+    var
+        BusinessSkillPort: Codeunit "Business Skill Port";
+        Input: InStream;
+    begin
+        Rec.CalcFields(Content);
+        Rec.Content.CreateInStream(Input, TextEncoding::UTF8);
+        if Rec."Is Xml File" then begin
+            SkillsImported := BusinessSkillPort.ImportFromStream(Input);
+            exit;
+        end;
+        ImportMarkdown(Rec, Input);
+    end;
+
+    [NonDebuggable]
+    local procedure ImportMarkdown(var ImportBuffer: Record "Business Skill Import Buffer"; var Input: InStream)
+    var
+        Builder: Codeunit "Business Skill Builder";
+        BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
+        BusinessSkillPort: Codeunit "Business Skill Port";
+        FrontMatter: JsonObject;
+        Name: Text;
+        Description: Text;
+        Version: Text;
+        Body: SecretText;
+    begin
+        BusinessSkillMarkdown.Parse(Input, Name, Description, Version, FrontMatter, Body);
+        if ImportBuffer.Action = ImportBuffer.Action::"Update Existing" then begin
+            ImportBuffer.TestField("Existing Skill ID");
+            SkillId := ImportBuffer."Existing Skill ID";
+#pragma warning disable AA0139
+            BusinessSkillImpl.UpdateImportedSkill(SkillId, Name, Description, Body, Version);
+#pragma warning restore AA0139
+        end else begin
+#pragma warning disable AA0139
+            Builder.Initialize('', Name, Body).SetManual(true).SetImported().SetDescription(Description).SetActive(false);
+#pragma warning restore AA0139
+            if Version <> '' then
+                Builder.SetContentVersion(Version);
+            SkillId := Builder.Create();
+        end;
+        BusinessSkillPort.RaiseOnAfterImportSkill(SkillId, FrontMatter, Groups);
+        SkillsImported := 1;
+    end;
+
+    procedure SetGroups(NewGroups: JsonArray)
+    begin
+        Groups := NewGroups;
+    end;
+
+    procedure GetSkillId(): BigInteger
+    begin
+        exit(SkillId);
+    end;
+
+    procedure GetSkillsImported(): Integer
+    begin
+        exit(SkillsImported);
+    end;
+
+    var
+        Groups: JsonArray;
+        SkillId: BigInteger;
+        SkillsImported: Integer;
+}

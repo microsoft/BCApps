@@ -1,0 +1,249 @@
+// ------------------------------------------------------------------------------------------------
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License. See License.txt in the project root for license information.
+// ------------------------------------------------------------------------------------------------
+
+namespace System.AI.BusinessSkills;
+
+/// <summary>
+/// Reads and writes SKILL.md files as defined by the Agent Skills specification (https://agentskills.io/specification):
+/// YAML front matter with a required name and description, followed by the skill instructions.
+/// </summary>
+codeunit 4168 "Business Skill Markdown"
+{
+    Access = Internal;
+    InherentEntitlements = X;
+    InherentPermissions = X;
+
+    /// <summary>
+    /// Parses a SKILL.md file and validates its front matter. The body after the front matter becomes the skill content.
+    /// </summary>
+    [TryFunction]
+    [NonDebuggable]
+    procedure TryParse(var Input: InStream; var Name: Text; var Description: Text; var Version: Text; var FrontMatter: JsonObject; var Body: SecretText)
+    begin
+        Parse(Input, Name, Description, Version, FrontMatter, Body);
+    end;
+
+    [NonDebuggable]
+    procedure Parse(var Input: InStream; var Name: Text; var Description: Text; var Version: Text; var FrontMatter: JsonObject; var Body: SecretText)
+    var
+        BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        Header: TextBuilder;
+        Line: Text;
+        HeaderClosed: Boolean;
+    begin
+        Clear(FrontMatter);
+        Name := '';
+        Description := '';
+        Version := '';
+        if Input.EOS() then
+            Error(MissingFrontmatterErr);
+        Input.ReadText(Line);
+        if Line.StartsWith(ByteOrderMark()) then
+            Line := Line.Substring(2);
+        if Line.TrimEnd() <> FrontmatterDelimiterTok then
+            Error(MissingFrontmatterErr);
+        while not Input.EOS() do begin
+            Input.ReadText(Line);
+            if Line.TrimEnd() = FrontmatterDelimiterTok then begin
+                HeaderClosed := true;
+                break;
+            end;
+            Header.AppendLine(Line);
+        end;
+        if not HeaderClosed then
+            Error(InvalidFrontmatterErr);
+        if Header.ToText().Trim() = '' then
+            Error(MissingNameErr);
+        if not FrontMatter.ReadFromYaml(Header.ToText()) then
+            Error(InvalidFrontmatterErr);
+
+        Name := GetTextValue(FrontMatter, NameKeyTok);
+        if Name = '' then
+            Error(MissingNameErr);
+        if not IsValidSkillName(Name) then
+            Error(InvalidNameErr, Name);
+        Description := GetTextValue(FrontMatter, DescriptionKeyTok);
+        if Description.Trim() = '' then
+            Error(MissingDescriptionErr);
+        if StrLen(Description) > MaxDescriptionLength() then
+            Error(DescriptionTooLongErr, MaxDescriptionLength());
+        Version := GetMetadataVersion(FrontMatter);
+        Body := BusinessSkillImpl.ReadText(Input);
+    end;
+
+    /// <summary>
+    /// Returns whether the name is 1 to 64 characters of lowercase letters, digits and single hyphens that do not start or end the name.
+    /// </summary>
+    procedure IsValidSkillName(Name: Text): Boolean
+    var
+        Position: Integer;
+        Character: Char;
+    begin
+        if (StrLen(Name) < 1) or (StrLen(Name) > MaxNameLength()) then
+            exit(false);
+        if Name.StartsWith('-') or Name.EndsWith('-') or Name.Contains('--') then
+            exit(false);
+        for Position := 1 to StrLen(Name) do begin
+            Character := Name[Position];
+            if not (((Character >= 'a') and (Character <= 'z')) or ((Character >= '0') and (Character <= '9')) or (Character = '-')) then
+                exit(false);
+        end;
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Converts text to a valid skill name: lowercase letters and digits, with other characters collapsed to single hyphens.
+    /// </summary>
+    procedure ToSkillName(Value: Text; Fallback: Text): Text
+    var
+        Result: TextBuilder;
+        Position: Integer;
+        Character: Char;
+        PendingHyphen: Boolean;
+        Name: Text;
+    begin
+        Value := LowerCase(Value);
+        for Position := 1 to StrLen(Value) do begin
+            Character := Value[Position];
+            if ((Character >= 'a') and (Character <= 'z')) or ((Character >= '0') and (Character <= '9')) then begin
+                if PendingHyphen and (Result.Length() > 0) then
+                    Result.Append('-');
+                PendingHyphen := false;
+                Result.Append(Format(Character));
+            end else
+                PendingHyphen := true;
+        end;
+        Name := CopyStr(Result.ToText(), 1, MaxNameLength()).TrimEnd('-');
+        if Name = '' then
+            exit(Fallback);
+        exit(Name);
+    end;
+
+    procedure MaxNameLength(): Integer
+    begin
+        exit(64);
+    end;
+
+    procedure MaxDescriptionLength(): Integer
+    begin
+        exit(1024);
+    end;
+
+    /// <summary>
+    /// Writes a SKILL.md file. Version and status are written as string values under the metadata key, and subscriber metadata as
+    /// additional top-level front matter keys. Values are written in JSON notation, which is valid YAML.
+    /// </summary>
+    [NonDebuggable]
+    procedure Write(var Output: OutStream; Name: Text; Description: Text; Version: Text; Active: Boolean; ExtraMetadata: JsonObject; Content: SecretText)
+    var
+        BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        Value: JsonValue;
+        Token: JsonToken;
+        MetadataKey: Text;
+        TokenText: Text;
+    begin
+        WriteLine(Output, FrontmatterDelimiterTok);
+        Value.SetValue(Name);
+        WriteLine(Output, NameKeyTok + ': ' + ValueText(Value));
+        Value.SetValue(Description);
+        WriteLine(Output, DescriptionKeyTok + ': ' + ValueText(Value));
+        foreach MetadataKey in ExtraMetadata.Keys() do begin
+            ExtraMetadata.Get(MetadataKey, Token);
+            Token.WriteTo(TokenText);
+            WriteLine(Output, YamlKey(MetadataKey) + ': ' + TokenText);
+        end;
+        WriteLine(Output, MetadataKeyTok + ':');
+        Value.SetValue(Version);
+        WriteLine(Output, '  ' + VersionKeyTok + ': ' + ValueText(Value));
+        Value.SetValue(Format(Active, 0, 9));
+        WriteLine(Output, '  ' + ActiveKeyTok + ': ' + ValueText(Value));
+        WriteLine(Output, FrontmatterDelimiterTok);
+        BusinessSkillImpl.WriteText(Output, Content);
+    end;
+
+    local procedure WriteLine(var Output: OutStream; Line: Text)
+    var
+        LineFeed: Char;
+    begin
+        LineFeed := 10;
+        Output.WriteText(Line + Format(LineFeed));
+    end;
+
+    local procedure ValueText(Value: JsonValue) Result: Text
+    begin
+        Value.WriteTo(Result);
+    end;
+
+    local procedure YamlKey(MetadataKey: Text): Text
+    var
+        Value: JsonValue;
+        Position: Integer;
+        Character: Char;
+    begin
+        for Position := 1 to StrLen(MetadataKey) do begin
+            Character := MetadataKey[Position];
+            if not (((Character >= 'a') and (Character <= 'z')) or ((Character >= 'A') and (Character <= 'Z')) or
+                    ((Character >= '0') and (Character <= '9')) or (Character = '-') or (Character = '_'))
+            then begin
+                Value.SetValue(MetadataKey);
+                exit(ValueText(Value));
+            end;
+        end;
+        exit(MetadataKey);
+    end;
+
+    local procedure GetMetadataVersion(FrontMatter: JsonObject): Text
+    var
+        Token: JsonToken;
+        Version: Text;
+    begin
+        if not FrontMatter.Get(MetadataKeyTok, Token) then
+            exit('');
+        if not Token.IsObject() then
+            Error(InvalidMetadataErr);
+        Version := GetTextValue(Token.AsObject(), VersionKeyTok);
+        if StrLen(Version) > 50 then
+            Error(VersionTooLongErr);
+        exit(Version);
+    end;
+
+    local procedure GetTextValue(Values: JsonObject; ValueKey: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        if not Values.Get(ValueKey, Token) then
+            exit('');
+        if not Token.IsValue() then
+            Error(InvalidValueErr, ValueKey);
+        if Token.AsValue().IsNull() then
+            exit('');
+        exit(Token.AsValue().AsText());
+    end;
+
+    local procedure ByteOrderMark(): Text
+    var
+        Mark: Char;
+    begin
+        Mark := 65279;
+        exit(Format(Mark));
+    end;
+
+    var
+        FrontmatterDelimiterTok: Label '---', Locked = true;
+        NameKeyTok: Label 'name', Locked = true;
+        DescriptionKeyTok: Label 'description', Locked = true;
+        MetadataKeyTok: Label 'metadata', Locked = true;
+        VersionKeyTok: Label 'version', Locked = true;
+        ActiveKeyTok: Label 'active', Locked = true;
+        MissingFrontmatterErr: Label 'The file must start with YAML front matter between --- lines.';
+        InvalidFrontmatterErr: Label 'The file contains invalid YAML front matter.';
+        MissingNameErr: Label 'The front matter must contain a name.';
+        InvalidNameErr: Label 'The name %1 is not valid. Use 1 to 64 lowercase letters, digits and hyphens, without a hyphen at the start or end and without consecutive hyphens.', Comment = '%1 = skill name';
+        MissingDescriptionErr: Label 'The front matter must contain a description.';
+        DescriptionTooLongErr: Label 'The description must not exceed %1 characters.', Comment = '%1 = maximum length';
+        InvalidMetadataErr: Label 'The metadata key in the front matter must contain key-value pairs.';
+        InvalidValueErr: Label 'The front matter key %1 must have a single value.', Comment = '%1 = key';
+        VersionTooLongErr: Label 'The metadata version must not exceed 50 characters.';
+}

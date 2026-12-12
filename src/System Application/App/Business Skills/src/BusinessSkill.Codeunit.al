@@ -141,22 +141,39 @@ codeunit 4160 "Business Skill"
     end;
 
     /// <summary>
-    /// Raised after a skill is created from an imported file and its content history is recorded, in the same transaction and before
-    /// the import commits. Raise an error to roll back the whole import.
+    /// Raised after a skill is created or updated from an imported file and its content history is recorded, in the same transaction
+    /// and before the file's import commits. Each file is imported in its own transaction, so an error rolls back only that file,
+    /// which is then reported as failed while the other files continue.
     /// </summary>
-    /// <param name="SkillId">The ID of the new skill.</param>
-    /// <param name="SkillSystemId">The SystemId of the new skill.</param>
+    /// <param name="SkillId">The ID of the new or updated skill.</param>
+    /// <param name="SkillSystemId">The SystemId of the new or updated skill.</param>
     /// <param name="Metadata">The complete parsed YAML front matter of a Markdown file, or the Metadata element of an XML skill.
     /// Empty when the file has none.</param>
+    /// <param name="Groups">The groups the skill was imported into, from the plugin folders of a zip file. Each element is an object
+    /// with the keys code, name, description and manifest, where manifest is the complete plugin.json object or an empty object.
+    /// Empty for skills at the root of a zip file, single Markdown files and XML files.</param>
     [IntegrationEvent(false, false)]
-    procedure OnAfterImportSkill(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject)
+    procedure OnAfterImportSkill(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject; Groups: JsonArray)
     begin
     end;
 
     /// <summary>
-    /// Raised for each skill that is exported to XML, so subscribers can contribute metadata that is written to the skill's
-    /// Metadata element and returned to OnAfterImportSkill on import. The keys name, description, version and content are reserved
-    /// for the core skill fields and cannot be added.
+    /// Raised for each skill that is exported to a zip file, so subscribers can place the skill in groups. The skill is written to
+    /// the folder of each group, with a plugin.json manifest per group. Without groups the skill is written to the root of the zip file.
+    /// </summary>
+    /// <param name="SkillId">The ID of the exported skill.</param>
+    /// <param name="SkillSystemId">The SystemId of the exported skill.</param>
+    /// <param name="Groups">The groups to add. Each element is an object with the keys code, name, description and optionally manifest,
+    /// the plugin.json object to start from. The same shape is returned to OnAfterImportSkill on import.</param>
+    [IntegrationEvent(false, false)]
+    procedure OnExportSkillGroups(SkillId: BigInteger; SkillSystemId: Guid; var Groups: JsonArray)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised for each skill that is exported, so subscribers can contribute metadata that is written to the skill's XML Metadata
+    /// element or to the front matter of its SKILL.md file, and returned to OnAfterImportSkill on import. The keys name, description,
+    /// version, content and metadata are reserved for the core skill fields and cannot be added.
     /// </summary>
     /// <param name="SkillId">The ID of the exported skill.</param>
     /// <param name="SkillSystemId">The SystemId of the exported skill.</param>

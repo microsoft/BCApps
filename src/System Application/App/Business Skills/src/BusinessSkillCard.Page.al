@@ -136,18 +136,16 @@ page 4161 "Business Skill Card"
             action(Export)
             {
                 Caption = 'Export';
-                ToolTip = 'Export this skill to an XML file.';
+                ToolTip = 'Export this skill to a SKILL.md file.';
                 Image = Export;
                 Enabled = CanExport;
                 Visible = CanExport;
 
                 trigger OnAction()
                 var
-                    Skill: Record "Business Skill";
                     BusinessSkillPort: Codeunit "Business Skill Port";
                 begin
-                    Skill.SetRange(ID, Rec.ID);
-                    BusinessSkillPort.ExportSkills(Skill);
+                    BusinessSkillPort.ExportSkillToMarkdown(Rec.ID);
                 end;
             }
             action(CopyToEdit)

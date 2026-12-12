@@ -106,7 +106,7 @@ codeunit 4163 "Business Skill Impl."
         BusinessSkill.OnExportSkillMetadata(Skill.ID, Skill.SystemId, Metadata);
         foreach MetadataKey in Metadata.Keys() do
             case LowerCase(MetadataKey) of
-                'name', 'description', 'version', 'content':
+                'name', 'description', 'version', 'content', 'metadata':
                     Error(ReservedMetadataKeyErr, MetadataKey);
             end;
         exit(Metadata);
@@ -228,6 +228,22 @@ codeunit 4163 "Business Skill Impl."
     begin
         BusinessSkill.Get(SkillId);
         exit(UpdateSkill(BusinessSkill, Title, SkillContent));
+    end;
+
+    /// <summary>
+    /// Replaces the name, description and content of a manual skill with an imported version. A blank version keeps the version
+    /// rules of a manual content change.
+    /// </summary>
+    procedure UpdateImportedSkill(SkillId: BigInteger; Title: Text[250]; Description: Text[2048]; SkillContent: SecretText; SkillVersion: Text[50])
+    var
+        BusinessSkill: Record "Business Skill";
+    begin
+        BusinessSkill.Get(SkillId);
+        if not IsManualSkill(BusinessSkill) then
+            Error(ImportUpdateManualOnlyErr, BusinessSkill.Title);
+        if SkillVersion = '' then
+            SkillVersion := BusinessSkill.Version;
+        UpdateSkill(BusinessSkill, Title, Description, SkillContent, SkillVersion);
     end;
 
     local procedure UpdateSkill(var BusinessSkill: Record "Business Skill"; Title: Text[250]; SkillContent: SecretText): Boolean
@@ -621,6 +637,7 @@ codeunit 4163 "Business Skill Impl."
         RecordedCallerAppId: Guid;
         RecordedCallerAppIdSet: Boolean;
         ReservedMetadataKeyErr: Label 'The metadata key %1 is reserved for the core skill fields.', Comment = '%1 = metadata key';
+        ImportUpdateManualOnlyErr: Label 'The skill %1 is app-owned. Only manually owned skills can be updated from an imported file.', Comment = '%1 = skill name';
         ContentTooLongErr: Label 'Skill content must not exceed %1 characters.', Comment = '%1 = maximum content length';
         ActivationContentRequiredErr: Label 'A skill needs a title and skill content before it can be activated.';
         ActiveContentRequiredErr: Label 'An active skill needs a title and skill content.';
