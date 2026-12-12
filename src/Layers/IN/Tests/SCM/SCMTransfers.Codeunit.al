@@ -41,7 +41,6 @@
         LocationCodeSameErr: Label 'Location Code must be same.';
         NoLinesToReverseErr: Label 'No lines with a quantity available for reversal were found among the selected lines. Select a line with a quantity that has not already been reversed, and try again.';
         NoOfLinesMustBeEqualErr: Label 'No. of Line Must Be Equal.';
-        RoundingBalanceErr: Label 'This will cause the quantity and base quantity fields to be out of balance.';
         RoundingErr: Label 'is of lower precision than expected';
         RoundingTo0Err: Label 'Rounding of the field';
         TransferOrderCountErr: Label 'Wrong Transfer Order''s count';
@@ -2923,7 +2922,7 @@
 
     [Test]
     [Scope('OnPrem')]
-    procedure RoundingBalanceErrThrownWhenInvalidQtyToShipEntered0OnTransferLine()
+    procedure RoundingErrThrownWhenOffPrecisionQtyToShipEnteredOnTransferLine()
     var
         Item: Record Item;
         TransferHeader: Record "Transfer Header";
@@ -2933,25 +2932,27 @@
         NonBaseUOM: Record "Unit of Measure";
         BaseUOM: Record "Unit of Measure";
     begin
-        // [SCENARIO] A rounding error should be thrown if the entered base quantity does not match the rounding precision.
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662070] Qty. to Ship that does not match the rounding precision of the unit of measure is rejected, as Quantity is.
         Initialize();
 
-        // [GIVEN] At transfer line using base UoM with rounding precision of 0.1.
+        // [GIVEN] A transfer line using base UoM with rounding precision of 0.1.
         SetupForUoMTest(Item, TransferHeader, TransferLine, BaseUOM, NonBaseUOM, ItemUOM, ItemNonBaseUOM, 1, 6, 0.1);
         TransferLine.Validate("Unit of Measure Code", ItemUOM.Code);
 
-        // [WHEN] Setting the quantity to 0.4.
+        // [WHEN] Setting the quantity and Qty. to Ship to 0.4.
         TransferLine.Validate(Quantity, 0.4);
         TransferLine.Validate("Qty. to Ship", 0.4);
 
-        // [THEN] No error is thrown an base qty is 0.4.
+        // [THEN] No error is thrown and Qty. to Ship is 0.4.
         Assert.AreEqual(0.4, TransferLine."Qty. to Ship", 'Expected quantity to be 0.4.');
 
-        // [WHEN] Setting the quantity to 0.39.
+        // [WHEN] Setting Qty. to Ship to 0.39.
         asserterror TransferLine.Validate("Qty. to Ship", 0.39);
 
-        // [THEN] An rounding error is thrown.
-        Assert.ExpectedError(RoundingBalanceErr);
+        // [THEN] A precision error is thrown.
+        Assert.ExpectedError(RoundingErr);
+        Assert.ExpectedErrorCode('Dialog');
     end;
 
     [Test]
@@ -3017,7 +3018,7 @@
 
     [Test]
     [Scope('OnPrem')]
-    procedure RoundingBalanceErrorThrownWhenInvalidQtyToReceiveEntered0OnTransferLine()
+    procedure RoundingErrThrownWhenOffPrecisionQtyToReceiveEnteredOnTransferLine()
     var
         Item: Record Item;
         TransferHeader: Record "Transfer Header";
@@ -3027,25 +3028,27 @@
         NonBaseUOM: Record "Unit of Measure";
         BaseUOM: Record "Unit of Measure";
     begin
-        // [SCENARIO] A rounding error should be thrown if the entered base quantity does not match the rounding precision.
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662070] Qty. to Receive that does not match the rounding precision of the unit of measure is rejected, as Quantity is.
         Initialize();
 
-        // [GIVEN] At transfer line using base UoM with rounding precision of 0.1.
+        // [GIVEN] A transfer line using base UoM with rounding precision of 0.1.
         SetupForUoMTest(Item, TransferHeader, TransferLine, BaseUOM, NonBaseUOM, ItemUOM, ItemNonBaseUOM, 1, 6, 0.1);
         TransferLine.Validate("Unit of Measure Code", ItemUOM.Code);
 
-        // [WHEN] Setting the quantity to 0.4.
+        // [WHEN] Setting the quantity and Qty. to Ship to 0.4.
         TransferLine.Validate(Quantity, 0.4);
         TransferLine.Validate("Qty. to Ship", 0.4);
 
-        // [THEN] No error is thrown an base qty is 0.4.
+        // [THEN] No error is thrown and Qty. to Ship (Base) is 0.4.
         Assert.AreEqual(0.4, TransferLine."Qty. to Ship (Base)", 'Expected quantity to be 0.4.');
 
-        // [WHEN] Setting the quantity to 0.39.
+        // [WHEN] Setting Qty. to Ship to 0.39.
         asserterror TransferLine.Validate("Qty. to Ship", 0.39);
 
-        // [THEN] An rounding error is thrown.
-        Assert.ExpectedError(RoundingBalanceErr);
+        // [THEN] A precision error is thrown.
+        Assert.ExpectedError(RoundingErr);
+        Assert.ExpectedErrorCode('Dialog');
     end;
 
     [Test]
@@ -3109,6 +3112,70 @@
 
         // [THEN] The base quantity is rounded to 2.
         Assert.AreEqual(2, TransferLine."Qty. to Ship (Base)", 'Expected value to be rounded correctly.');
+    end;
+
+    [Test]
+    procedure OffPrecisionQtyToReceiveRejectedAfterPartialTransferShipment()
+    var
+        Item: Record Item;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662070] Qty. to Receive that does not match the base unit rounding precision is rejected after a partial transfer shipment.
+        Initialize();
+
+        // [GIVEN] Item with base unit of measure rounding precision 1 and 3 units on inventory at the transfer-from location.
+        // [GIVEN] Transfer order through an in-transit location for 3 units, of which 1 unit is shipped.
+        CreateTransferOrderWithPartialShipment(Item, TransferHeader, TransferLine, 1, 3, 1);
+
+        // [WHEN] Setting Qty. to Receive to 0.5.
+        asserterror TransferLine.Validate("Qty. to Receive", 0.5);
+
+        // [THEN] A precision error is thrown, as for Quantity.
+        Assert.ExpectedError(RoundingErr);
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure OnPrecisionPartialTransferReceiptsMatchItemLedger()
+    var
+        Item: Record Item;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        TransferReceiptLine: Record "Transfer Receipt Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662070] Partial transfer receipts that match the base unit rounding precision post the same quantity to the item ledger.
+        Initialize();
+
+        // [GIVEN] Item with base unit of measure rounding precision 0.5 and 3 units on inventory at the transfer-from location.
+        // [GIVEN] Transfer order through an in-transit location for 3 units, of which 1 unit is shipped.
+        CreateTransferOrderWithPartialShipment(Item, TransferHeader, TransferLine, 0.5, 3, 1);
+
+        // [WHEN] Receive 0.5, then receive the remaining 0.5 suggested on the line.
+        TransferLine.Validate("Qty. to Receive", 0.5);
+        TransferLine.Modify(true);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, false, true);
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        Assert.AreEqual(0.5, TransferLine."Qty. to Receive", 'Expected the remaining shipped quantity to be suggested for receipt.');
+        LibraryWarehouse.PostTransferOrder(TransferHeader, false, true);
+
+        // [THEN] Posted receipt lines and item ledger entries at the transfer-to location each total 1.
+        TransferReceiptLine.SetRange("Transfer Order No.", TransferHeader."No.");
+        TransferReceiptLine.SetRange("Item No.", Item."No.");
+        TransferReceiptLine.CalcSums(Quantity);
+        Assert.AreEqual(1, TransferReceiptLine.Quantity, 'Unexpected total quantity on posted transfer receipt lines.');
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        ItemLedgerEntry.SetRange("Location Code", TransferHeader."Transfer-to Code");
+        ItemLedgerEntry.CalcSums(Quantity);
+        Assert.AreEqual(1, ItemLedgerEntry.Quantity, 'Unexpected total quantity on item ledger entries at the transfer-to location.');
+
+        // [THEN] Nothing remains in transit.
+        ItemLedgerEntry.SetRange("Location Code", TransferHeader."In-Transit Code");
+        ItemLedgerEntry.CalcSums("Remaining Quantity");
+        Assert.AreEqual(0, ItemLedgerEntry."Remaining Quantity", 'Unexpected remaining quantity in transit.');
     end;
 
     [Test]
@@ -5623,6 +5690,31 @@
         ItemJournalLine."Posting Date" := CalcDate('<-1W>', WorkDate());
         ItemJournalLine.Modify(true);
         LibraryInventory.PostItemJournalLine(ItemJournalTemplate.Name, ItemJournalBatch.Name);
+    end;
+
+    local procedure CreateTransferOrderWithPartialShipment(var Item: Record Item; var TransferHeader: Record "Transfer Header"; var TransferLine: Record "Transfer Line"; QtyRoundingPrecision: Decimal; Qty: Decimal; QtyToShip: Decimal)
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        ItemJournalLine: Record "Item Journal Line";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        LocationInTransit: Record Location;
+    begin
+        LibraryInventory.CreateItem(Item);
+        ItemUnitOfMeasure.Get(Item."No.", Item."Base Unit of Measure");
+        ItemUnitOfMeasure.Validate("Qty. Rounding Precision", QtyRoundingPrecision);
+        ItemUnitOfMeasure.Modify(true);
+
+        LibraryWarehouse.CreateTransferLocations(LocationFrom, LocationTo, LocationInTransit);
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, Item."No.", LocationFrom.Code, '', Qty);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        LibraryWarehouse.CreateTransferHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, LocationInTransit.Code);
+        LibraryWarehouse.CreateTransferLine(TransferHeader, TransferLine, Item."No.", Qty);
+        TransferLine.Validate("Qty. to Ship", QtyToShip);
+        TransferLine.Modify(true);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, false);
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
     end;
 
     local procedure CreateAndShipTransferOrderWithBin(var TransferHeader: Record "Transfer Header"; QtyToShip: Integer)

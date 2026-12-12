@@ -179,6 +179,8 @@ table 5741 "Transfer Line"
                 if IsHandled then
                     exit;
 
+                "Qty. to Ship" := UOMMgt.RoundAndValidateQty("Qty. to Ship", "Qty. Rounding Precision", FieldCaption("Qty. to Ship"));
+
                 GetLocation("Transfer-from Code");
                 if CurrFieldNo <> 0 then begin
                     if Location."Require Shipment" and
@@ -215,6 +217,8 @@ table 5741 "Transfer Line"
                 OnBeforeValidateQtyToReceive(Rec, xRec, CurrFieldNo, IsHandled);
                 if IsHandled then
                     exit;
+
+                "Qty. to Receive" := UOMMgt.RoundAndValidateQty("Qty. to Receive", "Qty. Rounding Precision", FieldCaption("Qty. to Receive"));
 
                 GetLocation("Transfer-to Code");
                 if CurrFieldNo <> 0 then begin
