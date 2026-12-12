@@ -1509,6 +1509,66 @@ codeunit 137935 "SCM Zone Item Journal"
     end;
 
     [Test]
+    procedure DirectCountKeepsIdentityAfterZoneDisabled()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        PhysicalEntry: Record "Phys. Inventory Ledger Entry";
+    begin
+        // [SCENARIO 348232] A direct count is still a direct count after its zone, the last enabled zone, is disabled.
+        Initialize();
+
+        // [GIVEN] A calculated count for an enabled bin whose zone is then disabled.
+        SeedStock(EnabledBin, 10);
+        CalculatePhysicalJournal(ItemJournalLine);
+        SetCount(ItemJournalLine, 8);
+        SetZoneEnabled(EnabledBin, false);
+
+        // [WHEN] Clear the bin of the direct count.
+        asserterror ItemJournalLine.Validate("Bin Code", '');
+
+        // [THEN] The bin remains required.
+        Assert.ExpectedError('Bin Code');
+
+        // [WHEN] The bin is cleared without validation and the count is posted.
+        ItemJournalLine.Find();
+        ItemJournalLine."Bin Code" := '';
+        ItemJournalLine.Modify();
+        Commit();
+        asserterror PostJournal(ItemJournalLine);
+
+        // [THEN] Posting doesn't treat it as an adjustment-bin count, and no ledger or count history is posted.
+        Assert.ExpectedError('Bin Code');
+        VerifyInventory(10, 10, 0);
+        PhysicalEntry.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(PhysicalEntry);
+    end;
+
+    [Test]
+    procedure UnvalidatedBinWithoutEnabledZoneUsesAdjustmentBin()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        AdjustmentBin: Record Bin;
+    begin
+        // [SCENARIO 348232] Without an enabled zone, a bin assigned without validation keeps the existing adjustment-bin posting.
+        Initialize();
+
+        // [GIVEN] No enabled zone at the location and a line whose bin was assigned without validation.
+        SetZoneEnabled(EnabledBin, false);
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 10, '');
+        ItemJournalLine."Bin Code" := Location."Adjustment Bin Code";
+        ItemJournalLine.Modify();
+        Commit();
+
+        // [WHEN] Post the journal.
+        PostJournal(ItemJournalLine);
+
+        // [THEN] Both ledgers are updated through the adjustment bin.
+        AdjustmentBin.Get(Location.Code, Location."Adjustment Bin Code");
+        Assert.AreEqual(10, LedgerQuantity(Location.Code), 'Legacy item posting must remain supported.');
+        Assert.AreEqual(10, BinQuantity(AdjustmentBin), 'Legacy warehouse adjustment-bin posting must remain supported.');
+    end;
+
+    [Test]
     procedure MixedZoneLocationLevelCountPostsWithoutCountingPeriod()
     var
         ItemJournalLine: Record "Item Journal Line";
@@ -2361,6 +2421,34 @@ codeunit 137935 "SCM Zone Item Journal"
         // [THEN] The five-unit shortage is withheld from the BOX stock available to take.
         BinContent.Get(Location.Code, EnabledBin.Code, Item."No.", '', ItemUnitOfMeasure.Code);
         Assert.AreEqual(15, BinContent.CalcQtyAvailToTake(0), 'A base-unit order shortage must protect stock held in another unit.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateOrderBinsRequestPageHandler')]
+    procedure PhysicalOrderShortagePostsFromAlternativeUnitStock()
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+    begin
+        // [SCENARIO 348232] A base-unit order shortage posts against the warehouse unit of measure that holds the stock.
+        Initialize();
+
+        // [GIVEN] Four BOX of five base units each, held only as BOX bin content.
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 5);
+        SeedStock(EnabledBin, 4, ItemUnitOfMeasure.Code);
+
+        // [GIVEN] A finished base-unit order whose recording counts fifteen of the twenty base units.
+        CalculatePhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, '');
+        RecordPhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, 15);
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
+
+        // [WHEN] Post the order.
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Post", PhysInvtOrderHeader);
+
+        // [THEN] One BOX of five base units is removed from the BOX bin content.
+        VerifyInventory(15, 15, 0);
+        VerifyLastWarehouseEntry(EnabledBin, -1, -5, ItemUnitOfMeasure.Code, 5);
     end;
 
     [Test]

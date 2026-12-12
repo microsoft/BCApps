@@ -2407,11 +2407,13 @@ table 83 "Item Journal Line"
 
     local procedure CheckDirectCountBinNotCleared(OldBinCode: Code[20])
     begin
-        // A physical inventory line with a blank bin is a location-level adjustment-bin count, so clearing the bin of a
-        // direct count would post its history without counting the bin.
-        if "Phys. Inventory" and (OldBinCode <> '') then
-            if WMSManagement.IsItemJournalBinEnabled("Location Code", OldBinCode) then
+        // A physical inventory line with a blank bin and no zone is a location-level adjustment-bin count, so clearing the
+        // bin of a direct count would post its history without counting the bin, also after its zone is disabled.
+        if "Phys. Inventory" and (OldBinCode <> '') then begin
+            GetLocation("Location Code");
+            if Location."Directed Put-away and Pick" then
                 TestField("Bin Code", ErrorInfo.Create());
+        end;
     end;
 
     /// <summary>

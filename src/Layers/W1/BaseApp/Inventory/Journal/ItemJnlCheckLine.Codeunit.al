@@ -324,7 +324,7 @@ codeunit 21 "Item Jnl.-Check Line"
 
         GetLocation(ItemJnlLine."Location Code");
         if Location."Directed Put-away and Pick" and
-           ((ItemJnlLine."Bin Code" <> '') or not IsLegacyBlankBinPosting(ItemJnlLine, Location.Code))
+           IsDirectBinPosting(ItemJnlLine."Bin Code", ItemJnlLine."Zone Code", ItemJnlLine."Phys. Inventory", Location.Code)
         then begin
             ItemJnlLine.TestField("Bin Code", ErrorInfo.Create());
             if not WMSManagement.IsItemJournalBinEnabled(ItemJnlLine."Location Code", ItemJnlLine."Bin Code") then
@@ -352,7 +352,7 @@ codeunit 21 "Item Jnl.-Check Line"
 
         GetLocation(ItemJnlLine."New Location Code");
         if Location."Directed Put-away and Pick" and
-           ((ItemJnlLine."New Bin Code" <> '') or LocationHasEnabledItemJournalZone(Location.Code))
+           IsDirectBinPosting(ItemJnlLine."New Bin Code", ItemJnlLine."New Zone Code", false, Location.Code)
         then begin
             ItemJnlLine.TestField("New Bin Code", ErrorInfo.Create());
             if not WMSManagement.IsItemJournalBinEnabled(ItemJnlLine."New Location Code", ItemJnlLine."New Bin Code") then
@@ -381,13 +381,18 @@ codeunit 21 "Item Jnl.-Check Line"
              ItemJnlLine."Entry Type"::Transfer]);
     end;
 
-    local procedure IsLegacyBlankBinPosting(ItemJnlLine: Record "Item Journal Line"; LocationCode: Code[10]): Boolean
+    local procedure IsDirectBinPosting(BinCode: Code[20]; ZoneCode: Code[10]; PhysInventory: Boolean; LocationCode: Code[10]): Boolean
     begin
-        // A blank bin keeps the location-level adjustment-bin process. Physical inventory lines with a blank bin are
-        // reconciliation lines created by Calculate Inventory for stock outside zones that allow item journals.
-        if ItemJnlLine."Phys. Inventory" then
+        // Zone Code is set only when a bin is validated for direct posting, and it isn't cleared with the bin, so it
+        // identifies a direct-posting line even after its bin is cleared or its zone is disabled.
+        if ZoneCode <> '' then
             exit(true);
-        exit(not LocationHasEnabledItemJournalZone(LocationCode));
+        // Blank-bin physical inventory lines without a zone are the location-level adjustment-bin reconciliation lines
+        // created by Calculate Inventory.
+        if PhysInventory and (BinCode = '') then
+            exit(false);
+        // Other lines without zone context keep the adjustment-bin process unless the location allows direct posting.
+        exit(LocationHasEnabledItemJournalZone(LocationCode));
     end;
 
     local procedure LocationHasEnabledItemJournalZone(LocationCode: Code[10]): Boolean
