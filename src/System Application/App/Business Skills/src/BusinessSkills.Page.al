@@ -117,7 +117,7 @@ page 4160 "Business Skills"
             action(Export)
             {
                 Caption = 'Export';
-                ToolTip = 'Export the selected manual skills to a zip file with a SKILL.md file for each skill.';
+                ToolTip = 'Export the selected manual skills to a zip file, either with a <name>/SKILL.md folder or a flat <name>.md file for each skill.';
                 Image = Export;
 
                 trigger OnAction()

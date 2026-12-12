@@ -117,8 +117,45 @@ codeunit 130054 "Business Skill Package Test"
         AssertResult(TempImportBuffer, 'sales/skills/quote-review/SKILL.md', TempImportBuffer.Result::Imported, '');
         AssertResult(TempImportBuffer, 'sales/skills/renamed/skill.md', TempImportBuffer.Result::Warning, 'differs from its folder name');
         AssertResult(TempImportBuffer, 'sales/skills/broken/SKILL.md', TempImportBuffer.Result::Failed, 'is not valid');
-        AssertResult(TempImportBuffer, 'sales/README.md', TempImportBuffer.Result::Skipped, 'not a SKILL.md file');
-        AssertResult(TempImportBuffer, 'loose.md', TempImportBuffer.Result::Warning, 'standard skill layout');
+        AssertResult(TempImportBuffer, 'sales/README.md', TempImportBuffer.Result::Skipped, 'no skill front matter');
+        AssertResult(TempImportBuffer, 'loose.md', TempImportBuffer.Result::Warning, 'Non-standard layout: expected loose/SKILL.md');
+    end;
+
+    [Test]
+    procedure ZipImportFlatMarkdownSkills()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        DataCompression: Codeunit "Data Compression";
+    begin
+        // [SCENARIO] Markdown files with skill front matter are proposed for import wherever they are; documents and skill resources are skipped.
+        Initialize();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'sales/skills/quote-review.md', SkillText('quote-review', 'Quote review'));
+        AddZipEntry(DataCompression, 'sales/price-check.md', SkillText('other-name', 'Price check'));
+        AddZipEntry(DataCompression, 'skills/general-skill.md', SkillText('general-skill', 'General'));
+        AddZipEntry(DataCompression, 'sales/docs/guide.md', '# Guide');
+        AddZipEntry(DataCompression, 'sales/skills/folder-skill/SKILL.md', SkillText('folder-skill', 'Folder skill'));
+        AddZipEntry(DataCompression, 'sales/skills/folder-skill/references/nested.md', SkillText('nested', 'Nested'));
+        AddZipEntry(DataCompression, 'sales/skills/bad-skill.md', SkillText('Bad Skill', 'Bad'));
+        BuildPlan(DataCompression, TempImportBuffer);
+
+        AssertPlan(TempImportBuffer, 'sales/skills/quote-review.md', TempImportBuffer.Action::Import, 'sales');
+        AssertPlan(TempImportBuffer, 'sales/price-check.md', TempImportBuffer.Action::Import, 'sales');
+        AssertPlan(TempImportBuffer, 'skills/general-skill.md', TempImportBuffer.Action::Import, '');
+        AssertPlan(TempImportBuffer, 'sales/docs/guide.md', TempImportBuffer.Action::Skip, 'sales');
+        AssertPlan(TempImportBuffer, 'sales/skills/folder-skill/SKILL.md', TempImportBuffer.Action::Import, 'sales');
+        AssertPlan(TempImportBuffer, 'sales/skills/folder-skill/references/nested.md', TempImportBuffer.Action::Skip, 'sales');
+        AssertPlan(TempImportBuffer, 'sales/skills/bad-skill.md', TempImportBuffer.Action::Import, 'sales');
+
+        Assert.AreEqual(4, PackageImport.ImportPlan(TempImportBuffer), 'The flat and folder skills must be imported.');
+
+        AssertResult(TempImportBuffer, 'sales/skills/quote-review.md', TempImportBuffer.Result::Warning, 'Non-standard layout: expected quote-review/SKILL.md');
+        AssertResult(TempImportBuffer, 'sales/price-check.md', TempImportBuffer.Result::Warning, 'differs from its file name');
+        AssertResult(TempImportBuffer, 'skills/general-skill.md', TempImportBuffer.Result::Warning, 'Non-standard layout');
+        AssertResult(TempImportBuffer, 'sales/docs/guide.md', TempImportBuffer.Result::Skipped, 'no skill front matter');
+        AssertResult(TempImportBuffer, 'sales/skills/folder-skill/SKILL.md', TempImportBuffer.Result::Imported, '');
+        AssertResult(TempImportBuffer, 'sales/skills/folder-skill/references/nested.md', TempImportBuffer.Result::Skipped, 'resource of a skill');
+        AssertResult(TempImportBuffer, 'sales/skills/bad-skill.md', TempImportBuffer.Result::Failed, 'is not valid');
     end;
 
     [Test]
@@ -130,7 +167,8 @@ codeunit 130054 "Business Skill Package Test"
         // [SCENARIO] The user can import a valid Markdown file that is proposed to be skipped, but not an unsupported file.
         Initialize();
         DataCompression.CreateZipArchive();
-        AddZipEntry(DataCompression, 'sales/extra.md', SkillText('extra', 'Extra'));
+        AddZipEntry(DataCompression, 'sales/skills/main/SKILL.md', SkillText('main', 'Main'));
+        AddZipEntry(DataCompression, 'sales/skills/main/extra.md', SkillText('extra', 'Extra'));
         AddZipEntry(DataCompression, 'sales/data.csv', 'a,b');
         BuildPlan(DataCompression, TempImportBuffer);
 
@@ -138,11 +176,12 @@ codeunit 130054 "Business Skill Package Test"
         asserterror TempImportBuffer.Validate(Action, TempImportBuffer.Action::Import);
         Assert.ExpectedError('Only the action of a Markdown or XML file can be changed.');
 
-        FindRow(TempImportBuffer, 'sales/extra.md');
+        FindRow(TempImportBuffer, 'sales/skills/main/extra.md');
+        Assert.AreEqual(TempImportBuffer.Action::Skip, TempImportBuffer.Action, 'A Markdown file in a skill folder must be proposed to be skipped.');
         TempImportBuffer.Validate(Action, TempImportBuffer.Action::Import);
         TempImportBuffer.Modify();
         TempImportBuffer.Reset();
-        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'The overridden file must be imported.');
+        Assert.AreEqual(2, PackageImport.ImportPlan(TempImportBuffer), 'The overridden file must be imported.');
     end;
 
     [Test]
@@ -228,6 +267,48 @@ codeunit 130054 "Business Skill Package Test"
         Assert.AreEqual(2, TempImportBuffer.Count(), 'The exported files must be valid SKILL.md files.');
         TempImportBuffer.SetRange(Action, TempImportBuffer.Action::Import);
         Assert.AreEqual(2, TempImportBuffer.Count(), 'The kebab-case names do not match the existing titles, so both files are proposed for import.');
+    end;
+
+    [Test]
+    procedure FlatExportRoundTrips()
+    var
+        Selection: Record "Business Skill";
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Skill: Record "Business Skill";
+        DataCompression: Codeunit "Data Compression";
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        Entries: List of [Text];
+    begin
+        // [SCENARIO] A flat export writes skills/<skill-name>.md files that import again as the same skills.
+        Initialize();
+        LibraryBusinessSkill.CreateSkill('review-sales', 'Reviews sales', SecretStrSubstNo('First'));
+        LibraryBusinessSkill.CreateSkill('skills', 'Clashing name', SecretStrSubstNo('Second'));
+        Selection.SetRange(Manual, true);
+        Port.BuildExportZip(Selection, TempBlob, true);
+
+        TempBlob.CreateInStream(Input);
+        DataCompression.OpenZipArchive(Input, false);
+        DataCompression.GetEntryList(Entries);
+        DataCompression.CloseZipArchive();
+        Assert.AreEqual(2, Entries.Count(), 'Each skill must have one entry.');
+        Assert.IsTrue(Entries.Contains('skills/review-sales.md'), 'Skills without groups are flat files in the root skills folder.');
+        Assert.IsTrue(Entries.Contains('skills/skills.md'), 'Skill names inside the skills folder do not clash with it.');
+
+        LibraryBusinessSkill.DeleteAll();
+        TempBlob.CreateInStream(Input);
+        PackageImport.AddFile('BusinessSkills.zip', Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+        TempImportBuffer.SetRange(Action, TempImportBuffer.Action::Import);
+        TempImportBuffer.SetRange("Group Code", '');
+        Assert.AreEqual(2, TempImportBuffer.Count(), 'The flat files must be proposed for import without a group.');
+        TempImportBuffer.Reset();
+        Assert.AreEqual(2, PackageImport.ImportPlan(TempImportBuffer), 'The flat files must be imported.');
+
+        Skill.SetRange(Title, 'review-sales');
+        Skill.FindFirst();
+        Assert.AreEqual('Reviews sales', Skill.Description, 'The description must round trip.');
+        Assert.IsTrue(BusinessSkillImpl.ContentEquals(SecretStrSubstNo('First'), BusinessSkillImpl.GetContent(Skill)), 'The content must round trip.');
     end;
 
     [Test]

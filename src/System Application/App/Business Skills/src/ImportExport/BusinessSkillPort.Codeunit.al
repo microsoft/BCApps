@@ -90,15 +90,19 @@ codeunit 4167 "Business Skill Port"
     end;
 
     /// <summary>
-    /// Downloads the selected manual skills as a zip file in the plugin layout.
+    /// Downloads the selected manual skills as a zip file in the plugin layout, with standard skill folders or flat Markdown files.
     /// </summary>
     procedure ExportSkillsToZip(var Skill: Record "Business Skill")
     var
         TempBlob: Codeunit "Temp Blob";
         InStr: InStream;
         FileName: Text;
+        Layout: Integer;
     begin
-        BuildExportZip(Skill, TempBlob);
+        Layout := StrMenu(ExportLayoutOptionsLbl, 1, ExportLayoutQst);
+        if Layout = 0 then
+            exit;
+        BuildExportZip(Skill, TempBlob, Layout = 2);
         TempBlob.CreateInStream(InStr);
         FileName := ZipFileNameTok;
         DownloadFromStream(InStr, '', '', '', FileName);
@@ -129,6 +133,15 @@ codeunit 4167 "Business Skill Port"
     /// skills with groups to skills/&lt;skill-name&gt; in each group folder, which also contains a .claude-plugin/plugin.json manifest.
     /// </summary>
     procedure BuildExportZip(var Skill: Record "Business Skill"; var TempBlob: Codeunit "Temp Blob")
+    begin
+        BuildExportZip(Skill, TempBlob, false);
+    end;
+
+    /// <summary>
+    /// Builds a zip file in the plugin layout. With flat files, each skill is written as skills/&lt;skill-name&gt;.md, at the root for
+    /// skills without groups and in each group folder otherwise; without, as &lt;skill-name&gt;/SKILL.md folders.
+    /// </summary>
+    procedure BuildExportZip(var Skill: Record "Business Skill"; var TempBlob: Codeunit "Temp Blob"; FlatFiles: Boolean)
     var
         DataCompression: Codeunit "Data Compression";
         SkillGroups: Dictionary of [BigInteger, Text];
@@ -147,6 +160,8 @@ codeunit 4167 "Business Skill Port"
                 CheckMarkdownExportable(Skill);
             until Skill.Next() = 0;
         DataCompression.CreateZipArchive();
+        if FlatFiles then
+            UsedNames.Add('/' + SkillsFolderTok);
         if Skill.FindSet() then
             repeat
                 Groups := GetExportGroups(Skill);
@@ -166,13 +181,21 @@ codeunit 4167 "Business Skill Port"
                 Groups.ReadFrom(SkillGroups.Get(Skill.ID));
                 GroupCodes := GetGroupCodes(Groups);
                 if Groups.Count() = 0 then begin
-                    SkillName := GetUniqueName(UsedNames, '', BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok));
-                    AddSkillEntry(DataCompression, Skill, SkillName, GroupCodes, SkillName + '/' + SkillFileNameTok);
+                    if FlatFiles then begin
+                        SkillName := GetUniqueName(UsedNames, SkillsFolderTok, BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok));
+                        AddSkillEntry(DataCompression, Skill, SkillName, GroupCodes, SkillsFolderTok + '/' + SkillName + MarkdownExtensionTok);
+                    end else begin
+                        SkillName := GetUniqueName(UsedNames, '', BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok));
+                        AddSkillEntry(DataCompression, Skill, SkillName, GroupCodes, SkillName + '/' + SkillFileNameTok);
+                    end;
                 end else
                     foreach GroupToken in Groups do begin
                         GroupFolder := GroupFolders.Get(GetGroupText(GroupToken.AsObject(), 'code'));
                         SkillName := GetUniqueName(UsedNames, GroupFolder, BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok));
-                        AddSkillEntry(DataCompression, Skill, SkillName, GroupCodes, GroupFolder + '/skills/' + SkillName + '/' + SkillFileNameTok);
+                        if FlatFiles then
+                            AddSkillEntry(DataCompression, Skill, SkillName, GroupCodes, GroupFolder + '/' + SkillsFolderTok + '/' + SkillName + MarkdownExtensionTok)
+                        else
+                            AddSkillEntry(DataCompression, Skill, SkillName, GroupCodes, GroupFolder + '/' + SkillsFolderTok + '/' + SkillName + '/' + SkillFileNameTok);
                     end;
             until Skill.Next() = 0;
         DataCompression.SaveZipArchive(TempBlob);
@@ -404,6 +427,10 @@ codeunit 4167 "Business Skill Port"
         DescriptionTooLongForExportErr: Label 'Skill %1 cannot be exported because its description has %2 characters, and a SKILL.md description must not exceed %3 characters. Shorten the description and export again.', Comment = '%1 = skill title, %2 = description length, %3 = maximum length';
         ZipFileNameTok: Label 'BusinessSkills.zip', Locked = true;
         SkillFileNameTok: Label 'SKILL.md', Locked = true;
+        SkillsFolderTok: Label 'skills', Locked = true;
+        MarkdownExtensionTok: Label '.md', Locked = true;
+        ExportLayoutQst: Label 'How do you want to export the skills?';
+        ExportLayoutOptionsLbl: Label 'Standard folders (<name>/SKILL.md),Flat files (<name>.md)';
         ManifestPathTok: Label '.claude-plugin/plugin.json', Locked = true;
         SkillFolderFallbackTok: Label 'skill', Locked = true;
         GroupFolderFallbackTok: Label 'group', Locked = true;

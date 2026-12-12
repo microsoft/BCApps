@@ -32,7 +32,7 @@ codeunit 4164 "Business Skill Package Import"
                 AddZip(Input, TempBuffer);
             '.md':
                 begin
-                    AddMarkdown(TempBuffer, FileName, Input, '', '', true, '');
+                    AddMarkdown(TempBuffer, FileName, Input, true, '');
                     ApplyMetadataGroups(TempBuffer, NoManifests, NoManifests, false);
                 end;
             '.xml':
@@ -242,6 +242,7 @@ codeunit 4164 "Business Skill Package Import"
         RootSkillFolders: List of [Text];
         Manifests: Dictionary of [Text, Text];
         ManifestFolders: Dictionary of [Text, Text];
+        SkillFolders: List of [Text];
         Entry: Text;
         EntryPath: Text;
         Segments: List of [Text];
@@ -257,6 +258,9 @@ codeunit 4164 "Business Skill Package Import"
                 if Segments.Count() = 2 then
                     if IsSkillFileName(Segments.Get(2)) and not RootSkillFolders.Contains(Segments.Get(1)) then
                         RootSkillFolders.Add(Segments.Get(1));
+                if (Segments.Count() > 1) and IsSkillFileName(Segments.Get(Segments.Count())) then
+                    if not SkillFolders.Contains(LowerCase(GetDirectory(EntryPath))) then
+                        SkillFolders.Add(LowerCase(GetDirectory(EntryPath)));
                 if IsManifestPath(Segments) then
                     if not Manifests.ContainsKey(Segments.Get(1)) then
                         Manifests.Add(Segments.Get(1), ExtractText(DataCompression, Entry));
@@ -272,9 +276,10 @@ codeunit 4164 "Business Skill Package Import"
             if not IsIgnored(EntryPath, Segments) and not IsManifestPath(Segments) then begin
                 TopFolder := '';
                 if (Segments.Count() > 1) and not RootSkillFolders.Contains(Segments.Get(1)) then
-                    TopFolder := Segments.Get(1);
+                    if not IsRootSkillsFolder(Segments.Get(1), Manifests) then
+                        TopFolder := Segments.Get(1);
                 if GetExtension(EntryPath) = '.md' then
-                    AddZipMarkdown(DataCompression, Entry, EntryPath, Segments, TopFolder, TempBuffer)
+                    AddZipMarkdown(DataCompression, Entry, EntryPath, Segments, TopFolder, SkillFolders, TempBuffer)
                 else
                     AddNotSupported(TempBuffer, EntryPath);
                 if TopFolder <> '' then
@@ -285,43 +290,97 @@ codeunit 4164 "Business Skill Package Import"
         DataCompression.CloseZipArchive();
     end;
 
-    local procedure AddZipMarkdown(var DataCompression: Codeunit "Data Compression"; Entry: Text; EntryPath: Text; Segments: List of [Text]; TopFolder: Text; var TempBuffer: Record "Business Skill Import Buffer" temporary)
+    /// <summary>
+    /// Proposes every Markdown file with skill front matter for import, wherever it is in the zip file. Files without skill front matter
+    /// and files inside the folder of a SKILL.md file (its resources) are proposed to be skipped.
+    /// </summary>
+    local procedure AddZipMarkdown(var DataCompression: Codeunit "Data Compression"; Entry: Text; EntryPath: Text; Segments: List of [Text]; TopFolder: Text; SkillFolders: List of [Text]; var TempBuffer: Record "Business Skill Import Buffer" temporary)
     var
         TempBlob: Codeunit "Temp Blob";
+        BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
         Input: InStream;
         FileName: Text;
-        SkillFolder: Text;
+        IsSkillFile: Boolean;
         ProposeImport: Boolean;
         ProposalReason: Text;
     begin
         DataCompression.ExtractEntry(Entry, TempBlob);
-        TempBlob.CreateInStream(Input, TextEncoding::UTF8);
         FileName := Segments.Get(Segments.Count());
+        IsSkillFile := IsSkillFileName(FileName);
         case true of
-            Segments.Count() = 1:
-                begin
-                    ProposeImport := true;
-                    ProposalReason := NonStandardLayoutLbl;
-                end;
-            (Segments.Count() = 2) and (TopFolder = '') and IsSkillFileName(FileName):
-                begin
-                    ProposeImport := true;
-                    SkillFolder := Segments.Get(1);
-                end;
-            (Segments.Count() = 4) and (TopFolder <> '') and (LowerCase(Segments.Get(2)) = 'skills') and IsSkillFileName(FileName):
-                begin
-                    ProposeImport := true;
-                    SkillFolder := Segments.Get(3);
-                end;
-            (TopFolder = '') or ((Segments.Count() >= 4) and (LowerCase(Segments.Get(2)) = 'skills')):
+            IsSkillFile:
+                ProposeImport := true;
+            IsInSkillFolder(GetDirectory(EntryPath), SkillFolders):
                 ProposalReason := SkillResourceLbl;
-            else
-                ProposalReason := NotInSkillsFolderLbl;
+            else begin
+                TempBlob.CreateInStream(Input, TextEncoding::UTF8);
+                ProposeImport := BusinessSkillMarkdown.HasSkillFrontMatter(Input);
+                if not ProposeImport then
+                    ProposalReason := NoSkillFrontMatterLbl;
+            end;
         end;
-        AddMarkdown(TempBuffer, EntryPath, Input, FileName, SkillFolder, ProposeImport, ProposalReason);
+        TempBlob.CreateInStream(Input, TextEncoding::UTF8);
+        AddMarkdown(TempBuffer, EntryPath, Input, ProposeImport, ProposalReason);
+        if ProposeImport and TempBuffer."Is Valid" then
+            AddLayoutWarnings(TempBuffer, Segments, TopFolder, IsSkillFile);
     end;
 
-    local procedure AddMarkdown(var TempBuffer: Record "Business Skill Import Buffer" temporary; Path: Text; var Input: InStream; FileName: Text; SkillFolder: Text; ProposeImport: Boolean; ProposalReason: Text)
+    local procedure AddLayoutWarnings(var TempBuffer: Record "Business Skill Import Buffer" temporary; Segments: List of [Text]; TopFolder: Text; IsSkillFile: Boolean)
+    var
+        FileName: Text;
+        FirstIndex: Integer;
+        InSkillsFolder: Boolean;
+    begin
+        FileName := Segments.Get(Segments.Count());
+        FirstIndex := 1;
+        if TopFolder <> '' then
+            FirstIndex := 2;
+        if Segments.Count() > FirstIndex then
+            if LowerCase(Segments.Get(FirstIndex)) = SkillsFolderTok then begin
+                FirstIndex += 1;
+                InSkillsFolder := true;
+            end;
+        if not (IsSkillFile and (Segments.Count() - FirstIndex = 1) and ((TopFolder = '') or InSkillsFolder)) then
+            AddWarning(TempBuffer, StrSubstNo(NonStandardLayoutLbl, TempBuffer."Skill Name"));
+        if IsSkillFile then begin
+            if FileName <> SkillFileNameTok then
+                AddWarning(TempBuffer, StrSubstNo(NonStandardFileNameLbl, FileName));
+            if Segments.Count() > 1 then
+                if Segments.Get(Segments.Count() - 1) <> TempBuffer."Skill Name" then
+                    AddWarning(TempBuffer, StrSubstNo(NameMismatchLbl, TempBuffer."Skill Name", Segments.Get(Segments.Count() - 1)));
+        end else
+            if CopyStr(FileName, 1, StrLen(FileName) - StrLen(GetExtension(FileName))) <> TempBuffer."Skill Name" then
+                AddWarning(TempBuffer, StrSubstNo(FileNameMismatchLbl, TempBuffer."Skill Name", FileName));
+        TempBuffer.Modify();
+    end;
+
+    local procedure IsInSkillFolder(Directory: Text; SkillFolders: List of [Text]): Boolean
+    var
+        SkillFolder: Text;
+    begin
+        Directory := LowerCase(Directory);
+        foreach SkillFolder in SkillFolders do
+            if (Directory = SkillFolder) or Directory.StartsWith(SkillFolder + '/') then
+                exit(true);
+        exit(false);
+    end;
+
+    /// <summary>
+    /// A top-level skills folder without a plugin.json holds skills of no group, as in a plugin at the root of the zip file.
+    /// </summary>
+    local procedure IsRootSkillsFolder(Folder: Text; Manifests: Dictionary of [Text, Text]): Boolean
+    begin
+        exit((LowerCase(Folder) = SkillsFolderTok) and not Manifests.ContainsKey(Folder));
+    end;
+
+    local procedure GetDirectory(EntryPath: Text): Text
+    begin
+        if EntryPath.LastIndexOf('/') = 0 then
+            exit('');
+        exit(CopyStr(EntryPath, 1, EntryPath.LastIndexOf('/') - 1));
+    end;
+
+    local procedure AddMarkdown(var TempBuffer: Record "Business Skill Import Buffer" temporary; Path: Text; var Input: InStream; ProposeImport: Boolean; ProposalReason: Text)
     var
         ExistingSkill: Record "Business Skill";
         BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
@@ -352,14 +411,7 @@ codeunit 4164 "Business Skill Package Import"
         TempBuffer."Skill Name" := CopyStr(Name, 1, MaxStrLen(TempBuffer."Skill Name"));
         TempBuffer."Skill Description" := CopyStr(Description, 1, MaxStrLen(TempBuffer."Skill Description"));
         SetMetadataGroupCodes(TempBuffer, FrontMatter);
-        if ProposeImport then begin
-            if ProposalReason <> '' then
-                AddWarning(TempBuffer, ProposalReason);
-            if (FileName <> '') and (FileName <> SkillFileNameTok) and (SkillFolder <> '') then
-                AddWarning(TempBuffer, StrSubstNo(NonStandardFileNameLbl, FileName));
-            if (SkillFolder <> '') and (SkillFolder <> Name) then
-                AddWarning(TempBuffer, StrSubstNo(NameMismatchLbl, Name, SkillFolder));
-        end else
+        if not ProposeImport then
             TempBuffer.Reason := CopyStr(ProposalReason, 1, MaxStrLen(TempBuffer.Reason));
 
         ExistingSkill.SetRange(Title, TempBuffer."Skill Name");
@@ -644,11 +696,13 @@ codeunit 4164 "Business Skill Package Import"
 
     var
         SkillFileNameTok: Label 'SKILL.md', Locked = true;
-        NonStandardLayoutLbl: Label 'The file is not in the standard skill layout <skill-name>/SKILL.md.';
+        SkillsFolderTok: Label 'skills', Locked = true;
+        NonStandardLayoutLbl: Label 'Non-standard layout: expected %1/SKILL.md.', Comment = '%1 = skill name';
         NonStandardFileNameLbl: Label 'The skill file is named %1 instead of SKILL.md.', Comment = '%1 = file name';
         NameMismatchLbl: Label 'The skill name %1 differs from its folder name %2.', Comment = '%1 = skill name, %2 = folder name';
+        FileNameMismatchLbl: Label 'The skill name %1 differs from its file name %2.', Comment = '%1 = skill name, %2 = file name';
         SkillResourceLbl: Label 'The file is a resource of a skill, not a skill.';
-        NotInSkillsFolderLbl: Label 'The file is not a SKILL.md file in the skills folder of a group.';
+        NoSkillFrontMatterLbl: Label 'The file has no skill front matter with a name and description.';
         NotSupportedLbl: Label 'Only Markdown skill files are imported.';
         DuplicateLbl: Label 'A skill named %1 already exists. Choose Import to create another skill or Update existing to replace it.', Comment = '%1 = skill name';
         SameNameLbl: Label 'A skill with this name is also in: %1.', Comment = '%1 = list of groups';

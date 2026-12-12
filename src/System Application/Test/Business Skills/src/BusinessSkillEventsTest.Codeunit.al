@@ -323,6 +323,49 @@ codeunit 130053 "Business Skill Events Test"
     end;
 
     [Test]
+    procedure FlatExportGroupsRoundTripThroughZip()
+    var
+        Selection: Record "Business Skill";
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Recorder: Codeunit "Business Skill Events Test";
+        DataCompression: Codeunit "Data Compression";
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        Entries: List of [Text];
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] A flat export writes <group>/skills/<skill-name>.md and the groups are passed to OnAfterImportSkill when the zip file is imported.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Review Sales', SecretStrSubstNo('Body'));
+        Recorder.SetExportGroup('FIN', 'Finance');
+        BindSubscription(Recorder);
+        Selection.SetRange(ID, SkillId);
+        Port.BuildExportZip(Selection, TempBlob, true);
+
+        TempBlob.CreateInStream(Input);
+        DataCompression.OpenZipArchive(Input, false);
+        DataCompression.GetEntryList(Entries);
+        DataCompression.CloseZipArchive();
+        Assert.IsTrue(Entries.Contains('fin/.claude-plugin/plugin.json'), 'Each group must have a plugin manifest.');
+        Assert.IsTrue(Entries.Contains('fin/skills/review-sales.md'), 'The skill must be a flat file in the skills folder of its group.');
+        Assert.AreEqual(2, Entries.Count(), 'The zip file must contain only the manifest and the skill.');
+
+        TempBlob.CreateInStream(Input);
+        PackageImport.AddFile('BusinessSkills.zip', Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+        TempImportBuffer.SetRange("Is Skill File", true);
+        TempImportBuffer.FindFirst();
+        TempImportBuffer.Validate(Action, TempImportBuffer.Action::Import);
+        TempImportBuffer.Modify();
+        TempImportBuffer.Reset();
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'The exported skill must be imported.');
+        UnbindSubscription(Recorder);
+
+        Assert.AreEqual('FIN', GetJsonText(GetGroup(Recorder.GetImportedGroups(), 0), 'code'), 'The group code must round trip.');
+        Assert.AreEqual('Finance', GetJsonText(GetGroup(Recorder.GetImportedGroups(), 0), 'name'), 'The group name must round trip.');
+    end;
+
+    [Test]
     procedure MetadataGroupsOverrideFolderGroup()
     var
         TempImportBuffer: Record "Business Skill Import Buffer" temporary;

@@ -173,9 +173,15 @@ Direct table writes, history-version deletion and reads do not raise these event
   and single inner hyphens, and `description` is 1-1024 characters. The body supplies
   the instructions and front matter `metadata.version` the version. Invalid files fail.
 - Zip files use the plugin layout: `<group>/.claude-plugin/plugin.json` (optional) and
-  `<group>/skills/<skill>/SKILL.md`; skill folders at the zip root belong to General.
-  A name that differs from its folder, a lowercase `skill.md` and loose Markdown files
-  are imported with a warning. Other files are listed as not imported; OS metadata is ignored.
+  `<group>/skills/<skill>/SKILL.md`; skill folders at the zip root, or under a top-level
+  `skills/` folder without `plugin.json`, belong to General. Flat `<skill>.md` files with
+  skill front matter are imported from anywhere in the zip (for example
+  `<group>/skills/<skill>.md`, `<group>/<skill>.md` or `<skill>.md`) with the warning
+  "Non-standard layout: expected <name>/SKILL.md". A name that differs from its folder or
+  file name and a lowercase `skill.md` are imported with a warning. Markdown files without
+  skill front matter and Markdown resources inside a SKILL.md folder are proposed as Skip
+  (overridable); front matter that is present but invalid fails the file. Other files are
+  listed as not imported; OS metadata is ignored.
 - Before importing, a review page lists every file with its proposed group, action and
   reason. Groups from front matter are shown with the reason "From skill metadata
   (overrides folder)"; if they differ from the zip folder, a warning is shown and the
@@ -187,7 +193,10 @@ Direct table writes, history-version deletion and reads do not raise these event
   inside an outer transaction. New skills are created as inactive manual skills.
 - Export is manual-only. The list exports a zip in the same plugin layout, with one
   `plugin.json` per group and a skill copied into each of its groups; folder names are the
-  kebab-cased title, with a numeric suffix on clashes. Version and active state are
+  kebab-cased title, with a numeric suffix on clashes. The user chooses the layout:
+  standard folders (`<name>/SKILL.md`, the default) or flat files (`skills/<name>.md` at the
+  root for General and `<group>/skills/<name>.md` for groups), which import back the same
+  way. Version and active state are
   written as strings under front matter `metadata`. The card exports one SKILL.md.
   Titles do not round-trip losslessly. A skill whose description exceeds 1024
   characters fails the SKILL.md or zip export with an error naming it, before any file

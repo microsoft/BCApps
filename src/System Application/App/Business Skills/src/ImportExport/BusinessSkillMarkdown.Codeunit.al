@@ -76,6 +76,37 @@ codeunit 4168 "Business Skill Markdown"
     end;
 
     /// <summary>
+    /// Returns whether a Markdown file starts with front matter meant to describe a skill: front matter with a name or description,
+    /// or front matter that cannot be read. Files without front matter, such as README files, are not skills.
+    /// </summary>
+    procedure HasSkillFrontMatter(var Input: InStream): Boolean
+    var
+        FrontMatter: JsonObject;
+        Header: TextBuilder;
+        Line: Text;
+    begin
+        if Input.EOS() then
+            exit(false);
+        Input.ReadText(Line);
+        if Line.StartsWith(ByteOrderMark()) then
+            Line := Line.Substring(2);
+        if Line.TrimEnd() <> FrontmatterDelimiterTok then
+            exit(false);
+        while not Input.EOS() do begin
+            Input.ReadText(Line);
+            if Line.TrimEnd() = FrontmatterDelimiterTok then begin
+                if Header.ToText().Trim() = '' then
+                    exit(false);
+                if not FrontMatter.ReadFromYaml(Header.ToText()) then
+                    exit(true);
+                exit(FrontMatter.Contains(NameKeyTok) or FrontMatter.Contains(DescriptionKeyTok));
+            end;
+            Header.AppendLine(Line);
+        end;
+        exit(true);
+    end;
+
+    /// <summary>
     /// Returns whether the name is 1 to 64 characters of lowercase letters, digits and single hyphens that do not start or end the name.
     /// </summary>
     procedure IsValidSkillName(Name: Text): Boolean
