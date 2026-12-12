@@ -1,5 +1,26 @@
 # Todo: Missing documentation of the expense agent module.
 
+# Expense Agent policy itemization capability
+
+The `microsoft/expense/beta` API always returns the `expenseCapabilities` entry
+`ITEMIZATIONFORPOLICIES` with `isEnabled: true`. Capability names use the
+existing uppercase Code field format. It indicates support for itemization
+driven by enabled category policies with nonblank policy text, except for
+mileage and per diem expenses. It doesn't indicate whether a particular
+expense requires itemization and doesn't depend on the **Evaluate Policies**
+setting.
+
+Rule validation reports missing itemization only when **Expense Detail Required**
+is **Itemize**, not when itemization applies only because of a category policy.
+Existing itemizations still undergo currency validation.
+
+The `expenses` API exposes the read-only boolean `supportsItemization`. It's
+true when the expense's detail requirement is **Itemize** or a category policy
+makes itemization applicable. It's false for mileage, per diem, or an expense
+without either condition. This indicates itemization applicability, not whether
+the expense's current status permits editing. Other child-record validations,
+such as requiring a subcategory for explicit **Itemize**, still apply.
+
 # Expense Agent no-receipt API
 
 The `microsoft/expense/beta` API exposes no-receipt support through the
@@ -85,6 +106,11 @@ expenses({id})/Microsoft.NAV.cancelNoReceiptDeclaration
 Cancellation also requires an Open, unreported expense. It removes only the
 generated declaration, clears its metadata, and recomputes the automatic
 exemption. Both actions use the existing updated-entity action result.
+
+An expense that is **Receipt not needed** can still be declared lost. The
+declaration switches it to **Lost Receipt** and is kept while it stays current,
+also when the expense is added to a report. Cancelling it restores
+**Receipt not needed**.
 
 Changing category, currency, date, amount, description, or reason makes a
 declaration stale. If proof is still required, the **Lost Receipt** type and
