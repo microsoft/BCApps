@@ -123,7 +123,6 @@ codeunit 130560 "Library - Agent"
     /// <summary>
     /// Writes the turn to output for an agent test including task details, success status, and error reason.
     /// Sets the answer used for evaluation in the AI Test Context.
-    /// Failed turns stopped by the system include the system stop and available terminal-step errors before the caller's validation failure.
     /// </summary>
     /// <param name="AgentTask">The agent task to write to output.</param>
     /// <param name="TurnSuccessful">Whether the turn completed successfully.</param>
@@ -322,7 +321,7 @@ codeunit 130560 "Library - Agent"
     /// Writes the turn output and determines if the test should continue to the next turn.
     /// Calls Commit() after writing output.
     /// Validates that the task did not pause for an unexpected intervention (no intervention_request in expected_data).
-    /// For a failed turn stopped by the system, raises the system-stop diagnostic after writing output.
+    /// For a failed turn stopped by the system, records the task status before the caller's validation failure and raises the system-stop diagnostic after writing output.
     /// Successful turns are not reclassified, allowing tests that explicitly expect a system stop.
     /// </summary>
     /// <param name="AgentTask">The agent task for the current turn.</param>

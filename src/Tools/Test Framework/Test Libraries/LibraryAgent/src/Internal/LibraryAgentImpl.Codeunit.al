@@ -103,11 +103,6 @@ codeunit 130561 "Library - Agent Impl."
     end;
 
     procedure WriteTurnToOutput(var AgentTask: Record "Agent Task"; TurnSuccessful: Boolean; ErrorReason: Text)
-    begin
-        WriteTurnOutput(AgentTask, TurnSuccessful, ErrorReason);
-    end;
-
-    local procedure WriteTurnOutput(var AgentTask: Record "Agent Task"; TurnSuccessful: Boolean; var ErrorReason: Text)
     var
         AITTestContext: Codeunit "AIT Test Context";
         AgentOutputText: Codeunit "Test Output Json";
@@ -117,7 +112,6 @@ codeunit 130561 "Library - Agent Impl."
         EnsureIsTest();
         AgentOutputText.Initialize();
         WriteTaskToOutput(AgentTask, AgentOutputText);
-        ErrorReason := GetTurnErrorReason(AgentTask, TurnSuccessful, ErrorReason, AgentOutputText.AsJsonToken().AsObject());
 
         TestJsonObject.ReadFrom('{}');
         TestJsonObject.Add('success', TurnSuccessful);
@@ -126,95 +120,6 @@ codeunit 130561 "Library - Agent Impl."
         TestJsonObject.WriteTo(AnswerText);
 
         AITTestContext.SetAnswerForQnAEvaluation(AnswerText);
-    end;
-
-    procedure GetTurnErrorReason(AgentTask: Record "Agent Task"; TurnSuccessful: Boolean; ErrorReason: Text; TaskDetails: JsonObject): Text
-    var
-        SystemStopReason: Text;
-        StopDetails: Text;
-    begin
-        EnsureIsTest();
-        if TurnSuccessful or (AgentTask.Status <> AgentTask.Status::"Stopped by System") then
-            exit(ErrorReason);
-
-        SystemStopReason := StrSubstNo(TaskStoppedBySystemErr, AgentTask.ID);
-        StopDetails := GetLastStepErrors(TaskDetails);
-        if StopDetails <> '' then
-            SystemStopReason += ' ' + StopDetails;
-        if ErrorReason <> '' then
-            SystemStopReason += ' ' + StrSubstNo(TurnValidationFailureErr, ErrorReason);
-        exit(SystemStopReason);
-    end;
-
-    local procedure GetLastStepErrors(TaskDetails: JsonObject): Text
-    var
-        Timeline: JsonToken;
-        LastTimeline: JsonToken;
-        Steps: JsonToken;
-        LastStep: JsonToken;
-        Annotations: JsonToken;
-        Annotation: JsonToken;
-        AnnotationObject: JsonObject;
-        Errors: TextBuilder;
-        MessageText: Text;
-        CodeText: Text;
-        DetailsText: Text;
-    begin
-        // Earlier errors may have been recovered from; only report annotations on the terminal step.
-        if not TaskDetails.Get('timeline', Timeline) then
-            exit('');
-        if not Timeline.IsArray() then
-            exit('');
-        if Timeline.AsArray().Count() = 0 then
-            exit('');
-        if not Timeline.AsArray().Get(Timeline.AsArray().Count() - 1, LastTimeline) then
-            exit('');
-        if not LastTimeline.IsObject() then
-            exit('');
-        if not LastTimeline.AsObject().Get('steps', Steps) then
-            exit('');
-        if not Steps.IsArray() then
-            exit('');
-        if Steps.AsArray().Count() = 0 then
-            exit('');
-        if not Steps.AsArray().Get(Steps.AsArray().Count() - 1, LastStep) then
-            exit('');
-        if not LastStep.IsObject() then
-            exit('');
-        if not LastStep.AsObject().Get('annotations', Annotations) then
-            exit('');
-        if not Annotations.IsArray() then
-            exit('');
-
-        foreach Annotation in Annotations.AsArray() do
-            if Annotation.IsObject() then begin
-                AnnotationObject := Annotation.AsObject();
-                if GetDiagnosticText(AnnotationObject, 'severity') = 'Error' then begin
-                    MessageText := GetDiagnosticText(AnnotationObject, 'message');
-                    CodeText := GetDiagnosticText(AnnotationObject, 'code');
-                    DetailsText := GetDiagnosticText(AnnotationObject, 'details');
-                    if CodeText <> '' then
-                        Errors.Append('[' + CodeText + '] ');
-                    if MessageText <> '' then
-                        Errors.Append(MessageText + ' ');
-                    if DetailsText <> '' then
-                        Errors.Append(DetailsText + ' ');
-                end;
-            end;
-        exit(Errors.ToText().Trim());
-    end;
-
-    local procedure GetDiagnosticText(Diagnostic: JsonObject; PropertyName: Text): Text
-    var
-        Value: JsonToken;
-    begin
-        if not Diagnostic.Get(PropertyName, Value) then
-            exit('');
-        if not Value.IsValue() then
-            exit('');
-        if Value.AsValue().IsNull() or Value.AsValue().IsUndefined() then
-            exit('');
-        exit(Value.AsValue().AsText());
     end;
 
     procedure WriteTaskToOutput(var AgentTask: Record "Agent Task"; var AgentTaskTestOutput: Codeunit "Test Output Json")
@@ -688,19 +593,38 @@ codeunit 130561 "Library - Agent Impl."
     procedure FinalizeTurn(var AgentTask: Record "Agent Task"; TurnSuccessful: Boolean; ErrorReason: Text) Continue: Boolean
     var
         AITTestContext: Codeunit "AIT Test Context";
+        SystemStopError: Text;
+        OutputErrorReason: Text;
     begin
         EnsureIsTest();
-        WriteTurnOutput(AgentTask, TurnSuccessful, ErrorReason);
+        OutputErrorReason := ErrorReason;
+        if not TurnSuccessful then
+            SystemStopError := GetSystemStopError(AgentTask);
+        if SystemStopError <> '' then begin
+            OutputErrorReason := SystemStopError;
+            if ErrorReason <> '' then
+                OutputErrorReason += ' ' + StrSubstNo(TurnValidationFailureErr, ErrorReason);
+        end;
+
+        WriteTurnToOutput(AgentTask, TurnSuccessful, OutputErrorReason);
         Commit();
 
-        if (not TurnSuccessful) and (AgentTask.Status = AgentTask.Status::"Stopped by System") then
-            Error(ErrorReason);
+        if SystemStopError <> '' then
+            Error(TaskStoppedBySystemErr, AgentTask.ID);
 
         ValidateInterventionExpectation(AgentTask);
         if not TurnSuccessful then
             exit(false);
 
         exit(AITTestContext.NextTurn());
+    end;
+
+    local procedure GetSystemStopError(AgentTask: Record "Agent Task"): Text
+    begin
+        if AgentTask.Status = AgentTask.Status::"Stopped by System" then
+            exit(StrSubstNo(TaskStoppedBySystemErr, AgentTask.ID));
+
+        exit('');
     end;
 
     local procedure ValidateInterventionExpectation(AgentTask: Record "Agent Task")

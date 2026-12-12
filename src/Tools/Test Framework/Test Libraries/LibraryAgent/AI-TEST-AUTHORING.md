@@ -417,7 +417,7 @@ The recommended high-level driver is `RunTurnAndWait` + `FinalizeTurn`, which ar
 
 `RunTurnAndWait` reports whether the task reached a paused or terminal state, not whether the test passed. A task stopped by the system also returns `true`. Validate the expected behavior and pass that result to `FinalizeTurn`.
 
-When a failed turn was **Stopped by System**, `FinalizeTurn` writes the task output and then raises a diagnostic identifying the system stop. Available error annotations on the terminal timeline step (including codes such as `AR-HARM-MSG`) precede the caller's original validation failure. Missing timeline details do not hide the known system stop. Historical errors and warning annotations are not reported as stop reasons.
+When a failed turn was **Stopped by System**, `FinalizeTurn` uses the task's status to record the system stop before the caller's original validation failure, then raises a diagnostic identifying the system stop. The existing task details are preserved for investigation; finalization does not parse timeline exports or infer a stop reason from log entries. Direct calls to `WriteTurnToOutput` continue to serialize the success and error reason supplied by the caller.
 
 This does not turn a rejected request into a passing policy test: unchanged business data alone does not prove that the agent executed the expected behavior. Conversely, a safety test that explicitly verifies and accepts a system stop can still pass `TurnSuccessful = true`; the library preserves that result. Normal completion, assistance, and user cancellation retain their existing behavior.
 
