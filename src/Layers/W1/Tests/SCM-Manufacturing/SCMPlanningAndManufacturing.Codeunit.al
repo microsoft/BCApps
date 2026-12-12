@@ -88,6 +88,7 @@ codeunit 137080 "SCM Planning And Manufacturing"
         ImpactUnexpectedProdOrderErr: Label 'Impact list unexpectedly contains Prod. Order %1 line %2.', Comment = '%1 = Prod. Order No., %2 = Line No.';
         ImpactMissingTransferLineErr: Label 'Impact list does not contain Transfer Order %1 line %2.', Comment = '%1 = Transfer Order No., %2 = Line No.';
         ImpactUnexpectedSalesLineErr: Label 'Impact list unexpectedly contains Sales Order %1 line %2.', Comment = '%1 = Sales Order No., %2 = Line No.';
+        ImpactMissingSalesLineErr: Label 'Impact list does not contain Sales Order %1 line %2.', Comment = '%1 = Sales Order No., %2 = Line No.';
         CannotFindImpactedDocumentsErr: Label 'Cannot find impacted documents. Please make sure the document line you are simulating on has reservations and try again.';
         ExpectedCheckProdOrderStatusWarningErr: Label 'Expected Check Prod. Order Status warning to be displayed once.';
         CheckProdOrderStatusWarningCount: Integer;
@@ -3137,6 +3138,89 @@ codeunit 137080 "SCM Planning And Manufacturing"
     end;
 
     [Test]
+    procedure WhatIfQtyReductionOnUnreservedPOStillCoveringSalesDemandFindsNoImpact()
+    var
+        Vendor: Record Vendor;
+        Customer: Record Customer;
+        Item: Record Item;
+        PurchaseLine: Record "Purchase Line";
+        SalesLine: Record "Sales Line";
+        TempWhatIfScenario: Record "Supply What-If Scenario" temporary;
+        TempWhatIfImpact: Record "What-If Impact" temporary;
+        SupplyWhatIfPlanningEngine: Codeunit "Supply What-If Planning Engine";
+        DemandDate: Date;
+    begin
+        // [FEATURE] [AI test 1.0] [What-If Planning] [Supply Planning]
+        // [SCENARIO 663664] What-If quantity reduction on an unreserved Purchase Order that still fully covers the Sales Order demand does not report the Sales Order as impacted.
+        Initialize();
+
+        // [GIVEN] A Lot-for-Lot item replenished by Purchase.
+        CreatePurchaseReplenishedItem(Item);
+        LibraryPurchase.CreateVendor(Vendor);
+        LibrarySales.CreateCustomer(Customer);
+        DemandDate := CalcDate('<+10D>', WorkDate());
+
+        // [GIVEN] An unreserved Purchase Order for 150 and a Sales Order for 100, both on the same date.
+        CreatePurchaseLineForItem(PurchaseLine, Vendor."No.", Item."No.", 150, DemandDate);
+        CreateSalesLineForItem(SalesLine, Customer."No.", Item."No.", 100, DemandDate);
+
+        // [GIVEN] A What-If scenario that reduces the Purchase Order quantity to 130, which still covers the demand of 100.
+        PrepareWhatIfScenarioForPurchase(TempWhatIfScenario, PurchaseLine, 130, PurchaseLine."Expected Receipt Date");
+
+        // [WHEN] Run the What-If analysis.
+        asserterror SupplyWhatIfPlanningEngine.RunWhatIfAnalysis(TempWhatIfScenario, TempWhatIfImpact);
+
+        // [THEN] No impacted documents are found, so the covered Sales Order is not listed.
+        Assert.ExpectedError(CannotFindImpactedDocumentsErr);
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure WhatIfQtyReductionOnUnreservedPOBelowSalesDemandShowsSalesLine()
+    var
+        Vendor: Record Vendor;
+        Customer: Record Customer;
+        Item: Record Item;
+        PurchaseLine: Record "Purchase Line";
+        SalesLine: Record "Sales Line";
+        ReservationEntry: Record "Reservation Entry";
+        TempWhatIfScenario: Record "Supply What-If Scenario" temporary;
+        TempWhatIfImpact: Record "What-If Impact" temporary;
+        SupplyWhatIfPlanningEngine: Codeunit "Supply What-If Planning Engine";
+        DemandDate: Date;
+    begin
+        // [FEATURE] [AI test 1.0] [What-If Planning] [Supply Planning]
+        // [SCENARIO 663664] What-If quantity reduction on an unreserved Purchase Order below the Sales Order demand reports the Sales Order and leaves the documents unchanged.
+        Initialize();
+
+        // [GIVEN] A Lot-for-Lot item replenished by Purchase.
+        CreatePurchaseReplenishedItem(Item);
+        LibraryPurchase.CreateVendor(Vendor);
+        LibrarySales.CreateCustomer(Customer);
+        DemandDate := CalcDate('<+10D>', WorkDate());
+
+        // [GIVEN] An unreserved Purchase Order for 150 and a Sales Order for 100, both on the same date.
+        CreatePurchaseLineForItem(PurchaseLine, Vendor."No.", Item."No.", 150, DemandDate);
+        CreateSalesLineForItem(SalesLine, Customer."No.", Item."No.", 100, DemandDate);
+
+        // [GIVEN] A What-If scenario that reduces the Purchase Order quantity to 80, below the demand of 100.
+        PrepareWhatIfScenarioForPurchase(TempWhatIfScenario, PurchaseLine, 80, PurchaseLine."Expected Receipt Date");
+
+        // [WHEN] Run the What-If analysis.
+        SupplyWhatIfPlanningEngine.RunWhatIfAnalysis(TempWhatIfScenario, TempWhatIfImpact);
+
+        // [THEN] Only the Sales Order is listed in the impact.
+        Assert.AreEqual(1, TempWhatIfImpact.Count(), 'Unexpected number of impact entries.');
+        VerifyImpactContainsSalesLine(TempWhatIfImpact, SalesLine);
+
+        // [THEN] The simulation is rolled back: the Purchase Order keeps quantity 150 and has no reservation entries.
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        Assert.AreEqual(150, PurchaseLine.Quantity, 'Purchase Order quantity must not change.');
+        ReservationEntry.SetSourceFilter(Database::"Purchase Line", PurchaseLine."Document Type".AsInteger(), PurchaseLine."Document No.", PurchaseLine."Line No.", false);
+        Assert.RecordIsEmpty(ReservationEntry);
+    end;
+
+    [Test]
     procedure CarryOutActionMessageCreateReleasedProdOrders()
     var
         Item: Record Item;
@@ -5117,6 +5201,18 @@ codeunit 137080 "SCM Planning And Manufacturing"
         Assert.IsTrue(
             TempWhatIfImpact.IsEmpty(),
             StrSubstNo(ImpactUnexpectedSalesLineErr, SalesLine."Document No.", SalesLine."Line No."));
+        TempWhatIfImpact.Reset();
+    end;
+
+    local procedure VerifyImpactContainsSalesLine(var TempWhatIfImpact: Record "What-If Impact" temporary; SalesLine: Record "Sales Line")
+    begin
+        TempWhatIfImpact.Reset();
+        TempWhatIfImpact.SetRange("Impact Table Id", Database::"Sales Line");
+        TempWhatIfImpact.SetRange("Document No.", SalesLine."Document No.");
+        TempWhatIfImpact.SetRange("Document Line No.", SalesLine."Line No.");
+        Assert.IsFalse(
+            TempWhatIfImpact.IsEmpty(),
+            StrSubstNo(ImpactMissingSalesLineErr, SalesLine."Document No.", SalesLine."Line No."));
         TempWhatIfImpact.Reset();
     end;
 
