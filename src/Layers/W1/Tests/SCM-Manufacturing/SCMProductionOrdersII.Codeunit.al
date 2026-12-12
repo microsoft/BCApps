@@ -3603,7 +3603,7 @@ codeunit 137072 "SCM Production Orders II"
         // [SCENARIO 429057] Gen. Prod. Posting Group is not changed when validating Item No. for output journal filled in with Explode Routing
         Initialize();
 
-        // [GIVEN] Item with "Gen. Prod. Posting Group" = "X" 
+        // [GIVEN] Item with "Gen. Prod. Posting Group" = "X"
         LibraryInventory.CreateItem(Item);
 
         // [GIVEN] Mock output journal line with "Gen. Prod. Posting Group" = "Y"
@@ -3703,7 +3703,7 @@ codeunit 137072 "SCM Production Orders II"
         // [GIVEN] Component item "C".
         LibraryInventory.CreateItem(CompItem);
 
-        // [GIVEN] Production BOM with two lines - 
+        // [GIVEN] Production BOM with two lines -
         // [GIVEN] 1st line: item = "C", quantity per = 2, calculation formula = <blank>.
         // [GIVEN] 2nd line: item = "C", quantity per = 100, calculation formula = "Fixed Quantity".
         LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, CompItem."Base Unit of Measure");
@@ -3761,7 +3761,7 @@ codeunit 137072 "SCM Production Orders II"
         // [GIVEN] Component item "C".
         LibraryInventory.CreateItem(CompItem);
 
-        // [GIVEN] Production BOM with two lines - 
+        // [GIVEN] Production BOM with two lines -
         // [GIVEN] 1st line: item = "C", quantity per = 2, calculation formula = <blank>.
         // [GIVEN] 2nd line: item = "C", quantity per = 100, calculation formula = "Fixed Quantity".
         LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, CompItem."Base Unit of Measure");
@@ -4257,7 +4257,7 @@ codeunit 137072 "SCM Production Orders II"
         // [GIVEN] Create and Certified Production BOM
         CreateCertifiedProductionBOM(ProductionBOMHeader, Level1Item);
 
-        // [GIVEN] Create and Certify Routing        
+        // [GIVEN] Create and Certify Routing
         CreateAndCertifiyRouting(RoutingHeader);
 
         // [GIVEN] Update Production BOM and Routing on Item
@@ -4273,7 +4273,7 @@ codeunit 137072 "SCM Production Orders II"
         // Set to calculate MPS
         LibraryVariableStorage.Enqueue(true);
 
-        // [GIVEN] Carry Out Planning Worksheet as Firm Planned Production Order.        
+        // [GIVEN] Carry Out Planning Worksheet as Firm Planned Production Order.
         CalcRegenPlanForPlanningWorksheetPage(PlanningWorksheet, Level0Item."No.", Level1Item."No.", false);
 
         // [GIVEN] Accept Action Message for Requisition Lines
@@ -5068,8 +5068,8 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         NewSetupTime: Decimal;
     begin
-        // [SCENARIO 532972] When Stan increases Setup Time which increases the total duration 
-        // Of setup-wait-move operations in Prod. Order Routing Line having "Schedule Manually" 
+        // [SCENARIO 532972] When Stan increases Setup Time which increases the total duration
+        // Of setup-wait-move operations in Prod. Order Routing Line having "Schedule Manually"
         // Set to true then no error occurs.
         Initialize();
 
@@ -5263,7 +5263,7 @@ codeunit 137072 "SCM Production Orders II"
         // [GIVEN] Create and Certified Production BOM
         CreateCertifiedProductionBOM(ProductionBOMHeader, Level1Item);
 
-        // [GIVEN] Create and Certify Routing        
+        // [GIVEN] Create and Certify Routing
         CreateAndCertifiyRouting(RoutingHeader);
 
         // [GIVEN] Update Production BOM and Routing on Item
@@ -5279,7 +5279,7 @@ codeunit 137072 "SCM Production Orders II"
         // Set to calculate MPS
         LibraryVariableStorage.Enqueue(true);
 
-        // [GIVEN] Carry Out Planning Worksheet as Firm Planned Production Order.        
+        // [GIVEN] Carry Out Planning Worksheet as Firm Planned Production Order.
         CalcRegenPlanForPlanningWorksheetPage(PlanningWorksheet, Level0Item."No.", Level1Item."No.", false);
 
         // [GIVEN] Accept Action Message for Requisition Lines
@@ -5597,15 +5597,15 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderLine: Record "Prod. Order Line";
         WarehouseActivityHeader: Record "Warehouse Activity Header";
     begin
-        // [SCENARIO 561739] When run Get Warehouse Documents action from Put-away Worksheet, it shows 
-        // the Warehouse Put-away which is created by posting Production Journal from a Released 
+        // [SCENARIO 561739] When run Get Warehouse Documents action from Put-away Worksheet, it shows
+        // the Warehouse Put-away which is created by posting Production Journal from a Released
         // Production Order having no Location Code on its header and then deleted.
         Initialize();
 
         // [GIVEN] Create an Item.
         LibraryInventory.CreateItem(Item);
 
-        // [GIVEN] Create a Location with Inventory Posting Setup and 
+        // [GIVEN] Create a Location with Inventory Posting Setup and
         // Validate Bin Mandatory, Prod. Output Whse. Handling.
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
         Location.Validate("Bin Mandatory", true);
@@ -5644,7 +5644,7 @@ codeunit 137072 "SCM Production Orders II"
         LibraryVariableStorage.Enqueue(Format(ProductionOrder."No."));
         CreatePutawayFromPutawayWorksheet(Location);
 
-        // [THEN] Document No. in Whse. PutAway Doc Selection Page is equal 
+        // [THEN] Document No. in Whse. PutAway Doc Selection Page is equal
         // to Document No. of Prod. Order Line in WhsePutAwayDocSelectionPageHandler.
     end;
 
@@ -5657,21 +5657,21 @@ codeunit 137072 "SCM Production Orders II"
         ProductionOrder: Record "Production Order";
         ProdOrderLine: Record "Prod. Order Line";
     begin
-        // [SCENARIO 563092] If a Location having Warehouse Put-away in Prod. Output Whse. Handling field is 
-        // selected on Prod. Order Line and Stan changes the Location Code on Production 
+        // [SCENARIO 563092] If a Location having Warehouse Put-away in Prod. Output Whse. Handling field is
+        // selected on Prod. Order Line and Stan changes the Location Code on Production
         // Order to another Location or as blank then it gives error and vice versa.
         Initialize();
 
         // [GIVEN] Create an Item.
         LibraryInventory.CreateItem(Item);
 
-        // [GIVEN] Create a Location with Inventory Posting Setup and 
+        // [GIVEN] Create a Location with Inventory Posting Setup and
         // Validate Prod. Output Whse. Handling.
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location[1]);
         Location[1].Validate("Prod. Output Whse. Handling", Location[1]."Prod. Output Whse. Handling"::"Warehouse Put-away");
         Location[1].Modify(true);
 
-        // [GIVEN] Create a Location with Inventory Posting Setup and 
+        // [GIVEN] Create a Location with Inventory Posting Setup and
         // Validate Prod. Output Whse. Handling.
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location[2]);
         Location[2].Validate("Prod. Output Whse. Handling", Location[2]."Prod. Output Whse. Handling"::"Warehouse Put-away");
@@ -5748,7 +5748,7 @@ codeunit 137072 "SCM Production Orders II"
         ReleasedProductionOrder: TestPage "Released Production Order";
         WhsePutAwayNo: Code[20];
     begin
-        // [SCENARIO 563074] When Create Warehouse Put-away from Released Production Order page 
+        // [SCENARIO 563074] When Create Warehouse Put-away from Released Production Order page
         // then it displays confirm message and Warehouse Put-away No. has been created message.
         Initialize();
 
@@ -5826,7 +5826,7 @@ codeunit 137072 "SCM Production Orders II"
         ReleasedProductionOrder: TestPage "Released Production Order";
         FinishedProductionOrder: TestPage "Finished Production Order";
     begin
-        // [SCENARIO 562948] When Stan runs Reopen Finished Prod. Order action from a Finished Production Order having 
+        // [SCENARIO 562948] When Stan runs Reopen Finished Prod. Order action from a Finished Production Order having
         // Finished Quantity equal to 0 in any of its Prod. Order Line then it gives error that
         // this production order cannot be reopened.
         Initialize();
@@ -5939,7 +5939,7 @@ codeunit 137072 "SCM Production Orders II"
         ReleasedProductionOrder: TestPage "Released Production Order";
         Quantity: Decimal;
     begin
-        // [SCENARIO 321914] Quantity in Warehouse Pick Lines can be entered more than the Quantity of 
+        // [SCENARIO 321914] Quantity in Warehouse Pick Lines can be entered more than the Quantity of
         // Prod. Order Component if Allow Whse. Overpick in Component Item.
         Initialize();
 
@@ -6056,7 +6056,7 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderComponent: Record "Prod. Order Component";
         Quantity: Decimal;
     begin
-        // [SCENARIO 321914] Quantity in Consumption Entry Type Production Journal Line can be entered more than 
+        // [SCENARIO 321914] Quantity in Consumption Entry Type Production Journal Line can be entered more than
         // the Quantity of prod. Order Component if Allow Whse. Overpick is true in Component Item.
         Initialize();
 
@@ -6149,7 +6149,7 @@ codeunit 137072 "SCM Production Orders II"
         ReleasedProductionOrder: TestPage "Released Production Order";
         MovementWorksheet: TestPage "Movement Worksheet";
     begin
-        // [SCENARIO 321914] Quantity in Movement Worksheet Line is equal to difference of Quanity in Bin Content and 
+        // [SCENARIO 321914] Quantity in Movement Worksheet Line is equal to difference of Quanity in Bin Content and
         // Remaining Quantity of Prod. Order Component when Stan runs Return Over-Picked Quantity action.
         Initialize();
 
@@ -6446,7 +6446,7 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderLine: Record "Prod. Order Line";
         ReleasedProductionOrder: TestPage "Released Production Order";
     begin
-        // [SCENARIO 564589] When Create Warehouse Put-away from Released Production Order page 
+        // [SCENARIO 564589] When Create Warehouse Put-away from Released Production Order page
         // Without posting Output from Production Journal Page then 'There is nothing to create' error is thrown.
         Initialize();
 
@@ -6492,7 +6492,7 @@ codeunit 137072 "SCM Production Orders II"
         ProductionOrder: Record "Production Order";
         ReleasedProductionOrder: TestPage "Released Production Order";
     begin
-        // [SCENARIO 564704] When Create Warehouse Put-away from Released Production Order page 
+        // [SCENARIO 564704] When Create Warehouse Put-away from Released Production Order page
         // Having only No. on header then 'There is nothing to create' error is thrown.
         Initialize();
 
@@ -6607,7 +6607,7 @@ codeunit 137072 "SCM Production Orders II"
         ProductionOrder: Record "Production Order";
         SalesOrder: TestPage "Sales Order";
     begin
-        // [SCENARIO 561768] Two different Locations having Prod. Output Whse. Handling as 
+        // [SCENARIO 561768] Two different Locations having Prod. Output Whse. Handling as
         // Warehouse Put-away gives error when Refresh Production Order if created from a Sales Order.
         Initialize();
 
@@ -6628,14 +6628,14 @@ codeunit 137072 "SCM Production Orders II"
         ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::Certified);
         ProductionBOMHeader.Modify(true);
 
-        // [GIVEN] Validate Replenishment System, Manufacturing Policy and 
+        // [GIVEN] Validate Replenishment System, Manufacturing Policy and
         // Production BOM No. in Item [1].
         Item[1].Validate("Replenishment System", Item[1]."Replenishment System"::"Prod. Order");
         Item[1].Validate("Manufacturing Policy", Item[1]."Manufacturing Policy"::"Make-to-Order");
         Item[1].Validate("Production BOM No.", ProductionBOMHeader."No.");
         Item[1].Modify(true);
 
-        // [GIVEN] Validate Replenishment System, manufacturing Policy and 
+        // [GIVEN] Validate Replenishment System, manufacturing Policy and
         // Production BOM No. in Item [2].
         Item[2].Validate("Replenishment System", Item[2]."Replenishment System"::"Prod. Order");
         Item[2].Validate("Manufacturing Policy", Item[2]."Manufacturing Policy"::"Make-to-Order");
@@ -6689,6 +6689,70 @@ codeunit 137072 "SCM Production Orders II"
     end;
 
     [Test]
+    [HandlerFunctions('CreateOrderFromSalesPageHandler,MessageHandlerNoText')]
+    procedure CertifyProdBOMWhileSalesOrderPlanningIsOpenAndCreateProdOrder()
+    var
+        Item: Record Item;
+        CompItem: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        ProdOrderLine: Record "Prod. Order Line";
+        SalesOrder: TestPage "Sales Order";
+        SalesOrderPlanning: TestPage "Sales Order Planning";
+        ProductionBOM: TestPage "Production BOM";
+    begin
+        // [SCENARIO 661592] Production BOM can be certified while Sales Order Planning is open after the "Status must be Certified" error.
+        Initialize();
+
+        // [GIVEN] Item "I" replenished by Prod. Order with Production BOM "B" in status Under Development.
+        LibraryInventory.CreateItem(CompItem);
+        LibraryInventory.CreateItem(Item);
+        LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, Item."Base Unit of Measure");
+        LibraryManufacturing.CreateProductionBOMLine(ProductionBOMHeader, ProductionBOMLine, '', ProductionBOMLine.Type::Item, CompItem."No.", 1);
+        ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::"Under Development");
+        ProductionBOMHeader.Modify(true);
+
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        Item.Modify(true);
+
+        // [GIVEN] Sales Order for item "I".
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", LibraryRandom.RandInt(10), '', WorkDate());
+        Commit(); // keep setup data after the asserterror rollback
+
+        // [GIVEN] Sales Order Planning opened from the Sales Order is not modal.
+        SalesOrder.OpenEdit();
+        SalesOrder.GoToRecord(SalesHeader);
+        SalesOrderPlanning.Trap();
+        SalesOrder."Pla&nning".Invoke();
+
+        // [GIVEN] Create Prod. Order fails because Production BOM "B" is not certified.
+        SalesOrderPlanning.First();
+        asserterror SalesOrderPlanning."&Create Prod. Order".Invoke();
+        Assert.ExpectedTestFieldError(ProductionBOMHeader.FieldCaption(Status), Format(ProductionBOMHeader.Status::Certified));
+
+        // [WHEN] Certify Production BOM "B" while Sales Order Planning is still open.
+        ProductionBOM.OpenEdit();
+        ProductionBOM.GoToRecord(ProductionBOMHeader);
+        ProductionBOM.Status.SetValue(ProductionBOMHeader.Status::Certified);
+        ProductionBOM.Close();
+
+        // [WHEN] Run Create Prod. Order again.
+        SalesOrderPlanning."&Create Prod. Order".Invoke();
+        SalesOrderPlanning.Close();
+        SalesOrder.Close();
+
+        // [THEN] Production BOM "B" is certified and a production order line for item "I" is created.
+        ProductionBOMHeader.Find();
+        ProductionBOMHeader.TestField(Status, ProductionBOMHeader.Status::Certified);
+        ProdOrderLine.SetRange("Item No.", Item."No.");
+        Assert.RecordIsNotEmpty(ProdOrderLine);
+    end;
+
+    [Test]
     [HandlerFunctions('ProductionJnlPageHandler,ChangeStatusOnProdOrderPageHandler,WhsePutAwayDocSelectionPageHandler,WhseSourceCreateDocumentPageHandler,ConfirmHandler,MessageHandlerNoText')]
     procedure WhsePutAwayIsCreatedFromWhsePutAwayWorksheetIfFinishReleasedProdOrder()
     var
@@ -6702,7 +6766,7 @@ codeunit 137072 "SCM Production Orders II"
         WarehouseActivityHeader: Record "Warehouse Activity Header";
         ReleasedProductionOrder: TestPage "Released Production Order";
     begin
-        // [SCENARIO 564940] Warehouse Put-away is created from Put-away Worksheet even if  
+        // [SCENARIO 564940] Warehouse Put-away is created from Put-away Worksheet even if
         // Stan finishes the Released Production Order.
         Initialize();
 
@@ -7011,8 +7075,8 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderComponent: Record "Prod. Order Component";
         UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
     begin
-        // [SCENARIO 565139] Cost Amount (Non-Invtbl.) is not equal to 0 in Reversed 
-        // Item Ledger Entry of the posted Consumption Type Item Ledger Entry 
+        // [SCENARIO 565139] Cost Amount (Non-Invtbl.) is not equal to 0 in Reversed
+        // Item Ledger Entry of the posted Consumption Type Item Ledger Entry
         // Having Non - Inventory Type Item.
         Initialize();
 
@@ -7086,7 +7150,7 @@ codeunit 137072 "SCM Production Orders II"
         Quantity: Decimal;
         i: Integer;
     begin
-        // [SCENARIO 578160] Verify Warehouse put-away is registered if it is created by a warehouse pick from a released production order, 
+        // [SCENARIO 578160] Verify Warehouse put-away is registered if it is created by a warehouse pick from a released production order,
         // and if 'Allow Whse. Overpick' is set to true for a lot-tracked component item.
         Initialize();
 
@@ -7491,7 +7555,7 @@ codeunit 137072 "SCM Production Orders II"
         ProductionBOMHeader: Record "Production BOM Header";
         ProdOrderLine: Record "Prod. Order Line";
     begin
-        // [SCENARIO 563091] When Finished quantity is different than Prod. Order quantity, Unit Cost on 
+        // [SCENARIO 563091] When Finished quantity is different than Prod. Order quantity, Unit Cost on
         // Finished Prod. Order is calculated correctly
         Initialize();
 
@@ -7552,7 +7616,7 @@ codeunit 137072 "SCM Production Orders II"
         UnitOfMeasure3: Record "Unit of Measure";
         UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
     begin
-        // [SCENARIO 563091] Error when attempting to reverse production entries in their system.  
+        // [SCENARIO 563091] Error when attempting to reverse production entries in their system.
         // "Qty. Rounding Precision on Item-xxx causes the Quantity and Quantity (Base) to be out of balance. Rounding of the field Quantity (Base) results to 0."
         Initialize();
 
@@ -11824,7 +11888,7 @@ codeunit 137072 "SCM Production Orders II"
         ReturnOverpickedQuantity.OK().Invoke();
     end;
 
-    [ModalPageHandler]
+    [PageHandler]
     [Scope('OnPrem')]
     procedure SalesOrderPlanningPageHandler(var SalesOrderPlanning: TestPage "Sales Order Planning")
     begin
