@@ -384,6 +384,7 @@ page 4160 "Business Skills"
             ShowGroups := true;
         Rec.SetCurrentKey(Name);
         Rec.SetRange("Is Group", ShowGroups);
+        LoadRows();
         UpdateActionState();
     end;
 

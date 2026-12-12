@@ -49,7 +49,8 @@ codeunit 130054 "Business Skill Package Test"
         Assert.AreEqual('v2.0', Skill.Version, 'metadata.version becomes the version.');
         Assert.IsTrue(Skill.Manual, 'Imported skills are manual.');
         Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'Imported skills are inactive.');
-        Assert.IsTrue(BusinessSkillImpl.ContentEquals(SecretStrSubstNo(Body), BusinessSkillImpl.GetContent(Skill)), 'Only the front matter is removed from the instructions.');
+        // The import reads the file line by line, so the stored instructions use CRLF line endings.
+        Assert.IsTrue(BusinessSkillImpl.ContentEquals(SecretStrSubstNo(Body.Replace(LF(), CRLF())), BusinessSkillImpl.GetContent(Skill)), 'Only the front matter is removed from the instructions.');
     end;
 
     [Test]
@@ -337,6 +338,7 @@ codeunit 130054 "Business Skill Package Test"
         Initialize();
         LibraryBusinessSkill.CreateSkill('Short description', SecretStrSubstNo('Body'));
         SkillId := LibraryBusinessSkill.CreateSkill('Long description', CopyStr(PadStr('', 1025, 'x'), 1, 2048), SecretStrSubstNo('Body'));
+        Commit();
         Selection.SetRange(Manual, true);
         asserterror Port.BuildExportZip(Selection, TempBlob);
         Assert.ExpectedError('Skill Long description cannot be exported because its description has 1025 characters');
@@ -419,6 +421,14 @@ codeunit 130054 "Business Skill Package Test"
         if Description <> '' then
             DescriptionLine := 'description: ' + Description + LF();
         exit('---' + LF() + 'name: ' + Name + LF() + DescriptionLine + '---' + LF() + 'Body');
+    end;
+
+    local procedure CRLF(): Text
+    var
+        CarriageReturn: Char;
+    begin
+        CarriageReturn := 13;
+        exit(Format(CarriageReturn) + LF());
     end;
 
     local procedure LF(): Text
