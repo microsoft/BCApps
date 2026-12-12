@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -6,6 +7,9 @@ namespace Microsoft.Purchases.Document;
 
 page 5005281 "Delivery Reminder Levels"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     Caption = 'Delivery Reminder Levels';
     DataCaptionFields = "Reminder Terms Code";
     PageType = List;
@@ -79,6 +83,7 @@ page 5005281 "Delivery Reminder Levels"
 
     trigger OnOpenPage()
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         DeliveryReminderTerms.SetFilter(Code, Rec.GetFilter("Reminder Terms Code"));
         ShowColumn := true;
         if DeliveryReminderTerms.FindFirst() then begin
@@ -91,7 +96,8 @@ page 5005281 "Delivery Reminder Levels"
 
     var
         DeliveryReminderTerms: Record "Delivery Reminder Term";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         ShowColumn: Boolean;
         "Reminder Terms CodeVisible": Boolean;
 }
-
+#endif

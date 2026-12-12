@@ -7212,6 +7212,28 @@
       "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
     },
+    "Delivery Reminders": {
+      "projectPath": "$env:INETROOT\\App\\Apps\\W1\\DeliveryReminders\\app",
+      "dvdFolder": "Applications\\DeliveryReminders\\Source",
+      "hasTranslations": true,
+      "supportedCountries": "All",
+      "installOnEnvironmentUpdate": false,
+      "installOnEnvironmentUpdateCountries": ["AT", "DE", "CH"],
+      "runStaticCodeAnalysis": true,
+      "logLevel": "warning",
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\minorrelease.ruleset.json"
+    },
+    "Delivery Reminders Tests": {
+      "projectPath": "$env:INETROOT\\App\\Apps\\W1\\DeliveryReminders\\test",
+      "dvdFolder": "Applications\\DeliveryReminders\\Test",
+      "supportedCountries": "All",
+      "isTest": true,
+      "runStaticCodeAnalysis": true,
+      "logLevel": "warning",
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\minorrelease.ruleset.json"
+    },
     "Sales FR": {
       "projectPath": "$env:INETROOT\\App\\Apps\\FR\\SalesFR\\app",
       "dvdFolder": "Applications\\SalesFR\\Source",

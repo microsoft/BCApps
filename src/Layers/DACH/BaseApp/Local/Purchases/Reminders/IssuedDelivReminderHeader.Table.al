@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEANSCHEMA33
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -13,10 +14,22 @@ using System.Globalization;
 
 table 5005272 "Issued Deliv. Reminder Header"
 {
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+#if CLEAN30
+    ObsoleteState = Removed;
+    ObsoleteTag = '33.0';
+#else
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+#endif
     Caption = 'Issued Deliv. Reminder Header';
     DataCaptionFields = "No.", Name;
+#if not CLEAN30
     DrillDownPageID = "Issued Delivery Reminders List";
+#endif
+#if not CLEAN30
     LookupPageID = "Issued Delivery Reminders List";
+#endif
     DataClassification = CustomerContent;
 
     fields
@@ -167,8 +180,11 @@ table 5005272 "Issued Deliv. Reminder Header"
         }
     }
 
+#if not CLEAN30
     trigger OnDelete()
     begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
         TestField("No. Printed");
         LockTable();
         DelivReminderIssue.DeleteIssuedDelivReminderLines(Rec);
@@ -181,6 +197,26 @@ table 5005272 "Issued Deliv. Reminder Header"
 
     var
         DeliveryReminderCommentLine: Record "Delivery Reminder Comment Line";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DelivReminderIssue: Codeunit "Issue Delivery Reminder";
-}
 
+    trigger OnInsert()
+    begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+
+    trigger OnModify()
+    begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+
+    trigger OnRename()
+    begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+#endif
+}
+#endif

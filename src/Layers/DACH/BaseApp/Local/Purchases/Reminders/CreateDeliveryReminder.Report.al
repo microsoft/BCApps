@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -8,6 +9,9 @@ using Microsoft.Purchases.Vendor;
 
 report 5005340 "Create Delivery Reminder"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     Caption = 'Create Delivery Reminder';
     ProcessingOnly = true;
 
@@ -30,19 +34,19 @@ report 5005340 "Create Delivery Reminder"
                     VendorChanged := "Purchase Header"."Buy-from Vendor No." <> LastVendorNo;
                     OnAfterGetVendorChanged("Purchase Header", "Purchase Line", VendorChanged);
                     if VendorChanged then
-                        Clear(CreateDeliveryReminder);
-                    if CreateDeliveryReminder.Remind("Purchase Line", DeliveryReminderTerms, DeliveryReminderLevel, DateOfTheCurrentDay) then begin
+                        Clear(CreateDeliveryReminderMgt);
+                    if CreateDeliveryReminderMgt.Remind("Purchase Line", DeliveryReminderTerms, DeliveryReminderLevel, DateOfTheCurrentDay) then begin
                         if VendorChanged then begin
                             if DeliveryReminderHeader."Vendor No." <> '' then begin
-                                CreateDeliveryReminder.HeaderReminderLevelRefresh(DeliveryReminderHeader);
-                                CreateDeliveryReminder.UpdateLines(DeliveryReminderHeader);
+                                CreateDeliveryReminderMgt.HeaderReminderLevelRefresh(DeliveryReminderHeader);
+                                CreateDeliveryReminderMgt.UpdateLines(DeliveryReminderHeader);
                             end;
-                            CreateDeliveryReminder.CreateDelivReminHeader(
+                            CreateDeliveryReminderMgt.CreateDelivReminHeader(
                               DeliveryReminderHeader, "Purchase Header", DeliveryReminderTerms, DeliveryReminderLevel, DateOfTheCurrentDay);
                             LastVendorNo := "Purchase Header"."Buy-from Vendor No.";
                             ReminderCounter := ReminderCounter + 1;
                         end;
-                        CreateDeliveryReminder.CreateDelivRemindLine(
+                        CreateDeliveryReminderMgt.CreateDelivRemindLine(
                           DeliveryReminderHeader, "Purchase Header", "Purchase Line", DeliveryReminderTerms, DeliveryReminderLevel, DateOfTheCurrentDay);
                     end;
                 end;
@@ -81,8 +85,8 @@ report 5005340 "Create Delivery Reminder"
     trigger OnPostReport()
     begin
         if DeliveryReminderHeader."Vendor No." <> '' then begin
-            CreateDeliveryReminder.HeaderReminderLevelRefresh(DeliveryReminderHeader);
-            CreateDeliveryReminder.UpdateLines(DeliveryReminderHeader);
+            CreateDeliveryReminderMgt.HeaderReminderLevelRefresh(DeliveryReminderHeader);
+            CreateDeliveryReminderMgt.UpdateLines(DeliveryReminderHeader);
         end;
 
         Window.Close();
@@ -92,6 +96,7 @@ report 5005340 "Create Delivery Reminder"
 
     trigger OnPreReport()
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         LastVendorNo := '';
         DateOfTheCurrentDay := WorkDate();
         ReminderCounter := 0;
@@ -106,7 +111,8 @@ report 5005340 "Create Delivery Reminder"
         DeliveryReminderTerms: Record "Delivery Reminder Term";
         DeliveryReminderLevel: Record "Delivery Reminder Level";
         Vendor: Record Vendor;
-        CreateDeliveryReminder: Codeunit "Create Delivery Reminder";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
+        CreateDeliveryReminderMgt: Codeunit "Create Delivery Reminder";
         Window: Dialog;
         ReminderCounter: Integer;
         LastVendorNo: Code[20];
@@ -121,4 +127,4 @@ report 5005340 "Create Delivery Reminder"
     begin
     end;
 }
-
+#endif

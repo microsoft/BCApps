@@ -1,3 +1,4 @@
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,7 +15,10 @@ pageextension 5005274 DRPurchMgrRoleCenter extends "Purchasing Manager Role Cent
         {
             action("Delivery Reminder")
             {
-                ApplicationArea = Basic, Suite;
+                ObsoleteState = Pending;
+                ObsoleteReason = 'Moved to the Delivery Reminders app.';
+                ObsoleteTag = '30.0';
+                ApplicationArea = LegacyDeliveryReminders;
                 Caption = 'Delivery Reminder';
                 RunObject = page "Delivery Reminder";
                 ToolTip = 'Create a reminder to a vendor about late delivery.';
@@ -24,7 +28,10 @@ pageextension 5005274 DRPurchMgrRoleCenter extends "Purchasing Manager Role Cent
         {
             action("Issued Delivery Reminder")
             {
-                ApplicationArea = Basic, Suite;
+                ObsoleteState = Pending;
+                ObsoleteReason = 'Moved to the Delivery Reminders app.';
+                ObsoleteTag = '30.0';
+                ApplicationArea = LegacyDeliveryReminders;
                 Caption = 'Issued Delivery Reminder';
                 RunObject = page "Issued Delivery Reminder";
                 ToolTip = 'View the issued delivery reminder.';
@@ -34,11 +41,16 @@ pageextension 5005274 DRPurchMgrRoleCenter extends "Purchasing Manager Role Cent
         {
             action("Delivery Reminder Terms")
             {
-                ApplicationArea = Basic, Suite;
+                ObsoleteState = Pending;
+                ObsoleteReason = 'Moved to the Delivery Reminders app.';
+                ObsoleteTag = '30.0';
+                ApplicationArea = LegacyDeliveryReminders;
                 Caption = 'Delivery Reminder Terms';
                 RunObject = page "Delivery Reminder Terms";
                 ToolTip = 'Set up reminder terms that you select from on vendor cards to define when and how to remind the vendor of late delivery.';
             }
         }
     }
+
 }
+#endif
