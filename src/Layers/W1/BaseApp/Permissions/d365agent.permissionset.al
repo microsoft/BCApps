@@ -6,7 +6,6 @@
 namespace System.Security.AccessControl;
 
 using System.Agents;
-using System.Environment.Consumption;
 
 /// <summary>
 /// Provides basic access to the agent functionality. 
@@ -27,7 +26,6 @@ permissionset 6219 "D365 Agent"
                   tabledata "Agent Task Timeline" = Rimd,
                   tabledata "Agent Task Timeline Step" = Rimd,
                   tabledata "Agent Task Timeline Step Det." = Rimd,
-                  tabledata "AI Consumption Log Entry" = r,
                   system "Create Extension Agent" = X,
                   system "Manage Agent Tasks" = X;
 }
