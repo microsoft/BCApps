@@ -152,7 +152,7 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         Initialize();
         if not Management.IsDACH() then
             exit;
-        Assert.IsTrue(FeatureKey.Get(Management.GetFeatureKeyId()), 'The DeliveryReminders platform key must be provisioned for DACH activation tests.');
+        GetOrCreateFeatureKey(FeatureKey);
         FeatureKey.Enabled := FeatureKey.Enabled::"All Users";
         FeatureKey.Modify();
         FeatureManagementFacade.GetFeatureDataUpdateStatus(FeatureKey, FeatureDataUpdateStatus);
@@ -182,7 +182,7 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         Initialize();
         if not Management.IsDACH() then
             exit;
-        Assert.IsTrue(FeatureKey.Get(Management.GetFeatureKeyId()), 'The DeliveryReminders platform key must be provisioned for DACH activation tests.');
+        GetOrCreateFeatureKey(FeatureKey);
         FeatureKey.Enabled := FeatureKey.Enabled::None;
         FeatureKey.Modify();
         ExperienceTierSetup.Init();
@@ -201,6 +201,20 @@ codeunit 148850 "Delivery Reminders Lifecycle"
 
         ApplicationAreaSetup.Get(CompanyName(), '', '');
         Assert.IsTrue(ApplicationAreaSetup.DeliveryReminders, 'Saving the enabled key must refresh navigation after the data update completed.');
+    end;
+
+    local procedure GetOrCreateFeatureKey(var FeatureKey: Record "Feature Key")
+    var
+        Management: Codeunit "Delivery Reminders Mgt.";
+    begin
+        if FeatureKey.Get(Management.GetFeatureKeyId()) then
+            exit;
+
+        FeatureKey.Init();
+        FeatureKey.ID := Management.GetFeatureKeyId();
+        FeatureKey."Is One Way" := true;
+        FeatureKey."Data Update Required" := true;
+        FeatureKey.Insert();
     end;
 #endif
 

@@ -9,6 +9,6 @@ using Microsoft.Purchases.Setup;
 
 enumextension 11801 "DR Report Selection Purch." extends "Report Selection Usage Purchase"
 {
-    value(11800; "Delivery Reminder Test DR") { Caption = 'Delivery Reminder Test'; }
-    value(11801; "Issued Delivery Reminder DR") { Caption = 'Issued Delivery Reminder'; }
+    value(11800; "Delivery Reminder Test DR") { Caption = 'Purchase Delivery Reminder Test'; }
+    value(11801; "Issued Delivery Reminder DR") { Caption = 'Issued Purchase Delivery Reminder'; }
 }
