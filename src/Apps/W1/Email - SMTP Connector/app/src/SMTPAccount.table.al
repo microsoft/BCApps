@@ -10,6 +10,7 @@ namespace System.Email;
 table 4511 "SMTP Account"
 {
     Access = Internal;
+    Permissions = tabledata "SMTP Account" = rimd;
 
     Caption = 'SMTP Account';
 
@@ -144,17 +145,23 @@ table 4511 "SMTP Account"
         UnableToSetClientIdMsg: Label 'Unable to set SMTP Account Client Id';
         UnableToGetClientSecretMsg: Label 'Unable to get SMTP Account Client Secret';
         UnableToSetClientSecretMsg: Label 'Unable to set SMTP Account Client Secret';
+        ManageCredentialsPermissionErr: Label 'You do not have permission to manage SMTP account credentials.';
 
     trigger OnDelete()
     begin
-        DeleteIsolatedStorageIfExists(Rec."Password Key");
-        DeleteIsolatedStorageIfExists(Rec."Client Id Storage Id");
-        DeleteIsolatedStorageIfExists(Rec."Client Secret Storage Id");
+        if Rec.IsTemporary() then
+            exit;
+
+        DeleteIsolatedStorage(Rec."Password Key");
+        DeleteIsolatedStorage(Rec."Client Id Storage Id");
+        DeleteIsolatedStorage(Rec."Client Secret Storage Id");
     end;
 
     [NonDebuggable]
     procedure SetPassword(Password: SecretText)
     begin
+        CheckManageCredentialsPermission();
+
         if IsNullGuid(Rec."Password Key") then
             Rec."Password Key" := CreateGuid();
 
@@ -174,6 +181,8 @@ table 4511 "SMTP Account"
     [NonDebuggable]
     internal procedure SetClientId(ClientId: SecretText)
     begin
+        CheckManageCredentialsPermission();
+
         if ClientId.IsEmpty() then begin
             if not IsNullGuid(Rec."Client Id Storage Id") then
                 if IsolatedStorage.Delete(Format(Rec."Client Id Storage Id"), DataScope::Company) then;
@@ -197,6 +206,8 @@ table 4511 "SMTP Account"
     [NonDebuggable]
     internal procedure SetClientSecret(ClientSecret: SecretText)
     begin
+        CheckManageCredentialsPermission();
+
         if ClientSecret.IsEmpty() then begin
             if not IsNullGuid(Rec."Client Secret Storage Id") then
                 if IsolatedStorage.Delete(Format(Rec."Client Secret Storage Id"), DataScope::Company) then;
@@ -218,6 +229,24 @@ table 4511 "SMTP Account"
     end;
 
     internal procedure DeleteIsolatedStorageIfExists(KeyToCheck: Guid)
+    begin
+        CheckManageCredentialsPermission();
+        DeleteIsolatedStorage(KeyToCheck);
+    end;
+
+    local procedure CheckManageCredentialsPermission()
+    var
+        SMTPAccount: Record "SMTP Account";
+    begin
+        if not SMTPAccount.WritePermission() then
+            Error(ManageCredentialsPermissionErr);
+
+        // Shared credentials require unfiltered configuration access, including before an account is inserted.
+        SMTPAccount.SecurityFiltering(SecurityFilter::Disallowed);
+        if SMTPAccount.FindFirst() then;
+    end;
+
+    local procedure DeleteIsolatedStorage(KeyToCheck: Guid)
     begin
         if IsNullGuid(KeyToCheck) then
             exit;
