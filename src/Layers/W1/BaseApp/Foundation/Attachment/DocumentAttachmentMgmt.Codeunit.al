@@ -21,6 +21,7 @@ using Microsoft.Sales.History;
 using Microsoft.Sales.Posting;
 using Microsoft.Utilities;
 using System.Environment.Configuration;
+using System.IO;
 using System.Utilities;
 
 codeunit 1173 "Document Attachment Mgmt"
@@ -41,6 +42,19 @@ codeunit 1173 "Document Attachment Mgmt"
         DeleteAttachmentsConfirmQst: Label 'Do you want to delete the attachments for this document?';
         DeleteFromUnfilteredListQst: Label 'The list of attachments is not filtered to the current document. If you continue, the selected attachments will be deleted even if they belong to other documents in the company.\\Do you want to continue?';
         RelatedAttachmentsFilterTxt: Label '%1|%2', Comment = '%1 = Source Table ID, %2 = Related Table ID', Locked = true;
+        NoAttachmentsToZipErr: Label 'There are no attachments to download.';
+        NoAttachmentsIncludedErr: Label 'None of the selected attachments could be included in the ZIP file.\%1', Comment = '%1 = Reasons, one per line';
+        SomeAttachmentsNotIncludedMsg: Label '%1 of %2 selected attachments were not included in the ZIP file.\%3', Comment = '%1 = Not included count, %2 = Total selected count, %3 = Reasons, one per line';
+        AttachmentNoContentTxt: Label 'The attachment has no content';
+        AttachmentRetrievalFailedTxt: Label 'The attachment content could not be retrieved: %1', Comment = '%1 = Underlying error text';
+        ExcludedByExtensionTxt: Label 'Excluded by an extension';
+        ReasonLineTxt: Label '%1 (%2)', Comment = '%1 = Reason, %2 = Number of attachments', Locked = true;
+        ZipIntegrityErr: Label 'The ZIP file could not be created because it would not contain every selected attachment exactly once.';
+        AttachmentsZipFileNameTxt: Label 'Attachments';
+        ZipEntryNameTxt: Label '%1.%2', Comment = '%1 = File name, %2 = File extension', Locked = true;
+        ZipEntryNameWithSuffixTxt: Label '%1 (%2).%3', Comment = '%1 = File name, %2 = Duplicate counter, %3 = File extension', Locked = true;
+        ZipEntryNameWithSuffixNoExtTxt: Label '%1 (%2)', Comment = '%1 = File name, %2 = Duplicate counter', Locked = true;
+        ZipFileNameTxt: Label '%1.zip', Comment = '%1 = File name without extension', Locked = true;
 
     procedure DeleteAttachedDocuments(RecRef: RecordRef)
     var
@@ -68,6 +82,242 @@ codeunit 1173 "Document Attachment Mgmt"
         if AttachedDocumentsExist(RecRef) then
             if ConfirmManagement.GetResponseOrDefault(DeleteAttachmentsConfirmQst, true) then
                 DeleteAttachedDocuments(RecRef);
+    end;
+
+    /// <summary>
+    /// Downloads the selected document attachments as a single ZIP file. Content is retrieved the same way as a
+    /// single-file download, duplicate file names are made unique, and attachments that cannot be included are reported.
+    /// </summary>
+    /// <param name="DocumentAttachment">The selected attachments.</param>
+    procedure DownloadAttachmentsAsZip(var DocumentAttachment: Record "Document Attachment")
+    var
+        ZipTempBlob: Codeunit "Temp Blob";
+        ZipFileName: Text;
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+        NotIncludedDetails: Text;
+        IsHandled: Boolean;
+    begin
+        IsHandled := false;
+        OnBeforeDownloadAttachmentsAsZip(DocumentAttachment, IsHandled);
+        if IsHandled then
+            exit;
+
+        BuildAttachmentsZip(DocumentAttachment, ZipTempBlob, ZipFileName, IncludedCount, NotIncludedCount, NotIncludedDetails);
+        if IncludedCount + NotIncludedCount = 0 then
+            Error(NoAttachmentsToZipErr);
+        if IncludedCount = 0 then
+            Error(NoAttachmentsIncludedErr, NotIncludedDetails);
+        if NotIncludedCount > 0 then
+            Message(SomeAttachmentsNotIncludedMsg, NotIncludedCount, IncludedCount + NotIncludedCount, NotIncludedDetails);
+
+        DownloadZipFile(ZipTempBlob, ZipFileName);
+    end;
+
+    internal procedure BuildAttachmentsZip(var DocumentAttachment: Record "Document Attachment"; var ZipTempBlob: Codeunit "Temp Blob"; var ZipFileName: Text; var IncludedCount: Integer; var NotIncludedCount: Integer; var NotIncludedDetails: Text)
+    var
+        DataCompression: Codeunit "Data Compression";
+        AttachmentTempBlob: Codeunit "Temp Blob";
+        AttachmentInStream: InStream;
+        UsedEntryNames: List of [Text];
+        IncludedEntryNames: List of [Text];
+        Reasons: Dictionary of [Text, Integer];
+        EntryName: Text;
+        Reason: Text;
+        SourceNo: Text;
+        SourceTableID: Integer;
+        FirstIncluded: Boolean;
+        SameSourceRecord: Boolean;
+        Skip: Boolean;
+    begin
+        IncludedCount := 0;
+        NotIncludedCount := 0;
+        NotIncludedDetails := '';
+        FirstIncluded := true;
+        SameSourceRecord := true;
+
+        DataCompression.CreateZipArchive();
+        if DocumentAttachment.FindSet() then
+            repeat
+                Clear(AttachmentTempBlob);
+                if not TryGetAttachmentContent(DocumentAttachment, AttachmentTempBlob, Reason) then
+                    AddNotIncludedReason(Reasons, Reason, NotIncludedCount)
+                else begin
+                    EntryName := BuildDefaultEntryName(DocumentAttachment."File Name", DocumentAttachment."File Extension");
+                    Skip := false;
+                    OnBeforeAddAttachmentToZip(DocumentAttachment, AttachmentTempBlob, EntryName, Skip);
+                    if Skip then
+                        AddNotIncludedReason(Reasons, ExcludedByExtensionTxt, NotIncludedCount)
+                    else begin
+                        EntryName := GetUniqueZipEntryName(DocumentAttachment, EntryName, UsedEntryNames);
+                        AttachmentTempBlob.CreateInStream(AttachmentInStream);
+                        DataCompression.AddEntry(AttachmentInStream, EntryName);
+                        IncludedCount += 1;
+                        IncludedEntryNames.Add(EntryName);
+
+                        if FirstIncluded then begin
+                            SourceTableID := DocumentAttachment."Table ID";
+                            SourceNo := DocumentAttachment."No.";
+                            FirstIncluded := false;
+                        end else
+                            if (SourceTableID <> DocumentAttachment."Table ID") or (SourceNo <> DocumentAttachment."No.") then
+                                SameSourceRecord := false;
+
+                        OnAfterAddAttachmentToZip(DocumentAttachment, EntryName, DataCompression);
+                    end;
+                end;
+            until DocumentAttachment.Next() = 0;
+
+        NotIncludedDetails := GetNotIncludedDetails(Reasons);
+        ZipFileName := GetAttachmentsZipFileName(DocumentAttachment, SameSourceRecord, SourceNo);
+
+        OnAfterBuildZip(DocumentAttachment, DataCompression, ZipFileName, IncludedCount, NotIncludedCount, NotIncludedDetails);
+
+        VerifyZipEntries(DataCompression, IncludedEntryNames);
+        DataCompression.SaveZipArchive(ZipTempBlob);
+        DataCompression.CloseZipArchive();
+    end;
+
+    local procedure TryGetAttachmentContent(var DocumentAttachment: Record "Document Attachment"; var ContentTempBlob: Codeunit "Temp Blob"; var Reason: Text): Boolean
+    begin
+        if not DocumentAttachment.HasContent() then begin
+            Reason := AttachmentNoContentTxt;
+            exit(false);
+        end;
+
+        if not TryExportToStream(DocumentAttachment, ContentTempBlob) then begin
+            Reason := StrSubstNo(AttachmentRetrievalFailedTxt, GetLastErrorText());
+            exit(false);
+        end;
+
+        if not ContentTempBlob.HasValue() then begin
+            Reason := AttachmentNoContentTxt;
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    [TryFunction]
+    local procedure TryExportToStream(var DocumentAttachment: Record "Document Attachment"; var ContentTempBlob: Codeunit "Temp Blob")
+    var
+        ContentOutStream: OutStream;
+    begin
+        ContentTempBlob.CreateOutStream(ContentOutStream);
+        DocumentAttachment.ExportToStream(ContentOutStream);
+    end;
+
+    local procedure AddNotIncludedReason(var Reasons: Dictionary of [Text, Integer]; Reason: Text; var NotIncludedCount: Integer)
+    begin
+        if Reasons.ContainsKey(Reason) then
+            Reasons.Set(Reason, Reasons.Get(Reason) + 1)
+        else
+            Reasons.Add(Reason, 1);
+        NotIncludedCount += 1;
+    end;
+
+    local procedure GetNotIncludedDetails(Reasons: Dictionary of [Text, Integer]) Details: Text
+    var
+        Reason: Text;
+    begin
+        foreach Reason in Reasons.Keys() do begin
+            if Details <> '' then
+                Details += '\';
+            Details += StrSubstNo(ReasonLineTxt, Reason, Reasons.Get(Reason));
+        end;
+    end;
+
+    local procedure BuildDefaultEntryName(FileName: Text; FileExtension: Text): Text
+    var
+        FileManagement: Codeunit "File Management";
+    begin
+        if FileExtension = '' then
+            exit(FileManagement.StripNotsupportChrInFileName(FileName));
+        exit(FileManagement.StripNotsupportChrInFileName(StrSubstNo(ZipEntryNameTxt, FileName, FileExtension)));
+    end;
+
+    local procedure GetUniqueZipEntryName(var DocumentAttachment: Record "Document Attachment"; EntryName: Text; var UsedEntryNames: List of [Text]): Text
+    var
+        FileManagement: Codeunit "File Management";
+        IsHandled: Boolean;
+        Candidate: Text;
+        BaseName: Text;
+        Extension: Text;
+        Counter: Integer;
+    begin
+        IsHandled := false;
+        OnBeforeGetUniqueZipEntryName(DocumentAttachment, UsedEntryNames, EntryName, IsHandled);
+
+        // Uniqueness is always enforced, also after a subscriber changed the name.
+        Candidate := FileManagement.StripNotsupportChrInFileName(EntryName);
+        if Candidate = '' then
+            Candidate := AttachmentsZipFileNameTxt;
+
+        if UsedEntryNames.Contains(LowerCase(Candidate)) then begin
+            Extension := FileManagement.GetExtension(Candidate);
+            BaseName := Candidate;
+            if Extension <> '' then
+                BaseName := CopyStr(Candidate, 1, StrLen(Candidate) - StrLen(Extension) - 1);
+            repeat
+                Counter += 1;
+                if Extension = '' then
+                    Candidate := StrSubstNo(ZipEntryNameWithSuffixNoExtTxt, BaseName, Counter)
+                else
+                    Candidate := StrSubstNo(ZipEntryNameWithSuffixTxt, BaseName, Counter, Extension);
+            until not UsedEntryNames.Contains(LowerCase(Candidate));
+        end;
+
+        UsedEntryNames.Add(LowerCase(Candidate));
+        exit(Candidate);
+    end;
+
+    local procedure VerifyZipEntries(var DataCompression: Codeunit "Data Compression"; IncludedEntryNames: List of [Text])
+    var
+        EntryList: List of [Text];
+        LowerCaseEntries: List of [Text];
+        EntryName: Text;
+    begin
+        DataCompression.GetEntryList(EntryList);
+        foreach EntryName in EntryList do begin
+            if LowerCaseEntries.Contains(LowerCase(EntryName)) then
+                Error(ZipIntegrityErr);
+            LowerCaseEntries.Add(LowerCase(EntryName));
+        end;
+
+        foreach EntryName in IncludedEntryNames do
+            if not EntryList.Contains(EntryName) then
+                Error(ZipIntegrityErr);
+    end;
+
+    local procedure GetAttachmentsZipFileName(var DocumentAttachment: Record "Document Attachment"; SameSourceRecord: Boolean; SourceNo: Text) ZipFileName: Text
+    var
+        FileManagement: Codeunit "File Management";
+        BaseName: Text;
+    begin
+        if SameSourceRecord and (SourceNo <> '') then
+            BaseName := SourceNo
+        else
+            BaseName := AttachmentsZipFileNameTxt;
+        ZipFileName := StrSubstNo(ZipFileNameTxt, FileManagement.StripNotsupportChrInFileName(BaseName));
+
+        OnAfterGetZipFileName(DocumentAttachment, ZipFileName);
+
+        ZipFileName := FileManagement.StripNotsupportChrInFileName(ZipFileName);
+        if ZipFileName = '' then
+            ZipFileName := StrSubstNo(ZipFileNameTxt, AttachmentsZipFileNameTxt);
+    end;
+
+    local procedure DownloadZipFile(var ZipTempBlob: Codeunit "Temp Blob"; ZipFileName: Text)
+    var
+        ZipInStream: InStream;
+        IsHandled: Boolean;
+    begin
+        IsHandled := false;
+        OnBeforeDownloadZipFile(ZipTempBlob, ZipFileName, IsHandled);
+        if IsHandled then
+            exit;
+
+        ZipTempBlob.CreateInStream(ZipInStream);
+        DownloadFromStream(ZipInStream, '', '', '', ZipFileName);
     end;
 
     procedure AttachedDocumentsExist(RecRef: RecordRef): Boolean
@@ -1944,6 +2194,41 @@ codeunit 1173 "Document Attachment Mgmt"
 
     [IntegrationEvent(false, false)]
     local procedure OnMoveAttachmentsWithinSameRecordTypeOnBeforeInsert(var DocumentAttachmentToCreate: Record "Document Attachment"; MoveToRecRef: RecordRef; MoveToRecNo: Code[20])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeDownloadAttachmentsAsZip(var DocumentAttachment: Record "Document Attachment"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetZipFileName(var DocumentAttachment: Record "Document Attachment"; var ZipFileName: Text)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeAddAttachmentToZip(var DocumentAttachment: Record "Document Attachment"; var AttachmentTempBlob: Codeunit "Temp Blob"; var EntryName: Text; var Skip: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterAddAttachmentToZip(var DocumentAttachment: Record "Document Attachment"; EntryName: Text; var DataCompression: Codeunit "Data Compression")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeGetUniqueZipEntryName(var DocumentAttachment: Record "Document Attachment"; var UsedEntryNames: List of [Text]; var EntryName: Text; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterBuildZip(var DocumentAttachment: Record "Document Attachment"; var DataCompression: Codeunit "Data Compression"; var ZipFileName: Text; var IncludedCount: Integer; var NotIncludedCount: Integer; var NotIncludedDetails: Text)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeDownloadZipFile(var ZipTempBlob: Codeunit "Temp Blob"; var ZipFileName: Text; var IsHandled: Boolean)
     begin
     end;
 }

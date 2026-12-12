@@ -6181,4 +6181,149 @@ codeunit 134776 "Document Attachment Tests"
     begin
         GetReturnReceiptLines.OK().Invoke();
     end;
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipKeepsDuplicateFileNames()
+    var
+        Customer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] Attachments with the same file name, also differing only in case, are all kept in the ZIP file.
+        Initialize();
+
+        // [GIVEN] Four attachments of one customer: Invoice.pdf twice, INVOICE.pdf, and Invoice (1).pdf
+        LibrarySales.CreateCustomer(Customer);
+        SaveTextAttachment(Customer, 'Invoice.pdf');
+        SaveTextAttachment(Customer, 'Invoice.pdf');
+        SaveTextAttachment(Customer, 'INVOICE.pdf');
+        SaveTextAttachment(Customer, 'Invoice (1).pdf');
+
+        // [WHEN] The attachments are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] All four are included, with case-insensitively distinct entry names
+        Assert.AreEqual(4, IncludedCount, '');
+        Assert.AreEqual(0, NotIncludedCount, '');
+        Assert.AreEqual(4, EntryNames.Count(), '');
+        Assert.IsTrue(EntryNames.Contains('Invoice.pdf'), '');
+        Assert.IsTrue(EntryNames.Contains('Invoice (1).pdf'), '');
+        Assert.IsTrue(EntryNames.Contains('Invoice (1) (1).pdf'), '');
+        AssertEntryNamesAreDistinct(EntryNames);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipReportsAttachmentsWithoutContent()
+    var
+        Customer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] Attachments without content are counted as not included and the rest is zipped.
+        Initialize();
+
+        // [GIVEN] One attachment with content and one placeholder without content
+        LibrarySales.CreateCustomer(Customer);
+        SaveTextAttachment(Customer, 'a.txt');
+        DocumentAttachment.Init();
+        DocumentAttachment."Table ID" := Database::Customer;
+        DocumentAttachment."No." := Customer."No.";
+        DocumentAttachment."File Name" := 'empty';
+        DocumentAttachment."File Extension" := 'txt';
+        DocumentAttachment.Insert(true);
+
+        // [WHEN] The attachments are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] One attachment is included and one is reported as not included
+        Assert.AreEqual(1, IncludedCount, '');
+        Assert.AreEqual(1, NotIncludedCount, '');
+        Assert.AreEqual(1, EntryNames.Count(), '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipOnlyIncludesFilteredSelection()
+    var
+        Customer: Record Customer;
+        OtherCustomer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] Only attachments in the passed selection are zipped.
+        Initialize();
+
+        // [GIVEN] Attachments on two customers
+        LibrarySales.CreateCustomer(Customer);
+        LibrarySales.CreateCustomer(OtherCustomer);
+        SaveTextAttachment(Customer, 'mine.txt');
+        SaveTextAttachment(OtherCustomer, 'other.txt');
+
+        // [WHEN] The attachments of the first customer are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] Only its attachment is in the ZIP file
+        Assert.AreEqual(1, EntryNames.Count(), '');
+        Assert.IsTrue(EntryNames.Contains('mine.txt'), '');
+    end;
+
+    local procedure SaveTextAttachment(Customer: Record Customer; FileName: Text)
+    var
+        DocumentAttachment: Record "Document Attachment";
+        FileManagement: Codeunit "File Management";
+        TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(Customer);
+        CreateTempBLOBWithText(TempBlob, FileName);
+        // SaveAttachment renames duplicates, so the file name is set afterwards to get real duplicates.
+        DocumentAttachment.SaveAttachment(RecRef, Format(CreateGuid()) + '.txt', TempBlob);
+        DocumentAttachment."File Name" := CopyStr(FileName, 1, StrLen(FileName) - StrLen(FileManagement.GetExtension(FileName)) - 1);
+        DocumentAttachment."File Extension" := CopyStr(FileManagement.GetExtension(FileName), 1, MaxStrLen(DocumentAttachment."File Extension"));
+        DocumentAttachment.Modify();
+    end;
+
+    local procedure FilterAttachmentsOfCustomer(var DocumentAttachment: Record "Document Attachment"; CustomerNo: Code[20])
+    begin
+        DocumentAttachment.Reset();
+        DocumentAttachment.SetRange("Table ID", Database::Customer);
+        DocumentAttachment.SetRange("No.", CustomerNo);
+    end;
+
+    local procedure BuildZipEntryNames(var DocumentAttachment: Record "Document Attachment"; var EntryNames: List of [Text]; var IncludedCount: Integer; var NotIncludedCount: Integer)
+    var
+        DocumentAttachmentMgmt: Codeunit "Document Attachment Mgmt";
+        DataCompression: Codeunit "Data Compression";
+        ZipTempBlob: Codeunit "Temp Blob";
+        ZipInStream: InStream;
+        ZipFileName: Text;
+        NotIncludedDetails: Text;
+    begin
+        DocumentAttachmentMgmt.BuildAttachmentsZip(DocumentAttachment, ZipTempBlob, ZipFileName, IncludedCount, NotIncludedCount, NotIncludedDetails);
+        ZipTempBlob.CreateInStream(ZipInStream);
+        DataCompression.OpenZipArchive(ZipInStream, false);
+        DataCompression.GetEntryList(EntryNames);
+        DataCompression.CloseZipArchive();
+    end;
+
+    local procedure AssertEntryNamesAreDistinct(EntryNames: List of [Text])
+    var
+        LowerCaseNames: List of [Text];
+        EntryName: Text;
+    begin
+        foreach EntryName in EntryNames do begin
+            Assert.IsFalse(LowerCaseNames.Contains(LowerCase(EntryName)), EntryName);
+            LowerCaseNames.Add(LowerCase(EntryName));
+        end;
+    end;
 }

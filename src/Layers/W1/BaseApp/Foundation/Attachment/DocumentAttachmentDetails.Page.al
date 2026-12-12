@@ -180,6 +180,24 @@ page 1173 "Document Attachment Details"
                         Rec.Export(true);
                 end;
             }
+            action(DownloadAsZip)
+            {
+                ApplicationArea = All;
+                Caption = 'Download as ZIP';
+                Image = ExportFile;
+                Enabled = DownloadAsZipEnabled;
+                Scope = Repeater;
+                ToolTip = 'Download the selected files as a single ZIP file. Files with the same name are renamed so that no file is lost.';
+
+                trigger OnAction()
+                var
+                    SelectedDocumentAttachment: Record "Document Attachment";
+                    DocumentAttachmentMgmt: Codeunit "Document Attachment Mgmt";
+                begin
+                    CurrPage.SetSelectionFilter(SelectedDocumentAttachment);
+                    DocumentAttachmentMgmt.DownloadAttachmentsAsZip(SelectedDocumentAttachment);
+                end;
+            }
             action(AttachFromEmail)
             {
                 ApplicationArea = All;
@@ -237,6 +255,9 @@ page 1173 "Document Attachment Details"
             actionref(Preview_Promoted; Preview)
             {
             }
+            actionref(DownloadAsZip_Promoted; DownloadAsZip)
+            {
+            }
             group(OneDrive_Process)
             {
                 ShowAs = SplitButton;
@@ -291,6 +312,7 @@ page 1173 "Document Attachment Details"
         end;
         DownloadEnabled := Rec.HasContent() and (not IsMultiSelect);
         ViewEnabled := DownloadEnabled and Rec.SupportedByFileViewer();
+        DownloadAsZipEnabled := not SelectedDocumentAttachment.IsEmpty();
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
@@ -310,6 +332,7 @@ page 1173 "Document Attachment Details"
         ShareOptionsVisible: Boolean;
         ShareEditOptionVisible: Boolean;
         DownloadEnabled: Boolean;
+        DownloadAsZipEnabled: Boolean;
         ViewEnabled: Boolean;
         FlowFieldsEditable: Boolean;
         IsMultiSelect: Boolean;
