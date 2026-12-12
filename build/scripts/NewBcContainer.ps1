@@ -26,11 +26,9 @@ elseif ($isolation -cnotin @('process', 'hyperv')) {
 $parameters['isolation'] = $isolation
 Write-Host "Using '$isolation' isolation for test container '$($parameters.ContainerName)'."
 
-$platformVersion = (Get-ConfigValue -Key "BCPlatform" -ConfigType Packages).Version
-if ($platformVersion) {
-    $platformVersion = Resolve-PlatformVersion -Version $platformVersion
-    $platformUrl = Get-PlatformVersionUrl -Version $platformVersion
-    $parameters.platformArtifactUrl = "$platformUrl/platform"
+$platformArtifactUrl = Get-BCPlatformArtifactUrl
+if ($platformArtifactUrl) {
+    $parameters.platformArtifactUrl = $platformArtifactUrl
 }
 
 New-BcContainer @parameters
