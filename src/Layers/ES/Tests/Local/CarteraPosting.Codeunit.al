@@ -1667,29 +1667,31 @@ codeunit 147305 "Cartera Posting"
     end;
 
     [Test]
-    procedure ApplyPaymentToVendorBillWithMultiplePostingGroupsCreatesExactlyTwoGLEntries()
+    procedure ApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups()
     begin
         // [FEATURE] [Purchase] [Multiple Posting Groups]
         // [SCENARIO 660506] When applying a Payment to a Bill using Allow Multiple Posting Groups,
-        // exactly 2 G/L entries are created (Credit Payables of the Payment's group, Debit Bills of the Bill's group).
-        VerifyApplyPaymentToVendorBillWithMultiplePostingGroups('', false);
+        // exactly 2 G/L entries are created (Credit Payables of the Payment's group, Debit Bills of the Bill's group)
+        // and unapplying the Payment reverses them (flow: apply, then unapply).
+        VerifyApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups('');
     end;
 
     [Test]
-    procedure ApplyPaymentToVendorBillInFCYWithMultiplePostingGroupsCreatesExactlyTwoGLEntries()
+    procedure ApplyAndUnapplyPaymentToVendorBillInFCYWithMultiplePostingGroups()
     begin
         // [FEATURE] [Purchase] [Multiple Posting Groups] [FCY]
-        // [SCENARIO 660506] Same as above for an invoice, Bill and Payment in a foreign currency with the same exchange rate.
-        VerifyApplyPaymentToVendorBillWithMultiplePostingGroups(
+        // [SCENARIO 660506] Same as above for an invoice, Bill and Payment in a foreign currency with the same exchange rate (flow: apply, then unapply).
+        VerifyApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups(
             LibraryERM.CreateCurrencyWithExchangeRate(
-                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)), false);
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)));
     end;
 
-    local procedure VerifyApplyPaymentToVendorBillWithMultiplePostingGroups(CurrencyCode: Code[10]; ChangePaymentExchRate: Boolean)
+    local procedure VerifyApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups(CurrencyCode: Code[10])
     var
         GenJournalBatch: Record "Gen. Journal Batch";
         GenJournalLine: Record "Gen. Journal Line";
         GLEntry: Record "G/L Entry";
+        InvoiceVendorLedgerEntry: Record "Vendor Ledger Entry";
         PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -1700,6 +1702,7 @@ codeunit 147305 "Cartera Posting"
         BillNo: Code[20];
         PaymentDocNo: Code[20];
         InvAmount: Decimal;
+        BillAmountLCY: Decimal;
         PaymentAmountLCY: Decimal;
         LastGLEntryNo: Integer;
     begin
@@ -1730,6 +1733,9 @@ codeunit 147305 "Cartera Posting"
         PurchaseHeader.CalcFields("Amount Including VAT");
         InvAmount := PurchaseHeader."Amount Including VAT";
         PurchInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        LibraryERM.FindVendorLedgerEntry(InvoiceVendorLedgerEntry, InvoiceVendorLedgerEntry."Document Type"::Invoice, PurchInvoiceNo);
+        InvoiceVendorLedgerEntry.CalcFields("Amount (LCY)");
+        BillAmountLCY := -InvoiceVendorLedgerEntry."Amount (LCY)";
 
         // [GIVEN] A Bill created from the invoice via Cartera journal (the Bill uses PG1).
         BillNo :=
@@ -1743,8 +1749,6 @@ codeunit 147305 "Cartera Posting"
             GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor,
             Vendor."No.", InvAmount);
         GenJournalLine.Validate("Posting Group", VendorPostingGroup2.Code);
-        if ChangePaymentExchRate then
-            GenJournalLine.Validate("Currency Factor", GenJournalLine."Currency Factor" * 1.1);
         GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNoWithDirectPosting());
         GenJournalLine.Modify(true);
         PaymentAmountLCY := GenJournalLine."Amount (LCY)";
@@ -1764,24 +1768,21 @@ codeunit 147305 "Cartera Posting"
         GLEntry.CalcSums(Amount);
         Assert.AreEqual(0, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
 
-        // [THEN] Without an exchange rate difference exactly 2 G/L entries are created (not 4 duplicated entries).
-        if not ChangePaymentExchRate then
-            Assert.RecordCount(GLEntry, 2);
+        // [THEN] Exactly 2 G/L entries are created (not 4 duplicated entries).
+        Assert.RecordCount(GLEntry, 2);
 
         // [THEN] The Payment's posting group Payables Account is credited with the Payment amount.
         GLEntry.SetRange("G/L Account No.", VendorPostingGroup2."Payables Account");
         GLEntry.CalcSums(Amount);
         Assert.AreEqual(-PaymentAmountLCY, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
 
-        // [THEN] One G/L entry debits the Bill's posting group Bills Account.
+        // [THEN] One G/L entry debits the Bill's posting group Bills Account with the Bill amount.
         GLEntry.SetRange("G/L Account No.", VendorPostingGroup."Bills Account");
         Assert.RecordCount(GLEntry, 1);
         GLEntry.FindFirst();
-        Assert.IsTrue(
-            GLEntry."Debit Amount" > 0,
-            StrSubstNo(FieldErr, GLEntry.FieldCaption("Debit Amount"), GLEntry.TableCaption()));
+        Assert.AreEqual(BillAmountLCY, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
 
-        // [WHEN] Unapply the Payment from the Bill.Expand commentComment on line R1799
+        // [WHEN] Unapply the Payment from the Bill.
         LibraryERM.FindVendorLedgerEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Document Type"::Payment, PaymentDocNo);
         LibraryERM.UnapplyVendorLedgerEntry(PaymentVendorLedgerEntry);
 
