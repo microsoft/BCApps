@@ -46,7 +46,7 @@ table 4161 "Business Skill Import Buffer"
         field(11; "Group Name"; Text[250])
         {
             Caption = 'Group';
-            ToolTip = 'Specifies the group the skill is imported into. Skills outside a group folder are imported without a group.';
+            ToolTip = 'Specifies the groups the skill is imported into. Groups in the skill metadata replace the group of its folder. Skills outside a group folder and without groups in their metadata are imported without a group.';
         }
         field(12; "Group Description"; Text[2048])
         {
@@ -55,6 +55,18 @@ table 4161 "Business Skill Import Buffer"
         field(13; "Group Manifest"; Blob)
         {
             Caption = 'Group Manifest';
+        }
+        field(14; "Groups From Metadata"; Boolean)
+        {
+            Caption = 'Groups From Metadata';
+        }
+        field(15; "Metadata Group Codes"; Text[2048])
+        {
+            Caption = 'Metadata Group Codes';
+        }
+        field(16; "Metadata Groups"; Blob)
+        {
+            Caption = 'Metadata Groups';
         }
         field(20; "Skill Name"; Text[250])
         {

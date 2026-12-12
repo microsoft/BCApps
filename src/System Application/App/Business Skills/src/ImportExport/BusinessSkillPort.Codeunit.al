@@ -118,7 +118,7 @@ codeunit 4167 "Business Skill Port"
         Skill.Get(SkillId);
         CheckMarkdownExportable(Skill);
         TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
-        WriteSkillMarkdown(Skill, BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok), Output);
+        WriteSkillMarkdown(Skill, BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok), GetGroupCodes(GetExportGroups(Skill)), Output);
         TempBlob.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
         FileName := SkillFileNameTok;
         DownloadFromStream(InStr, '', '', '', FileName);
@@ -139,6 +139,7 @@ codeunit 4167 "Business Skill Port"
         GroupsText: Text;
         GroupCode: Text;
         GroupFolder: Text;
+        GroupCodes: Text;
         SkillName: Text;
     begin
         if Skill.FindSet() then
@@ -163,14 +164,15 @@ codeunit 4167 "Business Skill Port"
         if Skill.FindSet() then
             repeat
                 Groups.ReadFrom(SkillGroups.Get(Skill.ID));
+                GroupCodes := GetGroupCodes(Groups);
                 if Groups.Count() = 0 then begin
                     SkillName := GetUniqueName(UsedNames, '', BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok));
-                    AddSkillEntry(DataCompression, Skill, SkillName, SkillName + '/' + SkillFileNameTok);
+                    AddSkillEntry(DataCompression, Skill, SkillName, GroupCodes, SkillName + '/' + SkillFileNameTok);
                 end else
                     foreach GroupToken in Groups do begin
                         GroupFolder := GroupFolders.Get(GetGroupText(GroupToken.AsObject(), 'code'));
                         SkillName := GetUniqueName(UsedNames, GroupFolder, BusinessSkillMarkdown.ToSkillName(Skill.Title, SkillFolderFallbackTok));
-                        AddSkillEntry(DataCompression, Skill, SkillName, GroupFolder + '/skills/' + SkillName + '/' + SkillFileNameTok);
+                        AddSkillEntry(DataCompression, Skill, SkillName, GroupCodes, GroupFolder + '/skills/' + SkillName + '/' + SkillFileNameTok);
                     end;
             until Skill.Next() = 0;
         DataCompression.SaveZipArchive(TempBlob);
@@ -224,27 +226,38 @@ codeunit 4167 "Business Skill Port"
         DataCompression.AddEntry(InStr, GroupFolder + '/' + ManifestPathTok);
     end;
 
-    local procedure AddSkillEntry(var DataCompression: Codeunit "Data Compression"; var Skill: Record "Business Skill"; SkillName: Text; EntryPath: Text)
+    local procedure AddSkillEntry(var DataCompression: Codeunit "Data Compression"; var Skill: Record "Business Skill"; SkillName: Text; GroupCodes: Text; EntryPath: Text)
     var
         TempBlob: Codeunit "Temp Blob";
         InStr: InStream;
         Output: OutStream;
     begin
         TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
-        WriteSkillMarkdown(Skill, SkillName, Output);
+        WriteSkillMarkdown(Skill, SkillName, GroupCodes, Output);
         TempBlob.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
         DataCompression.AddEntry(InStr, EntryPath);
     end;
 
-    local procedure WriteSkillMarkdown(var Skill: Record "Business Skill"; SkillName: Text; var Output: OutStream)
+    local procedure WriteSkillMarkdown(var Skill: Record "Business Skill"; SkillName: Text; GroupCodes: Text; var Output: OutStream)
     var
         Description: Text;
     begin
         Description := Skill.Description;
         if Description.Trim() = '' then
             Description := Skill.Title;
-        BusinessSkillMarkdown.Write(Output, SkillName, Description, Skill.Version, Skill.Status = Skill.Status::Active,
+        BusinessSkillMarkdown.Write(Output, SkillName, Description, Skill.Version, Skill.Status = Skill.Status::Active, GroupCodes,
             BusinessSkillImpl.GetExportMetadata(Skill), BusinessSkillContentHistory.GetLatestContent(Skill));
+    end;
+
+    local procedure GetGroupCodes(Groups: JsonArray) GroupCodes: Text
+    var
+        GroupToken: JsonToken;
+    begin
+        foreach GroupToken in Groups do begin
+            if GroupCodes <> '' then
+                GroupCodes += ',';
+            GroupCodes += GetGroupText(GroupToken.AsObject(), 'code');
+        end;
     end;
 
     local procedure GetUniqueName(var UsedNames: List of [Text]; Folder: Text; BaseName: Text): Text

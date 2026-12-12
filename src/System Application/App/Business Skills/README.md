@@ -122,9 +122,20 @@ The keys `name`, `description`, `version`, `content` and `metadata` are reserved
 `Groups` elements have the shape `{"code", "name", "description", "manifest"}`, where
 `manifest` is the full `.claude-plugin/plugin.json` object of the group folder or `{}`.
 An empty array means the General (root) group. On import it lists every group folder the
-skill was found in; the module does not store groups, so creating groups, membership and
+skill was found in, unless the skill's front matter lists its groups (see below); the module
+does not store groups, so creating groups, membership and
 rights checks are the subscriber's responsibility. On export, subscribers add elements
 for the groups a skill belongs to; without subscribers every skill is written at the root.
+
+Groups in SKILL.md front matter always win over folders. They are read from
+`metadata.businesscentral.groups` (a YAML list or a comma-separated string) or the flat
+key `metadata."businesscentral.groups"` (a comma-separated string). When present, the
+codes (trimmed, de-duplicated case-insensitively) fully replace the folder groups for that
+skill, and an empty value means General. A code that matches the group code of a
+`plugin.json` in the same zip takes its name, description and manifest; otherwise the
+group is `{"code": <code>, "name": <code>, "description": "", "manifest": {}}`. Export
+writes the codes from `OnExportSkillGroups` as `businesscentral.groups: "A,B"` under
+`metadata` (omitted for General only), so groups survive files being moved.
 
 Direct table writes, history-version deletion and reads do not raise these events.
 
@@ -166,7 +177,9 @@ Direct table writes, history-version deletion and reads do not raise these event
   A name that differs from its folder, a lowercase `skill.md` and loose Markdown files
   are imported with a warning. Other files are listed as not imported; OS metadata is ignored.
 - Before importing, a review page lists every file with its proposed group, action and
-  reason. A title matching an existing skill is proposed as Skip; the user can choose
+  reason. Groups from front matter are shown with the reason "From skill metadata
+  (overrides folder)"; if they differ from the zip folder, a warning is shown and the
+  file is still imported. A title matching an existing skill is proposed as Skip; the user can choose
   Update Existing (manual skills only) or Import as a new skill, and can combine the same
   skill found in several groups into one skill. After import the page shows each file's
   result. Each file is imported and committed separately, so one failing file, including

@@ -24,12 +24,17 @@ codeunit 4164 "Business Skill Package Import"
     /// Adds an uploaded file to the import plan. A zip file adds a row for each file it contains.
     /// </summary>
     procedure AddFile(FileName: Text; var Input: InStream; var TempBuffer: Record "Business Skill Import Buffer" temporary)
+    var
+        NoManifests: Dictionary of [Text, Text];
     begin
         case GetExtension(FileName) of
             '.zip':
                 AddZip(Input, TempBuffer);
             '.md':
-                AddMarkdown(TempBuffer, FileName, Input, '', '', true, '');
+                begin
+                    AddMarkdown(TempBuffer, FileName, Input, '', '', true, '');
+                    ApplyMetadataGroups(TempBuffer, NoManifests, NoManifests, false);
+                end;
             '.xml':
                 AddXml(TempBuffer, FileName, Input);
             else
@@ -157,16 +162,31 @@ codeunit 4164 "Business Skill Package Import"
     var
         Group: JsonObject;
         Manifest: JsonObject;
+        MetadataGroups: JsonArray;
+        GroupToken: JsonToken;
         ManifestText: Text;
         Input: InStream;
     begin
-        if (TempRow."Group Code" = '') or GroupCodes.Contains(TempRow."Group Code") then
+        if TempRow."Groups From Metadata" then begin
+            TempRow.CalcFields("Metadata Groups");
+            if not TempRow."Metadata Groups".HasValue() then
+                exit;
+            TempRow."Metadata Groups".CreateInStream(Input, TextEncoding::UTF8);
+            MetadataGroups.ReadFrom(ReadAllText(Input));
+            foreach GroupToken in MetadataGroups do
+                if not GroupCodes.Contains(UpperCase(GetPathText(GroupToken.AsObject(), 'code'))) then begin
+                    GroupCodes.Add(UpperCase(GetPathText(GroupToken.AsObject(), 'code')));
+                    Groups.Add(GroupToken.AsObject().Clone());
+                end;
             exit;
-        GroupCodes.Add(TempRow."Group Code");
+        end;
+        if (TempRow."Group Code" = '') or GroupCodes.Contains(UpperCase(TempRow."Group Code")) then
+            exit;
+        GroupCodes.Add(UpperCase(TempRow."Group Code"));
         TempRow.CalcFields("Group Manifest");
         if TempRow."Group Manifest".HasValue() then begin
             TempRow."Group Manifest".CreateInStream(Input, TextEncoding::UTF8);
-            Input.ReadText(ManifestText);
+            ManifestText := ReadAllText(Input);
             if not Manifest.ReadFrom(ManifestText) then
                 Clear(Manifest);
         end;
@@ -221,10 +241,12 @@ codeunit 4164 "Business Skill Package Import"
         Entries: List of [Text];
         RootSkillFolders: List of [Text];
         Manifests: Dictionary of [Text, Text];
+        ManifestFolders: Dictionary of [Text, Text];
         Entry: Text;
         EntryPath: Text;
         Segments: List of [Text];
         TopFolder: Text;
+        Folder: Text;
     begin
         DataCompression.OpenZipArchive(Input, false);
         DataCompression.GetEntryList(Entries);
@@ -240,6 +262,9 @@ codeunit 4164 "Business Skill Package Import"
                         Manifests.Add(Segments.Get(1), ExtractText(DataCompression, Entry));
             end;
         end;
+        foreach Folder in Manifests.Keys() do
+            if not ManifestFolders.ContainsKey(UpperCase(GetManifestGroupCode(Manifests.Get(Folder), Folder))) then
+                ManifestFolders.Add(UpperCase(GetManifestGroupCode(Manifests.Get(Folder), Folder)), Folder);
 
         foreach Entry in Entries do begin
             EntryPath := NormalizePath(Entry);
@@ -254,6 +279,7 @@ codeunit 4164 "Business Skill Package Import"
                     AddNotSupported(TempBuffer, EntryPath);
                 if TopFolder <> '' then
                     SetGroup(TempBuffer, TopFolder, Manifests);
+                ApplyMetadataGroups(TempBuffer, Manifests, ManifestFolders, true);
             end;
         end;
         DataCompression.CloseZipArchive();
@@ -325,6 +351,7 @@ codeunit 4164 "Business Skill Package Import"
         end;
         TempBuffer."Skill Name" := CopyStr(Name, 1, MaxStrLen(TempBuffer."Skill Name"));
         TempBuffer."Skill Description" := CopyStr(Description, 1, MaxStrLen(TempBuffer."Skill Description"));
+        SetMetadataGroupCodes(TempBuffer, FrontMatter);
         if ProposeImport then begin
             if ProposalReason <> '' then
                 AddWarning(TempBuffer, ProposalReason);
@@ -386,6 +413,112 @@ codeunit 4164 "Business Skill Package Import"
         TempBuffer."Entry No." := EntryNo + 1;
         TempBuffer.Path := CopyStr(Path, 1, MaxStrLen(TempBuffer.Path));
         TempBuffer.Insert();
+    end;
+
+    local procedure SetMetadataGroupCodes(var TempBuffer: Record "Business Skill Import Buffer" temporary; FrontMatter: JsonObject)
+    var
+        BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
+        GroupCodes: List of [Text];
+        NormalizedCodes: List of [Text];
+        GroupCode: Text;
+        JoinedCodes: Text;
+    begin
+        if not BusinessSkillMarkdown.GetGroupCodes(FrontMatter, GroupCodes) then
+            exit;
+        TempBuffer."Groups From Metadata" := true;
+        foreach GroupCode in GroupCodes do begin
+            GroupCode := CopyStr(GroupCode, 1, MaxStrLen(TempBuffer."Group Code"));
+            if not NormalizedCodes.Contains(UpperCase(GroupCode)) then begin
+                NormalizedCodes.Add(UpperCase(GroupCode));
+                JoinedCodes := AppendText(JoinedCodes, GroupCode, ',');
+            end;
+        end;
+        TempBuffer."Metadata Group Codes" := CopyStr(JoinedCodes, 1, MaxStrLen(TempBuffer."Metadata Group Codes"));
+    end;
+
+    /// <summary>
+    /// Replaces the folder group of a row with the groups from its skill metadata. A group whose code matches the plugin.json of a folder
+    /// in the same package takes its name, description and manifest from that plugin.json.
+    /// </summary>
+    local procedure ApplyMetadataGroups(var TempBuffer: Record "Business Skill Import Buffer" temporary; Manifests: Dictionary of [Text, Text]; ManifestFolders: Dictionary of [Text, Text]; CompareWithFolder: Boolean)
+    var
+        Groups: JsonArray;
+        Group: JsonObject;
+        Manifest: JsonObject;
+        Output: OutStream;
+        GroupCodes: List of [Text];
+        GroupCode: Text;
+        GroupName: Text;
+        GroupDescription: Text;
+        GroupNames: Text;
+        GroupsText: Text;
+        Folder: Text;
+        FolderCode: Text;
+        FolderCaption: Text;
+        FolderDiffers: Boolean;
+    begin
+        if not TempBuffer."Groups From Metadata" then
+            exit;
+        FolderCode := TempBuffer."Group Code";
+        FolderCaption := GetGroupCaption(TempBuffer);
+        foreach GroupCode in TempBuffer."Metadata Group Codes".Split(',') do
+            if GroupCode <> '' then begin
+                Clear(Group);
+                Clear(Manifest);
+                GroupName := GroupCode;
+                GroupDescription := '';
+                if ManifestFolders.Get(UpperCase(GroupCode), Folder) then
+                    if Manifest.ReadFrom(Manifests.Get(Folder)) then begin
+                        GroupName := FirstNonBlank(GetPathText(Manifest, 'displayName'), GetPathText(Manifest, 'name'), Folder);
+                        GroupDescription := GetPathText(Manifest, 'description');
+                    end else
+                        Clear(Manifest);
+                Group.Add('code', GroupCode);
+                Group.Add('name', GroupName);
+                Group.Add('description', GroupDescription);
+                Group.Add('manifest', Manifest);
+                Groups.Add(Group);
+                GroupCodes.Add(UpperCase(GroupCode));
+                GroupNames := AppendText(GroupNames, GroupName, ', ');
+            end;
+        Groups.WriteTo(GroupsText);
+        TempBuffer."Metadata Groups".CreateOutStream(Output, TextEncoding::UTF8);
+        Output.WriteText(GroupsText);
+        Clear(TempBuffer."Group Manifest");
+        TempBuffer."Group Code" := CopyStr(TempBuffer."Metadata Group Codes", 1, MaxStrLen(TempBuffer."Group Code"));
+        TempBuffer."Group Name" := CopyStr(GroupNames, 1, MaxStrLen(TempBuffer."Group Name"));
+        TempBuffer."Group Description" := '';
+        TempBuffer.Reason := CopyStr(AppendText(TempBuffer.Reason, MetadataGroupsLbl, ' '), 1, MaxStrLen(TempBuffer.Reason));
+        if CompareWithFolder then begin
+            if FolderCode = '' then
+                FolderDiffers := GroupCodes.Count() > 0
+            else
+                FolderDiffers := (GroupCodes.Count() <> 1) or not GroupCodes.Contains(UpperCase(FolderCode));
+            if FolderDiffers then
+                AddWarning(TempBuffer, StrSubstNo(MetadataFolderMismatchLbl, GetGroupCaption(TempBuffer), FolderCaption));
+        end;
+        TempBuffer.Modify();
+    end;
+
+    local procedure GetManifestGroupCode(ManifestText: Text; Folder: Text): Text
+    var
+        Manifest: JsonObject;
+    begin
+        if not Manifest.ReadFrom(ManifestText) then
+            exit(Folder);
+        exit(FirstNonBlank(GetPathText(Manifest, 'metadata.businesscentral.groupCode'), GetPathText(Manifest, 'name'), Folder));
+    end;
+
+    local procedure ReadAllText(var Input: InStream): Text
+    var
+        Result: TextBuilder;
+        Line: Text;
+    begin
+        while not Input.EOS() do begin
+            Input.ReadText(Line);
+            Result.AppendLine(Line);
+        end;
+        exit(Result.ToText());
     end;
 
     local procedure SetGroup(var TempBuffer: Record "Business Skill Import Buffer" temporary; Folder: Text; Manifests: Dictionary of [Text, Text])
@@ -526,4 +659,6 @@ codeunit 4164 "Business Skill Package Import"
         SkillUpdatedLbl: Label 'The existing skill was updated.';
         XmlImportedLbl: Label 'Skills created: %1.', Comment = '%1 = number of skills';
         NoOtherGroupsErr: Label 'No other file in the package has a skill with this name.';
+        MetadataGroupsLbl: Label 'From skill metadata (overrides folder).';
+        MetadataFolderMismatchLbl: Label 'The groups in the skill metadata (%1) differ from its folder (%2); the metadata groups are used.', Comment = '%1 = groups from the skill metadata, %2 = group of the folder';
 }

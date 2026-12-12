@@ -30,6 +30,7 @@ codeunit 4168 "Business Skill Markdown"
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         Header: TextBuilder;
+        GroupCodes: List of [Text];
         Line: Text;
         HeaderClosed: Boolean;
     begin
@@ -70,6 +71,7 @@ codeunit 4168 "Business Skill Markdown"
         if StrLen(Description) > MaxDescriptionLength() then
             Error(DescriptionTooLongErr, MaxDescriptionLength());
         Version := GetMetadataVersion(FrontMatter);
+        GetGroupCodes(FrontMatter, GroupCodes);
         Body := BusinessSkillImpl.ReadText(Input);
     end;
 
@@ -121,6 +123,57 @@ codeunit 4168 "Business Skill Markdown"
         exit(Name);
     end;
 
+    /// <summary>
+    /// Reads the Business Central group codes from the front matter: the list or comma-separated text in metadata.businesscentral.groups,
+    /// or the comma-separated text in the flat metadata key businesscentral.groups. Returns false when neither key is present; a present
+    /// but empty value returns true with no codes.
+    /// </summary>
+    procedure GetGroupCodes(FrontMatter: JsonObject; var GroupCodes: List of [Text]): Boolean
+    var
+        MetadataToken: JsonToken;
+        BusinessCentralToken: JsonToken;
+        GroupsToken: JsonToken;
+        Item: JsonToken;
+        Found: Boolean;
+    begin
+        Clear(GroupCodes);
+        if not FrontMatter.Get(MetadataKeyTok, MetadataToken) then
+            exit(false);
+        if not MetadataToken.IsObject() then
+            exit(false);
+        if MetadataToken.AsObject().Get(BusinessCentralKeyTok, BusinessCentralToken) then
+            if BusinessCentralToken.IsObject() then
+                Found := BusinessCentralToken.AsObject().Get(GroupsKeyTok, GroupsToken);
+        if not Found then
+            Found := MetadataToken.AsObject().Get(FlatGroupsKeyTok, GroupsToken);
+        if not Found then
+            exit(false);
+        case true of
+            GroupsToken.IsArray():
+                foreach Item in GroupsToken.AsArray() do begin
+                    if not Item.IsValue() then
+                        Error(InvalidGroupsErr);
+                    AddGroupCodes(Item.AsValue(), GroupCodes);
+                end;
+            GroupsToken.IsValue():
+                AddGroupCodes(GroupsToken.AsValue(), GroupCodes);
+            else
+                Error(InvalidGroupsErr);
+        end;
+        exit(true);
+    end;
+
+    local procedure AddGroupCodes(Value: JsonValue; var GroupCodes: List of [Text])
+    var
+        GroupCode: Text;
+    begin
+        if Value.IsNull() then
+            exit;
+        foreach GroupCode in Value.AsText().Split(',') do
+            if GroupCode.Trim() <> '' then
+                GroupCodes.Add(GroupCode.Trim());
+    end;
+
     procedure MaxNameLength(): Integer
     begin
         exit(64);
@@ -132,11 +185,11 @@ codeunit 4168 "Business Skill Markdown"
     end;
 
     /// <summary>
-    /// Writes a SKILL.md file. Version and status are written as string values under the metadata key, and subscriber metadata as
-    /// additional top-level front matter keys. Values are written in JSON notation, which is valid YAML.
+    /// Writes a SKILL.md file. Version, status and the comma-separated group codes are written as string values under the metadata key,
+    /// and subscriber metadata as additional top-level front matter keys. Values are written in JSON notation, which is valid YAML.
     /// </summary>
     [NonDebuggable]
-    procedure Write(var Output: OutStream; Name: Text; Description: Text; Version: Text; Active: Boolean; ExtraMetadata: JsonObject; Content: SecretText)
+    procedure Write(var Output: OutStream; Name: Text; Description: Text; Version: Text; Active: Boolean; GroupCodes: Text; ExtraMetadata: JsonObject; Content: SecretText)
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         Value: JsonValue;
@@ -159,6 +212,10 @@ codeunit 4168 "Business Skill Markdown"
         WriteLine(Output, '  ' + VersionKeyTok + ': ' + ValueText(Value));
         Value.SetValue(Format(Active, 0, 9));
         WriteLine(Output, '  ' + ActiveKeyTok + ': ' + ValueText(Value));
+        if GroupCodes <> '' then begin
+            Value.SetValue(GroupCodes);
+            WriteLine(Output, '  ' + FlatGroupsKeyTok + ': ' + ValueText(Value));
+        end;
         WriteLine(Output, FrontmatterDelimiterTok);
         BusinessSkillImpl.WriteText(Output, Content);
     end;
@@ -237,6 +294,9 @@ codeunit 4168 "Business Skill Markdown"
         MetadataKeyTok: Label 'metadata', Locked = true;
         VersionKeyTok: Label 'version', Locked = true;
         ActiveKeyTok: Label 'active', Locked = true;
+        BusinessCentralKeyTok: Label 'businesscentral', Locked = true;
+        GroupsKeyTok: Label 'groups', Locked = true;
+        FlatGroupsKeyTok: Label 'businesscentral.groups', Locked = true;
         MissingFrontmatterErr: Label 'The file must start with YAML front matter between --- lines.';
         InvalidFrontmatterErr: Label 'The file contains invalid YAML front matter.';
         MissingNameErr: Label 'The front matter must contain a name.';
@@ -246,4 +306,5 @@ codeunit 4168 "Business Skill Markdown"
         InvalidMetadataErr: Label 'The metadata key in the front matter must contain key-value pairs.';
         InvalidValueErr: Label 'The front matter key %1 must have a single value.', Comment = '%1 = key';
         VersionTooLongErr: Label 'The metadata version must not exceed 50 characters.';
+        InvalidGroupsErr: Label 'The businesscentral.groups metadata must be a list of group codes or comma-separated text.';
 }

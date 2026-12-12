@@ -322,6 +322,156 @@ codeunit 130053 "Business Skill Events Test"
         Assert.AreEqual('finance', Recorder.GetImportedMetadataValue('owner'), 'Export metadata must round trip.');
     end;
 
+    [Test]
+    procedure MetadataGroupsOverrideFolderGroup()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Recorder: Codeunit "Business Skill Events Test";
+        DataCompression: Codeunit "Data Compression";
+        Group: JsonObject;
+    begin
+        // [SCENARIO] Groups in the skill metadata replace the group of the plugin folder; a plugin.json with the same code supplies the group details.
+        Initialize();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'finance/.claude-plugin/plugin.json', '{"name":"finance","displayName":"Finance","description":"Finance skills","metadata":{"businesscentral":{"groupCode":"FIN"}}}');
+        AddZipEntry(DataCompression, 'sales/skills/review-sales/SKILL.md', SkillMarkdown('review-sales', 'metadata:' + LF() + '  businesscentral:' + LF() + '    groups:' + LF() + '      - fin' + LF() + '      - OPS'));
+        BuildPlan(DataCompression, TempImportBuffer);
+
+        TempImportBuffer.SetRange("Skill Name", 'review-sales');
+        TempImportBuffer.FindFirst();
+        Assert.IsTrue(TempImportBuffer."Groups From Metadata", 'The groups must come from the skill metadata.');
+        Assert.AreNotEqual(0, StrPos(TempImportBuffer.Reason, 'From skill metadata (overrides folder)'), 'The review must explain where the groups come from.');
+        Assert.AreNotEqual('', TempImportBuffer.Warnings, 'A folder that differs from the metadata groups must be reported as a warning.');
+        Assert.IsTrue(TempImportBuffer."Is Valid", 'A folder that differs from the metadata groups must not make the file invalid.');
+        TempImportBuffer.Reset();
+
+        BindSubscription(Recorder);
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One skill must be imported.');
+        UnbindSubscription(Recorder);
+
+        Assert.AreEqual(2, Recorder.GetImportedGroups().Count(), 'Only the metadata groups must be passed to subscribers.');
+        Group := GetGroup(Recorder.GetImportedGroups(), 0);
+        Assert.AreEqual('fin', GetJsonText(Group, 'code'), 'The metadata group code must be passed.');
+        Assert.AreEqual('Finance', GetJsonText(Group, 'name'), 'A plugin.json with the same code must supply the group name.');
+        Assert.AreEqual('Finance skills', GetJsonText(Group, 'description'), 'A plugin.json with the same code must supply the group description.');
+        Assert.IsTrue(GetJsonObject(Group, 'manifest').Contains('displayName'), 'A plugin.json with the same code must be passed as the manifest.');
+        Group := GetGroup(Recorder.GetImportedGroups(), 1);
+        Assert.AreEqual('OPS', GetJsonText(Group, 'code'), 'The second metadata group code must be passed.');
+        Assert.AreEqual('OPS', GetJsonText(Group, 'name'), 'A group without plugin.json uses its code as name.');
+        Assert.AreEqual(0, GetJsonObject(Group, 'manifest').Keys().Count(), 'A group without plugin.json has an empty manifest.');
+    end;
+
+    [Test]
+    procedure EmptyMetadataGroupsImportWithoutGroup()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Recorder: Codeunit "Business Skill Events Test";
+        DataCompression: Codeunit "Data Compression";
+    begin
+        // [SCENARIO] Empty groups in the skill metadata import the skill without a group even when it is in a plugin folder.
+        Initialize();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'finance/skills/review-sales/SKILL.md', SkillMarkdown('review-sales', 'metadata:' + LF() + '  businesscentral.groups: ""'));
+        BuildPlan(DataCompression, TempImportBuffer);
+
+        BindSubscription(Recorder);
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One skill must be imported.');
+        UnbindSubscription(Recorder);
+
+        Assert.AreEqual(0, Recorder.GetImportedGroups().Count(), 'Empty metadata groups must pass an empty group array.');
+    end;
+
+    [Test]
+    procedure MarkdownFileFlatMetadataGroups()
+    var
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Recorder: Codeunit "Business Skill Events Test";
+        TempBlob: Codeunit "Temp Blob";
+        Output: OutStream;
+        Input: InStream;
+    begin
+        // [SCENARIO] A single SKILL.md file is imported into the groups of its flat businesscentral.groups metadata key.
+        Initialize();
+        TempBlob.CreateOutStream(Output, TextEncoding::UTF8);
+        Output.WriteText(SkillMarkdown('review-sales', 'metadata:' + LF() + '  businesscentral.groups: "SALES, FINANCE,sales"'));
+        TempBlob.CreateInStream(Input, TextEncoding::UTF8);
+        PackageImport.AddFile('SKILL.md', Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+        TempImportBuffer.FindFirst();
+        Assert.AreEqual('', TempImportBuffer.Warnings, 'A single file has no folder to compare with.');
+
+        BindSubscription(Recorder);
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One skill must be imported.');
+        UnbindSubscription(Recorder);
+
+        Assert.AreEqual(2, Recorder.GetImportedGroups().Count(), 'Duplicate group codes must be passed once.');
+        Assert.AreEqual('SALES', GetJsonText(GetGroup(Recorder.GetImportedGroups(), 0), 'code'), 'The first group code must be passed.');
+        Assert.AreEqual('FINANCE', GetJsonText(GetGroup(Recorder.GetImportedGroups(), 1), 'code'), 'The second group code must be trimmed.');
+    end;
+
+    [Test]
+    procedure ExportedGroupMetadataRoundTripsWithoutFolder()
+    var
+        Selection: Record "Business Skill";
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Recorder: Codeunit "Business Skill Events Test";
+        DataCompression: Codeunit "Data Compression";
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        SkillText: Text;
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] Export writes the group codes into the skill metadata, so the groups are kept when the file is moved out of its group folder.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Review Sales', SecretStrSubstNo('Body'));
+        Recorder.SetExportGroup('FIN', 'Finance');
+        BindSubscription(Recorder);
+        Selection.SetRange(ID, SkillId);
+        Port.BuildExportZip(Selection, TempBlob);
+        UnbindSubscription(Recorder);
+
+        TempBlob.CreateInStream(Input);
+        DataCompression.OpenZipArchive(Input, false);
+        SkillText := ExtractZipText(DataCompression, 'fin/skills/review-sales/SKILL.md');
+        DataCompression.CloseZipArchive();
+        Assert.AreNotEqual(0, StrPos(SkillText, 'businesscentral.groups: "FIN"'), 'The group codes must be written to the skill metadata.');
+
+        LibraryBusinessSkill.DeleteAll();
+        DataCompression.CreateZipArchive();
+        AddZipEntry(DataCompression, 'review-sales/SKILL.md', SkillText);
+        BuildPlan(DataCompression, TempImportBuffer);
+        BindSubscription(Recorder);
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'The moved skill must be imported.');
+        UnbindSubscription(Recorder);
+
+        Assert.AreEqual(1, Recorder.GetImportedGroups().Count(), 'The metadata group must be passed.');
+        Assert.AreEqual('FIN', GetJsonText(GetGroup(Recorder.GetImportedGroups(), 0), 'code'), 'The group code must round trip.');
+    end;
+
+    local procedure ExtractZipText(var DataCompression: Codeunit "Data Compression"; EntryPath: Text): Text
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        Result: TextBuilder;
+        Line: Text;
+    begin
+        DataCompression.ExtractEntry(EntryPath, TempBlob);
+        TempBlob.CreateInStream(Input, TextEncoding::UTF8);
+        while not Input.EOS() do begin
+            Input.ReadText(Line);
+            Result.Append(Line + LF());
+        end;
+        exit(Result.ToText());
+    end;
+
+    local procedure LF(): Text
+    var
+        LineFeed: Char;
+    begin
+        LineFeed := 10;
+        exit(Format(LineFeed));
+    end;
+
     local procedure BuildPlan(var DataCompression: Codeunit "Data Compression"; var TempImportBuffer: Record "Business Skill Import Buffer" temporary)
     var
         TempBlob: Codeunit "Temp Blob";
@@ -347,15 +497,10 @@ codeunit 130053 "Business Skill Events Test"
     end;
 
     local procedure SkillMarkdown(Name: Text; ExtraLine: Text): Text
-    var
-        LF: Text;
-        LineFeed: Char;
     begin
-        LineFeed := 10;
-        LF := Format(LineFeed);
         if ExtraLine <> '' then
-            ExtraLine += LF;
-        exit('---' + LF + 'name: ' + Name + LF + 'description: Imported skill' + LF + ExtraLine + '---' + LF + 'Body');
+            ExtraLine += LF();
+        exit('---' + LF() + 'name: ' + Name + LF() + 'description: Imported skill' + LF() + ExtraLine + '---' + LF() + 'Body');
     end;
 
     local procedure GetGroup(Groups: JsonArray; Index: Integer): JsonObject
