@@ -650,11 +650,11 @@ codeunit 8351 "MCP Config Implementation"
 
     internal procedure GetAgentDescription(AgentUserSecurityId: Guid): Text
     var
+        User: Record User;
         Agent: Codeunit Agent;
-        FeatureAccessManagement: Codeunit "Feature Access Management";
     begin
-        // The Agent SDK errors when agent management isn't allowed, e.g. on-prem.
-        if not FeatureAccessManagement.AgentManagementAllowed(false) then
+        // Like TryGetAgent: check the local User table before calling the Agent service.
+        if not User.Get(AgentUserSecurityId) then
             exit('');
 
         exit(Agent.GetDescription(AgentUserSecurityId));
