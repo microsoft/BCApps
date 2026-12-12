@@ -289,10 +289,10 @@ codeunit 130053 "Business Skill Events Test"
         Entries: List of [Text];
         SkillId: BigInteger;
     begin
-        // [SCENARIO] Groups from OnExportSkillGroups become plugin folders and are passed to OnAfterImportSkill when the zip file is imported.
+        // [SCENARIO] Skill groups become plugin folders and are passed to OnAfterImportSkill when the zip file is imported.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Review Sales', SecretStrSubstNo('Body'));
-        Recorder.SetExportGroup('FIN', 'Finance');
+        AddToNewGroup(SkillId, 'FIN', 'Finance');
         Recorder.SetExportMetadata('owner', 'finance');
         BindSubscription(Recorder);
         Selection.SetRange(ID, SkillId);
@@ -337,7 +337,7 @@ codeunit 130053 "Business Skill Events Test"
         // [SCENARIO] A flat export writes <group>/skills/<skill-name>.md and the groups are passed to OnAfterImportSkill when the zip file is imported.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Review Sales', SecretStrSubstNo('Body'));
-        Recorder.SetExportGroup('FIN', 'Finance');
+        AddToNewGroup(SkillId, 'FIN', 'Finance');
         BindSubscription(Recorder);
         Selection.SetRange(ID, SkillId);
         Port.BuildExportZip(Selection, TempBlob, true);
@@ -369,6 +369,8 @@ codeunit 130053 "Business Skill Events Test"
     procedure MetadataGroupsOverrideFolderGroup()
     var
         TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        SkillGroupRec: Record "Business Skill Group";
+        SkillGroup: Codeunit "Business Skill Group";
         Recorder: Codeunit "Business Skill Events Test";
         DataCompression: Codeunit "Data Compression";
         Group: JsonObject;
@@ -394,7 +396,7 @@ codeunit 130053 "Business Skill Events Test"
 
         Assert.AreEqual(2, Recorder.GetImportedGroups().Count(), 'Only the metadata groups must be passed to subscribers.');
         Group := GetGroup(Recorder.GetImportedGroups(), 0);
-        Assert.AreEqual('fin', GetJsonText(Group, 'code'), 'The metadata group code must be passed.');
+        Assert.AreEqual('FIN', GetJsonText(Group, 'code'), 'The normalized metadata group code must be passed.');
         Assert.AreEqual('Finance', GetJsonText(Group, 'name'), 'A plugin.json with the same code must supply the group name.');
         Assert.AreEqual('Finance skills', GetJsonText(Group, 'description'), 'A plugin.json with the same code must supply the group description.');
         Assert.IsTrue(GetJsonObject(Group, 'manifest').Contains('displayName'), 'A plugin.json with the same code must be passed as the manifest.');
@@ -402,6 +404,11 @@ codeunit 130053 "Business Skill Events Test"
         Assert.AreEqual('OPS', GetJsonText(Group, 'code'), 'The second metadata group code must be passed.');
         Assert.AreEqual('OPS', GetJsonText(Group, 'name'), 'A group without plugin.json uses its code as name.');
         Assert.AreEqual(0, GetJsonObject(Group, 'manifest').Keys().Count(), 'A group without plugin.json has an empty manifest.');
+        SkillGroupRec.Get('FIN');
+        Assert.AreEqual('Finance', SkillGroupRec.Name, 'Import must create the group from the plugin.json with the same code.');
+        Assert.IsTrue(SkillGroup.HasSkill('FIN', Recorder.GetImportedSkillId()), 'Import must assign the skill to the metadata group.');
+        Assert.IsTrue(SkillGroup.HasSkill('OPS', Recorder.GetImportedSkillId()), 'Import must create missing groups and assign the skill.');
+        Assert.IsFalse(SkillGroup.Exists('SALES'), 'The folder group must not be created when the metadata groups win.');
     end;
 
     [Test]
@@ -467,7 +474,7 @@ codeunit 130053 "Business Skill Events Test"
         // [SCENARIO] Export writes the group codes into the skill metadata, so the groups are kept when the file is moved out of its group folder.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Review Sales', SecretStrSubstNo('Body'));
-        Recorder.SetExportGroup('FIN', 'Finance');
+        AddToNewGroup(SkillId, 'FIN', 'Finance');
         BindSubscription(Recorder);
         Selection.SetRange(ID, SkillId);
         Port.BuildExportZip(Selection, TempBlob);
@@ -489,6 +496,115 @@ codeunit 130053 "Business Skill Events Test"
 
         Assert.AreEqual(1, Recorder.GetImportedGroups().Count(), 'The metadata group must be passed.');
         Assert.AreEqual('FIN', GetJsonText(GetGroup(Recorder.GetImportedGroups(), 0), 'code'), 'The group code must round trip.');
+    end;
+
+    [Test]
+    procedure GroupApiAssignsSkillsIdempotently()
+    var
+        SkillGroupRec: Record "Business Skill Group";
+        SkillGroup: Codeunit "Business Skill Group";
+        GroupCodes: List of [Code[20]];
+        SkillIds: List of [BigInteger];
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] An app creates a group, assigns a skill once even when asked twice, and deleting the group removes the assignment.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Grouped', SecretStrSubstNo('Body'));
+        SkillGroup.Create('FIN', 'Finance', 'Finance skills');
+        Assert.IsTrue(SkillGroup.Exists('FIN'), 'The group must exist.');
+        SkillGroupRec.Get('FIN');
+        Assert.AreEqual(CurrentAppId(), SkillGroupRec."Owning App ID", 'A group created by an app must belong to that app.');
+
+        SkillGroup.AddSkill('FIN', SkillId);
+        SkillGroup.AddSkill('FIN', SkillId);
+        Assert.IsTrue(SkillGroup.HasSkill('FIN', SkillId), 'The skill must be in the group.');
+        SkillGroup.GetSkills('FIN', SkillIds);
+        Assert.AreEqual(1, SkillIds.Count(), 'A skill must be assigned once.');
+        SkillGroup.GetGroups(SkillId, GroupCodes);
+        Assert.IsTrue(GroupCodes.Contains('FIN'), 'The group of the skill must be returned.');
+
+        SkillGroup.RemoveSkill('FIN', SkillId);
+        Assert.IsFalse(SkillGroup.HasSkill('FIN', SkillId), 'The skill must be removed from the group.');
+
+        SkillGroup.AddSkill('FIN', SkillId);
+        SkillGroup.Delete('FIN');
+        Assert.IsFalse(SkillGroup.Exists('FIN'), 'The group must be deleted.');
+        SkillGroup.GetGroups(SkillId, GroupCodes);
+        Assert.AreEqual(0, GroupCodes.Count(), 'Deleting a group must remove its assignments.');
+    end;
+
+    [Test]
+    procedure GroupChangesRaiseEventsAndCanBeRejected()
+    var
+        SkillGroup: Codeunit "Business Skill Group";
+        Recorder: Codeunit "Business Skill Events Test";
+        Rejecter: Codeunit "Business Skill Events Test";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] Group changes raise the before and after events with the change type and caller, and a subscriber error rejects the change.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Grouped', SecretStrSubstNo('Body'));
+        BindSubscription(Recorder);
+        SkillGroup.Create('FIN', 'Finance', '');
+        SkillGroup.Update('FIN', 'Finance team', '');
+        SkillGroup.AddSkill('FIN', SkillId);
+        SkillGroup.RemoveSkill('FIN', SkillId);
+        SkillGroup.Delete('FIN');
+        UnbindSubscription(Recorder);
+        Assert.AreEqual('Create,Update,Add Skill,Remove Skill,Delete', Recorder.GetGroupChangeTypes(), 'Unexpected group change sequence.');
+        Assert.AreEqual('Create,Update,Add Skill,Remove Skill,Delete', Recorder.GetAfterGroupChangeTypes(), 'Each change must raise the after event.');
+        Assert.AreEqual(CurrentAppId(), Recorder.GetLastCallerAppId(), 'Group events must report the calling app.');
+
+        SkillGroup.Create('FIN', 'Finance', '');
+        Commit();
+        Rejecter.SetRejectGroupChangeType("Bus. Skill Group Change Type"::"Add Skill");
+        BindSubscription(Rejecter);
+        asserterror SkillGroup.AddSkill('FIN', SkillId);
+        UnbindSubscription(Rejecter);
+        Assert.ExpectedError(RejectedErr);
+        Assert.IsFalse(SkillGroup.HasSkill('FIN', SkillId), 'A rejected assignment must not add the skill.');
+    end;
+
+    [Test]
+    procedure SkillCopyAndDeleteMaintainGroups()
+    var
+        SkillGroup: Codeunit "Business Skill Group";
+        BusinessSkill: Codeunit "Business Skill";
+        Builder: Codeunit "Business Skill Builder";
+        GroupCodes: List of [Code[20]];
+        SkillId: BigInteger;
+        CopyId: BigInteger;
+    begin
+        // [SCENARIO] The builder assigns groups, a copy keeps the groups of its source and a deleted skill leaves its groups.
+        Initialize();
+        SkillGroup.Create('FIN', 'Finance', '');
+        SkillId := Builder.Initialize('', 'Grouped', SecretStrSubstNo('Body')).SetManual(true).AddToGroup('FIN').Create();
+        Assert.IsTrue(SkillGroup.HasSkill('FIN', SkillId), 'The builder must assign the skill to the group.');
+
+        CopyId := BusinessSkillImpl.CopySkill(SkillId);
+        Assert.IsTrue(SkillGroup.HasSkill('FIN', CopyId), 'The copy must be in the groups of its source.');
+
+        BusinessSkill.Deactivate(SkillId);
+        BusinessSkill.Delete(SkillId);
+        SkillGroup.GetGroups(SkillId, GroupCodes);
+        Assert.AreEqual(0, GroupCodes.Count(), 'A deleted skill must be removed from its groups.');
+        Assert.IsTrue(SkillGroup.HasSkill('FIN', CopyId), 'Deleting a skill must not change other skills.');
+    end;
+
+    local procedure AddToNewGroup(SkillId: BigInteger; GroupCode: Code[20]; GroupName: Text[100])
+    var
+        SkillGroup: Codeunit "Business Skill Group";
+    begin
+        SkillGroup.Create(GroupCode, GroupName, '');
+        SkillGroup.AddSkill(GroupCode, SkillId);
+    end;
+
+    local procedure CurrentAppId(): Guid
+    var
+        CurrentModule: ModuleInfo;
+    begin
+        NavApp.GetCurrentModuleInfo(CurrentModule);
+        exit(CurrentModule.Id);
     end;
 
     local procedure ExtractZipText(var DataCompression: Codeunit "Data Compression"; EntryPath: Text): Text
@@ -585,11 +701,22 @@ codeunit 130053 "Business Skill Events Test"
         RejectTitle := Title;
     end;
 
-    internal procedure SetExportGroup(GroupCode: Text; GroupName: Text)
+    internal procedure SetRejectGroupChangeType(ChangeType: Enum "Bus. Skill Group Change Type")
     begin
-        ExportGroupCode := GroupCode;
-        ExportGroupName := GroupName;
+        RejectGroupChangeType := ChangeType;
+        RejectGroupEnabled := true;
     end;
+
+    internal procedure GetGroupChangeTypes(): Text
+    begin
+        exit(GroupChangeTypes);
+    end;
+
+    internal procedure GetAfterGroupChangeTypes(): Text
+    begin
+        exit(AfterGroupChangeTypes);
+    end;
+
 
     internal procedure GetImportedGroups(): JsonArray
     begin
@@ -661,16 +788,24 @@ codeunit 130053 "Business Skill Events Test"
         ImportedGroups := Groups;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill", OnExportSkillGroups, '', false, false)]
-    local procedure AddExportGroup(SkillId: BigInteger; SkillSystemId: Guid; var Groups: JsonArray)
-    var
-        Group: JsonObject;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill Group", OnBeforeChangeSkillGroup, '', false, false)]
+    local procedure RecordOrRejectGroupChange(SkillGroup: Record "Business Skill Group"; SkillId: BigInteger; ChangeType: Enum "Bus. Skill Group Change Type"; CallerAppId: Guid)
     begin
-        if ExportGroupCode = '' then
-            exit;
-        Group.Add('code', ExportGroupCode);
-        Group.Add('name', ExportGroupName);
-        Groups.Add(Group);
+        if RejectGroupEnabled and (ChangeType = RejectGroupChangeType) then
+            Error(RejectedErr);
+        if GroupChangeTypes <> '' then
+            GroupChangeTypes += ',';
+        GroupChangeTypes += Format(ChangeType);
+        LastCallerAppId := CallerAppId;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill Group", OnAfterChangeSkillGroup, '', false, false)]
+    local procedure RecordGroupChanged(SkillGroup: Record "Business Skill Group"; SkillId: BigInteger; ChangeType: Enum "Bus. Skill Group Change Type"; CallerAppId: Guid)
+    begin
+        if AfterGroupChangeTypes <> '' then
+            AfterGroupChangeTypes += ',';
+        AfterGroupChangeTypes += Format(ChangeType);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill", OnExportSkillMetadata, '', false, false)]
@@ -704,8 +839,10 @@ codeunit 130053 "Business Skill Events Test"
         ImportedMetadata: JsonObject;
         ImportedGroups: JsonArray;
         RejectTitle: Text;
-        ExportGroupCode: Text;
-        ExportGroupName: Text;
+        RejectGroupChangeType: Enum "Bus. Skill Group Change Type";
+        RejectGroupEnabled: Boolean;
+        GroupChangeTypes: Text;
+        AfterGroupChangeTypes: Text;
         ExportMetadataKey: Text;
         ExportMetadataValue: Text;
         RejectedErr: Label 'Change rejected by subscriber.', Locked = true;

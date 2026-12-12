@@ -10,6 +10,7 @@ native pages, and SKILL.md, zip and XML import/export in
 |---|---|
 | `Business Skill` | Stored SecretText content reads, owning-app content/metadata updates, lifecycle, and availability |
 | `Business Skill Builder` | One-shot app-owned creation; captures the calling extension's App ID |
+| `Business Skill Group` | Skill groups and group membership; captures the calling extension's App ID |
 
 `Business Skill Impl.` owns lifecycle and content validation, encoding, and length
 helpers. History capture, restoration, and version-deletion guards live in
@@ -18,7 +19,7 @@ skills. Page deletion and the public `Delete` facade remove manual history in th
 transaction as the skill, then raise `OnAfterDeleteSkill`; raw
 `Record.Delete/DeleteAll` calls bypass this cleanup and the events. Both implementations are internal;
 consumers must not duplicate validation or history writes. Related objects are grouped
-under `src/History` and `src/ImportExport`.
+under `src/History`, `src/ImportExport` and `src/Groups`.
 The platform `Business Skill` virtual table and `Business Skill Status` enum
 remain in System; persistent skill storage is not an application table.
 `Bus Skill Content Version` is the module's tenant-wide history table.
@@ -27,7 +28,8 @@ remain in System; persistent skill storage is not an application table.
 
 Initialize the builder with `Initialize(SkillCode, Name, Content)`.
 Use `SetName`, `SetDescription`, `SetContent`, `SetContentLocked`,
-`SetContentVersion`, and `SetActive` before `Create`.
+`SetContentVersion`, `SetActive` and `AddToGroup` before `Create`. `AddToGroup` takes the
+code of an existing group and can be called more than once.
 Creation defaults to inactive, app-owned with locked content, and version `v1.0`.
 The internal `SetManual(true)` supports native authoring and approved friend apps;
 it defaults to unlocked content and empty ownership. Explicitly locking manual
@@ -84,6 +86,30 @@ Manual are a separate change. The history table uses `Content` and `Content Vers
 retaining its field IDs and types; its numeric `Skill ID` remains the relationship key.
 Native storage fields and the NST contract are unchanged.
 
+## Skill groups
+
+`Business Skill Group` (table) and `Business Skill Group Member` are tenant-wide tables.
+A group has a code, name, description and owning app; membership links a group code to a
+numeric skill ID, and a skill can be in several groups. Skills without membership belong to
+the virtual General group, which has no rows.
+
+The `Business Skill Group` codeunit provides `Create`, `Update`, `Delete`, `Exists`,
+`AddSkill`, `RemoveSkill`, `HasSkill`, `GetGroups` and `GetSkills`.
+
+- A group created by an app belongs to that app. While the app is installed, only that
+  app can update or delete the group. Groups created on the pages or by import have no owner
+  and need the permission to manage business skills.
+- An app can add its own skills to any group and change the skills of its own groups. Other
+  membership changes need the permission to manage business skills.
+- Adding a skill twice or removing a skill that is not in the group does nothing.
+- Deleting a group removes its membership. Deleting a skill through the module removes its
+  membership, and copying a skill adds the copy to the groups of its source.
+
+The Business Skills list has two views. **View Groups** replaces the skills with the groups,
+including General, and their skill counts. **Show Skills** (or drilling down on a group)
+lists the skills of that group, and **View All Skills** returns to the full list. Skills
+can be added to or removed from groups, and groups created, edited and deleted from the list.
+
 ## Extension events
 
 `Business Skill` publishes synchronous integration events. Without subscribers,
@@ -95,8 +121,19 @@ caller's transaction.
 | `OnBeforeChangeSkill(Skill: Record "Business Skill"; ChangeType: Enum "Business Skill Change Type"; CallerAppId: Guid)` | After module validation, before the write |
 | `OnAfterImportSkill(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject; Groups: JsonArray)` | After each imported or updated skill is written, before that file's import commits |
 | `OnExportSkillMetadata(SkillId: BigInteger; SkillSystemId: Guid; var Metadata: JsonObject)` | Per exported skill, while writing SKILL.md front matter or XML |
-| `OnExportSkillGroups(SkillId: BigInteger; SkillSystemId: Guid; var Groups: JsonArray)` | Per skill in a zip export, to choose the group folders it is written to |
-| `OnAfterDeleteSkill(SkillId: BigInteger; SkillSystemId: Guid)` | After the skill and its manual history are deleted, in the same transaction |
+| `OnAfterDeleteSkill(SkillId: BigInteger; SkillSystemId: Guid)` | After the skill, its manual history and its group membership are deleted, in the same transaction |
+
+`Business Skill Group` publishes:
+
+| Event | Timing |
+|---|---|
+| `OnBeforeChangeSkillGroup(SkillGroup: Record "Business Skill Group"; SkillId: BigInteger; ChangeType: Enum "Bus. Skill Group Change Type"; CallerAppId: Guid)` | After module validation, before the write |
+| `OnAfterChangeSkillGroup(SkillGroup: Record "Business Skill Group"; SkillId: BigInteger; ChangeType: Enum "Bus. Skill Group Change Type"; CallerAppId: Guid)` | After the write, in the same transaction |
+
+Group change types are `Create`, `Update`, `Delete`, `Add Skill` and `Remove Skill`.
+`SkillId` is 0 for changes to the group itself. For `Create` and `Update` the record carries
+the new values. Copying a skill raises `Add Skill` for the copy. Membership removed because a
+group or skill is deleted raises no membership events.
 
 `OnBeforeChangeSkill` change types:
 
@@ -122,10 +159,10 @@ The keys `name`, `description`, `version`, `content` and `metadata` are reserved
 `Groups` elements have the shape `{"code", "name", "description", "manifest"}`, where
 `manifest` is the full `.claude-plugin/plugin.json` object of the group folder or `{}`.
 An empty array means the General (root) group. On import it lists every group folder the
-skill was found in, unless the skill's front matter lists its groups (see below); the module
-does not store groups, so creating groups, membership and
-rights checks are the subscriber's responsibility. On export, subscribers add elements
-for the groups a skill belongs to; without subscribers every skill is written at the root.
+skill was found in, unless the skill's front matter lists its groups (see below). Before
+the event, import creates missing groups (code upper-cased, at most 20 characters) and adds
+the skill to each group; the codes in `Groups` are those normalized codes. Export writes each
+skill into the folder of every group it belongs to, and skills without groups at the root.
 
 Groups in SKILL.md front matter always win over folders. They are read from
 `metadata.businesscentral.groups` (a YAML list or a comma-separated string) or the flat
@@ -134,7 +171,7 @@ codes (trimmed, de-duplicated case-insensitively) fully replace the folder group
 skill, and an empty value means General. A code that matches the group code of a
 `plugin.json` in the same zip takes its name, description and manifest; otherwise the
 group is `{"code": <code>, "name": <code>, "description": "", "manifest": {}}`. Export
-writes the codes from `OnExportSkillGroups` as `businesscentral.groups: "A,B"` under
+writes the skill's group codes as `businesscentral.groups: "A,B"` under
 `metadata` (omitted for General only), so groups survive files being moved.
 
 Direct table writes, history-version deletion and reads do not raise these events.

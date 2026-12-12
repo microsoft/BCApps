@@ -97,6 +97,22 @@ codeunit 4162 "Business Skill Builder Impl."
         ActiveSpecified := true;
     end;
 
+    procedure AddToGroup(GroupCode: Code[20])
+    begin
+        VerifyReady();
+        if not GroupCodes.Contains(GroupCode) then
+            GroupCodes.Add(GroupCode);
+    end;
+
+    local procedure ApplyGroups(SkillId: BigInteger)
+    var
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        GroupCode: Code[20];
+    begin
+        foreach GroupCode in GroupCodes do
+            BusinessSkillGroupImpl.AddSkill(GroupCode, SkillId, CallingAppId);
+    end;
+
     [CommitBehavior(CommitBehavior::Ignore)]
     procedure Create(): BigInteger
     var
@@ -120,6 +136,7 @@ codeunit 4162 "Business Skill Builder Impl."
         BusinessSkillImpl.RaiseOnBeforeChangeSkill(Skill, CreateChangeType);
         Skill.Insert(true);
         BusinessSkillContentHistory.RecordContentVersion(Skill.ID, SkillContent, Skill.Version);
+        ApplyGroups(Skill.ID);
         Created := true;
         exit(Skill.ID);
     end;
@@ -181,6 +198,7 @@ codeunit 4162 "Business Skill Builder Impl."
             (ActiveSpecified and (Skill.Status <> TempBusinessSkill.Status)) or
             (ContentLockedSpecified and (Skill."Read-Only" <> TempBusinessSkill."Read-Only"));
         if not Changed then begin
+            ApplyGroups(Skill.ID);
             Created := true;
             exit(Skill.ID);
         end;
@@ -204,6 +222,7 @@ codeunit 4162 "Business Skill Builder Impl."
         Skill.Modify(true);
         if ContentChanged then
             BusinessSkillContentHistory.RecordContentVersion(Skill.ID, SkillContent, Skill.Version);
+        ApplyGroups(Skill.ID);
         Created := true;
         exit(Skill.ID);
     end;
@@ -233,6 +252,7 @@ codeunit 4162 "Business Skill Builder Impl."
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         BusinessSkillContentHistory: Codeunit "Business Skill Content History";
         CallingAppId: Guid;
+        GroupCodes: List of [Code[20]];
         CreateChangeType: Enum "Business Skill Change Type";
         Initialized: Boolean;
         Created: Boolean;

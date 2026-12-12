@@ -204,16 +204,21 @@ codeunit 4167 "Business Skill Port"
 
     local procedure GetExportGroups(Skill: Record "Business Skill") Groups: JsonArray
     var
-        BusinessSkill: Codeunit "Business Skill";
-        GroupToken: JsonToken;
+        SkillGroup: Record "Business Skill Group";
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        GroupCodes: List of [Code[20]];
+        GroupCode: Code[20];
+        Group: JsonObject;
     begin
-        BusinessSkill.OnExportSkillGroups(Skill.ID, Skill.SystemId, Groups);
-        foreach GroupToken in Groups do begin
-            if not GroupToken.IsObject() then
-                Error(InvalidExportGroupErr);
-            if GetGroupText(GroupToken.AsObject(), 'code') = '' then
-                Error(InvalidExportGroupErr);
-        end;
+        BusinessSkillGroupImpl.GetGroups(Skill.ID, GroupCodes);
+        foreach GroupCode in GroupCodes do
+            if SkillGroup.Get(GroupCode) then begin
+                Clear(Group);
+                Group.Add('code', SkillGroup.Code);
+                Group.Add('name', SkillGroup.Name);
+                Group.Add('description', SkillGroup.Description);
+                Groups.Add(Group);
+            end;
     end;
 
     local procedure AddManifest(var DataCompression: Codeunit "Data Compression"; Group: JsonObject; GroupFolder: Text)
@@ -423,7 +428,6 @@ codeunit 4167 "Business Skill Port"
         InvalidReferenceErr: Label 'The document contains an invalid or duplicate skill reference.';
         ManualSkillsOnlyErr: Label 'Skill %1 is app-owned. Only manually owned skills can be exported.', Comment = '%1 = skill ID';
         NothingToImportErr: Label 'The uploaded files contain no files to import.';
-        InvalidExportGroupErr: Label 'Each group of an exported skill must be an object with a code.';
         DescriptionTooLongForExportErr: Label 'Skill %1 cannot be exported because its description has %2 characters, and a SKILL.md description must not exceed %3 characters. Shorten the description and export again.', Comment = '%1 = skill title, %2 = description length, %3 = maximum length';
         ZipFileNameTok: Label 'BusinessSkills.zip', Locked = true;
         SkillFileNameTok: Label 'SKILL.md', Locked = true;

@@ -149,24 +149,11 @@ codeunit 4160 "Business Skill"
     /// <param name="SkillSystemId">The SystemId of the new or updated skill.</param>
     /// <param name="Metadata">The complete parsed YAML front matter of a Markdown file, or the Metadata element of an XML skill.
     /// Empty when the file has none.</param>
-    /// <param name="Groups">The groups the skill was imported into, from the plugin folders of a zip file. Each element is an object
-    /// with the keys code, name, description and manifest, where manifest is the complete plugin.json object or an empty object.
-    /// Empty for skills at the root of a zip file, single Markdown files and XML files.</param>
+    /// <param name="Groups">The skill groups the skill was added to, from the plugin folders of a zip file or the businesscentral.groups
+    /// metadata of the file; missing groups are created first. Each element is an object with the keys code, name, description and
+    /// manifest, where manifest is the complete plugin.json object or an empty object. Empty when the skill was added to no group.</param>
     [IntegrationEvent(false, false)]
     procedure OnAfterImportSkill(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject; Groups: JsonArray)
-    begin
-    end;
-
-    /// <summary>
-    /// Raised for each skill that is exported to a zip file, so subscribers can place the skill in groups. The skill is written to
-    /// the folder of each group, with a plugin.json manifest per group. Without groups the skill is written to the root of the zip file.
-    /// </summary>
-    /// <param name="SkillId">The ID of the exported skill.</param>
-    /// <param name="SkillSystemId">The SystemId of the exported skill.</param>
-    /// <param name="Groups">The groups to add. Each element is an object with the keys code, name, description and optionally manifest,
-    /// the plugin.json object to start from. The same shape is returned to OnAfterImportSkill on import.</param>
-    [IntegrationEvent(false, false)]
-    procedure OnExportSkillGroups(SkillId: BigInteger; SkillSystemId: Guid; var Groups: JsonArray)
     begin
     end;
 

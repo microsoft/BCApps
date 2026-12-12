@@ -200,13 +200,56 @@ codeunit 130052 "Business Skill UI Test"
         SkillList.OpenView();
         // [THEN] Canonical rows retain their status.
         Skill.Get(ActiveSkillId);
-        SkillList.GoToRecord(Skill);
+        SkillList.GoToKey(false, '', Skill.ID);
         SkillList.Title.AssertEquals('Active skill');
         SkillList.Status.AssertEquals(Format(Skill.Status));
         Skill.Get(InactiveSkillId);
-        SkillList.GoToRecord(Skill);
+        SkillList.GoToKey(false, '', Skill.ID);
         SkillList.Title.AssertEquals('Inactive skill');
         SkillList.Status.AssertEquals(Format(Skill.Status));
+        SkillList.Close();
+    end;
+
+    /// <summary>
+    /// Verifies the list switches to groups, shows skills without a group under General, and drills into the skills of a group.
+    /// </summary>
+    [Test]
+    procedure SkillListShowsGroupsAndSkillsOfGroup()
+    var
+        SkillGroup: Codeunit "Business Skill Group";
+        SkillList: TestPage "Business Skills";
+        GroupedSkillId: BigInteger;
+        UngroupedSkillId: BigInteger;
+    begin
+        // [SCENARIO] The groups view lists the groups and General, and a group shows only its skills.
+        // [GIVEN] A skill in a group and a skill without a group.
+        Initialize();
+        GroupedSkillId := LibraryBusinessSkill.CreateSkill('Grouped skill', SecretStrSubstNo('Body'));
+        UngroupedSkillId := LibraryBusinessSkill.CreateSkill('Ungrouped skill', SecretStrSubstNo('Body'));
+        SkillGroup.Create('FIN', 'Finance', '');
+        SkillGroup.AddSkill('FIN', GroupedSkillId);
+        Commit();
+
+        // [WHEN] The list switches to the groups view.
+        SkillList.OpenView();
+        SkillList.ViewGroups.Invoke();
+
+        // [THEN] The group and General are shown with their skill counts.
+        Assert.IsTrue(SkillList.GoToKey(true, 'FIN', 0), 'The group must be shown.');
+        SkillList.GroupName.AssertEquals('Finance');
+        SkillList.NoOfSkills.AssertEquals(1);
+        Assert.IsTrue(SkillList.GoToKey(true, '', 0), 'Skills without a group must be shown under General.');
+        SkillList.NoOfSkills.AssertEquals(1);
+
+        // [WHEN] The skills of the group are shown.
+        Assert.IsTrue(SkillList.GoToKey(true, 'FIN', 0), 'The group must be shown.');
+        SkillList.ShowSkillsInGroup.Invoke();
+
+        // [THEN] Only the skills of the group are listed, and the full list is available again.
+        Assert.IsTrue(SkillList.GoToKey(false, '', GroupedSkillId), 'The skill of the group must be shown.');
+        Assert.IsFalse(SkillList.GoToKey(false, '', UngroupedSkillId), 'Skills outside the group must not be shown.');
+        SkillList.ViewAllSkills.Invoke();
+        Assert.IsTrue(SkillList.GoToKey(false, '', UngroupedSkillId), 'All skills must be shown again.');
         SkillList.Close();
     end;
 
@@ -231,7 +274,7 @@ codeunit 130052 "Business Skill UI Test"
         Skill.Get(LibraryBusinessSkill.CreateSkill('List lifecycle skill', SecretStrSubstNo('Instructions')));
         Commit();
         SkillList.OpenEdit();
-        SkillList.GoToRecord(Skill);
+        SkillList.GoToKey(false, '', Skill.ID);
 
         // [WHEN] The selected skill is deactivated and activated from the list.
         SkillList.Deactivate.Invoke();
@@ -267,7 +310,7 @@ codeunit 130052 "Business Skill UI Test"
         Skill.Get(Builder.Initialize('', 'Incomplete list skill', SecretStrSubstNo('')).SetManual(true).Create());
         Commit();
         SkillList.OpenEdit();
-        SkillList.GoToRecord(Skill);
+        SkillList.GoToKey(false, '', Skill.ID);
 
         // [WHEN] Activation is requested from the list.
         asserterror SkillList.Activate.Invoke();

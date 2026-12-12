@@ -206,11 +206,14 @@ codeunit 4163 "Business Skill Impl."
         SourceSkill: Record "Business Skill";
         Builder: Codeunit "Business Skill Builder";
         SkillContent: SecretText;
+        CopyId: BigInteger;
     begin
         SourceSkill.Get(SkillId);
         RaiseOnBeforeChangeSkill(SourceSkill, "Business Skill Change Type"::Copy);
         SkillContent := BusinessSkillContentHistory.GetLatestContent(SourceSkill);
-        exit(Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetDescription(SourceSkill.Description).Create());
+        CopyId := Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetDescription(SourceSkill.Description).Create();
+        BusinessSkillGroupImpl.CopyGroups(SkillId, CopyId, BusinessSkillGroupImpl.GetModuleId());
+        exit(CopyId);
     end;
 
     procedure UpdateSkillRecord(SkillId: BigInteger; var SourceSkill: Record "Business Skill"; SkillContent: SecretText): Boolean
@@ -342,6 +345,7 @@ codeunit 4163 "Business Skill Impl."
         BusinessSkill.Delete(true);
         if BusinessSkill.Manual then
             BusinessSkillContentHistory.DeleteHistory(SkillId);
+        BusinessSkillGroupImpl.DeleteSkillAssignments(SkillId);
         BusinessSkillFacade.OnAfterDeleteSkill(SkillId, SkillSystemId);
     end;
 
@@ -634,6 +638,7 @@ codeunit 4163 "Business Skill Impl."
 
     var
         BusinessSkillContentHistory: Codeunit "Business Skill Content History";
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
         RecordedCallerAppId: Guid;
         RecordedCallerAppIdSet: Boolean;
         ReservedMetadataKeyErr: Label 'The metadata key %1 is reserved for the core skill fields.', Comment = '%1 = metadata key';

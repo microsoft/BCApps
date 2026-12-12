@@ -57,8 +57,49 @@ codeunit 4169 "Business Skill Import Runner"
                 Builder.SetContentVersion(Version);
             SkillId := Builder.Create();
         end;
+        AssignGroups(SkillId);
         BusinessSkillPort.RaiseOnAfterImportSkill(SkillId, FrontMatter, Groups);
         SkillsImported := 1;
+    end;
+
+    /// <summary>
+    /// Creates the missing groups of the imported skill and adds the skill to them. The group codes in Groups are replaced with the
+    /// codes of the stored groups.
+    /// </summary>
+    local procedure AssignGroups(ImportedSkillId: BigInteger)
+    var
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        NativeGroups: JsonArray;
+        GroupToken: JsonToken;
+        Group: JsonObject;
+        GroupCode: Code[20];
+        ModuleId: Guid;
+    begin
+        ModuleId := BusinessSkillGroupImpl.GetModuleId();
+        foreach GroupToken in Groups do begin
+            Group := GroupToken.AsObject().Clone().AsObject();
+            GroupCode := CopyStr(UpperCase(GetText(Group, 'code')), 1, MaxStrLen(GroupCode));
+            if GroupCode <> '' then begin
+                BusinessSkillGroupImpl.EnsureGroup(GroupCode, CopyStr(GetText(Group, 'name'), 1, 100), CopyStr(GetText(Group, 'description'), 1, 2048), ModuleId);
+                BusinessSkillGroupImpl.AddSkill(GroupCode, ImportedSkillId, ModuleId);
+                Group.Replace('code', GroupCode);
+                NativeGroups.Add(Group);
+            end;
+        end;
+        Groups := NativeGroups;
+    end;
+
+    local procedure GetText(Values: JsonObject; ValueKey: Text): Text
+    var
+        Token: JsonToken;
+    begin
+        if not Values.Get(ValueKey, Token) then
+            exit('');
+        if not Token.IsValue() then
+            exit('');
+        if Token.AsValue().IsNull() then
+            exit('');
+        exit(Token.AsValue().AsText());
     end;
 
     procedure SetGroups(NewGroups: JsonArray)

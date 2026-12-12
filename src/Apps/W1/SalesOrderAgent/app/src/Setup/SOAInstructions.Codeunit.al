@@ -67,8 +67,28 @@ codeunit 4598 "SOA Instructions"
         SkillResources := NavApp.ListResources(SkillResourcesPatternTok);
         if SkillResources.Count() = 0 then
             Error(MissingBusinessSkillsErr);
+        EnsureBusinessSkillGroup();
         foreach ResourceName in SkillResources do
             UpdateBusinessSkill(ResourceName, ActivateExistingSkills, ActivateNewSkills);
+    end;
+
+    /// <summary>
+    /// Creates the skill group of the agent, or refreshes its name and description if the group belongs to this app.
+    /// </summary>
+    local procedure EnsureBusinessSkillGroup()
+    var
+        SkillGroup: Record "Business Skill Group";
+        BusinessSkillGroup: Codeunit "Business Skill Group";
+        CurrentModuleInfo: ModuleInfo;
+    begin
+        if not BusinessSkillGroup.Exists(SkillGroupCodeTok) then begin
+            BusinessSkillGroup.Create(SkillGroupCodeTok, SkillGroupNameTok, SkillGroupDescriptionTxt);
+            exit;
+        end;
+        NavApp.GetCurrentModuleInfo(CurrentModuleInfo);
+        SkillGroup.Get(SkillGroupCodeTok);
+        if SkillGroup."Owning App ID" = CurrentModuleInfo.Id then
+            BusinessSkillGroup.Update(SkillGroupCodeTok, SkillGroupNameTok, SkillGroupDescriptionTxt);
     end;
 
     [NonDebuggable]
@@ -77,6 +97,7 @@ codeunit 4598 "SOA Instructions"
         BusinessSkill: Record "Business Skill";
         BusinessSkillManagement: Codeunit "Business Skill";
         BusinessSkillBuilder: Codeunit "Business Skill Builder";
+        BusinessSkillGroup: Codeunit "Business Skill Group";
         SkillCode: Code[100];
         SkillTitle: Text[250];
         SkillDescription: Text[2048];
@@ -104,12 +125,14 @@ codeunit 4598 "SOA Instructions"
             if ActivateExistingSkills then
                 if BusinessSkill.Status <> BusinessSkill.Status::Active then
                     BusinessSkillManagement.Activate(BusinessSkill.ID);
+            BusinessSkillGroup.AddSkill(SkillGroupCodeTok, BusinessSkill.ID);
         end else begin
             BusinessSkillBuilder.Initialize(SkillCode, SkillTitle, SkillContent);
             BusinessSkillBuilder.SetContentLocked(false);
             BusinessSkillBuilder.SetContentVersion(InitialVersionTok);
             BusinessSkillBuilder.SetDescription(SkillDescription);
             BusinessSkillBuilder.SetActive(ActivateNewSkills);
+            BusinessSkillBuilder.AddToGroup(SkillGroupCodeTok);
             BusinessSkillBuilder.Create();
         end;
     end;
@@ -341,4 +364,7 @@ codeunit 4598 "SOA Instructions"
         SOASetup: Codeunit "SOA Setup";
         ConstructingPromptFailedErr: label 'There was an error with sending the call to Copilot. Log a Business Central support request about this.', Comment = 'Copilot is a Microsoft service name and must not be translated';
         FailedToFormatInstructionsTextErr: label 'Failed to format broader item search instructions text with culture name.', Locked = true;
+        SkillGroupCodeTok: Label 'SALES ORDER AGENT', Locked = true;
+        SkillGroupNameTok: Label 'Sales Order Agent', Locked = true;
+        SkillGroupDescriptionTxt: Label 'Business skills that the Sales Order Agent provides.';
 }
