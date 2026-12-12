@@ -5,9 +5,11 @@
 
 namespace System.AI.BusinessSkills;
 
+using System.Agents;
+
 /// <summary>
-/// Lists business skills, or the skill groups with the skills that belong to each group. Selecting a group shows its skills;
-/// skills that belong to no group are in General.
+/// Lists the skill groups, or the skills, optionally only the skills of one group. The page opens with the groups;
+/// selecting a group shows its skills. Skills that belong to no group are in General.
 /// The page writes through "Business Skill Impl." and "Business Skill Group Impl.", because the platform table has no table triggers.
 /// </summary>
 page 4160 "Business Skills"
@@ -29,12 +31,25 @@ page 4160 "Business Skills"
     InherentEntitlements = X;
     InherentPermissions = X;
     AboutTitle = 'About business skills';
-    AboutText = 'Manage existing business skills or create your own custom skills to guide how **Copilot and agents** work in Business Central. Switch to the group view to see the skills by group.';
+    AboutText = 'Manage existing business skills or create your own custom skills to guide how **Copilot and agents** work in Business Central. The skills are shown by group; open a group to see its skills, or switch to the list of all skills.';
 
     layout
     {
         area(Content)
         {
+            group(GroupHeader)
+            {
+                ShowCaption = false;
+                Visible = GroupFilterSet;
+
+                field(GroupHeaderText; GroupHeaderText)
+                {
+                    ShowCaption = false;
+                    Editable = false;
+                    Style = Strong;
+                    ToolTip = 'Specifies the skill group whose skills are shown.';
+                }
+            }
             repeater(Skills)
             {
                 Visible = not ShowGroups;
@@ -53,7 +68,12 @@ page 4160 "Business Skills"
                 {
                     ToolTip = 'Specifies what the skill does.';
                 }
-                field(Status; Rec.Status) { }
+                field(Status; Rec."Status Text")
+                {
+                    Caption = 'Status';
+                    ToolTip = 'Specifies whether the skill is active.';
+                    StyleExpr = StatusStyle;
+                }
                 field("Read-Only"; Rec."Read-Only") { }
                 field(Version; Rec.Version)
                 {
@@ -83,6 +103,12 @@ page 4160 "Business Skills"
                     Caption = 'Description';
                     ToolTip = 'Specifies what the skills in the group are used for.';
                 }
+                field(GroupStatus; Rec."Status Text")
+                {
+                    Caption = 'Status';
+                    ToolTip = 'Specifies whether the skills in the group are active, and how many skills the group contains.';
+                    StyleExpr = StatusStyle;
+                }
                 field(NoOfSkills; Rec."No. of Skills")
                 {
                     Caption = 'No. of Skills';
@@ -110,7 +136,8 @@ page 4160 "Business Skills"
                 Caption = 'New';
                 ToolTip = 'Create a new manual skill.';
                 Image = New;
-                Visible = not ShowGroups;
+                Visible = SkillActionsVisible;
+                Enabled = CanManage;
                 RunObject = page "Business Skill Card";
                 RunPageMode = Create;
             }
@@ -119,8 +146,8 @@ page 4160 "Business Skills"
                 Caption = 'Open';
                 ToolTip = 'Open the card of the selected skill.';
                 Image = Edit;
-                Visible = not ShowGroups;
-                Enabled = Rec."Skill ID" <> 0;
+                Visible = SkillActionsVisible;
+                Enabled = IsSkillRow;
                 ShortcutKey = 'Return';
 
                 trigger OnAction()
@@ -131,41 +158,27 @@ page 4160 "Business Skills"
             action(Activate)
             {
                 Caption = 'Activate';
-                ToolTip = 'Set the selected skills to Active, making them visible to the Business Skill Service.';
+                ToolTip = 'Set the selected skills, or all skills in the selected groups, to Active, making them visible to the Business Skill Service.';
                 Image = Approve;
-                Visible = not ShowGroups;
-                Enabled = Rec."Skill ID" <> 0;
+                Visible = CanActivate;
+                Enabled = CanManage;
 
                 trigger OnAction()
-                var
-                    SelectedSkill: Record "Business Skill";
                 begin
-                    GetSelectedSkills(SelectedSkill);
-                    if SelectedSkill.FindSet() then
-                        repeat
-                            BusinessSkillImpl.ActivateSkill(SelectedSkill.ID);
-                        until SelectedSkill.Next() = 0;
-                    CurrPage.Update(false);
+                    SetSelectedSkillsActive(true);
                 end;
             }
             action(Deactivate)
             {
                 Caption = 'Deactivate';
-                ToolTip = 'Stop including the selected skills in discovery without deleting their content.';
+                ToolTip = 'Stop including the selected skills, or all skills in the selected groups, in discovery without deleting their content.';
                 Image = Cancel;
-                Visible = not ShowGroups;
-                Enabled = Rec."Skill ID" <> 0;
+                Visible = CanDeactivate;
+                Enabled = CanManage;
 
                 trigger OnAction()
-                var
-                    SelectedSkill: Record "Business Skill";
                 begin
-                    GetSelectedSkills(SelectedSkill);
-                    if SelectedSkill.FindSet() then
-                        repeat
-                            BusinessSkillImpl.DeactivateSkill(SelectedSkill.ID);
-                        until SelectedSkill.Next() = 0;
-                    CurrPage.Update(false);
+                    SetSelectedSkillsActive(false);
                 end;
             }
             fileuploadaction(Import)
@@ -173,6 +186,7 @@ page 4160 "Business Skills"
                 Caption = 'Import';
                 ToolTip = 'Import skills from SKILL.md files, zip files with skill folders, or XML files. You can review the files before they are imported. Imported skills are inactive manual skills with new skill IDs. The plugin folders of a zip file become skill groups.';
                 Image = Import;
+                Enabled = CanManage;
                 AllowMultipleFiles = true;
                 AllowedFileExtensions = '.zip', '.md', '.xml';
 
@@ -204,8 +218,8 @@ page 4160 "Business Skills"
                 Caption = 'Copy';
                 ToolTip = 'Create an editable manual copy with a new skill ID and the current content, starting at version v1.0. The copy is added to the groups of the skill.';
                 Image = Copy;
-                Visible = not ShowGroups;
-                Enabled = Rec."Skill ID" <> 0;
+                Visible = SkillActionsVisible;
+                Enabled = IsSkillRow and CanManage;
 
                 trigger OnAction()
                 var
@@ -221,8 +235,8 @@ page 4160 "Business Skills"
                 Caption = 'Add to Group';
                 ToolTip = 'Add the selected skills to a skill group.';
                 Image = Add;
-                Visible = not ShowGroups;
-                Enabled = Rec."Skill ID" <> 0;
+                Visible = SkillActionsVisible;
+                Enabled = IsSkillRow and CanManage;
 
                 trigger OnAction()
                 var
@@ -244,8 +258,8 @@ page 4160 "Business Skills"
                 Caption = 'Remove from Group';
                 ToolTip = 'Remove the selected skills from the group that is shown. The skills are not deleted.';
                 Image = Delete;
-                Visible = (not ShowGroups) and GroupFilterSet and (FilterGroupCode <> '');
-                Enabled = Rec."Skill ID" <> 0;
+                Visible = RemoveFromGroupVisible;
+                Enabled = IsSkillRow and CanManage;
 
                 trigger OnAction()
                 var
@@ -264,7 +278,8 @@ page 4160 "Business Skills"
                 Caption = 'New Group';
                 ToolTip = 'Create a new skill group.';
                 Image = New;
-                Visible = ShowGroups;
+                Visible = GroupActionsVisible;
+                Enabled = CanManage;
                 RunObject = page "Business Skill Group Card";
                 RunPageMode = Create;
             }
@@ -273,8 +288,8 @@ page 4160 "Business Skills"
                 Caption = 'Edit Group';
                 ToolTip = 'Change the name and description of the selected skill group.';
                 Image = Edit;
-                Visible = ShowGroups;
-                Enabled = Rec."Group Code" <> '';
+                Visible = GroupActionsVisible;
+                Enabled = IsNamedGroupRow;
 
                 trigger OnAction()
                 var
@@ -289,8 +304,8 @@ page 4160 "Business Skills"
                 Caption = 'Show Skills';
                 ToolTip = 'Show the skills in the selected group.';
                 Image = ShowList;
-                Visible = ShowGroups;
-                Enabled = Rec."Is Group";
+                Visible = GroupActionsVisible;
+                Enabled = IsGroupRow;
 
                 trigger OnAction()
                 begin
@@ -327,6 +342,8 @@ page 4160 "Business Skills"
         }
         area(Promoted)
         {
+            actionref(ViewGroupsRef; ViewGroups) { }
+            actionref(ViewAllSkillsRef; ViewAllSkills) { }
             actionref(NewSkillRef; NewSkill) { }
             actionref(NewGroupRef; NewGroup) { }
             group(Activation)
@@ -355,20 +372,35 @@ page 4160 "Business Skills"
                 actionref(EditGroupRef; EditGroup) { }
                 actionref(ShowSkillsInGroupRef; ShowSkillsInGroup) { }
             }
-            group(View)
-            {
-                Caption = 'View';
-
-                actionref(ViewGroupsRef; ViewGroups) { }
-                actionref(ViewAllSkillsRef; ViewAllSkills) { }
-            }
         }
     }
+
+    trigger OnOpenPage()
+    var
+        AgentUtilities: Codeunit "Agent Utilities";
+    begin
+        CanManage := AgentUtilities.CanCurrentUserManageBusinessSkills();
+        if not ModeSet then
+            ShowGroups := true;
+        Rec.SetCurrentKey(Name);
+        Rec.SetRange("Is Group", ShowGroups);
+        UpdateActionState();
+    end;
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
         LoadRows();
         exit(Rec.Find(Which));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        StatusStyle := GetStatusStyle();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        UpdateActionState();
     end;
 
     trigger OnDeleteRecord(): Boolean
@@ -387,29 +419,62 @@ page 4160 "Business Skills"
     /// the skills in General.
     /// </summary>
     internal procedure SetMode(NewShowGroups: Boolean; NewGroupFilterSet: Boolean; NewFilterGroupCode: Code[20])
+    var
+        ShownGroupName: Text;
     begin
+        ModeSet := true;
         ShowGroups := NewShowGroups;
         GroupFilterSet := NewGroupFilterSet and not NewShowGroups;
         FilterGroupCode := NewFilterGroupCode;
         Rec.Reset();
         Rec.SetCurrentKey(Name);
         Rec.SetRange("Is Group", ShowGroups);
+        GroupHeaderText := '';
         if not GroupFilterSet then
             CurrPage.Caption := PageCaptionLbl
-        else
+        else begin
             if FilterGroupCode = '' then
-                CurrPage.Caption := StrSubstNo(GroupPageCaptionLbl, GeneralGroupLbl)
+                ShownGroupName := GeneralGroupLbl
             else
-                CurrPage.Caption := StrSubstNo(GroupPageCaptionLbl, GetGroupName(FilterGroupCode));
+                ShownGroupName := GetGroupName(FilterGroupCode);
+            CurrPage.Caption := StrSubstNo(GroupPageCaptionLbl, ShownGroupName);
+            GroupHeaderText := StrSubstNo(GroupHeaderLbl, ShownGroupName);
+        end;
         LoadRows();
         if Rec.FindFirst() then;
+        UpdateActionState();
         CurrPage.Update(false);
     end;
 
-    trigger OnOpenPage()
+    local procedure UpdateActionState()
     begin
-        Rec.SetCurrentKey(Name);
-        Rec.SetRange("Is Group", ShowGroups);
+        SkillActionsVisible := not ShowGroups;
+        GroupActionsVisible := ShowGroups;
+        RemoveFromGroupVisible := SkillActionsVisible and GroupFilterSet and (FilterGroupCode <> '');
+        IsGroupRow := Rec."Is Group";
+        IsNamedGroupRow := IsGroupRow and (Rec."Group Code" <> '');
+        IsSkillRow := (not Rec."Is Group") and (Rec."Skill ID" <> 0);
+        if IsGroupRow then begin
+            CanActivate := Rec."No. of Active Skills" < Rec."No. of Skills";
+            CanDeactivate := Rec."No. of Active Skills" > 0;
+        end else begin
+            CanActivate := IsSkillRow and (Rec.Status = Rec.Status::Inactive);
+            CanDeactivate := IsSkillRow and (Rec.Status = Rec.Status::Active);
+        end;
+    end;
+
+    local procedure GetStatusStyle(): Text
+    begin
+        if not Rec."Is Group" then begin
+            if Rec.Status = Rec.Status::Inactive then
+                exit('Unfavorable');
+            exit('Standard');
+        end;
+        if (Rec."No. of Skills" = 0) or (Rec."No. of Active Skills" = Rec."No. of Skills") then
+            exit('Standard');
+        if Rec."No. of Active Skills" = 0 then
+            exit('Unfavorable');
+        exit('Ambiguous');
     end;
 
     local procedure ShowGroupSkills()
@@ -427,6 +492,25 @@ page 4160 "Business Skills"
             exit;
         Skill.Get(Rec."Skill ID");
         Page.Run(Page::"Business Skill Card", Skill);
+    end;
+
+    /// <summary>
+    /// Activates or deactivates the selected skills, or every skill in the selected groups. Skills that already have the
+    /// requested status are left unchanged.
+    /// </summary>
+    local procedure SetSelectedSkillsActive(Active: Boolean)
+    var
+        SelectedSkill: Record "Business Skill";
+    begin
+        GetSelectedSkills(SelectedSkill);
+        if SelectedSkill.FindSet() then
+            repeat
+                if Active and (SelectedSkill.Status <> SelectedSkill.Status::Active) then
+                    BusinessSkillImpl.ActivateSkill(SelectedSkill.ID);
+                if (not Active) and (SelectedSkill.Status <> SelectedSkill.Status::Inactive) then
+                    BusinessSkillImpl.DeactivateSkill(SelectedSkill.ID);
+            until SelectedSkill.Next() = 0;
+        CurrPage.Update(false);
     end;
 
     local procedure LoadRows()
@@ -472,6 +556,7 @@ page 4160 "Business Skills"
         TempRow.Name := Skill.Title;
         TempRow.Description := Skill.Description;
         TempRow.Status := Skill.Status;
+        TempRow."Status Text" := Format(Skill.Status);
         TempRow."Read-Only" := Skill."Read-Only";
         TempRow.Version := Skill.Version;
         TempRow.Insert();
@@ -481,23 +566,32 @@ page 4160 "Business Skills"
     var
         SkillGroup: Record "Business Skill Group";
         Skill: Record "Business Skill";
-        GeneralCount: Integer;
+        Member: Record "Business Skill Group Member";
+        SkillCount: Integer;
+        ActiveCount: Integer;
     begin
         if Skill.FindSet() then
             repeat
                 if BusinessSkillGroupImpl.IsInGeneral(Skill.ID) then
-                    GeneralCount += 1;
+                    CountSkill(Skill, SkillCount, ActiveCount);
             until Skill.Next() = 0;
         TempRow.Init();
         TempRow."Is Group" := true;
         TempRow."Group Code" := '';
         TempRow.Name := GeneralGroupLbl;
         TempRow.Description := GeneralGroupDescriptionLbl;
-        TempRow."No. of Skills" := GeneralCount;
+        SetGroupStatus(TempRow, SkillCount, ActiveCount);
         TempRow.Insert();
-        SkillGroup.SetAutoCalcFields("No. of Skills");
         if SkillGroup.FindSet() then
             repeat
+                SkillCount := 0;
+                ActiveCount := 0;
+                Member.SetRange("Group Code", SkillGroup.Code);
+                if Member.FindSet() then
+                    repeat
+                        if Skill.Get(Member."Skill ID") then
+                            CountSkill(Skill, SkillCount, ActiveCount);
+                    until Member.Next() = 0;
                 TempRow.Init();
                 TempRow."Is Group" := true;
                 TempRow."Group Code" := SkillGroup.Code;
@@ -506,10 +600,43 @@ page 4160 "Business Skills"
                 if TempRow.Name = '' then
                     TempRow.Name := SkillGroup.Code;
                 TempRow.Description := SkillGroup.Description;
-                TempRow."No. of Skills" := SkillGroup."No. of Skills";
                 TempRow."App Owned" := BusinessSkillGroupImpl.IsAppOwned(SkillGroup);
+                SetGroupStatus(TempRow, SkillCount, ActiveCount);
                 TempRow.Insert();
             until SkillGroup.Next() = 0;
+    end;
+
+    local procedure CountSkill(Skill: Record "Business Skill"; var SkillCount: Integer; var ActiveCount: Integer)
+    begin
+        SkillCount += 1;
+        if Skill.Status = Skill.Status::Active then
+            ActiveCount += 1;
+    end;
+
+    /// <summary>
+    /// Sets the skill counts and the status of a group: active when all its skills are active, inactive when none are,
+    /// and partly active otherwise, with the number of skills.
+    /// </summary>
+    local procedure SetGroupStatus(var TempRow: Record "Business Skill List Buffer" temporary; SkillCount: Integer; ActiveCount: Integer)
+    var
+        SkillCountText: Text;
+    begin
+        TempRow."No. of Skills" := SkillCount;
+        TempRow."No. of Active Skills" := ActiveCount;
+        if SkillCount = 1 then
+            SkillCountText := OneSkillLbl
+        else
+            SkillCountText := StrSubstNo(SkillCountLbl, SkillCount);
+        case true of
+            SkillCount = 0:
+                TempRow."Status Text" := NoSkillsLbl;
+            ActiveCount = SkillCount:
+                TempRow."Status Text" := CopyStr(StrSubstNo(GroupActiveLbl, SkillCountText), 1, MaxStrLen(TempRow."Status Text"));
+            ActiveCount = 0:
+                TempRow."Status Text" := CopyStr(StrSubstNo(GroupInactiveLbl, SkillCountText), 1, MaxStrLen(TempRow."Status Text"));
+            else
+                TempRow."Status Text" := CopyStr(StrSubstNo(GroupPartlyActiveLbl, ActiveCount, SkillCountText), 1, MaxStrLen(TempRow."Status Text"));
+        end;
     end;
 
     /// <summary>
@@ -563,11 +690,30 @@ page 4160 "Business Skills"
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
         ShowGroups: Boolean;
+        ModeSet: Boolean;
         GroupFilterSet: Boolean;
         FilterGroupCode: Code[20];
+        GroupHeaderText: Text;
+        StatusStyle: Text;
+        CanManage: Boolean;
+        SkillActionsVisible: Boolean;
+        GroupActionsVisible: Boolean;
+        RemoveFromGroupVisible: Boolean;
+        IsSkillRow: Boolean;
+        IsGroupRow: Boolean;
+        IsNamedGroupRow: Boolean;
+        CanActivate: Boolean;
+        CanDeactivate: Boolean;
         PageCaptionLbl: Label 'Business Skills';
         GroupPageCaptionLbl: Label 'Business Skills - %1', Comment = '%1 = name of the skill group';
+        GroupHeaderLbl: Label 'Skills in the group %1', Comment = '%1 = name of the skill group';
         GeneralGroupLbl: Label 'General';
         GeneralGroupDescriptionLbl: Label 'Skills that belong to no group.';
         DeleteGeneralErr: Label 'The General group contains the skills that belong to no group and cannot be deleted.';
+        NoSkillsLbl: Label 'No skills';
+        OneSkillLbl: Label '1 skill';
+        SkillCountLbl: Label '%1 skills', Comment = '%1 = number of skills';
+        GroupActiveLbl: Label 'Active (%1)', Comment = '%1 = number of skills in the group, such as 3 skills';
+        GroupInactiveLbl: Label 'Inactive (%1)', Comment = '%1 = number of skills in the group, such as 3 skills';
+        GroupPartlyActiveLbl: Label 'Partly active (%1 of %2 active)', Comment = '%1 = number of active skills, %2 = number of skills in the group, such as 3 skills';
 }

@@ -67,6 +67,16 @@ table 4164 "Business Skill List Buffer"
             Caption = 'App Owned';
             ToolTip = 'Specifies whether the group belongs to an app and can be changed only by that app.';
         }
+        field(17; "Status Text"; Text[100])
+        {
+            Caption = 'Status';
+            ToolTip = 'Specifies whether the skill is active, or for a group, whether its skills are active and how many skills it contains.';
+        }
+        field(18; "No. of Active Skills"; Integer)
+        {
+            Caption = 'No. of Active Skills';
+            ToolTip = 'Specifies the number of active skills in the group.';
+        }
     }
 
     keys
@@ -76,6 +86,13 @@ table 4164 "Business Skill List Buffer"
             Clustered = true;
         }
         key(Name; Name)
+        {
+        }
+    }
+
+    fieldgroups
+    {
+        fieldgroup(Brick; Name, "Status Text", Description)
         {
         }
     }

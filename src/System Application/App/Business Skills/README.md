@@ -107,10 +107,21 @@ The `Business Skill Group` codeunit provides `Create`, `Update`, `Delete`, `Exis
 - Deleting a group removes its membership. Deleting a skill through the module removes its
   membership, and copying a skill adds the copy to the groups of its source.
 
-The Business Skills list has two views. **View Groups** replaces the skills with the groups,
-including General, and their skill counts. **Show Skills** (or drilling down on a group)
-lists the skills of that group, and **View All Skills** returns to the full list. Skills
-can be added to or removed from groups, and groups created, edited and deleted from the list.
+The Business Skills list has two views and opens in the groups view. **View Groups** replaces
+the skills with the groups, including General, and their skill counts. **Show Skills** (or
+drilling down on a group) lists the skills of that group under a header that names the group,
+and **View All Skills** returns to the full list. The view actions are promoted first, and the
+other actions follow the shown view in the same way as on the Business Skill card: skill
+actions (New, Open, Copy, Add to Group) appear only for skills, Remove from Group only inside
+a group, and group actions (New Group, Edit Group, Show Skills) only for groups. Activate and
+Deactivate appear according to the status of the selected row.
+
+On a group, **Activate** and **Deactivate** change every skill in the group; on General they
+change the skills without a group. Skills that already have the requested status are left
+unchanged. The group status is Active or Inactive when all its skills share that status,
+Partly active (with the number of active skills) when they differ, and No skills when the
+group is empty, together with the number of skills. Bricks show the name, the status and the
+description of a skill or group.
 
 ## Extension events
 
