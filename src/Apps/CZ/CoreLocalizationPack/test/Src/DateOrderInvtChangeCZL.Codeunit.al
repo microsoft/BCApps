@@ -206,6 +206,8 @@ codeunit 148063 "Date Order Invt. Change CZL"
         PurchasesPayablesSetup.Get();
         PurchasesPayablesSetup."Posting Date Check on Posting" := false;
         PurchasesPayablesSetup.Modify();
+        LibraryPurchase.SetOrderNoSeriesInSetup();
+        LibraryPurchase.SetPostedNoSeriesInSetup();
 
         OriginalPostingDate := CalcDate('<-2M>', Today());
         LibraryInventory.CreateItem(TestItem);
