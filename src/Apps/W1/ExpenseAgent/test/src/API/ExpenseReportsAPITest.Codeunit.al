@@ -166,7 +166,7 @@ codeunit 148329 "Expense Reports API Test"
 
         // [WHEN] The report collection is filtered directly by activeApproverExpenseUserNo.
         TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expense Reports API", ExpenseReportsServiceNameTok);
-        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(
+        TargetURL := AppendQueryParameterToTargetURL(
             TargetURL, StrSubstNo(ActiveApproverFilterLbl, Approver."No."));
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
 
@@ -207,12 +207,20 @@ codeunit 148329 "Expense Reports API Test"
     begin
         TargetURL := LibraryGraphMgt.CreateTargetURL(
             Format(Approver.SystemId), Page::"Approver View API", ApproverViewsServiceNameTok);
-        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$expand=expenseReports');
+        TargetURL := AppendQueryParameterToTargetURL(TargetURL, '$expand=expenseReports');
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
 
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The approver response must be valid JSON.');
         Assert.IsTrue(Response.Get('expenseReports', Reports), 'The approver response must contain expanded expense reports.');
         AssertReports(Reports.AsArray(), ExpectedReportIds, Approver."No.");
+    end;
+
+    local procedure AppendQueryParameterToTargetURL(TargetURL: Text; QueryParameter: Text): Text
+    begin
+        if StrPos(TargetURL, '?') = 0 then
+            exit(TargetURL + '?' + QueryParameter);
+
+        exit(TargetURL + '&' + QueryParameter);
     end;
 
     local procedure AssertReports(Reports: JsonArray; ExpectedReportIds: List of [Guid]; ExpectedApproverNo: Code[20])
