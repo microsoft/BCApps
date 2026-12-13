@@ -121,8 +121,10 @@ codeunit 144050 "ERM Auto Payment"
         NoBankAccountCap: Label 'No_BankAccount';
         VendorBillListErr: Label 'Meanwhile Remaining Amount has been modified for Document No. %1 Document Occurrence 1. New amount is %2. Please recreate the bill list.';
         IncorrectPrepmtPaymentTermsCodeErr: Label 'Incorrect value of Prepmt. Payment Terms Code.';
+#if not CLEAN30
         PrepmtPaymtTermCodeValidationErr: Label 'The field Prepmt. Payment Terms Code of table Vendor contains a value';
         OnlyOnePayLineAllowedErr: Label 'Only one payment line is allowed for payment terms';
+#endif
         GLEntryErr: Label 'The lines of G/L Entry is not correct after Reverse.';
         GLBookEntryErr: Label 'The lines of G/L Book Entry is not correct after Reverse.';
         IncorrectBankRcptTempNoErr: Label 'Incorrect Bank Receipt Temp. No.';
@@ -2115,6 +2117,7 @@ codeunit 144050 "ERM Auto Payment"
         exit(ContributionBracket.Code);
     end;
 
+#if not CLEAN30
     local procedure CreateCustomerWithPaymentMethod(var Customer: Record Customer; AllowIssue: Boolean)
     var
         Bill: Record Bill;
@@ -2126,6 +2129,7 @@ codeunit 144050 "ERM Auto Payment"
         Bill.Validate("Allow Issue", AllowIssue);
         Bill.Modify(true);
     end;
+#endif
 
     local procedure CreateBillPostingGroup(var BillPostingGroup: Record "Bill Posting Group"; PaymentMethod: Code[10]): Code[20]
     var
@@ -2268,6 +2272,7 @@ codeunit 144050 "ERM Auto Payment"
         VATEntry.SetRange("Document No.", DocumentNo);
     end;
 
+#if not CLEAN30
     local procedure FindAppliedCustLedgerEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: Integer)
     begin
         DetailedCustLedgEntry.SetRange("Applied Cust. Ledger Entry No.", EntryNo);
@@ -2287,6 +2292,7 @@ codeunit 144050 "ERM Auto Payment"
         CustLedgerEntry.FindFirst();
         exit(CustLedgerEntry."Entry No.");
     end;
+#endif
 
     local procedure GetIssuedCustomerBillHeaderNo(CustomerNo: Code[20]): Code[20]
     var
@@ -2414,6 +2420,7 @@ codeunit 144050 "ERM Auto Payment"
         CustomerBillCard.OK().Invoke();
     end;
 
+#if not CLEAN30
     local procedure RecallLastInvoice(DocumentNo: Code[20])
     var
         IssuedCustomerBillLine: Record "Issued Customer Bill Line";
@@ -2425,6 +2432,7 @@ codeunit 144050 "ERM Auto Payment"
         IssuedCustomerBillLine.Modify(true);
         RecallCustomerBill.RecallIssuedBill(IssuedCustomerBillLine);
     end;
+#endif
 
     local procedure RunSuggestCustomerBill(CustomerBillHeader: Record "Customer Bill Header"; CustomerNo: Text)
     var
@@ -2767,6 +2775,7 @@ codeunit 144050 "ERM Auto Payment"
         exit(Dimension.Code);
     end;
 
+#if not CLEAN30
     local procedure CreateVendor(PaymentMethodCode: Code[20]): Code[20]
     var
         Vendor: Record Vendor;
@@ -2776,6 +2785,7 @@ codeunit 144050 "ERM Auto Payment"
         Vendor.Modify(true);
         exit(Vendor."No.");
     end;
+#endif
 
 #if not CLEAN30
     local procedure VerifyDocumentOccurrenceVendorLedgerEntry(VendorNo: Code[20]; DocumentNo: Code[20])

@@ -19,7 +19,9 @@ codeunit 134069 "ERM Edit Posting Groups"
         Assert: Codeunit Assert;
         isInitialized: Boolean;
         AccountCategory: Option ,Assets,Liabilities,Equity,Income,"Cost of Goods Sold",Expense;
+#if not CLEAN30
         PaymentPercErr: Label 'Payment Percent should be 100';
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -1599,10 +1601,10 @@ codeunit 134069 "ERM Edit Posting Groups"
 
     local procedure VerifyPmtTolFieldsVisibilityOnGeneralPostingSetup(var GeneralPostingSetup: TestPage "General Posting Setup"; ExpectedVisibility: Boolean)
     begin
-        Assert.AreEqual(GeneralPostingSetup."Sales Pmt. Tol. Debit Acc.".Visible(), ExpectedVisibility, '');
-        Assert.AreEqual(GeneralPostingSetup."Sales Pmt. Tol. Credit Acc.".Visible(), ExpectedVisibility, '');
-        Assert.AreEqual(GeneralPostingSetup."Purch. Pmt. Tol. Debit Acc.".Visible(), ExpectedVisibility, '');
-        Assert.AreEqual(GeneralPostingSetup."Purch. Pmt. Tol. Debit Acc.".Visible(), ExpectedVisibility, '');
+        Assert.AreEqual(ExpectedVisibility, GeneralPostingSetup."Sales Pmt. Tol. Debit Acc.".Visible(), '');
+        Assert.AreEqual(ExpectedVisibility, GeneralPostingSetup."Sales Pmt. Tol. Credit Acc.".Visible(), '');
+        Assert.AreEqual(ExpectedVisibility, GeneralPostingSetup."Purch. Pmt. Tol. Debit Acc.".Visible(), '');
+        Assert.AreEqual(ExpectedVisibility, GeneralPostingSetup."Purch. Pmt. Tol. Debit Acc.".Visible(), '');
     end;
 
     [ModalPageHandler]
@@ -1613,4 +1615,3 @@ codeunit 134069 "ERM Edit Posting Groups"
         GLAccountList.OK().Invoke();
     end;
 }
-

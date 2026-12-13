@@ -963,6 +963,7 @@ codeunit 144133 "ERM Dishonor"
     end;
 #endif
 
+#if not CLEAN30
     local procedure MockDtldCustLedgEntry(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustLedgerEntryNo: Integer; BankReceiptIssued: Boolean)
     begin
         DtldCustLedgEntry.Init();
@@ -971,6 +972,7 @@ codeunit 144133 "ERM Dishonor"
         DtldCustLedgEntry."Bank Receipt Issued" := BankReceiptIssued;
         DtldCustLedgEntry.Insert();
     end;
+#endif
 
 #if not CLEAN30
     local procedure MockCustLedgerEntryAndDtldCustLedgEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; BankReceiptIssued: Boolean)
@@ -1006,6 +1008,7 @@ codeunit 144133 "ERM Dishonor"
     end;
 #endif
 
+#if not CLEAN30
     local procedure SetupBlankBankReceiptValueCustLedgerEntry(var CustLedgEntry: Record "Cust. Ledger Entry")
     begin
         CustLedgEntry."Bank Receipt Issued" := false;
@@ -1013,6 +1016,7 @@ codeunit 144133 "ERM Dishonor"
         CustLedgEntry."Bank Receipts List No." := '';
         CustLedgEntry."Customer Bill No." := '';
     end;
+#endif
 
 #if not CLEAN30
     local procedure SetupCloseDocumentCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; ApplyCustLedgerEntry: Record "Cust. Ledger Entry")
