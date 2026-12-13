@@ -32,6 +32,7 @@ codeunit 137047 "SCM Warehouse I"
         NoWhseReceiptLinesCreatedErr: Label 'There are no warehouse receipt lines created.';
         NoWhseShipmentLinesCreatedErr: Label 'There are no warehouse shipment lines created.';
         CannotReclassifyLocationErr: Label 'You cannot reclassify location %1 because it is set up with Directed Put-away and Pick';
+        CannotUseLocationErr: Label 'You cannot use a %1 because %2 %3 is set up with %4';
         ShipmentDateMustNotChangeErr: Label 'Shipment Date must not be changed when a Warehouse Shipment Line for this Sales Line exists';
         OrderToOrderBindingOnSalesLineQst: Label 'Registering the pick will remove the existing order-to-order reservation for the sales order.\Do you want to continue?';
         RegisterInterruptedErr: Label 'The action has been interrupted to respect the warning.';
@@ -1433,8 +1434,11 @@ codeunit 137047 "SCM Warehouse I"
     var
         Location: Record Location;
         ItemJournalLine: Record "Item Journal Line";
+        xItemJournalLine: Record "Item Journal Line";
+        WMSManagement: Codeunit "WMS Management";
     begin
         // [FEATURE] [Item Reclassification] [Bin]
+        // [SCENARIO 377752] It should not be allowed to enter bin code in item reclassification journal if location uses "Directed Put-Away and Pick"
 
         Initialize();
 
@@ -1444,10 +1448,15 @@ codeunit 137047 "SCM Warehouse I"
         Location.Get(ItemJournalLine."Location Code");
 
         // [WHEN] Try to set bin code in reclassification journal
-        asserterror ItemJournalLine.Validate("Bin Code", Location."Receipt Bin Code");
+        xItemJournalLine := ItemJournalLine;
+        ItemJournalLine.Validate("Bin Code", Location."Receipt Bin Code");
+        asserterror WMSManagement.CheckItemJnlLineFieldChange(ItemJournalLine, xItemJournalLine, ItemJournalLine.FieldCaption("Bin Code"));
 
         // [THEN] Error is thrown
-                Assert.ExpectedError('Allow Item Journal');
+        Assert.ExpectedError(
+          StrSubstNo(
+            CannotUseLocationErr, ItemJournalLine.FieldCaption("Bin Code"), LowerCase(Location.TableCaption()),
+            Location.Code, Location.FieldCaption("Directed Put-away and Pick")));
     end;
 
     [Test]
@@ -1456,8 +1465,11 @@ codeunit 137047 "SCM Warehouse I"
     var
         Location: Record Location;
         ItemJournalLine: Record "Item Journal Line";
+        xItemJournalLine: Record "Item Journal Line";
+        WMSManagement: Codeunit "WMS Management";
     begin
         // [FEATURE] [Item Reclassification] [Bin]
+        // [SCENARIO 377752] It should not be allowed to enter new bin code in item reclassification journal if location uses "Directed Put-Away and Pick"
 
         Initialize();
 
@@ -1467,10 +1479,16 @@ codeunit 137047 "SCM Warehouse I"
         Location.Get(ItemJournalLine."Location Code");
 
         // [WHEN] Try to set new bin code in reclassification journal
-                asserterror ItemJournalLine.Validate("New Bin Code", Location."Shipment Bin Code");
+        xItemJournalLine := ItemJournalLine;
+        ItemJournalLine.Validate("New Bin Code", Location."Shipment Bin Code");
+        asserterror
+          WMSManagement.CheckItemJnlLineFieldChange(ItemJournalLine, xItemJournalLine, ItemJournalLine.FieldCaption("New Bin Code"));
 
         // [THEN] Error is thrown
-                Assert.ExpectedError('Allow Item Journal');
+        Assert.ExpectedError(
+          StrSubstNo(
+            CannotUseLocationErr, ItemJournalLine.FieldCaption("New Bin Code"), LowerCase(Location.TableCaption()),
+            Location.Code, Location.FieldCaption("Directed Put-away and Pick")));
     end;
 
     [Test]

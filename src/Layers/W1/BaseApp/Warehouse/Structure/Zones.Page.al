@@ -116,3 +116,4 @@ page 7300 Zones
     var
         IsDirectedPutAwayAndPick: Boolean;
 }
+

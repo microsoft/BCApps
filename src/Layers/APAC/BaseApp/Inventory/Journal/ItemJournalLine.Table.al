@@ -324,6 +324,7 @@ table 83 "Item Journal Line"
                     if "Entry Type" = "Entry Type"::Transfer then begin
                         "New Location Code" := "Location Code";
                         "New Bin Code" := "Bin Code";
+                        "New Zone Code" := "Zone Code";
                     end;
                 end;
 
@@ -1188,7 +1189,7 @@ table 83 "Item Journal Line"
                         if ("Zone Code" <> '') and (Bin."Zone Code" <> "Zone Code") then
                             FieldError("Zone Code");
                         "Zone Code" := Bin."Zone Code";
-                        if Location."Directed Put-away and Pick" and
+                        if Location."Directed Put-away and Pick" and LocationHasEnabledItemJournalZone("Location Code") and
                                     ("Entry Type" in ["Entry Type"::Purchase, "Entry Type"::Sale, "Entry Type"::"Positive Adjmt.", "Entry Type"::"Negative Adjmt.", "Entry Type"::Transfer])
                         then begin
                             Zone.Get("Location Code", Bin."Zone Code");
@@ -1279,7 +1280,7 @@ table 83 "Item Journal Line"
                         if ("New Zone Code" <> '') and (Bin."Zone Code" <> "New Zone Code") then
                             FieldError("New Zone Code");
                         "New Zone Code" := Bin."Zone Code";
-                        if Location."Directed Put-away and Pick" then begin
+                        if Location."Directed Put-away and Pick" and LocationHasEnabledItemJournalZone("New Location Code") then begin
                             Zone.Get("New Location Code", Bin."Zone Code");
                             Zone.TestField("Allow Item Journal", true);
                         end;
@@ -2391,8 +2392,20 @@ table 83 "Item Journal Line"
         if IsHandled then
             exit;
 
-        if ("Entry Type" = "Entry Type"::Transfer) and ("Location Code" = "New Location Code") then
+        if ("Entry Type" = "Entry Type"::Transfer) and ("Location Code" = "New Location Code") then begin
             "New Bin Code" := "Bin Code";
+            "New Zone Code" := "Zone Code";
+        end;
+    end;
+
+    local procedure LocationHasEnabledItemJournalZone(LocationCode: Code[10]): Boolean
+    var
+        Zone: Record Zone;
+    begin
+        // Without a zone that allows item journals, the location keeps its existing journal behavior.
+        Zone.SetRange("Location Code", LocationCode);
+        Zone.SetRange("Allow Item Journal", true);
+        exit(not Zone.IsEmpty());
     end;
 
     local procedure CheckDirectCountBinNotCleared(OldBinCode: Code[20])

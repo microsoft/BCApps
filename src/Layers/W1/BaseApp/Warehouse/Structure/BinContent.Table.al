@@ -1748,3 +1748,4 @@ table 7302 "Bin Content"
     begin
     end;
 }
+

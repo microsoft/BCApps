@@ -4176,15 +4176,11 @@ codeunit 137055 "SCM Warehouse Pick"
         ChildItem: Record Item;
         ProductionBOMHeader: Record "Production BOM Header";
         Quantity: Decimal;
-        BinCode: Code[20];
     begin
         LibraryInventory.CreateItem(ParentItem);
         LibraryInventory.CreateItem(ChildItem);
         Quantity := LibraryRandom.RandInt(10);
-        // Item journals at directed put-away and pick locations post through the adjustment bin unless the bin's zone allows item journals.
-        if not Location."Directed Put-away and Pick" then
-            BinCode := Location."Receipt Bin Code";
-        UpdateItemInventory(ChildItem."No.", Location.Code, BinCode, Quantity);
+        UpdateItemInventory(ChildItem."No.", Location.Code, Location."Receipt Bin Code", Quantity);
 
         LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, ChildItem."No.", Quantity);
         ParentItem.Validate("Production BOM No.", ProductionBOMHeader."No.");

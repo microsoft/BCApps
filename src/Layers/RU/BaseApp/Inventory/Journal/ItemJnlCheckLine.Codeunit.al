@@ -961,3 +961,4 @@ codeunit 21 "Item Jnl.-Check Line"
     begin
     end;
 }
+

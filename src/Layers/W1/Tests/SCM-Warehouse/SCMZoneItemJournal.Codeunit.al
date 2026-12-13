@@ -619,6 +619,28 @@ codeunit 137935 "SCM Zone Item Journal"
     end;
 
     [Test]
+    procedure SameLocationReclassificationKeepsDestinationZone()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        // [SCENARIO 348232] On a same-location reclassification, the destination zone follows the destination bin copied from the source bin.
+        Initialize();
+
+        // [GIVEN] Two enabled zones and a same-location reclassification to BIN-03 in the first zone.
+        SetZoneEnabled(DisabledBin, true);
+        CreateTransfer(ItemJournalLine, DestinationBin, 1);
+        ItemJournalLine.TestField("New Zone Code", DestinationBin."Zone Code");
+
+        // [WHEN] Select a source bin in the second zone, which also becomes the destination bin.
+        ItemJournalLine.Validate("Zone Code", DisabledBin."Zone Code");
+        ItemJournalLine.Validate("Bin Code", DisabledBin.Code);
+
+        // [THEN] The destination zone matches the copied destination bin.
+        ItemJournalLine.TestField("New Bin Code", DisabledBin.Code);
+        ItemJournalLine.TestField("New Zone Code", DisabledBin."Zone Code");
+    end;
+
+    [Test]
     procedure ReclassificationDestinationRecheckedAtPosting()
     var
         NewLocation: Record Location;
@@ -2478,6 +2500,68 @@ codeunit 137935 "SCM Zone Item Journal"
         VerifyInventory(20, 20, 0);
         PhysInvtOrderHeader.Get(PhysInvtOrderHeader."No.");
         PhysInvtOrderHeader.TestField(Status, PhysInvtOrderHeader.Status::Finished);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateOrderBinsRequestPageHandler')]
+    procedure SplitPhysicalOrderShortageKeepsStockForOutstandingPick()
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        BinContent: Record "Bin Content";
+    begin
+        // [SCENARIO 348232] A base-unit order shortage is taken from stock that isn't assigned to a pick, so the pick can still be registered in its unit.
+        Initialize();
+
+        // [GIVEN] Ten PCS fully assigned to an outstanding pick and two free BOX of five PCS each in the same bin.
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 5);
+        SeedStock(EnabledBin, 10);
+        CreateOutstandingPick(10);
+        SeedStock(EnabledBin, 2, ItemUnitOfMeasure.Code);
+
+        // [GIVEN] A finished base-unit order whose recording counts fifteen of the twenty base units.
+        CalculatePhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, '');
+        PhysInvtOrderLine.TestField("Qty. Expected (Base)", 20);
+        RecordPhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, 15);
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
+
+        // [WHEN] Post the order.
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Post", PhysInvtOrderHeader);
+
+        // [THEN] One free BOX is removed, and the ten PCS assigned to the pick remain in their unit.
+        VerifyInventory(15, 15, 0);
+        VerifyLastWarehouseEntry(EnabledBin, -1, -5, ItemUnitOfMeasure.Code, 5);
+        BinContent.Get(Location.Code, EnabledBin.Code, Item."No.", '', Item."Base Unit of Measure");
+        BinContent.CalcFields("Quantity (Base)");
+        Assert.AreEqual(10, BinContent."Quantity (Base)", 'Stock assigned to the outstanding pick must remain in its unit.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateOrderBinsRequestPageHandler')]
+    procedure FinishedOrderLineZoneCannotBeChanged()
+    var
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+    begin
+        // [SCENARIO 348232] The zone of a finished physical order line can't be changed, so its bin and expected quantity stay intact.
+        Initialize();
+
+        // [GIVEN] A finished physical order for an enabled bin.
+        SeedStock(EnabledBin, 10);
+        CalculatePhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, '');
+        RecordPhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, 8);
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
+        PhysInvtOrderLine.Get(PhysInvtOrderLine."Document No.", PhysInvtOrderLine."Line No.");
+        Commit();
+
+        // [WHEN] Clear the zone of the line.
+        asserterror PhysInvtOrderLine.Validate("Zone Code", '');
+
+        // [THEN] The order status check rejects the change, and the line keeps its bin.
+        Assert.ExpectedError('Status');
+        PhysInvtOrderLine.Get(PhysInvtOrderLine."Document No.", PhysInvtOrderLine."Line No.");
+        PhysInvtOrderLine.TestField("Bin Code", EnabledBin.Code);
     end;
 
     [Test]

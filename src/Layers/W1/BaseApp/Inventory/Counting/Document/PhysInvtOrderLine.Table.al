@@ -213,6 +213,9 @@ table 5876 "Phys. Invt. Order Line"
                 Bin: Record Bin;
                 Zone: Record Zone;
             begin
+                TestStatusOpen();
+                TestField("On Recording Lines", false);
+
                 if "Zone Code" <> '' then begin
                     TestField("Location Code");
                     Zone.Get("Location Code", "Zone Code");
