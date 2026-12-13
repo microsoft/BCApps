@@ -29,11 +29,11 @@ codeunit 11820 "Delivery Reminders Mgt."
 
     procedure IsEnabled(): Boolean
     var
-        UpgradeTag: Codeunit "Upgrade Tag";
-        Tags: Codeunit "Delivery Reminders Upgrade Tag";
 #if not CLEAN30
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
 #endif
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Tags: Codeunit "Delivery Reminders Upgrade Tag";
     begin
         if not IsActivationAllowed() then
             exit(false);

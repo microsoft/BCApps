@@ -15,8 +15,8 @@ codeunit 148859 "DR Test Library"
 
 #if not CLEAN30
     var
-        FeatureSubscriber: Codeunit "DR Test Library";
         SimulatedFeatureKey: Record "Feature Key";
+        FeatureSubscriber: Codeunit "DR Test Library";
 
     procedure EnableFeature()
     begin
