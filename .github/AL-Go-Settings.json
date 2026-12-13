@@ -13,6 +13,7 @@
   "country": "base",
   "useProjectDependencies": true,
   "skipDraftPullRequests": true,
+  "doNotSignApps": true,
   "repoVersion": "30.0",
   "memoryLimit": "16G",
   "numberOfTenantsForTesting": 4,
