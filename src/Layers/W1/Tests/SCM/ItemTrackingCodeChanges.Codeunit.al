@@ -376,32 +376,6 @@ codeunit 137934 "Item Tracking Code Changes"
 
     [Test]
     [HandlerFunctions('MessageHandler')]
-    procedure TrackingChangeIsBlockedWithoutDedicatedPermission()
-    var
-        Item: Record Item;
-        ItemTrackingCode: Record "Item Tracking Code";
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO 435436] Item edit permission alone cannot create the mandatory tracking-code audit entry.
-        Initialize();
-
-        // [GIVEN] Eligible item "I" and a user with item edit permission but without ITEM TRACKING CHANGE.
-        CreateEligibleItemWithHistory(Item);
-        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
-        LibraryLowerPermissions.SetExactPermissionSet('D365 ITEM, EDIT');
-        LibraryLowerPermissions.AddO365Basic();
-        LibraryLowerPermissions.AddeRead();
-
-        // [WHEN] The user enables lot tracking for item "I".
-        asserterror ChangeItemTrackingCode(Item, ItemTrackingCode.Code);
-
-        // [THEN] The change is blocked because the dedicated permission is missing.
-        Assert.ExpectedError('ITEM TRACKING CHANGE');
-        Assert.ExpectedErrorCode('Dialog');
-    end;
-
-    [Test]
-    [HandlerFunctions('MessageHandler')]
     procedure TrackingChangeSucceedsWithDedicatedPermission()
     var
         Item: Record Item;

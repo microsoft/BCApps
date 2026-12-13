@@ -419,8 +419,8 @@ codeunit 137935 "Item Tracking Code Changes UI"
     var
         Item: Record Item;
         ItemTrackingCode: Record "Item Tracking Code";
-        ErrorMessages: TestPage "Error Messages";
         EmptyDateFormula: DateFormula;
+        ErrorMessages: TestPage "Error Messages";
     begin
         // [SCENARIO 435436] Expiration-enabled tracking cannot be removed through advanced validation with an empty item formula.
         Initialize();
