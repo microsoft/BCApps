@@ -626,8 +626,9 @@ codeunit 137935 "SCM Zone Item Journal"
         // [SCENARIO 348232] On a same-location reclassification, the destination zone follows the destination bin copied from the source bin.
         Initialize();
 
-        // [GIVEN] Two enabled zones and a same-location reclassification to BIN-03 in the first zone.
+        // [GIVEN] Two enabled zones with stock in BIN-02, and a same-location reclassification to BIN-03 in the first zone.
         SetZoneEnabled(DisabledBin, true);
+        SeedStock(DisabledBin, 1);
         CreateTransfer(ItemJournalLine, DestinationBin, 1);
         ItemJournalLine.TestField("New Zone Code", DestinationBin."Zone Code");
 

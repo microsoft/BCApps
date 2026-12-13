@@ -576,7 +576,9 @@ codeunit 5884 "Phys. Invt. Order-Post"
         if TempWhseJnlLine.FindSet() then
             repeat
                 TrackingKey := GetTrackingKey(TempWhseJnlLine);
-                if (TrackingKey <> GetTrackingKey(WhseJnlLine)) and not CheckedTracking.Contains(TrackingKey) then begin
+                if (TempWhseJnlLine."Serial No." + TempWhseJnlLine."Lot No." + TempWhseJnlLine."Package No." <> '') and
+                   not CheckedTracking.Contains(TrackingKey)
+                then begin
                     CheckedTracking.Add(TrackingKey);
                     TempTrackedWhseJnlLine.SetRange("Serial No.", TempWhseJnlLine."Serial No.");
                     TempTrackedWhseJnlLine.SetRange("Lot No.", TempWhseJnlLine."Lot No.");
