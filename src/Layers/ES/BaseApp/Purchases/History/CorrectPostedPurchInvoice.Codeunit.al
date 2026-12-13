@@ -10,6 +10,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory;
@@ -58,7 +59,10 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         SetTrackInfoForCancellation(Rec);
         if RedoApplications then
             ItemJnlPostLine.RedoApplications();
-        UpdatePurchaseOrderLinesFromCancelledInvoice(Rec."No.");
+        if PurchaseHeader."Last Posting No." = '' then
+            UpdatePurchaseOrderLinesFromCancelledInvoice(Rec."No.", PurchaseHeader."No.")
+        else
+            UpdatePurchaseOrderLinesFromCancelledInvoice(Rec."No.", PurchaseHeader."Last Posting No.");
         ResetIncomingDocumentForCancelledInvoice(Rec."No.");
         OnRunOnAfterUpdatePurchaseOrderLinesFromCancelledInvoice(Rec, PurchaseHeader);
         Commit();
@@ -862,15 +866,17 @@ codeunit 1313 "Correct Posted Purch. Invoice"
             end;
     end;
 
-    local procedure UpdatePurchaseOrderLinesFromCancelledInvoice(PurchInvHeaderNo: Code[20])
+    local procedure UpdatePurchaseOrderLinesFromCancelledInvoice(PurchInvHeaderNo: Code[20]; PurchCrMemoHeaderNo: Code[20])
     var
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
+        TempPrepaymentPurchaseLine: Record "Purchase Line" temporary;
         PurchaseLine: Record "Purchase Line";
         PurchInvLine: Record "Purch. Inv. Line";
         UndoPostingManagement: Codeunit "Undo Posting Management";
-        RestoreOrderQuantity: Boolean;
+        RestoreOrderQuantity, RevertOrderPrepaymentDeduction: Boolean;
     begin
         RestoreOrderQuantity := IsOrderQtyRestorationEnabled();
+        RevertOrderPrepaymentDeduction := GetSourcePostedInvoiceNoWithPrepaymentDeduction(PurchCrMemoHeaderNo) <> '';
 
         PurchInvLine.SetRange("Document No.", PurchInvHeaderNo);
         PurchInvLine.SetRange("Prepayment Line", false);
@@ -884,7 +890,8 @@ codeunit 1313 "Correct Posted Purch. Invoice"
                         UpdatePurchaseOrderLineInvoicedQuantity(PurchaseLine, PurchInvLine.Quantity, PurchInvLine."Quantity (Base)");
                     end;
 
-                    UpdatePurchaseOrderLinePrepmtAmount(PurchInvLine);
+                    if RevertOrderPrepaymentDeduction then
+                        UpdatePurchaseOrderLinePrepmtAmount(PurchInvLine, TempPrepaymentPurchaseLine);
 
                     if RestoreOrderQuantity then begin
                         UpdateReverseItemChargeAssignment(PurchaseLine, PurchInvLine.Quantity);
@@ -955,9 +962,14 @@ codeunit 1313 "Correct Posted Purch. Invoice"
     internal procedure UpdatePurchaseOrderLineIfExist(PurchaseCreditMemoNo: Code[20])
     var
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        TempProcessedPurchInvLine: Record "Purch. Inv. Line" temporary;
+        TempPrepaymentPurchaseLine: Record "Purchase Line" temporary;
         RestoreOrderQuantity: Boolean;
+        SourcePostedInvoiceNoWithPrepaymentDeduction: Code[20];
     begin
         RestoreOrderQuantity := IsOrderQtyRestorationEnabled();
+
+        SourcePostedInvoiceNoWithPrepaymentDeduction := GetSourcePostedInvoiceNoWithPrepaymentDeduction(PurchaseCreditMemoNo);
 
         PurchCrMemoLine.SetLoadFields("Document No.", "No.", Quantity);
         PurchCrMemoLine.SetRange("Document No.", PurchaseCreditMemoNo);
@@ -965,20 +977,28 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         PurchCrMemoLine.SetFilter(Quantity, '<>%1', 0);
         if PurchCrMemoLine.FindSet() then
             repeat
-                GetPurchInvLineAndUpdatePurchaseOrderLines(PurchCrMemoLine, RestoreOrderQuantity);
+                GetPurchInvLineAndUpdatePurchaseOrderLines(PurchCrMemoLine, RestoreOrderQuantity, SourcePostedInvoiceNoWithPrepaymentDeduction, TempProcessedPurchInvLine, TempPrepaymentPurchaseLine);
             until PurchCrMemoLine.Next() = 0;
     end;
 
-    local procedure GetPurchInvLineAndUpdatePurchaseOrderLines(PurchCrMemoLine: Record "Purch. Cr. Memo Line"; RestoreOrderQuantity: Boolean)
+    local procedure GetPurchInvLineAndUpdatePurchaseOrderLines(PurchCrMemoLine: Record "Purch. Cr. Memo Line"; RestoreOrderQuantity: Boolean; SourcePostedInvoiceNoWithPrepaymentDeduction: Code[20]; var TempProcessedPurchInvLine: Record "Purch. Inv. Line" temporary; var TempPrepaymentPurchaseLine: Record "Purchase Line" temporary)
     var
         PurchInvLine: Record "Purch. Inv. Line";
     begin
         PurchCrMemoLine.GetPurchaseInvoiceLine(PurchInvLine);
-        if PurchInvLine."Line No." <> 0 then
-            UpdatePurchaseOrderLinesFromCreditMemo(PurchInvLine, PurchCrMemoLine, RestoreOrderQuantity);
+        if PurchInvLine."Line No." <> 0 then begin
+            UpdatePurchaseOrderLinesFromCreditMemo(
+                PurchInvLine, PurchCrMemoLine, RestoreOrderQuantity,
+                (PurchInvLine."Document No." = SourcePostedInvoiceNoWithPrepaymentDeduction) and
+                not TempProcessedPurchInvLine.Get(PurchInvLine."Document No.", PurchInvLine."Line No."),
+                TempPrepaymentPurchaseLine);
+
+            TempProcessedPurchInvLine := PurchInvLine;
+            if TempProcessedPurchInvLine.Insert() then;
+        end;
     end;
 
-    local procedure UpdatePurchaseOrderLinesFromCreditMemo(PurchInvLine: Record "Purch. Inv. Line"; PurchCrMemoLine: Record "Purch. Cr. Memo Line"; RestoreOrderQuantity: Boolean)
+    local procedure UpdatePurchaseOrderLinesFromCreditMemo(PurchInvLine: Record "Purch. Inv. Line"; PurchCrMemoLine: Record "Purch. Cr. Memo Line"; RestoreOrderQuantity: Boolean; RevertOrderPrepaymentDeduction: Boolean; var TempPrepaymentPurchaseLine: Record "Purchase Line" temporary)
     var
         PurchaseLine: Record "Purchase Line";
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
@@ -994,7 +1014,8 @@ codeunit 1313 "Correct Posted Purch. Invoice"
             UpdatePurchaseOrderLineInvoicedQuantity(PurchaseLine, PurchCrMemoLine.Quantity, PurchCrMemoLine."Quantity (Base)");
         end;
 
-        UpdatePurchaseOrderLinePrepmtAmount(PurchInvLine);
+        if RevertOrderPrepaymentDeduction then
+            UpdatePurchaseOrderLinePrepmtAmount(PurchInvLine, TempPrepaymentPurchaseLine);
 
         if RestoreOrderQuantity then
             if PurchInvLine.Type = PurchInvLine.Type::Item then begin
@@ -1006,11 +1027,13 @@ codeunit 1313 "Correct Posted Purch. Invoice"
             end;
     end;
 
-    local procedure UpdatePurchaseOrderLinePrepmtAmount(PurchInvLine: Record "Purch. Inv. Line")
+    local procedure UpdatePurchaseOrderLinePrepmtAmount(PurchInvLine: Record "Purch. Inv. Line"; var TempPrepaymentPurchaseLine: Record "Purchase Line" temporary)
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         Currency: Record Currency;
+        PrepaymentAmount: Decimal;
+        PrepaymentVATAmount: Decimal;
     begin
         if not PurchaseLine.Get(
             PurchaseLine."Document Type"::Order,
@@ -1019,16 +1042,18 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         then
             exit;
 
-        if (PurchaseLine."Prepayment Amount" = 0) or PurchInvLine."Prepayment Line" then
+        if (PurchaseLine."Prepmt. Amt. Inv." = 0) or PurchInvLine."Prepayment Line" then
             exit;
 
         PurchaseHeader.Get(PurchaseLine."Document Type"::Order, PurchaseLine."Document No.");
         Currency.Initialize(PurchaseHeader."Currency Code", true);
 
+        GetInvoicedPurchasePrepaymentAmounts(PurchaseHeader, PurchaseLine, TempPrepaymentPurchaseLine, PrepaymentAmount, PrepaymentVATAmount);
+
         if PurchaseHeader."Currency Code" <> '' then
-            ValidatePrepmtAmountsWithCurrency(PurchaseLine, PurchaseHeader, PurchInvLine, Currency)
+            ValidatePrepmtAmountsWithCurrency(PurchaseLine, PurchaseHeader, PurchInvLine, Currency, PrepaymentAmount, PrepaymentVATAmount)
         else
-            ValidatePrepmtAmountsFromPurchInv(PurchaseLine, PurchInvLine, Currency);
+            ValidatePrepmtAmountsFromPurchInv(PurchaseLine, PurchInvLine, Currency, PrepaymentAmount, PrepaymentVATAmount);
 
         PurchaseLine.Validate(
             "Prepmt Amt Deducted",
@@ -1042,7 +1067,7 @@ codeunit 1313 "Correct Posted Purch. Invoice"
         PurchaseLine.Modify(true);
     end;
 
-    local procedure ValidatePrepmtAmountsWithCurrency(var PurchaseLine: Record "Purchase Line"; PurchaseHeader: Record "Purchase Header"; PurchInvLine: Record "Purch. Inv. Line"; Currency: Record Currency)
+    local procedure ValidatePrepmtAmountsWithCurrency(var PurchaseLine: Record "Purchase Line"; PurchaseHeader: Record "Purchase Header"; PurchInvLine: Record "Purch. Inv. Line"; Currency: Record Currency; PrepaymentAmount: Decimal; PrepaymentVATAmount: Decimal)
     var
         CurrExchRate: Record "Currency Exchange Rate";
     begin
@@ -1054,7 +1079,7 @@ codeunit 1313 "Correct Posted Purch. Invoice"
                         PurchaseHeader."Posting Date",
                         PurchaseHeader."Currency Code",
                         Round(
-                            PurchInvLine.Quantity * (PurchaseLine."Prepayment Amount" / PurchaseLine.Quantity),
+                            PurchInvLine.Quantity * (PrepaymentAmount / PurchaseLine.Quantity),
                             Currency."Amount Rounding Precision"),
                         PurchaseHeader."Currency Factor"),
                     Currency."Amount Rounding Precision"));
@@ -1067,26 +1092,26 @@ codeunit 1313 "Correct Posted Purch. Invoice"
                     PurchaseHeader."Posting Date",
                     PurchaseHeader."Currency Code",
                     Round(
-                        PurchInvLine.Quantity * ((PurchaseLine."Prepmt. Amt. Incl. VAT" - PurchaseLine."Prepmt. VAT Base Amt.") / PurchaseLine.Quantity),
+                        PurchInvLine.Quantity * (PrepaymentVATAmount / PurchaseLine.Quantity),
                         Currency."Amount Rounding Precision"),
                     PurchaseHeader."Currency Factor"),
                 Currency."Amount Rounding Precision"));
     end;
 
-    local procedure ValidatePrepmtAmountsFromPurchInv(var PurchaseLine: Record "Purchase Line"; PurchInvLine: Record "Purch. Inv. Line"; Currency: Record Currency)
+    local procedure ValidatePrepmtAmountsFromPurchInv(var PurchaseLine: Record "Purchase Line"; PurchInvLine: Record "Purch. Inv. Line"; Currency: Record Currency; PrepaymentAmount: Decimal; PrepaymentVATAmount: Decimal)
     begin
         PurchaseLine.Validate(
             "Prepmt. Amount Inv. (LCY)",
             PurchaseLine."Prepmt. Amount Inv. (LCY)" +
                 Round(
-                    PurchInvLine.Quantity * (PurchaseLine."Prepayment Amount" / PurchaseLine.Quantity),
+                    PurchInvLine.Quantity * (PrepaymentAmount / PurchaseLine.Quantity),
                     Currency."Amount Rounding Precision"));
 
         PurchaseLine.Validate(
             "Prepmt. VAT Amount Inv. (LCY)",
             PurchaseLine."Prepmt. VAT Amount Inv. (LCY)" +
                 Round(
-                    PurchInvLine.Quantity * ((PurchaseLine."Prepmt. Amt. Incl. VAT" - PurchaseLine."Prepmt. VAT Base Amt.") / PurchaseLine.Quantity),
+                    PurchInvLine.Quantity * (PrepaymentVATAmount / PurchaseLine.Quantity),
                     Currency."Amount Rounding Precision"));
     end;
 
@@ -1172,6 +1197,27 @@ codeunit 1313 "Correct Posted Purch. Invoice"
             Error(CancelledQtyExceedsOrderErr, PurchaseLine."Document No.", PurchaseLine."Line No.");
     end;
 
+    local procedure GetSourcePostedInvoiceNoWithPrepaymentDeduction(PurchCrMemoHeaderNo: Code[20]): Code[20]
+    var
+        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+    begin
+        PurchCrMemoHeader.Get(PurchCrMemoHeaderNo);
+        if PurchCrMemoHeader."Prepayment Credit Memo" or
+           (PurchCrMemoHeader."Applies-to Doc. No." = '')
+        then
+            exit('');
+
+        PurchCrMemoLine.SetRange("Document No.", PurchCrMemoHeaderNo);
+        PurchCrMemoLine.SetRange(Type, PurchCrMemoLine.Type::"G/L Account");
+        PurchCrMemoLine.SetRange("Prepayment Line", true);
+        PurchCrMemoLine.SetFilter(Amount, '<%1', 0);
+        if PurchCrMemoLine.IsEmpty() then
+            exit('');
+
+        exit(PurchCrMemoHeader."Applies-to Doc. No.");
+    end;
+
     /// <summary>
     /// Reads whether order quantity restoration is enabled.
     /// </summary>
@@ -1179,6 +1225,33 @@ codeunit 1313 "Correct Posted Purch. Invoice"
     begin
         PurchasesPayablesSetup.GetRecordOnce();
         exit(PurchasesPayablesSetup."Restore Order Qty. on Return");
+    end;
+
+    local procedure GetInvoicedPurchasePrepaymentAmounts(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; var TempPrepaymentPurchaseLine: Record "Purchase Line" temporary; var PrepaymentAmount: Decimal; var PrepaymentVATAmount: Decimal)
+    var
+        PurchaseOrderLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        PurchasePostPrepayments: Codeunit "Purchase-Post Prepayments";
+        PrepmtDocumentType: Option Invoice,"Credit Memo",Statistic;
+    begin
+        if not TempPrepaymentPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.") then begin
+            // Cache the order's grouped allocation for this reconciliation operation.
+            PurchaseOrderLine.SetRange("Document Type", PurchaseHeader."Document Type");
+            PurchaseOrderLine.SetRange("Document No.", PurchaseHeader."No.");
+            PurchaseOrderLine.SetFilter("Prepmt. Amt. Inv.", '<>%1', 0);
+            if PurchaseOrderLine.FindSet() then
+                repeat
+                    TempPrepaymentPurchaseLine := PurchaseOrderLine;
+                    TempPrepaymentPurchaseLine."Prepmt. Line Amount" := PurchaseOrderLine."Prepmt. Amt. Inv.";
+                    TempPrepaymentPurchaseLine."Prepmt. Amt. Inv." := 0;
+                    TempPrepaymentPurchaseLine.Insert();
+                until PurchaseOrderLine.Next() = 0;
+            PurchasePostPrepayments.CalcVATAmountLines(PurchaseHeader, TempPrepaymentPurchaseLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
+            PurchasePostPrepayments.UpdateVATOnLines(PurchaseHeader, TempPrepaymentPurchaseLine, TempVATAmountLine, PrepmtDocumentType::Invoice);
+            TempPrepaymentPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        end;
+        PrepaymentAmount := TempPrepaymentPurchaseLine."Prepayment Amount";
+        PrepaymentVATAmount := TempPrepaymentPurchaseLine."Prepmt. Amt. Incl. VAT" - PrepaymentAmount;
     end;
 
     [IntegrationEvent(false, false)]
