@@ -462,8 +462,8 @@ codeunit 139197 DocumentSendingPostTests
 
         // [GIVEN] Customer "C" with an email address and a blank Document Sending Profile
         CreateCustomerWithEmail(Customer);
-        Customer.Validate("Document Sending Profile", '');
-        Customer.Modify(true);
+        Customer."Document Sending Profile" := '';
+        Customer.Modify();
 
         // [GIVEN] Posted sales invoice "I" for customer "C"
         CreateAndPostSalesHeaderAndLine(PostedDocumentVariant, Customer, SalesHeader."Document Type"::Invoice);
