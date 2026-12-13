@@ -55,6 +55,18 @@ codeunit 5890 "Phys. Invt. Pending Shortage"
         exit(PhysInvtOrderLine."Neg. Qty. (Base)");
     end;
 
+    /// <summary>
+    /// Gets the part of the pending shortage of a finished physical inventory order line that applies to a bin content,
+    /// respecting the serial, lot, and package number filters of the bin content.
+    /// </summary>
+    [InherentPermissions(PermissionObjectType::TableData, Database::"Reservation Entry", 'r')]
+    procedure GetPhysInvtOrderLineShortageQtyBase(PhysInvtOrderLine: Record "Phys. Invt. Order Line"; var BinContent: Record "Bin Content"): Decimal
+    begin
+        if GetPhysInvtOrderLineShortageQtyBase(PhysInvtOrderLine) = 0 then
+            exit(0);
+        exit(CalcOrderLineShortageQtyBase(PhysInvtOrderLine, BinContent, BinContent.TrackingFiltersExist()));
+    end;
+
     local procedure IsPendingShortageItemJournalLine(ItemJournalLine: Record "Item Journal Line"): Boolean
     begin
         if not ItemJournalLine."Phys. Inventory" then
@@ -106,7 +118,6 @@ codeunit 5890 "Phys. Invt. Pending Shortage"
     local procedure CalcPhysInvtOrderShortageQtyBase(var BinContent: Record "Bin Content") Result: Decimal
     var
         PhysInvtOrderLine: Record "Phys. Invt. Order Line";
-        ReservationEntry: Record "Reservation Entry";
         TrackingFiltersExist: Boolean;
     begin
         // Orders count in the base unit, so a shortage can't be attributed to one warehouse unit of measure and
@@ -126,18 +137,24 @@ codeunit 5890 "Phys. Invt. Pending Shortage"
         TrackingFiltersExist := BinContent.TrackingFiltersExist();
         repeat
             if IsFinishedOrder(PhysInvtOrderLine."Document No.") then
-                if TrackingFiltersExist and PhysInvtOrderLine."Use Item Tracking" then begin
-                    ReservationEntry.Reset();
-                    ReservationEntry.ReadIsolation(IsolationLevel::ReadUncommitted);
-                    ReservationEntry.SetSourceFilter(
-                        Database::"Phys. Invt. Order Line", 0, PhysInvtOrderLine."Document No.", PhysInvtOrderLine."Line No.", true);
-                    ReservationEntry.SetRange(Positive, false);
-                    SetTrackingFilterFromBinContent(ReservationEntry, BinContent);
-                    ReservationEntry.CalcSums("Quantity (Base)");
-                    Result += Abs(ReservationEntry."Quantity (Base)");
-                end else
-                    Result += PhysInvtOrderLine."Neg. Qty. (Base)";
+                Result += CalcOrderLineShortageQtyBase(PhysInvtOrderLine, BinContent, TrackingFiltersExist);
         until PhysInvtOrderLine.Next() = 0;
+    end;
+
+    local procedure CalcOrderLineShortageQtyBase(PhysInvtOrderLine: Record "Phys. Invt. Order Line"; var BinContent: Record "Bin Content"; TrackingFiltersExist: Boolean): Decimal
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        if not (TrackingFiltersExist and PhysInvtOrderLine."Use Item Tracking") then
+            exit(PhysInvtOrderLine."Neg. Qty. (Base)");
+
+        ReservationEntry.ReadIsolation(IsolationLevel::ReadUncommitted);
+        ReservationEntry.SetSourceFilter(
+            Database::"Phys. Invt. Order Line", 0, PhysInvtOrderLine."Document No.", PhysInvtOrderLine."Line No.", true);
+        ReservationEntry.SetRange(Positive, false);
+        SetTrackingFilterFromBinContent(ReservationEntry, BinContent);
+        ReservationEntry.CalcSums("Quantity (Base)");
+        exit(Abs(ReservationEntry."Quantity (Base)"));
     end;
 
     local procedure IsFinishedOrder(DocumentNo: Code[20]): Boolean

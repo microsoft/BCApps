@@ -1593,6 +1593,30 @@ codeunit 137935 "SCM Zone Item Journal"
     end;
 
     [Test]
+    procedure ValidatedBinWithoutEnabledZoneUsesAdjustmentBin()
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        AdjustmentBin: Record Bin;
+    begin
+        // [SCENARIO 348232] Without an enabled zone, a bin validated in code keeps the existing adjustment-bin posting.
+        Initialize();
+
+        // [GIVEN] No enabled zone at the location.
+        SetZoneEnabled(EnabledBin, false);
+
+        // [WHEN] A line whose bin is validated in code, as existing inventory-seeding code does, is posted.
+        CreateJournalLine(ItemJournalLine, "Item Journal Template Type"::Item, "Item Ledger Entry Type"::"Positive Adjmt.", 10, EnabledBin.Code);
+        ItemJournalLine.TestField("Zone Code", '');
+        PostJournal(ItemJournalLine);
+
+        // [THEN] Both ledgers are updated through the adjustment bin.
+        AdjustmentBin.Get(Location.Code, Location."Adjustment Bin Code");
+        Assert.AreEqual(10, LedgerQuantity(Location.Code), 'Legacy item posting must remain supported.');
+        Assert.AreEqual(10, BinQuantity(AdjustmentBin), 'Legacy warehouse adjustment-bin posting must remain supported.');
+        Assert.AreEqual(0, BinQuantity(EnabledBin), 'A location without an enabled zone must not post directly to the bin.');
+    end;
+
+    [Test]
     procedure MixedZoneLocationLevelCountPostsWithoutCountingPeriod()
     var
         ItemJournalLine: Record "Item Journal Line";
@@ -2562,6 +2586,85 @@ codeunit 137935 "SCM Zone Item Journal"
         Assert.ExpectedError('Status');
         PhysInvtOrderLine.Get(PhysInvtOrderLine."Document No.", PhysInvtOrderLine."Line No.");
         PhysInvtOrderLine.TestField("Bin Code", EnabledBin.Code);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateOrderBinsRequestPageHandler')]
+    procedure PhysicalOrderShortageCountsBreakbulkPickOnce()
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        ActivityLine: Record "Warehouse Activity Line";
+    begin
+        // [SCENARIO 348232] The demand of a breakbulk pick is counted once across units, so a shortage that leaves the picked quantity in the bin can post.
+        Initialize();
+
+        // [GIVEN] A location that allows breakbulk, and two BOX of five PCS each.
+        Location.Validate("Allow Breakbulk", true);
+        Location.Modify(true);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 5);
+        SeedStock(EnabledBin, 2, ItemUnitOfMeasure.Code);
+
+        // [GIVEN] An outstanding pick of five PCS that breaks one BOX.
+        CreateInternalPick(5);
+        ActivityLine.SetRange("Activity Type", ActivityLine."Activity Type"::Pick);
+        ActivityLine.SetRange("Item No.", Item."No.");
+        ActivityLine.SetRange("Bin Code", EnabledBin.Code);
+        ActivityLine.SetRange("Action Type", ActivityLine."Action Type"::Take);
+        ActivityLine.SetRange("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        ActivityLine.SetFilter("Breakbulk No.", '<>0');
+        Assert.RecordIsNotEmpty(ActivityLine);
+
+        // [GIVEN] A finished base-unit order whose recording counts five of the ten base units.
+        CalculatePhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, '');
+        PhysInvtOrderLine.TestField("Qty. Expected (Base)", 10);
+        RecordPhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, 5);
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
+
+        // [WHEN] Post the order.
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Post", PhysInvtOrderHeader);
+
+        // [THEN] The BOX that the pick doesn't need is removed.
+        VerifyInventory(5, 5, 0);
+        VerifyLastWarehouseEntry(EnabledBin, -1, -5, ItemUnitOfMeasure.Code, 5);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateOrderBinsRequestPageHandler')]
+    procedure PhysicalOrderLotShortageCannotTakePickedLot()
+    var
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        Recording: Record "Phys. Invt. Record Header";
+    begin
+        // [SCENARIO 348232] A lot shortage can't take stock of that lot that is assigned to a pick, even when another lot has free stock.
+        Initialize();
+
+        // [GIVEN] Ten units in each of two lots, and an outstanding pick of the ten units of LOT-01.
+        SetItemTracking(TempItemTrackingSetup, false, true, false);
+        PostTrackedStock(TempItemTrackingSetup, 10);
+        TempItemTrackingSetup."Lot No." := 'LOT-02';
+        PostTrackedStock(TempItemTrackingSetup, 10);
+        CreateOutstandingPick(10);
+        AssignPickLot('LOT-01');
+
+        // [GIVEN] A finished order whose recording counts five of LOT-01 and ten of LOT-02.
+        CalculatePhysicalOrder(PhysInvtOrderHeader, PhysInvtOrderLine, '');
+        LibraryInventory.CreatePhysInvtRecordHeader(Recording, PhysInvtOrderHeader."No.");
+        CreateLotRecordingLine(Recording, PhysInvtOrderLine, 'LOT-01', 5);
+        CreateLotRecordingLine(Recording, PhysInvtOrderLine, 'LOT-02', 10);
+        Codeunit.Run(Codeunit::"Phys. Invt. Rec.-Finish", Recording);
+        Codeunit.Run(Codeunit::"Phys. Invt. Order-Finish", PhysInvtOrderHeader);
+        Commit();
+
+        // [WHEN] Attempt to post the order.
+        asserterror Codeunit.Run(Codeunit::"Phys. Invt. Order-Post", PhysInvtOrderHeader);
+
+        // [THEN] The picked LOT-01 stock is protected, and both ledgers are unchanged.
+        Assert.ExpectedError('available');
+        VerifyInventory(20, 20, 0);
     end;
 
     [Test]
@@ -4083,9 +4186,22 @@ codeunit 137935 "SCM Zone Item Journal"
 
     local procedure CreateOutstandingPick(Quantity: Decimal)
     var
+        ActivityLine: Record "Warehouse Activity Line";
+    begin
+        CreateInternalPick(Quantity);
+        ActivityLine.SetRange("Activity Type", ActivityLine."Activity Type"::Pick);
+        ActivityLine.SetRange("Item No.", Item."No.");
+        ActivityLine.SetRange("Location Code", Location.Code);
+        ActivityLine.SetRange("Action Type", ActivityLine."Action Type"::Take);
+        ActivityLine.SetRange("Bin Code", EnabledBin.Code);
+        ActivityLine.CalcSums("Qty. Outstanding (Base)");
+        Assert.AreEqual(Quantity, ActivityLine."Qty. Outstanding (Base)", 'The fixture must create a real outstanding take line.');
+    end;
+
+    local procedure CreateInternalPick(Quantity: Decimal)
+    var
         Header: Record "Whse. Internal Pick Header";
         Line: Record "Whse. Internal Pick Line";
-        ActivityLine: Record "Warehouse Activity Line";
     begin
         LibraryWarehouse.CreateWhseInternalPickHeader(Header, Location.Code);
         Header.Validate("To Zone Code", DestinationBin."Zone Code");
@@ -4096,13 +4212,17 @@ codeunit 137935 "SCM Zone Item Journal"
         Line.SetRange("No.", Header."No.");
         Line.SetHideValidationDialog(true);
         Line.CreatePickDoc(Line, Header);
+    end;
+
+    local procedure AssignPickLot(LotNo: Code[50])
+    var
+        ActivityLine: Record "Warehouse Activity Line";
+    begin
         ActivityLine.SetRange("Activity Type", ActivityLine."Activity Type"::Pick);
         ActivityLine.SetRange("Item No.", Item."No.");
         ActivityLine.SetRange("Location Code", Location.Code);
-        ActivityLine.SetRange("Action Type", ActivityLine."Action Type"::Take);
-        ActivityLine.SetRange("Bin Code", EnabledBin.Code);
-        ActivityLine.CalcSums("Qty. Outstanding (Base)");
-        Assert.AreEqual(Quantity, ActivityLine."Qty. Outstanding (Base)", 'The fixture must create a real outstanding take line.');
+        Assert.RecordIsNotEmpty(ActivityLine);
+        ActivityLine.ModifyAll("Lot No.", LotNo);
     end;
 
     local procedure CalculatePhysicalJournal(var Line: Record "Item Journal Line")

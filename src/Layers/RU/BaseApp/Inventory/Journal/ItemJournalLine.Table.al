@@ -1199,13 +1199,18 @@ table 83 "Item Journal Line"
                             Database::"Item Journal Line", FieldCaption("Bin Code"), "Location Code", "Bin Code", "Entry Type".AsInteger());
                         if ("Zone Code" <> '') and (Bin."Zone Code" <> "Zone Code") then
                             FieldError("Zone Code");
-                        "Zone Code" := Bin."Zone Code";
-                        if Location."Directed Put-away and Pick" and LocationHasEnabledItemJournalZone("Location Code") and
-                                    ("Entry Type" in ["Entry Type"::Purchase, "Entry Type"::Sale, "Entry Type"::"Positive Adjmt.", "Entry Type"::"Negative Adjmt.", "Entry Type"::Transfer])
-                        then begin
-                            Zone.Get("Location Code", Bin."Zone Code");
-                            Zone.TestField("Allow Item Journal", true);
-                        end;
+                        // At a directed location without a zone that allows item journals, a bin keeps the existing journal
+                        // behavior, so it doesn't give the line the zone context of direct warehouse posting.
+                        if not Location."Directed Put-away and Pick" then
+                            "Zone Code" := Bin."Zone Code"
+                        else
+                            if LocationHasEnabledItemJournalZone("Location Code") then begin
+                                "Zone Code" := Bin."Zone Code";
+                                if "Entry Type" in ["Entry Type"::Purchase, "Entry Type"::Sale, "Entry Type"::"Positive Adjmt.", "Entry Type"::"Negative Adjmt.", "Entry Type"::Transfer] then begin
+                                    Zone.Get("Location Code", Bin."Zone Code");
+                                    Zone.TestField("Allow Item Journal", true);
+                                end;
+                            end;
                     end else
                         CheckDirectCountBinNotCleared(xRec."Bin Code");
                     SetNewBinCodeForSameLocationTransfer();
@@ -1290,11 +1295,14 @@ table 83 "Item Journal Line"
                             Database::"Item Journal Line", FieldCaption("New Bin Code"), "New Location Code", "New Bin Code", "Entry Type".AsInteger());
                         if ("New Zone Code" <> '') and (Bin."Zone Code" <> "New Zone Code") then
                             FieldError("New Zone Code");
-                        "New Zone Code" := Bin."Zone Code";
-                        if Location."Directed Put-away and Pick" and LocationHasEnabledItemJournalZone("New Location Code") then begin
-                            Zone.Get("New Location Code", Bin."Zone Code");
-                            Zone.TestField("Allow Item Journal", true);
-                        end;
+                        if not Location."Directed Put-away and Pick" then
+                            "New Zone Code" := Bin."Zone Code"
+                        else
+                            if LocationHasEnabledItemJournalZone("New Location Code") then begin
+                                "New Zone Code" := Bin."Zone Code";
+                                Zone.Get("New Location Code", Bin."Zone Code");
+                                Zone.TestField("Allow Item Journal", true);
+                            end;
                     end;
                 end;
 

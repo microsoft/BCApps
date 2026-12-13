@@ -519,7 +519,6 @@ codeunit 5884 "Phys. Invt. Order-Post"
     var
         WhseJnlLine: Record "Warehouse Journal Line";
         TempWhseJnlLine2: Record "Warehouse Journal Line" temporary;
-        BinContent: Record "Bin Content";
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         WMSMgt: Codeunit "WMS Management";
         WhseJnlRegisterLine: Codeunit "Whse. Jnl.-Register Line";
@@ -549,13 +548,8 @@ codeunit 5884 "Phys. Invt. Order-Post"
                 if Location."Directed Put-away and Pick" and
                    (WhseJnlLine."From Bin Code" <> '') and
                    (WhseJnlLine."From Bin Code" <> Location."Adjustment Bin Code")
-                then begin
-                    SetBinContentFilters(BinContent, WhseJnlLine);
-                    BinContent.ClearTrackingFilters();
-                    BinContent.ReadIsolation(IsolationLevel::UpdLock);
-                    if BinContent.FindFirst() then
-                        BinContent.CheckDecreaseAcrossUnits(WhseJnlLine."Qty. (Absolute, Base)", ExcludeQtyBase);
-                end;
+                then
+                    CheckDecreaseAcrossUnits(WhseJnlLine, TempWhseJnlLine2);
                 SplitDecreaseByBinContentUnit(TempWhseJnlLine2);
             end;
             if TempWhseJnlLine2.Find('-') then
@@ -568,22 +562,66 @@ codeunit 5884 "Phys. Invt. Order-Post"
         end;
     end;
 
+    local procedure CheckDecreaseAcrossUnits(WhseJnlLine: Record "Warehouse Journal Line"; var TempWhseJnlLine: Record "Warehouse Journal Line" temporary)
+    var
+        TempTrackedWhseJnlLine: Record "Warehouse Journal Line" temporary;
+        CheckedTracking: List of [Text];
+        TrackingKey: Text;
+    begin
+        // Before the decrease is split by unit of measure, check the whole decrease, and the decrease of each serial, lot,
+        // and package number, against the stock that picks and other decreases need in all units of the bin.
+        CheckBinContentDecrease(WhseJnlLine, WhseJnlLine."Qty. (Absolute, Base)", false);
+
+        TempTrackedWhseJnlLine.Copy(TempWhseJnlLine, true);
+        if TempWhseJnlLine.FindSet() then
+            repeat
+                TrackingKey := GetTrackingKey(TempWhseJnlLine);
+                if (TrackingKey <> GetTrackingKey(WhseJnlLine)) and not CheckedTracking.Contains(TrackingKey) then begin
+                    CheckedTracking.Add(TrackingKey);
+                    TempTrackedWhseJnlLine.SetRange("Serial No.", TempWhseJnlLine."Serial No.");
+                    TempTrackedWhseJnlLine.SetRange("Lot No.", TempWhseJnlLine."Lot No.");
+                    TempTrackedWhseJnlLine.SetRange("Package No.", TempWhseJnlLine."Package No.");
+                    TempTrackedWhseJnlLine.CalcSums("Qty. (Absolute, Base)");
+                    CheckBinContentDecrease(TempWhseJnlLine, TempTrackedWhseJnlLine."Qty. (Absolute, Base)", true);
+                end;
+            until TempWhseJnlLine.Next() = 0;
+    end;
+
+    local procedure CheckBinContentDecrease(WhseJnlLine: Record "Warehouse Journal Line"; QtyBase: Decimal; ByTracking: Boolean)
+    var
+        BinContent: Record "Bin Content";
+        PhysInvtPendingShortage: Codeunit "Phys. Invt. Pending Shortage";
+    begin
+        SetBinContentFilters(BinContent, WhseJnlLine);
+        if not ByTracking then
+            BinContent.ClearTrackingFilters();
+        BinContent.ReadIsolation(IsolationLevel::UpdLock);
+        if BinContent.FindFirst() then
+            BinContent.CheckDecreaseAcrossUnits(
+                QtyBase, PhysInvtPendingShortage.GetPhysInvtOrderLineShortageQtyBase(PhysInvtOrderLine, BinContent));
+    end;
+
+    local procedure GetTrackingKey(WhseJnlLine: Record "Warehouse Journal Line"): Text
+    begin
+        exit(StrSubstNo('%1|%2|%3', WhseJnlLine."Serial No.", WhseJnlLine."Lot No.", WhseJnlLine."Package No."));
+    end;
+
     local procedure SplitDecreaseByBinContentUnit(var TempWhseJnlLine: Record "Warehouse Journal Line" temporary)
     var
         TempSplitWhseJnlLine: Record "Warehouse Journal Line" temporary;
         BinContent: Record "Bin Content";
+        TakenQtyBase: Dictionary of [Text, Decimal];
         TakeQtyBaseByUnit: Dictionary of [Code[10], Decimal];
         QtyPerUnitByUnit: Dictionary of [Code[10], Decimal];
         UnitsOfMeasure: List of [Code[10]];
         UnitOfMeasureCode: Code[10];
         RemainingQtyBase: Decimal;
-        Pass: Integer;
         SplitLineNo: Integer;
     begin
         // Orders count in the base unit, but bin content at directed locations is held per warehouse unit of measure.
-        // Take the decrease first from stock that isn't assigned to picks or other decreases, so that outstanding picks
-        // can still be registered in their unit, and only then from assigned stock. Within each pass, the line's own unit
-        // comes first.
+        // Take the decrease only from stock that picks and other decreases don't need, first in the line's own unit, so
+        // that outstanding picks can still be registered in their unit and with their serial, lot, and package numbers.
+        // The checks across units ensure that this stock covers the decrease.
         if not Location."Directed Put-away and Pick" then
             exit;
         if not TempWhseJnlLine.FindSet() then
@@ -594,15 +632,14 @@ codeunit 5884 "Phys. Invt. Order-Post"
             Clear(QtyPerUnitByUnit);
             Clear(UnitsOfMeasure);
             RemainingQtyBase := TempWhseJnlLine."Qty. (Absolute, Base)";
-            if (TempWhseJnlLine."From Bin Code" <> '') and (TempWhseJnlLine."From Bin Code" <> Location."Adjustment Bin Code") then
-                for Pass := 1 to 2 do begin
-                    SetBinContentFilters(BinContent, TempWhseJnlLine);
-                    BinContent.SetRange("Unit of Measure Code", TempWhseJnlLine."Unit of Measure Code");
-                    TakeFromBinContent(BinContent, Pass = 1, TakeQtyBaseByUnit, QtyPerUnitByUnit, UnitsOfMeasure, RemainingQtyBase);
-                    BinContent.SetFilter("Unit of Measure Code", '<>%1', TempWhseJnlLine."Unit of Measure Code");
-                    TakeFromBinContent(BinContent, Pass = 1, TakeQtyBaseByUnit, QtyPerUnitByUnit, UnitsOfMeasure, RemainingQtyBase);
-                end;
-            // Any quantity that the bin doesn't hold stays in the line's unit, so the standard decrease check reports it.
+            if (TempWhseJnlLine."From Bin Code" <> '') and (TempWhseJnlLine."From Bin Code" <> Location."Adjustment Bin Code") then begin
+                SetBinContentFilters(BinContent, TempWhseJnlLine);
+                BinContent.SetRange("Unit of Measure Code", TempWhseJnlLine."Unit of Measure Code");
+                TakeFromBinContent(BinContent, TempWhseJnlLine, TakenQtyBase, TakeQtyBaseByUnit, QtyPerUnitByUnit, UnitsOfMeasure, RemainingQtyBase);
+                BinContent.SetFilter("Unit of Measure Code", '<>%1', TempWhseJnlLine."Unit of Measure Code");
+                TakeFromBinContent(BinContent, TempWhseJnlLine, TakenQtyBase, TakeQtyBaseByUnit, QtyPerUnitByUnit, UnitsOfMeasure, RemainingQtyBase);
+            end;
+            // Any quantity that the bin can't supply stays in the line's unit, so the standard decrease check reports it.
             if RemainingQtyBase > 0 then
                 AddUnitTake(
                     TempWhseJnlLine."Unit of Measure Code", TempWhseJnlLine."Qty. per Unit of Measure", RemainingQtyBase,
@@ -636,25 +673,22 @@ codeunit 5884 "Phys. Invt. Order-Post"
             BinContent.SetRange("Package No. Filter", TempWhseJnlLine."Package No.");
     end;
 
-    local procedure TakeFromBinContent(var BinContent: Record "Bin Content"; FreeQtyOnly: Boolean; var TakeQtyBaseByUnit: Dictionary of [Code[10], Decimal]; var QtyPerUnitByUnit: Dictionary of [Code[10], Decimal]; var UnitsOfMeasure: List of [Code[10]]; var RemainingQtyBase: Decimal)
+    local procedure TakeFromBinContent(var BinContent: Record "Bin Content"; TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var TakenQtyBase: Dictionary of [Text, Decimal]; var TakeQtyBaseByUnit: Dictionary of [Code[10], Decimal]; var QtyPerUnitByUnit: Dictionary of [Code[10], Decimal]; var UnitsOfMeasure: List of [Code[10]]; var RemainingQtyBase: Decimal)
     var
+        TakenKey: Text;
         AvailableQtyBase: Decimal;
-        TakenQtyBase: Decimal;
+        PreviouslyTakenQtyBase: Decimal;
         TakeQtyBase: Decimal;
     begin
         if RemainingQtyBase <= 0 then
             exit;
         if BinContent.FindSet() then
             repeat
-                BinContent.SetRange("Unit of Measure Filter", BinContent."Unit of Measure Code");
-                BinContent.CalcFields(
-                    "Quantity (Base)", "Pick Quantity (Base)", "ATO Components Pick Qty (Base)", "Negative Adjmt. Qty. (Base)");
-                AvailableQtyBase := BinContent."Quantity (Base)";
-                if FreeQtyOnly then
-                    AvailableQtyBase -=
-                        BinContent."Pick Quantity (Base)" + BinContent."ATO Components Pick Qty (Base)" + BinContent."Negative Adjmt. Qty. (Base)";
-                if TakeQtyBaseByUnit.Get(BinContent."Unit of Measure Code", TakenQtyBase) then
-                    AvailableQtyBase -= TakenQtyBase;
+                // Earlier split lines with the same unit and tracking have already used part of the unassigned stock.
+                TakenKey := BinContent."Unit of Measure Code" + '|' + GetTrackingKey(TempWhseJnlLine);
+                if not TakenQtyBase.Get(TakenKey, PreviouslyTakenQtyBase) then
+                    PreviouslyTakenQtyBase := 0;
+                AvailableQtyBase := BinContent.CalcUnassignedQtyBase() - PreviouslyTakenQtyBase;
                 if AvailableQtyBase > 0 then begin
                     if AvailableQtyBase < RemainingQtyBase then
                         TakeQtyBase := AvailableQtyBase
@@ -663,6 +697,10 @@ codeunit 5884 "Phys. Invt. Order-Post"
                     AddUnitTake(
                         BinContent."Unit of Measure Code", BinContent."Qty. per Unit of Measure", TakeQtyBase,
                         TakeQtyBaseByUnit, QtyPerUnitByUnit, UnitsOfMeasure);
+                    if TakenQtyBase.ContainsKey(TakenKey) then
+                        TakenQtyBase.Set(TakenKey, PreviouslyTakenQtyBase + TakeQtyBase)
+                    else
+                        TakenQtyBase.Add(TakenKey, TakeQtyBase);
                     RemainingQtyBase -= TakeQtyBase;
                 end;
             until (BinContent.Next() = 0) or (RemainingQtyBase <= 0);
