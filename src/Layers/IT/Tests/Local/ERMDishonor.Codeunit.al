@@ -55,13 +55,17 @@ codeunit 144133 "ERM Dishonor"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+#if not CLEAN30
         LibraryUtility: Codeunit "Library - Utility";
+#endif
         LibraryRandom: Codeunit "Library - Random";
         AmountErr: Label '%1 must be %2 in %3.', Comment = '%1 = Field Caption,%2 = Field Value,%3 = Table Caption';
         BankReceiptsRiskPeriodErr: Label 'Bank Receipts Risk Period must have a value';
         EndingDateErr: Label 'Specify the Ending Date';
+#if not CLEAN30
         WrongValueInCustLedgerEntryErr: Label 'Wrong value in Cust. Ledger Entry.';
         WrongValueInDtldCustLedgerEntryErr: Label 'Wrong value in Detailed Cust. Ledger Entry.';
+#endif
 
     [Test]
     [HandlerFunctions('MessageHandler,ApplyCustomerEntriesModalPageHandler')]
@@ -1028,6 +1032,7 @@ codeunit 144133 "ERM Dishonor"
     end;
 #endif
 
+#if not CLEAN30
     local procedure SetupRandomBankReceiptValueCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry")
     begin
         CustLedgerEntry."Bank Receipt Issued" := true;
@@ -1038,6 +1043,8 @@ codeunit 144133 "ERM Dishonor"
         CustLedgerEntry."Customer Bill No." :=
           LibraryUtility.GenerateRandomCode(CustLedgerEntry.FieldNo("Customer Bill No."), DATABASE::"Cust. Ledger Entry");
     end;
+
+#endif
 
     local procedure VerifyAmountOnCustomerLedgerEntry(DocumentNo: Code[20]; Amount: Decimal)
     var
@@ -1085,6 +1092,7 @@ codeunit 144133 "ERM Dishonor"
         CustLedgerEntry.TestField("Document No. to Close", DocumentNoToClose);
     end;
 
+#if not CLEAN30
     local procedure VerifyCustLedgerEntriesAfterApplying(var CustLedgerEntry: Record "Cust. Ledger Entry"; var AppliedCustLedgerEntry: Record "Cust. Ledger Entry")
     begin
         VerifyFillingOfFieldsCustLedgEntry(CustLedgerEntry, AppliedCustLedgerEntry);
@@ -1132,6 +1140,8 @@ codeunit 144133 "ERM Dishonor"
         Assert.AreEqual('', CustLedgerEntry."Bank Receipts List No.", WrongValueInCustLedgerEntryErr);
         Assert.AreEqual('', CustLedgerEntry."Customer Bill No.", WrongValueInCustLedgerEntryErr);
     end;
+
+#endif
 
     local procedure CreateAndPostCashReceiptJournalForCustomer(AccountNo: Code[20]; AppliesToDocNo: Code[20]; Amount: Decimal; DocumentType: Enum "Gen. Journal Document Type"; AppliesToDocType: Enum "Gen. Journal Document Type") DocumentNo: Code[20]
     var

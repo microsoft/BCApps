@@ -43,9 +43,11 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         VendorNoTok: Label 'Vendor__No__';
         VendorNumberTok: Label 'VendNo';
         WithholdTaxAmountTok: Label 'WithhTaxAmount';
+#if not CLEAN30
         CustLedgEntryPaymentMethodTok: Label 'CustLedgEntry1__Payment_Method_';
         ExposureAmountTok: Label 'ExposureAmount';
         CustomerPaymentTermsCodeTok: Label 'Customer__Payment_Terms_Code_';
+#endif
         RowNotFoundErr: Label '%1 row does not exit for %2.', Locked = true;
         PeriodErr: Label 'The Date does not exist. Identification fields and values: Period Type=''Month'',Period Start=''%1''', Locked = true;
         PreviousDatesErr: Label 'There are entries in the previous period that were not printed.';
@@ -53,9 +55,13 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         SuggestedLinesCountMismatchErr: Label 'The number of sugested lines did not match the expected';
         LibraryJournals: Codeunit "Library - Journals";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+#if not CLEAN30
         LibraryPmtDiscSetup: Codeunit "Library - Pmt Disc Setup";
+#endif
         IsInitialized: Boolean;
+#if not CLEAN30
         ChangePmtToleranceQst: Label 'Do you want to change all open entries for every customer and vendor that are not blocked?';
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -1648,6 +1654,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
     end;
 
+#if not CLEAN30
     local procedure CreateAndPostSalesInvoiceWithPaymentMethod(var SalesLine: Record "Sales Line"; CustomerNo: Code[20]): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -1657,6 +1664,8 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         FindSalesLine(SalesLine, SalesHeader."Document Type", SalesLine.Type::Item, SalesHeader."No.");
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
+
+#endif
 
     local procedure CreateAndPostSalesDocumentWithServiceTariffNumber(CustomerNo: Code[20]; DocumentType: Enum "Sales Document Type"): Code[10]
     var
@@ -1814,6 +1823,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         exit(Customer."No.");
     end;
 
+#if not CLEAN30
     local procedure CreateCustomerBillHeader(var CustomerBillHeader: Record "Customer Bill Header"; PaymentMethod: Code[10]; PostingDate: Date)
     var
         BillPostingGroup: Record "Bill Posting Group";
@@ -1825,6 +1835,8 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         CustomerBillHeader.Validate("Posting Date", PostingDate);
         CustomerBillHeader.Modify(true);
     end;
+
+#endif
 
     local procedure CreateVATRegister(var VATRegister: Record "VAT Register"; OperationType: Code[20])
     var
@@ -1857,7 +1869,6 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         Customer.Validate("Payment Method Code", PaymentMethod.Code);
         Customer.Modify(true);
     end;
-#endif
 
     local procedure CreateCustomerWithPaymentTerms(PaymentTermsCode: Code[10]): Code[20]
     var
@@ -1878,6 +1889,8 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         Vendor.Modify(true);
         exit(Vendor."No.");
     end;
+
+#endif
 
     local procedure CreateEUVendor(): Code[20]
     var
@@ -2258,12 +2271,15 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         exit(Bill.Code);
     end;
 
+#if not CLEAN30
     local procedure FindCustLedgerEntryWithDocumentType(var CustLedgerEntry: Record "Cust. Ledger Entry"; CustomerNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type")
     begin
         CustLedgerEntry.SetRange("Customer No.", CustomerNo);
         CustLedgerEntry.SetRange("Document Type", DocumentType);
         CustLedgerEntry.FindFirst();
     end;
+
+#endif
 
     local procedure FindCustomerLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; CustomerNo: Code[20])
     var
@@ -2464,7 +2480,6 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         IssuingCustomerBill.SetTableView(CustLedgerEntry);
         IssuingCustomerBill.Run();
     end;
-#endif
 
     local procedure RunSuggestCustomerBillsReport(CustomerBillHeader: Record "Customer Bill Header"; CustomerNo: Code[20])
     var
@@ -2477,6 +2492,8 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         SuggestCustomerBills.UseRequestPage(false);
         SuggestCustomerBills.Run();
     end;
+
+#endif
 
     local procedure OpenWithholdTaxesContributionCardUsingPurchInvoicePage(PurchaseHeader: Record "Purchase Header")
     var
@@ -2708,6 +2725,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         exit(GenJournalBatch."Posting No. Series");
     end;
 
+#if not CLEAN30
     local procedure UpdatePmtTolerance(MaxPaymentToleranceAmount: Decimal)
     var
         ChangePaymentTolerance: Report "Change Payment Tolerance";
@@ -2716,6 +2734,8 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         ChangePaymentTolerance.UseRequestPage(false);
         ChangePaymentTolerance.Run();
     end;
+
+#endif
 
     local procedure UpdateTaxPerscentsOnVendorWitholdingTax(VendorNo: Code[20]; WithholdingTaxPercent: Decimal; TaxableBasePercent: Decimal)
     var
@@ -2784,6 +2804,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         LibraryReportDataSet.AssertElementWithValueExists(AmountCap, Amount);
     end;
 
+#if not CLEAN30
     local procedure VerifyGLEntryAmount(DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; GLAccountNo: Code[20]; CreditAmount: Decimal; DebitAmount: Decimal; PostingDate: Date)
     var
         GLEntry: Record "G/L Entry";
@@ -2809,6 +2830,8 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         Assert.AreNearlyEqual(Amount, CustLedgerEntry.Amount, LibraryERM.GetAmountRoundingPrecision(), ValueMustNotSameMsg);
     end;
 
+#endif
+
     local procedure VerifyPurchCommentLine(DocumentNo: Code[20]; DocumentType: Enum "Purchase Comment Document Type")
     var
         PurchCommentLine: Record "Purch. Comment Line";
@@ -2818,6 +2841,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         PurchCommentLine.TestField("Document Type", DocumentType);
     end;
 
+#if not CLEAN30
     local procedure VerifySubformCustomerBillLineValues(CustomerNo: Code[20]; DocumentNo: Code[20]; Amount: Decimal; DueDate: Date)
     var
         SalesLine: Record "Sales Line";
@@ -2830,6 +2854,8 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         SubformCustomerBillLine."Due Date".AssertEquals(DueDate);
         Assert.AreNearlyEqual(Amount, SubformCustomerBillLine.Amount.AsDecimal(), LibraryERM.GetAmountRoundingPrecision(), ValueMustNotSameMsg);
     end;
+
+#endif
 
     local procedure VerifyMaxPaymentToleranceInvoice(DocumentNo: Code[20])
     var

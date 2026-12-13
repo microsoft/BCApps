@@ -1419,6 +1419,7 @@ codeunit 144078 "ERM Extra VAT"
         exit(PostSalesDocument(SalesLine));
     end;
 
+#if not CLEAN30
     local procedure CreateApplyAndPostThreeCustomerPayments(var PaymentNo: array[3] of Code[20]; CustomerNo: Code[20]; InvoiceNo: Code[20]; TotalPaymentAmount: Decimal; FirstPart: Decimal; SecondPart: Decimal)
     var
         Amount: array[3] of Decimal;
@@ -1463,6 +1464,8 @@ codeunit 144078 "ERM Extra VAT"
             AppliesToInvoiceNo, GenJournalLine."Document Type"::Payment, GenJournalLine."Applies-to Doc. Type"::Invoice));
     end;
 
+#endif
+
     local procedure CreateAndPostPaymentJournal(AppliesToDocNo: Code[20]; VendorNo: Code[20]): Code[20]
     var
         GenJournalLine: Record "Gen. Journal Line";
@@ -1499,6 +1502,7 @@ codeunit 144078 "ERM Extra VAT"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
+#if not CLEAN30
     local procedure CreateSevPaymentsWithAppliesToId(var GenJournalLine: Record "Gen. Journal Line"; var PaymentNo: array[3] of Code[20]; AccountType: Enum "Gen. Journal Account Type"; AccountNo: Code[20]; Amount: array[3] of Decimal; Sign: Integer)
     var
         GenJournalBatch: Record "Gen. Journal Batch";
@@ -1525,6 +1529,8 @@ codeunit 144078 "ERM Extra VAT"
         GenJournalLine.Validate("Applies-to ID", UserId());
         GenJournalLine.Modify(true);
     end;
+
+#endif
 
     local procedure CreateAndPostServiceInvoice(var ServiceLine: Record "Service Line"; VATPostingSetup: Record "VAT Posting Setup"; CurrencyCode: Code[10])
     var
@@ -1654,6 +1660,7 @@ codeunit 144078 "ERM Extra VAT"
         PurchaseLine.Modify(true);
     end;
 
+#if not CLEAN30
     local procedure CreatePurchLineWithGLAccount(var PurchaseLine: Record "Purchase Line"; PurchaseHeader: Record "Purchase Header"; VATPostingSetup: Record "VAT Posting Setup"; Quantity: Decimal; UnitPrice: Decimal)
     var
         GLAccount: Record "G/L Account";
@@ -1678,6 +1685,8 @@ codeunit 144078 "ERM Extra VAT"
         VendorNo := PurchaseHeader."Buy-from Vendor No.";
         exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
     end;
+
+#endif
 
     local procedure CreateSalesDocument(var SalesLine: Record "Sales Line"; VATPostingSetup: Record "VAT Posting Setup"; DocumentType: Enum "Sales Line Type"; PaymentTermsCode: Code[10]; CurrencyCode: Code[10]; PricesIncludingVAT: Boolean)
     var
@@ -1739,6 +1748,7 @@ codeunit 144078 "ERM Extra VAT"
         SalesLine.Modify(true);
     end;
 
+#if not CLEAN30
     local procedure CreateSalesLineWithGLAccount(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; VATPostingSetup: Record "VAT Posting Setup"; Quantity: Decimal; UnitPrice: Decimal)
     var
         GLAccount: Record "G/L Account";
@@ -1763,6 +1773,8 @@ codeunit 144078 "ERM Extra VAT"
         CustomerNo := SalesHeader."Sell-to Customer No.";
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
+
+#endif
 
     local procedure CreateUnrealVATPostingSetup(var VATPostingSetup: Record "VAT Posting Setup")
     begin
@@ -1880,6 +1892,7 @@ codeunit 144078 "ERM Extra VAT"
         exit(PaymentTerms.Code);
     end;
 
+#if not CLEAN30
     local procedure FindVATEntry(var VATEntry: Record "VAT Entry"; VATEntryType: Enum "General Posting Type"; CVNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20])
     begin
         VATEntry.SetRange(Type, VATEntryType);
@@ -1898,6 +1911,8 @@ codeunit 144078 "ERM Extra VAT"
         VATEntry.TestField("Remaining Unrealized Base", 0);
         exit(VATEntry."Entry No.");
     end;
+
+#endif
 
     local procedure FilterVATEntriesOnSalesDocument(var VATEntry: Record "VAT Entry"; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20])
     begin
@@ -2081,6 +2096,7 @@ codeunit 144078 "ERM Extra VAT"
         exit(PurchaseLine."Prepmt. Line Amount" - PurchaseLine."Prepmt. Amount Inv. Incl. VAT");
     end;
 
+#if not CLEAN30
     local procedure SetAppliestoIdVendor(InvoiceNo: Code[20])
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
@@ -2125,7 +2141,6 @@ codeunit 144078 "ERM Extra VAT"
         end;
     end;
 
-#if not CLEAN30
     local procedure CollectVendorInvoiceLedgerEntries(var VendorLedgerEntry: array[3] of Record "Vendor Ledger Entry"; var TotalAmount: Decimal; var Amount: array[3] of Decimal; InvoiceNo: Code[20])
     var
         i: Integer;
@@ -2351,7 +2366,6 @@ codeunit 144078 "ERM Extra VAT"
         VerifyVendorLedgerEntryAmounts(VendorNo, PaymentNo[3], 1,
           PaymentAmount - Round(PaymentAmount * Part1) - Round(PaymentAmount * Part2), 0);
     end;
-#endif
 
     local procedure VerifyUnrealizedVATEntryAmounts(VATEntry: Record "VAT Entry"; ExpectedBase: Decimal; ExpectedAmount: Decimal; ExpectedRemBase: Decimal; ExpectedRemAmount: Decimal)
     var
@@ -2476,7 +2490,6 @@ codeunit 144078 "ERM Extra VAT"
         end;
     end;
 
-#if not CLEAN30
     local procedure VerifySevPartPmtsPerEachDocOccurOfUnrealVATSalesInvoiceWithSevLines(SalesLine: array[3] of Record "Sales Line"; CustomerNo: Code[20]; InvoiceNo: Code[20]; PaymentAmount: array[3] of Decimal; "Part": array[3] of Decimal; FirstPartPaymentNo: array[3] of Code[20]; SecondPartPaymentNo: array[3] of Code[20]; ThirdPartPaymentNo: array[3] of Code[20])
     var
         UnrealizedVATEntryNo: array[3] of Integer;

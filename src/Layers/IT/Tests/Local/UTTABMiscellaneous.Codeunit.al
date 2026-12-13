@@ -860,7 +860,6 @@ codeunit 144126 "UT TAB Miscellaneous"
         PaymentLines.Code := Code;
         PaymentLines.Insert();
     end;
-#endif
 
     local procedure CreatePurchaseHeader(): Code[20]
     var
@@ -883,6 +882,8 @@ codeunit 144126 "UT TAB Miscellaneous"
         SalesHeader.Insert();
         exit(SalesHeader."No.");
     end;
+
+#endif
 
     local procedure SetOccurredDateChangeNotifySales(NewValue: Boolean)
     var
