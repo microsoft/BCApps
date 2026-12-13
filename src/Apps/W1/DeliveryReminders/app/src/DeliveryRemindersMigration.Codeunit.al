@@ -69,7 +69,8 @@ codeunit 11821 "Delivery Reminders Migration"
         end;
 #if not CLEAN30
         if Management.IsDACH() then begin
-            FeatureKey.Get(Management.GetFeatureKeyId());
+            if not Management.GetFeatureKey(FeatureKey) then
+                FeatureKey.Get(Management.GetFeatureKeyId());
             FeatureManagementFacade.GetFeatureDataUpdateStatus(FeatureKey, FeatureDataUpdateStatus);
             FeatureManagementFacade.UpdateData(FeatureDataUpdateStatus);
             exit;

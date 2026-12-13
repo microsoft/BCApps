@@ -119,17 +119,14 @@ codeunit 148850 "Delivery Reminders Lifecycle"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure PendingDACHInstallationDoesNotMigrate()
     var
-        FeatureKey: Record "Feature Key";
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         Management: Codeunit "Delivery Reminders Mgt.";
+        FeatureLibrary: Codeunit "DR Test Library";
     begin
         Initialize();
         if not Management.IsDACH() then
             exit;
-        if FeatureKey.Get(Management.GetFeatureKeyId()) then begin
-            FeatureKey.Enabled := FeatureKey.Enabled::None;
-            FeatureKey.Modify();
-        end;
+        FeatureLibrary.DisableFeature();
         if FeatureDataUpdateStatus.Get(Management.GetFeatureKeyId(), CompanyName()) then
             FeatureDataUpdateStatus.Delete();
 
@@ -138,6 +135,7 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         Assert.IsFalse(Migration.IsComplete(), 'A pending DACH feature must not migrate or set a completion tag.');
         Assert.IsFalse(Management.IsEnabled(), 'Pending initialization must not enable the replacement.');
         AssertApplicationAreas(false);
+        FeatureLibrary.RestoreFeature();
     end;
 
     [Test]
@@ -148,23 +146,60 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         Management: Codeunit "Delivery Reminders Mgt.";
         FeatureManagementFacade: Codeunit "Feature Management Facade";
+        FeatureLibrary: Codeunit "DR Test Library";
     begin
         Initialize();
         if not Management.IsDACH() then
             exit;
-        GetOrCreateFeatureKey(FeatureKey);
-        FeatureKey.Enabled := FeatureKey.Enabled::"All Users";
-        FeatureKey.Modify();
+        FeatureLibrary.EnableFeature();
+        Assert.IsTrue(Management.GetFeatureKey(FeatureKey), 'The feature library must supply the key.');
+        FeatureManagementFacade.GetFeatureDataUpdateStatus(FeatureKey, FeatureDataUpdateStatus);
+        FeatureDataUpdateStatus."Data Update Required" := true;
+        FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Pending;
+        FeatureDataUpdateStatus.Modify();
+        Assert.IsFalse(Management.IsEnabled(), 'A simulated enabled key must not bypass pending migration and data update.');
+
+        Migration.InitializeCompany();
+
+        FeatureDataUpdateStatus.Get(Management.GetFeatureKeyId(), CompanyName());
+        FeatureDataUpdateStatus.TestField("Feature Status", FeatureDataUpdateStatus."Feature Status"::Complete);
+        Assert.IsTrue(Migration.IsComplete(), 'An already opted-in company must migrate during install or upgrade.');
+        Assert.IsTrue(Management.IsEnabled(), 'Installation must complete the framework status as well as the migration tag.');
+        AssertApplicationAreas(true);
+        FeatureLibrary.RestoreFeature();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure EnabledFeatureRemainsDormantUntilDataUpdateCompletes()
+    var
+        FeatureKey: Record "Feature Key";
+        FeatureDataUpdateStatus: Record "Feature Data Update Status";
+        Management: Codeunit "Delivery Reminders Mgt.";
+        FeatureManagementFacade: Codeunit "Feature Management Facade";
+        FeatureLibrary: Codeunit "DR Test Library";
+    begin
+        // [SCENARIO] Simulating an enabled feature does not bypass the framework's pending data update.
+        Initialize();
+        if not Management.IsDACH() then
+            exit;
+
+        // [GIVEN] A simulated enabled key whose framework status is still pending.
+        FeatureLibrary.EnableFeature();
+        Assert.IsTrue(Management.GetFeatureKey(FeatureKey), 'The feature library must supply the key.');
         FeatureManagementFacade.GetFeatureDataUpdateStatus(FeatureKey, FeatureDataUpdateStatus);
         FeatureDataUpdateStatus."Data Update Required" := true;
         FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Pending;
         FeatureDataUpdateStatus.Modify();
 
-        Migration.InitializeCompany();
+        // [WHEN] The migration finishes without completing the framework data update.
+        Migration.Migrate();
 
-        Assert.IsTrue(Migration.IsComplete(), 'An already opted-in company must migrate during install or upgrade.');
-        Assert.IsTrue(Management.IsEnabled(), 'Installation must complete the framework status as well as the migration tag.');
-        AssertApplicationAreas(true);
+        // [THEN] The migration tag alone does not enable the replacement or its application areas.
+        Assert.IsTrue(Migration.IsComplete(), 'The migration must be complete for this readiness check.');
+        Assert.IsFalse(Management.IsEnabled(), 'An enabled key and migration tag must not bypass a pending data update.');
+        AssertApplicationAreas(false);
+        FeatureLibrary.RestoreFeature();
     end;
 
     [Test]
@@ -178,13 +213,13 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         Management: Codeunit "Delivery Reminders Mgt.";
         FeatureManagementFacade: Codeunit "Feature Management Facade";
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
+        FeatureLibrary: Codeunit "DR Test Library";
     begin
         Initialize();
         if not Management.IsDACH() then
             exit;
-        GetOrCreateFeatureKey(FeatureKey);
-        FeatureKey.Enabled := FeatureKey.Enabled::None;
-        FeatureKey.Modify();
+        FeatureLibrary.DisableFeature();
+        Assert.IsTrue(Management.GetFeatureKey(FeatureKey), 'The feature library must supply the key.');
         ExperienceTierSetup.Init();
         ExperienceTierSetup."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(ExperienceTierSetup."Company Name"));
         ExperienceTierSetup.Essential := true;
@@ -193,28 +228,15 @@ codeunit 148850 "Delivery Reminders Lifecycle"
         FeatureManagementFacade.GetFeatureDataUpdateStatus(FeatureKey, FeatureDataUpdateStatus);
 
         FeatureManagementFacade.UpdateData(FeatureDataUpdateStatus);
+        FeatureDataUpdateStatus.TestField("Feature Status", FeatureDataUpdateStatus."Feature Status"::Complete);
 
         Assert.IsTrue(ApplicationAreaMgmtFacade.GetApplicationAreaSetupRecFromCompany(ApplicationAreaSetup, CompanyName()), 'The experience setup must exist.');
         Assert.IsFalse(ApplicationAreaSetup.DeliveryReminders, 'Data migration alone must not enable the replacement navigation.');
-        FeatureKey.Enabled := FeatureKey.Enabled::"All Users";
-        FeatureKey.Modify();
+        FeatureLibrary.EnableFeature();
 
         ApplicationAreaSetup.Get(CompanyName(), '', '');
         Assert.IsTrue(ApplicationAreaSetup.DeliveryReminders, 'Saving the enabled key must refresh navigation after the data update completed.');
-    end;
-
-    local procedure GetOrCreateFeatureKey(var FeatureKey: Record "Feature Key")
-    var
-        Management: Codeunit "Delivery Reminders Mgt.";
-    begin
-        if FeatureKey.Get(Management.GetFeatureKeyId()) then
-            exit;
-
-        FeatureKey.Init();
-        FeatureKey.ID := Management.GetFeatureKeyId();
-        FeatureKey."Is One Way" := true;
-        FeatureKey."Data Update Required" := true;
-        FeatureKey.Insert();
+        FeatureLibrary.RestoreFeature();
     end;
 #endif
 

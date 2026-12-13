@@ -18,7 +18,8 @@ codeunit 11820 "Delivery Reminders Mgt."
     Permissions = tabledata "Source Code" = ri,
                   tabledata "Source Code Setup" = rim,
                   tabledata "Report Selections" = ri,
-                  tabledata "Feature Key" = r;
+                  tabledata "Feature Key" = r,
+                  tabledata "Feature Data Update Status" = r;
 
     var
         NotReadyErr: Label 'Delivery Reminders is not enabled or its data update has not completed. Enable Delivery Reminders in Feature Management and complete the data update before continuing.';
@@ -31,7 +32,7 @@ codeunit 11820 "Delivery Reminders Mgt."
         UpgradeTag: Codeunit "Upgrade Tag";
         Tags: Codeunit "Delivery Reminders Upgrade Tag";
 #if not CLEAN30
-        FeatureManagementFacade: Codeunit "Feature Management Facade";
+        FeatureDataUpdateStatus: Record "Feature Data Update Status";
 #endif
     begin
         if not IsActivationAllowed() then
@@ -39,8 +40,12 @@ codeunit 11820 "Delivery Reminders Mgt."
         if not UpgradeTag.HasUpgradeTag(Tags.GetMigrationTag()) then
             exit(false);
 #if not CLEAN30
-        if IsDACH() then
-            exit(FeatureManagementFacade.IsEnabled(FeatureKeyIdTok, false));
+        if IsDACH() then begin
+            if not FeatureDataUpdateStatus.Get(FeatureKeyIdTok, CompanyName()) then
+                exit(false);
+            exit(FeatureDataUpdateStatus."Feature Status" in
+                [FeatureDataUpdateStatus."Feature Status"::Complete, FeatureDataUpdateStatus."Feature Status"::Enabled]);
+        end;
 #endif
         exit(true);
     end;
@@ -64,7 +69,7 @@ codeunit 11820 "Delivery Reminders Mgt."
     begin
 #if not CLEAN30
         if IsDACH() then begin
-            if not FeatureKey.Get(FeatureKeyIdTok) then
+            if not GetFeatureKey(FeatureKey) then
                 exit(false);
             if FeatureKey.Enabled = FeatureKey.Enabled::"All Users" then begin
                 FeatureKey.TestField("Is One Way", true);
@@ -75,6 +80,28 @@ codeunit 11820 "Delivery Reminders Mgt."
 #endif
         exit(true);
     end;
+
+#if not CLEAN30
+    internal procedure GetFeatureKey(var FeatureKey: Record "Feature Key") Found: Boolean
+    begin
+        Found := FeatureKey.Get(FeatureKeyIdTok);
+        OnAfterGetFeatureKey(FeatureKey, Found);
+        if Found then
+            FeatureKey.TestField(ID, FeatureKeyIdTok);
+    end;
+
+    internal procedure HandleFeatureKeyChange(FeatureKey: Record "Feature Key"; OldFeatureKey: Record "Feature Key")
+    begin
+        if (FeatureKey.ID = FeatureKeyIdTok) and (FeatureKey.Enabled <> OldFeatureKey.Enabled) then
+            if IsEnabled() then
+                RefreshApplicationAreas();
+    end;
+
+    [IntegrationEvent(false, false)]
+    internal procedure OnAfterGetFeatureKey(var FeatureKey: Record "Feature Key"; var Found: Boolean)
+    begin
+    end;
+#endif
 
     internal procedure IsDACH(): Boolean
     var
@@ -157,9 +184,7 @@ codeunit 11820 "Delivery Reminders Mgt."
     begin
         if Rec.IsTemporary() then
             exit;
-        if (Rec.ID = FeatureKeyIdTok) and (Rec.Enabled <> xRec.Enabled) then
-            if IsEnabled() then
-                RefreshApplicationAreas();
+        HandleFeatureKeyChange(Rec, xRec);
     end;
 #endif
 
