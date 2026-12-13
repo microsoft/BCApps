@@ -155,12 +155,21 @@ table 6930 "Expense Agent Setup"
             Caption = 'Check category/subcategory usage';
             ToolTip = 'Specifies whether both category and subcategory are required on each expense.';
         }
+#if not CLEANSCHEMA30
         field(15; "Create Exp. Rep. Automatically"; Boolean)
         {
             Access = Internal;
             Caption = 'Create Expense Reports Automatically';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies whether the system automatically creates expense reports according to the selected frequency.';
         }
+#endif
         field(16; "When to Create Expense Reports"; Enum "Expense Report Frequency")
         {
             Access = Internal;
@@ -207,18 +216,38 @@ table 6930 "Expense Agent Setup"
                     Rec.TestField("When to Create Expense Reports", "Expense Report Frequency"::Custom);
             end;
         }
+#if not CLEANSCHEMA30
+#pragma warning disable AL0432
+#pragma warning disable AS0105
         field(18; "Communication Channel"; Enum "Expense Communication Channel")
+#pragma warning restore AL0432
+#pragma warning restore AS0105
         {
             Access = Internal;
             Caption = 'Communication Channel';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies the communication channel used to send expense notifications.';
         }
         field(19; "System Communication Channel"; Text[100])
         {
             Access = Internal;
             Caption = 'System Communication Channel';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies the identifier or email address used as the system communication channel.';
         }
+#endif
         field(20; "Approval Reminder After"; DateFormula)
         {
             Access = Internal;
@@ -314,13 +343,22 @@ table 6930 "Expense Agent Setup"
             Caption = 'Reduction for Dinner %';
             ToolTip = 'Specifies the percentage deducted from the per diem when dinner is provided.';
         }
+#if not CLEANSCHEMA30
         field(29; "Time Tolerance for Calendar"; Decimal)
         {
             Access = Internal;
             AutoFormatType = 0;
             Caption = 'Time Tolerance for Calendar';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies the allowed time deviation when matching calendar events to expenses.';
         }
+#endif
         field(30; "Enable Anti-Corp. Statement"; Boolean)
         {
             Caption = 'Display anti-corruption attestation';
@@ -516,12 +554,25 @@ table 6930 "Expense Agent Setup"
                         Rec.TestField("When to Create Expense Reports", "Expense Report Frequency"::Monthly);
             end;
         }
+#if not CLEANSCHEMA30
+#pragma warning disable AL0432
+#pragma warning disable AS0105
         field(83; "Expense Report Grouping"; Enum "Expense Reports Grouping")
+#pragma warning restore AL0432
+#pragma warning restore AS0105
         {
             Access = Internal;
             Caption = 'Expense Report Grouping';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies how expense reports are grouped when they are created automatically.';
         }
+#endif
         field(84; "Enable Open Report Notif."; Boolean)
         {
             Access = Internal;
@@ -735,6 +786,18 @@ table 6930 "Expense Agent Setup"
             Caption = 'Allow No Receipt';
             ToolTip = 'Specifies whether users can replace a missing original receipt with a system-generated no receipt declaration.';
         }
+        field(107; "Can Overwrite Interim Approver"; Boolean)
+        {
+            Access = Internal;
+            Caption = 'Can Overwrite Interim Approver';
+            ToolTip = 'Specifies whether submitters can assign or change the interim approver on their expense reports. When turned off, the interim approver is assigned only from the Expense Approval Setup and cannot be changed by the submitter. Requires Allow Interim Approvers to be turned on.';
+
+            trigger OnValidate()
+            begin
+                if Rec."Can Overwrite Interim Approver" then
+                    Rec.TestField("Allow Interim Approvers");
+            end;
+        }
         field(120; "Enable Project Fields"; Boolean)
         {
             Access = Internal;
@@ -814,6 +877,12 @@ table 6930 "Expense Agent Setup"
             DataClassification = SystemMetadata;
             InitValue = true;
             ToolTip = 'Specifies whether expense submitters can assign interim approvers to expense reports.';
+
+            trigger OnValidate()
+            begin
+                if not Rec."Allow Interim Approvers" then
+                    Rec.TestField("Can Overwrite Interim Approver", false);
+            end;
         }
         field(150; "Use Canary Endpoint"; Boolean)
         {

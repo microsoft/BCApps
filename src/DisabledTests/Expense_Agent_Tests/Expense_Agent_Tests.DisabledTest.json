@@ -55,11 +55,5 @@
     "codeunitId": 148348,
     "codeunitName": "Expense VAT Spec. API Test",
     "method": "AgentVATSpecificationIsInsertedThroughAPI"
-  },
-  {
-    "bugId": 663979,
-    "codeunitId": 148373,
-    "codeunitName": "EA Card Report Line Tests",
-    "method": "CardLineCannotBeDeclaredLostWhenNoReceiptIsNotAllowed"
   }
 ]
