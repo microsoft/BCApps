@@ -61,6 +61,14 @@ table 148241 "Banking FI Lifecycle Snapshot"
         {
             Caption = 'Expected Target Count';
         }
+        field(13; "Empty Baseline"; Boolean)
+        {
+            Caption = 'Empty Baseline';
+        }
+        field(14; "Includes References"; Boolean)
+        {
+            Caption = 'Includes References';
+        }
     }
 
     keys

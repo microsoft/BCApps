@@ -106,12 +106,25 @@ codeunit 13581 "Banking Payments Update FI" implements "Feature Data Update"
     internal procedure CompleteControlledUpgrade()
     var
         Status: Record "Feature Data Update Status";
+        FeatureKey: Record "Feature Key";
+        HybridDeployment: Codeunit "Hybrid Deployment";
         FeatureManagementFacade: Codeunit "Feature Management Facade";
     begin
         if GetExecutionContext() <> ExecutionContext::Upgrade then
             Error(ControlledUpgradeRequiredErr);
         RequireLifecycleCompletion();
         ValidateProvisioning();
+        if HybridDeployment.IsCloudMigrationEnabled() then begin
+            if not HybridDeployment.VerifyCanStartUpgrade(CompanyName()) then
+                Error(ControlledUpgradeRequiredErr);
+            FeatureKey.Get(FeatureKeyIdTok);
+            FeatureManagementFacade.GetFeatureDataUpdateStatus(FeatureKey, Status);
+        end;
+        if Status.Get(FeatureKeyIdTok, CompanyName()) then
+            if Status."Feature Status" = Status."Feature Status"::Complete then begin
+                VerifyCurrentCompanyActivated();
+                exit;
+            end;
         GetPendingStatus(Status);
         FeatureManagementFacade.UpdateData(Status);
         VerifyCurrentCompanyActivated();

@@ -6,6 +6,7 @@ namespace Microsoft.Bank.Payment;
 
 using Microsoft.Bank.Setup;
 using Microsoft.Foundation.Reporting;
+using System.Environment;
 using System.Reflection;
 using System.Security.Encryption;
 using System.Upgrade;
@@ -14,6 +15,42 @@ using System.Utilities;
 codeunit 13582 "Banking Payments Migrate FI"
 {
     Access = Internal;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    internal procedure CompleteCloudMigration()
+    var
+        HybridDeployment: Codeunit "Hybrid Deployment";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Tags: Codeunit "Banking Payments Tags FI";
+        SourceVersion: Decimal;
+        SourceTagNotInTargetBackup: Boolean;
+    begin
+        if GetExecutionContext() <> ExecutionContext::Upgrade then
+            Error(LifecycleRequiredErr);
+        if not HybridDeployment.IsCloudMigrationEnabled() then
+            Error(CloudUpgradeRequiredErr);
+        if not HybridDeployment.VerifyCanStartUpgrade(CompanyName()) then
+            Error(CloudUpgradeRequiredErr);
+        if not HybridDeployment.GetCloudMigrationSourceContext(Tags.GetMigrationTag(), SourceVersion, SourceTagNotInTargetBackup) then
+            Error(CloudSourceUnknownErr);
+        ValidateCloudSource(SourceVersion, SourceTagNotInTargetBackup);
+        if SourceVersion >= 30 then
+            exit;
+        if UpgradeTag.HasUpgradeTagSkipped(Tags.GetMigrationTag(), CopyStr(CompanyName(), 1, 30)) then
+            Error(SkippedMigrationErr);
+        // Cloud mappings have populated the new schema. Copying legacy defaults here would erase it.
+        ValidateStoredReportLayouts();
+        RemapStoredObjects();
+        UpgradeTag.SetUpgradeTag(Tags.GetMigrationTag());
+    end;
+
+    internal procedure ValidateCloudSource(SourceVersion: Decimal; SourceTagNotInTargetBackup: Boolean)
+    begin
+        if SourceVersion <= 0 then
+            Error(CloudSourceUnknownErr);
+        if (SourceVersion >= 30) and not SourceTagNotInTargetBackup then
+            Error(SourceCutoverRequiredErr);
+    end;
 
     [CommitBehavior(CommitBehavior::Error)]
     procedure MigrateDuringLifecycle()
@@ -29,63 +66,77 @@ codeunit 13582 "Banking Payments Migrate FI"
         if GetExecutionContext() = ExecutionContext::Normal then
             Error(LifecycleRequiredErr);
 
+        ValidateLegacySchema();
         ValidateStoredReportLayouts();
         CopyTable(32000000, Database::"Reference File Setup FI");
         CopyTable(32000001, Database::"Ref. Payment - Imported FI");
         CopyTable(32000002, Database::"Ref. Payment - Exported FI");
         CopyTable(32000003, Database::"Foreign Payment Types FI");
         CopyTable(32000004, Database::"Ref. Payment Export Buffer FI");
-        CopyStandardFields();
+        CopyStandardFields(false);
         RemapStoredObjects();
         UpgradeTag.SetUpgradeTag(Tags.GetMigrationTag());
     end;
 
-    local procedure CopyStandardFields()
+    internal procedure ValidateLegacySchema()
+    var
+        Objects: Record AllObj;
+        SourceTableIds: List of [Integer];
+        SourceTableId: Integer;
     begin
-        CopyField(81, 32000000, 13511);
-        CopyField(81, 32000001, 13512);
-        CopyField(81, 32000002, 13513);
-        CopyField(81, 32000003, 13514);
-        CopyField(81, 32000004, 13515);
-        CopyField(181, 32000000, 13511);
-        CopyField(181, 32000001, 13512);
-        CopyField(181, 32000002, 13513);
-        CopyField(181, 32000003, 13514);
-        CopyField(181, 32000004, 13515);
-        CopyField(3, 32000001, 13516);
-        CopyField(38, 32000000, 13512);
-        CopyField(38, 32000001, 13513);
-        CopyField(38, 32000002, 13514);
-        CopyField(122, 32000000, 13512);
-        CopyField(122, 32000001, 13513);
-        CopyField(122, 32000002, 13514);
-        CopyField(317, 32000000, 13517);
-        CopyField(25, 32000000, 13512);
-        CopyField(25, 32000001, 13513);
-        CopyField(25, 32000002, 13514);
-        CopyField(25, 32000003, 13515);
-        CopyField(312, 32000000, 13519);
-        CopyField(23, 32000000, 13520);
-        CopyField(288, 13400, 13521);
-        CopyField(288, 32000001, 13522);
-        CopyField(1383, 32000000, 13520);
-        CopyField(287, 32000001, 13522);
-        CopyField(112, 32000000, 13511);
-        CopyField(21, 32000000, 13511);
-        CopyField(21, 32000001, 13516);
-        CopyField(297, 32000000, 13511);
-        CopyField(298, 32000000, 13511);
-        CopyField(296, 32000000, 13511);
-        CopyField(311, 32000000, 13523);
-        CopyField(311, 32000001, 13524);
-        CopyField(311, 32000002, 13525);
-        CopyField(311, 32000003, 13526);
-        CopyField(311, 32000004, 13527);
-        CopyField(311, 32000005, 13528);
-        CopyField(5992, 32000000, 13511);
+        SourceTableIds.AddRange(32000000, 32000001, 32000002, 32000003, 32000004);
+        foreach SourceTableId in SourceTableIds do
+            if not Objects.Get(Objects."Object Type"::Table, SourceTableId) then
+                Error(MissingTableErr, SourceTableId);
+        CopyStandardFields(true);
     end;
 
-    local procedure CopyField(TableId: Integer; SourceFieldId: Integer; TargetFieldId: Integer)
+    local procedure CopyStandardFields(ValidateOnly: Boolean)
+    begin
+        CopyField(81, 32000000, 13511, ValidateOnly);
+        CopyField(81, 32000001, 13512, ValidateOnly);
+        CopyField(81, 32000002, 13513, ValidateOnly);
+        CopyField(81, 32000003, 13514, ValidateOnly);
+        CopyField(81, 32000004, 13515, ValidateOnly);
+        CopyField(181, 32000000, 13511, ValidateOnly);
+        CopyField(181, 32000001, 13512, ValidateOnly);
+        CopyField(181, 32000002, 13513, ValidateOnly);
+        CopyField(181, 32000003, 13514, ValidateOnly);
+        CopyField(181, 32000004, 13515, ValidateOnly);
+        CopyField(3, 32000001, 13516, ValidateOnly);
+        CopyField(38, 32000000, 13512, ValidateOnly);
+        CopyField(38, 32000001, 13513, ValidateOnly);
+        CopyField(38, 32000002, 13514, ValidateOnly);
+        CopyField(122, 32000000, 13512, ValidateOnly);
+        CopyField(122, 32000001, 13513, ValidateOnly);
+        CopyField(122, 32000002, 13514, ValidateOnly);
+        CopyField(317, 32000000, 13517, ValidateOnly);
+        CopyField(25, 32000000, 13512, ValidateOnly);
+        CopyField(25, 32000001, 13513, ValidateOnly);
+        CopyField(25, 32000002, 13514, ValidateOnly);
+        CopyField(25, 32000003, 13515, ValidateOnly);
+        CopyField(312, 32000000, 13519, ValidateOnly);
+        CopyField(23, 32000000, 13520, ValidateOnly);
+        CopyField(288, 13400, 13521, ValidateOnly);
+        CopyField(288, 32000001, 13522, ValidateOnly);
+        CopyField(1383, 32000000, 13520, ValidateOnly);
+        CopyField(287, 32000001, 13522, ValidateOnly);
+        CopyField(112, 32000000, 13511, ValidateOnly);
+        CopyField(21, 32000000, 13511, ValidateOnly);
+        CopyField(21, 32000001, 13516, ValidateOnly);
+        CopyField(297, 32000000, 13511, ValidateOnly);
+        CopyField(298, 32000000, 13511, ValidateOnly);
+        CopyField(296, 32000000, 13511, ValidateOnly);
+        CopyField(311, 32000000, 13523, ValidateOnly);
+        CopyField(311, 32000001, 13524, ValidateOnly);
+        CopyField(311, 32000002, 13525, ValidateOnly);
+        CopyField(311, 32000003, 13526, ValidateOnly);
+        CopyField(311, 32000004, 13527, ValidateOnly);
+        CopyField(311, 32000005, 13528, ValidateOnly);
+        CopyField(5992, 32000000, 13511, ValidateOnly);
+    end;
+
+    local procedure CopyField(TableId: Integer; SourceFieldId: Integer; TargetFieldId: Integer; ValidateOnly: Boolean)
     var
         Source: RecordRef;
         Transfer: DataTransfer;
@@ -93,11 +144,43 @@ codeunit 13582 "Banking Payments Migrate FI"
         Source.Open(TableId);
         if not Source.FieldExist(SourceFieldId) then
             Error(MissingSchemaErr, TableId, SourceFieldId);
+        if not Source.FieldExist(TargetFieldId) then
+            Error(MissingSchemaErr, TableId, TargetFieldId);
+        ValidateFieldDestination(Source, SourceFieldId, TargetFieldId);
         Source.Close();
+        if ValidateOnly then
+            exit;
         Transfer.SetTables(TableId, TableId);
         Transfer.AddFieldValue(SourceFieldId, TargetFieldId);
         Transfer.UpdateAuditFields(false);
         Transfer.CopyFields();
+    end;
+
+    internal procedure ValidateFieldDestination(Source: RecordRef; SourceFieldId: Integer; TargetFieldId: Integer)
+    var
+        Defaults: RecordRef;
+        SourceField: FieldRef;
+        TargetField: FieldRef;
+        DefaultField: FieldRef;
+        OriginalView: Text;
+    begin
+        Defaults.Open(Source.Number(), true);
+        Defaults.Init();
+        DefaultField := Defaults.Field(TargetFieldId);
+        OriginalView := Source.GetView();
+        Source.SetLoadFields(SourceFieldId, TargetFieldId);
+        TargetField := Source.Field(TargetFieldId);
+        TargetField.SetFilter('<>%1', DefaultField.Value);
+        if Source.FindSet() then
+            repeat
+                SourceField := Source.Field(SourceFieldId);
+                TargetField := Source.Field(TargetFieldId);
+                if TargetField.Value <> SourceField.Value then
+                    Error(ConflictErr, Source.Number(), Format(Source.RecordId), TargetFieldId);
+            until Source.Next() = 0;
+        Source.SetView(OriginalView);
+        Source.SetLoadFields();
+        Defaults.Close();
     end;
 
     local procedure CopyTable(SourceTableId: Integer; TargetTableId: Integer)
@@ -707,8 +790,12 @@ codeunit 13582 "Banking Payments Migrate FI"
 
     var
         LifecycleRequiredErr: Label 'Finnish banking historical data can only be copied during an actual app install or upgrade. Prepare and perform the controlled tenant-exclusive upgrade.';
+        CloudUpgradeRequiredErr: Label 'Finnish banking cloud migration can only finish in the native data upgrade after replication has completed for the selected company.';
+        CloudSourceUnknownErr: Label 'Cannot verify the Finnish banking cloud migration source. Use the supported Business Central cloud migration engine and complete replication before the native data upgrade.';
+        SourceCutoverRequiredErr: Label 'Complete Finnish banking cutover on the Business Central version 30 or later source before cloud migration. A missing, skipped, unchanged target or restored target migration tag is not source completion evidence.';
         SkippedMigrationErr: Label 'The Finnish banking migration tag is marked skipped. Recover and verify the actual lifecycle migration explicitly; a skipped tag is not proof of completed migration.';
         MissingSchemaErr: Label 'Cannot migrate Finnish banking: retained field %2 on table %1 is missing. Restore the retained schema and verify migration before CLEANSCHEMA33.', Comment = '%1 = table ID, %2 = field ID';
+        MissingTableErr: Label 'Cannot migrate Finnish banking: retained table %1 is missing. Restore the retained schema and verify migration before CLEANSCHEMA33.', Comment = '%1 = table ID';
         ConflictErr: Label 'Cannot migrate Finnish banking: table %1, record %2, field %3 conflicts with existing replacement data. Resolve the conflicting record before retrying.', Comment = '%1 = table ID, %2 = record ID, %3 = field ID';
         LayoutMigrationErr: Label 'Cannot migrate Finnish banking report %1 to %2: %3, record %4 requires an approved audit-preserving layout-content and selection mapping that this release does not provide for unsupported customizations. Automatic migration supports only non-built-in classic RDLC layouts for reports 32000001 and 32000005 that validate against their replacement datasets. Word, built-in classic, processing-only and tenant/named layout customizations are unsupported. This release cannot complete cutover with unsupported layout originals or selections. Originals, content and selections are preserved. Export this layout and its shared/company/user print and email selections for compatibility assessment; export/adapt/import/reselect alone does not unblock this release. Defer cutover until a supported migration is available.', Comment = '%1 = legacy report ID, %2 = replacement report ID, %3 = layout table name, %4 = layout record ID';
         LayoutValidationErr: Label 'Cannot migrate Finnish banking report %1 to %2, classic layout %3: %4. Original content and selections are unchanged. This release cannot complete cutover with this incompatible layout original. Export the layout and its selections for compatibility assessment; export/adapt/import/reselect alone does not unblock this release. The original is preserved. Defer cutover until a supported migration is available.', Comment = '%1 = legacy report ID, %2 = replacement report ID, %3 = layout code, %4 = public layout validation error';

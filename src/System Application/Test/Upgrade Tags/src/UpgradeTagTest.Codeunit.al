@@ -20,7 +20,158 @@ codeunit 135092 "Upgrade Tag Test"
 
     var
         PermissionsMock: Codeunit "Permissions Mock";
+        CloudSourceAssert: Codeunit "Library Assert";
         ExpectedUpgradeTagErr: Label 'Have not found the expected upgrade tags. Upgrade tag - %1', Locked = true;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure RestoredTargetTagIsNotIndependentEvidence()
+    var
+        UpgradeTags: Record "Upgrade Tags";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Tag: Code[250];
+        BackupId: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Restoring a target's fresh-company tag cannot prove completion on a replicated source.
+        Initialize();
+
+        // [GIVEN] A target tag saved before replication and subsequently removed.
+        Tag := Format(CreateGuid());
+        UpgradeTag.SetUpgradeTag(Tag);
+        BackupId := UpgradeTag.BackupUpgradeTags();
+        UpgradeTags.Get(Tag, CompanyName());
+        UpgradeTags.Delete();
+
+        // [WHEN] Cloud migration restores missing target tags.
+        UpgradeTag.RestoreUpgradeTagsFromBackup(BackupId, true);
+
+        // [THEN] The restored identity is explicitly excluded.
+        CloudSourceAssert.IsFalse(UpgradeTag.HasUpgradeTagNotInBackup(Tag, CopyStr(CompanyName(), 1, 30), BackupId),
+            'Restored target completion must not be mistaken for source completion.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure ReplacedTagIdentitySurvivesTargetRestoration()
+    var
+        UpgradeTags: Record "Upgrade Tags";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Tag: Code[250];
+        BackupId: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A different incoming identity is distinguished from the target tag with the same key.
+        Initialize();
+
+        // [GIVEN] A target backup and a different incoming tag with the same key.
+        Tag := Format(CreateGuid());
+        UpgradeTag.SetUpgradeTag(Tag);
+        BackupId := UpgradeTag.BackupUpgradeTags();
+        UpgradeTags.Get(Tag, CompanyName());
+        UpgradeTags.Delete();
+        UpgradeTag.SetUpgradeTag(Tag);
+
+        // [WHEN] Missing target tags are restored without replacing incoming records.
+        UpgradeTag.RestoreUpgradeTagsFromBackup(BackupId, true);
+
+        // [THEN] The incoming identity is not classified as the target's restored identity.
+        CloudSourceAssert.IsTrue(UpgradeTag.HasUpgradeTagNotInBackup(Tag, CopyStr(CompanyName(), 1, 30), BackupId),
+            'A different incoming identity must survive missing-only restoration.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure SkippedIncomingTagIsNotCompletionEvidence()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Tag: Code[250];
+        BackupId: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A tag absent from the target backup still cannot prove completion when marked skipped.
+        Initialize();
+
+        // [GIVEN] A skipped incoming tag created after the target backup.
+        UpgradeTag.SetUpgradeTag(Format(CreateGuid()));
+        BackupId := UpgradeTag.BackupUpgradeTags();
+        Tag := Format(CreateGuid());
+        UpgradeTag.SetUpgradeTag(Tag);
+        UpgradeTag.SetSkippedUpgrade(Tag, true);
+
+        // [WHEN] The incoming tag is compared with the target backup.
+        // [THEN] Skipped migration is not accepted.
+        CloudSourceAssert.IsFalse(UpgradeTag.HasUpgradeTagNotInBackup(Tag, CopyStr(CompanyName(), 1, 30), BackupId),
+            'Skipped tags must not authorize cloud cutover.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure MissingBackupIsNotCompletionEvidence()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Tag: Code[250];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Missing target provenance fails closed even when a current tag exists.
+        Initialize();
+
+        // [GIVEN] A tag without an available target backup.
+        Tag := Format(CreateGuid());
+        UpgradeTag.SetUpgradeTag(Tag);
+
+        // [WHEN] The tag is compared against an unavailable backup.
+        // [THEN] No independent identity is claimed.
+        CloudSourceAssert.IsFalse(UpgradeTag.HasUpgradeTagNotInBackup(Tag, CopyStr(CompanyName(), 1, 30), 0),
+            'A missing backup must not authorize cloud cutover.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure IncomingTagAbsentFromTargetBackupHasIndependentIdentity()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Tag: Code[250];
+        BackupId: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Incoming completion is recognized when the fresh target had no corresponding tag.
+        Initialize();
+
+        // [GIVEN] A target backup without the incoming tag.
+        UpgradeTag.SetUpgradeTag(Format(CreateGuid()));
+        BackupId := UpgradeTag.BackupUpgradeTags();
+        Tag := Format(CreateGuid());
+        UpgradeTag.SetUpgradeTag(Tag);
+
+        // [WHEN] The incoming tag is compared with the target backup.
+        // [THEN] Its identity was not inherited from the target.
+        CloudSourceAssert.IsTrue(UpgradeTag.HasUpgradeTagNotInBackup(Tag, CopyStr(CompanyName(), 1, 30), BackupId),
+            'Source completion need not have existed on the fresh target.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure MissingIncomingTagIsNotCompletionEvidence()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Tag: Code[250];
+        BackupId: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Source completion cannot be inferred merely from an available target backup.
+        Initialize();
+
+        // [GIVEN] An available target backup without a current incoming tag.
+        UpgradeTag.SetUpgradeTag(Format(CreateGuid()));
+        BackupId := UpgradeTag.BackupUpgradeTags();
+        Tag := Format(CreateGuid());
+
+        // [WHEN] Missing source completion is checked.
+        // [THEN] It is not accepted.
+        CloudSourceAssert.IsFalse(UpgradeTag.HasUpgradeTagNotInBackup(Tag, CopyStr(CompanyName(), 1, 30), BackupId),
+            'Missing incoming completion must fail closed.');
+    end;
 
     [Test]
     [Scope('OnPrem')]
@@ -411,6 +562,12 @@ codeunit 135092 "Upgrade Tag Test"
         // [Then] The stored timestamp is returned
         Assert.IsTrue(UpgradeTag.GetUpgradeTagTimestamp(NewUpgradeTag, TagTimestamp), 'The timestamp must be found');
         Assert.AreEqual(UpgradeTags."Tag Timestamp", TagTimestamp, 'The stored timestamp must be returned');
+    end;
+
+    local procedure Initialize()
+    begin
+        EnableIntelligentCloud();
+        PermissionsMock.Set('Upgrade Tags View');
     end;
 
     local procedure AddUpgradeTagToBuffer(var TempUpgradeTag: Record "Upgrade Tags" temporary; UpgradeTag: Code[250]; TagCompanyName: Text)

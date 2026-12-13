@@ -5,6 +5,7 @@
 namespace Microsoft.Bank.Payment;
 
 using System.Environment.Configuration;
+using System.Environment;
 using System.Upgrade;
 
 codeunit 13585 "Banking Payments Install FI"
@@ -19,6 +20,7 @@ codeunit 13585 "Banking Payments Install FI"
 
     internal procedure InstallCompany()
     var
+        HybridDeployment: Codeunit "Hybrid Deployment";
 #if CLEAN30
         Migrate: Codeunit "Banking Payments Migrate FI";
 #else
@@ -28,6 +30,9 @@ codeunit 13585 "Banking Payments Install FI"
         Update: Codeunit "Banking Payments Update FI";
 #endif
     begin
+        // Replication must finish before the native cloud data upgrade finalizes banking.
+        if HybridDeployment.IsCloudMigrationEnabled() then
+            exit;
 #if CLEAN30
         Migrate.MigrateDuringLifecycle();
 #else

@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
+using Microsoft.Foundation.Reporting;
 using System.Environment.Configuration;
 using System.Security.Encryption;
 using System.Upgrade;
@@ -22,6 +23,8 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         UpgradeTag: Codeunit "Upgrade Tag";
         TempBlob: Codeunit "Temp Blob";
         Cryptography: Codeunit "Cryptography Management";
+        EmptyBaseline: Boolean;
+        IncludeReferences: Boolean;
         SnapshotExistsErr: Label 'A Finnish banking lifecycle snapshot already exists for this phase. Keep its evidence; use a separate disposable company for another scenario.';
         FixtureCompanyErr: Label 'Run this fixture only in a disposable company whose name starts with FI-UPGRADE-.';
         NonEmptyFixtureErr: Label 'Seed legacy table %1 before capturing the populated-company lifecycle fixture. An empty table is not preservation evidence.', Comment = '%1 = table ID';
@@ -34,14 +37,36 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         StableVersionErr: Label 'Publish, install or complete the current app data upgrade before capturing this fixture. Metadata and data versions must agree.';
         CompletedVersionErr: Label 'First verify the completed migration at this data version before editing targets and capturing the no-recopy phase.';
         UpgradeRequiredErr: Label 'Run the actual native app data upgrade to a higher version before verification. Publishing, syncing or fabricating a completion tag is not upgrade evidence.';
+        EmptyBaselineErr: Label 'The empty-company fixture requires empty legacy/replacement tables and default old/new mapped field values. Use the populated-company fixture for existing banking data.';
+        ReferenceFixtureErr: Label 'Seed a legacy banking object reference in table %1 before capturing stored-reference preservation. Empty or already-remapped references are not first-upgrade evidence.', Comment = '%1 = table ID';
 
     [CommitBehavior(CommitBehavior::Error)]
     procedure Capture()
+    begin
+        CaptureScenario(false, false);
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    procedure CaptureEmpty()
+    begin
+        CaptureScenario(true, false);
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    procedure CaptureWithReferences()
+    begin
+        CaptureScenario(false, true);
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure CaptureScenario(EmptyCompany: Boolean; WithReferences: Boolean)
     var
         Snapshot: Record "Banking FI Lifecycle Snapshot";
         Module: ModuleInfo;
         CompletedTarget: Boolean;
     begin
+        EmptyBaseline := EmptyCompany;
+        IncludeReferences := WithReferences;
         RequireFixtureCompany();
         GetBankingModule(Module);
         if Module.AppVersion() <> Module.DataVersion() then
@@ -57,6 +82,8 @@ codeunit 148241 "Banking FI Lifecycle Capture"
             Snapshot.SetRange("Completed Target", false);
             Snapshot.SetRange("Source SystemId", CreateGuidZero());
             Snapshot.FindSet();
+            EmptyBaseline := Snapshot."Empty Baseline";
+            IncludeReferences := Snapshot."Includes References";
             repeat
                 if Snapshot."Verified Data Version" <> Format(Module.DataVersion()) then
                     Error(CompletedVersionErr);
@@ -118,6 +145,22 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         until Snapshot.Next() = 0;
     end;
 
+    [CommitBehavior(CommitBehavior::Error)]
+    procedure VerifyUnselected()
+    var
+        Snapshot: Record "Banking FI Lifecycle Snapshot";
+    begin
+        RequireFixtureCompany();
+        Assert.IsFalse(HasCompletedMigration(), 'An unselected company must not acquire a migration tag.');
+        RequireInactiveFeature();
+        RequireHeaders(false);
+        Snapshot.SetRange("Completed Target", false);
+        Snapshot.FindSet();
+        repeat
+            VerifySnapshot(Snapshot, true);
+        until Snapshot.Next() = 0;
+    end;
+
     local procedure CaptureMappings(CompletedTarget: Boolean; DataVersion: Text)
     begin
         CaptureMapping(CompletedTarget, DataVersion, 32000000, 13534, 0, 0);
@@ -166,6 +209,12 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         CaptureMapping(CompletedTarget, DataVersion, 311, 311, 32000004, 13527);
         CaptureMapping(CompletedTarget, DataVersion, 311, 311, 32000005, 13528);
         CaptureMapping(CompletedTarget, DataVersion, 5992, 5992, 32000000, 13511);
+        if IncludeReferences then begin
+            CaptureMapping(CompletedTarget, DataVersion, 1200, 1200, -1, -1);
+            CaptureMapping(CompletedTarget, DataVersion, 472, 472, -1, -1);
+            CaptureMapping(CompletedTarget, DataVersion, 77, 77, -1, -1);
+            CaptureMapping(CompletedTarget, DataVersion, 9657, 9657, -1, -1);
+        end;
     end;
 
     local procedure CaptureMapping(CompletedTarget: Boolean; DataVersion: Text; SourceTableId: Integer; TargetTableId: Integer; SourceFieldNo: Integer; TargetFieldNo: Integer)
@@ -179,6 +228,9 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         FieldNo: Integer;
         HasNonDefault: Boolean;
         HasDifferentTarget: Boolean;
+        HasMappedReference: Boolean;
+        OriginalValues: Text;
+        PlannedValues: Text;
     begin
         FieldNo := SourceFieldNo;
         if CompletedTarget then begin
@@ -187,10 +239,13 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         end else
             Source.Open(SourceTableId);
         Target.Open(TargetTableId);
-        if (FieldNo <> 0) and not Source.FieldExist(FieldNo) then
+        if (FieldNo > 0) and not Source.FieldExist(FieldNo) then
             Error(MissingSchemaErr, Source.Number(), FieldNo);
-        if Source.IsEmpty() then
+        if Source.IsEmpty() and not EmptyBaseline and not CompletedTarget and (SourceFieldNo >= 0) then
             Error(NonEmptyFixtureErr, Source.Number());
+        if EmptyBaseline and not CompletedTarget and (SourceFieldNo = 0) then
+            if not Source.IsEmpty() or not Target.IsEmpty() then
+                Error(EmptyBaselineErr);
         Defaults.Open(Source.Number(), true);
         Defaults.Init();
 
@@ -200,11 +255,13 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         Snapshot."Target Table ID" := TargetTableId;
         Snapshot."Target Field No." := TargetFieldNo;
         Snapshot."Captured Data Version" := CopyStr(DataVersion, 1, MaxStrLen(Snapshot."Captured Data Version"));
+        Snapshot."Empty Baseline" := EmptyBaseline;
+        Snapshot."Includes References" := IncludeReferences;
         Snapshot."Expected Count" := Source.Count();
         Snapshot."Expected Target Count" := Source.Count();
         if not CompletedTarget and (SourceFieldNo = 0) then begin
             Snapshot."Expected Target Count" := CountExpectedTargetRows(Source, Target);
-            if Snapshot."Expected Target Count" = Target.Count() then
+            if not EmptyBaseline and (Snapshot."Expected Target Count" = Target.Count()) then
                 Error(UncopiedRowsErr, SourceTableId, TargetTableId);
             Values := ReadTargetBaseline(Target);
             Snapshot."Target Before".CreateOutStream(Output, TextEncoding::UTF8);
@@ -213,28 +270,43 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         Snapshot.Insert();
         Snapshot."Expected Count" := 0;
         Snapshot."Expected Target Count" := 0;
-        Source.FindSet();
-        repeat
-            Clear(Snapshot.SystemId);
-            Clear(Snapshot."Values");
-            Clear(Snapshot."Target Before");
-            Snapshot."Source SystemId" := Source.Field(2000000000).Value;
-            Values := ReadValues(Source, FieldNo);
-            Snapshot."Values".CreateOutStream(Output, TextEncoding::UTF8);
-            Values.WriteTo(Output);
-            if not CompletedTarget and (SourceFieldNo <> 0) then begin
-                Values := ReadValues(Source, TargetFieldNo);
-                Snapshot."Target Before".CreateOutStream(Output, TextEncoding::UTF8);
+        if Source.FindSet() then
+            repeat
+                Clear(Snapshot.SystemId);
+                Clear(Snapshot."Values");
+                Clear(Snapshot."Target Before");
+                Snapshot."Source SystemId" := Source.Field(2000000000).Value;
+                Values := ReadValues(Source, FieldNo);
+                if not CompletedTarget and (SourceFieldNo < 0) then begin
+                    Values.WriteTo(OriginalValues);
+                    PlanStoredReferences(Source, Values);
+                    Values.WriteTo(PlannedValues);
+                    HasMappedReference := HasMappedReference or (OriginalValues <> PlannedValues);
+                end;
+                Snapshot."Values".CreateOutStream(Output, TextEncoding::UTF8);
                 Values.WriteTo(Output);
-                HasNonDefault := HasNonDefault or (ReadField(Source.Field(FieldNo)) <> ReadField(Defaults.Field(FieldNo)));
-                HasDifferentTarget := HasDifferentTarget or (ReadField(Source.Field(FieldNo)) <> ReadField(Source.Field(TargetFieldNo)));
-            end;
-            Snapshot.Insert();
-        until Source.Next() = 0;
-        if not CompletedTarget and (SourceFieldNo <> 0) and not HasNonDefault then
+                if not CompletedTarget and (SourceFieldNo <> 0) then begin
+                    Values := ReadValues(Source, TargetFieldNo);
+                    Snapshot."Target Before".CreateOutStream(Output, TextEncoding::UTF8);
+                    Values.WriteTo(Output);
+                    if SourceFieldNo > 0 then begin
+                        HasNonDefault := HasNonDefault or (ReadField(Source.Field(FieldNo)) <> ReadField(Defaults.Field(FieldNo)));
+                        HasDifferentTarget := HasDifferentTarget or (ReadField(Source.Field(FieldNo)) <> ReadField(Source.Field(TargetFieldNo)));
+                        if EmptyBaseline and
+                           ((ReadField(Source.Field(FieldNo)) <> ReadField(Defaults.Field(FieldNo))) or
+                            (ReadField(Source.Field(TargetFieldNo)) <> ReadField(Defaults.Field(TargetFieldNo))))
+                        then
+                            Error(EmptyBaselineErr);
+                    end;
+                end;
+                Snapshot.Insert();
+            until Source.Next() = 0;
+        if not CompletedTarget and not EmptyBaseline and (SourceFieldNo > 0) and not HasNonDefault then
             Error(DefaultFixtureErr, SourceTableId, SourceFieldNo);
-        if not CompletedTarget and (SourceFieldNo <> 0) and not HasDifferentTarget then
+        if not CompletedTarget and not EmptyBaseline and (SourceFieldNo > 0) and not HasDifferentTarget then
             Error(DifferentTargetErr, SourceTableId, SourceFieldNo);
+        if not CompletedTarget and (SourceFieldNo < 0) and not HasMappedReference then
+            Error(ReferenceFixtureErr, SourceTableId);
         Defaults.Close();
         Target.Close();
         Source.Close();
@@ -257,7 +329,7 @@ codeunit 148241 "Banking FI Lifecycle Capture"
                 Source.Close();
             end;
         end else begin
-            if not Snapshot."Completed Target" then begin
+            if not Snapshot."Completed Target" and (Snapshot."Source Field No." >= 0) then begin
                 Source.Open(Snapshot."Source Table ID");
                 Assert.IsTrue(Source.GetBySystemId(Snapshot."Source SystemId"), 'Retained source identity must survive cutover or rollback.');
                 VerifyValues(Source, Snapshot, false, Snapshot."Source Field No.");
@@ -271,17 +343,99 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         Target.Close();
     end;
 
+    local procedure PlanStoredReferences(Reference: RecordRef; var Values: JsonObject)
+    var
+        Selection: Record "Report Selections";
+        PlannedSelection: Record "Report Selections" temporary;
+        CustomSelection: Record "Custom Report Selection";
+        PlannedCustomSelection: Record "Custom Report Selection" temporary;
+        Migrate: Codeunit "Banking Payments Migrate FI";
+        ObjectType: Integer;
+        ObjectId: Integer;
+        NewId: Integer;
+    begin
+        case Reference.Number() of
+            1200:
+                begin
+                    PlanIntegerReference(Reference, Values, 4, false);
+                    PlanIntegerReference(Reference, Values, 11, false);
+                end;
+            472:
+                begin
+                    ObjectType := Reference.Field(7).Value;
+                    if ObjectType in [3, 5] then
+                        PlanIntegerReference(Reference, Values, 8, ObjectType = 3);
+                end;
+            77:
+                begin
+                    Reference.SetTable(Selection);
+                    ObjectId := Selection."Report ID";
+                    NewId := MapObjectId(ObjectId, true);
+                    if NewId = ObjectId then
+                        exit;
+                    Migrate.PlanReportSelection(Selection, NewId, PlannedSelection);
+                    Values.Replace('3', Format(NewId, 0, 9));
+                    Values.Replace('7', Format(PlannedSelection."Custom Report Layout Code", 0, 9));
+                    Values.Replace('21', Format(PlannedSelection."Email Body Layout Code", 0, 9));
+                end;
+            9657:
+                begin
+                    Reference.SetTable(CustomSelection);
+                    ObjectId := CustomSelection."Report ID";
+                    NewId := MapObjectId(ObjectId, true);
+                    if NewId = ObjectId then
+                        exit;
+                    Migrate.PlanCustomReportSelection(CustomSelection, NewId, PlannedCustomSelection);
+                    Values.Replace('5', Format(NewId, 0, 9));
+                    Values.Replace('7', Format(PlannedCustomSelection."Custom Report Layout Code", 0, 9));
+                    Values.Replace('21', Format(PlannedCustomSelection."Email Body Layout Code", 0, 9));
+                end;
+        end;
+    end;
+
+    local procedure PlanIntegerReference(Reference: RecordRef; var Values: JsonObject; FieldNo: Integer; IsReport: Boolean)
+    var
+        ObjectId: Integer;
+    begin
+        ObjectId := Reference.Field(FieldNo).Value;
+        Values.Replace(Format(FieldNo, 0, 9), Format(MapObjectId(ObjectId, IsReport), 0, 9));
+    end;
+
+    local procedure MapObjectId(ObjectId: Integer; IsReport: Boolean): Integer
+    begin
+        if IsReport then
+            case ObjectId of
+                13413: exit(13514);
+                13403: exit(13516);
+                32000001: exit(13524);
+                32000003: exit(13527);
+                32000006: exit(13528);
+                32000004: exit(13529);
+                32000000: exit(13530);
+                32000005: exit(13531);
+            end
+        else
+            case ObjectId of
+                32000002: exit(13511);
+                13413: exit(13513);
+                13403: exit(13515);
+                32000000: exit(13526);
+                13410: exit(13535);
+            end;
+        exit(ObjectId);
+    end;
+
     local procedure CountExpectedTargetRows(Source: RecordRef; Target: RecordRef) ExpectedCount: Integer
     var
         Identity: Guid;
     begin
         ExpectedCount := Source.Count() + Target.Count();
-        Source.FindSet();
-        repeat
-            Identity := Source.Field(2000000000).Value;
-            if Target.GetBySystemId(Identity) then
-                ExpectedCount -= 1;
-        until Source.Next() = 0;
+        if Source.FindSet() then
+            repeat
+                Identity := Source.Field(2000000000).Value;
+                if Target.GetBySystemId(Identity) then
+                    ExpectedCount -= 1;
+            until Source.Next() = 0;
     end;
 
     local procedure ReadTargetBaseline(Target: RecordRef): JsonObject
@@ -322,7 +476,7 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         Field: FieldRef;
         Index: Integer;
     begin
-        if FieldNo = 0 then begin
+        if FieldNo <= 0 then begin
             for Index := 1 to Reference.FieldCount() do begin
                 Field := Reference.FieldIndex(Index);
                 if (Field.Class = FieldClass::Normal) and (Field.Number > 0) and (Field.Number < 2000000000) then
@@ -400,13 +554,18 @@ codeunit 148241 "Banking FI Lifecycle Capture"
     var
         Snapshot: Record "Banking FI Lifecycle Snapshot";
         Details: Record "Banking FI Lifecycle Snapshot";
+        ExpectedHeaders: Integer;
     begin
         Snapshot.SetRange("Completed Target", CompletedTarget);
         Snapshot.SetRange("Source SystemId", CreateGuidZero());
-        Assert.AreEqual(46, Snapshot.Count(), 'Capture all five table mappings and all 41 field mappings before lifecycle verification.');
         Snapshot.FindSet();
+        ExpectedHeaders := 46;
+        if Snapshot."Includes References" then
+            ExpectedHeaders += 4;
+        Assert.AreEqual(ExpectedHeaders, Snapshot.Count(), 'Capture every selected table, field and stored-reference mapping before lifecycle verification.');
         repeat
-            Assert.IsTrue(Snapshot."Expected Count" > 0, 'An empty mapping is not populated-company preservation evidence.');
+            if not CompletedTarget and not Snapshot."Empty Baseline" and (Snapshot."Source Field No." >= 0) then
+                Assert.IsTrue(Snapshot."Expected Count" > 0, 'An empty mapping is not populated-company preservation evidence.');
             Details.SetRange("Completed Target", CompletedTarget);
             Details.SetRange("Source Table ID", Snapshot."Source Table ID");
             Details.SetRange("Source Field No.", Snapshot."Source Field No.");
@@ -419,23 +578,51 @@ codeunit 148241 "Banking FI Lifecycle Capture"
     var
         Snapshot: Record "Banking FI Lifecycle Snapshot";
         Reference: RecordRef;
-        DifferentValue: Boolean;
     begin
         Snapshot.SetRange("Completed Target", false);
         Snapshot.SetFilter("Source Field No.", '>0');
-        Snapshot.SetFilter("Source SystemId", '<>%1', CreateGuidZero());
+        Snapshot.SetRange("Source SystemId", CreateGuidZero());
         Snapshot.FindSet();
         repeat
             Reference.Open(Snapshot."Target Table ID");
-            Assert.IsTrue(Reference.GetBySystemId(Snapshot."Source SystemId"), 'Migrated target identities must exist before no-recopy capture.');
-            if not Reference.FieldExist(Snapshot."Source Field No.") then
-                Error(MissingSchemaErr, Reference.Number(), Snapshot."Source Field No.");
-            DifferentValue := ReadField(Reference.Field(Snapshot."Target Field No.")) <> ReadField(Reference.Field(Snapshot."Source Field No."));
+            if Reference.FindSet() then
+                repeat
+                    if IsEditedTarget(Reference, Snapshot) then begin
+                        Reference.Close();
+                        exit;
+                    end;
+                until Reference.Next() = 0;
             Reference.Close();
-            if DifferentValue then
-                exit;
         until Snapshot.Next() = 0;
         Error(EditedTargetErr);
+    end;
+
+    local procedure IsEditedTarget(Reference: RecordRef; Header: Record "Banking FI Lifecycle Snapshot"): Boolean
+    var
+        Before: Record "Banking FI Lifecycle Snapshot";
+        Defaults: RecordRef;
+        Expected: JsonObject;
+        Value: JsonToken;
+        Input: InStream;
+        Identity: Guid;
+        OriginalValue: Text;
+    begin
+        if Reference.FieldExist(Header."Source Field No.") then
+            exit(ReadField(Reference.Field(Header."Target Field No.")) <> ReadField(Reference.Field(Header."Source Field No.")));
+        Identity := Reference.Field(2000000000).Value;
+        if Before.Get(false, Header."Source Table ID", Header."Source Field No.", Identity) then begin
+            Before.CalcFields("Values");
+            Before."Values".CreateInStream(Input, TextEncoding::UTF8);
+            Expected.ReadFrom(Input);
+            Expected.Get('value', Value);
+            OriginalValue := Value.AsValue().AsText();
+        end else begin
+            Defaults.Open(Reference.Number(), true);
+            Defaults.Init();
+            OriginalValue := ReadField(Defaults.Field(Header."Target Field No."));
+            Defaults.Close();
+        end;
+        exit(ReadField(Reference.Field(Header."Target Field No.")) <> OriginalValue);
     end;
 
     local procedure RequireFixtureCompany()
