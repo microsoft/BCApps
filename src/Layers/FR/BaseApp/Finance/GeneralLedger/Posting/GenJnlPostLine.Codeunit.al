@@ -757,7 +757,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             InsertVAT(
                 GenJnlLine, VATPostingSetup, GLEntry.Amount, VATAmount, VATBase,
                 GenJnlLine."Source Currency Code", GLEntry."Additional-Currency Amount", SrcCurrVATAmount, SrcCurrVATBase);
-            NextConnectionNo += 1;
+            InsertSummarizedVAT(GenJnlLine);
             OnAfterPostVAT(GenJnlLine, GLEntry, VATPostingSetup, TaxDetail, NextConnectionNo, AddCurrGLEntryVATAmt, AddCurrencyCode, UseCurrFactorOnly);
             exit;
         end;

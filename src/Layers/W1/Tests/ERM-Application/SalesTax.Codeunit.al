@@ -3076,7 +3076,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         TaxDifference."Document No." := DocumentNo;
         TaxDifference."Tax Jurisdiction Code" := TaxDetail."Tax Jurisdiction Code";
         TaxDifference."Tax Group Code" := TaxDetail."Tax Group Code";
-        TaxDifference.Positive := true;
+        TaxDifference.Positive := DocumentArea = DocumentArea::Sales;
         TaxDifference."Tax Difference" := Difference;
         TaxDifference.Insert();
     end;

@@ -73,6 +73,8 @@ page 581 "Document Sales Tax Lines"
                         CheckTaxDifferences();
                         Rec."Amount Including Tax" := Rec."Tax Base Amount" + Rec."Tax Amount";
                         Rec.Modified := true;
+                        Rec.Modify();
+                        CurrPage.Update(false);
                     end;
                 }
                 field("Tax Difference"; Rec."Tax Difference")
