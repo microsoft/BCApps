@@ -2442,7 +2442,22 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
     end;
 
     [Test]
-    procedure GeneratedAllocationLinesMatchPostedAmountsWhenUnitCostNeedsRounding()
+    procedure GeneratedAllocationLinesMatchPostedAmountsWithFineUnitAmountPrecision()
+    begin
+        // [FEATURE] [Allocation Account]
+        // [SCENARIO 663754] With Unit-Amount Rounding Precision 0.00001, generated lines keep the original total 15 * 117.73 = 1765.95 on the document and in the posted entries
+        VerifyGeneratedAllocationLinesMatchPostedAmounts(0.00001, 1765.95);
+    end;
+
+    [Test]
+    procedure GeneratedAllocationLinesMatchPostedAmountsWithCoarseUnitAmountPrecision()
+    begin
+        // [FEATURE] [Allocation Account]
+        // [SCENARIO 663754] With Unit-Amount Rounding Precision 0.01, generated lines show the amount that posting calculates from the rounded unit cost: 7 * 15 * 16.82 = 1766.10
+        VerifyGeneratedAllocationLinesMatchPostedAmounts(0.01, 1766.10);
+    end;
+
+    local procedure VerifyGeneratedAllocationLinesMatchPostedAmounts(UnitAmountRoundingPrecision: Decimal; ExpectedTotalAmount: Decimal)
     var
         DestinationGLAccount: Record "G/L Account";
         AllocationAccount: Record "Allocation Account";
@@ -2452,8 +2467,6 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         PurchInvLine: Record "Purch. Inv. Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
     begin
-        // [FEATURE] [Allocation Account]
-        // [SCENARIO 663754] Lines generated from a fixed allocation account keep Line Amount consistent with Quantity * Direct Unit Cost, so the document matches the posted entries
         Initialize();
 
         // [GIVEN] Destination G/L Account "G"
@@ -2462,9 +2475,9 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         // [GIVEN] Fixed Allocation Account with seven equal G/L distributions of share 14
         CreateFixedAllocationAccountWithEqualDistributions(AllocationAccount, DestinationGLAccount."No.", 7, 14);
 
-        // [GIVEN] Unit-Amount Rounding Precision = 0.00001
+        // [GIVEN] Unit-Amount Rounding Precision = "P"
         GeneralLedgerSetup.Get();
-        GeneralLedgerSetup."Unit-Amount Rounding Precision" := 0.00001;
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := UnitAmountRoundingPrecision;
         GeneralLedgerSetup.Modify();
 
         // [GIVEN] Purchase Invoice with Allocation Account line, Quantity = 15, Direct Unit Cost = 117.73 (Line Amount = 1765.95)
@@ -2477,7 +2490,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         CreateLinesFromAllocationAccountLine(PurchaseLine);
         PurchaseLine.Delete();
 
-        // [THEN] Every generated line has Line Amount = Quantity * Direct Unit Cost and the total equals 1765.95
+        // [THEN] Every generated line has Line Amount = Quantity * Direct Unit Cost and the lines total the expected amount
         PurchaseLine.Reset();
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
         PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
@@ -2488,16 +2501,16 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
             PurchaseLine.TestField("Line Amount", Round(PurchaseLine.Quantity * PurchaseLine."Direct Unit Cost"));
         until PurchaseLine.Next() = 0;
         PurchaseLine.CalcSums("Line Amount");
-        PurchaseLine.TestField("Line Amount", 1765.95);
+        PurchaseLine.TestField("Line Amount", ExpectedTotalAmount);
 
         // [WHEN] Purchase Invoice is posted
         PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
 
-        // [THEN] The total posted line amount equals the document total 1765.95
+        // [THEN] The total posted line amount equals the document total
         PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
         PurchInvLine.SetRange(Type, PurchInvLine.Type::"G/L Account");
         PurchInvLine.CalcSums("Line Amount");
-        PurchInvLine.TestField("Line Amount", 1765.95);
+        PurchInvLine.TestField("Line Amount", ExpectedTotalAmount);
     end;
 
     local procedure CreatePurchInvoiceWithAllocationAccount(var PurchaseHeader: Record "Purchase Header"; AllocationAccountNo: Code[20]; Quantity: Decimal; DirectUnitCost: Decimal)
