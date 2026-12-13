@@ -61,7 +61,7 @@ codeunit 148315 "Expense Users API Test"
         AssertApproverInCollection(Approvers, NonApproverExpenseUser.SystemId, false);
         AssertApproverInCollection(Approvers, UnlinkedApproverExpenseUser.SystemId, false);
 
-        FilteredURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(
+        FilteredURL := AppendQueryParameterToTargetURL(
             TargetURL, '$filter=id eq ' + LibraryGraphMgt.StripBrackets(Format(ParentExpenseUser.SystemId)));
         Clear(ResponseText);
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, FilteredURL, 200);
@@ -70,14 +70,14 @@ codeunit 148315 "Expense Users API Test"
         Assert.AreEqual(1, Approvers.Count(), 'A caller filter can select the parent expense user when they can approve.');
         AssertApproverInCollection(Approvers, ParentExpenseUser.SystemId, true);
 
-        FilteredURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$filter=canApprove eq false');
+        FilteredURL := AppendQueryParameterToTargetURL(TargetURL, '$filter=canApprove eq false');
         Clear(ResponseText);
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, FilteredURL, 200);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The response must be valid JSON.');
         Approvers := Response.GetArray('value');
         Assert.AreEqual(0, Approvers.Count(), 'A caller filter must not include users who cannot approve.');
 
-        FilteredURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$filter=employeeNumber eq ''''');
+        FilteredURL := AppendQueryParameterToTargetURL(TargetURL, '$filter=employeeNumber eq ''''');
         Clear(ResponseText);
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, FilteredURL, 200);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The response must be valid JSON.');
@@ -108,9 +108,9 @@ codeunit 148315 "Expense Users API Test"
         FirstUserId := LowerCase(LibraryGraphMgt.StripBrackets(Format(FirstExpenseUser.SystemId)));
         SecondUserId := LowerCase(LibraryGraphMgt.StripBrackets(Format(SecondExpenseUser.SystemId)));
         TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expense Users API", ServiceNameTok);
-        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(
+        TargetURL := AppendQueryParameterToTargetURL(
             TargetURL, '$filter=id eq ' + FirstUserId + ' or id eq ' + SecondUserId);
-        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(
+        TargetURL := AppendQueryParameterToTargetURL(
             TargetURL, '$expand=availableApprovers($filter=id eq ' + FirstUserId + ' or id eq ' + SecondUserId + ')');
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The response must be valid JSON.');
@@ -231,6 +231,14 @@ codeunit 148315 "Expense Users API Test"
                 Found := true;
         end;
         Assert.AreEqual(ExpectedPresent, Found, 'Unexpected approver visibility for expense user ' + ExpenseUserId);
+    end;
+
+    local procedure AppendQueryParameterToTargetURL(TargetURL: Text; QueryParameter: Text): Text
+    begin
+        if StrPos(TargetURL, '?') = 0 then
+            exit(TargetURL + '?' + QueryParameter);
+
+        exit(TargetURL + '&' + QueryParameter);
     end;
 
     local procedure Initialize()
