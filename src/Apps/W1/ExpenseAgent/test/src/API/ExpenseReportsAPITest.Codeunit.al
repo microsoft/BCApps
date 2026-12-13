@@ -222,7 +222,7 @@ codeunit 148329 "Expense Reports API Test"
         CreateApprovalReport(Submitter, InterimApprover, FinalApprover, ExpenseReportHeader, true);
         ReportURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(InterimApprover.SystemId), Page::"Approver View API", ApproverViewsServiceNameTok, ExpenseReportsServiceNameTok);
-        ReportURL := LibraryGraphMgt.AppendPathToTargetURL(
+        ReportURL := AppendPathToTargetURL(
             ReportURL, '(' + LibraryGraphMgt.StripBrackets(Format(ExpenseReportHeader.SystemId)) + ')');
 
         // [WHEN] The interim approver approves through the approver-view navigation.
@@ -435,7 +435,7 @@ codeunit 148329 "Expense Reports API Test"
         Commit();
 
         LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(
-            LibraryGraphMgt.AppendPathToTargetURL(ReportURL, '/' + ActionName), RequestText, ResponseText, 200);
+            AppendPathToTargetURL(ReportURL, '/' + ActionName), RequestText, ResponseText, 200);
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The action response must be valid JSON.');
         Assert.IsTrue(Response.Get('value', Value), 'The action response must contain its scalar value.');
         Assert.IsTrue(Outcome.ReadFrom(Value.AsValue().AsText()), 'The action value must contain the JSON approval outcome.');
@@ -524,6 +524,17 @@ codeunit 148329 "Expense Reports API Test"
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The approver response must be valid JSON.');
         Assert.IsTrue(Response.Get('expenseReports', Reports), 'The approver response must contain expanded expense reports.');
         AssertReports(Reports.AsArray(), ExpectedReportIds, Approver."No.");
+    end;
+
+    local procedure AppendPathToTargetURL(TargetURL: Text; Path: Text): Text
+    var
+        QueryPosition: Integer;
+    begin
+        QueryPosition := StrPos(TargetURL, '?');
+        if QueryPosition = 0 then
+            exit(TargetURL + Path);
+
+        exit(CopyStr(TargetURL, 1, QueryPosition - 1) + Path + CopyStr(TargetURL, QueryPosition));
     end;
 
     local procedure AppendQueryParameterToTargetURL(TargetURL: Text; QueryParameter: Text): Text
