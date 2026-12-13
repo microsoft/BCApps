@@ -270,7 +270,7 @@ page 4400 "SOA Setup"
             }
             group(BusinessIQCard)
             {
-                Caption = 'Contextual intelligence (preview)';
+                Caption = 'Business Skills (preview)';
                 InstructionalText = 'Let the agent use available business skills that are relevant to its tasks. Your existing settings and review requirements still apply.';
 
                 field(UseBusinessIQ; Rec."Use Business IQ")

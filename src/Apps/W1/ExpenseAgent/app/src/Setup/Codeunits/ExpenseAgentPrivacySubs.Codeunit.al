@@ -67,6 +67,7 @@ codeunit 6950 "Expense Agent Privacy Subs."
             Database::"Expense Activity Log Entry", ExpenseActivityLogEntry.FieldNo("Actor Record System ID"));
         DataClassificationMgt.SetFieldToPersonal(
             Database::"Expense Activity Log Entry", ExpenseActivityLogEntry.FieldNo("Actor Display Name"));
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"Exp. Report Change Log Entry");
         DataClassificationEvalData.SetTableFieldsToNormal(Database::"Expense Vendor");
 #if not CLEAN29
 #pragma warning disable AL0432 // Object is obsoleted

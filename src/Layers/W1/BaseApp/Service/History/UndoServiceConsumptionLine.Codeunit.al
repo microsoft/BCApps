@@ -505,12 +505,11 @@ codeunit 5819 "Undo Service Consumption Line"
         NewServiceShipmentLine.Insert();
 
         UpdateItemJnlLine(NewServiceShipmentLine, ItemShptEntryNo);
-        if (OldServiceShipmentLine.Type = OldServiceShipmentLine.Type::Item) and
-           not ShouldPostUndoWithoutItemTracking(OldServiceShipmentLine."No.")
-        then begin
-            InsertNewTrackSpecifications(NewServiceShipmentLine, true);
-            InsertItemEntryRelation(TempGlobalItemEntryRelation, NewServiceShipmentLine);
-        end;
+        if OldServiceShipmentLine.Type = OldServiceShipmentLine.Type::Item then
+            if not ShouldPostUndoWithoutItemTracking(OldServiceShipmentLine."No.") then begin
+                InsertNewTrackSpecifications(NewServiceShipmentLine, true);
+                InsertItemEntryRelation(TempGlobalItemEntryRelation, NewServiceShipmentLine);
+            end;
     end;
 
     local procedure ShouldPostUndoWithoutItemTracking(ItemNo: Code[20]): Boolean
