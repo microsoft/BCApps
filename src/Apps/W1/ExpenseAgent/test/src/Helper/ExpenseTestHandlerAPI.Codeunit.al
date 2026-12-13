@@ -13,7 +13,6 @@ using Microsoft.Projects.Project.Planning;
 using Microsoft.Projects.Resources.Resource;
 using Microsoft.Sales.Customer;
 using System.Agents;
-using System.Environment.Configuration;
 using System.Security.AccessControl;
 using System.Security.User;
 
