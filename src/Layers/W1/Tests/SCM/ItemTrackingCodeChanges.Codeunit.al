@@ -9,7 +9,6 @@ using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Setup;
 using Microsoft.Purchases.Document;
-using System.TestLibraries.Utilities;
 
 codeunit 137934 "Item Tracking Code Changes"
 {
@@ -83,34 +82,6 @@ codeunit 137934 "Item Tracking Code Changes"
     end;
 
     [Test]
-    [HandlerFunctions('MessageHandler')]
-    procedure ExpirationTrackedItemWithHistoryCannotChangeTrackingCode()
-    var
-        Item: Record Item;
-        ItemTrackingCode: Record "Item Tracking Code";
-        EmptyDateFormula: DateFormula;
-    begin
-        // [SCENARIO 435436] Expiration-enabled tracking cannot be removed through advanced validation with an empty item formula.
-        Initialize();
-
-        // [GIVEN] Eligible historical item "I" with an expiration-enabled lot tracking code and an empty expiration calculation.
-        CreateEligibleItemWithHistory(Item);
-        LibraryItemTracking.CreateItemTrackingCodeWithExpirationDate(ItemTrackingCode, false, true);
-        Item."Item Tracking Code" := ItemTrackingCode.Code;
-        Item.Modify();
-        Item.TestField("Expiration Calculation", EmptyDateFormula);
-        Commit();
-
-        // [WHEN] Tracking is removed from item "I".
-        asserterror ChangeItemTrackingCode(Item, '');
-
-        // [THEN] The "Use Expiration Dates" TestField error is raised and the tracking code is unchanged.
-        Assert.ExpectedTestFieldError(ItemTrackingCode.FieldCaption("Use Expiration Dates"), Format(false));
-        Assert.ExpectedErrorCode('TestField');
-        VerifyItemTrackingCode(Item."No.", ItemTrackingCode.Code);
-    end;
-
-    [Test]
     procedure TemporaryItemValidationDoesNotCreateAuditEntry()
     var
         Item: Record Item;
@@ -179,30 +150,6 @@ codeunit 137934 "Item Tracking Code Changes"
 
         // [THEN] Item "I" uses tracking code "N".
         VerifyItemTrackingCode(Item."No.", NewItemTrackingCode.Code);
-    end;
-
-    [Test]
-    [HandlerFunctions('MessageHandler')]
-    procedure ItemWithHistoryCannotSelectExpirationEnabledTrackingCode()
-    var
-        Item: Record Item;
-        NewItemTrackingCode: Record "Item Tracking Code";
-    begin
-        // [SCENARIO 435436] With posting history an expiration-enabled destination code is blocked.
-        Initialize();
-
-        // [GIVEN] Eligible historical item "I" and an expiration-enabled tracking code "N".
-        CreateEligibleItemWithHistory(Item);
-        LibraryItemTracking.CreateItemTrackingCodeWithExpirationDate(NewItemTrackingCode, false, true);
-        Commit();
-
-        // [WHEN] Tracking code "N" is assigned to item "I".
-        asserterror ChangeItemTrackingCode(Item, NewItemTrackingCode.Code);
-
-        // [THEN] The "Use Expiration Dates" TestField error is raised and the tracking code is unchanged.
-        Assert.ExpectedTestFieldError(NewItemTrackingCode.FieldCaption("Use Expiration Dates"), Format(false));
-        Assert.ExpectedErrorCode('TestField');
-        VerifyItemTrackingCode(Item."No.", '');
     end;
 
     [Test]

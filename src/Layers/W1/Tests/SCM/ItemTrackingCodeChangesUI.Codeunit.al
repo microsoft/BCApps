@@ -389,28 +389,80 @@ codeunit 137935 "Item Tracking Code Changes UI"
 
     [Test]
     [HandlerFunctions('MessageHandler')]
-    procedure CompletedInvoicedPurchaseOrderBlocksTrackingChange()
+    procedure CompletedInvoicedPurchaseOrderAllowsTrackingChange()
     begin
-        // [SCENARIO 435436] A completely received and invoiced purchase order prevents changing tracking while its line exists.
+        // [SCENARIO 435436] A completely received and invoiced purchase order does not prevent changing tracking.
         Initialize();
 
         // [GIVEN] Eligible historical item "I" on purchase order line "P" with one unit received and invoiced and nothing outstanding.
         // [WHEN] Lot tracking is enabled for item "I".
-        // [THEN] The purchase-line error is collected and the tracking code of item "I" remains blank.
-        VerifyPurchaseDocumentTrackingChange("Purchase Document Type"::Order, 1, 0, true);
+        // [THEN] Item "I" uses lot tracking and the change is logged.
+        VerifyPurchaseDocumentTrackingChange("Purchase Document Type"::Order, 1, 0, false);
     end;
 
     [Test]
     [HandlerFunctions('MessageHandler')]
-    procedure CompletedInvoicedPurchaseReturnBlocksTrackingChange()
+    procedure CompletedInvoicedPurchaseReturnAllowsTrackingChange()
     begin
-        // [SCENARIO 435436] A completely shipped and invoiced purchase return prevents changing tracking while its line exists.
+        // [SCENARIO 435436] A completely shipped and invoiced purchase return does not prevent changing tracking.
         Initialize();
 
         // [GIVEN] Eligible historical item "I" on purchase return order line "P" with one unit shipped and invoiced and nothing outstanding.
         // [WHEN] Lot tracking is enabled for item "I".
-        // [THEN] The purchase-line error is collected and the tracking code of item "I" remains blank.
-        VerifyPurchaseDocumentTrackingChange("Purchase Document Type"::"Return Order", 1, 0, true);
+        // [THEN] Item "I" uses lot tracking and the change is logged.
+        VerifyPurchaseDocumentTrackingChange("Purchase Document Type"::"Return Order", 1, 0, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure ExpirationTrackedItemWithHistoryCannotChangeTrackingCode()
+    var
+        Item: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ErrorMessages: TestPage "Error Messages";
+        EmptyDateFormula: DateFormula;
+    begin
+        // [SCENARIO 435436] Expiration-enabled tracking cannot be removed through advanced validation with an empty item formula.
+        Initialize();
+
+        // [GIVEN] Eligible historical item "I" with an expiration-enabled lot tracking code and an empty expiration calculation.
+        CreateEligibleItemWithHistory(Item);
+        LibraryItemTracking.CreateItemTrackingCodeWithExpirationDate(ItemTrackingCode, false, true);
+        Item."Item Tracking Code" := ItemTrackingCode.Code;
+        Item.Modify();
+        Item.TestField("Expiration Calculation", EmptyDateFormula);
+        Commit();
+
+        // [WHEN] Tracking is removed from item "I".
+        TrapTrackingChangeErrors(Item, '', ErrorMessages);
+
+        // [THEN] The "Use Expiration Dates" error is collected and the tracking code is unchanged.
+        Assert.ExpectedMessage(ItemTrackingCode.FieldCaption("Use Expiration Dates"), ErrorMessages.Description.Value);
+        VerifyItemTrackingCode(Item."No.", ItemTrackingCode.Code);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure ItemWithHistoryCannotSelectExpirationEnabledTrackingCode()
+    var
+        Item: Record Item;
+        NewItemTrackingCode: Record "Item Tracking Code";
+        ErrorMessages: TestPage "Error Messages";
+    begin
+        // [SCENARIO 435436] With posting history an expiration-enabled destination code is blocked.
+        Initialize();
+
+        // [GIVEN] Eligible historical item "I" and an expiration-enabled tracking code "N".
+        CreateEligibleItemWithHistory(Item);
+        LibraryItemTracking.CreateItemTrackingCodeWithExpirationDate(NewItemTrackingCode, false, true);
+        Commit();
+
+        // [WHEN] Tracking code "N" is assigned to item "I".
+        TrapTrackingChangeErrors(Item, NewItemTrackingCode.Code, ErrorMessages);
+
+        // [THEN] The "Use Expiration Dates" error is collected and the tracking code is unchanged.
+        Assert.ExpectedMessage(NewItemTrackingCode.FieldCaption("Use Expiration Dates"), ErrorMessages.Description.Value);
+        VerifyItemTrackingCode(Item."No.", '');
     end;
 
     [Test]
