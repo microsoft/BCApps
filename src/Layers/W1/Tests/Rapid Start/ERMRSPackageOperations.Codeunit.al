@@ -2032,6 +2032,29 @@ codeunit 136603 "ERM RS Package Operations"
     end;
 
     [Test]
+    [Scope('OnPrem')]
+    procedure ImportFromExcelRecoversAfterSchemaLoaderError()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        ConfigExcelExchange: Codeunit "Config. Excel Exchange";
+        LoaderError: Text;
+    begin
+        CreateExcelSchemaDocument(
+          TempBlob,
+          '<xs:schema xmlns:xs="' + XMLSchemaNamespaceTxt + '">' +
+          '<xs:element name="Value" type="xs:UnknownRapidStartTestType" /></xs:schema>');
+
+        ConfigExcelExchange.SetHideDialog(true);
+        asserterror ConfigExcelExchange.ImportExcel(TempBlob);
+        LoaderError := GetLastErrorText();
+        Assert.IsTrue(
+          StrPos(LoaderError, 'UnknownRapidStartTestType') > 0,
+          'The schema loader error must be preserved. Actual: ' + LoaderError);
+
+        AssertExcelSchemaImported(ConfigExcelExchange, '', 0);
+    end;
+
+    [Test]
     [HandlerFunctions('ExcelImportPreviewHandler')]
     [Scope('OnPrem')]
     procedure ImportFromExcelNotExistingPackageFromListPage()
@@ -3863,18 +3886,26 @@ codeunit 136603 "ERM RS Package Operations"
     end;
 
     local procedure AssertExcelSchemaImported(ExportedXSDType: Text[30])
+    var
+        ConfigExcelExchange: Codeunit "Config. Excel Exchange";
     begin
-        AssertExcelSchemaImported(ExportedXSDType, 0);
+        AssertExcelSchemaImported(ConfigExcelExchange, ExportedXSDType, 0);
     end;
 
     local procedure AssertExcelSchemaImported(ExportedXSDType: Text[30]; AnnotationDepth: Integer)
+    var
+        ConfigExcelExchange: Codeunit "Config. Excel Exchange";
+    begin
+        AssertExcelSchemaImported(ConfigExcelExchange, ExportedXSDType, AnnotationDepth);
+    end;
+
+    local procedure AssertExcelSchemaImported(var ConfigExcelExchange: Codeunit "Config. Excel Exchange"; ExportedXSDType: Text[30]; AnnotationDepth: Integer)
     var
         ConfigPackage: Record "Config. Package";
         ConfigPackageTable: Record "Config. Package Table";
         ConfigPackageData: Record "Config. Package Data";
         Currency: Record Currency;
         TempBlob: Codeunit "Temp Blob";
-        ConfigExcelExchange: Codeunit "Config. Excel Exchange";
         ERMRSPackageOperations: Codeunit "ERM RS Package Operations";
         PackageCode: Code[20];
     begin
@@ -3915,6 +3946,16 @@ codeunit 136603 "ERM RS Package Operations"
     var
         TempBlob: Codeunit "Temp Blob";
         ConfigExcelExchange: Codeunit "Config. Excel Exchange";
+    begin
+        CreateExcelSchemaDocument(TempBlob, SchemaDocument);
+
+        ConfigExcelExchange.SetHideDialog(true);
+        asserterror ConfigExcelExchange.ImportExcel(TempBlob);
+        Assert.ExpectedError(UnsupportedXMLSchemaErr);
+    end;
+
+    local procedure CreateExcelSchemaDocument(var TempBlob: Codeunit "Temp Blob"; SchemaDocument: Text)
+    var
         OpenXMLManagement: Codeunit "OpenXML Management";
         WrkBkWriter: DotNet WorkbookWriter;
         MapInfo: DotNet MapInfo;
@@ -3927,10 +3968,6 @@ codeunit 136603 "ERM RS Package Operations"
             SchemaDocument + '</Schema>');
         WrkBkWriter.Workbook.WorkbookPart.CustomXmlMappingsPart.MapInfo := MapInfo;
         OpenXMLManagement.CloseBook(WrkBkWriter);
-
-        ConfigExcelExchange.SetHideDialog(true);
-        asserterror ConfigExcelExchange.ImportExcel(TempBlob);
-        Assert.ExpectedError(UnsupportedXMLSchemaErr);
     end;
 
     local procedure AddExcelSchemaTestDeclarations(var TempBlob: Codeunit "Temp Blob"; NamedRestriction: Boolean; AnnotationDepth: Integer)
