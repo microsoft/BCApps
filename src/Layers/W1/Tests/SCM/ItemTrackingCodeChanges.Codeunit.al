@@ -82,6 +82,7 @@ codeunit 137934 "Item Tracking Code Changes"
     end;
 
     [Test]
+    [HandlerFunctions('MessageHandler')]
     procedure TemporaryItemValidationDoesNotCreateAuditEntry()
     var
         Item: Record Item;
