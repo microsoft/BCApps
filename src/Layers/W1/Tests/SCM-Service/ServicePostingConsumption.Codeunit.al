@@ -2945,6 +2945,7 @@ codeunit 136109 "Service Posting - Consumption"
             ReversalItemLedgerEntry.TestField("Lot No.", '');
             ReversalItemLedgerEntry.TestField("Package No.", '');
             ReversalItemLedgerEntry.TestField("Item Tracking", ReversalItemLedgerEntry."Item Tracking"::None);
+            ReversalItemLedgerEntry.TestField("Warranty Date", 0D);
             ReversalItemLedgerEntry.TestField("Expiration Date", 0D);
 
             TrackingSpecification.SetRange("Item Ledger Entry No.", ReversalItemLedgerEntry."Entry No.");

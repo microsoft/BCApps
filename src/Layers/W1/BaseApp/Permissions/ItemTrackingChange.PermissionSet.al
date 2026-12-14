@@ -14,5 +14,6 @@ permissionset 7047 "ITEM TRACKING CHANGE"
 
     Permissions =
         tabledata "Item Tracking Code Change Log" = Ri,
-        codeunit "Item Tracking Change Logger" = X;
+        codeunit "Item Tracking Change Logger" = X,
+        page "Item Tracking Code Change Log" = X;
 }
