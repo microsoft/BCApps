@@ -12,7 +12,6 @@ codeunit 136600 "ERM RS Questionnaire"
     var
         LibraryRapidStart: Codeunit "Library - Rapid Start";
         LibraryUtility: Codeunit "Library - Utility";
-        LibraryUtilityOnPrem: Codeunit "Library - Utility OnPrem";
         LibraryERM: Codeunit "Library - ERM";
         Assert: Codeunit Assert;
         FileMgt: Codeunit "File Management";
@@ -27,6 +26,7 @@ codeunit 136600 "ERM RS Questionnaire"
         AnswerNotAppliedError: Label 'The answer was not applied.';
         XMLCodeNotGeneratedError: Label '%1 was not generated in XML document.';
         SimpleXMLNotImportedError: Label 'Simple XML that contains only Config. Questionnaire definition was not imported.';
+        UTF16BOMErr: Label 'Expected a UTF-16 little-endian byte order mark in the exported questionnaire.';
         QuestionAreaRenameError: Label 'You cannot rename a question area.';
         ExcelControlVisibilityErr: Label 'Wrong Excel control visibility';
 
@@ -94,23 +94,55 @@ codeunit 136600 "ERM RS Questionnaire"
         ConfigQuestionnaire: Record "Config. Questionnaire";
         ConfigQuestionArea: Record "Config. Question Area";
         QuestionnaireManagement: Codeunit "Questionnaire Management";
+        TempBlob: Codeunit "Temp Blob";
+        QuestionnaireXML: XmlDocument;
+        XMLInStream: InStream;
+        FirstByte: Byte;
+        SecondByte: Byte;
         FilePath: Text;
     begin
         // [SCENARIO] Questionnaire Setup can be exported to XML.
 
         // [GIVEN] Create new Config. Questionnaire, Question Area, update Questions and input Comments.
         SetupQuestionnaireTestScenarioWithComments(ConfigQuestionnaire, ConfigQuestionArea, FindTable());
+        ConfigQuestionnaire.Description := UnicodeDescription();
 
         // [WHEN] Export Questionnaire to XML.
         QuestionnaireManagement.SetCalledFromCode();
         FilePath := FileMgt.ServerTempFileName('xml');
         QuestionnaireManagement.ExportQuestionnaireAsXML(FilePath, ConfigQuestionnaire);
 
-        // [THEN] Check the Questionnaire Setup is exported to XML.
-        LibraryUtilityOnPrem.CheckFileNotEmpty(FilePath);
-
+        // [THEN] A standard XML reader can read the UTF-16 file without the questionnaire importer's encoding fallback.
+        FileMgt.BLOBImportFromServerFile(TempBlob, FilePath);
         Erase(FilePath);
+        TempBlob.CreateInStream(XMLInStream);
+        XMLInStream.Read(FirstByte);
+        XMLInStream.Read(SecondByte);
+        Assert.IsTrue((FirstByte = 255) and (SecondByte = 254), UTF16BOMErr);
+        TempBlob.CreateInStream(XMLInStream);
+        XmlDocument.ReadFrom(XMLInStream, QuestionnaireXML);
+        Assert.AreEqual(ConfigQuestionnaire.Description, GetXMLNodeText(QuestionnaireXML, 'Description'), ConfigQuestionnaire.FieldCaption(Description));
     end;
+
+#if not CLEAN30
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLExport_LegacyDocumentPreservesUnicode()
+    var
+        ConfigQuestionnaire: Record "Config. Questionnaire";
+        QuestionnaireXML: DotNet XmlDocument;
+    begin
+        // [SCENARIO] The legacy overload loads the serialized bytes without losing non-ASCII characters.
+        Initialize();
+        LibraryRapidStart.CreateQuestionnaire(ConfigQuestionnaire);
+        ConfigQuestionnaire.Description := UnicodeDescription();
+        QuestionnaireXML := QuestionnaireXML.XmlDocument();
+
+        QuestionnaireManagement.GenerateQuestionnaireXMLDocument(QuestionnaireXML, ConfigQuestionnaire);
+
+        Assert.AreEqual(ConfigQuestionnaire.Description, QuestionnaireXML.SelectSingleNode('/Questionnaire/Description').InnerText, ConfigQuestionnaire.FieldCaption(Description));
+    end;
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -449,6 +481,47 @@ codeunit 136600 "ERM RS Questionnaire"
     [Test]
     [Scope('OnPrem')]
     procedure XMLImport_UTF8FileDeclaringUTF16_Ok()
+    begin
+        // [SCENARIO] A questionnaire file saved as UTF-8 without a byte order mark is imported even though its XML declaration says UTF-16.
+        VerifyQuestionnaireFileImport(0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF8WithBOMFile_Ok()
+    begin
+        VerifyQuestionnaireFileImport(65001);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF16LittleEndianFile_Ok()
+    begin
+        VerifyQuestionnaireFileImport(1200);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF16BigEndianFile_Ok()
+    begin
+        VerifyQuestionnaireFileImport(1201);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF32LittleEndianFile_Ok()
+    begin
+        VerifyQuestionnaireFileImport(12000);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF32BigEndianFile_Ok()
+    begin
+        VerifyQuestionnaireFileImport(12001);
+    end;
+
+    local procedure VerifyQuestionnaireFileImport(CodePage: Integer)
     var
         ConfigQuestionnaire: Record "Config. Questionnaire";
         QuestionnaireCode: Code[10];
@@ -456,62 +529,26 @@ codeunit 136600 "ERM RS Questionnaire"
         FilePath: Text;
         CRLF: Text[2];
     begin
-        // [SCENARIO] A questionnaire file saved as UTF-8 without a byte order mark is imported even though its XML declaration says UTF-16.
         Initialize();
 
-        // [GIVEN] A questionnaire XML file written as UTF-8 without a BOM, whose declaration says encoding="UTF-16"
+        // [GIVEN] The exported declaration remains UTF-16 even when an editor changes the encoding.
         LibraryRapidStart.CreateQuestionnaire(ConfigQuestionnaire);
+        ConfigQuestionnaire.Description := UnicodeDescription();
         QuestionnaireCode := ConfigQuestionnaire.Code;
         CreateQuestionnaireXML(XMLText, ConfigQuestionnaire);
         CRLF[1] := 13;
         CRLF[2] := 10;
         FilePath := FileMgt.ServerTempFileName('xml');
-        WriteBytesToFile(FilePath, '<?xml version="1.0" encoding="UTF-16" standalone="yes"?>' + CRLF + XMLText + CRLF);
+        WriteQuestionnaireFile(FilePath, '<?xml version="1.0" encoding="UTF-16" standalone="yes"?>' + CRLF + XMLText + CRLF, CodePage);
         ConfigQuestionnaire.Delete();
 
         // [WHEN] The file is imported
         QuestionnaireManagement.ImportQuestionnaireAsXML(FilePath);
-
-        // [THEN] The questionnaire is imported
-        Assert.IsTrue(ConfigQuestionnaire.Get(QuestionnaireCode), SimpleXMLNotImportedError);
-
         Erase(FilePath);
-    end;
 
-    [Test]
-    [Scope('OnPrem')]
-    procedure XMLImport_UTF16BigEndianFile_Ok()
-    var
-        ConfigQuestionnaire: Record "Config. Questionnaire";
-        QuestionnaireCode: Code[10];
-        QuestionnaireDescription: Text[100];
-        XMLText: Text[1024];
-        FilePath: Text;
-        NonAsciiChar: Char;
-    begin
-        // [SCENARIO] A questionnaire file saved as UTF-16 big-endian with a byte order mark is imported.
-        Initialize();
-
-        // [GIVEN] A questionnaire whose description contains a non-ASCII character, written to a UTF-16 big-endian file
-        LibraryRapidStart.CreateQuestionnaire(ConfigQuestionnaire);
-        NonAsciiChar := 248;
-        ConfigQuestionnaire.Description := 'Pr' + Format(NonAsciiChar) + 've';
-        ConfigQuestionnaire.Modify();
-        QuestionnaireCode := ConfigQuestionnaire.Code;
-        QuestionnaireDescription := ConfigQuestionnaire.Description;
-        CreateQuestionnaireXML(XMLText, ConfigQuestionnaire);
-        FilePath := FileMgt.ServerTempFileName('xml');
-        WriteUTF16BigEndianFile(FilePath, '<?xml version="1.0" encoding="UTF-16" standalone="yes"?>' + XMLText);
-        ConfigQuestionnaire.Delete();
-
-        // [WHEN] The file is imported
-        QuestionnaireManagement.ImportQuestionnaireAsXML(FilePath);
-
-        // [THEN] The questionnaire is imported with the non-ASCII description intact
+        // [THEN] Both BMP and supplementary characters survive the import.
         ConfigQuestionnaire.Get(QuestionnaireCode);
-        Assert.AreEqual(QuestionnaireDescription, ConfigQuestionnaire.Description, ConfigQuestionnaire.FieldCaption(Description));
-
-        Erase(FilePath);
+        Assert.AreEqual(UnicodeDescription(), ConfigQuestionnaire.Description, ConfigQuestionnaire.FieldCaption(Description));
     end;
 
     [Test]
@@ -927,44 +964,31 @@ codeunit 136600 "ERM RS Questionnaire"
         CreateXMLNode(XMLText, 'Questionnaire', XMLNodeText, true);
     end;
 
-    local procedure WriteUTF16BigEndianFile(FilePath: Text; Content: Text)
-    var
-        TargetFile: File;
-        FileOutStream: OutStream;
-        ContentByte: Byte;
-        CharCode: Integer;
-        i: Integer;
+    local procedure UnicodeDescription() Description: Text[3]
     begin
-        TargetFile.Create(FilePath);
-        TargetFile.CreateOutStream(FileOutStream);
-        ContentByte := 254;
-        FileOutStream.Write(ContentByte);
-        ContentByte := 255;
-        FileOutStream.Write(ContentByte);
-        for i := 1 to StrLen(Content) do begin
-            CharCode := Content[i];
-            ContentByte := CharCode div 256;
-            FileOutStream.Write(ContentByte);
-            ContentByte := CharCode mod 256;
-            FileOutStream.Write(ContentByte);
-        end;
-        TargetFile.Close();
+        // U+00F8 and U+1F600 (a UTF-16 surrogate pair).
+        Description[1] := 248;
+        Description[2] := 55357;
+        Description[3] := 56832;
     end;
 
-    local procedure WriteBytesToFile(FilePath: Text; Content: Text)
+    local procedure WriteQuestionnaireFile(FilePath: Text; Content: Text; CodePage: Integer)
     var
-        TargetFile: File;
+        TempBlob: Codeunit "Temp Blob";
+        StreamWriter: Codeunit DotNet_StreamWriter;
+        Encoding: Codeunit DotNet_Encoding;
         FileOutStream: OutStream;
-        ContentByte: Byte;
-        i: Integer;
     begin
-        TargetFile.Create(FilePath);
-        TargetFile.CreateOutStream(FileOutStream);
-        for i := 1 to StrLen(Content) do begin
-            ContentByte := Content[i];
-            FileOutStream.Write(ContentByte);
+        TempBlob.CreateOutStream(FileOutStream);
+        if CodePage = 0 then
+            StreamWriter.StreamWriter(FileOutStream) // UTF-8 without a BOM
+        else begin
+            Encoding.Encoding(CodePage);
+            StreamWriter.StreamWriter(FileOutStream, Encoding);
         end;
-        TargetFile.Close();
+        StreamWriter.Write(Content);
+        StreamWriter.Dispose();
+        FileMgt.BLOBExportToServerFile(TempBlob, FilePath);
     end;
 
     local procedure CreateXMLNode(var XMLText: Text[1024]; XMLNodeName: Text[50]; XMLNodeText: Text[1024]; InsertXMLText: Boolean)

@@ -278,7 +278,7 @@ codeunit 8610 "Questionnaire Management"
         QuestionnaireInStream: InStream;
     begin
         GenerateQuestionnaireXMLDocument(NativeQuestionnaireXML, ConfigQuestionnaire);
-        TempBlob.CreateOutStream(QuestionnaireOutStream);
+        TempBlob.CreateOutStream(QuestionnaireOutStream, TextEncoding::UTF16);
         NativeQuestionnaireXML.WriteTo(QuestionnaireOutStream);
         TempBlob.CreateInStream(QuestionnaireInStream);
         if IsNull(QuestionnaireXML) then
@@ -539,7 +539,7 @@ codeunit 8610 "Questionnaire Management"
         XMLOutStream: OutStream;
     begin
         AddEndTagIndentationToEmptyValues(QuestionnaireXML);
-        XMLFile.Create(FileName);
+        XMLFile.Create(FileName, TextEncoding::UTF16);
         XMLFile.CreateOutStream(XMLOutStream);
         QuestionnaireXML.WriteTo(XMLOutStream);
         XMLFile.Close();
@@ -568,82 +568,21 @@ codeunit 8610 "Questionnaire Management"
             end;
     end;
 
-    // The file is read as text and then parsed, so the encoding in the XML declaration is ignored, as it was with XML DOM Management.
-    // Files edited outside Business Central are often saved as UTF-8 while still declaring UTF-16.
     local procedure LoadXMLDocumentFromFile(FileName: Text; var LoadedXML: XmlDocument)
     var
         TempBlob: Codeunit "Temp Blob";
-        LittleEndianTempBlob: Codeunit "Temp Blob";
+        StreamReader: Codeunit DotNet_StreamReader;
         XMLInStream: InStream;
         XMLText: Text;
-        ByteOrderMark: Char;
     begin
         FileMgt.BLOBImportFromServerFile(TempBlob, FileName);
-        if IsUTF16BigEndian(TempBlob) then begin
-            SwapUTF16ByteOrder(TempBlob, LittleEndianTempBlob);
-            LittleEndianTempBlob.CreateInStream(XMLInStream, TextEncoding::UTF16);
-        end else
-            TempBlob.CreateInStream(XMLInStream, GetTextEncoding(TempBlob));
-        XMLText := TypeHelper.ReadAsTextWithSeparator(XMLInStream, TypeHelper.LFSeparator());
-        ByteOrderMark := 65279;
-        if XMLText <> '' then
-            if XMLText[1] = ByteOrderMark then
-                XMLText := CopyStr(XMLText, 2);
+        TempBlob.CreateInStream(XMLInStream);
+        // Match File.ReadAllText: detect UTF-8/16/32 BOMs, otherwise use UTF-8 even if the XML declaration says UTF-16.
+        StreamReader.StreamReader(XMLInStream, true);
+        XMLText := StreamReader.ReadToEnd();
+        StreamReader.Dispose();
         XmlDocument.ReadFrom(XMLText, LoadedXML);
         RemoveWhitespaceTextNodes(LoadedXML.AsXmlNode());
-    end;
-
-    local procedure GetTextEncoding(var TempBlob: Codeunit "Temp Blob"): TextEncoding
-    var
-        FirstByte: Byte;
-        SecondByte: Byte;
-    begin
-        ReadFirstTwoBytes(TempBlob, FirstByte, SecondByte);
-        if (FirstByte = 255) and (SecondByte = 254) then
-            exit(TextEncoding::UTF16);
-        exit(TextEncoding::UTF8);
-    end;
-
-    local procedure IsUTF16BigEndian(var TempBlob: Codeunit "Temp Blob"): Boolean
-    var
-        FirstByte: Byte;
-        SecondByte: Byte;
-    begin
-        ReadFirstTwoBytes(TempBlob, FirstByte, SecondByte);
-        exit((FirstByte = 254) and (SecondByte = 255));
-    end;
-
-    local procedure ReadFirstTwoBytes(var TempBlob: Codeunit "Temp Blob"; var FirstByte: Byte; var SecondByte: Byte)
-    var
-        XMLInStream: InStream;
-    begin
-        if TempBlob.Length() < 2 then
-            exit;
-        TempBlob.CreateInStream(XMLInStream);
-        XMLInStream.Read(FirstByte);
-        XMLInStream.Read(SecondByte);
-    end;
-
-    // Converts UTF-16 big-endian content to little-endian, the only UTF-16 byte order AL text streams can read.
-    local procedure SwapUTF16ByteOrder(var TempBlob: Codeunit "Temp Blob"; var SwappedTempBlob: Codeunit "Temp Blob")
-    var
-        SourceInStream: InStream;
-        TargetOutStream: OutStream;
-        HighByte: Byte;
-        LowByte: Byte;
-    begin
-        TempBlob.CreateInStream(SourceInStream);
-        SwappedTempBlob.CreateOutStream(TargetOutStream);
-        while not SourceInStream.EOS() do begin
-            SourceInStream.Read(HighByte);
-            if SourceInStream.EOS() then
-                TargetOutStream.Write(HighByte)
-            else begin
-                SourceInStream.Read(LowByte);
-                TargetOutStream.Write(LowByte);
-                TargetOutStream.Write(HighByte);
-            end;
-        end;
     end;
 
     // XmlDocument.ReadFrom keeps whitespace-only text nodes, which the DotNet XmlDocument dropped when loading.
