@@ -66,13 +66,31 @@ report 103 "Customer Register"
             column(Cust__Ledger_Entry__Posting_Date_Caption; Cust__Ledger_Entry__Posting_Date_CaptionLbl)
             {
             }
+            column(Cust__Ledger_Entry__Document_Type_Caption; Cust__Ledger_Entry__Document_Type_CaptionLbl)
+            {
+            }
+            column(Cust__Ledger_Entry__Document_No__Caption; "Cust. Ledger Entry".FieldCaption("Document No."))
+            {
+            }
+            column(Cust__Ledger_Entry_DescriptionCaption; "Cust. Ledger Entry".FieldCaption(Description))
+            {
+            }
+            column(Cust__Ledger_Entry__Customer_No__Caption; "Cust. Ledger Entry".FieldCaption("Customer No."))
+            {
+            }
             column(Cust_NameCaption; Cust_NameCaptionLbl)
             {
             }
             column(CustAmountCaption; CustAmountCaptionLbl)
             {
             }
+            column(Cust__Ledger_Entry__Applies_to_Doc__No__Caption; Cust__Ledger_Entry__Applies_to_Doc__No__CaptionLbl)
+            {
+            }
             column(Cust__Ledger_Entry__Due_Date_Caption; Cust__Ledger_Entry__Due_Date_CaptionLbl)
+            {
+            }
+            column(Cust__Ledger_Entry__Entry_No__Caption; "Cust. Ledger Entry".FieldCaption("Entry No."))
             {
             }
             column(G_L_Register__No__Caption; G_L_Register__No__CaptionLbl)
@@ -107,19 +125,15 @@ report 103 "Customer Register"
                 }
                 column(Cust__Ledger_Entry__Document_Type_; "Document Type")
                 {
-                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry__Document_No__; "Document No.")
                 {
-                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry_Description; Description)
                 {
-                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry__Customer_No__; "Customer No.")
                 {
-                    IncludeCaption = true;
                 }
                 column(Cust_Name; Cust.Name)
                 {
@@ -135,14 +149,12 @@ report 103 "Customer Register"
                 }
                 column(Cust__Ledger_Entry__Applies_to_Doc__No__; "Applies-to Doc. No.")
                 {
-                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry__Due_Date_; Format("Due Date"))
                 {
                 }
                 column(Cust__Ledger_Entry__Entry_No__; "Entry No.")
                 {
-                    IncludeCaption = true;
                 }
                 column(ExternalDocumentNo; "External Document No.")
                 {
@@ -293,6 +305,12 @@ report 103 "Customer Register"
         RegisterNoLabel = 'Register No.';
         PostingDateLabel = 'Posting Date';
         DueDateLabel = 'Due Date';
+        DocumentTypeLabel = 'Document Type';
+        DocumentNoLabel = 'Document No.';
+        DescriptionLabel = 'Description';
+        CustomerNoLabel = 'Customer No.';
+        AppliesToDocNoLabel = 'Applies-to Doc. No.';
+        EntryNoLabel = 'Entry No.';
         CustomerNameLabel = 'Name';
         AmountLabel = 'Original Amount';
         RemainingAmountLabel = 'Remaining Amount';
@@ -334,8 +352,10 @@ report 103 "Customer Register"
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         All_amounts_are_in_LCYCaptionLbl: Label 'All amounts are in LCY';
         Cust__Ledger_Entry__Posting_Date_CaptionLbl: Label 'Posting Date';
+        Cust__Ledger_Entry__Document_Type_CaptionLbl: Label 'Document Type';
         Cust_NameCaptionLbl: Label 'Name';
         CustAmountCaptionLbl: Label 'Original Amount';
+        Cust__Ledger_Entry__Applies_to_Doc__No__CaptionLbl: Label 'Applies-to Doc. No.';
         Cust__Ledger_Entry__Due_Date_CaptionLbl: Label 'Due Date';
         G_L_Register__No__CaptionLbl: Label 'Register No.';
         RemainingAmountCaptionLbl: Label 'Remaining Amount';
