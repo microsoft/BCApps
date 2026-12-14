@@ -96,6 +96,8 @@ table 6907 "Expense Report Line"
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                if xRec.Description <> Rec.Description then
+                    MarkNoReceiptDeclarationOutdated();
             end;
         }
         field(7; Justification; Text[100])
@@ -105,6 +107,8 @@ table 6907 "Expense Report Line"
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                if xRec.Justification <> Rec.Justification then
+                    MarkNoReceiptDeclarationOutdated();
 
                 ApplyRule();
             end;
@@ -293,6 +297,7 @@ table 6907 "Expense Report Line"
                 if xRec."Merchant Name" <> Rec."Merchant Name" then begin
                     TestStatusOpen();
                     CheckCorporateCardSourceFields();
+                    MarkNoReceiptDeclarationOutdated();
                     ApplyRule(false, true);
                 end;
             end;
@@ -883,6 +888,7 @@ table 6907 "Expense Report Line"
             begin
                 TestStatusOpen();
                 CheckCorporateCardSourceFields();
+                SyncCardFieldsToSourceExpense();
                 CorpCardSelectionMgt.ValidateReportLine(Rec, false);
             end;
 
@@ -1235,6 +1241,11 @@ table 6907 "Expense Report Line"
         if not Rec.IsTemporary() then
             StoredExpenseReportLine.Get("Document No.", "Line No.");
         CheckCorporateCardSourceFields(StoredExpenseReportLine);
+        if ("Payment Method Code" <> StoredExpenseReportLine."Payment Method Code") or
+           ("Reimbursement Type" <> StoredExpenseReportLine."Reimbursement Type") or
+           ("Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id")
+        then
+            SyncCardFieldsToSourceExpense();
         if ("Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id") or
            ("Expense User No." <> StoredExpenseReportLine."Expense User No.") or
            ("Expense Date" <> StoredExpenseReportLine."Expense Date") or
@@ -1313,7 +1324,6 @@ table 6907 "Expense Report Line"
         OnlyRelinkToAnotherReportErr: Label 'You can only relink an expense report line to another expense report.';
         ExpenseUserNotTravelerErr: Label 'Expense User %1 is not a traveler on Travel Request %2.', Comment = '%1 = Expense User No., %2 = Travel Request No.';
         BillableCustomerAndProjectErr: Label 'You cannot use both %1 and %2 at the same time.', Comment = '%1 = Billable to Customer field caption, %2 = Project No. field caption';
-        ReceiptDatedBeforeExchRateErr: Label 'You cannot upload a receipt dated before %1 for currency %2. Please update the Currency Exchange Rates setup or contact your administrator before proceeding.', Comment = '%1 = Currency Date, %2 = Currency Code';
         CardLineSourceFieldCannotChangeErr: Label '%1 cannot be changed on an expense report line linked to a corporate card transaction.', Comment = '%1 = field caption';
 
     local procedure CheckCorporateCardSourceFields()
@@ -1356,6 +1366,32 @@ table 6907 "Expense Report Line"
     internal procedure IsLinkedToCardTransaction(): Boolean
     begin
         exit(Rec."Credit Card Feed No." <> 0);
+    end;
+
+    local procedure SyncCardFieldsToSourceExpense()
+    var
+        Expense: Record Expense;
+    begin
+        if Rec.IsTemporary() or (Rec."Expense No." = '') or Rec.IsLinkedToCardTransaction() then
+            exit;
+        Expense.Get(Rec."Expense No.");
+        // A matched expense stays locked; ValidateReportLine reports the mismatch.
+        if Expense."Credit Card Feed No." <> 0 then
+            exit;
+        if (Expense."Payment Method Code" = Rec."Payment Method Code") and
+           (Expense."Reimbursement Type" = Rec."Reimbursement Type") and
+           (Expense."Corporate Card Id" = Rec."Corporate Card Id")
+        then
+            exit;
+        // The source expense follows its report line; this changes provenance only, like card matching.
+        Expense."Payment Method Code" := Rec."Payment Method Code";
+        Expense."Corporate Card Id" := Rec."Corporate Card Id";
+        if Expense."Reimbursement Type" <> Rec."Reimbursement Type" then begin
+            Expense."Reimbursement Type" := Rec."Reimbursement Type";
+            // The expense is released, so recalculate its amounts without validating the field.
+            Expense.UpdateAmount();
+        end;
+        Expense.Modify(false);
     end;
 
     internal procedure CopyFromVATPostingSetup(var VATPostingSetupFrom: Record "VAT Posting Setup")
@@ -2054,22 +2090,40 @@ table 6907 "Expense Report Line"
         UpdateNoReceiptType();
     end;
 
-    // Mirrors Expense.UpdateNoReceiptType, except that a lost-receipt declaration is never changed on the line.
-    local procedure UpdateNoReceiptType()
+    local procedure MarkNoReceiptDeclarationOutdated()
     var
-        ExpenseCategory: Record "Expense Category";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
     begin
-        if Rec."No Receipt Type" = Rec."No Receipt Type"::"Lost Receipt" then
+        NoReceiptDeclarationMgt.MarkDeclarationOutdated(Rec);
+        UpdateNoReceiptType();
+    end;
+
+    // Mirrors Expense.UpdateNoReceiptType. Only a card line, which can be declared lost again, drops its lost-receipt
+    // declaration when it falls under the no-receipt limit; on other lines the declaration is never changed. A current
+    // declaration is kept under the limit. The ID, not the document, is checked: when an expense is added to a report or a
+    // line is moved, the amounts are updated before the declaration document is copied, and the copied ID is already set.
+    internal procedure UpdateNoReceiptType()
+    var
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        ReceiptRequirement: Codeunit "EA Receipt Requirement";
+        IsLostReceipt: Boolean;
+    begin
+        IsLostReceipt := Rec."No Receipt Type" = Rec."No Receipt Type"::"Lost Receipt";
+        if IsLostReceipt and not IsLinkedToCardTransaction() then
             exit;
 
-        ExpenseAgentSetup.GetRecordOnce();
-        if ExpenseAgentSetup."Allow No Receipt" then
-            if ExpenseCategory.Get(Rec."Expense Category") then
-                if Rec."Amount (LCY)" < ExpenseCategory."Amount Limit for No Receipt" then begin
-                    Rec."No Receipt Type" := Rec."No Receipt Type"::"Receipt not needed";
+        if ReceiptRequirement.IsReceiptNotNeeded(Rec."Expense Category", Rec."Amount (LCY)") then begin
+            if IsLostReceipt then begin
+                if not IsNullGuid(Rec."No Receipt Declaration ID") then
                     exit;
-                end;
+                NoReceiptDeclarationMgt.ClearDeclaration(Rec);
+            end;
+            Rec."No Receipt Type" := Rec."No Receipt Type"::"Receipt not needed";
+            exit;
+        end;
 
+        if IsLostReceipt then
+            exit;
         Clear(Rec."No Receipt Type");
     end;
 
@@ -2169,25 +2223,18 @@ table 6907 "Expense Report Line"
     end;
 
     local procedure UpdateAmountLCY()
+    var
+        ReceiptRequirement: Codeunit "EA Receipt Requirement";
     begin
         UpdateCurrencyFactor();
 
+        // The reimbursable and refundable amounts are rounded later with the expense currency.
         ExpenseCurrency.Initialize(Rec."Expense Currency Code");
-        if Rec."Expense Currency Code" = '' then begin
-            Rec."Amount (LCY)" := Rec.Amount;
-            Rec."Non-Refundable Amount (LCY)" := Rec."Non-Refundable Amount";
-        end else begin
-            Rec."Amount (LCY)" :=
-                Round(
-                    CurrencyExchangeRate.ExchangeAmtFCYToLCY(
-                        GetExpenseCurrencyDate(), Rec."Expense Currency Code", Rec.Amount, Rec."Expense Currency Factor"),
-                    ExpenseCurrency."Amount Rounding Precision");
-            Rec."Non-Refundable Amount (LCY)" :=
-                Round(
-                    CurrencyExchangeRate.ExchangeAmtFCYToLCY(
-                        GetExpenseCurrencyDate(), Rec."Expense Currency Code", Rec."Non-Refundable Amount", Rec."Expense Currency Factor"),
-                    ExpenseCurrency."Amount Rounding Precision");
-        end;
+        Rec."Amount (LCY)" :=
+            ReceiptRequirement.CalcAmountLCY(Rec.Amount, Rec."Expense Currency Code", Rec."Expense Date", Rec."Expense Currency Factor");
+        Rec."Non-Refundable Amount (LCY)" :=
+            ReceiptRequirement.CalcAmountLCY(
+                Rec."Non-Refundable Amount", Rec."Expense Currency Code", Rec."Expense Date", Rec."Expense Currency Factor");
     end;
 
     local procedure UpdateAmountByReimbursementType()
@@ -2299,21 +2346,9 @@ table 6907 "Expense Report Line"
 
     local procedure UpdateCurrencyFactor()
     var
-        UpdateCurrencyExchangeRates: Codeunit "Update Currency Exchange Rates";
-        CurrencyDate: Date;
+        ReceiptRequirement: Codeunit "EA Receipt Requirement";
     begin
-        if Rec."Expense Currency Code" <> '' then begin
-            if Rec."Expense Date" <> 0D then
-                CurrencyDate := "Expense Date"
-            else
-                CurrencyDate := WorkDate();
-
-            if UpdateCurrencyExchangeRates.ExchangeRatesForCurrencyExist(CurrencyDate, Rec."Expense Currency Code") then
-                Rec."Expense Currency Factor" := CurrencyExchangeRate.ExchangeRate(CurrencyDate, Rec."Expense Currency Code")
-            else
-                Error(ReceiptDatedBeforeExchRateErr, CurrencyDate, Rec."Expense Currency Code");
-        end else
-            Rec."Expense Currency Factor" := 0;
+        Rec."Expense Currency Factor" := ReceiptRequirement.GetCurrencyFactor(Rec."Expense Currency Code", Rec."Expense Date");
     end;
 
     /// <summary>
@@ -2617,6 +2652,7 @@ table 6907 "Expense Report Line"
         NewLine: Record "Expense Report Line";
         Expense: Record Expense;
         ExpenseReport: Codeunit "Expense Report";
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
         SourceDocNo: Code[20];
         SourceLineNo: Integer;
     begin
@@ -2658,6 +2694,7 @@ table 6907 "Expense Report Line"
         Rec.Delete(true);
 
         NewLine.UpdateAmounts();
+        NoReceiptDeclarationMgt.UpdateLineDeclarationId(NewLine);
         NewLine.ApplyRule(false, true);
         NewLine.Modify();
 

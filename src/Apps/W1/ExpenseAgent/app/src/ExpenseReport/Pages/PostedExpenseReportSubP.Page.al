@@ -154,7 +154,7 @@ page 6993 "Posted Expense Report SubP."
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Corporate Card';
-                    ToolTip = 'Specifies the provider short name and last four card digits selected for this expense.';
+                    ToolTip = 'Specifies the provider short name and configured card identification digits selected for this expense.';
                     Editable = false;
                 }
                 field(Mileage; Rec.Mileage)
