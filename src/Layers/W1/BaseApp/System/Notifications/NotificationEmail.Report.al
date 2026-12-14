@@ -131,11 +131,13 @@ report 1320 "Notification Email"
 
     rendering
     {
-        layout("NotificationEmail.docx")
-        {
-            Type = Word;
-            LayoutFile = './System/Notifications/NotificationEmail.docx';
-        }
+layout("NotificationEmail.docx")
+{
+    Type = Word;
+    LayoutFile = './System/Notifications/NotificationEmail.docx';
+    Caption = 'Notification Email (Word)';
+    Summary = 'Email notification with greeting, details, action, and settings links.';
+}
         layout("NotificationEmailBody.docx")
         {
             Type = Word;
