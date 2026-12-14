@@ -19,6 +19,7 @@ codeunit 148863 "Delivery Reminder Table Tests"
         DRTestLibrary: Codeunit "DR Test Library";
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
+        LibraryUtility: Codeunit "Library - Utility";
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
@@ -59,7 +60,7 @@ codeunit 148863 "Delivery Reminder Table Tests"
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Trigger OnDelete on Delivery Reminder Term Table.
         // Setup: Create Delivery Reminder Term and Delivery Reminder Level.
-        DeliveryReminderTerm.Code := '1';
+        DeliveryReminderTerm.Code := LibraryUtility.GenerateGUID();
         DeliveryReminderTerm.Insert();
 
         CreateDeliveryReminderLevel(DeliveryReminderLevel, DeliveryReminderTerm.Code);
@@ -83,7 +84,7 @@ codeunit 148863 "Delivery Reminder Table Tests"
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Trigger OnDelete on Delivery Reminder Level Table.
         // Setup: Create Delivery Reminder Level and Delivery Reminder Text.
-        CreateDeliveryReminderLevel(DeliveryReminderLevel, '1');
+        CreateDeliveryReminderLevel(DeliveryReminderLevel, LibraryUtility.GenerateGUID());
 
         DeliveryReminderText."Reminder Terms Code" := DeliveryReminderLevel."Reminder Terms Code";
         DeliveryReminderText."Reminder Level" := DeliveryReminderLevel."No.";
@@ -110,7 +111,7 @@ codeunit 148863 "Delivery Reminder Table Tests"
         DRTestLibrary.Initialize();
         // Purpose of the test is to validate Function NewRecord on Delivery Reminder Level Table.
         // Setup: Create Delivery Reminder Level.
-        CreateDeliveryReminderLevel(DeliveryReminderLevel, '1');
+        CreateDeliveryReminderLevel(DeliveryReminderLevel, LibraryUtility.GenerateGUID());
         No := DeliveryReminderLevel."No.";
 
         // Exercise: Create Delivery Reminder Level using NewRecord.

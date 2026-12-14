@@ -80,6 +80,7 @@ page 11811 "Purch. Deliv. Rem. Levels"
     trigger OnOpenPage()
     begin
         DeliveryRemindersMgt.CheckEnabled();
+        DeliveryRemindersMgt.LogSetupUptake();
         DeliveryReminderTerms.SetFilter(Code, Rec.GetFilter("Reminder Terms Code"));
         ShowColumn := true;
         if DeliveryReminderTerms.FindFirst() then begin

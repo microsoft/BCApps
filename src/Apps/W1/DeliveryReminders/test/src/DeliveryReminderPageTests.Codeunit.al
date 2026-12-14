@@ -11,6 +11,7 @@ using Microsoft.Foundation.Reporting;
 using Microsoft.Purchases.Setup;
 using Microsoft.Utilities;
 
+// [FEATURE] [Purchases] [Delivery Reminder] [UI]
 codeunit 148861 "Delivery Reminder Page Tests"
 {
     Subtype = Test;
@@ -29,6 +30,7 @@ codeunit 148861 "Delivery Reminder Page Tests"
         LibraryRandom: Codeunit "Library - Random";
         LibraryApplicationArea: Codeunit "Library - Application Area";
         LibraryUtility: Codeunit "Library - Utility";
+        LibraryReportDataset: Codeunit "Library - Report Dataset";
         NavigationNotHandledErr: Label 'Delivery reminder drill-down must be fully handled before the base Navigate logic runs.';
 
     [Test]
@@ -91,22 +93,28 @@ codeunit 148861 "Delivery Reminder Page Tests"
 
     [Test]
     [HandlerFunctions('IssuedDeliveryReminderReportHandler')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [Scope('OnPrem')]
     procedure PrintActionOnIssuedDeliveryReminder()
     var
         IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
         IssuedDeliveryReminder: TestPage "Issued Purch. Deliv. Reminder";
     begin
+        // [SCENARIO] Printing from an issued reminder card outputs that reminder in the configured report.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Print Action for Page 11803 - Issued Delivery Reminder.
-        // Setup: Create Issued Delivery Reminder Header and Open Page Issued Delivery Reminder.
+
+        // [GIVEN] An issued reminder card and a configured report for issued reminders.
         CreateReportSelections("Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Purch. Deliv. Reminder");
         CreateIssuedDelivReminderHeader(IssuedDelivReminderHeader);
         OpenIssuedDeliveryReminderPage(IssuedDeliveryReminder, IssuedDelivReminderHeader."No.");
+        Commit(); // The report commits its print counter.
 
-        // Exercise and Verify: Print from Page Issued Delivery Reminder and add Report handler -IssuedDeliveryReminderReportHandler.
+        // [WHEN] Invoke Print on the issued reminder card.
         IssuedDeliveryReminder.PrintReport.Invoke();
+
+        // [THEN] The report dataset contains the reminder displayed on the card.
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.AssertElementWithValueExists('Issued_Deliv__Reminder_Header_No_', IssuedDelivReminderHeader."No.");
         IssuedDeliveryReminder.Close();
     end;
 
@@ -120,17 +128,18 @@ codeunit 148861 "Delivery Reminder Page Tests"
         Navigate: TestPage Navigate;
         IssuedDeliveryReminder: TestPage "Issued Purch. Deliv. Reminder";
     begin
+        // [SCENARIO] Find Entries from an issued reminder card identifies the issued reminder table.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Navigate Action for Page 11803 - Issued Delivery Reminder.
-        // Setup: Create Issued Delivery Reminder Header and Open Page Issued Delivery Reminder.
+
+        // [GIVEN] An issued reminder card and a trap for the Find Entries page.
         CreateIssuedDelivReminderHeader(IssuedDelivReminderHeader);
         OpenIssuedDeliveryReminderPage(IssuedDeliveryReminder, IssuedDelivReminderHeader."No.");
         Navigate.Trap();
 
-        // Exercise: Navigate from Page Issued Delivery Reminder.
+        // [WHEN] Invoke Find Entries from the issued reminder card.
         IssuedDeliveryReminder.Navigate.Invoke();
 
-        // Verify: Verify Table Name on Navigate Page.
+        // [THEN] Find Entries displays the issued reminder table caption.
         Navigate."Table Name".AssertEquals(CopyStr(IssuedDelivReminderHeader.TableCaption(), 1, MaxStrLen(TempDocumentEntry."Table Name")));
         IssuedDeliveryReminder.Close();
         Navigate.Close();
@@ -144,16 +153,17 @@ codeunit 148861 "Delivery Reminder Page Tests"
         DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry";
         DelivReminderLedgerEntries: TestPage "Purch. Del. Rem. Ledg. Entries";
     begin
+        // [SCENARIO] Filtering the reminder ledger entries page displays the matching reminder number.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnFindRecord for Page 11806 - Deliv. Reminder Ledger Entries.
-        // Setup.
+
+        // [GIVEN] A delivery reminder ledger entry.
         CreateDeliveryReminderLedgerEntry(DeliveryReminderLedgerEntry);
 
-        // Exercise: Open Delivery Reminder Ledger Entries Page.
+        // [WHEN] Open the ledger entries page and filter to that entry.
         DelivReminderLedgerEntries.OpenEdit();
         DelivReminderLedgerEntries.FILTER.SetFilter("Entry No.", Format(DeliveryReminderLedgerEntry."Entry No."));
 
-        // Verify: Verify Reminder No on Page Delivery Reminder Ledger Entries.
+        // [THEN] The page displays the entry's reminder number.
         DelivReminderLedgerEntries."Reminder No.".AssertEquals(DeliveryReminderLedgerEntry."Reminder No.");
         DelivReminderLedgerEntries.Close();
     end;
@@ -163,21 +173,25 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure OnOpenPageOnDeliveryReminderLevels()
     var
+        DeliveryReminderTerm: Record "Purch. Deliv. Rem. Term";
         DeliveryReminderLevel: Record "Purch. Deliv. Rem. Level";
         DeliveryReminderLevels: TestPage "Purch. Deliv. Rem. Levels";
     begin
+        // [SCENARIO] Filtering reminder levels by their terms displays the matching level.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Function OnOpenPage for Page 11811 - Delivery Reminder Levels.
-        // Setup: Create Delivery Reminder Level.
-        DeliveryReminderLevel."Reminder Terms Code" := '1';
-        DeliveryReminderLevel."No." := 1;
-        DeliveryReminderLevel.Insert();
 
-        // Exercise: Open Page Delivery Reminder Level.
+        // [GIVEN] A uniquely identified reminder term with its first level.
+        DeliveryReminderTerm.Code := LibraryUtility.GenerateGUID();
+        DeliveryReminderTerm.Insert(true);
+        DeliveryReminderLevel.Validate("Reminder Terms Code", DeliveryReminderTerm.Code);
+        DeliveryReminderLevel."No." := 1;
+        DeliveryReminderLevel.Insert(true);
+
+        // [WHEN] Open the reminder levels page and filter by that terms code.
         DeliveryReminderLevels.OpenEdit();
         DeliveryReminderLevels.FILTER.SetFilter("Reminder Terms Code", DeliveryReminderLevel."Reminder Terms Code");
 
-        // Verify: Verify No on Page Delivery Reminder Level.
+        // [THEN] The page displays the matching level number.
         DeliveryReminderLevels."No.".AssertEquals(DeliveryReminderLevel."No.");
         DeliveryReminderLevels.Close();
     end;
@@ -193,21 +207,21 @@ codeunit 148861 "Delivery Reminder Page Tests"
         ExtendedTextLine: Record "Extended Text Line";
         DeliveryReminder: TestPage "Purch. Deliv. Reminder";
     begin
+        // [SCENARIO] Inserting extended text from a reminder subform creates an attached line with the configured text.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate Action - InsertExtTexts of Page ID - 11801 Delivery Reminder Subform.
 
-        // Setup: Create Delivery Reminder Header and Line, Create Extended Text Header and Line.
+        // [GIVEN] An open reminder with a line and matching delivery reminder extended text.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
         CreateDeliveryReminderLine(DeliveryReminderLine, DeliveryReminderHeader."No.");
         CreateExtendedTextHeader(ExtendedTextHeader, DeliveryReminderLine."No.");
         CreateExtendedTextLine(ExtendedTextLine, ExtendedTextHeader."No.");
         OpenDeliveryReminderPage(DeliveryReminder, DeliveryReminderHeader."No.");
 
-        // Exercise: Invoke Action - InsertExtTexts on Page Delivery Reminder Subform.
+        // [WHEN] Invoke Insert Extended Texts on the reminder subform.
         DeliveryReminder.DeliveryReminderLines.InsertExtTexts.Invoke();
         DeliveryReminder.Close();
 
-        // Verify: Verify Text of Extended Text Line is updated as Description of Delivery Reminder Line.
+        // [THEN] The attached reminder line contains the configured text in its description.
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
         DeliveryReminderLine.SetRange("Attached to Line No.", DeliveryReminderLine."Line No.");
         DeliveryReminderLine.FindFirst();
@@ -223,41 +237,49 @@ codeunit 148861 "Delivery Reminder Page Tests"
         StandardText: Record "Standard Text";
         DeliveryReminder: TestPage "Purch. Deliv. Reminder";
     begin
+        // [SCENARIO] Selecting a standard text code on a reminder line copies its description.
         DRTestLibrary.Initialize();
-        // Purpose of the test is to validate No. - OnValidate of Page ID - 11801 Delivery Reminder Subform.
 
-        // Setup: Create Delivery Reminder Header and Line.
+        // [GIVEN] An open reminder with a line and a standard text code with a description.
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
         CreateDeliveryReminderLine(DeliveryReminderLine, DeliveryReminderHeader."No.");
         CreateStandardText(StandardText);
         OpenDeliveryReminderPage(DeliveryReminder, DeliveryReminderHeader."No.");
 
-        // Exercise: Validate No. of Delivery Reminder Lines Subform.
+        // [WHEN] Set the reminder line's number to the standard text code.
         DeliveryReminder.DeliveryReminderLines."No.".SetValue(StandardText.Code);
 
-        // Verify: Verify Description of Standard Text is updated as Description of Delivery Reminder Line.
+        // [THEN] The line's description matches the standard text description.
         DeliveryReminder.DeliveryReminderLines.Description.AssertEquals(StandardText.Description);
         DeliveryReminder.Close();
     end;
 
     [Test]
     [HandlerFunctions('IssuedDeliveryReminderReportHandler')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [Scope('OnPrem')]
     procedure PrintActionOnIssuedDeliveryReminderList()
     var
+        IssuedDelivReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
         IssuedDeliveryRemindersList: TestPage "Issued Purch. Deliv. Rem. List";
     begin
         DRTestLibrary.Initialize();
         // [FEATURE] [UI]
         // [SCENARIO 284485] Page 11805 "Issued Delivery Reminders List" has a valid Print Action
-        // [GIVEN] Page "Issued Delivery Reminders List" open
+        // [GIVEN] The issued reminder list is filtered to a saved reminder.
         LibraryApplicationArea.EnableFoundationSetup();
         CreateReportSelections("Report Selection Usage"::"Issued Delivery Reminder DR", Report::"Issued Purch. Deliv. Reminder");
+        CreateIssuedDelivReminderHeader(IssuedDelivReminderHeader);
         IssuedDeliveryRemindersList.OpenView();
+        IssuedDeliveryRemindersList.FILTER.SetFilter("No.", IssuedDelivReminderHeader."No.");
+        Commit(); // The report commits its print counter.
+
         // [WHEN] Invoke Print Action
-        // [THEN] Report "Issued Delivery Reminder" is called
         IssuedDeliveryRemindersList.PrintReport.Invoke();
+
+        // [THEN] The report dataset contains the reminder selected in the list.
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.AssertElementWithValueExists('Issued_Deliv__Reminder_Header_No_', IssuedDelivReminderHeader."No.");
         IssuedDeliveryRemindersList.Close();
         LibraryApplicationArea.DisableApplicationAreaSetup();
     end;
@@ -298,11 +320,17 @@ codeunit 148861 "Delivery Reminder Page Tests"
     var
         PurchasesPayablesSetup: TestPage "Purchases & Payables Setup";
     begin
-        DRTestLibrary.Initialize();
         // [FEATURE] [UI] [Purchases] [Reminder]
         // [SCENARIO 330466] Default Del. Rem. Date Field is accessible and editable on Purchases & Payables Setup page
+        DRTestLibrary.Initialize();
+
+        // [GIVEN] Delivery Reminders is initialized and the session uses SaaS testability settings.
         LibraryPermissions.SetTestabilitySoftwareAsAService(true);
+
+        // [WHEN] Open Purchases & Payables Setup for editing.
         PurchasesPayablesSetup.OpenEdit();
+
+        // [THEN] The default delivery reminder date field is enabled and editable.
         Assert.IsTrue(PurchasesPayablesSetup."Default Del. Rem. Date DR".Enabled(), '');
         Assert.IsTrue(PurchasesPayablesSetup."Default Del. Rem. Date DR".Editable(), '');
         LibraryPermissions.SetTestabilitySoftwareAsAService(false);
@@ -396,6 +424,8 @@ codeunit 148861 "Delivery Reminder Page Tests"
     var
         ReportSelections: Record "Report Selections";
     begin
+        ReportSelections.SetRange(Usage, Usage);
+        ReportSelections.DeleteAll();
         ReportSelections.Usage := Usage;
         ReportSelections.Sequence := LibraryUTUtility.GetNewCode10();
         ReportSelections."Report ID" := ReportID;
@@ -413,6 +443,7 @@ codeunit 148861 "Delivery Reminder Page Tests"
     [Scope('OnPrem')]
     procedure IssuedDeliveryReminderReportHandler(var IssuedDeliveryReminder: Report "Issued Purch. Deliv. Reminder")
     begin
+        IssuedDeliveryReminder.SaveAsXml(LibraryReportDataset.GetFileName());
     end;
 }
 #endif

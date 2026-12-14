@@ -14,7 +14,7 @@ permissionset 11822 "Delivery Reminders Edit"
                   tabledata "Purch. Deliv. Rem. Line" = IMD,
                   tabledata "Iss. Purch. Deliv. Rem. Header" = IMD,
                   tabledata "Iss. Purch. Deliv. Rem. Line" = IMD,
-                  tabledata "Purch. Del. Rem. Ledger Entry" = IMD,
+                  tabledata "Purch. Del. Rem. Ledger Entry" = i,
                   tabledata "Purch. Del. Rem. Comment Line" = IMD,
                   tabledata "Purch. Deliv. Rem. Term" = IMD,
                   tabledata "Purch. Deliv. Rem. Level" = IMD,

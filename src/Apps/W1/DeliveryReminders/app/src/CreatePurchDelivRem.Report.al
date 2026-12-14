@@ -47,6 +47,13 @@ report 11802 "Create Purch. Deliv. Rem."
                           DeliveryReminderHeader, "Purchase Header", "Purchase Line", DeliveryReminderTerms, DeliveryReminderLevel, DateOfTheCurrentDay);
                     end;
                 end;
+
+                trigger OnPreDataItem()
+                begin
+                    AddLoadFields(
+                        Type, "No.", Description, "Description 2", "Vendor Item No.", "Unit of Measure",
+                        Quantity, "Outstanding Quantity", "Requested Receipt Date", "Promised Receipt Date", "Expected Receipt Date");
+                end;
             }
 
             trigger OnAfterGetRecord()
@@ -63,6 +70,11 @@ report 11802 "Create Purch. Deliv. Rem."
                 end;
 
                 DeliveryReminderTerms.Get(Vendor."Delivery Reminder Terms DR");
+            end;
+
+            trigger OnPreDataItem()
+            begin
+                AddLoadFields("Buy-from Vendor No.", "Order Date");
             end;
         }
     }

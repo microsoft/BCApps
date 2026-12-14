@@ -127,16 +127,22 @@ codeunit 11802 "DR Ext. Text Transfer"
 
     procedure ReadLines(var ExtTextHeader: Record "Extended Text Header"; DocDate: Date; LanguageCode: Code[10]): Boolean
     var
-        ExtTextLine: Record "Extended Text Line";
         IsHandled, Result : Boolean;
     begin
         DeliveryRemindersMgt.CheckEnabled();
         IsHandled := false;
         Result := false;
         OnBeforeReadLines(ExtTextHeader, DocDate, LanguageCode, IsHandled, Result, TempExtTextLine);
-        if IsHandled then
-            exit(Result);
+        if not IsHandled then
+            Result := ReadDefaultLines(ExtTextHeader, DocDate, LanguageCode);
+        OnAfterReadLines(TempExtTextLine, ExtTextHeader, LanguageCode);
+        exit(Result);
+    end;
 
+    local procedure ReadDefaultLines(var ExtTextHeader: Record "Extended Text Header"; DocDate: Date; LanguageCode: Code[10]): Boolean
+    var
+        ExtTextLine: Record "Extended Text Line";
+    begin
         ExtTextHeader.SetCurrentKey(
           "Table Name", "No.", "Language Code", "All Language Codes", "Starting Date", "Ending Date");
         ExtTextHeader.SetRange("Starting Date", 0D, DocDate);
@@ -167,7 +173,6 @@ codeunit 11802 "DR Ext. Text Transfer"
             until ExtTextLine.Next() = 0;
             exit(true);
         end;
-        OnAfterReadLines(TempExtTextLine, ExtTextHeader, LanguageCode);
     end;
 
     [IntegrationEvent(false, false)]

@@ -5,7 +5,6 @@
 namespace Microsoft.Purchases.DeliveryReminders;
 
 using Microsoft.Purchases.Setup;
-using System.Telemetry;
 
 pageextension 11802 DRPurchSetup extends "Purchases & Payables Setup"
 {
@@ -18,13 +17,6 @@ pageextension 11802 DRPurchSetup extends "Purchases & Payables Setup"
                 ApplicationArea = Basic, Suite;
                 Visible = DeliveryRemindersEnabled;
                 ToolTip = 'Specifies the date field of the purchase order line corresponding to the creation of delivery reminders.';
-
-                trigger OnValidate()
-                var
-                    FeatureTelemetry: Codeunit "Feature Telemetry";
-                begin
-                    FeatureTelemetry.LogUptake('0001Q0Q', DeliverTok, Enum::"Feature Uptake Status"::Discovered);
-                end;
             }
         }
         addafter("Price List Nos.")
@@ -47,10 +39,11 @@ pageextension 11802 DRPurchSetup extends "Purchases & Payables Setup"
     var
         DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         DeliveryRemindersEnabled: Boolean;
-        DeliverTok: Label 'Delivery Reminders', Locked = true;
 
     trigger OnOpenPage()
     begin
         DeliveryRemindersEnabled := DeliveryRemindersMgt.IsEnabled();
+        if DeliveryRemindersEnabled then
+            DeliveryRemindersMgt.LogSetupUptake();
     end;
 }

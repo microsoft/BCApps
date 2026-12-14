@@ -9,6 +9,7 @@ using Microsoft.Purchases.Setup;
 
 codeunit 11801 "Create Purch. Deliv. Rem."
 {
+    Access = Internal;
 
     trigger OnRun()
     begin
@@ -197,11 +198,11 @@ codeunit 11801 "Create Purch. Deliv. Rem."
         PurchHeader.SetRange("Document Type", PurchLine."Document Type"::Order);
         PurchHeader.SetRange("Buy-from Vendor No.", DeliveryReminderHeader."Vendor No.");
         OnSuggestLinesOnAfterPurchHeaderSetFilters(PurchHeader, DeliveryReminderHeader);
-        if PurchHeader.Find('-') then
+        if PurchHeader.FindSet() then
             repeat
                 PurchLine.Reset();
                 PurchLine.SetRange("Document No.", PurchHeader."No.");
-                if PurchLine.Find('-') then
+                if PurchLine.FindSet() then
                     repeat
                         if Remind(PurchLine, DeliveryReminderTerms, ReminderLevel, DateOfTheCurrentDay) then
                             CreateDelivRemindLine(DeliveryReminderHeader, PurchHeader, PurchLine, DeliveryReminderTerms, ReminderLevel,
@@ -360,7 +361,7 @@ codeunit 11801 "Create Purch. Deliv. Rem."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnRemindOnAfterDelivReminLedgerEntriesSetFilters(var DelivReminLedgerEntries: Record "Purch. Del. Rem. Ledger Entry")
+    local procedure OnRemindOnAfterDelivReminLedgerEntriesSetFilters(var DeliveryReminderLedgerEntry: Record "Purch. Del. Rem. Ledger Entry")
     begin
     end;
 

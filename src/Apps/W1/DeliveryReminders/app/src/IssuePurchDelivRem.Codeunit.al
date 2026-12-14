@@ -159,8 +159,8 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
         PostingDate: Date;
         NothingToIssueErr: Label 'There is nothing to issue.';
         DeliveryReminderLbl: Label 'Delivery Reminder  #1#########\\', Comment = '#1 = Delivery Reminder No.';
-        CheckingLinesLbl: Label 'Checking lines        #2######\', Comment = '%2 = Line Count';
-        PostingLinesLbl: Label 'Posting Lines         #3######\', Comment = '%3 = Progress indicator';
+        CheckingLinesLbl: Label 'Checking lines        #2######\', Comment = '#2 = Line Count';
+        PostingLinesLbl: Label 'Posting Lines         #3######\', Comment = '#3 = Progress indicator';
 
     local procedure CheckDeliveryReminderHeader()
     var

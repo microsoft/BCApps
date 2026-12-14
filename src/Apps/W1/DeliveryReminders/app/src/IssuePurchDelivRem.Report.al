@@ -88,7 +88,7 @@ report 11803 "Issue Purch. Deliv. Rem."
 
         if PrintDocuments then begin
             IssuedDeliveryReminderHeader.MarkedOnly := true;
-            if IssuedDeliveryReminderHeader.Find('-') then
+            if IssuedDeliveryReminderHeader.FindSet() then
                 repeat
                     PrintDocumentProfessional.IssuedDeliveryRemindPrint(IssuedDeliveryReminderHeader, false);
                 until IssuedDeliveryReminderHeader.Next() = 0;

@@ -7,9 +7,11 @@ namespace Microsoft.Purchases.DeliveryReminders;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Reporting;
+using Microsoft.Purchases.Setup;
 using System.Environment;
 using System.Environment.Configuration;
 using System.Reflection;
+using System.Telemetry;
 using System.Upgrade;
 
 codeunit 11820 "Delivery Reminders Mgt."
@@ -23,9 +25,84 @@ codeunit 11820 "Delivery Reminders Mgt."
 
     var
         NotReadyErr: Label 'Delivery Reminders is not enabled or its data update has not completed. Enable Delivery Reminders in Feature Management and complete the data update before continuing.';
+#if not CLEAN30
+        OpenFeatureManagementLbl: Label 'Open Feature Management';
+#endif
         FeatureKeyIdTok: Label 'DeliveryReminders', Locked = true;
         SourceCodeTok: Label 'DELREM', Locked = true;
         SourceCodeDescriptionLbl: Label 'Delivery Reminder';
+        DeliverTok: Label 'Delivery Reminders', Locked = true;
+
+    internal procedure LogSetupUptake()
+    var
+        FeatureTelemetry: Codeunit "Feature Telemetry";
+    begin
+        if not IsEnabled() then
+            exit;
+
+        FeatureTelemetry.LogUptake('0001Q0Q', DeliverTok, Enum::"Feature Uptake Status"::Discovered);
+        if IsSetupComplete() then
+            FeatureTelemetry.LogUptake('0001Q0R', DeliverTok, Enum::"Feature Uptake Status"::"Set up");
+    end;
+
+    internal procedure IsSetupComplete(): Boolean
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        ReminderTerm: Record "Purch. Deliv. Rem. Term";
+        ReminderLevel: Record "Purch. Deliv. Rem. Level";
+    begin
+        if not (PurchasesPayablesSetup.ReadPermission() and ReminderTerm.ReadPermission() and ReminderLevel.ReadPermission()) then
+            exit(false);
+        if not PurchasesPayablesSetup.Get() then
+            exit(false);
+        if (PurchasesPayablesSetup."Delivery Reminder Nos. DR" = '') or
+           (PurchasesPayablesSetup."Issued Del. Reminder Nos. DR" = '')
+        then
+            exit(false);
+
+        ReminderTerm.SetLoadFields(Code);
+        ReminderTerm.SetFilter(Code, '<>%1', '');
+        ReminderLevel.SetFilter("No.", '>0');
+        if ReminderTerm.FindSet() then
+            repeat
+                ReminderLevel.SetRange("Reminder Terms Code", ReminderTerm.Code);
+                if not ReminderLevel.IsEmpty() then
+                    exit(true);
+            until ReminderTerm.Next() = 0;
+        exit(false);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchases & Payables Setup", 'OnAfterInsertEvent', '', false, false)]
+    local procedure LogSetupAfterPurchaseSetupInsert(var Rec: Record "Purchases & Payables Setup"; RunTrigger: Boolean)
+    begin
+        if not Rec.IsTemporary() then
+            LogSetupUptake();
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchases & Payables Setup", 'OnAfterModifyEvent', '', false, false)]
+    local procedure LogSetupAfterPurchaseSetupModify(var Rec: Record "Purchases & Payables Setup"; var xRec: Record "Purchases & Payables Setup"; RunTrigger: Boolean)
+    begin
+        if (Rec."Delivery Reminder Nos. DR" = xRec."Delivery Reminder Nos. DR") and
+           (Rec."Issued Del. Reminder Nos. DR" = xRec."Issued Del. Reminder Nos. DR")
+        then
+            exit;
+        if not Rec.IsTemporary() then
+            LogSetupUptake();
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purch. Deliv. Rem. Term", 'OnAfterInsertEvent', '', false, false)]
+    local procedure LogSetupAfterReminderTermInsert(var Rec: Record "Purch. Deliv. Rem. Term"; RunTrigger: Boolean)
+    begin
+        if not Rec.IsTemporary() then
+            LogSetupUptake();
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purch. Deliv. Rem. Level", 'OnAfterInsertEvent', '', false, false)]
+    local procedure LogSetupAfterReminderLevelInsert(var Rec: Record "Purch. Deliv. Rem. Level"; RunTrigger: Boolean)
+    begin
+        if not Rec.IsTemporary() then
+            LogSetupUptake();
+    end;
 
     procedure IsEnabled(): Boolean
     var
@@ -51,9 +128,21 @@ codeunit 11820 "Delivery Reminders Mgt."
     end;
 
     procedure CheckEnabled()
+    var
+        NotReadyErrorInfo: ErrorInfo;
     begin
-        if not IsEnabled() then
-            Error(NotReadyErr);
+        if IsEnabled() then
+            exit;
+
+        NotReadyErrorInfo.Message := NotReadyErr;
+        NotReadyErrorInfo.DataClassification := DataClassification::SystemMetadata;
+#if not CLEAN30
+        if IsDACH() then begin
+            NotReadyErrorInfo.PageNo := Page::"Feature Management";
+            NotReadyErrorInfo.AddNavigationAction(OpenFeatureManagementLbl);
+        end;
+#endif
+        Error(NotReadyErrorInfo);
     end;
 
     internal procedure GetFeatureKeyId(): Text[50]

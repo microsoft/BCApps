@@ -26,6 +26,7 @@ codeunit 5005398 "Deliv. Reminders Feature Mgt."
         AppIdTok: Label 'afb77181-fe15-4f8d-b142-771be8cda4aa', Locked = true;
         MigrationTagTok: Label 'MS-DeliveryReminders-Data-20261205', Locked = true;
         AppNotInstalledErr: Label 'Install the Delivery Reminders app before enabling this feature.';
+        OpenExtensionManagementLbl: Label 'Open Extension Management';
         LegacyDisabledErr: Label 'Delivery Reminders is now provided by the Delivery Reminders app. Use the pages and reports from that app.';
 
     procedure IsLegacyEnabled(): Boolean
@@ -66,13 +67,20 @@ codeunit 5005398 "Deliv. Reminders Feature Mgt."
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Feature Management Facade", 'OnAfterFeatureEnableConfirmed', '', false, false)]
     local procedure VerifyAppInstalled(var FeatureKey: Record "Feature Key")
+    var
+        AppNotInstalledErrorInfo: ErrorInfo;
     begin
         if FeatureKey.ID <> FeatureKeyIdTok then
             exit;
 
         FeatureKey.TestField("Is One Way", true);
-        if not IsAppInstalled() then
-            Error(AppNotInstalledErr);
+        if not IsAppInstalled() then begin
+            AppNotInstalledErrorInfo.Message := AppNotInstalledErr;
+            AppNotInstalledErrorInfo.DataClassification := DataClassification::SystemMetadata;
+            AppNotInstalledErrorInfo.PageNo := Page::"Extension Management";
+            AppNotInstalledErrorInfo.AddNavigationAction(OpenExtensionManagementLbl);
+            Error(AppNotInstalledErrorInfo);
+        end;
     end;
 
     local procedure IsAppInstalled(): Boolean

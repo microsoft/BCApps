@@ -23,8 +23,8 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DRTestLibrary: Codeunit "DR Test Library";
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
+        LibraryPurchase: Codeunit "Library - Purchase";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
-        LibraryRandom: Codeunit "Library - Random";
         ReminderNo: Code[20];
         RecordNotFoundErr: Label '%1 %2 does not exist.', Comment = '%1 = Table caption, %2 = Record number';
         FieldValueErr: Label '%1 must be %2.', Comment = '%1 = Field caption, %2 = Expected field value';
@@ -69,8 +69,9 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DRTestLibrary.Initialize();
 
         // [GIVEN] A purchase order whose vendor has no delivery reminder terms.
-        Vendor."No." := LibraryUTUtility.GetNewCode();
-        Vendor.Insert();
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Delivery Reminder Terms DR", '');
+        Vendor.Modify(true);
         PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Order;
         PurchaseHeader."No." := LibraryUTUtility.GetNewCode();
         PurchaseHeader."Buy-from Vendor No." := Vendor."No.";
@@ -148,8 +149,9 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DRTestLibrary.Initialize();
 
         // [GIVEN] A vendor using local currency and a delivery reminder header using EUR.
-        Vendor."No." := LibraryUTUtility.GetNewCode();
-        Vendor.Insert();
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Currency Code", '');
+        Vendor.Modify(true);
 
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
         DeliveryReminderHeader."Vendor No." := Vendor."No.";
@@ -178,10 +180,9 @@ codeunit 148862 "Delivery Reminder Report Tests"
         // [SCENARIO] The test report warns when the reminder posting date precedes the allowed posting period.
         DRTestLibrary.Initialize();
 
-        // [GIVEN] A reminder dated on the work date and an allowed posting period starting later.
+        // [GIVEN] A reminder dated on the work date and an allowed posting period starting one day later.
         GeneralLedgerSetup.Get();
-        GeneralLedgerSetup."Allow Posting From" :=
-          CalcDate('<' + '+' + Format(LibraryRandom.RandInt(5)) + 'D>', WorkDate());
+        GeneralLedgerSetup."Allow Posting From" := CalcDate('<1D>', WorkDate());
         GeneralLedgerSetup.Modify();
 
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
@@ -210,14 +211,13 @@ codeunit 148862 "Delivery Reminder Report Tests"
         // [SCENARIO] The test report warns when the reminder posting date follows the allowed posting period.
         DRTestLibrary.Initialize();
 
-        // [GIVEN] An allowed posting period ending on the work date and a reminder dated later.
+        // [GIVEN] An allowed posting period ending on the work date and a reminder dated one day later.
         GeneralLedgerSetup.Get();
         GeneralLedgerSetup."Allow Posting To" := WorkDate();
         GeneralLedgerSetup.Modify();
 
         CreateDeliveryReminderHeader(DeliveryReminderHeader);
-        DeliveryReminderHeader."Posting Date" :=
-          CalcDate('<' + '+' + Format(LibraryRandom.RandInt(5)) + 'D>', GeneralLedgerSetup."Allow Posting To");
+        DeliveryReminderHeader."Posting Date" := CalcDate('<1D>', GeneralLedgerSetup."Allow Posting To");
         DeliveryReminderHeader.Modify();
         ReminderNo := DeliveryReminderHeader."No.";  // Assign Global variable for Request Page Handler.
 
@@ -295,6 +295,87 @@ codeunit 148862 "Delivery Reminder Report Tests"
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('Delivery_Reminder_Header_No_', DeliveryReminderHeader."No.");
         LibraryReportDataset.AssertElementWithValueExists('ErrorText_Number__Control97', 'Delivery Reminder Line has no valid Purch. Order Line');
+    end;
+
+    [Test]
+    [HandlerFunctions('DeliveryReminderSelectionRequestPageHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure TestReportAcceptsRepeatedPurchaseOrderReferences()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
+    begin
+        // [SCENARIO] Two reminder lines may reference the same existing purchase order line without a warning.
+        DRTestLibrary.Initialize();
+
+        // [GIVEN] A real item purchase order and two reminder lines referencing its line.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, '');
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, '', 1);
+        CreateDeliveryReminderHeader(DeliveryReminderHeader);
+        CreateReminderLineForPurchaseLine(DeliveryReminderLine, DeliveryReminderHeader."No.", 1, PurchaseLine);
+        CreateReminderLineForPurchaseLine(DeliveryReminderLine, DeliveryReminderHeader."No.", 2, PurchaseLine);
+        DeliveryReminderHeader.SetRecFilter();
+
+        // [WHEN] Generate the test report for the reminder.
+        Report.Run(Report::"Purch. Deliv. Rem. - Test", true, false, DeliveryReminderHeader);
+
+        // [THEN] Both reminder lines are present without an invalid purchase order line warning.
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.AssertElementWithValueExists('Delivery_Reminder_Line_Line_No_', 1);
+        LibraryReportDataset.AssertElementWithValueExists('Delivery_Reminder_Line_Line_No_', 2);
+        LibraryReportDataset.AssertElementWithValueNotExist(
+            'ErrorText_Number__Control97', 'Delivery Reminder Line has no valid Purch. Order Line');
+    end;
+
+    [Test]
+    [HandlerFunctions('DeliveryReminderSelectionRequestPageHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure TestReportChecksPurchaseReferencesForEachReminder()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseQuoteHeader: Record "Purchase Header";
+        PurchaseQuoteLine: Record "Purchase Line";
+        FirstReminderHeader: Record "Purch. Deliv. Rem. Header";
+        SecondReminderHeader: Record "Purch. Deliv. Rem. Header";
+        DeliveryReminderLine: Record "Purch. Deliv. Rem. Line";
+        LibraryUtility: Codeunit "Library - Utility";
+        ReminderNoPrefix: Code[10];
+    begin
+        // [SCENARIO] Each reminder has its own existence checks, and a purchase quote line cannot satisfy an order reference.
+        DRTestLibrary.Initialize();
+
+        // [GIVEN] A real item order and a quote with a distinct document number.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, '');
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, '', 1);
+        LibraryPurchase.CreatePurchHeaderWithDocNo(
+            PurchaseQuoteHeader, PurchaseQuoteHeader."Document Type"::Quote,
+            PurchaseHeader."Buy-from Vendor No.", LibraryUtility.GenerateGUID());
+        LibraryPurchase.CreatePurchaseLine(PurchaseQuoteLine, PurchaseQuoteHeader, PurchaseQuoteLine.Type::Item, PurchaseLine."No.", 1);
+
+        // [GIVEN] Ordered reminders sharing line number one: the first references the order, the second only the quote.
+        ReminderNoPrefix := LibraryUtility.GenerateGUID();
+        FirstReminderHeader."No." := ReminderNoPrefix + '1';
+        FirstReminderHeader.Insert();
+        SecondReminderHeader."No." := ReminderNoPrefix + '2';
+        SecondReminderHeader.Insert();
+        CreateReminderLineForPurchaseLine(DeliveryReminderLine, FirstReminderHeader."No.", 1, PurchaseLine);
+        CreateReminderLineForPurchaseLine(DeliveryReminderLine, SecondReminderHeader."No.", 1, PurchaseQuoteLine);
+        FirstReminderHeader.SetFilter("No.", '%1|%2', FirstReminderHeader."No.", SecondReminderHeader."No.");
+
+        // [WHEN] Generate one test report over both reminders.
+        Report.Run(Report::"Purch. Deliv. Rem. - Test", true, false, FirstReminderHeader);
+
+        // [THEN] Both reminders are included, and the second still warns about its missing purchase order line.
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.AssertElementWithValueExists('Delivery_Reminder_Header_No_', FirstReminderHeader."No.");
+        LibraryReportDataset.AssertElementWithValueExists('Delivery_Reminder_Header_No_', SecondReminderHeader."No.");
+        LibraryReportDataset.AssertElementWithValueExists(
+            'ErrorText_Number__Control97', 'Delivery Reminder Line has no valid Purch. Order Line');
     end;
 
     [Test]
@@ -422,6 +503,18 @@ codeunit 148862 "Delivery Reminder Report Tests"
         DeliveryReminderHeader.Insert();
     end;
 
+    local procedure CreateReminderLineForPurchaseLine(var DeliveryReminderLine: Record "Purch. Deliv. Rem. Line"; DocumentNo: Code[20]; LineNo: Integer; PurchaseLine: Record "Purchase Line")
+    begin
+        DeliveryReminderLine.Init();
+        CreateDeliveryReminderLine(DeliveryReminderLine, DocumentNo, LineNo);
+        DeliveryReminderLine.Type := DeliveryReminderLine.Type::Item;
+        DeliveryReminderLine."No." := PurchaseLine."No.";
+        DeliveryReminderLine.Description := PurchaseLine.Description;
+        DeliveryReminderLine."Order No." := PurchaseLine."Document No.";
+        DeliveryReminderLine."Order Line No." := PurchaseLine."Line No.";
+        DeliveryReminderLine.Modify();
+    end;
+
     local procedure CreateDeliveryReminderLine(var DeliveryReminderLine: Record "Purch. Deliv. Rem. Line"; DocumentNo: Code[20]; LineNo: Integer)
     begin
         DeliveryReminderLine."Document No." := DocumentNo;
@@ -442,6 +535,13 @@ codeunit 148862 "Delivery Reminder Report Tests"
     begin
         IssuedReminder."Issued Deliv. Reminder Header".SetFilter("No.", ReminderNo);
         IssuedReminder.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
+
+    [RequestPageHandler]
+    [Scope('OnPrem')]
+    procedure DeliveryReminderSelectionRequestPageHandler(var DeliveryReminderTest: TestRequestPage "Purch. Deliv. Rem. - Test")
+    begin
+        DeliveryReminderTest.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 
     [RequestPageHandler]

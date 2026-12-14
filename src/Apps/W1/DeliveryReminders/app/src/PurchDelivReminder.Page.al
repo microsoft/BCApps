@@ -219,11 +219,13 @@ page 11800 "Purch. Deliv. Reminder"
                     var
                         FeatureTelemetry: Codeunit "Feature Telemetry";
                     begin
-                        FeatureTelemetry.LogUptake('0001Q0S', DeliverTok, Enum::"Feature Uptake Status"::"Used");
                         DeliveryReminderHeader := Rec;
                         DeliveryReminderHeader.SetRecFilter();
                         REPORT.RunModal(REPORT::"Issue Purch. Deliv. Rem.", true, true, DeliveryReminderHeader);
-                        FeatureTelemetry.LogUsage('0001Q0T', DeliverTok, 'Delivery Reminders set up');
+                        if not DeliveryReminderHeader.Get(Rec."No.") then begin
+                            FeatureTelemetry.LogUptake('0001Q0S', DeliverTok, Enum::"Feature Uptake Status"::"Used");
+                            FeatureTelemetry.LogUsage('0001Q0T', DeliverTok, 'Delivery Reminders set up');
+                        end;
                     end;
                 }
             }
@@ -265,6 +267,7 @@ page 11800 "Purch. Deliv. Reminder"
     trigger OnOpenPage()
     begin
         DeliveryRemindersMgt.CheckEnabled();
+        DeliveryRemindersMgt.LogSetupUptake();
     end;
 }
 

@@ -5,7 +5,6 @@
 namespace Microsoft.Purchases.DeliveryReminders;
 
 using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using System.Security.User;
 using System.Utilities;
@@ -231,7 +230,7 @@ report 11800 "Purch. Deliv. Rem. - Test"
                             if Quantity <> 0 then
                                 AddError(StrSubstNo(ZeroQuantityErr, FieldCaption(Quantity)));
                         end else
-                            if not PurchLine.Get(PurchLine."Document Type"::Order, "Order No.", "Order Line No.") then
+                            if not ReminderLinesWithPurchaseLine.ContainsKey("Line No.") then
                                 AddError(InvalidPurchaseLineErr);
                     end;
 
@@ -253,6 +252,7 @@ report 11800 "Purch. Deliv. Rem. - Test"
                             until (Next(-1) = 0) or not Continue;
                         end;
                         SetFilter("Line No.", '<%1', EndLineNo);
+                        LoadPurchaseOrderLineReferences("Delivery Reminder Header"."No.", GetFilter("Line No."));
                     end;
                 }
                 dataitem(DeliveryReminderLine2; "Purch. Deliv. Rem. Line")
@@ -356,7 +356,6 @@ report 11800 "Purch. Deliv. Rem. - Test"
         GLSetup: Record "General Ledger Setup";
         UserSetup: Record "User Setup";
         Vend: Record Vendor;
-        PurchLine: Record "Purchase Line";
         DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         FormatAdrProfessional: Codeunit "DR Format Address";
         ValueSpecifiedErr: Label '%1 must be specified.', Comment = '%1 = Field caption';
@@ -377,6 +376,7 @@ report 11800 "Purch. Deliv. Rem. - Test"
         ErrorCounter: Integer;
         Continue: Boolean;
         TypeInt: Integer;
+        ReminderLinesWithPurchaseLine: Dictionary of [Integer, Boolean];
         Delivery_Reminder___TestCaptionLbl: Label 'Delivery Reminder - Test';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         Delivery_Reminder_Header___Document_Date_CaptionLbl: Label 'Document Date';
@@ -386,6 +386,19 @@ report 11800 "Purch. Deliv. Rem. - Test"
         Delivery_Reminder_Line_QuantityCaptionLbl: Label 'Quantity Reminded';
         Delivery_Reminder_Line__Expected_Receipt_Date_CaptionLbl: Label 'Expected Receipt Date';
         ErrorText_Number__Control97CaptionLbl: Label 'Warning!';
+
+    local procedure LoadPurchaseOrderLineReferences(DocumentNo: Code[20]; LineNoFilter: Text)
+    var
+        ReminderPurchaseLines: Query "DR Reminder Purch. Lines";
+    begin
+        Clear(ReminderLinesWithPurchaseLine);
+        ReminderPurchaseLines.SetRange(DocumentNo, DocumentNo);
+        ReminderPurchaseLines.SetFilter(ReminderLineNo, LineNoFilter);
+        ReminderPurchaseLines.Open();
+        while ReminderPurchaseLines.Read() do
+            ReminderLinesWithPurchaseLine.Add(ReminderPurchaseLines.ReminderLineNo, true);
+        ReminderPurchaseLines.Close();
+    end;
 
     local procedure AddError(Text: Text)
     begin

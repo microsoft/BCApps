@@ -4,8 +4,6 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.DeliveryReminders;
 
-using System.Telemetry;
-
 page 11809 "Purch. Deliv. Rem. Terms"
 {
     ApplicationArea = DeliveryReminders;
@@ -67,20 +65,13 @@ page 11809 "Purch. Deliv. Rem. Terms"
         }
     }
 
-    trigger OnInit()
-    var
-        FeatureTelemetry: Codeunit "Feature Telemetry";
-    begin
-        FeatureTelemetry.LogUptake('0001Q0R', DeliverTok, Enum::"Feature Uptake Status"::"Set up");
-    end;
-
     var
         DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
-        DeliverTok: Label 'Delivery Reminders', Locked = true;
 
     trigger OnOpenPage()
     begin
         DeliveryRemindersMgt.CheckEnabled();
+        DeliveryRemindersMgt.LogSetupUptake();
     end;
 }
 

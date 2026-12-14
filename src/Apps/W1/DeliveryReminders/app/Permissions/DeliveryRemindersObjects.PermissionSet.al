@@ -35,6 +35,7 @@ permissionset 11820 "Delivery Reminders Objects"
                   report "Issued Purch. Deliv. Reminder" = X,
                   report "Create Purch. Deliv. Rem." = X,
                   report "Issue Purch. Deliv. Rem." = X,
+                  query "DR Reminder Purch. Lines" = X,
                   codeunit "Issue Purch. Deliv. Rem." = X,
                   codeunit "Create Purch. Deliv. Rem." = X,
                   codeunit "DR Ext. Text Transfer" = X,

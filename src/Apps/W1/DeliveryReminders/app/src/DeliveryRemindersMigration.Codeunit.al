@@ -9,6 +9,7 @@ using Microsoft.Foundation.ExtendedText;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
+using Microsoft.Utilities;
 using System.Environment;
 using System.Environment.Configuration;
 using System.Reflection;
@@ -46,9 +47,10 @@ codeunit 11821 "Delivery Reminders Migration"
 #if not CLEANSCHEMA33
     var
         BaseAppIdTok: Label '437dbf0e-84ff-417a-965d-ed2bb9650972', Locked = true;
-        RecordLinkIdTok: Label 'afb77181-fe15-4f8d-b142-%1', Locked = true;
+        RecordLinkIdTok: Label 'afb77181-fe15-4f8d-b142-%1', Locked = true, Comment = '%1 = Original record link ID, left-padded with zeros to 12 digits.';
         RecordLinkConflictErr: Label 'A migrated delivery reminder link conflicts with another record link. Contact your administrator.';
         LegacyRecordLinkReadOnlyErr: Label 'This delivery reminder has moved to the Delivery Reminders app. Open the document in that app to change its links or notes.';
+        ShowMigratedRecordLbl: Label 'Show migrated record';
 #endif
 
     internal procedure InitializeCompany()
@@ -205,7 +207,52 @@ codeunit 11821 "Delivery Reminders Migration"
             exit;
         AcquireCompanyFence();
         if IsComplete() then
-            Error(LegacyRecordLinkReadOnlyErr);
+            Error(GetLegacyRecordLinkErrorInfo(LinkedRecordId));
+    end;
+
+    internal procedure GetLegacyRecordLinkErrorInfo(LinkedRecordId: RecordId) LegacyRecordLinkErrorInfo: ErrorInfo
+    var
+        DeliveryReminderHeader: Record "Purch. Deliv. Rem. Header";
+        IssuedDeliveryReminderHeader: Record "Iss. Purch. Deliv. Rem. Header";
+        PageManagement: Codeunit "Page Management";
+        DestinationRecordId: RecordId;
+        Destination: RecordRef;
+        DocumentNoField: FieldRef;
+    begin
+        LegacyRecordLinkErrorInfo.Message := LegacyRecordLinkReadOnlyErr;
+        LegacyRecordLinkErrorInfo.DataClassification := DataClassification::CustomerContent;
+        if not TryMapLegacyRecordId(LinkedRecordId, DestinationRecordId) then
+            exit(LegacyRecordLinkErrorInfo);
+
+        Destination.Open(DestinationRecordId.TableNo());
+        if not Destination.Get(DestinationRecordId) then begin
+            Destination.Close();
+            exit(LegacyRecordLinkErrorInfo);
+        end;
+        case Destination.Number of
+            Database::"Purch. Deliv. Rem. Line":
+                begin
+                    DocumentNoField := Destination.Field(1);
+                    if DeliveryReminderHeader.Get(DocumentNoField.Value) then begin
+                        Destination.Close();
+                        Destination.GetTable(DeliveryReminderHeader);
+                    end;
+                end;
+            Database::"Iss. Purch. Deliv. Rem. Line":
+                begin
+                    DocumentNoField := Destination.Field(1);
+                    if IssuedDeliveryReminderHeader.Get(DocumentNoField.Value) then begin
+                        Destination.Close();
+                        Destination.GetTable(IssuedDeliveryReminderHeader);
+                    end;
+                end;
+        end;
+        LegacyRecordLinkErrorInfo.PageNo := PageManagement.GetPageID(Destination);
+        if LegacyRecordLinkErrorInfo.PageNo <> 0 then begin
+            LegacyRecordLinkErrorInfo.RecordId := Destination.RecordId();
+            LegacyRecordLinkErrorInfo.AddNavigationAction(ShowMigratedRecordLbl);
+        end;
+        Destination.Close();
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Record Link", 'OnBeforeInsertEvent', '', false, false)]
