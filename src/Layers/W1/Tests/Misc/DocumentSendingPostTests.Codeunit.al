@@ -4298,6 +4298,35 @@ codeunit 139197 DocumentSendingPostTests
         // [THEN] Verify Email Editor is opened with correct email address and Return Receipt No.
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure XmlEmailAttachmentUsesDefaultProfileForCustomer()
+    var
+        Customer: Record Customer;
+        DocumentSendingProfile: Record "Document Sending Profile";
+        ElectronicDocumentFormat: Record "Electronic Document Format";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EmailBodyTempBlob: Codeunit "Temp Blob";
+        ReportDistributionManagement: Codeunit "Report Distribution Management";
+    begin
+        // [FEATURE] [AI TEST]
+        // [SCENARIO 664942] An XML email attachment uses the default sending profile when the customer has no assigned profile.
+        Initialize();
+        CreateDocumentSendingProfileWithAllTrue(DocumentSendingProfile);
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("Document Sending Profile", '');
+        Customer.Modify(true);
+        SalesInvoiceHeader.Init();
+        SalesInvoiceHeader."Bill-to Customer No." := Customer."No.";
+        ElectronicDocumentFormat.SetRange(Code, PeppolFormatNameTxt);
+        ElectronicDocumentFormat.DeleteAll();
+
+        asserterror ReportDistributionManagement.SendXmlEmailAttachment(
+            SalesInvoiceHeader, PeppolFormatNameTxt, EmailBodyTempBlob, 'test@example.com', "Report Selection Usage"::"S.Invoice");
+
+        Assert.ExpectedError(ElectronicDocFormatNotFoundErr);
+    end;
+
     local procedure Initialize()
     var
         CompanyInfo: Record "Company Information";
