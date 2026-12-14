@@ -3,13 +3,15 @@
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "TestPostItemChargeAssignedToSubcontractingLing_ValueEntryWithCapacityRelation"
+    "method": "TestPostItemChargeAssignedToSubcontractingLing_ValueEntryWithCapacityRelation",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "TestPostItemChargeAssignedToSubcontractingLingValueEntryWithCapacityRelation"
+    "method": "TestPostItemChargeAssignedToSubcontractingLingValueEntryWithCapacityRelation",
+    "scope": "BCApps"
   },
   {
     "bug": "638702",

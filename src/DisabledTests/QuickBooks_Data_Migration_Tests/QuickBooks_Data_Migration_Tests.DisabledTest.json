@@ -1,5 +1,6 @@
 [{
   "codeunitId": 139530,
   "codeunitName": "MigrationQBO Tests",
-  "method": "TestQBOCustomerImport"
+  "method": "TestQBOCustomerImport",
+  "scope": "BCApps"
 }]
