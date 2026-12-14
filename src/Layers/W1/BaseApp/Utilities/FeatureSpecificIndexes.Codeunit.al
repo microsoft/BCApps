@@ -7,6 +7,7 @@ namespace Microsoft.Utilities;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Ledger;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Intercompany.Partner;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Projects.Project.Job;
@@ -62,6 +63,7 @@ codeunit 446 "Feature-Specific Indexes"
         ICPartner: Record "IC Partner";
         Job: Record Job;
         TaxJurisdiction: Record "Tax Jurisdiction";
+        VATPostingSetup: Record "VAT Posting Setup";
     begin
         // In each case, the indexed fields relate to the setup table, and all code that reads through these indexes starts from a setup record.
         case Feature of
@@ -70,7 +72,13 @@ codeunit 446 "Feature-Specific Indexes"
             Feature::Projects, Feature::"Project Entries and Lines":
                 exit(not Job.IsEmpty());
             Feature::"Sales Tax":
-                exit(not TaxJurisdiction.IsEmpty());
+                begin
+                    if not TaxJurisdiction.IsEmpty() then
+                        exit(true);
+                    // Tax jurisdictions can be deleted after Sales Tax was posted, but a VAT posting setup that was posted with can't be.
+                    VATPostingSetup.SetRange("VAT Calculation Type", VATPostingSetup."VAT Calculation Type"::"Sales Tax");
+                    exit(not VATPostingSetup.IsEmpty());
+                end;
         end;
     end;
 
