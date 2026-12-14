@@ -333,6 +333,7 @@ page 6933 "Expense Management Role Center"
                         Caption = 'Corporate Cards';
                         ApplicationArea = Basic, Suite;
                         RunObject = Page "EA Corp Card Cards";
+                        RunPageMode = View;
                         ToolTip = 'View and manage corporate cards.';
                     }
                     action("Corp Card Setup")

@@ -224,6 +224,17 @@ codeunit 99000832 "Sales Line-Reserve"
         exit(ReservationEntry.FindLast());
     end;
 
+    internal procedure SynchronizeApplFromItemEntry(SalesLine: Record "Sales Line"; PreviousApplFromItemEntry: BigInteger)
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        SalesLine.SetReservationFilters(ReservationEntry);
+        ReservationEntry.SetRange(Positive, true);
+        ReservationEntry.SetFilter(
+            "Appl.-from Item Entry", '%1|%2', 0, PreviousApplFromItemEntry);
+        ReservationEntry.ModifyAll("Appl.-from Item Entry", SalesLine."Appl.-from Item Entry");
+    end;
+
     /// <summary>
     /// Calculates the quantity reserved from inventory for a sales line.
     /// </summary>
@@ -1125,7 +1136,7 @@ codeunit 99000832 "Sales Line-Reserve"
         exit(Enum::"Reservation Summary Type"::"Sales Quote".AsInteger());
     end;
 
-    local procedure MatchThisEntry(EntryNo: Integer): Boolean
+    local procedure MatchThisEntry(EntryNo: BigInteger): Boolean
     begin
         exit(EntryNo in [Enum::"Reservation Summary Type"::"Sales Quote".AsInteger() ..
                          Enum::"Reservation Summary Type"::"Sales Return Order".AsInteger()]);
@@ -1346,7 +1357,7 @@ codeunit 99000832 "Sales Line-Reserve"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reservation Management", 'OnAfterAutoReserveOneLine', '', false, false)]
-    local procedure OnAfterAutoReserveOneLine(ReservSummEntryNo: Integer; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; Search: Text[1]; NextStep: Integer; CalcReservEntry: Record "Reservation Entry"; CalcReservEntry2: Record "Reservation Entry"; Positive: Boolean; var sender: Codeunit "Reservation Management")
+    local procedure OnAfterAutoReserveOneLine(ReservSummEntryNo: BigInteger; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; Search: Text[1]; NextStep: Integer; CalcReservEntry: Record "Reservation Entry"; CalcReservEntry2: Record "Reservation Entry"; Positive: Boolean; var sender: Codeunit "Reservation Management")
     begin
         if MatchThisEntry(ReservSummEntryNo) then
             AutoReserveSalesLine(
@@ -1354,7 +1365,7 @@ codeunit 99000832 "Sales Line-Reserve"
                 Description, AvailabilityDate, Search, NextStep, Positive);
     end;
 
-    local procedure AutoReserveSalesLine(var CalcReservEntry: Record "Reservation Entry"; var sender: Codeunit "Reservation Management"; ReservSummEntryNo: Integer; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; Search: Text[1]; NextStep: Integer; Positive: Boolean)
+    local procedure AutoReserveSalesLine(var CalcReservEntry: Record "Reservation Entry"; var sender: Codeunit "Reservation Management"; ReservSummEntryNo: BigInteger; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; Search: Text[1]; NextStep: Integer; Positive: Boolean)
     var
         CallTrackingSpecification: Record "Tracking Specification";
         SalesLine: Record "Sales Line";
@@ -1821,7 +1832,7 @@ codeunit 99000832 "Sales Line-Reserve"
     /// <param name="NextStep">The next step value for iterating through entries.</param>
     /// <param name="CalcReservEntry">The reservation entry used for calculation.</param>
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeAutoReserveSalesLine(ReservSummEntryNo: Integer; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; var IsReserved: Boolean; Search: Text[1]; NextStep: Integer; CalcReservEntry: Record "Reservation Entry")
+    local procedure OnBeforeAutoReserveSalesLine(ReservSummEntryNo: BigInteger; var RemainingQtyToReserve: Decimal; var RemainingQtyToReserveBase: Decimal; Description: Text[100]; AvailabilityDate: Date; var IsReserved: Boolean; Search: Text[1]; NextStep: Integer; CalcReservEntry: Record "Reservation Entry")
     begin
     end;
 
@@ -1859,19 +1870,6 @@ codeunit 99000832 "Sales Line-Reserve"
         end;
     end;
 
-#if not CLEAN27
-    [Obsolete('This event is never raised.', '27.0')]
-    [IntegrationEvent(false, false)]
-    local procedure OnSetSourceForReservationOnBeforeUpdateReservation(var ReservEntry: Record "Reservation Entry"; SalesLine: Record "Sales Line")
-    begin
-    end;
-
-    [Obsolete('This event is never raised.', '27.0')]
-    [IntegrationEvent(false, false)]
-    local procedure OnAfterSetSourceForReservation(var CalcReservEntry: Record "Reservation Entry"; SalesLine: Record "Sales Line")
-    begin
-    end;
-#endif
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reservation Management", 'OnAutoReserveOnBeforeStopReservation', '', false, false)]
     local procedure OnAutoReserveOnBeforeStopReservation(var CalcReservEntry: Record "Reservation Entry"; var StopReservation: Boolean; SourceRecRef: RecordRef);
     var
@@ -1946,6 +1944,8 @@ codeunit 99000832 "Sales Line-Reserve"
     /// <param name="TransactionSpecification">Returns the initialized tracking specification.</param>
     /// <param name="SalesLine">The sales line to initialize from.</param>
     procedure InitFromSalesLine(var TransactionSpecification: Record "Tracking Specification"; SalesLine: Record "Sales Line")
+    var
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
     begin
         TransactionSpecification.Init();
         TransactionSpecification.SetItemData(
@@ -1953,6 +1953,10 @@ codeunit 99000832 "Sales Line-Reserve"
           SalesLine."Qty. per Unit of Measure", SalesLine."Qty. Rounding Precision (Base)");
         TransactionSpecification.SetSource(
           Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Line No.", '', 0);
+        if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
+            SalesLine."No.", SalesLine."Appl.-from Item Entry")
+        then
+            TransactionSpecification."Appl.-from Item Entry" := SalesLine."Appl.-from Item Entry";
         if SalesLine.IsCreditDocType() then
             TransactionSpecification.SetQuantities(
               SalesLine."Quantity (Base)", SalesLine."Return Qty. to Receive", SalesLine."Return Qty. to Receive (Base)",
