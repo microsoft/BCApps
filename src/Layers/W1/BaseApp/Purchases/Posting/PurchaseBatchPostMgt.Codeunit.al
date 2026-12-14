@@ -139,7 +139,7 @@ codeunit 1372 "Purchase Batch Post Mgt."
         OnGetICBatchFileName(Result);
     end;
 
-    local procedure PreparePurchaseHeader(var PurchaseHeader: Record "Purchase Header"; var BatchConfirm: Option)
+    local procedure PreparePurchaseHeader(var PurchaseHeader: Record "Purchase Header"; var BatchConfirm: Option " ",Skip,Update; SharedBatchJob: Boolean)
     var
         CalcInvoiceDiscount: Boolean;
         ReplacePostingDate, ReplaceVATDate, ReplaceDocumentDate : Boolean;
@@ -157,6 +157,15 @@ codeunit 1372 "Purchase Batch Post Mgt."
 
         PurchaseHeader.BatchConfirmUpdateDeferralDate(BatchConfirm, ReplacePostingDate, PostingDate, ReplaceVATDate, VATDate);
         PurchaseHeader.BatchConfirmUpdatePostingDate(ReplacePostingDate, PostingDate, ReplaceDocumentDate);
+
+        // The batch job posts the persisted header after the batch parameters have been cleared.
+        // If deferral updates were declined, retain the schedules but apply the requested invoice posting date.
+        if SharedBatchJob and (BatchConfirm = BatchConfirm::Skip) and ReplacePostingDate and
+           (PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::Invoice) and (PurchaseHeader."Posting Date" <> PostingDate)
+        then
+            if PurchaseHeader.DeferralHeadersExist() then
+                PurchaseHeader."Posting Date" := PostingDate;
+
 
         BatchProcessingMgt.GetBooleanParameter(PurchaseHeader.RecordId, Enum::"Batch Posting Parameter Type"::Receive, PurchaseHeader.Receive);
         BatchProcessingMgt.GetBooleanParameter(PurchaseHeader.RecordId, Enum::"Batch Posting Parameter Type"::Invoice, PurchaseHeader.Invoice);
@@ -245,7 +254,7 @@ codeunit 1372 "Purchase Batch Post Mgt."
                 end;
 
                 if CanProcessPurchaseHeader(PurchaseHeader) then begin
-                    PreparePurchaseHeader(PurchaseHeader, BatchConfirm);
+                    PreparePurchaseHeader(PurchaseHeader, BatchConfirm, true);
                     PrepareJobQueueEntry(JobQueueEntry);
                     PurchaseHeader."Job Queue Entry ID" := JobQueueEntry.ID;
                     PurchaseHeader."Job Queue Status" := PurchaseHeader."Job Queue Status"::"Scheduled for Posting";
@@ -315,7 +324,7 @@ codeunit 1372 "Purchase Batch Post Mgt."
         PurchaseHeader: Record "Purchase Header";
     begin
         RecRef.SetTable(PurchaseHeader);
-        PreparePurchaseHeader(PurchaseHeader, BatchConfirm);
+        PreparePurchaseHeader(PurchaseHeader, BatchConfirm, false);
         RecRef.GetTable(PurchaseHeader);
     end;
 

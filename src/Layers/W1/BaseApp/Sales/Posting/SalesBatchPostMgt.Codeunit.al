@@ -174,7 +174,7 @@ codeunit 1371 "Sales Batch Post Mgt."
         OnGetICBatchFileName(Result);
     end;
 
-    local procedure PrepareSalesHeader(var SalesHeader: Record "Sales Header"; var BatchConfirm: Option)
+    local procedure PrepareSalesHeader(var SalesHeader: Record "Sales Header"; var BatchConfirm: Option " ",Skip,Update; SharedBatchJob: Boolean)
     var
         CalcInvoiceDiscount: Boolean;
         ReplacePostingDate, ReplaceVATDate, ReplaceDocumentDate : Boolean;
@@ -194,6 +194,15 @@ codeunit 1371 "Sales Batch Post Mgt."
         SalesHeader.BatchConfirmUpdateDeferralDate(BatchConfirm, ReplacePostingDate, PostingDate, ReplaceVATDate, VATDate);
         PerformManualReleaseOrReopenSalesHeader(SalesHeader, ManualReopen, ReplacePostingDate, PostingDate);
         SalesHeader.BatchConfirmUpdatePostingDate(ReplacePostingDate, PostingDate, ReplaceVATDate, VATDate, ReplaceDocumentDate);
+
+        // The batch job posts the persisted header after the batch parameters have been cleared.
+        // If deferral updates were declined, retain the schedules but apply the requested invoice posting date.
+        if SharedBatchJob and (BatchConfirm = BatchConfirm::Skip) and ReplacePostingDate and
+           (SalesHeader."Document Type" = SalesHeader."Document Type"::Invoice) and (SalesHeader."Posting Date" <> PostingDate)
+        then
+            if SalesHeader.DeferralHeadersExist() then
+                SalesHeader."Posting Date" := PostingDate;
+
         PerformManualReleaseOrReopenSalesHeader(SalesHeader, ManualReopen, ReplacePostingDate, PostingDate);
         OnPrepareSalesHeaderOnAfterBatchConfirmUpdateDeferralDate(SalesHeader, BatchProcessingMgt);
 
@@ -294,7 +303,7 @@ codeunit 1371 "Sales Batch Post Mgt."
                 end;
 
                 if CanProcessSalesHeader(SalesHeader) then begin
-                    PrepareSalesHeader(SalesHeader, BatchConfirm);
+                    PrepareSalesHeader(SalesHeader, BatchConfirm, true);
                     PrepareJobQueueEntry(JobQueueEntry);
                     SalesHeader."Job Queue Entry ID" := JobQueueEntry.ID;
                     SalesHeader."Job Queue Status" := SalesHeader."Job Queue Status"::"Scheduled for Posting";
@@ -386,7 +395,7 @@ codeunit 1371 "Sales Batch Post Mgt."
         SalesHeader: Record "Sales Header";
     begin
         RecRef.SetTable(SalesHeader);
-        PrepareSalesHeader(SalesHeader, BatchConfirm);
+        PrepareSalesHeader(SalesHeader, BatchConfirm, false);
         RecRef.GetTable(SalesHeader);
     end;
 
