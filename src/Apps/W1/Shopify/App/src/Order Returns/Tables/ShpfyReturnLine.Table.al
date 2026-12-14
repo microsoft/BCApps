@@ -137,6 +137,24 @@ table 30141 "Shpfy Return Line"
             DataClassification = SystemMetadata;
             Editable = false;
         }
+        field(20; "Restocking Fee Amount"; Decimal)
+        {
+            Caption = 'Restocking Fee Amount';
+            ToolTip = 'Specifies the restocking fee imported from Shopify in shop currency.';
+            DataClassification = CustomerContent;
+            Editable = false;
+            AutoFormatType = 1;
+            AutoFormatExpression = OrderCurrencyCode();
+        }
+        field(21; "Pres. Restocking Fee Amount"; Decimal)
+        {
+            Caption = 'Presentment Restocking Fee Amount';
+            ToolTip = 'Specifies the restocking fee imported from Shopify in presentment currency.';
+            DataClassification = CustomerContent;
+            Editable = false;
+            AutoFormatType = 1;
+            AutoFormatExpression = OrderPresentmentCurrencyCode();
+        }
         field(101; "Item No."; Code[20])
         {
             Caption = 'Item No.';

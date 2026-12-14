@@ -2,7 +2,8 @@
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "CheckCorrectCopyDimensionToVendorLedgerEntry"
+    "method": "CheckCorrectCopyDimensionToVendorLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134076,
@@ -12,12 +13,14 @@
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "CreateAndPostPaymentForInvoiceViaCreatePaymentPage"
+    "method": "CreateAndPostPaymentForInvoiceViaCreatePaymentPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "CreateAndPostRefundForCrediteMemoViaCreatePaymentPage"
+    "method": "CreateAndPostRefundForCrediteMemoViaCreatePaymentPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134076,
@@ -27,37 +30,44 @@
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "CreatePaymentWithDateEarlierThanInvoice"
+    "method": "CreatePaymentWithDateEarlierThanInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "SuggestVendorPaymentAfterVoidExportedPaymentsWithSummarizePerVendor"
+    "method": "SuggestVendorPaymentAfterVoidExportedPaymentsWithSummarizePerVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "SuggestVendorPaymentsTwoVendorsNoSeriesIncrBy10"
+    "method": "SuggestVendorPaymentsTwoVendorsNoSeriesIncrBy10",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "SuggestVendorPaymentsTwoVendorsNoSeriesIncrBy10DocNoPerLine"
+    "method": "SuggestVendorPaymentsTwoVendorsNoSeriesIncrBy10DocNoPerLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "SuggestVendorPaymentsTwoVendorsNoSeriesIncrBy10SummarizedByVendor"
+    "method": "SuggestVendorPaymentsTwoVendorsNoSeriesIncrBy10SummarizedByVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "SuggestVendorPaymentWithLineRemovedAndReadded"
+    "method": "SuggestVendorPaymentWithLineRemovedAndReadded",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134076,
     "codeunitName": "ERM Suggest Vendor Payment",
-    "method": "VendorPaymentForBlockedVendor"
+    "method": "VendorPaymentForBlockedVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
@@ -77,7 +87,8 @@
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestCorrectionWithErrorsFails"
+    "method": "TestCorrectionWithErrorsFails",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
@@ -87,32 +98,38 @@
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestDimCorrectionEntryLogAppendsToEndAndStart"
+    "method": "TestDimCorrectionEntryLogAppendsToEndAndStart",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestDimCorrectionEntryLogAreGeneratedMultipeRanges"
+    "method": "TestDimCorrectionEntryLogAreGeneratedMultipeRanges",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestDimCorrectionEntryLogAreGeneratedSingleRange"
+    "method": "TestDimCorrectionEntryLogAreGeneratedSingleRange",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestDimCorrectionEntryLogAreGeneratedTwoRanges"
+    "method": "TestDimCorrectionEntryLogAreGeneratedTwoRanges",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestDimCorrectionEntryLogMergesRanges"
+    "method": "TestDimCorrectionEntryLogMergesRanges",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestDimCorrectionEntryLogMergesTwoRanges"
+    "method": "TestDimCorrectionEntryLogMergesTwoRanges",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
@@ -162,7 +179,8 @@
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestUndoDimensionCorrectionOnGLEntriesIsBlockedByOtherCorrections"
+    "method": "TestUndoDimensionCorrectionOnGLEntriesIsBlockedByOtherCorrections",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
@@ -202,17 +220,20 @@
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestVerifyChangesOnDimensionCorrection"
+    "method": "TestVerifyChangesOnDimensionCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestVerifyDimensionCorrectionFindsErrors"
+    "method": "TestVerifyDimensionCorrectionFindsErrors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestVerifyUndoDimensionCorrection"
+    "method": "TestVerifyUndoDimensionCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
@@ -222,7 +243,8 @@
   {
     "codeunitId": 134371,
     "codeunitName": "Dimension Correction Tests",
-    "method": "TestVerifyUndoDimensionCorrectionFindsErrors"
+    "method": "TestVerifyUndoDimensionCorrectionFindsErrors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134371,
@@ -232,317 +254,379 @@
   {
     "codeunitId": 134381,
     "codeunitName": "ERM Dimension Priority",
-    "method": "ProdOrderComponentDimensionsInPlanningWorksheet"
+    "method": "ProdOrderComponentDimensionsInPlanningWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134381,
     "codeunitName": "ERM Dimension Priority",
-    "method": "VerifyGlobalDimensionIsSetFromPurchaserRelatedToVendorForPurchaseOrderCreatedFromReqWorksheet"
+    "method": "VerifyGlobalDimensionIsSetFromPurchaserRelatedToVendorForPurchaseOrderCreatedFromReqWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "CashReceiptJournalWithSalesInvoice"
+    "method": "CashReceiptJournalWithSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "PaymentJournalLineWithVendorAndBankAccountDimensions"
+    "method": "PaymentJournalLineWithVendorAndBankAccountDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "PaymentJournalWithPurchaseInvoice"
+    "method": "PaymentJournalWithPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "PurchaseInvoiceWithVendorDimensions"
+    "method": "PurchaseInvoiceWithVendorDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "RunFixReportFromErrorMessagesForDimBalanceLine"
+    "method": "RunFixReportFromErrorMessagesForDimBalanceLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnPurchaseCreditMemo"
+    "method": "ValidateDimensionsOnPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnPurchaseInvoice"
+    "method": "ValidateDimensionsOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnPurchaseOrder"
+    "method": "ValidateDimensionsOnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnPurchaseQuote"
+    "method": "ValidateDimensionsOnPurchaseQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnSalesCreditMemo"
+    "method": "ValidateDimensionsOnSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnSalesInvoice"
+    "method": "ValidateDimensionsOnSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnSalesOrder"
+    "method": "ValidateDimensionsOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnSalesQuote"
+    "method": "ValidateDimensionsOnSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnServiceCreditMemo"
+    "method": "ValidateDimensionsOnServiceCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnServiceInvoice"
+    "method": "ValidateDimensionsOnServiceInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnServiceOrder"
+    "method": "ValidateDimensionsOnServiceOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134382,
     "codeunitName": "ERM Dimension Journals",
-    "method": "ValidateDimensionsOnServiceQuote"
+    "method": "ValidateDimensionsOnServiceQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134474,
     "codeunitName": "ERM Dimension Locations",
-    "method": "PostPurchaseHeaderWithLocationWithMandatoryDefaultDimension"
+    "method": "PostPurchaseHeaderWithLocationWithMandatoryDefaultDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134474,
     "codeunitName": "ERM Dimension Locations",
-    "method": "PostPurchaseLineWithLocationWithMandatoryDefaultDimension"
+    "method": "PostPurchaseLineWithLocationWithMandatoryDefaultDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134474,
     "codeunitName": "ERM Dimension Locations",
-    "method": "PostSalesHeaderWithLocationWithMandatoryDefaultDimension"
+    "method": "PostSalesHeaderWithLocationWithMandatoryDefaultDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134474,
     "codeunitName": "ERM Dimension Locations",
-    "method": "PostSalesLineWithLocationWithMandatoryDefaultDimension"
+    "method": "PostSalesLineWithLocationWithMandatoryDefaultDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134475,
     "codeunitName": "ERM Dimension Sales",
-    "method": "ChangeDimensionAfterPartial"
+    "method": "ChangeDimensionAfterPartial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134475,
     "codeunitName": "ERM Dimension Sales",
-    "method": "CombineShipment"
+    "method": "CombineShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134475,
     "codeunitName": "ERM Dimension Sales",
-    "method": "CombineShipmentsWithDifferentDimensions"
+    "method": "CombineShipmentsWithDifferentDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134475,
     "codeunitName": "ERM Dimension Sales",
-    "method": "CopyDocumentWithDimension"
+    "method": "CopyDocumentWithDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134475,
     "codeunitName": "ERM Dimension Sales",
+    "method": "DimensionOnInvoiceRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "GLEntryDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "GLEntryDimensionsForSales",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PartlyShippedLineDimChangeFromHeaderDimSetPageConfirmNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PartlyShippedLineDimChangeFromHeaderDimSetPageConfirmYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PartlyShippedLineDimChangeFromHeaderGlobalDimConfirmNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PartlyShippedLineDimChangeFromHeaderGlobalDimConfirmYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PartlyShippedLineDimChangeFromLineDimSetPageConfirmNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PartlyShippedLineDimChangeFromLineDimSetPageConfirmYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PartlyShippedLineDimChangeFromLineGlobalDimConfirmNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PartlyShippedLineDimChangeFromLineGlobalDimConfirmYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PostPhysInvWithDefaultDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "PostSalesOrderWithDefaultDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "SalesInvoiceMultipleLinesAndDimensionsWithNormalVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "SalesInvoiceMultipleLinesAndDimensionsWithNormalVATFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "SalesInvoiceMultipleLinesAndDimensionsWithReverseChargeVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "SalesInvoiceMultipleLinesAndDimensionsWithReverseChargeVATFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "ValuePostingRuleOnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134475,
+    "codeunitName": "ERM Dimension Sales",
+    "method": "ValuePostingRuleOnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "ChangeDimensionAfterPartial",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "CopyDocumentWithDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
     "method": "DimensionOnInvoiceRounding"
   },
   {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "GLEntryDimension"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "GLEntryDimensionsForSales"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PartlyShippedLineDimChangeFromHeaderDimSetPageConfirmNo"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PartlyShippedLineDimChangeFromHeaderDimSetPageConfirmYes"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PartlyShippedLineDimChangeFromHeaderGlobalDimConfirmNo"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PartlyShippedLineDimChangeFromHeaderGlobalDimConfirmYes"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PartlyShippedLineDimChangeFromLineDimSetPageConfirmNo"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PartlyShippedLineDimChangeFromLineDimSetPageConfirmYes"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PartlyShippedLineDimChangeFromLineGlobalDimConfirmNo"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PartlyShippedLineDimChangeFromLineGlobalDimConfirmYes"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PostPhysInvWithDefaultDimension"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "PostSalesOrderWithDefaultDimension"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "SalesInvoiceMultipleLinesAndDimensionsWithNormalVAT"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "SalesInvoiceMultipleLinesAndDimensionsWithNormalVATFCY"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "SalesInvoiceMultipleLinesAndDimensionsWithReverseChargeVAT"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "SalesInvoiceMultipleLinesAndDimensionsWithReverseChargeVATFCY"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "ValuePostingRuleOnHeader"
-  },
-  {
-    "codeunitId": 134475,
-    "codeunitName": "ERM Dimension Sales",
-    "method": "ValuePostingRuleOnLine"
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "DimensionOnPurchaseReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "ChangeDimensionAfterPartial"
+    "method": "DimensionOnRequisitionLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "CopyDocumentWithDimension"
+    "method": "DropShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "DimensionOnInvoiceRounding"
+    "method": "GLEntryDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "DimensionOnPurchaseReceipt"
+    "method": "GLEntryDimensionsForPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "DimensionOnRequisitionLine"
+    "method": "PartlyShippedLineDimChangeFromHeaderDimSetPageConfirmNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "DropShipment"
+    "method": "PartlyShippedLineDimChangeFromHeaderDimSetPageConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "GLEntryDimension"
+    "method": "PartlyShippedLineDimChangeFromHeaderGlobalDimConfirmNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "GLEntryDimensionsForPurchase"
+    "method": "PartlyShippedLineDimChangeFromHeaderGlobalDimConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PartlyShippedLineDimChangeFromHeaderDimSetPageConfirmNo"
+    "method": "PartlyShippedLineDimChangeFromLineDimSetPageConfirmNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PartlyShippedLineDimChangeFromHeaderDimSetPageConfirmYes"
+    "method": "PartlyShippedLineDimChangeFromLineDimSetPageConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PartlyShippedLineDimChangeFromHeaderGlobalDimConfirmNo"
+    "method": "PartlyShippedLineDimChangeFromLineGlobalDimConfirmNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PartlyShippedLineDimChangeFromHeaderGlobalDimConfirmYes"
+    "method": "PartlyShippedLineDimChangeFromLineGlobalDimConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PartlyShippedLineDimChangeFromLineDimSetPageConfirmNo"
-  },
-  {
-    "codeunitId": 134476,
-    "codeunitName": "ERM Dimension Purchase",
-    "method": "PartlyShippedLineDimChangeFromLineDimSetPageConfirmYes"
-  },
-  {
-    "codeunitId": 134476,
-    "codeunitName": "ERM Dimension Purchase",
-    "method": "PartlyShippedLineDimChangeFromLineGlobalDimConfirmNo"
-  },
-  {
-    "codeunitId": 134476,
-    "codeunitName": "ERM Dimension Purchase",
-    "method": "PartlyShippedLineDimChangeFromLineGlobalDimConfirmYes"
-  },
-  {
-    "codeunitId": 134476,
-    "codeunitName": "ERM Dimension Purchase",
-    "method": "PostPurchaseInvoiceChangeDimension"
+    "method": "PostPurchaseInvoiceChangeDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
@@ -592,302 +676,362 @@
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "PurchGetDropShptTransfersDimensions"
+    "method": "PurchGetDropShptTransfersDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "QuantityReceivedOnPurchaseLine"
+    "method": "QuantityReceivedOnPurchaseLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "ReceiptLineOnPostedPurchaseReceipt"
+    "method": "ReceiptLineOnPostedPurchaseReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "UndoPostedPurchaseReceipt"
+    "method": "UndoPostedPurchaseReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "ValuePostingRuleOnHeader"
+    "method": "ValuePostingRuleOnHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "ValuePostingRuleOnLine"
+    "method": "ValuePostingRuleOnLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134476,
     "codeunitName": "ERM Dimension Purchase",
-    "method": "VerifyErrorMsgForRequiredDimensionOnGainLossAccountsOnApplyEntriesFotExchangeRateDifference"
+    "method": "VerifyErrorMsgForRequiredDimensionOnGainLossAccountsOnApplyEntriesFotExchangeRateDifference",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134477,
     "codeunitName": "ERM Dimension General Part-1",
-    "method": "RealizedGainLossEntryDimensionsAreAppliedFromSourceEntryOnApplyInvoiceToPaymentWithDifferentDates"
+    "method": "RealizedGainLossEntryDimensionsAreAppliedFromSourceEntryOnApplyInvoiceToPaymentWithDifferentDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134477,
     "codeunitName": "ERM Dimension General Part-1",
-    "method": "RealizedGainLossEntryIsCreatedWithDimFromGLAccountrForGLAccountDimensionsOptionOnApplyInvoiceToPaymentWithDifferentDates"
+    "method": "RealizedGainLossEntryIsCreatedWithDimFromGLAccountrForGLAccountDimensionsOptionOnApplyInvoiceToPaymentWithDifferentDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134477,
     "codeunitName": "ERM Dimension General Part-1",
-    "method": "RealizedGainLossEntryIsCreatedWithoutDimensionForNoDimensionsOptionOnApplyInvoiceToPaymentWithDifferentDates"
+    "method": "RealizedGainLossEntryIsCreatedWithoutDimensionForNoDimensionsOptionOnApplyInvoiceToPaymentWithDifferentDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134479,
     "codeunitName": "ERM Dimension Combination",
-    "method": "PostPurchaseInvoiceWithBlockedDimensionsOnHeader"
+    "method": "PostPurchaseInvoiceWithBlockedDimensionsOnHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134479,
     "codeunitName": "ERM Dimension Combination",
-    "method": "PostPurchaseInvoiceWithBlockedDimensionsOnLine"
+    "method": "PostPurchaseInvoiceWithBlockedDimensionsOnLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134479,
     "codeunitName": "ERM Dimension Combination",
-    "method": "PostSalesInvoiceWithBlockedDimensionsOnLine"
+    "method": "PostSalesInvoiceWithBlockedDimensionsOnLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "AnalysisViewEntryDrillDownToGLEntry"
+    "method": "AnalysisViewEntryDrillDownToGLEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnalysisCompressionDay"
+    "method": "ItemAnalysisCompressionDay",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnalysisCompressionMonth"
+    "method": "ItemAnalysisCompressionMonth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnalysisCompressionNone"
+    "method": "ItemAnalysisCompressionNone",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnalysisCompressionWeek"
+    "method": "ItemAnalysisCompressionWeek",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnalysisViewPostingFalse"
+    "method": "ItemAnalysisViewPostingFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnalysisViewPostingTrue"
+    "method": "ItemAnalysisViewPostingTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnlaysisCompressionPeriod"
+    "method": "ItemAnlaysisCompressionPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnlaysisCompressionQuarter"
+    "method": "ItemAnlaysisCompressionQuarter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnlaysisCompressionYear"
+    "method": "ItemAnlaysisCompressionYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemAnlaysisLineTemplate"
+    "method": "ItemAnlaysisLineTemplate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemTypeNonStockAnalysisViewTwoStepsPosting"
+    "method": "ItemTypeNonStockAnalysisViewTwoStepsPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "ItemTypeServiceAnalysisViewTwoStepsPosting"
+    "method": "ItemTypeServiceAnalysisViewTwoStepsPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "PurchaseAnalysisByDimMatrixPeriodFilters"
+    "method": "PurchaseAnalysisByDimMatrixPeriodFilters",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "SalesAnalysisByDimMatrixForMultiItems"
+    "method": "SalesAnalysisByDimMatrixForMultiItems",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "SalesAnalysisByDimMatrixItemWiseMonthly"
+    "method": "SalesAnalysisByDimMatrixItemWiseMonthly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "SalesAnalysisByDimMatrixPeriodFilters"
+    "method": "SalesAnalysisByDimMatrixPeriodFilters",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "SalesAnalysisbyDimMatrixWithAnalysisViewSalesList"
+    "method": "SalesAnalysisbyDimMatrixWithAnalysisViewSalesList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "SalesAnalysisWithGlobalDimTotalingFilter"
+    "method": "SalesAnalysisWithGlobalDimTotalingFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134480,
     "codeunitName": "ERM Dimension General Part 2",
-    "method": "SalesAnalysisWithTotalingFilter"
+    "method": "SalesAnalysisWithTotalingFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "ArchivePurchaseOrderFullyInvoicedOnDelete"
+    "method": "ArchivePurchaseOrderFullyInvoicedOnDelete",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "ArchivePurchaseOrderOnFinalInvoicing"
+    "method": "ArchivePurchaseOrderOnFinalInvoicing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "ArchiveSalesOrderFullyInvoicedOnDelete"
+    "method": "ArchiveSalesOrderFullyInvoicedOnDelete",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "ArchiveSalesOrderOnFinalInvoicing"
+    "method": "ArchiveSalesOrderOnFinalInvoicing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "ArchiveSalesQuoteOnDelete"
+    "method": "ArchiveSalesQuoteOnDelete",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "DimPurchOrderArchive"
+    "method": "DimPurchOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "DimPurchOrderArchiveDelete"
+    "method": "DimPurchOrderArchiveDelete",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "DimSalesOrderArchive"
+    "method": "DimSalesOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "DimSalesOrderArchiveDelete"
+    "method": "DimSalesOrderArchiveDelete",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "MultiplePurchaseOrderArchive"
+    "method": "MultiplePurchaseOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "MultipleSalesOrderArchive"
+    "method": "MultipleSalesOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "PurchaseOrderArchiveWithPartialReceive"
+    "method": "PurchaseOrderArchiveWithPartialReceive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134481,
     "codeunitName": "ERM Dimension Archive Document",
-    "method": "SalesOrderArchiveWithPartialShip"
+    "method": "SalesOrderArchiveWithPartialShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134483,
     "codeunitName": "ERM Change Global Dimensions",
-    "method": "T113_ActionPrepareOpensSessionListPagefromNotification"
+    "method": "T113_ActionPrepareOpensSessionListPagefromNotification",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134483,
     "codeunitName": "ERM Change Global Dimensions",
-    "method": "T140_ActionRerunEnabledForIncompleteOrBlankJob"
+    "method": "T140_ActionRerunEnabledForIncompleteOrBlankJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "DimSetEntryGlobalDimNoAddedDimensions"
+    "method": "DimSetEntryGlobalDimNoAddedDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "DimSetEntryGlobalDimNoDefaultDimensions"
+    "method": "DimSetEntryGlobalDimNoDefaultDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "SalesCreditMemoDimShortcutVisibility"
+    "method": "SalesCreditMemoDimShortcutVisibility",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "SalesInvoiceDimShortcutVisibility"
+    "method": "SalesInvoiceDimShortcutVisibility",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "SalesOrderDimShortcutVisibility"
+    "method": "SalesOrderDimShortcutVisibility",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "SalesOrderDimShortcutVisibilityAll"
+    "method": "SalesOrderDimShortcutVisibilityAll",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "SalesOrderDimShortcutVisibilityNone"
+    "method": "SalesOrderDimShortcutVisibilityNone",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "SalesOrderDimShortcutVisibilitySelected"
+    "method": "SalesOrderDimShortcutVisibilitySelected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "SalesQuoteArchiveDimShortcutVisibility"
+    "method": "SalesQuoteArchiveDimShortcutVisibility",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "SalesQuoteDimShortcutVisibility"
+    "method": "SalesQuoteDimShortcutVisibility",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "SalesReturnOrderDimShortcutVisibility"
+    "method": "SalesReturnOrderDimShortcutVisibility",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134485,
     "codeunitName": "ERM Dimension Shortcuts",
-    "method": "VerifyDimensionsAreUpdatedOnSalesLineOnChangeSalespersonOnSalesHeader"
+    "method": "VerifyDimensionsAreUpdatedOnSalesLineOnChangeSalespersonOnSalesHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134483,

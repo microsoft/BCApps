@@ -7,7 +7,7 @@ namespace System.AI.BusinessSkills;
 
 /// <summary>
 /// Reads portable skill descriptions and instructions.
-/// Delegates reference validation and creation to the port codeunit so each imported skill is a new, independent, active manual skill.
+/// Delegates reference validation and creation to the port codeunit so each imported skill is a new, independent, inactive manual skill.
 /// </summary>
 xmlport 4161 "Business Skill Import"
 {

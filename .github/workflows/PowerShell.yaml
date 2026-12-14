@@ -38,7 +38,7 @@ jobs:
 
       # Upload the SARIF file generated in the previous step
       - name: Upload SARIF results file
-        uses: github/codeql-action/upload-sarif@e9c4b4b153701845b921f167180044d14fe89b94 # v3.30.8
+        uses: github/codeql-action/upload-sarif@b7c86b7e209c64f919b31403fffca79e05d40ae5 # v3.30.8
         with:
           sarif_file: results.sarif
 
