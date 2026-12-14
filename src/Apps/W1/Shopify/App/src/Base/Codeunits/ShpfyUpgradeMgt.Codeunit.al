@@ -44,7 +44,9 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         CreateInvoicesFromOrdersUpgrade();
         OrderTransactionShopCodeUpgrade();
         HasAdvancedShopifyPlanUpgrade();
+        StaffMemberAccessUpgrade();
         ItalianSardinianProvinceRenameUpgrade();
+        ProcessReturnsAsUpgrade();
     end;
 
     internal procedure UpgradeTemplatesData()
@@ -535,6 +537,37 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         UpgradeTag.SetUpgradeTag(GetHasAdvancedShopifyPlanUpgradeTag());
     end;
 
+    internal procedure StaffMemberAccessUpgrade()
+    var
+        Shop: Record "Shpfy Shop";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        ShopDataTransfer: DataTransfer;
+    begin
+        if UpgradeTag.HasUpgradeTag(GetStaffMemberAccessUpgradeTag()) then
+            exit;
+
+        ShopDataTransfer.SetTables(Database::"Shpfy Shop", Database::"Shpfy Shop");
+        ShopDataTransfer.AddFieldValue(Shop.FieldNo("Advanced Shopify Plan"), Shop.FieldNo("Can Access Staff Members"));
+        ShopDataTransfer.UpdateAuditFields := false;
+        ShopDataTransfer.CopyFields();
+
+        UpgradeTag.SetUpgradeTag(GetStaffMemberAccessUpgradeTag());
+    end;
+
+    internal procedure ProcessReturnsAsUpgrade()
+    var
+        Shop: Record "Shpfy Shop";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetProcessReturnsAsUpgradeTag()) then
+            exit;
+
+        Shop.SetRange("Process Returns As", Shop."Process Returns As"::Quote);
+        Shop.ModifyAll("Process Returns As", Shop."Process Returns As"::"Credit Memo");
+
+        UpgradeTag.SetUpgradeTag(GetProcessReturnsAsUpgradeTag());
+    end;
+
     internal procedure GetAllowOutgoingRequestseUpgradeTag(): Code[250]
     begin
         exit('MS-445989-AllowOutgoingRequestseUpgradeTag-20220816');
@@ -615,6 +648,11 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         exit('MS-630316-HasAdvancedShopifyPlanUpgrade-20260408');
     end;
 
+    internal procedure GetStaffMemberAccessUpgradeTag(): Code[250]
+    begin
+        exit('MS-659801-StaffMemberAccessUpgrade-20261118');
+    end;
+
     local procedure ItalianSardinianProvinceRenameUpgrade()
     var
         UpgradeTag: Codeunit "Upgrade Tag";
@@ -653,6 +691,11 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         exit('MS-638035-ItalianSardinianProvinceRenameUpgrade-20260609');
     end;
 
+    internal procedure GetProcessReturnsAsUpgradeTag(): Code[250]
+    begin
+        exit('MS-658645-ProcessReturnsAsUpgrade-20261110');
+    end;
+
     local procedure GetDateBeforeFeature(): DateTime
     begin
         exit(CreateDateTime(DMY2Date(1, 8, 2022), 0T));
@@ -673,6 +716,8 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         PerCompanyUpgradeTags.Add(GetCreateInvoicesFromOrdersUpgradeTag());
         PerCompanyUpgradeTags.Add(GetOrderTransactionShopCodeUpgradeTag());
         PerCompanyUpgradeTags.Add(GetHasAdvancedShopifyPlanUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetStaffMemberAccessUpgradeTag());
         PerCompanyUpgradeTags.Add(GetItalianSardinianProvinceRenameUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetProcessReturnsAsUpgradeTag());
     end;
 }

@@ -28,6 +28,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         IsInitialized: Boolean;
         QtyErr: Label '%1 is wrong';
         CancelQtyErr: Label '%1 is wrong after cancel';
+        CorrectiveCrMemoQtyErr: Label '%1 is wrong after posting the corrective credit memo', Comment = '%1 = field caption';
         CannotCancelSalesInvInventoryPeriodClosedErr: Label 'You cannot cancel this posted sales invoice because the posting inventory period is already closed.';
         CannotCancelPurchInvInventoryPeriodClosedErr: Label 'You cannot cancel this posted purchase invoice because the posting inventory period is already closed.';
         SalesBlockedGLAccountErr: Label 'You cannot correct this posted sales invoice because G/L Account %1 is blocked.';
@@ -277,7 +278,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
 
     [Test]
     [Scope('OnPrem')]
-    procedure CancelMadeFromOrderSalesInvoiceWithOrder()
+    procedure CancelMadeFromOrderSalesInvoiceWithOrderWhenRestoreQtyEnabled()
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -288,6 +289,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Sales]
         // [SCANARIO] Partially ship and invoice order, then cancel posted invoice
         Initialize();
+        SetSalesRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Order, "Quantity" = 9, "Qty. to Ship" = 7, "Qty. to Invoice" = 5
         CreateSalesOrder(SalesHeader, SalesLine);
@@ -308,9 +310,38 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     end;
 
     [Test]
+    [Scope('OnPrem')]
+    procedure CancelSalesInvoiceDoesNotRestoreOrderQuantitiesWhenRestoreQtyDisabled()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+    begin
+        // [FEATURE] [Sales]
+        // [SCENARIO 649626] Cancelling an order-based sales invoice does not restore order quantities when "Restore Order Qty. on Return" is disabled.
+        Initialize();
+        SetSalesRestoreOrderQtyOnReturn(false);
+
+        // [GIVEN] A partially shipped and invoiced sales order.
+        CreateSalesOrder(SalesHeader, SalesLine);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] The posted invoice is cancelled.
+        CorrectPostedSalesInvoice.CancelPostedInvoice(SalesInvoiceHeader);
+
+        // [THEN] The order quantities remain unchanged.
+        SalesLine.Find();
+        SalesLine.TestField("Quantity Shipped", 7);
+        SalesLine.TestField("Quantity Invoiced", 5);
+        SalesLine.TestField("Qty. to Ship", 2);
+        SalesLine.TestField("Qty. to Invoice", 4);
+    end;
+
+    [Test]
     [HandlerFunctions('GetShipmentLinesHandler')]
     [Scope('OnPrem')]
-    procedure CancelMadeFromShipmentSalesInvoiceWithOrder()
+    procedure CancelMadeFromShipmentSalesInvoiceWithOrderWhenRestoreQtyEnabled()
     var
         SalesHeader: array[2] of Record "Sales Header";
         SalesLine: array[2] of Record "Sales Line";
@@ -321,6 +352,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Sales]
         // [SCANARIO] Partially ship order, create invoice from shipment lines, post it, then cancel posted invoice
         Initialize();
+        SetSalesRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Order, "Quantity" = 9, "Qty. to Ship" = 7
         CreateSalesOrder(SalesHeader[1], SalesLine[1]);
@@ -345,7 +377,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
 
     [Test]
     [Scope('OnPrem')]
-    procedure CancelMadeFromOrderPurchaseInvoiceWithOrder()
+    procedure CancelMadeFromOrderPurchaseInvoiceWithOrderWhenRestoreQtyEnabled()
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -356,6 +388,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Purchase]
         // [SCANARIO] Partially receive and invoice order, then cancel posted invoice
         Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Order, "Quantity" = 9, "Qty. to Receive" = 7, "Qty. to Invoice" = 5
         CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
@@ -377,8 +410,37 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
 
     [Test]
     [Scope('OnPrem')]
+    procedure CancelPurchaseInvoiceDoesNotRestoreOrderQuantitiesWhenRestoreQtyDisabled()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
+    begin
+        // [FEATURE] [Purchase]
+        // [SCENARIO 649626] Cancelling an order-based purchase invoice does not restore order quantities when "Restore Order Qty. on Return" is disabled.
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(false);
+
+        // [GIVEN] A partially received and invoiced purchase order.
+        CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [WHEN] The posted invoice is cancelled.
+        CorrectPostedPurchInvoice.CancelPostedInvoice(PurchInvHeader);
+
+        // [THEN] The order quantities remain unchanged.
+        PurchaseLine.Find();
+        PurchaseLine.TestField("Quantity Received", 7);
+        PurchaseLine.TestField("Quantity Invoiced", 5);
+        PurchaseLine.TestField("Qty. to Receive", 2);
+        PurchaseLine.TestField("Qty. to Invoice", 4);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     [HandlerFunctions('ConfirmHandlerYes')]
-    procedure UndoShipmentAfterCancelMadeFromOrderSalesInvoiceWithOrder()
+    procedure UndoShipmentAfterCancelMadeFromOrderSalesInvoiceWithOrderWhenRestoreQtyEnabled()
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -391,6 +453,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Sales]
         // [SCANARIO] Partially ship and invoice order, then cancel posted invoice and undo shipment
         Initialize();
+        SetSalesRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Order, "Quantity" = 9, "Qty. to Ship" = 7, "Qty. to Invoice" = 5
         CreateSalesOrder(SalesHeader, SalesLine);
@@ -421,7 +484,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     [Test]
     [Scope('OnPrem')]
     [HandlerFunctions('GetShipmentLinesHandler,ConfirmHandlerYes')]
-    procedure UndoShipmentAfterCancelMadeFromShipmentSalesInvoiceWithOrder()
+    procedure UndoShipmentAfterCancelMadeFromShipmentSalesInvoiceWithOrderWhenRestoreQtyEnabled()
     var
         SalesHeader: array[2] of Record "Sales Header";
         SalesLine: array[2] of Record "Sales Line";
@@ -435,6 +498,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Sales]
         // [SCANARIO] Fully ship and invoice order, then cancel posted invoice and undo shipment
         Initialize();
+        SetSalesRestoreOrderQtyOnReturn(true);
 
         CreateSalesOrder(SalesHeader[1], SalesLine[1]);
         SalesLine[1].Validate("Qty. to Ship", 9);
@@ -472,7 +536,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     [Test]
     [Scope('OnPrem')]
     [HandlerFunctions('ConfirmHandlerYes')]
-    procedure UndoReceiveAfterCancelMadeFromOrderPurchaseInvoiceWithOrder()
+    procedure UndoReceiveAfterCancelMadeFromOrderPurchaseInvoiceWithOrderWhenRestoreQtyEnabled()
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -485,6 +549,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Purchase]
         // [SCANARIO] Partially receive and invoice order, then cancel posted invoice
         Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Order, "Quantity" = 9, "Qty. to Receive" = 7, "Qty. to Invoice" = 5
         CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
@@ -515,7 +580,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     [Test]
     [Scope('OnPrem')]
     [HandlerFunctions('ConfirmHandlerYes,ItemTrackingLinesPageHandler')]
-    procedure ItemTrackingUndoReceiveAfterCancelMadeFromOrderPurchaseInvoiceWithOrder()
+    procedure ItemTrackingUndoReceiveAfterCancelMadeFromOrderPurchaseInvoiceWithOrderWhenRestoreQtyEnabled()
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -528,6 +593,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Purchase]
         // [SCANARIO] Partially receive and invoice order, then cancel posted invoice
         Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Order, "Quantity" = 9, "Qty. to Receive" = 7, "Qty. to Invoice" = 5
         CreatePurchaseOrderWithTrackedItem(PurchaseHeader, PurchaseLine);
@@ -798,7 +864,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     [Test]
     [Scope('OnPrem')]
     [HandlerFunctions('ConfirmHandlerYes')]
-    procedure UndoReceiveAfterCancelPurchaseInvoiceWithResource()
+    procedure UndoReceiveAfterCancelPurchaseInvoiceWithResourceWhenRestoreQtyEnabled()
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -811,6 +877,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Purchase] [Resource]
         // [SCANARIO 344832] Partially receive and invoice order, then cancel posted invoice and undo receive with resource
         Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Order with resource, "Quantity" = 9, "Qty. to Receive" = 7, "Qty. to Invoice" = 5
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
@@ -849,7 +916,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     [Test]
     [Scope('OnPrem')]
     [HandlerFunctions('ConfirmHandlerYes')]
-    procedure UndoShipmentAfterCancelSalesInvoiceWithGLAccount()
+    procedure UndoShipmentAfterCancelSalesInvoiceWithGLAccountWhenRestoreQtyEnabled()
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -862,6 +929,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Sales]
         // [SCANARIO 344832] Partially ship and invoice order, then cancel posted invoice and undo shipment with g/l account
         Initialize();
+        SetSalesRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Order, "Quantity" = 9, "Qty. to Ship" = 7, "Qty. to Invoice" = 5
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
@@ -1738,7 +1806,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
 
     [Test]
     [Scope('OnPrem')]
-    procedure CorrectPostedPurchInvoiceWithZeroQuantityItemCharge()
+    procedure CorrectPostedPurchInvoiceWithZeroQuantityItemChargeWhenRestoreQtyEnabled()
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -1748,6 +1816,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         // [FEATURE] [Purchase] [Order] 
         // [SCENARIO 417381] It is be possible to correct posted invoice with zero quantity item charge
         Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Create purchase order with item "I" line
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
@@ -2008,7 +2077,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerSalesVerifyQuestion')]
-    procedure VerifyConfirmMessageWhenCorrectedThePostedSalesInvoice()
+    procedure VerifyConfirmMessageWhenCorrectedThePostedSalesInvoiceWhenRestoreQtyEnabled()
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -2017,6 +2086,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     begin
         // [SCENARIO 578414] Verify the expected confirmation message appears upon canceling the posted sales invoice.
         Initialize();
+        SetSalesRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Create a Sales Order.
         CreateSalesHeaderWithItemWithType(
@@ -2044,7 +2114,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerPurchaseVerifyQuestion')]
-    procedure VerifyConfirmMessageWhenCorrectedThePostedPurchaseInvoice()
+    procedure VerifyConfirmMessageWhenCorrectedThePostedPurchaseInvoiceWhenRestoreQtyEnabled()
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -2053,6 +2123,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     begin
         // [SCENARIO 578414] Verify the expected confirmation message appears upon canceling the posted purchase invoice. 
         Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
 
         // [GIVEN] Create a Purchase Order.
         CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
@@ -2285,10 +2356,112 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         Workflow.Delete(true);
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandlerReplyFromQueue')]
+    procedure PostCorrectiveCreditMemoFromListRestoresOrderQtyWhenRestoreQtyEnabled()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        PurchaseCreditMemos: TestPage "Purchase Credit Memos";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661730] Posting a corrective credit memo from the Purchase Credit Memos list restores the quantities on the purchase order.
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Purchase order with Quantity = 9, received 7 and invoiced 5.
+        CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
+
+        // [GIVEN] Corrective credit memo for the posted invoice, created with the order quantity correction confirmed.
+        LibraryVariableStorage.Enqueue(true);
+        PostPurchaseOrderAndCreateCorrectiveCreditMemo(PurchaseHeader, CreditMemoPurchaseHeader);
+
+        // [WHEN] The credit memo is posted from the Purchase Credit Memos list.
+        LibraryVariableStorage.Enqueue(true);
+        PurchaseCreditMemos.OpenView();
+        PurchaseCreditMemos.GotoRecord(CreditMemoPurchaseHeader);
+        PurchaseCreditMemos.Post.Invoke();
+
+        // [THEN] The order line has "Quantity Received" = 2 and "Quantity Invoiced" = 0.
+        PurchaseLine.Find();
+        Assert.AreEqual(2, PurchaseLine."Quantity Received", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Received")));
+        Assert.AreEqual(0, PurchaseLine."Quantity Invoiced", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Invoiced")));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerReplyFromQueue')]
+    procedure PostCorrectiveCreditMemoFromCardRestoresOrderQtyWhenRestoreQtyEnabled()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        PurchaseCreditMemo: TestPage "Purchase Credit Memo";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661730] Posting a corrective credit memo from the Purchase Credit Memo card restores the quantities on the purchase order.
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Purchase order with Quantity = 9, received 7 and invoiced 5.
+        CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
+
+        // [GIVEN] Corrective credit memo for the posted invoice, created with the order quantity correction confirmed.
+        LibraryVariableStorage.Enqueue(true);
+        PostPurchaseOrderAndCreateCorrectiveCreditMemo(PurchaseHeader, CreditMemoPurchaseHeader);
+
+        // [WHEN] The credit memo is posted from the Purchase Credit Memo card.
+        LibraryVariableStorage.Enqueue(true);
+        PurchaseCreditMemo.OpenEdit();
+        PurchaseCreditMemo.GotoRecord(CreditMemoPurchaseHeader);
+        PurchaseCreditMemo.Post.Invoke();
+
+        // [THEN] The order line has "Quantity Received" = 2 and "Quantity Invoiced" = 0.
+        PurchaseLine.Find();
+        Assert.AreEqual(2, PurchaseLine."Quantity Received", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Received")));
+        Assert.AreEqual(0, PurchaseLine."Quantity Invoiced", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Invoiced")));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerReplyFromQueue')]
+    procedure PostCorrectiveCreditMemoFromListDoesNotRestoreOrderQtyWhenRestoreQtyDisabled()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        PurchaseCreditMemos: TestPage "Purchase Credit Memos";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661730] Posting a corrective credit memo from the Purchase Credit Memos list keeps the order quantities when "Restore Order Qty. on Return" is disabled.
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(false);
+
+        // [GIVEN] Purchase order with Quantity = 9, received 7 and invoiced 5.
+        CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
+
+        // [GIVEN] Corrective credit memo for the posted invoice.
+        PostPurchaseOrderAndCreateCorrectiveCreditMemo(PurchaseHeader, CreditMemoPurchaseHeader);
+
+        // [WHEN] The credit memo is posted from the Purchase Credit Memos list.
+        LibraryVariableStorage.Enqueue(true);
+        PurchaseCreditMemos.OpenView();
+        PurchaseCreditMemos.GotoRecord(CreditMemoPurchaseHeader);
+        PurchaseCreditMemos.Post.Invoke();
+
+        // [THEN] The order line keeps "Quantity Received" = 7 and "Quantity Invoiced" = 5.
+        PurchaseLine.Find();
+        Assert.AreEqual(7, PurchaseLine."Quantity Received", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Received")));
+        Assert.AreEqual(5, PurchaseLine."Quantity Invoiced", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Invoiced")));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Sales/Purch. Correct. Docs");
         LibrarySetupStorage.Restore();
+        LibraryVariableStorage.Clear();
 
         if IsInitialized then
             exit;
@@ -2302,6 +2475,24 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         IsInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"ERM Sales/Purch. Correct. Docs");
+    end;
+
+    local procedure SetPurchaseRestoreOrderQtyOnReturn(RestoreOrderQtyOnReturn: Boolean)
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+    begin
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Restore Order Qty. on Return", RestoreOrderQtyOnReturn);
+        PurchasesPayablesSetup.Modify(true);
+    end;
+
+    local procedure SetSalesRestoreOrderQtyOnReturn(RestoreOrderQtyOnReturn: Boolean)
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        SalesReceivablesSetup.Get();
+        SalesReceivablesSetup.Validate("Restore Order Qty. on Return", RestoreOrderQtyOnReturn);
+        SalesReceivablesSetup.Modify(true);
     end;
 
     local procedure InitializeSetupData()
@@ -2510,6 +2701,22 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         PurchaseLine.Validate("Qty. to Receive", 7);
         PurchaseLine.Validate("Qty. to Invoice", 5);
         PurchaseLine.Modify(true);
+    end;
+
+    local procedure PostPurchaseOrderAndCreateCorrectiveCreditMemo(var PurchaseHeader: Record "Purchase Header"; var CreditMemoPurchaseHeader: Record "Purchase Header")
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
+        InstructionMgt: Codeunit "Instruction Mgt.";
+    begin
+        InstructionMgt.DisableMessageForCurrentUser(InstructionMgt.ShowPostedConfirmationMessageCode());
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        CorrectPostedPurchInvoice.CreateCreditMemoCopyDocument(PurchInvHeader, CreditMemoPurchaseHeader);
+        CreditMemoPurchaseHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
+        CreditMemoPurchaseHeader.Modify(true);
+        // Releasing through the library also sets the document total check that some localizations require for posting.
+        LibraryPurchase.ReleasePurchaseDocument(CreditMemoPurchaseHeader);
+        Commit();
     end;
 
     local procedure CreatePurchaseOrderWithTrackedItem(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")
@@ -2947,6 +3154,12 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     begin
         LibraryVariableStorage.Enqueue(Question);
         Reply := true;
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmHandlerReplyFromQueue(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := LibraryVariableStorage.DequeueBoolean();
     end;
 }
 
