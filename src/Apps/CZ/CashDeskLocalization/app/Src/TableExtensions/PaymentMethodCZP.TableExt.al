@@ -41,6 +41,18 @@ tableextension 11768 "Payment Method CZP" extends "Payment Method"
                 end;
             end;
         }
+        field(11745; "Cash Document Amount Type CZP"; Enum "Cash Document Amount Type CZP")
+        {
+            Caption = 'Cash Document Amount Type';
+            DataClassification = CustomerContent;
+            ToolTip = 'Specifies the default value of the Amount Type field on the cash document line when this payment method is used.';
+
+            trigger OnValidate()
+            begin
+                if "Cash Document Amount Type CZP" <> "Cash Document Amount Type CZP"::" " then
+                    TestField("Cash Desk Code CZP");
+            end;
+        }
     }
 
     local procedure CheckCashDocumentAction()
